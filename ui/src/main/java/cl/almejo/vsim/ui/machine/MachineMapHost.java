@@ -14,10 +14,10 @@ import cl.almejo.vsim.ui.problems.MachineProblemText;
 import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.awt.geom.Rectangle2D;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The {@link MapHost} of a machine's diagram, so the edge arrows and the map serve a machine tab like a circuit pane:
@@ -63,29 +63,21 @@ final class MachineMapHost implements MapHost {
 
     private static List<MapProblem> locate(StateMachine machine) {
         MachineDiagramGeometry geometry = MachineDiagramGeometry.of(machine);
-        List<MapProblem> located = new ArrayList<>();
-        for (MachineFinding finding : MachineChecks.check(machine)) {
-            Rectangle2D area = null;
-            for (String stateId : finding.stateIds()) {
-                if (machine.state(stateId).isPresent()) {
-                    area = union(area, geometry.circle(stateId).getBounds2D());
-                }
-            }
-            for (String transitionId : finding.transitionIds()) {
-                if (machine.transition(transitionId).isPresent()) {
-                    area = union(area, geometry.arrow(transitionId).path().getBounds2D());
-                }
-            }
-            if (area != null) {
-                located.add(new MapProblem(MachineBoxes.gridBounds(area),
-                        MachineProblemText.sentence(finding, machine)));
-            }
-        }
-        return List.copyOf(located);
+        return MachineChecks.check(machine).stream()
+                .flatMap(finding -> locate(finding, machine, geometry).stream()).toList();
     }
 
-    private static Rectangle2D union(Rectangle2D sofar, Rectangle2D more) {
-        return sofar == null ? more : sofar.createUnion(more);
+    /** The finding at the box around the states and arrows it names that still exist; empty when none does. */
+    private static Optional<MapProblem> locate(MachineFinding finding, StateMachine machine,
+                                               MachineDiagramGeometry geometry) {
+        Stream<Rectangle2D> states = finding.stateIds().stream().filter(id -> machine.state(id).isPresent())
+                .map(id -> geometry.circle(id).getBounds2D());
+        Stream<Rectangle2D> arrows = finding.transitionIds().stream()
+                .filter(id -> machine.transition(id).isPresent())
+                .map(id -> geometry.arrow(id).path().getBounds2D());
+        return Stream.concat(states, arrows).reduce(Rectangle2D::createUnion)
+                .map(area -> new MapProblem(MachineBoxes.gridBounds(area),
+                        MachineProblemText.sentence(finding, machine)));
     }
 
     /** Shows {@code bounds} (grid units) in the middle, keeping the zoom unless they would not fit in it. */

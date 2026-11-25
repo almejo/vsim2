@@ -90,17 +90,15 @@ public final class ElementBoxes implements MapContent {
             builtItems.add(item(MapItem.Kind.NOTE, label, "", registry));
         }
         List<MapLine> builtLines = new ArrayList<>();
-        Bounds around = null;
-        for (MapItem builtItem : builtItems) {
-            around = union(around, builtItem.bounds());
-        }
+        List<Bounds> around = new ArrayList<>();
+        builtItems.forEach(builtItem -> around.add(builtItem.bounds()));
         for (Wire wire : document.wires()) {
             builtLines.add(new MapLine(wire.start(), wire.end()));
-            around = union(around, ElementBounds.of(wire, registry));
+            around.add(ElementBounds.of(wire, registry));
         }
         items = List.copyOf(builtItems);
         lines = List.copyOf(builtLines);
-        extent = Optional.ofNullable(around);
+        extent = around.stream().reduce(Bounds::union);
         builtFor = open;
         builtAtRevision = current;
         generation++;
@@ -122,9 +120,5 @@ public final class ElementBoxes implements MapContent {
     private static MapItem item(MapItem.Kind kind, DocumentElement element, String name,
                                 ComponentTypeRegistry registry) {
         return new MapItem(kind, ElementBounds.of(element, registry), name);
-    }
-
-    private static Bounds union(Bounds accumulated, Bounds next) {
-        return accumulated == null ? next : accumulated.union(next);
     }
 }

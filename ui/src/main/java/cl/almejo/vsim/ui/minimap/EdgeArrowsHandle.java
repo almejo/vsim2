@@ -47,6 +47,10 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     private static final int GAP_AROUND_MAP = 4;
     private static final int CORNER_RADIUS = 8;
     private static final double GLYPH_SHARE = 0.28;
+    /* An arrow lets a little of the circuit show through, less while the pointer is on it. */
+    private static final float HOVERED_OPACITY = 0.95f;
+    private static final float RESTING_OPACITY = 0.8f;
+    private static final float BORDER_WIDTH = 1.5f;
 
     private final MapHost host;
     private final BooleanSupplier enabled;
@@ -280,12 +284,12 @@ public final class EdgeArrowsHandle implements EdgeHandle {
                 : UIManager.getColor("Component.focusColor");
         Color ink = accent == null ? (problem ? Color.RED : UIManager.getColor("Label.foreground")) : accent;
         Color background = UIManager.getColor("Panel.background");
-        graphics.setComposite(AlphaComposite.SrcOver.derive(hovered ? 0.95f : 0.8f));
+        graphics.setComposite(AlphaComposite.SrcOver.derive(hovered ? HOVERED_OPACITY : RESTING_OPACITY));
         graphics.setColor(background == null ? Color.WHITE : background);
         graphics.fill(new RoundRectangle2D.Double(area.x, area.y, area.width, area.height, CORNER_RADIUS,
                 CORNER_RADIUS));
         graphics.setColor(ink);
-        graphics.setStroke(new BasicStroke(UIScale.scale(1.5f)));
+        graphics.setStroke(new BasicStroke(UIScale.scale(BORDER_WIDTH)));
         graphics.draw(new RoundRectangle2D.Double(area.x + 0.5, area.y + 0.5, area.width - 1, area.height - 1,
                 CORNER_RADIUS, CORNER_RADIUS));
         graphics.fill(glyph(direction, area));
