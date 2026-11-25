@@ -106,17 +106,7 @@ final class MachineBoxes implements MapContent {
 
     /** The box around {@code diagram} and the boxes of notes and texts, which the geometry's bounds leave out. */
     private static Bounds union(Bounds diagram, List<MapItem> boxes) {
-        int left = diagram.x();
-        int top = diagram.y();
-        int right = diagram.x() + diagram.width();
-        int bottom = diagram.y() + diagram.height();
-        for (MapItem box : boxes) {
-            left = Math.min(left, box.bounds().x());
-            top = Math.min(top, box.bounds().y());
-            right = Math.max(right, box.bounds().x() + box.bounds().width());
-            bottom = Math.max(bottom, box.bounds().y() + box.bounds().height());
-        }
-        return new Bounds(left, top, right - left, bottom - top);
+        return boxes.stream().map(MapItem::bounds).reduce(diagram, Bounds::union);
     }
 
     /** {@code diagram} (pixels at 100 %) as the smallest box of whole grid units that holds it. */
