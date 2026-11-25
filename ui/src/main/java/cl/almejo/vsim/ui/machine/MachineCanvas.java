@@ -39,6 +39,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.HierarchyEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
@@ -95,7 +96,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
     private final transient Supplier<ColorScheme> scheme;
     private final transient Viewport viewport = new Viewport();
     /** The arrows and the map the minimap puts at the edges, and the routing of the mouse to them. */
-    private final transient MachineEdges edges = new MachineEdges(this);
+    private final transient MachineEdges edges = new MachineEdges(this, this::passToTools);
     /** The selection's marching ants step, as the circuit canvas's do. */
     private static final int ANTS_MILLISECONDS = 90;
     private final transient MarchingAnts marchingAnts = new MarchingAnts();
@@ -715,6 +716,21 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
         if (!edges.motion(event)) {
             super.processMouseMotionEvent(event);
         }
+    }
+
+    /** The diagram's own listeners (the pan, the tools) get {@code event}, past the edge handles. */
+    private void passToTools(MouseEvent event) {
+        super.processMouseEvent(event);
+    }
+
+    /** Escape cancels a drag of the map before the tools see it, as on a circuit's pane. */
+    @Override
+    protected void processKeyEvent(KeyEvent event) {
+        if (event.getID() == KeyEvent.KEY_PRESSED && event.getKeyCode() == KeyEvent.VK_ESCAPE && edges.cancel()) {
+            event.consume();
+            return;
+        }
+        super.processKeyEvent(event);
     }
 
     @Override

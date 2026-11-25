@@ -1,35 +1,44 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.ui.canvas.CanvasMouseEvents;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
 import cl.almejo.vsim.ui.canvas.edges.EdgeController;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
+import cl.almejo.vsim.ui.canvas.edges.ToolPointerGate;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 
-import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import java.awt.Cursor;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.awt.geom.Point2D;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * The edge handles of a machine's diagram (the arrows and the map of the minimap): the same {@link EdgeController} the
  * circuit's panes use, fed with the diagram's mouse events before anything else. Each method answers whether a handle
- * took the event, and then the diagram's own mouse handling (the pan, the tools) must not see it. Handles live in
- * screen pixels, so the view's zoom and pan never touch them. EDT only.
+ * took the event, and then the diagram's own mouse handling (the pan, the tools) must not see it; when the pointer
+ * moves onto a handle the tools are told once that it left them ({@link ToolPointerGate}), as on a circuit's pane.
+ * Handles live in screen pixels, so the view's zoom and pan never touch them. EDT only.
  */
 final class MachineEdges {
 
     private final MachineCanvas canvas;
+    private final Consumer<MouseEvent> tools;
     private final EdgeController controller;
+    private final ToolPointerGate toolGate = new ToolPointerGate();
     private boolean cursorShown;
 
-    MachineEdges(MachineCanvas canvas) {
+    /**
+     * @param canvas the diagram
+     * @param tools  hands a mouse event to the diagram's own listeners (the pan, the tools), past the handles
+     */
+    MachineEdges(MachineCanvas canvas, Consumer<MouseEvent> tools) {
         this.canvas = canvas;
+        this.tools = tools;
         this.controller = new EdgeController(canvas::getSize);
     }
 
@@ -53,36 +62,41 @@ final class MachineEdges {
         CanvasMouseEvent converted = convert(event);
         switch (event.getID()) {
             case MouseEvent.MOUSE_PRESSED:
-                boolean pressed = controller.press(converted);
-                canvas.repaint();
-                return pressed;
+                return repaintIf(controller.press(converted));
             case MouseEvent.MOUSE_RELEASED:
-                boolean released = controller.release(converted);
-                canvas.repaint();
-                return released;
+                return repaintIf(controller.release(converted));
             case MouseEvent.MOUSE_CLICKED: // the click that follows a press the handle took
                 return controller.handleAt(converted).isPresent();
             case MouseEvent.MOUSE_EXITED:
-                if (controller.clearHover()) {
-                    canvas.repaint();
-                }
+                toolGate.pointerLeft();
+                repaintIf(controller.clearHover());
                 return false;
             default:
                 return false;
         }
     }
 
+    /** Repaints the diagram when a handle took the event (its look changed); answers {@code taken}. */
+    private boolean repaintIf(boolean taken) {
+        if (taken) {
+            canvas.repaint();
+        }
+        return taken;
+    }
+
+    /** Escape: cancels a running gesture of a handle (a drag of the map); true when there was one. */
+    boolean cancel() {
+        return repaintIf(controller.cancel());
+    }
+
     /** A drag that belongs to an edge press, or the pointer moving over a handle; true when a handle took it. */
     boolean motion(MouseEvent event) {
         CanvasMouseEvent converted = convert(event);
         if (event.getID() == MouseEvent.MOUSE_DRAGGED) {
-            boolean dragged = controller.drag(converted);
-            canvas.repaint();
-            return dragged;
+            return repaintIf(controller.drag(converted));
         }
-        if (controller.hover(converted)) {
-            canvas.repaint();
-        }
+        repaintIf(controller.hover(converted));
+        toolGate.toolSeesMove(controller.hovering(), () -> tools.accept(exitedAt(event)));
         Optional<Cursor> cursor = controller.cursor();
         if (cursor.isPresent()) {
             canvas.setCursor(cursor.get());
@@ -116,10 +130,12 @@ final class MachineEdges {
     }
 
     private CanvasMouseEvent convert(MouseEvent event) {
-        int button = SwingUtilities.isRightMouseButton(event) ? CanvasMouseEvent.SECONDARY
-                : SwingUtilities.isMiddleMouseButton(event) ? CanvasMouseEvent.MIDDLE : CanvasMouseEvent.PRIMARY;
-        return new CanvasMouseEvent(canvas.viewport().screenToGrid(event.getX(), event.getY()),
-                canvas.viewport().snap(event.getX(), event.getY()), new Point2D.Double(event.getX(), event.getY()),
-                button, event.isShiftDown(), event.isControlDown(), event.isAltDown(), event.getClickCount());
+        return CanvasMouseEvents.of(canvas.viewport(), event);
+    }
+
+    /** The «pointer exited» the tools get when it moves onto a handle: a ghost or a hover ring must not stay. */
+    private MouseEvent exitedAt(MouseEvent moved) {
+        return new MouseEvent(canvas, MouseEvent.MOUSE_EXITED, moved.getWhen(), moved.getModifiersEx(), moved.getX(),
+                moved.getY(), 0, false);
     }
 }

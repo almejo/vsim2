@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
@@ -170,6 +171,41 @@ class MachineMinimapTest {
         assertThat(reached.get()).isZero();
         Point2D centre = canvas.viewport().screenToGrid(WIDTH / 2.0, HEIGHT / 2.0);
         assertThat(centre.getX()).isGreaterThan(1200.0 / PIXELS);
+    }
+
+    @Test
+    void movingOntoTheMapTellsTheDiagramsToolsOnceThatThePointerLeftThem() {
+        AtomicInteger exited = new AtomicInteger();
+        canvas.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseExited(MouseEvent event) {
+                exited.incrementAndGet();
+            }
+        });
+        Rectangle map = handle(MinimapHandle.class).area();
+
+        mouse(MouseEvent.MOUSE_MOVED, map.x - 40, map.y - 40);
+        mouse(MouseEvent.MOUSE_MOVED, map.x + 20, map.y + 30);
+        mouse(MouseEvent.MOUSE_MOVED, map.x + 24, map.y + 34);
+
+        assertThat(exited).hasValue(1);
+    }
+
+    @Test
+    void escapeCancelsADragOfTheMapsBar() {
+        MinimapHandle map = handle(MinimapHandle.class);
+        Rectangle before = map.area();
+        int barX = before.x + 20;
+        int barY = before.y + 5;
+
+        mouse(MouseEvent.MOUSE_PRESSED, barX, barY);
+        mouse(MouseEvent.MOUSE_DRAGGED, barX - 200, barY - 100);
+        assertThat(map.area()).isNotEqualTo(before);
+        canvas.processKeyEvent(new KeyEvent(canvas, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0,
+                KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED));
+        mouse(MouseEvent.MOUSE_RELEASED, barX - 200, barY - 100);
+
+        assertThat(map.area()).isEqualTo(before);
     }
 
     @Test
