@@ -55,3 +55,4 @@ lens                | image        | tip.lens.title              | tip.lens.text
 highlight-net       | circuit      | tip.highlightNet.title      | tip.highlightNet.text      | highlight-net.vsim                                | -                    | circuit
 reopen-closed-tab   | circuit      | tip.reopenTab.title         | tip.reopenTab.text         | tidy-circuit-after.vsim                           | window.reopenClosedTab | -
 state-machines      | circuit      | tip.stateMachines.title     | tip.stateMachines.text     | state-machine.vsim                                | -                    | circuit
+minimap             | circuit      | tip.minimap.title           | tip.minimap.text           | zoom-to-fit.vsim                                  | -                    | -
