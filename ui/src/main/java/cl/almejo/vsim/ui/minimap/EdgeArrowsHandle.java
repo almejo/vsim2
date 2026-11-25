@@ -183,9 +183,10 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         return area;
     }
 
+    /** Only over an arrow, and never while the tool places a piece or draws between clicks: the edge scrolls then. */
     @Override
     public boolean claims(CanvasMouseEvent event) {
-        return arrowAt(event.screenPosition(), host.size()).isPresent();
+        return !host.toolOwnsThePointer() && arrowAt(event.screenPosition(), host.size()).isPresent();
     }
 
     @Override

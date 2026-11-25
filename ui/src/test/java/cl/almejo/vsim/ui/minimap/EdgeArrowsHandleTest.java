@@ -67,6 +67,18 @@ class EdgeArrowsHandleTest {
     }
 
     @Test
+    void whileTheToolPlacesOrDrawsBetweenClicksTheArrowsTakeNoPointer() {
+        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10);
+        EdgeArrowsHandle handle = handleOn(host);
+        Point2D east = centerOf(handle.arrowAreas(PANE).get(Direction.EAST));
+        assertThat(handle.claims(at(east))).isTrue();
+
+        host.toolOwnsThePointer = true;
+
+        assertThat(handle.claims(at(east))).isFalse();
+    }
+
+    @Test
     void cornerArrowsSitInTheCorners() {
         FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 100).part(-80, -60);
         Map<Direction, Rectangle> areas = handleOn(host).arrowAreas(PANE);

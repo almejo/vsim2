@@ -40,6 +40,15 @@ public interface MapHost {
 
     void repaint();
 
+    /**
+     * Whether the canvas's tool owns the pointer near the edges now: it places a piece from the palette or draws a
+     * wire click by click. Then the arrows take no hover and no click, so the tool keeps its ghost and its clicks and
+     * hovering near the edge scrolls the view. False by default.
+     */
+    default boolean toolOwnsThePointer() {
+        return false;
+    }
+
     /** Where the AI's «Presentar» panel covers this canvas, in its logical pixels; empty when it does not. */
     Optional<Rectangle> presentPanelArea();
 }
