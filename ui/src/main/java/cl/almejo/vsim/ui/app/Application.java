@@ -340,7 +340,8 @@ public final class Application {
         editorExtensions.add(new BusValuesExtension());
         editorExtensions.add(new MagnifierExtension()); // its Ver item right after «Valores de los buses»
         editorExtensions.add(new NetCardExtension()); // «Resaltar la red al pasar» right after «Valores de los buses»
-        editorExtensions.add(new MinimapExtension()); // «Minimapa»: the arrows (and the map) in every pane, last in Ver ▸ Mostrar
+        // «Minimapa»: the arrows and the map in every pane, last in Ver ▸ Mostrar; the map keeps clear of «Presentar»
+        editorExtensions.add(new MinimapExtension(presentation::panelOver));
         editorExtensions.add(new LensExtension()); // «Lupa» right after «Mirar adentro»
         editorExtensions.add(new SplitViewsExtension());
         editorExtensions.add(new KarnaughExtension(libraryService, startDirectory, chosen));

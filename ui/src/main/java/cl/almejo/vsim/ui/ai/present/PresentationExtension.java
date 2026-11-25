@@ -10,10 +10,12 @@ import cl.almejo.vsim.ui.ai.AiServerService;
 import cl.almejo.vsim.ui.ai.EditorAutomationHost;
 import cl.almejo.vsim.ui.ai.TaskPlaces;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import javax.swing.SwingUtilities;
+import java.awt.Rectangle;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -149,6 +151,16 @@ public final class PresentationExtension implements EditorExtension {
     /** The callouts, ghosts and travel of {@code view} (the storyboard asks them to travel to a stage's origin). */
     public Optional<PresentationOverlays> overlaysOf(EditorView view) {
         return Optional.ofNullable(overlays.get(view));
+    }
+
+    /**
+     * Where a «Presentar» floating panel covers {@code pane}, in that pane's pixels; empty while none is shown over it.
+     * The minimap moves to the other corner meanwhile. EDT only.
+     */
+    public Optional<Rectangle> panelOver(CircuitCanvas pane) {
+        return List.copyOf(installed.values()).stream()
+                .flatMap(features -> features.placement().coveredIn(pane).stream())
+                .findFirst();
     }
 
     /** The overlays hear the tasks begin and end through the same events as the panel. */
