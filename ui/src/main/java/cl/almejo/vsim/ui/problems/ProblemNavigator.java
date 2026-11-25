@@ -1,32 +1,19 @@
 package cl.almejo.vsim.ui.problems;
 
-import cl.almejo.vsim.core.component.ComponentType;
-import cl.almejo.vsim.core.component.ComponentTypeRegistry;
-import cl.almejo.vsim.core.document.CircuitDocument;
-import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.machine.MachineCopies;
 import cl.almejo.vsim.core.netlist.Net;
-import cl.almejo.vsim.core.netlist.NetId;
 import cl.almejo.vsim.core.netlist.PinRef;
-import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
-import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
-import cl.almejo.vsim.core.simulation.ShortCircuit;
-import cl.almejo.vsim.core.simulation.TunnelProblem;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
-import cl.almejo.vsim.core.simulation.WidthMismatch;
+import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -121,76 +108,37 @@ public final class ProblemNavigator {
             blink.stop();
             return true;
         }
-        if (problem instanceof ConnectivityProblem connectivity) {
-            return navigateToConnectivity(connectivity);
+        OpenDocument document = canvas.get().openDocument();
+        return switch (problem) {
+            case ConnectivityProblem connectivity -> arriveAt(ProblemLocator.connectivityPlace(connectivity, document));
+            case LinkedFileProblem linkedFile -> arriveAt(
+                    ProblemLocator.componentPlace(new ElementId(linkedFile.elementId()), document));
+            case MachineProblem machine -> arriveAt(ProblemLocator.machinePlace(machine, document));
+            default -> navigateToNetOrInstances(problem, document);
+        };
+    }
+
+    private boolean navigateToNetOrInstances(Problem problem, OpenDocument document) {
+        Optional<ProblemLocator.Place> tunnels = ProblemLocator.tunnelsPlace(problem, document);
+        if (tunnels.isPresent()) {
+            return arriveAt(tunnels);
         }
-        if (problem instanceof LinkedFileProblem linkedFile) {
-            return navigateToMemory(linkedFile);
-        }
-        if (problem instanceof MachineProblem machine) {
-            return navigateToMachine(machine);
-        }
-        if (problem instanceof TunnelProblem tunnel && navigateToTunnels(tunnel)) {
-            return true;
-        }
-        Optional<Net> net = canvas.get().openDocument().netlist().net(new NetId(problem.netId()));
+        Optional<Net> net = ProblemLocator.netOf(problem, document);
         if (net.isEmpty()) {
-            return navigateToInstances(problem);
+            return arriveAt(ProblemLocator.instancesPlace(problem, document));
         }
         focusNet(canvas.get(), blink, net.get());
         return true;
     }
 
-    /**
-     * A machine's problem shown on this canvas: selects the piece that holds its copy (the running copy, else the
-     * machine's first one). False when no piece of this circuit holds one.
-     */
-    private boolean navigateToMachine(MachineProblem problem) {
-        CircuitCanvas pane = canvas.get();
-        CircuitDocument document = pane.openDocument().document();
-        Optional<Component> piece = problem.instancePath()
-                .or(() -> MachineCopies.firstPathOf(document, problem.definitionId()))
-                .map(InstancePath::topLevel)
-                .flatMap(id -> document.component(new ElementId(id)));
-        if (piece.isEmpty()) {
+    /** Travels to {@code place}, selects its parts, stops the blink and focuses the canvas; false without a place. */
+    private boolean arriveAt(Optional<ProblemLocator.Place> place) {
+        if (place.isEmpty()) {
             return false;
         }
-        pane.travelTo(pane.openDocument().registry().typeOf(piece.get()).bounds(piece.get()));
-        pane.selection().set(List.of(piece.get().id()));
-        blink.stop();
-        pane.requestFocusInWindow();
-        return true;
-    }
-
-    private boolean navigateToMemory(LinkedFileProblem problem) {
         CircuitCanvas pane = canvas.get();
-        Optional<Component> memory = pane.openDocument().document().component(new ElementId(problem.elementId()));
-        if (memory.isEmpty()) {
-            return false;
-        }
-        pane.travelTo(pane.openDocument().registry().typeOf(memory.get()).bounds(memory.get()));
-        pane.selection().set(List.of(memory.get().id()));
-        blink.stop();
-        pane.requestFocusInWindow();
-        return true;
-    }
-
-    private boolean navigateToConnectivity(ConnectivityProblem problem) {
-        if (problem.elementId().equals(ConnectivityProblem.NO_ELEMENT)) {
-            return false; // about the document as a whole: there is no place to go to
-        }
-        CircuitCanvas pane = canvas.get();
-        CircuitDocument document = pane.openDocument().document();
-        ElementId visibleId = new ElementId(InstancePath.topLevel(problem.elementId()));
-        Optional<Component> component = document.component(visibleId);
-        if (component.isPresent()) {
-            pane.travelTo(pane.openDocument().registry().typeOf(component.get()).bounds(component.get()));
-        } else if (!InstancePath.isNested(problem.elementId()) && document.wire(visibleId).isPresent()) {
-            pane.travelTo(Bounds.of(problem.position(), problem.position()));
-        } else {
-            return false;
-        }
-        pane.selection().set(List.of(visibleId));
+        pane.travelTo(place.get().bounds());
+        pane.selection().set(place.get().parts());
         blink.stop();
         pane.requestFocusInWindow();
         return true;
@@ -202,7 +150,7 @@ public final class ProblemNavigator {
      * waveforms' «Mostrar en el circuito».
      */
     public static void focusNet(CircuitCanvas canvas, NetBlink blink, Net net) {
-        Bounds bounds = bounds(net);
+        Bounds bounds = ProblemLocator.boundsOf(net);
         if (bounds != null) {
             canvas.travelTo(bounds);
         }
@@ -221,91 +169,15 @@ public final class ProblemNavigator {
      * el circuito» on a machine's state row.
      */
     public static boolean focusComponent(CircuitCanvas canvas, NetBlink blink, ElementId componentId) {
-        Optional<Component> component = canvas.openDocument().document().component(componentId);
-        if (component.isEmpty()) {
+        Optional<Bounds> bounds = ProblemLocator.boundsOfComponent(componentId, canvas.openDocument());
+        if (bounds.isEmpty()) {
             return false;
         }
-        canvas.travelTo(canvas.openDocument().registry().typeOf(component.get()).bounds(component.get()));
+        canvas.travelTo(bounds.get());
         canvas.selection().set(List.of(componentId));
         blink.stop();
         canvas.requestFocusInWindow();
         return true;
-    }
-
-    /**
-     * A tunnel problem of the top circuit: travels to its tunnels (the two entradas of a duplicate, the lone salida)
-     * and selects them, which says more than the net they share. False when none of them is in the top circuit (a
-     * problem inside a component goes to its instance instead).
-     */
-    private boolean navigateToTunnels(TunnelProblem problem) {
-        CircuitDocument document = canvas.get().openDocument().document();
-        ComponentTypeRegistry registry = canvas.get().openDocument().registry();
-        List<Component> tunnels = problem.tunnels().stream()
-                .filter(id -> !InstancePath.isNested(id))
-                .map(id -> document.component(new ElementId(id)))
-                .flatMap(Optional::stream)
-                .toList();
-        if (tunnels.isEmpty()) {
-            return false;
-        }
-        Bounds result = null;
-        for (Component tunnel : tunnels) {
-            Bounds bounds = registry.typeOf(tunnel).bounds(tunnel);
-            result = result == null ? bounds : result.union(bounds);
-        }
-        canvas.get().travelTo(result);
-        canvas.get().selection().set(tunnels.stream().map(Component::id).toList());
-        blink.stop();
-        canvas.get().requestFocusInWindow();
-        return true;
-    }
-
-    private boolean navigateToInstances(Problem problem) {
-        Set<String> ids = new LinkedHashSet<>();
-        ids.add(problem.netId());
-        switch (problem) {
-            case ShortCircuit shortCircuit -> shortCircuit.drivers().forEach(driver -> ids.add(driver.componentId()));
-            case WidthMismatch mismatch -> mismatch.pins().forEach(pin -> ids.add(pin.componentId()));
-            case DisplayBusOverride display -> ids.add(display.componentId());
-            case TunnelProblem tunnel -> ids.addAll(tunnel.tunnels());
-            case ConnectivityProblem connectivity -> ids.add(connectivity.elementId());
-            case LinkedFileProblem linkedFile -> ids.add(linkedFile.elementId());
-            case MachineProblem machine -> machine.instancePath().ifPresent(ids::add);
-        }
-        CircuitDocument document = canvas.get().openDocument().document();
-        ComponentTypeRegistry registry = canvas.get().openDocument().registry();
-        List<Component> instances = ids.stream()
-                .filter(InstancePath::isNested)
-                .map(InstancePath::topLevel)
-                .distinct()
-                .map(id -> document.component(new ElementId(id)))
-                .flatMap(Optional::stream)
-                .toList();
-        Bounds result = null;
-        for (Component instance : instances) {
-            Optional<ComponentType> type = registry.findTypeOf(instance);
-            if (type.isPresent()) {
-                Bounds bounds = type.get().bounds(instance);
-                result = result == null ? bounds : result.union(bounds);
-            }
-        }
-        if (result == null) {
-            return false;
-        }
-        canvas.get().travelTo(result);
-        canvas.get().selection().set(instances.stream().map(Component::id).toList());
-        blink.stop();
-        canvas.get().requestFocusInWindow();
-        return true;
-    }
-
-    static Bounds bounds(Net net) {
-        Bounds result = null;
-        for (GridPoint point : net.points()) {
-            Bounds single = Bounds.of(point, point);
-            result = result == null ? single : result.union(single);
-        }
-        return result;
     }
 
     private Optional<Problem> step(int direction) {
