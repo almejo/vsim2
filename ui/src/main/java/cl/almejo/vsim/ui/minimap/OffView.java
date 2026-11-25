@@ -33,7 +33,7 @@ public final class OffView {
         }
         for (MapProblem problem : problems) {
             directionOf(viewInGrid, problem.bounds()).map(accumulators::get)
-                    .ifPresent(accumulator -> accumulator.hasProblem = true);
+                    .ifPresent(accumulator -> accumulator.problemCount++);
         }
         List<OffViewGroup> groups = new ArrayList<>();
         accumulators.values().forEach(accumulator -> groups.add(accumulator.toGroup()));
@@ -54,7 +54,7 @@ public final class OffView {
         private int count;
         private double spanStart = Double.MAX_VALUE;
         private double spanEnd = -Double.MAX_VALUE;
-        private boolean hasProblem;
+        private int problemCount;
         private Bounds nearest;
         private double nearestDistance = Double.MAX_VALUE;
 
@@ -84,7 +84,7 @@ public final class OffView {
         }
 
         OffViewGroup toGroup() {
-            return new OffViewGroup(direction, count, spanStart, spanEnd, hasProblem, nearest);
+            return new OffViewGroup(direction, count, spanStart, spanEnd, problemCount, nearest);
         }
     }
 }

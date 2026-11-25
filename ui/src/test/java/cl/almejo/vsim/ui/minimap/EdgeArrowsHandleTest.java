@@ -165,8 +165,18 @@ class EdgeArrowsHandleTest {
         host.problems = List.of(new MapProblem(new Bounds(121, 11, 1, 1), "Cortocircuito"));
         EdgeArrowsHandle handle = handleOn(host);
         Rectangle east = handle.arrowAreas(PANE).get(Direction.EAST);
-        assertThat(handle.tooltipAt(at(centerOf(east)))).isEqualTo("1 pieza a la derecha · con problema");
+        assertThat(handle.tooltipAt(at(centerOf(east)))).isEqualTo("1 pieza a la derecha · 1 problema");
         assertThat(handle.hasProblem(Direction.EAST)).isTrue();
+    }
+
+    @Test
+    void theTooltipSaysHowManyProblemsLieThatWay() {
+        FakeHost host = new FakeHost().part(5, 5).part(120, 10);
+        host.problems = List.of(new MapProblem(new Bounds(121, 11, 1, 1), "Cortocircuito"),
+                new MapProblem(new Bounds(130, 20, 1, 1), "Sin conectar"));
+        EdgeArrowsHandle handle = handleOn(host);
+        Rectangle east = handle.arrowAreas(PANE).get(Direction.EAST);
+        assertThat(handle.tooltipAt(at(centerOf(east)))).isEqualTo("1 pieza a la derecha · 2 problemas");
     }
 
     @Test

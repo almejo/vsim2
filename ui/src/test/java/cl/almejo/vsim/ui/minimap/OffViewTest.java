@@ -103,6 +103,18 @@ class OffViewTest {
     }
 
     @Test
+    void theGroupCountsTheProblemsThatLieItsWay() {
+        List<MapProblem> problems = List.of(new MapProblem(new Bounds(500, 40, 2, 2), "x"),
+                new MapProblem(new Bounds(300, 60, 2, 2), "y"), new MapProblem(new Bounds(40, 400, 2, 2), "z"));
+
+        List<OffViewGroup> groups = OffView.of(VIEW, new FakeContent(List.of(part(150, 40), part(40, 150))),
+                problems);
+
+        assertThat(group(groups, Direction.EAST).problemCount()).isEqualTo(2);
+        assertThat(group(groups, Direction.SOUTH).problemCount()).isEqualTo(1);
+    }
+
+    @Test
     void nothingIsOffViewWhenThereAreNoParts() {
         assertThat(of()).isEmpty();
     }
