@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -148,13 +149,16 @@ public final class AppPreferences {
         }
     }
 
+    /** Saves the five values, then tells the listeners once: none of them sees a new corner with the old offsets. */
     public void setMinimapPlacement(MapPlacement placement) {
         Objects.requireNonNull(placement, "placement");
-        put(MINIMAP_CORNER, placement.corner().name());
-        put(MINIMAP_OFFSET_X, Integer.toString(placement.offsetX()));
-        put(MINIMAP_OFFSET_Y, Integer.toString(placement.offsetY()));
-        put(MINIMAP_SIZE, placement.size().name());
-        putFlag(MINIMAP_COLLAPSED, placement.collapsed());
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(MINIMAP_CORNER, placement.corner().name());
+        values.put(MINIMAP_OFFSET_X, Integer.toString(placement.offsetX()));
+        values.put(MINIMAP_OFFSET_Y, Integer.toString(placement.offsetY()));
+        values.put(MINIMAP_SIZE, placement.size().name());
+        values.put(MINIMAP_COLLAPSED, Boolean.toString(placement.collapsed()));
+        putTogether(values);
     }
 
     /** «Mostrar los atajos al usarlos»: a chip with the shortcut of each action run; off by default. */
@@ -1345,6 +1349,18 @@ public final class AppPreferences {
         boolean wasLayered = layer != null && layer.forget(key);
         if (store(key, value) || wasLayered) {
             notifyListeners(key);
+        }
+    }
+
+    /** Like {@link #put} for several keys that change as one: the listeners hear once, after all are saved. */
+    private void putTogether(Map<String, String> values) {
+        boolean changed = false;
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            boolean wasLayered = layer != null && layer.forget(value.getKey());
+            changed |= store(value.getKey(), value.getValue()) || wasLayered;
+        }
+        if (changed) {
+            notifyListeners(String.join(", ", values.keySet()));
         }
     }
 

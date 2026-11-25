@@ -46,6 +46,20 @@ class AppPreferencesTest {
     }
 
     @Test
+    void aNewMinimapPlacementIsOneChangeAndTheListenersSeeItWhole() {
+        MapPlacement moved = new MapPlacement(MapCorner.TOP_LEFT, 40, 7, MapSize.LARGE, true);
+        preferences.addListener(() -> {
+            changes.incrementAndGet();
+            assertThat(preferences.minimapPlacement()).isEqualTo(moved);
+        });
+
+        preferences.setMinimapPlacement(moved);
+        preferences.setMinimapPlacement(moved);
+
+        assertThat(changes).hasValue(1);
+    }
+
+    @Test
     void anUnreadableMinimapPlacementReadsAsTheDefault() {
         node.put("minimap.offsetX", "-3");
         assertThat(preferences.minimapPlacement()).isEqualTo(MapPlacement.DEFAULT);
