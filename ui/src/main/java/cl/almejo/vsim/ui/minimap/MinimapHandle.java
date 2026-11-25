@@ -40,8 +40,11 @@ public final class MinimapHandle implements EdgeHandle {
 
     /** Above the rulers and their corner, below the split grips. */
     static final int PRIORITY = 35;
-    /** A press that moves farther than this, in pixels, is a drag; a shorter one is a click (spec §1). */
-    static final double DRAG_THRESHOLD = 4;
+    /**
+     * A press that moves farther than this, in pixels at 100 % interface size, is a drag; a shorter one is a click
+     * (spec §1). It grows with the interface size, as the net card's drag does.
+     */
+    static final float DRAG_THRESHOLD = 4;
     private static final int FRAME_MILLISECONDS = 16;
 
     private final MapHost host;
@@ -339,6 +342,11 @@ public final class MinimapHandle implements EdgeHandle {
         }
     }
 
+    /** Whether the pointer at {@code point} is still within a click's reach of {@code pressedAt}. */
+    private static boolean isClickSized(Point2D point, Point2D pressedAt) {
+        return point.distance(pressedAt) <= UIScale.scale(DRAG_THRESHOLD);
+    }
+
     /** A press on the «Mapa» bar or on the collapsed button: past 4 px it drags the map, else it is a click. */
     private final class MoveGesture implements EdgeGesture {
         private final Point2D pressedAt;
@@ -355,7 +363,7 @@ public final class MinimapHandle implements EdgeHandle {
         @Override
         public void drag(CanvasMouseEvent event) {
             Point2D point = event.screenPosition();
-            if (!moving && point.distance(pressedAt) <= DRAG_THRESHOLD) {
+            if (!moving && isClickSized(point, pressedAt)) {
                 return;
             }
             moving = true;
@@ -403,7 +411,7 @@ public final class MinimapHandle implements EdgeHandle {
         @Override
         public void drag(CanvasMouseEvent event) {
             Point2D point = event.screenPosition();
-            if (!following && point.distance(pressedAt) <= DRAG_THRESHOLD) {
+            if (!following && isClickSized(point, pressedAt)) {
                 return;
             }
             following = true;
