@@ -1,0 +1,116 @@
+package cl.almejo.vsim.ui.canvas;
+
+import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.ElementBounds;
+import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.DocumentElement;
+import cl.almejo.vsim.core.document.Frame;
+import cl.almejo.vsim.core.document.StickyNote;
+import cl.almejo.vsim.core.document.TextLabel;
+import cl.almejo.vsim.core.document.Wire;
+import cl.almejo.vsim.core.geometry.Bounds;
+import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.minimap.MapContent;
+import cl.almejo.vsim.ui.minimap.MapItem;
+import cl.almejo.vsim.ui.minimap.MapLine;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+
+/**
+ * The boxes the minimap and the edge arrows need from one document: parts, frames, notes and free texts as items and
+ * wires as lines, from {@link ElementBounds}. Built again only when the document's structure revision changes (switch
+ * clicks and other live values do not), so a repaint never walks the elements. One per open document, shared by its
+ * panes; EDT only.
+ */
+public final class ElementBoxes implements MapContent {
+
+    private static final Map<OpenDocument, ElementBoxes> INSTANCES = new WeakHashMap<>();
+
+    private final OpenDocument open;
+    private long builtAt = -1;
+    private List<MapItem> items = List.of();
+    private List<MapLine> lines = List.of();
+    private Optional<Bounds> extent = Optional.empty();
+
+    private ElementBoxes(OpenDocument open) {
+        this.open = open;
+    }
+
+    /** The shared instance of {@code open}. */
+    public static ElementBoxes of(OpenDocument open) {
+        return INSTANCES.computeIfAbsent(open, ElementBoxes::new);
+    }
+
+    @Override
+    public long revision() {
+        return open.document().structureRevision();
+    }
+
+    @Override
+    public List<MapItem> items() {
+        refresh();
+        return items;
+    }
+
+    @Override
+    public List<MapLine> lines() {
+        refresh();
+        return lines;
+    }
+
+    @Override
+    public Optional<Bounds> extent() {
+        refresh();
+        return extent;
+    }
+
+    private void refresh() {
+        long current = revision();
+        if (current == builtAt) {
+            return;
+        }
+        CircuitDocument document = open.document();
+        ComponentTypeRegistry registry = open.registry();
+        List<MapItem> builtItems = new ArrayList<>();
+        for (Component component : document.components()) {
+            String name = component.label().isEmpty() ? component.typeId() : component.label();
+            builtItems.add(item(MapItem.Kind.PART, component, name, registry));
+        }
+        for (Frame frame : document.frames()) {
+            builtItems.add(item(MapItem.Kind.FRAME, frame, frame.title(), registry));
+        }
+        for (StickyNote note : document.stickyNotes()) {
+            builtItems.add(item(MapItem.Kind.NOTE, note, "", registry));
+        }
+        for (TextLabel label : document.labels()) {
+            builtItems.add(item(MapItem.Kind.NOTE, label, "", registry));
+        }
+        List<MapLine> builtLines = new ArrayList<>();
+        Bounds around = null;
+        for (MapItem builtItem : builtItems) {
+            around = union(around, builtItem.bounds());
+        }
+        for (Wire wire : document.wires()) {
+            builtLines.add(new MapLine(wire.start(), wire.end()));
+            around = union(around, ElementBounds.of(wire, registry));
+        }
+        items = List.copyOf(builtItems);
+        lines = List.copyOf(builtLines);
+        extent = Optional.ofNullable(around);
+        builtAt = current;
+    }
+
+    private static MapItem item(MapItem.Kind kind, DocumentElement element, String name,
+                                ComponentTypeRegistry registry) {
+        return new MapItem(kind, ElementBounds.of(element, registry), name);
+    }
+
+    private static Bounds union(Bounds accumulated, Bounds next) {
+        return accumulated == null ? next : accumulated.union(next);
+    }
+}

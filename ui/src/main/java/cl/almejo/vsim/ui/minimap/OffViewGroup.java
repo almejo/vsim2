@@ -1,0 +1,19 @@
+package cl.almejo.vsim.ui.minimap;
+
+import cl.almejo.vsim.core.geometry.Bounds;
+
+import java.util.Objects;
+
+/**
+ * The parts lying off the view toward one {@link Direction}: how many, the span they cover along the edge (x for the
+ * top and bottom, y for the sides; zero for corners), whether a problem lies that way, and the bounds of the part
+ * nearest to the view's centre (what a click on the arrow travels to). All in grid units.
+ */
+public record OffViewGroup(Direction direction, int count, double spanStart, double spanEnd, boolean hasProblem,
+                           Bounds nearest) {
+
+    public OffViewGroup {
+        Objects.requireNonNull(direction, "direction");
+        Objects.requireNonNull(nearest, "nearest");
+    }
+}
