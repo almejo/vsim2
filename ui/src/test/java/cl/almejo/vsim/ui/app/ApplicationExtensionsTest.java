@@ -201,7 +201,7 @@ class ApplicationExtensionsTest {
             assertThat(view.shortcutActions().get("view.snap").getValue(Action.ACCELERATOR_KEY)).isEqualTo(
                     KeyStroke.getKeyStroke(KeyEvent.VK_M, ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK));
             assertThat(view.bottomDock().content()).isPresent();
-            assertThat(view.canvas().edgeHandles()).hasSize(7); // the rulers, corner and grab; the two split grips; the edge arrows
+            assertThat(view.canvas().edgeHandles()).hasSize(8); // rulers, corner, grab; two split grips; arrows; map
         } finally {
             view.dispose();
         }

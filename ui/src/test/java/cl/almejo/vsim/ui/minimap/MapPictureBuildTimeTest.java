@@ -2,11 +2,15 @@ package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.ElementBoxes;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -79,6 +83,27 @@ class MapPictureBuildTimeTest {
                 content.items().size(), content.lines().size(), largeHiDpi / 1e6, mediumPlain / 1e6,
                 MEASURED_BUILDS));
         assertThat(content.items()).hasSizeGreaterThan(1_500);
+    }
+
+    @Test
+    void theCpuGrandeSampleBuildsItsPictureInAFewMilliseconds() throws Exception {
+        OpenDocument document = OpenDocument.open(
+                Path.of("src/test/resources/cl/almejo/vsim/ui/minimap/cpu-grande.vsim"),
+                StandardComponentTypes.registry());
+        long boxesStart = System.nanoTime();
+        MapContent content = ElementBoxes.of(document);
+        int itemCount = content.items().size();
+        long boxesNanos = System.nanoTime() - boxesStart;
+        MapColours colours = MapColours.of(ColorScheme.LIGHT);
+
+        long largeHiDpi = medianNanos(content, new Dimension(460, 300), 2.0, colours);
+        long mediumPlain = medianNanos(content, new Dimension(220, 140), 1.0, colours);
+
+        System.out.println(String.format(Locale.ROOT,
+                "cpu-grande: %d items, %d wires, boxes %.2f ms: large at 200 %% %.2f ms, medium at 100 %% %.2f ms"
+                        + " (median of %d)", itemCount, content.lines().size(), boxesNanos / 1e6, largeHiDpi / 1e6,
+                mediumPlain / 1e6, MEASURED_BUILDS));
+        assertThat(itemCount).isPositive();
     }
 
     private static long medianNanos(MapContent content, Dimension size, double deviceScale, MapColours colours) {

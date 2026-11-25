@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.core.geometry.Bounds;
+import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.Viewport;
 
 import java.awt.Dimension;
@@ -26,6 +27,16 @@ public interface MapHost {
 
     /** Shows {@code bounds} with the canvas's animated travel (a click on an arrow or a jump on the map). */
     void travelTo(Bounds bounds);
+
+    /**
+     * Shows {@code state} at once, as a move by the user (the wheel over the map zooms there): its zoom, clamped, with
+     * its centre in the middle of the canvas. A canvas with listeners on its zoom (the status bar) tells them.
+     */
+    default void show(ViewState state) {
+        Dimension size = size();
+        viewport().showAt(state.zoom(), state.centerX(), state.centerY(), size.width, size.height);
+        repaint();
+    }
 
     void repaint();
 

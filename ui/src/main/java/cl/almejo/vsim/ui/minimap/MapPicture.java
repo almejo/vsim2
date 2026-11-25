@@ -85,8 +85,7 @@ public final class MapPicture {
 
     /** The grid point under map pixel ({@code mapX}, {@code mapY}): a click on the map, a drag of the view box. */
     public Point2D mapToGrid(double mapX, double mapY) {
-        return new Point2D.Double((mapX - layout.offsetX()) / layout.scale(),
-                (mapY - layout.offsetY()) / layout.scale());
+        return layout.toGrid(mapX, mapY);
     }
 
     /**
@@ -235,6 +234,11 @@ public final class MapPicture {
 
         double toMapY(double gridY) {
             return offsetY + gridY * scale;
+        }
+
+        /** The grid point under map pixel ({@code mapX}, {@code mapY}). */
+        Point2D toGrid(double mapX, double mapY) {
+            return new Point2D.Double((mapX - offsetX) / scale, (mapY - offsetY) / scale);
         }
 
         Rectangle2D toMap(Bounds bounds) {

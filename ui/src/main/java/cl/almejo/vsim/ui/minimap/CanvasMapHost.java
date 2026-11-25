@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.canvas.ElementBoxes;
+import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.problems.ProblemLocator;
 import cl.almejo.vsim.ui.problems.ProblemText;
@@ -78,6 +79,12 @@ public final class CanvasMapHost implements MapHost {
     @Override
     public void travelTo(Bounds bounds) {
         canvas.travelTo(bounds);
+    }
+
+    /** As the canvas's own zoom moves do: the status bar's zoom follows. */
+    @Override
+    public void show(ViewState state) {
+        canvas.applyViewState(state);
     }
 
     @Override

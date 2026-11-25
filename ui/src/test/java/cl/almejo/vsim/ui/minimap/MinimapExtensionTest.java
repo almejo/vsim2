@@ -21,6 +21,7 @@ import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Rectangle;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -138,10 +139,48 @@ class MinimapExtensionTest {
         int handlesBefore = pane.edgeHandles().size();
         uninstall.run();
         uninstall = null;
-        assertThat(pane.edgeHandles()).hasSize(handlesBefore - 1);
-        assertThat(pane.edgeHandles()).noneMatch(EdgeArrowsHandle.class::isInstance);
+        assertThat(pane.edgeHandles()).hasSize(handlesBefore - 2);
+        assertThat(pane.edgeHandles())
+                .noneMatch(handle -> handle instanceof EdgeArrowsHandle || handle instanceof MinimapHandle);
         assertThat(items(view)).isEmpty();
         assertThat(view.shortcutActions()).doesNotContainKey("view.minimap");
+    }
+
+    private static List<MinimapHandle> mapsOf(CircuitCanvas pane) {
+        return pane.edgeHandles().stream().filter(MinimapHandle.class::isInstance)
+                .map(MinimapHandle.class::cast).toList();
+    }
+
+    @Test
+    void theMapIsHiddenWhileTheCircuitFits() throws Exception {
+        open("alu-por-dentro");
+        assertThat(mapsOf(view.canvas())).hasSize(1);
+        assertThat(mapsOf(view.canvas()).getFirst().area().isEmpty()).isTrue();
+    }
+
+    @Test
+    void theMapShowsOnAHugeAlmostEmptyCircuit() throws Exception {
+        open("enorme-casi-vacio");
+        Rectangle map = mapsOf(view.canvas()).getFirst().area();
+        assertThat(map.isEmpty()).isFalse();
+        assertThat(map.getMaxX()).isEqualTo(view.canvas().getWidth() - MapPlacement.CORNER_GAP);
+    }
+
+    @Test
+    void theArrowsKeepClearOfTheMap() throws Exception {
+        open("enorme-casi-vacio");
+        CircuitCanvas pane = view.canvas();
+        Rectangle map = mapsOf(pane).getFirst().area();
+        assertThat(arrowsOf(pane).getFirst().arrowAreas(pane.getSize()).values()).isNotEmpty()
+                .noneMatch(map::intersects);
+    }
+
+    @Test
+    void theSwitchTakesTheMapAwayToo() throws Exception {
+        open("cpu-8-bits");
+        assertThat(mapsOf(view.canvas())).hasSize(1);
+        preferences.setShowMinimap(false);
+        assertThat(mapsOf(view.canvas())).isEmpty();
     }
 
     @Test

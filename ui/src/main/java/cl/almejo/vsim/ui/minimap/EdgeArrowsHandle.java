@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.minimap;
 
-import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
@@ -87,20 +86,10 @@ public final class EdgeArrowsHandle implements EdgeHandle {
 
     /** The groups to draw: none while off, while the circuit fits and while it is empty. */
     private List<OffViewGroup> groups() {
-        Optional<Bounds> extent = host.content().extent();
-        Dimension size = host.size();
-        if (!enabled.getAsBoolean() || extent.isEmpty() || size.width <= 0 || size.height <= 0) {
+        if (!enabled.getAsBoolean() || !HostView.circuitOverflows(host)) {
             return List.of();
         }
-        Viewport viewport = host.viewport();
-        Point2D corner = viewport.screenToGrid(0, 0);
-        Point2D end = viewport.screenToGrid(size.width, size.height);
-        Rectangle2D view = new Rectangle2D.Double(corner.getX(), corner.getY(), end.getX() - corner.getX(),
-                end.getY() - corner.getY());
-        Bounds box = extent.get();
-        if (view.contains(box.x(), box.y(), box.width(), box.height())) {
-            return List.of();
-        }
+        Rectangle2D view = HostView.viewInGrid(host).orElseThrow();
         Key key = new Key(host.content().revision(), view, host.problems());
         if (!key.equals(cachedKey)) {
             cachedGroups = OffView.of(view, host.content(), key.problems());
