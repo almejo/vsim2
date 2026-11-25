@@ -32,6 +32,14 @@ public record MapPlacement(MapCorner corner, int offsetX, int offsetY, MapSize s
         return new MapPlacement(corner, offsetX, offsetY, size, newCollapsed);
     }
 
+    /**
+     * Whether {@code other} puts the map in the same place: the same corner and offsets, whatever its size or state.
+     * Going there needs no glide (⤢, «–», the button's click change it at once).
+     */
+    public boolean samePlaceAs(MapPlacement other) {
+        return corner == other.corner && offsetX == other.offsetX && offsetY == other.offsetY;
+    }
+
     /** Snapped into {@code newCorner} at the usual gap («Mover a ▸», or a drop near a corner). */
     public MapPlacement inCorner(MapCorner newCorner) {
         return new MapPlacement(newCorner, CORNER_GAP, CORNER_GAP, size, collapsed);

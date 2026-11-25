@@ -181,6 +181,17 @@ class MinimapHandleTest {
     }
 
     @Test
+    void aSidewaysWheelOverTheMapIsLeftToTheCanvas() {
+        MinimapHandle handle = handle();
+        Point2D over = handle.screenOf(150, 100);
+        CanvasMouseEvent sideways = new CanvasMouseEvent(new Point2D.Double(0, 0), new GridPoint(0, 0), over,
+                CanvasMouseEvent.PRIMARY, true, false, 1);
+
+        assertThat(handle.wheel(sideways, -1)).isFalse();
+        assertThat(host.viewport().zoom()).isEqualTo(1.0);
+    }
+
+    @Test
     void theWheelOverTheBarIsTakenButZoomsNothing() {
         MinimapHandle handle = handle();
         assertThat(handle.wheel(at(onTheBar(handle)), -1)).isTrue();

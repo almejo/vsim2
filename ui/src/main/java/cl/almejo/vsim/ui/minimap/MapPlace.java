@@ -93,6 +93,16 @@ public final class MapPlace {
         return offsetX < SNAP_DISTANCE && offsetY < SNAP_DISTANCE ? anchored.inCorner(corner) : anchored;
     }
 
+    /**
+     * The top-left corner of a map (or button) that was at {@code start} when the press began, after the pointer moved
+     * by ({@code deltaX}, {@code deltaY}): it follows the pointer and never leaves {@code pane}.
+     */
+    static Point draggedTopLeft(Rectangle start, double deltaX, double deltaY, Dimension pane) {
+        Rectangle moved = new Rectangle((int) Math.round(start.x + deltaX), (int) Math.round(start.y + deltaY),
+                start.width, start.height);
+        return clampedInto(pane, moved).getLocation();
+    }
+
     private Dimension droppedSize(Dimension pane) {
         return bounds(pane, placement.size(), placement.collapsed()).getSize();
     }

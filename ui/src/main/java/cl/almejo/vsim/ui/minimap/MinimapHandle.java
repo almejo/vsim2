@@ -245,15 +245,18 @@ public final class MinimapHandle implements EdgeHandle {
         menuOpener.open(MapMenu.of(placement(), this::moveTo), event.screenPosition());
     }
 
+    /** Zooms the canvas at the point under the pointer; with Shift (a sideways swipe) the canvas pans as usual. */
     @Override
     public boolean wheel(CanvasMouseEvent event, double rotation) {
         Region region = regionAt(event.screenPosition());
+        if (region == Region.NONE || event.shiftDown()) {
+            return false;
+        }
         if (region == Region.PICTURE) {
             Point2D grid = gridAt(event.screenPosition());
-            double zoom = Viewport.clampZoom(host.viewport().zoom() * Math.pow(Viewport.ZOOM_STEP, -rotation));
-            host.show(new ViewState(zoom, grid.getX(), grid.getY()));
+            host.show(new ViewState(Viewport.zoomedBy(host.viewport().zoom(), rotation), grid.getX(), grid.getY()));
         }
-        return region != Region.NONE;
+        return true;
     }
 
     @Override
@@ -274,9 +277,7 @@ public final class MinimapHandle implements EdgeHandle {
      * changed («Mover a ▸»), and changes at once when only its size or state did (⤢, «–», the button's click).
      */
     private void moveTo(MapPlacement next) {
-        MapPlacement current = placement();
-        if (next.corner() == current.corner() && next.offsetX() == current.offsetX()
-                && next.offsetY() == current.offsetY()) {
+        if (next.samePlaceAs(placement())) {
             snap.stop();
             preferences.setMinimapPlacement(next);
             host.repaint();
@@ -359,11 +360,8 @@ public final class MinimapHandle implements EdgeHandle {
             }
             moving = true;
             snap.stop();
-            Dimension pane = host.size();
-            int left = (int) Math.round(startBounds.x + point.getX() - pressedAt.getX());
-            int top = (int) Math.round(startBounds.y + point.getY() - pressedAt.getY());
-            dragged = Optional.of(new Point(Math.max(0, Math.min(pane.width - startBounds.width, left)),
-                    Math.max(0, Math.min(pane.height - startBounds.height, top))));
+            dragged = Optional.of(MapPlace.draggedTopLeft(startBounds, point.getX() - pressedAt.getX(),
+                    point.getY() - pressedAt.getY(), host.size()));
             host.repaint();
         }
 

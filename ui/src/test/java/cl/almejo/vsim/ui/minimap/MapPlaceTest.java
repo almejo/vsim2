@@ -18,6 +18,16 @@ class MapPlaceTest {
     }
 
     @Test
+    void aDraggedMapFollowsThePointerButStaysInsideThePane() {
+        Rectangle start = new Rectangle(300, 200, 80, 60);
+        Dimension pane = new Dimension(400, 300);
+
+        assertThat(MapPlace.draggedTopLeft(start, -30, 10, pane)).isEqualTo(new Point(270, 210));
+        assertThat(MapPlace.draggedTopLeft(start, -400, 50, pane)).isEqualTo(new Point(0, 240));
+        assertThat(MapPlace.draggedTopLeft(start, 90, -500, pane)).isEqualTo(new Point(320, 0));
+    }
+
+    @Test
     void theDefaultMapSitsInTheBottomRightCornerAtTheGapWithItsBarAboveThePicture() {
         Rectangle bounds = placeOf(MapPlacement.DEFAULT).bounds(WIDE_PANE, MapSize.MEDIUM, false);
 

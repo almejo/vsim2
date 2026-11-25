@@ -25,6 +25,14 @@ public final class Viewport {
         return Math.max(MINIMUM_ZOOM, Math.min(MAXIMUM_ZOOM, requestedZoom));
     }
 
+    /**
+     * The zoom after a wheel turn of {@code rotation} notches from {@code zoom}: one {@value #ZOOM_STEP} step per
+     * notch, in toward the user (negative rotation) and out away, within the zooms a view can show.
+     */
+    public static double zoomedBy(double zoom, double rotation) {
+        return clampZoom(zoom * Math.pow(ZOOM_STEP, -rotation));
+    }
+
     /** Runs {@code listener} after every pan or zoom (M6.5: the inline editor follows the text). Returns its removal. */
     public Runnable addChangeListener(Runnable listener) {
         changeListeners.add(listener);
