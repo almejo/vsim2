@@ -21,6 +21,7 @@ import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.canvas.MarchingAnts;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
+import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.inline.InlineHost;
 import cl.almejo.vsim.ui.inline.InlineTextEditor;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -93,6 +94,8 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
     private final transient MachineStateSource stateSource;
     private final transient Supplier<ColorScheme> scheme;
     private final transient Viewport viewport = new Viewport();
+    /** The arrows and the map the minimap puts at the edges, and the routing of the mouse to them. */
+    private final transient MachineEdges edges = new MachineEdges(this);
     /** The selection's marching ants step, as the circuit canvas's do. */
     private static final int ANTS_MILLISECONDS = 90;
     private final transient MarchingAnts marchingAnts = new MarchingAnts();
@@ -645,7 +648,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
         Optional<String> chipText = machine()
                 .flatMap(machine -> MachineKindChips.tooltipAt(event.getPoint(), MachineKind.of(machine),
                         MachineKindChips.defaultFont()));
-        return chipText.or(() -> problemTextAt(event.getPoint()))
+        return edges.tooltip(event).or(() -> chipText).or(() -> problemTextAt(event.getPoint()))
                 .or(() -> foldedNoteTextAt(event.getPoint())).orElse(null);
     }
 
@@ -677,6 +680,50 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
 
     private static String escaped(String plain) {
         return plain.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    /**
+     * Adds a handle at the edges of the diagram (the minimap's arrows and map): it takes the presses, drags, wheel
+     * turns and hovers over its area before the diagram's tools do. The returned runnable removes it.
+     */
+    public Runnable addEdgeHandle(EdgeHandle handle) {
+        return edges.add(handle);
+    }
+
+    /** The handles installed now, in installation order. */
+    public List<EdgeHandle> edgeHandles() {
+        return edges.handles();
+    }
+
+    /**
+     * Shows {@code bounds} (diagram units) in the middle of the canvas, keeping the zoom unless they would not fit
+     * in it (a click on an edge arrow or on the map).
+     */
+    void travelTo(Rectangle2D bounds) {
+        showCentred(bounds, Math.min(viewport.zoom(), fitZoom(bounds)));
+    }
+
+    @Override
+    protected void processMouseEvent(MouseEvent event) {
+        if (!edges.mouse(event)) {
+            super.processMouseEvent(event);
+        }
+    }
+
+    @Override
+    protected void processMouseMotionEvent(MouseEvent event) {
+        if (!edges.motion(event)) {
+            super.processMouseMotionEvent(event);
+        }
+    }
+
+    @Override
+    protected void processMouseWheelEvent(MouseWheelEvent event) {
+        if (edges.wheel(event)) {
+            event.consume();
+        } else {
+            super.processMouseWheelEvent(event);
+        }
     }
 
     /** The view's zoom and pan: diagram units to screen pixels. */
@@ -839,6 +886,12 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
             }
             // the type chips stay on screen, not on the diagram: no zoom, no pan
             MachineKindChips.paint((Graphics2D) graphics, MachineKind.of(machine.get()), colours);
+            Graphics2D screen = (Graphics2D) graphics.create();
+            try {
+                edges.paint(screen, isPaintingForPrint());
+            } finally {
+                screen.dispose();
+            }
         } finally {
             canvas.dispose();
         }

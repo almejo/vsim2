@@ -102,7 +102,7 @@ public final class MinimapHandle implements EdgeHandle {
     }
 
     /** Stops the glide (the pane goes away or the switch turns off). */
-    void dispose() {
+    public void dispose() {
         snap.stop();
     }
 
