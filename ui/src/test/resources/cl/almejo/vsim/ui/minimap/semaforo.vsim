@@ -1,0 +1,483 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.9",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Semáforo",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "subcircuit:semaforo-ancho",
+    "x" : 30,
+    "y" : 10,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : { }
+  }, {
+    "id" : "c2",
+    "type" : "switch",
+    "x" : 18,
+    "y" : 8,
+    "rotation" : 0,
+    "label" : "Peatón",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c3",
+    "type" : "switch",
+    "x" : 18,
+    "y" : 14,
+    "rotation" : 0,
+    "label" : "Noche",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c4",
+    "type" : "switch",
+    "x" : 18,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "Reiniciar",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c5",
+    "type" : "clock",
+    "x" : 18,
+    "y" : 26,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c18",
+    "type" : "led",
+    "x" : 60,
+    "y" : 8,
+    "rotation" : 0,
+    "label" : "Rojo",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c22",
+    "type" : "led",
+    "x" : 60,
+    "y" : 14,
+    "rotation" : 0,
+    "label" : "Ámbar",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c26",
+    "type" : "led",
+    "x" : 60,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "Verde",
+    "parameters" : {
+      "color" : "red"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w6",
+    "x1" : 22,
+    "y1" : 9,
+    "x2" : 26,
+    "y2" : 9
+  }, {
+    "id" : "w7",
+    "x1" : 26,
+    "y1" : 9,
+    "x2" : 26,
+    "y2" : 12
+  }, {
+    "id" : "w8",
+    "x1" : 26,
+    "y1" : 12,
+    "x2" : 30,
+    "y2" : 12
+  }, {
+    "id" : "w9",
+    "x1" : 22,
+    "y1" : 15,
+    "x2" : 26,
+    "y2" : 15
+  }, {
+    "id" : "w10",
+    "x1" : 26,
+    "y1" : 14,
+    "x2" : 26,
+    "y2" : 15
+  }, {
+    "id" : "w11",
+    "x1" : 26,
+    "y1" : 14,
+    "x2" : 30,
+    "y2" : 14
+  }, {
+    "id" : "w12",
+    "x1" : 22,
+    "y1" : 21,
+    "x2" : 26,
+    "y2" : 21
+  }, {
+    "id" : "w13",
+    "x1" : 26,
+    "y1" : 16,
+    "x2" : 26,
+    "y2" : 21
+  }, {
+    "id" : "w14",
+    "x1" : 26,
+    "y1" : 16,
+    "x2" : 30,
+    "y2" : 16
+  }, {
+    "id" : "w15",
+    "x1" : 20,
+    "y1" : 28,
+    "x2" : 25,
+    "y2" : 28
+  }, {
+    "id" : "w16",
+    "x1" : 25,
+    "y1" : 18,
+    "x2" : 25,
+    "y2" : 28
+  }, {
+    "id" : "w17",
+    "x1" : 25,
+    "y1" : 18,
+    "x2" : 30,
+    "y2" : 18
+  }, {
+    "id" : "w19",
+    "x1" : 42,
+    "y1" : 12,
+    "x2" : 51,
+    "y2" : 12
+  }, {
+    "id" : "w20",
+    "x1" : 51,
+    "y1" : 11,
+    "x2" : 51,
+    "y2" : 12
+  }, {
+    "id" : "w21",
+    "x1" : 51,
+    "y1" : 11,
+    "x2" : 61,
+    "y2" : 11
+  }, {
+    "id" : "w23",
+    "x1" : 42,
+    "y1" : 14,
+    "x2" : 51,
+    "y2" : 14
+  }, {
+    "id" : "w24",
+    "x1" : 51,
+    "y1" : 14,
+    "x2" : 51,
+    "y2" : 17
+  }, {
+    "id" : "w25",
+    "x1" : 51,
+    "y1" : 17,
+    "x2" : 61,
+    "y2" : 17
+  }, {
+    "id" : "w27",
+    "x1" : 42,
+    "y1" : 16,
+    "x2" : 51,
+    "y2" : 16
+  }, {
+    "id" : "w28",
+    "x1" : 51,
+    "y1" : 16,
+    "x2" : 51,
+    "y2" : 23
+  }, {
+    "id" : "w29",
+    "x1" : 51,
+    "y1" : 23,
+    "x2" : 61,
+    "y2" : 23
+  } ],
+  "labels" : [ {
+    "id" : "l30",
+    "x" : 2,
+    "y" : 0,
+    "text" : "Semáforo"
+  } ],
+  "definitions" : [ {
+    "id" : "semaforo-ancho",
+    "name" : "Semáforo",
+    "description" : "",
+    "width" : 12,
+    "height" : 10,
+    "pinout" : [ {
+      "name" : "P",
+      "x" : 0,
+      "y" : 2,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-P"
+    }, {
+      "name" : "N",
+      "x" : 0,
+      "y" : 4,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-N"
+    }, {
+      "name" : "RST",
+      "x" : 0,
+      "y" : 6,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-reset"
+    }, {
+      "name" : "CLK",
+      "x" : 0,
+      "y" : 8,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-clock"
+    }, {
+      "name" : "R",
+      "x" : 12,
+      "y" : 2,
+      "direction" : "OUTPUT",
+      "width" : 1,
+      "source" : "machine-output-R"
+    }, {
+      "name" : "A",
+      "x" : 12,
+      "y" : 4,
+      "direction" : "OUTPUT",
+      "width" : 1,
+      "source" : "machine-output-A"
+    }, {
+      "name" : "V",
+      "x" : 12,
+      "y" : 6,
+      "direction" : "OUTPUT",
+      "width" : 1,
+      "source" : "machine-output-V"
+    } ],
+    "components" : [ {
+      "id" : "machine-input-P",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 0,
+      "rotation" : 0,
+      "label" : "P",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-input-N",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 4,
+      "rotation" : 0,
+      "label" : "N",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-reset",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 8,
+      "rotation" : 0,
+      "label" : "RST",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-clock",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 12,
+      "rotation" : 0,
+      "label" : "CLK",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-output-R",
+      "type" : "output-pin",
+      "x" : 10,
+      "y" : 0,
+      "rotation" : 0,
+      "label" : "R",
+      "parameters" : {
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-output-A",
+      "type" : "output-pin",
+      "x" : 10,
+      "y" : 4,
+      "rotation" : 0,
+      "label" : "A",
+      "parameters" : {
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-output-V",
+      "type" : "output-pin",
+      "x" : 10,
+      "y" : 8,
+      "rotation" : 0,
+      "label" : "V",
+      "parameters" : {
+        "width" : 1
+      }
+    } ],
+    "wires" : [ ],
+    "labels" : [ ],
+    "revision" : 1,
+    "machine" : {
+      "states" : [ {
+        "id" : "rojo",
+        "name" : "Rojo",
+        "x" : 150.0,
+        "y" : 150.0,
+        "outputs" : [ {
+          "output" : "R",
+          "value" : 1
+        } ]
+      }, {
+        "id" : "rojo-ambar",
+        "name" : "Rojo-ámbar",
+        "x" : 550.0,
+        "y" : 120.0,
+        "outputs" : [ {
+          "output" : "R",
+          "value" : 1
+        }, {
+          "output" : "A",
+          "value" : 1
+        } ]
+      }, {
+        "id" : "verde",
+        "name" : "Verde",
+        "x" : 950.0,
+        "y" : 160.0,
+        "outputs" : [ {
+          "output" : "V",
+          "value" : 1
+        } ]
+      }, {
+        "id" : "verde-parpadeo",
+        "name" : "Verde parpadeo",
+        "x" : 1350.0,
+        "y" : 140.0,
+        "outputs" : [ {
+          "output" : "V",
+          "value" : 1
+        } ]
+      }, {
+        "id" : "ambar",
+        "name" : "Ámbar",
+        "x" : 1550.0,
+        "y" : 520.0,
+        "outputs" : [ {
+          "output" : "A",
+          "value" : 1
+        } ]
+      }, {
+        "id" : "peaton",
+        "name" : "Peatón",
+        "x" : 1050.0,
+        "y" : 620.0,
+        "outputs" : [ {
+          "output" : "R",
+          "value" : 1
+        } ]
+      }, {
+        "id" : "noche",
+        "name" : "Noche",
+        "x" : 500.0,
+        "y" : 640.0,
+        "outputs" : [ {
+          "output" : "A",
+          "value" : 1
+        } ]
+      }, {
+        "id" : "falla",
+        "name" : "Falla",
+        "x" : 1900.0,
+        "y" : 900.0,
+        "outputs" : [ {
+          "output" : "R",
+          "value" : 1
+        } ]
+      } ],
+      "transitions" : [ {
+        "id" : "t1",
+        "from" : "rojo",
+        "to" : "rojo-ambar",
+        "condition" : "N'"
+      }, {
+        "id" : "t2",
+        "from" : "rojo-ambar",
+        "to" : "verde",
+        "condition" : ""
+      }, {
+        "id" : "t3",
+        "from" : "verde",
+        "to" : "verde-parpadeo",
+        "condition" : "P'"
+      }, {
+        "id" : "t4",
+        "from" : "verde-parpadeo",
+        "to" : "ambar",
+        "condition" : ""
+      }, {
+        "id" : "t5",
+        "from" : "ambar",
+        "to" : "rojo",
+        "condition" : ""
+      }, {
+        "id" : "t6",
+        "from" : "verde",
+        "to" : "peaton",
+        "condition" : "P"
+      }, {
+        "id" : "t7",
+        "from" : "peaton",
+        "to" : "rojo",
+        "condition" : ""
+      }, {
+        "id" : "t8",
+        "from" : "noche",
+        "to" : "rojo",
+        "condition" : "N'"
+      }, {
+        "id" : "t9",
+        "from" : "rojo",
+        "to" : "noche",
+        "condition" : "N"
+      } ],
+      "initialState" : "rojo",
+      "inputs" : [ "P", "N" ],
+      "outputs" : [ "R", "A", "V" ],
+      "edge" : "falling"
+    }
+  } ]
+}

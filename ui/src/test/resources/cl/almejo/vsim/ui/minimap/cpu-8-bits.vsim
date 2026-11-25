@@ -1,0 +1,596 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.9",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "CPU de 8 bits",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "In0",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c2",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 26,
+    "rotation" : 0,
+    "label" : "In1",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c3",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 32,
+    "rotation" : 0,
+    "label" : "In2",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c4",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 38,
+    "rotation" : 0,
+    "label" : "In3",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c5",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 44,
+    "rotation" : 0,
+    "label" : "In4",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c6",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 50,
+    "rotation" : 0,
+    "label" : "In5",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c7",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 56,
+    "rotation" : 0,
+    "label" : "In6",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c8",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 62,
+    "rotation" : 0,
+    "label" : "In7",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c9",
+    "type" : "clock",
+    "x" : 4,
+    "y" : 80,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c10",
+    "type" : "register",
+    "x" : 27,
+    "y" : 17,
+    "rotation" : 0,
+    "label" : "PC",
+    "parameters" : {
+      "delay" : 1,
+      "format" : "auto",
+      "width" : 8
+    }
+  }, {
+    "id" : "c11",
+    "type" : "rom",
+    "x" : 58,
+    "y" : 13,
+    "rotation" : 0,
+    "label" : "Memoria de instrucciones",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "width" : 8,
+      "words" : "256"
+    }
+  }, {
+    "id" : "c12",
+    "type" : "decoder",
+    "x" : 98,
+    "y" : 11,
+    "rotation" : 0,
+    "label" : "Decodificador",
+    "parameters" : {
+      "delay" : 1,
+      "inputBits" : 2
+    }
+  }, {
+    "id" : "c13",
+    "type" : "register",
+    "x" : 136,
+    "y" : 16,
+    "rotation" : 0,
+    "label" : "Banco de registros",
+    "parameters" : {
+      "delay" : 1,
+      "format" : "auto",
+      "width" : 8
+    }
+  }, {
+    "id" : "c14",
+    "type" : "alu",
+    "x" : 176,
+    "y" : 27,
+    "rotation" : 0,
+    "label" : "ALU",
+    "parameters" : {
+      "delay" : 1,
+      "width" : 8
+    }
+  }, {
+    "id" : "c15",
+    "type" : "ram",
+    "x" : 213,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "RAM",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "",
+      "data" : "separate",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "width" : 8,
+      "words" : "256",
+      "write" : "clock"
+    }
+  }, {
+    "id" : "c16",
+    "type" : "terminal",
+    "x" : 253,
+    "y" : 8,
+    "rotation" : 0,
+    "label" : "Terminal",
+    "parameters" : {
+      "ansi-palette" : "xterm",
+      "backspace-erases" : false,
+      "bell" : "flash",
+      "blink" : true,
+      "columns" : 80,
+      "cursor" : "bar",
+      "data-width" : "8",
+      "edge" : "rising",
+      "effect" : "none",
+      "encoding" : "utf8",
+      "expected" : "none",
+      "expected-file" : "",
+      "expected-text" : "",
+      "font" : "plex",
+      "font-size" : "normal",
+      "form-feed-clears" : true,
+      "glyph-read-time" : 10,
+      "glyphs" : "internal",
+      "line-feed-returns" : true,
+      "mark-last" : true,
+      "mode" : "vt",
+      "output-file" : "",
+      "profile" : "vt",
+      "rows" : 24,
+      "save-output" : "no",
+      "screen-colors" : "white",
+      "scrollback" : 1000,
+      "show" : "canvas",
+      "stop-on" : "",
+      "tab-width" : 8,
+      "teletype-sound" : false,
+      "waveform-format" : "chars",
+      "wrap" : true
+    }
+  }, {
+    "id" : "c17",
+    "type" : "counter",
+    "x" : 100,
+    "y" : 72,
+    "rotation" : 0,
+    "label" : "Unidad de control",
+    "parameters" : {
+      "delay" : 1,
+      "format" : "auto",
+      "width" : 8
+    }
+  }, {
+    "id" : "c18",
+    "type" : "led",
+    "x" : 345,
+    "y" : 36,
+    "rotation" : 0,
+    "label" : "Out",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c43",
+    "type" : "and",
+    "x" : 165,
+    "y" : 75,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c44",
+    "type" : "or",
+    "x" : 175,
+    "y" : 75,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c45",
+    "type" : "xor",
+    "x" : 185,
+    "y" : 75,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c46",
+    "type" : "and",
+    "x" : 165,
+    "y" : 84,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c47",
+    "type" : "or",
+    "x" : 175,
+    "y" : 84,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c48",
+    "type" : "xor",
+    "x" : 185,
+    "y" : 84,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c49",
+    "type" : "switch",
+    "x" : 185,
+    "y" : 86,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c50",
+    "type" : "or",
+    "x" : 193,
+    "y" : 86,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c51",
+    "type" : "switch",
+    "x" : 201,
+    "y" : 86,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "value" : "1"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w19",
+    "x1" : 6,
+    "y1" : 82,
+    "x2" : 16,
+    "y2" : 82
+  }, {
+    "id" : "w20",
+    "x1" : 16,
+    "y1" : 19,
+    "x2" : 16,
+    "y2" : 82
+  }, {
+    "id" : "w21",
+    "x1" : 16,
+    "y1" : 19,
+    "x2" : 27,
+    "y2" : 19
+  }, {
+    "id" : "w22",
+    "x1" : 39,
+    "y1" : 19,
+    "x2" : 48,
+    "y2" : 19
+  }, {
+    "id" : "w23",
+    "x1" : 48,
+    "y1" : 17,
+    "x2" : 48,
+    "y2" : 19
+  }, {
+    "id" : "w24",
+    "x1" : 48,
+    "y1" : 17,
+    "x2" : 58,
+    "y2" : 17
+  }, {
+    "id" : "w25",
+    "x1" : 72,
+    "y1" : 17,
+    "x2" : 85,
+    "y2" : 17
+  }, {
+    "id" : "w26",
+    "x1" : 85,
+    "y1" : 14,
+    "x2" : 85,
+    "y2" : 17
+  }, {
+    "id" : "w27",
+    "x1" : 85,
+    "y1" : 14,
+    "x2" : 98,
+    "y2" : 14
+  }, {
+    "id" : "w28",
+    "x1" : 148,
+    "y1" : 18,
+    "x2" : 162,
+    "y2" : 18
+  }, {
+    "id" : "w29",
+    "x1" : 162,
+    "y1" : 18,
+    "x2" : 162,
+    "y2" : 29
+  }, {
+    "id" : "w30",
+    "x1" : 162,
+    "y1" : 29,
+    "x2" : 176,
+    "y2" : 29
+  }, {
+    "id" : "w31",
+    "x1" : 182,
+    "y1" : 34,
+    "x2" : 197,
+    "y2" : 34
+  }, {
+    "id" : "w32",
+    "x1" : 197,
+    "y1" : 24,
+    "x2" : 197,
+    "y2" : 34
+  }, {
+    "id" : "w33",
+    "x1" : 197,
+    "y1" : 24,
+    "x2" : 213,
+    "y2" : 24
+  }, {
+    "id" : "w34",
+    "x1" : 102,
+    "y1" : 19,
+    "x2" : 104,
+    "y2" : 19
+  }, {
+    "id" : "w35",
+    "x1" : 102,
+    "y1" : 19,
+    "x2" : 102,
+    "y2" : 74
+  }, {
+    "id" : "w36",
+    "x1" : 100,
+    "y1" : 74,
+    "x2" : 102,
+    "y2" : 74
+  }, {
+    "id" : "w37",
+    "x1" : 112,
+    "y1" : 77,
+    "x2" : 124,
+    "y2" : 77
+  }, {
+    "id" : "w38",
+    "x1" : 124,
+    "y1" : 18,
+    "x2" : 124,
+    "y2" : 77
+  }, {
+    "id" : "w39",
+    "x1" : 124,
+    "y1" : 18,
+    "x2" : 136,
+    "y2" : 18
+  }, {
+    "id" : "w40",
+    "x1" : 227,
+    "y1" : 24,
+    "x2" : 286,
+    "y2" : 24
+  }, {
+    "id" : "w41",
+    "x1" : 286,
+    "y1" : 24,
+    "x2" : 286,
+    "y2" : 39
+  }, {
+    "id" : "w42",
+    "x1" : 286,
+    "y1" : 39,
+    "x2" : 346,
+    "y2" : 39
+  }, {
+    "id" : "w52",
+    "x1" : 189,
+    "y1" : 87,
+    "x2" : 191,
+    "y2" : 87
+  }, {
+    "id" : "w53",
+    "x1" : 191,
+    "y1" : 86,
+    "x2" : 191,
+    "y2" : 87
+  }, {
+    "id" : "w54",
+    "x1" : 191,
+    "y1" : 86,
+    "x2" : 193,
+    "y2" : 86
+  }, {
+    "id" : "w55",
+    "x1" : 189,
+    "y1" : 87,
+    "x2" : 191,
+    "y2" : 87
+  }, {
+    "id" : "w56",
+    "x1" : 191,
+    "y1" : 87,
+    "x2" : 191,
+    "y2" : 90
+  }, {
+    "id" : "w57",
+    "x1" : 191,
+    "y1" : 90,
+    "x2" : 193,
+    "y2" : 90
+  }, {
+    "id" : "w58",
+    "x1" : 197,
+    "y1" : 88,
+    "x2" : 201,
+    "y2" : 88
+  }, {
+    "id" : "w59",
+    "x1" : 201,
+    "y1" : 87,
+    "x2" : 201,
+    "y2" : 88
+  }, {
+    "id" : "w60",
+    "x1" : 201,
+    "y1" : 87,
+    "x2" : 205,
+    "y2" : 87
+  } ],
+  "labels" : [ {
+    "id" : "l61",
+    "x" : 255,
+    "y" : 70,
+    "text" : "Prueba: pon In0=1 y avanza el reloj"
+  } ],
+  "frames" : [ {
+    "id" : "f62",
+    "x" : 22,
+    "y" : 6,
+    "width" : 104,
+    "height" : 46,
+    "title" : "Búsqueda y decodificación",
+    "tint" : "NONE",
+    "locked" : false
+  }, {
+    "id" : "f63",
+    "x" : 130,
+    "y" : 9,
+    "width" : 114,
+    "height" : 54,
+    "title" : "Camino de datos",
+    "tint" : "NONE",
+    "locked" : false
+  }, {
+    "id" : "f64",
+    "x" : 90,
+    "y" : 65,
+    "width" : 125,
+    "height" : 31,
+    "title" : "Control",
+    "tint" : "NONE",
+    "locked" : false
+  }, {
+    "id" : "f65",
+    "x" : 249,
+    "y" : 4,
+    "width" : 120,
+    "height" : 60,
+    "title" : "Entrada y salida",
+    "tint" : "NONE",
+    "locked" : false
+  } ]
+}
