@@ -33,6 +33,22 @@ public interface EdgeHandle {
     String tooltip();
 
     /**
+     * The tooltip over {@code event}'s point, inside the hit area; {@link #tooltip()} unless the handle names different
+     * things in different places (the minimap names the frame, part or problem under the pointer).
+     */
+    default String tooltipAt(CanvasMouseEvent event) {
+        return tooltip();
+    }
+
+    /**
+     * Whether captures show the handle (the AI's picture of the canvas, the window capture): true for the rulers and
+     * the guides; false for the minimap and the edge arrows, which are only there to find one's way (minimapa spec §3).
+     */
+    default boolean shownInCaptures() {
+        return true;
+    }
+
+    /**
      * Whether a press (or the pointer) at {@code event}, already inside the hit area, is this handle's: a guide line
      * under an element is not, nor one while another tool than the select tool is active. True by default.
      */

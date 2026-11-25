@@ -36,6 +36,8 @@ public enum MenuSlot {
     BUS_VALUES(SHOW, 0),
     HIGHLIGHT_NET(SHOW, 0),
     SHEETS(SHOW, 0),
+    /** «Minimapa»: the map and the edge arrows, one switch. */
+    MINIMAP(SHOW, 0),
     // Ver ▸ Presentar
     AI_PRESENT(PRESENT, 0),
     SHOW_USED_SHORTCUTS(PRESENT, 1),

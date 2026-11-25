@@ -164,7 +164,7 @@ public final class EdgeController {
 
     /** The tooltip of the handle under {@code event}, if it has one. */
     public Optional<String> tooltip(CanvasMouseEvent event) {
-        return handleAt(event).map(EdgeHandle::tooltip).filter(text -> !text.isEmpty());
+        return handleAt(event).map(handle -> handle.tooltipAt(event)).filter(text -> !text.isEmpty());
     }
 
     /**

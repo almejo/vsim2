@@ -5,6 +5,9 @@ import cl.almejo.vsim.automation.present.PresentationSettings;
 import cl.almejo.vsim.core.io.LegacyGateMigration;
 import cl.almejo.vsim.core.layout.CircuitTidyOptions;
 import cl.almejo.vsim.core.wiring.TidyOptions;
+import cl.almejo.vsim.ui.minimap.MapCorner;
+import cl.almejo.vsim.ui.minimap.MapPlacement;
+import cl.almejo.vsim.ui.minimap.MapSize;
 import cl.almejo.vsim.ui.paint.TextFont;
 import cl.almejo.vsim.ui.print.PageGeometry;
 import cl.almejo.vsim.ui.print.PageOrientation;
@@ -117,6 +120,41 @@ public final class AppPreferences {
 
     public void setHighlightNetOnHover(boolean highlight) {
         putFlag(HIGHLIGHT_NET_ON_HOVER, highlight);
+    }
+
+    /** «Minimapa»: the map and the edge arrows while the circuit does not fit; on by default. */
+    public boolean showMinimap() {
+        return flag(SHOW_MINIMAP, true);
+    }
+
+    public void setShowMinimap(boolean show) {
+        putFlag(SHOW_MINIMAP, show);
+    }
+
+    /**
+     * Where the map sits, its size and whether it is collapsed, shared by every pane; {@link MapPlacement#DEFAULT}
+     * until the user moves it, or when a stored value is unreadable.
+     */
+    public MapPlacement minimapPlacement() {
+        MapPlacement fallback = MapPlacement.DEFAULT;
+        try {
+            return new MapPlacement(enumValue(MINIMAP_CORNER, MapCorner.class, fallback.corner()),
+                    Integer.parseInt(read(MINIMAP_OFFSET_X, Integer.toString(fallback.offsetX()))),
+                    Integer.parseInt(read(MINIMAP_OFFSET_Y, Integer.toString(fallback.offsetY()))),
+                    enumValue(MINIMAP_SIZE, MapSize.class, fallback.size()),
+                    flag(MINIMAP_COLLAPSED, fallback.collapsed()));
+        } catch (IllegalArgumentException exception) {
+            return fallback;
+        }
+    }
+
+    public void setMinimapPlacement(MapPlacement placement) {
+        Objects.requireNonNull(placement, "placement");
+        put(MINIMAP_CORNER, placement.corner().name());
+        put(MINIMAP_OFFSET_X, Integer.toString(placement.offsetX()));
+        put(MINIMAP_OFFSET_Y, Integer.toString(placement.offsetY()));
+        put(MINIMAP_SIZE, placement.size().name());
+        putFlag(MINIMAP_COLLAPSED, placement.collapsed());
     }
 
     /** «Mostrar los atajos al usarlos»: a chip with the shortcut of each action run; off by default. */
@@ -308,6 +346,12 @@ public final class AppPreferences {
     static final String HIGHLIGHT_NET_ON_HOVER = "view.highlightNet";
     static final String SHOW_SHEETS = "sheets.show";
     static final String SHOW_USED_SHORTCUTS = "shortcutEcho.show";
+    static final String SHOW_MINIMAP = "minimap.show";
+    static final String MINIMAP_CORNER = "minimap.corner";
+    static final String MINIMAP_OFFSET_X = "minimap.offsetX";
+    static final String MINIMAP_OFFSET_Y = "minimap.offsetY";
+    static final String MINIMAP_SIZE = "minimap.size";
+    static final String MINIMAP_COLLAPSED = "minimap.collapsed";
     static final String NEWS_SHOWN_VERSION = "whatsNew.shownVersion";
     static final String MACHINE_TEST_HELP_SEEN = "machine.testHelpSeen";
     static final String PREFERENCES_LAST_GROUP = "preferences.lastGroup";
