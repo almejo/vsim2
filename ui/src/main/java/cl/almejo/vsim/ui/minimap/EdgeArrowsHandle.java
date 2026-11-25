@@ -51,26 +51,11 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     private final MapHost host;
     private final BooleanSupplier enabled;
     private final Supplier<Rectangle> mapArea;
-    private Key cachedKey;
+    /* What cachedGroups were computed from; the revision starts where no content is. */
+    private long cachedRevision = -1;
+    private Rectangle2D cachedView = new Rectangle2D.Double();
+    private List<MapProblem> cachedProblems = List.of();
     private List<OffViewGroup> cachedGroups = List.of();
-    private Pressed pressed;
-
-    /** What {@link #cachedGroups} were computed from. */
-    private record Key(long revision, Rectangle2D view, List<MapProblem> problems) {
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof Key key && key.revision == revision && key.view.equals(view)
-                    && key.problems == problems;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(revision, view);
-        }
-    }
-
-    private record Pressed(Direction direction) {
-    }
 
     /**
      * @param host    the canvas the arrows live on
@@ -90,12 +75,24 @@ public final class EdgeArrowsHandle implements EdgeHandle {
             return List.of();
         }
         Rectangle2D view = HostView.viewInGrid(host).orElseThrow();
-        Key key = new Key(host.content().revision(), view, host.problems());
-        if (!key.equals(cachedKey)) {
-            cachedGroups = OffView.of(view, host.content(), key.problems());
-            cachedKey = key;
+        long revision = host.content().revision();
+        List<MapProblem> problems = host.problems();
+        if (!isCachedFor(revision, view, problems)) {
+            cachedGroups = OffView.of(view, host.content(), problems);
+            cachedRevision = revision;
+            cachedView = view;
+            cachedProblems = problems;
         }
         return cachedGroups;
+    }
+
+    /**
+     * Whether {@link #cachedGroups} answer for this content, view and problems. The problems are compared by identity
+     * on purpose: the host hands the same list while they do not change ({@code LocatedProblems}), so a repaint while
+     * simulating costs no walk over a long list.
+     */
+    private boolean isCachedFor(long revision, Rectangle2D view, List<MapProblem> problems) {
+        return revision == cachedRevision && view.equals(cachedView) && problems == cachedProblems;
     }
 
     /** Where each arrow is in a pane of {@code canvasSize}, in logical pixels; only the directions with parts. */
@@ -234,9 +231,10 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         return false;
     }
 
+    /** A press on an arrow: released over the same arrow, it travels to the nearest part that way. */
     @Override
     public EdgeGesture press(CanvasMouseEvent event) {
-        pressed = arrowAt(event.screenPosition(), host.size()).map(Pressed::new).orElse(null);
+        Optional<Direction> pressedOn = arrowAt(event.screenPosition(), host.size());
         return new EdgeGesture() {
             @Override
             public void drag(CanvasMouseEvent drag) {
@@ -245,17 +243,13 @@ public final class EdgeArrowsHandle implements EdgeHandle {
 
             @Override
             public void release(CanvasMouseEvent release) {
-                Pressed started = pressed;
-                pressed = null;
-                if (started != null && arrowAt(release.screenPosition(), host.size())
-                        .filter(started.direction()::equals).isPresent()) {
-                    groupOf(started.direction()).ifPresent(group -> host.travelTo(group.nearest()));
-                }
+                pressedOn.filter(direction -> arrowAt(release.screenPosition(), host.size()).equals(pressedOn))
+                        .flatMap(EdgeArrowsHandle.this::groupOf).ifPresent(group -> host.travelTo(group.nearest()));
             }
 
             @Override
             public void cancel() {
-                pressed = null;
+                // nothing started: the travel waits for the release
             }
         };
     }
