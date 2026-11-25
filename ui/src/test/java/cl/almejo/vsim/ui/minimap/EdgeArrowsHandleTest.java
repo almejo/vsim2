@@ -99,6 +99,20 @@ class EdgeArrowsHandleTest {
     }
 
     @Test
+    void aProblemWhereNoPartLiesStillGetsARedArrowThatTravelsToIt() {
+        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(20, 100);
+        host.problems = List.of(new MapProblem(new Bounds(121, 11, 1, 1), "Cortocircuito"));
+        EdgeArrowsHandle handle = handleOn(host);
+        Rectangle east = handle.arrowAreas(PANE).get(Direction.EAST);
+
+        assertThat(east).isNotNull();
+        assertThat(handle.hasProblem(Direction.EAST)).isTrue();
+        assertThat(handle.tooltipAt(at(centerOf(east)))).isEqualTo("1 problema a la derecha");
+        handle.press(at(centerOf(east))).release(at(centerOf(east)));
+        assertThat(host.travelled).containsExactly(new Bounds(121, 11, 1, 1));
+    }
+
+    @Test
     void theTooltipAddsTheProblemWhenOneLiesThatWay() {
         FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10);
         host.problems = List.of(new MapProblem(new Bounds(121, 11, 1, 1), "Cortocircuito"));

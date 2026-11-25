@@ -19,7 +19,10 @@ public final class OffView {
     private OffView() {
     }
 
-    /** One group per direction that has parts behind it, in {@link Direction} order. */
+    /**
+     * One group per direction that has parts or a problem behind it, in {@link Direction} order. A problem where no
+     * part lies (a short circuit on a far wire) still gets its group, with no parts, so it is never hidden.
+     */
     public static List<OffViewGroup> of(Rectangle2D viewInGrid, MapContent content, List<MapProblem> problems) {
         Map<Direction, Accumulator> accumulators = new EnumMap<>(Direction.class);
         double centerX = viewInGrid.getCenterX();
@@ -32,8 +35,9 @@ public final class OffView {
             }
         }
         for (MapProblem problem : problems) {
-            directionOf(viewInGrid, problem.bounds()).map(accumulators::get)
-                    .ifPresent(accumulator -> accumulator.problemCount++);
+            directionOf(viewInGrid, problem.bounds()).ifPresent(direction ->
+                    accumulators.computeIfAbsent(direction, Accumulator::new)
+                            .addProblem(problem.bounds(), centerX, centerY));
         }
         List<OffViewGroup> groups = new ArrayList<>();
         accumulators.values().forEach(accumulator -> groups.add(accumulator.toGroup()));
@@ -64,6 +68,18 @@ public final class OffView {
 
         void add(Bounds bounds, double centerX, double centerY) {
             count++;
+            reach(bounds, centerX, centerY);
+        }
+
+        /** A problem that way; it places the arrow and its travel only where no part does. */
+        void addProblem(Bounds bounds, double centerX, double centerY) {
+            problemCount++;
+            if (count == 0) {
+                reach(bounds, centerX, centerY);
+            }
+        }
+
+        private void reach(Bounds bounds, double centerX, double centerY) {
             if (direction.horizontal() == 0) {
                 spanStart = Math.min(spanStart, bounds.x());
                 spanEnd = Math.max(spanEnd, bounds.maximumX());

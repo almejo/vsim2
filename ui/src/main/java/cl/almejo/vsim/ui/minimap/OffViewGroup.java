@@ -7,7 +7,8 @@ import java.util.Objects;
 /**
  * The parts lying off the view toward one {@link Direction}: how many, the span they cover along the edge (x for the
  * top and bottom, y for the sides; zero for corners), how many problems lie that way, and the bounds of the part
- * nearest to the view's centre (what a click on the arrow travels to). All in grid units.
+ * nearest to the view's centre (what a click on the arrow travels to). With no parts that way ({@code count} 0) the
+ * span and the nearest bounds are the problems'. All in grid units.
  */
 public record OffViewGroup(Direction direction, int count, double spanStart, double spanEnd, int problemCount,
                            Bounds nearest) {
