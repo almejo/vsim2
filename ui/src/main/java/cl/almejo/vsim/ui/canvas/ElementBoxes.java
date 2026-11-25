@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.minimap.MapContent;
 import cl.almejo.vsim.ui.minimap.MapItem;
 import cl.almejo.vsim.ui.minimap.MapLine;
@@ -78,8 +79,7 @@ public final class ElementBoxes implements MapContent {
         ComponentTypeRegistry registry = open.registry();
         List<MapItem> builtItems = new ArrayList<>();
         for (Component component : document.components()) {
-            String name = component.label().isEmpty() ? component.typeId() : component.label();
-            builtItems.add(item(MapItem.Kind.PART, component, name, registry));
+            builtItems.add(item(MapItem.Kind.PART, component, nameOf(component, registry), registry));
         }
         for (Frame frame : document.frames()) {
             builtItems.add(item(MapItem.Kind.FRAME, frame, frame.title(), registry));
@@ -103,6 +103,19 @@ public final class ElementBoxes implements MapContent {
         lines = List.copyOf(builtLines);
         extent = Optional.ofNullable(around);
         builtAt = current;
+    }
+
+    /**
+     * What hovering the map calls a part: its label, else the name its type has in the palette («Interruptor», «NAND»,
+     * a user component's name). Worked out once per structure revision, with the items.
+     */
+    private static String nameOf(Component component, ComponentTypeRegistry registry) {
+        if (!component.label().isEmpty()) {
+            return component.label();
+        }
+        return registry.findTypeOf(component)
+                .map(type -> Messages.componentName(type, component.parameters()))
+                .orElseGet(() -> Messages.componentName(component.typeId(), component.parameters()));
     }
 
     private static MapItem item(MapItem.Kind kind, DocumentElement element, String name,

@@ -52,7 +52,17 @@ class ElementBoxesTest {
         List<MapItem> items = ElementBoxes.of(open).items();
 
         assertThat(items).extracting(MapItem::kind).containsOnly(MapItem.Kind.PART);
-        assertThat(items).extracting(MapItem::name).containsExactly("suma", StandardComponentTypes.AND);
+        assertThat(items).extracting(MapItem::name).containsExactly("suma", "AND");
+    }
+
+    @Test
+    void anUnlabeledPartIsNamedByItsLocalizedTypeName() {
+        document.add(registry.require(StandardComponentTypes.SWITCH).newComponent(new ElementId("c1"),
+                new GridPoint(0, 0), Rotation.R0, Map.of(StandardComponentTypes.VALUE, "0"), ""));
+        document.add(registry.require(StandardComponentTypes.AND).newComponent(new ElementId("c2"),
+                new GridPoint(20, 0), Rotation.R0, Map.of(StandardComponentTypes.NEGATE, true), ""));
+
+        assertThat(ElementBoxes.of(open).items()).extracting(MapItem::name).containsExactly("Interruptor", "NAND");
     }
 
     @Test
