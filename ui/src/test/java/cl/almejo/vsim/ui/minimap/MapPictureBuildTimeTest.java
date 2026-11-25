@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.ElementBoxes;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestReporter;
 
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
@@ -21,8 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Measures how long the map's picture of a CPU-sized circuit takes to build (spec §4.3: over ~16 ms on the EDT moves
- * the rasterizing to a background executor). Prints the time (in the test's XML report); asserts only that the picture was built, so a loaded
- * machine never fails the suite.
+ * the rasterizing to a background executor). Publishes the time through JUnit's {@link TestReporter} (the IDE and
+ * JUnit's console show it; Gradle's report does not); asserts only that the picture was built, so a loaded machine
+ * never fails the suite.
  */
 class MapPictureBuildTimeTest {
 
@@ -70,15 +72,14 @@ class MapPictureBuildTimeTest {
     }
 
     @Test
-    void aCpuSizedCircuitBuildsItsPictureInAFewMilliseconds() {
+    void aCpuSizedCircuitBuildsItsPictureInAFewMilliseconds(TestReporter reporter) {
         CpuSizedContent content = CpuSizedContent.build();
         MapColours colours = MapColours.of(ColorScheme.LIGHT);
 
         long largeHiDpi = medianNanos(content, new Dimension(460, 300), 2.0, colours);
         long mediumPlain = medianNanos(content, new Dimension(220, 140), 1.0, colours);
 
-        // standard output lands in the test's XML report; the logger stops at WARN in the build's logback.xml
-        System.out.println(String.format(Locale.ROOT,
+        reporter.publishEntry("buildTime", String.format(Locale.ROOT,
                 "%d items, %d wires: large at 200 %% %.2f ms, medium at 100 %% %.2f ms (median of %d)",
                 content.items().size(), content.lines().size(), largeHiDpi / 1e6, mediumPlain / 1e6,
                 MEASURED_BUILDS));
@@ -86,7 +87,7 @@ class MapPictureBuildTimeTest {
     }
 
     @Test
-    void theCpuGrandeSampleBuildsItsPictureInAFewMilliseconds() throws Exception {
+    void theCpuGrandeSampleBuildsItsPictureInAFewMilliseconds(TestReporter reporter) throws Exception {
         OpenDocument document = OpenDocument.open(
                 Path.of("src/test/resources/cl/almejo/vsim/ui/minimap/cpu-grande.vsim"),
                 StandardComponentTypes.registry());
@@ -99,7 +100,7 @@ class MapPictureBuildTimeTest {
         long largeHiDpi = medianNanos(content, new Dimension(460, 300), 2.0, colours);
         long mediumPlain = medianNanos(content, new Dimension(220, 140), 1.0, colours);
 
-        System.out.println(String.format(Locale.ROOT,
+        reporter.publishEntry("buildTime", String.format(Locale.ROOT,
                 "cpu-grande: %d items, %d wires, boxes %.2f ms: large at 200 %% %.2f ms, medium at 100 %% %.2f ms"
                         + " (median of %d)", itemCount, content.lines().size(), boxesNanos / 1e6, largeHiDpi / 1e6,
                 mediumPlain / 1e6, MEASURED_BUILDS));
