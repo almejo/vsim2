@@ -48,8 +48,8 @@ public final class MapPicture {
     private static final double RING_TICK_END = 13;
     private static final float VIEW_BOX_LINE = 1.5f;
     private static final int VIEW_BOX_FILL_ALPHA = 60;
-    /* Problem dots stay this wide however far the map zooms out (spec §2: always at least 5 px). */
-    private static final double PROBLEM_DOT = 7;
+    /* A problem's dot is this wide whatever its box (spec §2: at least 5 px; the user chose a fixed 7 px). */
+    static final double PROBLEM_DOT = 7;
     /* The titles are the map's only text, a little smaller and bolder than the interface's labels. */
     private static final float TITLE_FONT_SHARE = 0.8f;
     private static final float LEAST_TITLE_POINTS = 9f;
@@ -110,16 +110,18 @@ public final class MapPicture {
         }
     }
 
-    /** Paints a red dot at each problem, over everything, never smaller than 7 px however far the map is zoomed out. */
+    /**
+     * Paints a red dot 7 px across at the centre of each problem's box, over everything: a short circuit spread over a
+     * wide area of wires stays a dot, like a one-pin problem.
+     */
     public void paintProblems(Graphics2D graphics, List<MapProblem> problems, MapColours colours) {
         Graphics2D smooth = smoothCopy(graphics);
         try {
             smooth.setColor(colours.problem());
             for (MapProblem problem : problems) {
                 Rectangle2D box = layout.toMap(problem.bounds());
-                double diameter = Math.max(PROBLEM_DOT, Math.min(box.getWidth(), box.getHeight()));
-                smooth.fill(new Ellipse2D.Double(box.getCenterX() - diameter / 2, box.getCenterY() - diameter / 2,
-                        diameter, diameter));
+                smooth.fill(new Ellipse2D.Double(box.getCenterX() - PROBLEM_DOT / 2,
+                        box.getCenterY() - PROBLEM_DOT / 2, PROBLEM_DOT, PROBLEM_DOT));
             }
         } finally {
             smooth.dispose();

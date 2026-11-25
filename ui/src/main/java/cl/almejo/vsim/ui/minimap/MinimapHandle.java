@@ -43,8 +43,6 @@ public final class MinimapHandle implements EdgeHandle {
     /** A press that moves farther than this, in pixels, is a drag; a shorter one is a click (spec §1). */
     static final double DRAG_THRESHOLD = 4;
     private static final int FRAME_MILLISECONDS = 16;
-    /* Hovering finds what lies this many map pixels around the pointer, so a 1 px part can still be named. */
-    private static final double HOVER_SLACK = 3;
 
     private final MapHost host;
     private final AppPreferences preferences;
@@ -224,7 +222,7 @@ public final class MinimapHandle implements EdgeHandle {
                     sizeName(placement().size().next()));
             case COLLAPSE -> Messages.text("minimap.collapse.tooltip");
             case BUTTON -> Messages.text("minimap.button.tooltip");
-            case PICTURE -> MapNames.under(host, gridAt(point), HOVER_SLACK / layout(pictureArea()).scale());
+            case PICTURE -> MapNames.under(host, gridAt(point), layout(pictureArea()).scale());
             case NONE -> "";
         };
     }

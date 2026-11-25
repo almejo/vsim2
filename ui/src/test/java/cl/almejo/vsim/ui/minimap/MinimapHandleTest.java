@@ -188,6 +188,14 @@ class MinimapHandleTest {
     }
 
     @Test
+    void hoveringNamesAProblemOnlyNearItsDotNotAnywhereInItsBox() {
+        host.problems = List.of(new MapProblem(new Bounds(100, 40, 80, 60), "Cortocircuito"));
+        MinimapHandle handle = handle();
+        assertThat(handle.tooltipAt(at(handle.screenOf(140, 70)))).isEqualTo("Cortocircuito");
+        assertThat(handle.tooltipAt(at(handle.screenOf(104, 44)))).isEmpty();
+    }
+
+    @Test
     void hoveringNamesTheFrameThePartAndTheProblemUnderThePointer() {
         host.item(MapItem.Kind.FRAME, new Bounds(0, 0, 40, 30), "Entradas")
                 .item(MapItem.Kind.PART, new Bounds(10, 10, 4, 4), "AND");

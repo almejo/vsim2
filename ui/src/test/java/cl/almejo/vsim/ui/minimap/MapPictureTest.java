@@ -287,6 +287,22 @@ class MapPictureTest {
         assertThat(countLike(frame, COLOURS.problem())).isGreaterThanOrEqualTo(5 * 3);
     }
 
+    @Test
+    void aProblemWithAWideBoxIsStillASmallDot() {
+        MapPicture picture = new MapPicture();
+        picture.image(new FixedContent(1, List.of(part(0, 0), part(200, 120)), List.of()), MEDIUM_PICTURE,
+                NO_DEVICE_SCALE, COLOURS);
+        BufferedImage frame = blank();
+
+        Graphics2D graphics = frame.createGraphics();
+        picture.paintProblems(graphics, List.of(new MapProblem(new Bounds(0, 0, 200, 120), "Cortocircuito")),
+                COLOURS);
+        graphics.dispose();
+
+        int dotSide = 9; // 7 px and a pixel of antialiasing on each side
+        assertThat(countLike(frame, COLOURS.problem())).isBetween(5 * 3, dotSide * dotSide);
+    }
+
     private static boolean sameHue(int rgb, Color colour) {
         Color pixel = new Color(rgb);
         return pixel.getBlue() > pixel.getRed() + 60 && colour.getBlue() > colour.getRed();

@@ -14,16 +14,22 @@ import java.util.Optional;
  */
 final class MapNames {
 
+    /* Hovering finds what lies this many map pixels around the pointer, so a 1 px part can still be named. */
+    private static final double HOVER_SLACK = 3;
+
     private MapNames() {
     }
 
     /**
-     * The name of what lies at {@code grid} (grid units) on {@code host}'s map, counting anything within {@code slack}
-     * grid units as under the pointer; empty when there is nothing named there.
+     * The name of what lies at {@code grid} (grid units) on {@code host}'s map drawn at {@code mapScale} map pixels per
+     * grid unit, counting anything within 3 map pixels as under the pointer; empty when there is nothing named there.
+     * A problem is under the pointer only over its dot ({@link MapPicture#paintProblems}), not anywhere in its box.
      */
-    static String under(MapHost host, Point2D grid, double slack) {
+    static String under(MapHost host, Point2D grid, double mapScale) {
+        double slack = HOVER_SLACK / mapScale;
+        double dotReach = (MapPicture.PROBLEM_DOT / 2 + HOVER_SLACK) / mapScale;
         Optional<String> problem = host.problems().stream()
-                .filter(candidate -> near(candidate.bounds(), grid, slack))
+                .filter(candidate -> onDot(candidate.bounds(), grid, dotReach))
                 .map(MapProblem::text).findFirst();
         Optional<String> first = problem.or(() -> innermost(host, MapItem.Kind.PART, grid, slack));
         Optional<String> frame = innermost(host, MapItem.Kind.FRAME, grid, slack);
@@ -38,6 +44,12 @@ final class MapNames {
                 .filter(item -> item.kind() == kind && !item.name().isBlank() && near(item.bounds(), grid, slack))
                 .min(Comparator.comparingLong(item -> (long) item.bounds().width() * item.bounds().height()))
                 .map(MapItem::name);
+    }
+
+    private static boolean onDot(Bounds bounds, Point2D grid, double reach) {
+        double centerX = bounds.x() + bounds.width() / 2.0;
+        double centerY = bounds.y() + bounds.height() / 2.0;
+        return grid.distance(centerX, centerY) <= reach;
     }
 
     private static boolean near(Bounds bounds, Point2D grid, double slack) {
