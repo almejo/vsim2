@@ -16,8 +16,9 @@ import java.util.function.Supplier;
  * The edge handles of one canvas (one pane) and the gesture one of them is running (canvas-edges spec §4). The canvas
  * asks it first on every press after the pan gesture: the highest-priority handle whose hit area holds the point and
  * that {@link EdgeHandle#claims claims} it takes the press. A primary press starts that handle's gesture, which gets
- * every drag and the release until it ends or is cancelled; a press of another button is swallowed (the handles are
- * dead zones for the tools). Handles of any kind live here side by side (rulers and the guide lines today, the split
+ * every drag and the release until it ends or is cancelled; a right press asks the handle for its context menu, and a
+ * press of any button is swallowed (the handles are dead zones for the tools). The wheel over a handle goes to it
+ * first ({@link #wheel}). Handles of any kind live here side by side (rulers and the guide lines today, the split
  * grips later), each with its priority. EDT only.
  */
 public final class EdgeController {
@@ -81,8 +82,15 @@ public final class EdgeController {
             owner = handle.get();
             gestureCursor = owner.cursorAt(event);
             gesture = owner.press(event);
+        } else if (event.button() == CanvasMouseEvent.SECONDARY) {
+            handle.get().contextMenu(event);
         }
         return true;
+    }
+
+    /** True when the handle under {@code event} took the wheel turn: the view must not scroll or zoom for it. */
+    public boolean wheel(CanvasMouseEvent event, double rotation) {
+        return handleAt(event).map(handle -> handle.wheel(event, rotation)).orElse(false);
     }
 
     /** True when the drag belongs to an edge press (its gesture got it, if it is still running). */

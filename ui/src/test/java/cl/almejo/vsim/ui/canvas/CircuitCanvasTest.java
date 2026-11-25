@@ -38,7 +38,9 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.TransferHandler;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.Point;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
@@ -211,6 +213,34 @@ class CircuitCanvasTest {
         assertThat(canvas.viewport().zoom()).isCloseTo(1.25, within(1e-9));
         assertThat(canvas.viewport().screenToGrid(100, 50).getX()).isCloseTo(before.getX(), within(1e-9));
         assertThat(zooms).containsExactly(1.25);
+    }
+
+    @Test
+    void anEdgeHandleThatTakesTheWheelKeepsItFromTheView() {
+        List<Double> rotations = new ArrayList<>();
+        canvas.setSize(400, 300);
+        canvas.addEdgeHandle(new cl.almejo.vsim.ui.canvas.edges.EdgeHandle() {
+            @Override public java.awt.Shape hitArea(Dimension canvasSize) { return new Rectangle(0, 0, 50, 50); }
+            @Override public int priority() { return 1; }
+            @Override public java.awt.Cursor cursor() { return java.awt.Cursor.getDefaultCursor(); }
+            @Override public String tooltip() { return ""; }
+            @Override public void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered) { }
+            @Override public cl.almejo.vsim.ui.canvas.edges.EdgeGesture press(CanvasMouseEvent event) { return null; }
+
+            @Override
+            public boolean wheel(CanvasMouseEvent event, double rotation) {
+                rotations.add(rotation);
+                return true;
+            }
+        });
+        Point2D origin = canvas.viewport().gridToScreen(0, 0);
+        canvas.getMouseWheelListeners()[0].mouseWheelMoved(new MouseWheelEvent(canvas, MouseEvent.MOUSE_WHEEL, 0,
+                0, 10, 10, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1));
+        assertThat(rotations).containsExactly(1.0);
+        assertThat(canvas.viewport().gridToScreen(0, 0)).isEqualTo(origin);
+        canvas.getMouseWheelListeners()[0].mouseWheelMoved(new MouseWheelEvent(canvas, MouseEvent.MOUSE_WHEEL, 0,
+                0, 100, 100, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1));
+        assertThat(canvas.viewport().gridToScreen(0, 0)).isNotEqualTo(origin);
     }
 
     @Test

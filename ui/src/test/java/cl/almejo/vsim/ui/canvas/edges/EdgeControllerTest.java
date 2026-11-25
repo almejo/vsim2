@@ -40,6 +40,7 @@ class EdgeControllerTest {
         final List<String> log;
         Predicate<CanvasMouseEvent> claims = event -> true;
         int painted;
+        boolean takesWheel = true;
 
         RecordingHandle(String name, Rectangle area, int priority, List<String> log) {
             this.name = name;
@@ -58,6 +59,17 @@ class EdgeControllerTest {
         public void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered) {
             painted++;
             log.add("paint " + name + (hovered ? " hovered" : ""));
+        }
+
+        @Override
+        public void contextMenu(CanvasMouseEvent event) {
+            log.add("menu " + name);
+        }
+
+        @Override
+        public boolean wheel(CanvasMouseEvent event, double rotation) {
+            log.add("wheel " + name + " " + rotation);
+            return takesWheel;
         }
 
         @Override
@@ -118,12 +130,49 @@ class EdgeControllerTest {
     void anotherButtonOnAHandleIsSwallowedWithoutAGesture() {
         controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
 
-        assertThat(controller.press(at(50, 5, CanvasMouseEvent.SECONDARY))).isTrue();
+        assertThat(controller.press(at(50, 5, CanvasMouseEvent.MIDDLE))).isTrue();
         assertThat(controller.isActive()).isFalse();
         assertThat(controller.drag(at(50, 50))).isTrue();
         assertThat(controller.release(at(50, 50))).isTrue();
         assertThat(log).isEmpty();
         assertThat(controller.release(at(50, 50))).isFalse();
+    }
+
+    @Test
+    void aRightPressOnAHandleAsksItForItsMenuWithoutAGesture() {
+        controller.add(new RecordingHandle("map", new Rectangle(0, 0, 200, 10), 1, log));
+
+        assertThat(controller.press(at(50, 5, CanvasMouseEvent.SECONDARY))).isTrue();
+        assertThat(controller.isActive()).isFalse();
+        assertThat(controller.release(at(50, 5))).isTrue();
+        assertThat(log).containsExactly("menu map");
+    }
+
+    @Test
+    void theWheelGoesToTheHandleUnderThePointerWhenItTakesIt() {
+        RecordingHandle map = new RecordingHandle("map", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(map);
+
+        assertThat(controller.wheel(at(50, 50), 1.0)).isFalse();
+        assertThat(controller.wheel(at(50, 5), -1.0)).isTrue();
+        map.takesWheel = false;
+        assertThat(controller.wheel(at(50, 5), 1.0)).isFalse();
+        assertThat(log).containsExactly("wheel map -1.0", "wheel map 1.0");
+    }
+
+    @Test
+    void aHandleTakesNoWheelByDefault() {
+        EdgeHandle plain = new EdgeHandle() {
+            @Override public Shape hitArea(Dimension canvasSize) { return new Rectangle(0, 0, 200, 10); }
+            @Override public int priority() { return 1; }
+            @Override public Cursor cursor() { return Cursor.getDefaultCursor(); }
+            @Override public String tooltip() { return ""; }
+            @Override public void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered) { }
+            @Override public EdgeGesture press(CanvasMouseEvent event) { return null; }
+        };
+        controller.add(plain);
+
+        assertThat(controller.wheel(at(50, 5), 1.0)).isFalse();
     }
 
     @Test

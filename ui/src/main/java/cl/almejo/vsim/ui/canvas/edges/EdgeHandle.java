@@ -56,6 +56,22 @@ public interface EdgeHandle {
         return true;
     }
 
+    /**
+     * A right press on the handle (already claimed): a handle with a context menu shows it here. It starts no gesture,
+     * and the press never reaches the tool. Nothing by default.
+     */
+    default void contextMenu(CanvasMouseEvent event) {
+    }
+
+    /**
+     * A wheel turn of {@code rotation} steps (positive toward the user) with the pointer over the handle; true when the
+     * handle took it (the minimap zooms the canvas at the map point), false to let the canvas scroll or zoom as usual.
+     * False by default.
+     */
+    default boolean wheel(CanvasMouseEvent event, double rotation) {
+        return false;
+    }
+
     void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered);
 
     /** Starts the gesture a press on the handle begins; it owns the drag and the release until it ends. */
