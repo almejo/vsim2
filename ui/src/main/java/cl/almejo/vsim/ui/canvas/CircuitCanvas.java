@@ -1868,7 +1868,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         paintScene(graphics, viewport);
         Graphics2D screen = (Graphics2D) graphics.create(); // logical pixels: the device transform only
         try {
-            edgeController.paint(screen);
+            edgeController.paint(screen, isPaintingForPrint());
             paintEmptyHint(screen);
             for (ScreenOverlay overlay : screenOverlays) {
                 overlay.paint(screen, this);

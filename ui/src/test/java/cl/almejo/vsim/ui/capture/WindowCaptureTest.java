@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
+import cl.almejo.vsim.ui.canvas.edges.CaptureProbeHandle;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
@@ -18,9 +19,11 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
+import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
@@ -129,6 +132,27 @@ class WindowCaptureTest {
         assertThat(panes.getWidth()).isGreaterThan(first.getWidth());
         assertThat(image.getWidth()).isEqualTo(2 * panes.getWidth());
         assertThat(image.getHeight()).isEqualTo(2 * panes.getHeight());
+    }
+
+    /** Both window captures paint the canvas «for print» (spec assumption 7): chrome not shown in captures stays out. */
+    @Test
+    void theWindowCapturesLeaveOutTheHandlesNotShownInCaptures() throws Exception {
+        CircuitCanvas canvas = view.canvasPanes().panes().getFirst();
+        CaptureProbeHandle chrome = new CaptureProbeHandle(canvas, Color.MAGENTA, false);
+        CaptureProbeHandle ruler = new CaptureProbeHandle(canvas, Color.GREEN, true);
+        onEditor(() -> {
+            canvas.addEdgeHandle(chrome);
+            return canvas.addEdgeHandle(ruler);
+        });
+        Point origin = onEditor(() -> SwingUtilities.convertPoint(canvas, 40, 40, root));
+
+        BufferedImage window = onEditor(() -> WindowCapture.paint(view, CaptureKind.WINDOW, 1.0));
+        BufferedImage visible = onEditor(() -> WindowCapture.paint(view, CaptureKind.VISIBLE_CIRCUIT, 1.0));
+
+        assertThat(chrome.paintedInCapture()).isFalse();
+        assertThat(ruler.paintedInCapture()).isTrue();
+        assertThat(window.getRGB(origin.x, origin.y)).isEqualTo(Color.GREEN.getRGB());
+        assertThat(visible.getRGB(40, 40)).isEqualTo(Color.GREEN.getRGB());
     }
 
     @Test

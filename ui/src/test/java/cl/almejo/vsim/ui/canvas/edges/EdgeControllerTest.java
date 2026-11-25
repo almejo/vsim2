@@ -33,7 +33,7 @@ class EdgeControllerTest {
     }
 
     /** A handle over {@code area} that records what it is given. */
-    private static final class RecordingHandle implements EdgeHandle {
+    private static class RecordingHandle implements EdgeHandle {
         final String name;
         final Rectangle area;
         final int priority;
@@ -174,9 +174,26 @@ class EdgeControllerTest {
 
         BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
-        controller.paint(graphics);
+        controller.paint(graphics, false);
         graphics.dispose();
 
         assertThat(log).containsExactly("gesture low", "paint low hovered", "paint high");
+    }
+    @Test
+    void capturingLeavesOutTheHandlesNotShownInCapturesAndKeepsTheRest() {
+        controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
+        controller.add(new RecordingHandle("minimap", new Rectangle(0, 0, 10, 10), 2, log) {
+            @Override public boolean shownInCaptures() { return false; }
+        });
+
+        BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        controller.paint(graphics, true);
+        assertThat(log).containsExactly("paint ruler");
+        log.clear();
+        controller.paint(graphics, false);
+        graphics.dispose();
+
+        assertThat(log).containsExactly("paint ruler", "paint minimap");
     }
 }

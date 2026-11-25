@@ -169,9 +169,11 @@ public final class EdgeController {
 
     /**
      * Paints the running gesture's preview, then every handle from the lowest priority up (the highest on top), in
-     * screen coordinates: {@code screenGraphics} has the device transform and no document transform.
+     * screen coordinates: {@code screenGraphics} has the device transform and no document transform. While
+     * {@code capturing} (the AI's picture, the window capture: Swing's {@code printAll}) the handles that are not
+     * {@link EdgeHandle#shownInCaptures() shown in captures} stay out.
      */
-    public void paint(Graphics2D screenGraphics) {
+    public void paint(Graphics2D screenGraphics, boolean capturing) {
         Dimension size = canvasSize.get();
         if (gesture != null) {
             Graphics2D preview = (Graphics2D) screenGraphics.create();
@@ -183,6 +185,9 @@ public final class EdgeController {
         }
         List<EdgeHandle> ordered = handles.stream().sorted(Comparator.comparingInt(EdgeHandle::priority)).toList();
         for (EdgeHandle handle : ordered) {
+            if (capturing && !handle.shownInCaptures()) {
+                continue;
+            }
             Graphics2D handleGraphics = (Graphics2D) screenGraphics.create();
             try {
                 handle.paint(handleGraphics, size, handle == hovered || handle == owner);
