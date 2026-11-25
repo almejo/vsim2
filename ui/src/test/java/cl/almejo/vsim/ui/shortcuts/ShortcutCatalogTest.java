@@ -75,7 +75,7 @@ class ShortcutCatalogTest {
                 "view.zoomToFit", "view.zoomToSelection", "view.zoomField", "view.centerView", "view.cycleGrid",
                 "view.snap", "view.snapToParts", "view.snapToGuides", "view.snapToGridLines", "view.showGuides",
                 "view.addHorizontalGuide", "view.addVerticalGuide", "view.clearGuides", "view.busValues",
-                "view.highlightNet", "view.showSheets", "view.lens", "view.magnifier", "view.presentationMode",
+                "view.highlightNet", "view.showSheets", "view.minimap", "view.lens", "view.magnifier", "view.presentationMode",
                 "view.aiPresent", "view.showUsedShortcuts");
         assertThat(ShortcutCatalog.find("view.aiPresent")).contains(new ShortcutEntry("view.aiPresent",
                 "action.aiPresent", MenuId.VIEW, Scope.WINDOW, Optional.empty()));
