@@ -128,6 +128,7 @@ public final class ShortcutCatalog {
         window(entries, "view.busValues", "action.busValues", MenuId.VIEW, null);
         window(entries, "view.highlightNet", "action.highlightNet", MenuId.VIEW, null);
         window(entries, "view.showSheets", "action.showSheets", MenuId.VIEW, null);
+        window(entries, "view.minimap", "action.minimap", MenuId.VIEW, null);
         // a toggle: each press of the key under Esc turns the lens on or off (LensFeatures hooks the key);
         // canvas scope: a bare key that only acts with the focus in a canvas pane
         canvasView(entries, "view.lens", "action.lens", stroke(KeyEvent.VK_BACK_QUOTE, 0));
