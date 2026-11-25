@@ -18,38 +18,36 @@ import cl.almejo.vsim.ui.minimap.MapLine;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 /**
  * The boxes the minimap and the edge arrows need from one document: parts, frames, notes and free texts as items and
- * wires as lines, from {@link ElementBounds}. Built again only when the document's structure revision changes (switch
- * clicks and other live values do not), so a repaint never walks the elements. One per open document, shared by its
- * panes; EDT only.
+ * wires as lines, from {@link ElementBounds}. Built again only when the document or its structure revision changes
+ * (switch clicks and other live values do not), so a repaint never walks the elements. One per pane, as
+ * {@code CrossingCache} is one per renderer: nothing static keeps a closed document alive. EDT only.
  */
 public final class ElementBoxes implements MapContent {
 
-    private static final Map<OpenDocument, ElementBoxes> INSTANCES = new WeakHashMap<>();
-
-    private final OpenDocument open;
-    private long builtAt = -1;
+    private final Supplier<OpenDocument> source;
+    private OpenDocument builtFor;
+    private long builtAtRevision = -1;
+    private long generation;
     private List<MapItem> items = List.of();
     private List<MapLine> lines = List.of();
     private Optional<Bounds> extent = Optional.empty();
 
-    private ElementBoxes(OpenDocument open) {
-        this.open = open;
+    /** @param source the document the pane shows now, read at each use */
+    public ElementBoxes(Supplier<OpenDocument> source) {
+        this.source = Objects.requireNonNull(source, "source");
     }
 
-    /** The shared instance of {@code open}. */
-    public static ElementBoxes of(OpenDocument open) {
-        return INSTANCES.computeIfAbsent(open, ElementBoxes::new);
-    }
-
+    /** Grows with every rebuild, so it tells two documents apart even when their own revisions are equal. */
     @Override
     public long revision() {
-        return open.document().structureRevision();
+        refresh();
+        return generation;
     }
 
     @Override
@@ -71,8 +69,9 @@ public final class ElementBoxes implements MapContent {
     }
 
     private void refresh() {
-        long current = revision();
-        if (current == builtAt) {
+        OpenDocument open = source.get();
+        long current = open.document().structureRevision();
+        if (open == builtFor && current == builtAtRevision) {
             return;
         }
         CircuitDocument document = open.document();
@@ -102,7 +101,9 @@ public final class ElementBoxes implements MapContent {
         items = List.copyOf(builtItems);
         lines = List.copyOf(builtLines);
         extent = Optional.ofNullable(around);
-        builtAt = current;
+        builtFor = open;
+        builtAtRevision = current;
+        generation++;
     }
 
     /**

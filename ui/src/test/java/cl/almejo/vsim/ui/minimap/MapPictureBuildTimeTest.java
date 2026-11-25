@@ -91,7 +91,7 @@ class MapPictureBuildTimeTest {
                 Path.of("src/test/resources/cl/almejo/vsim/ui/minimap/cpu-grande.vsim"),
                 StandardComponentTypes.registry());
         long boxesStart = System.nanoTime();
-        MapContent content = ElementBoxes.of(document);
+        MapContent content = new ElementBoxes(() -> document);
         int itemCount = content.items().size();
         long boxesNanos = System.nanoTime() - boxesStart;
         MapColours colours = MapColours.of(ColorScheme.LIGHT);

@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * The {@link MapHost} of a circuit pane: its viewport and size, the shared {@link ElementBoxes} of its document, the
+ * The {@link MapHost} of a circuit pane: its viewport and size, its own {@link ElementBoxes} of its document, the
  * problems of the latest simulation snapshot that have a place in the circuit ({@link ProblemLocator}), and its animated
  * {@code travelTo}. The problems are worked out again only when the snapshot or the circuit's structure changes, so a
  * repaint costs a comparison. EDT only.
@@ -29,6 +29,7 @@ public final class CanvasMapHost implements MapHost {
 
     private final CircuitCanvas canvas;
     private final Function<CircuitCanvas, Optional<Rectangle>> presentPanel;
+    private final ElementBoxes boxes;
     private SimulationSnapshot problemsFrom;
     private long problemsAtRevision = -1;
     private List<MapProblem> problems = List.of();
@@ -41,6 +42,7 @@ public final class CanvasMapHost implements MapHost {
     public CanvasMapHost(CircuitCanvas canvas, Function<CircuitCanvas, Optional<Rectangle>> presentPanel) {
         this.canvas = Objects.requireNonNull(canvas, "canvas");
         this.presentPanel = Objects.requireNonNull(presentPanel, "presentPanel");
+        this.boxes = new ElementBoxes(canvas::openDocument);
     }
 
     @Override
@@ -55,7 +57,7 @@ public final class CanvasMapHost implements MapHost {
 
     @Override
     public MapContent content() {
-        return ElementBoxes.of(canvas.openDocument());
+        return boxes;
     }
 
     @Override

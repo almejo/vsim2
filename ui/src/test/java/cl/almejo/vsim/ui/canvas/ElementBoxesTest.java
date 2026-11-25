@@ -19,12 +19,17 @@ import cl.almejo.vsim.ui.minimap.MapItem;
 import cl.almejo.vsim.ui.minimap.MapLine;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ElementBoxesTest {
+
+    /* The collector may need a few rounds before it clears a weak reference. */
+    private static final int COLLECTION_ATTEMPTS = 20;
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
     private final OpenDocument open = OpenDocument.createEmpty(registry);
@@ -35,9 +40,13 @@ class ElementBoxesTest {
                 new GridPoint(x, y), Rotation.R0, Map.of(), label));
     }
 
+    private static ElementBoxes boxesOf(OpenDocument shown) {
+        return new ElementBoxes(() -> shown);
+    }
+
     @Test
     void anEmptyDocumentHasNoItemsLinesOrExtent() {
-        ElementBoxes boxes = ElementBoxes.of(open);
+        ElementBoxes boxes = boxesOf(open);
 
         assertThat(boxes.items()).isEmpty();
         assertThat(boxes.lines()).isEmpty();
@@ -49,7 +58,7 @@ class ElementBoxesTest {
         addGate("c1", 0, 0, "suma");
         addGate("c2", 20, 0, "");
 
-        List<MapItem> items = ElementBoxes.of(open).items();
+        List<MapItem> items = boxesOf(open).items();
 
         assertThat(items).extracting(MapItem::kind).containsOnly(MapItem.Kind.PART);
         assertThat(items).extracting(MapItem::name).containsExactly("suma", "AND");
@@ -62,7 +71,7 @@ class ElementBoxesTest {
         document.add(registry.require(StandardComponentTypes.AND).newComponent(new ElementId("c2"),
                 new GridPoint(20, 0), Rotation.R0, Map.of(StandardComponentTypes.NEGATE, true), ""));
 
-        assertThat(ElementBoxes.of(open).items()).extracting(MapItem::name).containsExactly("Interruptor", "NAND");
+        assertThat(boxesOf(open).items()).extracting(MapItem::name).containsExactly("Interruptor", "NAND");
     }
 
     @Test
@@ -73,7 +82,7 @@ class ElementBoxesTest {
         document.add(new TextLabel(new ElementId("t1"), new GridPoint(40, 0), "texto"));
         document.add(new Wire(new ElementId("w1"), new GridPoint(0, 20), new GridPoint(10, 20)));
 
-        ElementBoxes boxes = ElementBoxes.of(open);
+        ElementBoxes boxes = boxesOf(open);
 
         assertThat(boxes.items()).extracting(MapItem::kind)
                 .containsExactlyInAnyOrder(MapItem.Kind.FRAME, MapItem.Kind.NOTE, MapItem.Kind.NOTE);
@@ -87,18 +96,17 @@ class ElementBoxesTest {
         document.add(new Frame(new ElementId("f1"), new GridPoint(0, 0), 20, 10, "", FrameTint.NONE, false));
         document.add(new Wire(new ElementId("w1"), new GridPoint(5, 5), new GridPoint(50, 5)));
 
-        assertThat(ElementBoxes.of(open).extent()).contains(new Bounds(0, 0, 50, 10));
+        assertThat(boxesOf(open).extent()).contains(new Bounds(0, 0, 50, 10));
     }
 
     @Test
     void theSameRevisionAnswersTheSameListsAndAMoveRebuildsThem() {
         addGate("c1", 0, 0, "");
-        ElementBoxes boxes = ElementBoxes.of(open);
+        ElementBoxes boxes = boxesOf(open);
         List<MapItem> before = boxes.items();
         long revisionBefore = boxes.revision();
 
         assertThat(boxes.items()).isSameAs(before);
-        assertThat(ElementBoxes.of(open)).isSameAs(boxes);
 
         document.replace(document.component(new ElementId("c1")).orElseThrow().withPosition(new GridPoint(30, 0)));
 
@@ -108,14 +116,50 @@ class ElementBoxesTest {
     }
 
     @Test
+    void anotherDocumentInThePaneRebuildsEvenAtTheSameRevision() {
+        OpenDocument other = OpenDocument.createEmpty(registry);
+        other.document().add(new Wire(new ElementId("w1"), new GridPoint(0, 0), new GridPoint(10, 0)));
+        addGate("c1", 0, 0, "");
+        AtomicReference<OpenDocument> shown = new AtomicReference<>(open);
+        ElementBoxes boxes = new ElementBoxes(shown::get);
+        long revisionBefore = boxes.revision();
+
+        shown.set(other);
+
+        assertThat(boxes.revision()).isNotEqualTo(revisionBefore);
+        assertThat(boxes.items()).isEmpty();
+        assertThat(boxes.lines()).hasSize(1);
+    }
+
+    @Test
     void liveValueChangesDoNotRebuild() {
         addGate("c1", 0, 0, "");
-        ElementBoxes boxes = ElementBoxes.of(open);
+        ElementBoxes boxes = boxesOf(open);
         List<MapItem> before = boxes.items();
 
         document.changeLiveValues(() -> document.replace(
                 document.component(new ElementId("c1")).orElseThrow().withLabel("x")));
 
         assertThat(boxes.items()).isSameAs(before);
+    }
+
+    @Test
+    void aClosedDocumentIsCollectedAfterItsBoxesWereBuilt() {
+        WeakReference<OpenDocument> closed = boxesOfAThrowawayDocument();
+
+        for (int attempt = 0; attempt < COLLECTION_ATTEMPTS && closed.get() != null; attempt++) {
+            System.gc();
+        }
+
+        assertThat(closed.get()).as("the closed document stays in memory").isNull();
+    }
+
+    private WeakReference<OpenDocument> boxesOfAThrowawayDocument() {
+        OpenDocument throwaway = OpenDocument.createEmpty(registry);
+        throwaway.document().add(registry.require(StandardComponentTypes.AND).newComponent(new ElementId("c1"),
+                new GridPoint(0, 0), Rotation.R0, Map.of(), ""));
+        assertThat(new ElementBoxes(() -> throwaway).items()).hasSize(1);
+        throwaway.close();
+        return new WeakReference<>(throwaway);
     }
 }

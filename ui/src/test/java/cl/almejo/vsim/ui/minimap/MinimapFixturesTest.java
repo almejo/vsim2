@@ -58,7 +58,7 @@ class MinimapFixturesTest {
     }
 
     private static Bounds extentOf(OpenDocument open) {
-        return ElementBoxes.of(open).extent().orElseThrow();
+        return new ElementBoxes(() -> open).extent().orElseThrow();
     }
 
     /** What the problems list would show for the circuit: the problems of an engine that ran a little. */
