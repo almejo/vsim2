@@ -169,6 +169,26 @@ class MapPictureTest {
     }
 
     @Test
+    void aFrameTitleStaysReadableOverAFrameFullOfParts() {
+        MapItem frame = new MapItem(MapItem.Kind.FRAME, new Bounds(0, 0, 300, 100), "Banco de registros");
+        List<MapItem> crowded = new ArrayList<>(List.of(frame));
+        for (int x = 0; x < 300; x += 4) {
+            for (int y = 0; y < 40; y += 4) {
+                crowded.add(new MapItem(MapItem.Kind.PART, new Bounds(x, y, 4, 4), ""));
+            }
+        }
+
+        BufferedImage alone = new MapPicture().image(new FixedContent(1, List.of(frame), List.of()), MEDIUM_PICTURE,
+                NO_DEVICE_SCALE, COLOURS);
+        BufferedImage full = new MapPicture().image(new FixedContent(1, crowded, List.of()), MEDIUM_PICTURE,
+                NO_DEVICE_SCALE, COLOURS);
+
+        assertThat(countLike(full, COLOURS.frameTitle()))
+                .as("the parts must not cover the title")
+                .isGreaterThanOrEqualTo(countLike(alone, COLOURS.frameTitle()) * 9 / 10);
+    }
+
+    @Test
     void theSameContentSizeAndColoursReuseTheCachedImage() {
         MapPicture picture = new MapPicture();
         MapContent content = new FixedContent(1, List.of(part(0, 0), part(100, 40)), List.of());
