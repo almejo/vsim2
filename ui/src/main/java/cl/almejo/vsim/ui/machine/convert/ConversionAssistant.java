@@ -3,27 +3,21 @@ package cl.almejo.vsim.ui.machine.convert;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.karnaugh.StepFrame;
 import cl.almejo.vsim.ui.panels.DialogButtons;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.theme.ReadableColors;
-import net.miginfocom.swing.MigLayout;
 
 import javax.swing.Action;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JRootPane;
-import javax.swing.JToggleButton;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dialog;
-import java.awt.Dimension;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -68,8 +62,6 @@ public final class ConversionAssistant extends JPanel {
         }
     }
 
-    private static final Dimension DIALOG_SIZE = new Dimension(1000, 680);
-
     private final ConversionAssistantModel model;
     private final Consumer<ComponentDefinition> creator;
     private final DiagramStep diagramStep;
@@ -77,23 +69,15 @@ public final class ConversionAssistant extends JPanel {
     private final TableStep tableStep;
     private final MapsStep mapsStep;
     private final CreateStep createStep;
-    private final Map<Step, JToggleButton> stepButtons = new EnumMap<>(Step.class);
-    private final CardLayout cards = new CardLayout();
-    private final JPanel content = new JPanel(cards);
     private final JLabel status = new JLabel() {
         @Override
         public Color getForeground() {
             return ReadableColors.mutedText();
         }
     };
-    private final Action backAction;
-    private final Action nextAction;
     private final Action createAction;
-    private final Action closeAction;
-    private final JButton nextButton;
-    private final JButton createButton;
+    private final StepFrame<Step> frame;
     private Runnable onClose = () -> { };
-    private Step step = Step.DIAGRAM;
 
     /**
      * @param creator    puts the new component in the circuit (one undo step)
@@ -113,32 +97,11 @@ public final class ConversionAssistant extends JPanel {
         Map<Step, Component> panels = Map.of(Step.DIAGRAM, diagramStep, Step.CODES, codesStep, Step.TABLE, tableStep,
                 Step.MAPS, mapsStep, Step.CREATE, createStep);
 
-        JPanel bar = new JPanel(new MigLayout("insets 8 12 4 12, gap 4"));
-        ButtonGroup barGroup = new ButtonGroup();
-        for (Step each : Step.values()) {
-            JToggleButton button = new JToggleButton(each.title());
-            button.addActionListener(event -> show(each));
-            barGroup.add(button);
-            bar.add(button);
-            stepButtons.put(each, button);
-            content.add(panels.get(each), each.name());
-        }
-        backAction = Actions.of(Messages.text("karnaugh.back"), this::back);
-        nextAction = Actions.of(Messages.text("karnaugh.next"), this::next);
         createAction = Actions.of(Messages.text("machine.convert.create"), this::create);
         Actions.disabledBecause(createAction, this::whyNotCreate);
-        closeAction = Actions.of(Messages.text("karnaugh.close"), this::close);
-        nextButton = new JButton(nextAction);
-        createButton = new JButton(createAction);
-        JPanel buttons = new JPanel(new MigLayout("insets 6 12 10 12, fillx", "[grow, fill][][][][]"));
-        buttons.add(status, "wmin 0");
-        buttons.add(new JButton(backAction));
-        buttons.add(nextButton);
-        buttons.add(createButton);
-        buttons.add(new JButton(closeAction), "gapleft 12");
-        add(bar, BorderLayout.NORTH);
-        add(content, BorderLayout.CENTER);
-        add(buttons, BorderLayout.SOUTH);
+        frame = new StepFrame<>(Step.class, Step::title, panels, this::goTo, this::close, status,
+                new JButton(createAction));
+        frame.layOut(this);
         model.addListener(this::modelChanged);
         show(Step.DIAGRAM);
     }
@@ -148,27 +111,27 @@ public final class ConversionAssistant extends JPanel {
     }
 
     public Step step() {
-        return step;
+        return frame.step();
     }
 
     /** Shows {@code target}. */
     public void show(Step target) {
-        step = target;
-        cards.show(content, target.name());
-        stepButtons.get(target).setSelected(true);
+        frame.show(target);
         refresh();
     }
 
+    /** Every step can be reached at any time: the model always has something to show. */
+    private boolean goTo(Step target) {
+        show(target);
+        return true;
+    }
+
     public void next() {
-        if (step.ordinal() < Step.values().length - 1) {
-            show(Step.values()[step.ordinal() + 1]);
-        }
+        frame.next();
     }
 
     public void back() {
-        if (step.ordinal() > 0) {
-            show(Step.values()[step.ordinal() - 1]);
-        }
+        frame.back();
     }
 
     /** «Crear»: hands the component over and closes; nothing while it cannot be made. */
@@ -198,19 +161,14 @@ public final class ConversionAssistant extends JPanel {
         tableStep.refresh();
         mapsStep.refresh();
         createStep.refresh();
-        backAction.setEnabled(step.ordinal() > 0);
-        nextAction.setEnabled(step.ordinal() < Step.values().length - 1);
-        createAction.setEnabled(step == Step.CREATE && model.canCreate());
+        frame.updateNavigation(false, true);
+        createAction.setEnabled(frame.step() == Step.CREATE && model.canCreate());
         status.setText(model.working() ? Messages.text("machine.convert.working") : "");
-        JRootPane root = getRootPane();
-        if (root != null) {
-            root.setDefaultButton(step == Step.CREATE ? createButton : nextButton);
-        }
     }
 
     /** Why «Crear» is off: not on step 5, still working, the name, or the code cannot be built. */
     private String whyNotCreate() {
-        if (step != Step.CREATE) {
+        if (frame.step() != Step.CREATE) {
             return Messages.text("machine.convert.createOnLastStep");
         }
         if (model.working()) {
@@ -221,7 +179,7 @@ public final class ConversionAssistant extends JPanel {
 
     /** The texts of the step bar (tests). */
     List<String> stepTitles() {
-        return stepButtons.values().stream().map(JToggleButton::getText).toList();
+        return frame.stepTitles();
     }
 
     DiagramStep diagramStep() {
@@ -257,9 +215,7 @@ public final class ConversionAssistant extends JPanel {
         dialog.setContentPane(DialogButtons.scrolling(assistant));
         assistant.setOnClose(dialog::dispose);
         assistant.refresh();
-        dialog.setSize(DIALOG_SIZE);
-        DialogButtons.fitToScreen(dialog);
-        dialog.setLocationRelativeTo(parent);
+        StepFrame.place(dialog, parent);
         dialog.setVisible(true);
     }
 }

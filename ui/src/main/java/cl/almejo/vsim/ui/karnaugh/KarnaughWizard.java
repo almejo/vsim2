@@ -3,26 +3,20 @@ package cl.almejo.vsim.ui.karnaugh;
 import cl.almejo.vsim.core.logic.Minimization;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.panels.DialogButtons;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.theme.ErrorTextLabel;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.AbstractButton;
 import javax.swing.Action;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JRootPane;
-import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -132,8 +126,6 @@ public final class KarnaughWizard extends JPanel {
         }
     }
 
-    private static final Dimension DIALOG_SIZE = new Dimension(1000, 680);
-
     private final KarnaughModel model;
     private final Mode mode;
     private final HoverState hover = new HoverState();
@@ -143,15 +135,8 @@ public final class KarnaughWizard extends JPanel {
     private final ExpressionPanel expressionPanel;
     private final CreatePanel createPanel;
     private final Map<Step, Component> panels = new EnumMap<>(Step.class);
-    private final Map<Step, JToggleButton> stepButtons = new EnumMap<>(Step.class);
-    private final CardLayout cards = new CardLayout();
-    private final JPanel content = new JPanel(cards);
     private final JLabel reason = new ErrorTextLabel(); // why «Siguiente» is off
-    private final Action backAction;
-    private final Action nextAction;
-    private final Action closeAction;
-    private final JButton nextButton;
-    private final JPanel buttonBar;
+    private final StepFrame<Step> frame;
     private Runnable onClose = () -> { };
     private DiscardConfirmation discardConfirmation =
             DiscardConfirmation.dialog("karnaugh.discard.title", "karnaugh.discard.message");
@@ -164,7 +149,6 @@ public final class KarnaughWizard extends JPanel {
     private final JButton undoRestartButton;
     /** The table as the wizard opened it, or as «Crear» last created it: closing asks only when it differs. */
     private KarnaughModel.Contents unchanged;
-    private Step step = Step.TABLE;
     /**
      * Set when the wizard shows the table of «Circuito desde expresiones» (over that dialog): what closes the
      * expressions dialog after a successful «Crear». Null in the normal wizard.
@@ -194,7 +178,7 @@ public final class KarnaughWizard extends JPanel {
         this.groupsPanel = new GroupsPanel(model, hover, animations);
         this.expressionPanel = new ExpressionPanel(model, cost);
         this.createPanel = new CreatePanel(model, new CreationForm(target), new CircuitCreator(target, background),
-                this::closeAfterCreating, this::updateNavigation, () -> step == Step.CREATE);
+                this::closeAfterCreating, this::updateNavigation, this::onCreateStep);
         this.unchanged = model.contents();
         createPanel.controls().setOnCreated(() -> unchanged = model.contents());
         panels.put(Step.TABLE, tablePanel);
@@ -203,9 +187,6 @@ public final class KarnaughWizard extends JPanel {
         panels.put(Step.EXPRESSION, expressionPanel);
         panels.put(Step.CREATE, createPanel);
 
-        backAction = Actions.of(Messages.text("karnaugh.back"), this::back);
-        nextAction = Actions.of(Messages.text("karnaugh.next"), this::next);
-        closeAction = Actions.of(Messages.text("karnaugh.close"), this::requestClose);
         undoRestartAction = Actions.of(Messages.text("karnaugh.practice.undoRestart"), model::restorePractice);
         undoRestartButton = new JButton(undoRestartAction);
         undoRestartButton.setToolTipText(Messages.text("karnaugh.practice.undoRestart.tooltip"));
@@ -214,34 +195,12 @@ public final class KarnaughWizard extends JPanel {
                 ShortcutCatalog.menuMask()), "undoPracticeRestart");
         getActionMap().put("undoPracticeRestart", undoRestartAction);
 
-        JPanel bar = new JPanel(new MigLayout("insets 8 12 4 12, gap 4"));
-        ButtonGroup barGroup = new ButtonGroup();
-        for (Step each : Step.values()) {
-            JToggleButton button = new JToggleButton(each.title());
-            button.addActionListener(event -> {
-                if (!goTo(each)) {
-                    stepButtons.get(step).setSelected(true);
-                }
-            });
-            barGroup.add(button);
-            bar.add(button);
-            stepButtons.put(each, button);
-            content.add(panels.get(each), each.name());
-        }
-        buttonBar = new JPanel(new MigLayout("insets 6 12 10 12, fillx", "[grow, fill][][][][]"));
         JPanel reasonRow = new JPanel(new MigLayout("insets 0, hidemode 3", "[grow, fill][]"));
         reasonRow.add(reason);
         reasonRow.add(undoRestartButton);
-        buttonBar.add(reasonRow);
-        buttonBar.add(new JButton(backAction));
-        nextButton = new JButton(nextAction);
-        buttonBar.add(nextButton);
-        buttonBar.add(createPanel.controls().createButton());
-        buttonBar.add(new JButton(closeAction), "gapleft 12");
-
-        add(bar, BorderLayout.NORTH);
-        add(content, BorderLayout.CENTER);
-        add(buttonBar, BorderLayout.SOUTH);
+        frame = new StepFrame<>(Step.class, Step::title, panels, this::goTo, this::requestClose, reasonRow,
+                createPanel.controls().createButton());
+        frame.layOut(this);
         model.addListener(this::modelChanged);
         display(Step.TABLE);
     }
@@ -279,7 +238,12 @@ public final class KarnaughWizard extends JPanel {
     }
 
     public Step step() {
-        return step;
+        return frame.step();
+    }
+
+    /** Whether step 5 «Crear» is shown (none yet while the wizard is being built). */
+    private boolean onCreateStep() {
+        return frame != null && frame.step() == Step.CREATE;
     }
 
     /**
@@ -292,7 +256,7 @@ public final class KarnaughWizard extends JPanel {
         if (createPanel.controls().isBusy() || target != Step.TABLE && model.problem().isPresent()) {
             return false;
         }
-        if (step == Step.GROUPS && target.ordinal() > Step.GROUPS.ordinal() && !leavePractice()) {
+        if (frame.step() == Step.GROUPS && target.ordinal() > Step.GROUPS.ordinal() && !leavePractice()) {
             return false;
         }
         display(target);
@@ -340,15 +304,11 @@ public final class KarnaughWizard extends JPanel {
     }
 
     public void next() {
-        if (step.ordinal() < Step.values().length - 1) {
-            goTo(Step.values()[step.ordinal() + 1]);
-        }
+        frame.next();
     }
 
     public void back() {
-        if (step.ordinal() > 0) {
-            goTo(Step.values()[step.ordinal() - 1]);
-        }
+        frame.back();
     }
 
     /**
@@ -406,9 +366,7 @@ public final class KarnaughWizard extends JPanel {
 
     private void display(Step target) {
         hover.setRow(-1); // a row lit on another step's map would stay lit here
-        step = target;
-        cards.show(content, target.name());
-        stepButtons.get(target).setSelected(true);
+        frame.show(target);
         refreshStep();
         updateNavigation();
     }
@@ -419,7 +377,7 @@ public final class KarnaughWizard extends JPanel {
     }
 
     private void refreshStep() {
-        if (panels.get(step) instanceof WizardStep wizardStep && model.problem().isEmpty()) {
+        if (panels.get(frame.step()) instanceof WizardStep wizardStep && model.problem().isEmpty()) {
             wizardStep.refresh();
         }
     }
@@ -435,20 +393,16 @@ public final class KarnaughWizard extends JPanel {
         reason.setText(problem.orElse(""));
         undoRestartAction.setEnabled(!busy && model.canRestorePractice());
         undoRestartButton.setVisible(!busy && model.canRestorePractice());
-        backAction.setEnabled(!busy && step.ordinal() > 0);
-        nextAction.setEnabled(!busy && step.ordinal() < Step.values().length - 1 && problem.isEmpty());
-        closeAction.putValue(Action.NAME, Messages.text(busy ? "karnaugh.cancel"
+        if (frame == null) {
+            return; // the creation controls ask before the frame is built
+        }
+        frame.updateNavigation(busy, problem.isEmpty());
+        frame.closeAction().putValue(Action.NAME, Messages.text(busy ? "karnaugh.cancel"
                 : afterCreating != null ? "expressions.wizard.back" : "karnaugh.close"));
-        for (Map.Entry<Step, JToggleButton> entry : stepButtons.entrySet()) {
-            entry.getValue().setEnabled(!busy && (entry.getKey() == Step.TABLE || problem.isEmpty()));
+        for (Step each : Step.values()) {
+            frame.stepButton(each).setEnabled(!busy && (each == Step.TABLE || problem.isEmpty()));
         }
-        if (createPanel != null) {
-            createPanel.controls().refresh();
-            JRootPane root = getRootPane();
-            if (root != null) {
-                root.setDefaultButton(step == Step.CREATE ? createPanel.controls().createButton() : nextButton);
-            }
-        }
+        createPanel.controls().refresh();
     }
 
     /** «Crear», in the button bar; on only on step 5 with valid names and nothing being built. */
@@ -457,17 +411,11 @@ public final class KarnaughWizard extends JPanel {
     }
 
     JButton nextButton() {
-        return nextButton;
+        return frame.nextButton();
     }
 
     List<String> buttonBarTexts() {
-        List<String> texts = new ArrayList<>();
-        for (Component each : buttonBar.getComponents()) {
-            if (each instanceof AbstractButton button) {
-                texts.add(button.getText());
-            }
-        }
-        return texts;
+        return frame.buttonTexts();
     }
 
     TablePanel tablePanel() {
@@ -496,15 +444,15 @@ public final class KarnaughWizard extends JPanel {
     }
 
     Action backAction() {
-        return backAction;
+        return frame.backAction();
     }
 
     Action nextAction() {
-        return nextAction;
+        return frame.nextAction();
     }
 
     Action closeAction() {
-        return closeAction;
+        return frame.closeAction();
     }
 
     String reasonText() {
@@ -512,15 +460,11 @@ public final class KarnaughWizard extends JPanel {
     }
 
     AbstractButton stepButton(Step target) {
-        return stepButtons.get(target);
+        return frame.stepButton(target);
     }
 
     List<String> stepTitles() {
-        List<String> titles = new ArrayList<>();
-        for (Step each : Step.values()) {
-            titles.add(stepButtons.get(each).getText());
-        }
-        return titles;
+        return frame.stepTitles();
     }
 
     /**
@@ -532,9 +476,7 @@ public final class KarnaughWizard extends JPanel {
         JDialog dialog = WizardDialogs.create(parent, wizard.dialogTitle(), wizard, wizard::requestClose);
         wizard.setOnClose(dialog::dispose);
         wizard.updateNavigation(); // the default button, now that there is a root pane
-        dialog.setSize(DIALOG_SIZE);
-        DialogButtons.fitToScreen(dialog);
-        dialog.setLocationRelativeTo(parent);
+        StepFrame.place(dialog, parent);
         dialog.setVisible(true);
     }
 }
