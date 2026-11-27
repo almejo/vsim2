@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.TreeMap;
+import java.util.function.Function;
 
 /** {@code vsim_edit}: one call, a list of typed operations, all or nothing, one undo step (spec §10, A§6). */
 final class EditTools {
@@ -67,7 +68,7 @@ final class EditTools {
         return Schema.array(description, Schema.nonEmptyString(""));
     }
 
-    private static Map<String, Object> alias() {
+    static Map<String, Object> alias() {
         return Schema.nonEmptyString("");
     }
 
@@ -97,7 +98,7 @@ final class EditTools {
                 .property("border", color).build();
     }
 
-    private static Schema.ObjectSchema operation(String kind, String description) {
+    static Schema.ObjectSchema operation(String kind, String description) {
         return Schema.object(description).property("op", Schema.constant(kind)).required("op");
     }
 
@@ -357,20 +358,7 @@ final class EditTools {
                         + "PROPOSED is a ghost, nothing changed yet (the aliases already name the ids it will "
                         + "have): call vsim_await_step until APPLIED before the next step. No status: only "
                         + "validated. " + presetsHint(),
-                Schema.object("")
-                        .property("document", Common.document())
-                        .property("place", Common.place())
-                        .property("version", Common.version())
-                        .property("operationId", Schema.nonEmptyString("Your own key for this call"))
-                        .property("taskId", Schema.nonEmptyString("From vsim_begin_task"))
-                        .property("stage", Schema.string("The stage's title"))
-                        .property("step", Schema.string("The step it carries out"))
-                        .property("text", Schema.string("One line: what it does («Conecto la realimentación»)"))
-                        .property("reason", Schema.string("Optional, short: why («así el latch recuerda»)"))
-                        .property("narration", PresentationTools.narration("before the step"))
-                        .property("operations", operations())
-                        .property("validateOnly", Schema.bool("Check everything, change nothing"))
-                        .required("document", "version", "operationId", "taskId", "operations").build(),
+                editInput(operations()).property("place", Common.place()).build(),
                 receiptSchema(),
                 Tool.Hints.MAY_REMOVE_IDEMPOTENT,
                 List.of(Map.of("document", "circuit-1", "version", 3, "operationId", "latch-1", "taskId", "task-1",
@@ -391,13 +379,35 @@ final class EditTools {
                                                 "targets", List.of("c1", "c2", "c3", "c4"),
                                                 "replaceSelection", false),
                                         Map.of("op", "PlaceInstance", "definition", "new:latch", "x", 40, "y", 0)))),
-                arguments -> editCall(api, arguments));
+                arguments -> editCall(api, arguments, EditTools::operationOf));
     }
 
-    private static Tool.Output editCall(AutomationApi api, Arguments arguments) {
+    /**
+     * The input of an edit call ({@code vsim_edit}, {@code vsim_edit_machine}): the circuit and its version, the
+     * call's key, the task step it carries out, {@code operations} and validate-only; still open (vsim_edit adds
+     * its place).
+     */
+    static Schema.ObjectSchema editInput(Map<String, Object> operations) {
+        return Schema.object("")
+                .property("document", Common.document())
+                .property("version", Common.version())
+                .property("operationId", Schema.nonEmptyString("Your own key for this call"))
+                .property("taskId", Schema.nonEmptyString("From vsim_begin_task"))
+                .property("stage", Schema.string("The stage's title"))
+                .property("step", Schema.string("The step it carries out"))
+                .property("text", Schema.string("One line: what it does («Conecto la realimentación»)"))
+                .property("reason", Schema.string("Optional, short: why («así el latch recuerda»)"))
+                .property("narration", PresentationTools.narration("before the step"))
+                .property("operations", operations)
+                .property("validateOnly", Schema.bool("Check everything, change nothing"))
+                .required("document", "version", "operationId", "taskId", "operations");
+    }
+
+    /** Carries out an edit call whose operations {@code parser} reads, paced by «Presentar»; its receipt. */
+    static Tool.Output editCall(AutomationApi api, Arguments arguments, Function<Arguments, EditOperation> parser) {
         List<EditOperation> operations = new ArrayList<>();
         for (Arguments operation : arguments.objects("operations")) {
-            operations.add(operationOf(operation));
+            operations.add(parser.apply(operation));
         }
         Optional<TaskStep> step = Optional.of(new TaskStep(arguments.string("taskId"),
                 arguments.string("stage", ""), arguments.string("step", ""),
@@ -416,7 +426,7 @@ final class EditTools {
 
     // --- the receipt ---
 
-    private static Map<String, Object> receiptSchema() {
+    static Map<String, Object> receiptSchema() {
         return Common.versionedResult("The receipt")
                 .property("status", Schema.enumeration("APPLIED: in the circuit; PROPOSED: a ghost in «Presentar», "
                         + "call vsim_await_step; absent for validateOnly",

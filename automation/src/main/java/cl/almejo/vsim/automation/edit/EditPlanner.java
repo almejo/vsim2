@@ -12,6 +12,9 @@ import cl.almejo.vsim.automation.edit.EditOperation.AddStickyNote;
 import cl.almejo.vsim.automation.edit.EditOperation.AddWire;
 import cl.almejo.vsim.automation.edit.EditOperation.Connect;
 import cl.almejo.vsim.automation.edit.EditOperation.CreateComponent;
+import cl.almejo.vsim.automation.edit.EditOperation.CreateMachine;
+import cl.almejo.vsim.automation.edit.EditOperation.ConvertMachine;
+import cl.almejo.vsim.automation.edit.EditOperation.EditMachine;
 import cl.almejo.vsim.automation.edit.EditOperation.Delete;
 import cl.almejo.vsim.automation.edit.EditOperation.MakeFrame;
 import cl.almejo.vsim.automation.edit.EditOperation.Move;
@@ -95,6 +98,16 @@ import cl.almejo.vsim.core.library.DefinitionUpdateSafety;
 import cl.almejo.vsim.core.library.PinBridges;
 import cl.almejo.vsim.core.library.PinOrder;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.logic.TruthTableSpec;
+import cl.almejo.vsim.core.machine.MachineChecks;
+import cl.almejo.vsim.core.machine.MachineDefinitions;
+import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.convert.ConversionOptions;
+import cl.almejo.vsim.core.machine.convert.ConversionPlan;
+import cl.almejo.vsim.core.machine.convert.MachineConversion;
+import cl.almejo.vsim.core.machine.convert.StateEncoding;
+import cl.almejo.vsim.automation.read.MachineProblemViews;
+import cl.almejo.vsim.automation.machine.MachineReferences;
 import cl.almejo.vsim.core.library.TestParts;
 import cl.almejo.vsim.core.library.UnsafeDefinitionUpdateException;
 import cl.almejo.vsim.core.memory.MemoryContents;
@@ -151,11 +164,12 @@ final class EditPlanner {
     /**
      * What the call leaves: the candidate circuit and what the receipt reports. {@code layoutGuides}: the guides this
      * edit added only to align ({@code AddGuide.layoutOnly}); {@code registry}: the candidate's own registry (it knows
-     * the components the call created).
+     * the components the call created); {@code machines}: the ids of the state machines it changed or converted
+     * (refused while the user tests one of them).
      */
     record PlannedEdit(CircuitDocument candidate, Map<String, String> aliases, List<ConnectionReport> connections,
                        List<CreatedComponent> components, List<String> warnings, List<Guide> layoutGuides,
-                       ComponentTypeRegistry registry) {
+                       ComponentTypeRegistry registry, Set<String> machines) {
     }
 
     private final CircuitDocument original;
@@ -176,6 +190,7 @@ final class EditPlanner {
     private final List<CreatedComponent> components = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
     private final List<Guide> layoutGuides = new ArrayList<>();
+    private final MachinePlanning machines;
     private int operationIndex;
 
     private EditPlanner(CircuitDocument original, ComponentTypeRegistry liveRegistry,
@@ -193,6 +208,7 @@ final class EditPlanner {
         this.registry.addResolver(SubcircuitTypes.resolverFor(candidate));
         this.netlists = new CandidateNetlist(registry);
         this.routing = new ConnectRouting(candidate, registry, netlists, this::reference);
+        this.machines = new MachinePlanning(candidate);
     }
 
     /**
@@ -234,8 +250,9 @@ final class EditPlanner {
             planner.operationIndex++;
         }
         planner.warnAboutNewWidthMismatches();
+        planner.machines.warnAboutErrors(planner.warnings);
         return new PlannedEdit(planner.candidate, planner.aliases, planner.connections, planner.components,
-                planner.warnings, List.copyOf(planner.layoutGuides), planner.registry);
+                planner.warnings, List.copyOf(planner.layoutGuides), planner.registry, planner.machines.touched());
     }
 
     /** The farthest an AI edit places or moves anything from the origin, in grid units. */
@@ -267,6 +284,9 @@ final class EditPlanner {
                 case SetComponentShape setComponentShape -> setComponentShape(setComponentShape);
                 case SetMemoryContents setMemoryContents -> setMemoryContents(setMemoryContents);
                 case TidyWires tidyWires -> tidyWires(tidyWires);
+                case CreateMachine createMachine -> createMachine(createMachine);
+                case EditMachine editMachine -> editMachine(editMachine);
+                case ConvertMachine convertMachine -> convertMachine(convertMachine);
             }
         } catch (AutomationException refusal) {
             throw located(operation, refusal.error(), refusal.getMessage(), refusal.recovery());
@@ -808,13 +828,16 @@ final class EditPlanner {
                 + kept) + ". Choose other pin places");
     }
 
-    /** The circuit component {@code reference} names, refused plainly when it is a state machine (no AI tools yet). */
+    /**
+     * The circuit component {@code reference} names, refused plainly when it is a state machine: its shape and pins
+     * follow its diagram.
+     */
     private ComponentDefinition editableDefinition(String reference) {
         ComponentDefinition definition = circuitDefinition(reference);
         if (definition.isMachine()) {
-            throw new AutomationException(AutomationError.NOT_ALLOWED, "The AI cannot edit state machines yet: "
-                    + definition.name() + " is one. Place, move, connect and delete it as a whole, or ask the user "
-                    + "to change it in its own tab");
+            throw new AutomationException(AutomationError.NOT_ALLOWED, definition.name() + " is a state machine: "
+                    + "its pins and shape follow its diagram. Change the diagram with the machine operations "
+                    + "(EditMachine); place, move, connect and delete its pieces as a whole");
         }
         return definition;
     }
@@ -823,8 +846,8 @@ final class EditPlanner {
         if (reference.startsWith(ALIAS_PREFIX)) {
             return requireDefinition(reference);
         }
-        return byIdOrName(candidate.definitions(), reference).orElseThrow(() -> new AutomationException(
-                AutomationError.INVALID_REFERENCE, "The circuit has no component " + reference + "; its own are "
+        return MachineReferences.byIdOrName(candidate.definitions(), reference).orElseThrow(() ->
+                new AutomationException(AutomationError.INVALID_REFERENCE, "The circuit has no component " + reference + "; its own are "
                 + candidate.definitions().stream().map(ComponentDefinition::name).toList()));
     }
 
@@ -1017,6 +1040,113 @@ final class EditPlanner {
         command.apply(candidate);
     }
 
+    // --- state machines ---
+
+    /** Palette ▸ Memoria ▸ «Máquina de estados»: a new machine and one piece of it, both named by the alias. */
+    private void createMachine(CreateMachine operation) {
+        String name = PlainText.require(requireFreeName(operation.name()), "machine name");
+        String alias = newAlias(operation.alias());
+        ComponentDefinition definition = MachineDefinitions.create(DefinitionIds.slug(name, takenDefinitionIds()),
+                name);
+        new PutDefinitionsCommand(List.of(definition)).apply(candidate);
+        Component piece = new Component(candidate.newComponentId(), SubcircuitTypes.typeIdOf(definition.id()),
+                new GridPoint(operation.x(), operation.y()), Rotation.R0, Map.of(), "");
+        place(piece, alias);
+        if (!alias.isEmpty()) {
+            definitionAliases.put(alias, definition.id());
+        }
+        components.add(new CreatedComponent(operationIndex, operation.alias().map(EditPlanner::bare),
+                definition.id(), name, pinNames(definition, PinDirection.INPUT),
+                pinNames(definition, PinDirection.OUTPUT), Optional.of(piece.id().value())));
+    }
+
+    /** One change of a machine's diagram; the state or arrow it adds takes the change's alias. */
+    private void editMachine(EditMachine operation) {
+        ComponentDefinition definition = requireOwnMachine(operation.machine());
+        String alias = newAlias(switch (operation.change()) {
+            case MachineChange.AddState addState -> addState.alias();
+            case MachineChange.AddArrow addArrow -> addArrow.alias();
+            default -> Optional.<String>empty();
+        });
+        Optional<String> added = machines.edit(definition, operation.change(), warnings, at());
+        if (!alias.isEmpty() && added.isPresent()) {
+            machines.name(definition.id(), alias, added.get());
+            aliases.put(alias, added.get());
+        }
+    }
+
+    /**
+     * Lógica ▸ «Convertir a circuito…»: the component built from the machine with the asked options, and one piece of
+     * it, both named by the alias. The machine itself does not change.
+     */
+    private void convertMachine(ConvertMachine operation) {
+        ComponentDefinition machineDefinition = requireOwnMachine(operation.machine());
+        StateMachine machine = machineDefinition.machine().orElseThrow();
+        machines.touch(machineDefinition.id());
+        requireConvertible(machineDefinition);
+        ConversionPlan plan = MachineConversion.plan(machine, new ConversionOptions(operation.encoding(),
+                operation.flipFlops(), operation.gates()));
+        if (!plan.available()) {
+            throw new AutomationException(AutomationError.INVALID_PARAMETER, machineDefinition.name()
+                    + " is too big for " + operation.encoding() + ": binary and Gray need at most "
+                    + TruthTableSpec.MAXIMUM_INPUTS + " state bits plus input bits, and at most "
+                    + TruthTableSpec.MAXIMUM_OUTPUTS + " flip-flop inputs plus outputs. Use ONE_HOT",
+                    Map.of("reason", plan.unavailableReason().orElse("")));
+        }
+        String name = PlainText.require(requireFreeName(operation.name()), "component name");
+        String alias = newAlias(operation.alias());
+        DefinitionBundle bundle = MachineConversion.build(machine, plan,
+                DefinitionIds.slug(name, takenDefinitionIds()), name, machineDefinition.name(), registry);
+        new PutDefinitionsCommand(bundle.all()).apply(candidate);
+        ComponentDefinition converted = bundle.root();
+        Component piece = new Component(candidate.newComponentId(), SubcircuitTypes.typeIdOf(converted.id()),
+                new GridPoint(operation.x(), operation.y()), Rotation.R0, Map.of(), "");
+        place(piece, alias);
+        if (!alias.isEmpty()) {
+            definitionAliases.put(alias, converted.id());
+        }
+        components.add(new CreatedComponent(operationIndex, operation.alias().map(EditPlanner::bare),
+                converted.id(), name, pinNames(converted, PinDirection.INPUT),
+                pinNames(converted, PinDirection.OUTPUT), Optional.of(piece.id().value())));
+        if (operation.encoding() == StateEncoding.ONE_HOT) {
+            warnings.add(at() + "with one flip-flop per state the circuit starts in no state: pulse RST once "
+                    + "after starting the simulation; its gates are always AND / OR / NOT");
+        }
+    }
+
+    /** Refuses a machine with errors (a state with two «otherwise», arrows that hold at once…), naming them. */
+    private static void requireConvertible(ComponentDefinition machineDefinition) {
+        StateMachine machine = machineDefinition.machine().orElseThrow();
+        if (MachineConversion.blockers(machine).isEmpty()) {
+            return;
+        }
+        List<String> errors = MachineChecks.check(machine).stream().filter(finding -> !finding.isWarning())
+                .map(finding -> MachineProblemViews.sentence(finding, machine)).toList();
+        throw new AutomationException(AutomationError.NOT_ALLOWED, machineDefinition.name() + " has errors and "
+                + "cannot be converted until they are fixed: " + String.join("; ", errors));
+    }
+
+    /** The circuit's own machine {@code reference} names: {@code new:<alias>}, its id or its name. */
+    private ComponentDefinition requireOwnMachine(String reference) {
+        if (!reference.startsWith(ALIAS_PREFIX)) {
+            return MachineReferences.requireMachine(candidate, reference);
+        }
+        ComponentDefinition definition = requireDefinition(reference);
+        if (!definition.isMachine()) {
+            throw new AutomationException(AutomationError.INVALID_REFERENCE, reference + " is a component, not a "
+                    + "state machine");
+        }
+        return definition;
+    }
+
+    /** The ids a new definition may not take: the circuit's and the library's (it would look like an old copy). */
+    private Set<String> takenDefinitionIds() {
+        Set<String> takenIds = new LinkedHashSet<>();
+        candidate.definitions().forEach(definition -> takenIds.add(definition.id()));
+        library.forEach(bundle -> bundle.all().forEach(definition -> takenIds.add(definition.id())));
+        return takenIds;
+    }
+
     // --- user components ---
 
     /** «Crear componente desde selección» with every test part turned into pins, as the dialog proposes, but the {@code keepInside} ones. */
@@ -1048,11 +1178,7 @@ final class EditPlanner {
         }
         ConvertedSelection selection = ConvertedSelection.of(candidate, ids, convertedParts, Map.of(), registry);
         Map<ElementId, String> renamed = renamedPins(operation.pinNames(), selection);
-        Set<String> takenIds = new LinkedHashSet<>();
-        candidate.definitions().forEach(definition -> takenIds.add(definition.id()));
-        // A library component with the same id would make the new one look like an outdated copy of it.
-        library.forEach(bundle -> bundle.all().forEach(definition -> takenIds.add(definition.id())));
-        DefinitionBundle bundle = selection.definition(DefinitionIds.slug(name, takenIds), name,
+        DefinitionBundle bundle = selection.definition(DefinitionIds.slug(name, takenDefinitionIds()), name,
                 selection.defaultPinOrder(), renamed, registry);
         new PutDefinitionsCommand(bundle.all()).apply(candidate);
         Optional<String> instanceId = operation.replaceSelection() ? Optional.of(replace(selection, bundle))
@@ -1147,7 +1273,7 @@ final class EditPlanner {
             }
             return candidate.definition(definitionId).orElseThrow();
         }
-        Optional<ComponentDefinition> byIdOrName = byIdOrName(candidate.definitions(), reference);
+        Optional<ComponentDefinition> byIdOrName = MachineReferences.byIdOrName(candidate.definitions(), reference);
         if (byIdOrName.isPresent()) {
             return byIdOrName.get();
         }
@@ -1162,16 +1288,8 @@ final class EditPlanner {
                 + "has a component " + reference, Map.of("components", known.stream().distinct().toList()));
     }
 
-    /** By id, then by exact name, then by name ignoring case. */
-    private static Optional<ComponentDefinition> byIdOrName(List<ComponentDefinition> definitions, String reference) {
-        return definitions.stream().filter(definition -> definition.id().equals(reference)).findFirst()
-                .or(() -> definitions.stream().filter(definition -> definition.name().equals(reference)).findFirst())
-                .or(() -> definitions.stream()
-                        .filter(definition -> definition.name().equalsIgnoreCase(reference)).findFirst());
-    }
-
     private Optional<DefinitionBundle> libraryBundle(String reference) {
-        return byIdOrName(library.stream().map(DefinitionBundle::root).toList(), reference)
+        return MachineReferences.byIdOrName(library.stream().map(DefinitionBundle::root).toList(), reference)
                 .flatMap(root -> library.stream().filter(bundle -> bundle.root() == root).findFirst());
     }
 

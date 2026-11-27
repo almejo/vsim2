@@ -38,6 +38,7 @@ import cl.almejo.vsim.core.truthtable.TruthTableScope;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -277,6 +278,7 @@ final class ToolTestHost extends FakeAutomationHost {
         final CircuitDocument document;
         final ComponentTypeRegistry registry;
         final History history;
+        final Set<String> underTest = new HashSet<>();
         private long changeCount;
 
         Circuit(DocumentId id, CircuitDocument document) {
@@ -311,6 +313,12 @@ final class ToolTestHost extends FakeAutomationHost {
         @Override
         public List<DefinitionBundle> library() {
             return library;
+        }
+
+        /** The machines the user is testing («Modo prueba»): the AI's edits of them are refused. */
+        @Override
+        public Set<String> machinesUnderTest() {
+            return Set.copyOf(underTest);
         }
     }
 }

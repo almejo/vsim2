@@ -7,6 +7,9 @@ import cl.almejo.vsim.core.document.StickyColor;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.logic.GeneratorOptions;
+import cl.almejo.vsim.core.machine.convert.FlipFlopKind;
+import cl.almejo.vsim.core.machine.convert.StateEncoding;
 
 import java.util.List;
 import java.util.Map;
@@ -282,6 +285,57 @@ public sealed interface EditOperation {
         /** Whether parts (not only wires) may move. */
         public boolean movesParts() {
             return separateOverlaps || alignColumns || straighten;
+        }
+    }
+
+    /**
+     * Palette ▸ Memoria ▸ «Máquina de estados»: a new machine called {@code name} (one initial state {@code S0}, only
+     * {@code CLK} and {@code RST}) and one piece of it with its origin at ({@code x}, {@code y}). {@code alias} names
+     * both: {@code new:<alias>} is the machine for {@link EditMachine} and {@link ConvertMachine}, and the piece for
+     * the operations on parts (the receipt maps it to the piece's id).
+     */
+    record CreateMachine(Optional<String> alias, String name, int x, int y) implements EditOperation {
+        public CreateMachine {
+            Objects.requireNonNull(alias, "alias");
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /**
+     * One change of the diagram of the circuit's machine {@code machine} (its name, its id or {@code new:<alias>}),
+     * as the user's edit in its tab: its pins follow the names in use, and its pieces and their wires follow its pins.
+     * Refused while the user tests the machine («Modo prueba»): the AI never touches the user's draft.
+     */
+    record EditMachine(String machine, MachineChange change) implements EditOperation {
+        public EditMachine {
+            Objects.requireNonNull(machine, "machine");
+            Objects.requireNonNull(change, "change");
+        }
+
+        @Override
+        public String kind() {
+            return change.kind();
+        }
+    }
+
+    /**
+     * Lógica ▸ «Convertir a circuito…» on the circuit's machine {@code machine}: a new user component {@code name}
+     * with exactly the machine's pins, built with the state code and flip-flops asked for and the gates of
+     * {@code gates} (one flip-flop per state always uses AND / OR / NOT), and one piece of it with its origin at
+     * ({@code x}, {@code y}), unconnected. {@code alias} names the component and the piece, as {@link CreateMachine}'s
+     * does. Refused while the machine has errors or the user tests it, and for a state code its size does not allow
+     * (binary and Gray: state bits plus input bits at most 10).
+     */
+    record ConvertMachine(Optional<String> alias, String machine, String name, int x, int y,
+                          StateEncoding encoding, FlipFlopKind flipFlops, GeneratorOptions gates)
+            implements EditOperation {
+        public ConvertMachine {
+            Objects.requireNonNull(alias, "alias");
+            Objects.requireNonNull(machine, "machine");
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(encoding, "encoding");
+            Objects.requireNonNull(flipFlops, "flipFlops");
+            Objects.requireNonNull(gates, "gates");
         }
     }
 }

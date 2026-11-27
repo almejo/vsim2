@@ -78,7 +78,7 @@ class MachinePieceEditTest {
                 Optional.empty(), List.of(new SetComponentShape.PinPosition("go", 0, 1)), false));
 
         assertThat(refusal.error()).isEqualTo(AutomationError.NOT_ALLOWED);
-        assertThat(refusal.getMessage()).contains("cannot edit state machines yet");
+        assertThat(refusal.getMessage()).contains("is a state machine", "EditMachine");
     }
 
     @Test

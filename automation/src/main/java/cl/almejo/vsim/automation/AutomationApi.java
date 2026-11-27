@@ -29,6 +29,10 @@ import cl.almejo.vsim.automation.read.ComponentTypeView;
 import cl.almejo.vsim.automation.read.MemoryView;
 import cl.almejo.vsim.automation.read.ProblemsView;
 import cl.almejo.vsim.automation.read.ReadFilter;
+import cl.almejo.vsim.automation.machine.MachineDetail;
+import cl.almejo.vsim.automation.machine.MachineReader;
+import cl.almejo.vsim.automation.machine.MachineTestRunner;
+import cl.almejo.vsim.automation.machine.MachineTestRuns;
 import cl.almejo.vsim.automation.read.Reads;
 import cl.almejo.vsim.automation.read.RegionPicture;
 import cl.almejo.vsim.automation.read.TerminalReader;
@@ -294,6 +298,30 @@ public final class AutomationApi {
     /** One page of circuit {@code id}: summary by default, pages of at most 200 elements. */
     public CircuitView readCircuit(DocumentId id, ReadFilter filter, Optional<String> cursor) {
         return reads.readCircuit(id, filter, cursor);
+    }
+
+    /**
+     * The state machine {@code machine} (its name or id) of circuit {@code id} whole: states, arrows, conditions,
+     * outputs, pins, saved tests with their verdicts, problems, its pieces, and whether the user is testing it.
+     */
+    public MachineDetail readMachine(DocumentId id, String machine) {
+        Objects.requireNonNull(machine, "machine");
+        // read through the edit host: it knows which machines the user is testing
+        return edits.onCircuit(id, circuit -> MachineReader.read(circuit.document(), circuit.machinesUnderTest(),
+                machine));
+    }
+
+    /**
+     * Runs tests of the state machine {@code machine} of circuit {@code id} as the test table does, changing nothing:
+     * {@code rows} when given (a test that is not saved), else the saved test {@code test} (its name or id), else
+     * every saved test. Never the user's test mode or draft: the machine as it is in the circuit.
+     */
+    public MachineTestRuns runMachineTest(DocumentId id, String machine, Optional<String> test,
+                                          Optional<MachineTestRuns.Rows> rows) {
+        Objects.requireNonNull(machine, "machine");
+        Objects.requireNonNull(test, "test");
+        Objects.requireNonNull(rows, "rows");
+        return edits.onCircuit(id, circuit -> MachineTestRunner.run(circuit.document(), machine, test, rows));
     }
 
     /** The problems of circuit {@code id}'s latest simulation. */

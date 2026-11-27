@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.netlist.ProbeNaming;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One open circuit while the AI's edit runs on the editor thread ({@link cl.almejo.vsim.automation.EditHost#onCircuit}).
@@ -59,6 +60,15 @@ public interface EditableCircuit {
      */
     default void executeOnCircuit(Command command) {
         execute(command);
+    }
+
+    /**
+     * The definition ids of the circuit's state machines the user is testing now («Modo prueba», with its draft of the
+     * machine): the AI's edits of them and their conversion are refused, so the AI never changes a machine under the
+     * user's draft nor leaves it in test mode (spec 2026-11-14 §2.5). None by default.
+     */
+    default Set<String> machinesUnderTest() {
+        return Set.of();
     }
 
     /** The version an edit must have been prepared against (spec §8): it moves with every change of the history. */

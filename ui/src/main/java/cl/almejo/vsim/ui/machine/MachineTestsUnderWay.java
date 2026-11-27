@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -15,7 +16,7 @@ import java.util.WeakHashMap;
  * {@link MachineMode#startTest()}). Keyed by the circuit (the document whose definition the machine is) and the
  * machine's definition id; a circuit that is gone is forgotten. EDT only.
  */
-final class MachineTestsUnderWay {
+public final class MachineTestsUnderWay {
 
     private static final Map<OpenDocument, Map<String, MachineTestUnderWay>> UNDER_WAY = new WeakHashMap<>();
     /** Per circuit, a count that moves with every change of its tests' drafts (autosave copies them, fix round 2). */
@@ -32,6 +33,14 @@ final class MachineTestsUnderWay {
     /** The tests of {@code circuit}'s machines now, by definition id. */
     static Map<String, MachineTestUnderWay> of(OpenDocument circuit) {
         return Map.copyOf(UNDER_WAY.getOrDefault(circuit, Map.of()));
+    }
+
+    /**
+     * The definition ids of the machines being tested in the circuit {@code place} belongs to (it, or its parent for a
+     * place inside a component): the AI leaves them alone until the test ends (hito 7).
+     */
+    public static Set<String> machinesUnderTest(OpenDocument place) {
+        return Set.copyOf(UNDER_WAY.getOrDefault(circuitOf(place), Map.of()).keySet());
     }
 
     /** A test of {@code circuit} began, ended or changed its draft. */

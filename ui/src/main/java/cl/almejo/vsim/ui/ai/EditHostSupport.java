@@ -16,6 +16,8 @@ import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.netlist.ProbeNaming;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.machine.MachineTestsUnderWay;
 import cl.almejo.vsim.ui.waveform.ProbeNames;
 import cl.almejo.vsim.ui.window.PlaceBar;
 
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -134,7 +137,7 @@ final class EditHostSupport {
         private static AutomationException refused(InsideEditRefusedException refusal) {
             String explanation = PlaceBar.explanation(refusal);
             if (refusal.messageKey().equals(EditInsideCommand.MACHINE_REFUSAL)) {
-                explanation += " The AI cannot edit state machines yet; the user changes them in their own tab.";
+                explanation += " " + Messages.text("machine.refused.circuitEdit.ai");
             }
             return new AutomationException(AutomationError.NOT_ALLOWED, explanation,
                     Map.of("reason", refusal.messageKey()));
@@ -150,6 +153,12 @@ final class EditHostSupport {
         @Override
         public void executeOnCircuit(Command command) {
             openDocument.parent().orElse(openDocument).execute(command);
+        }
+
+        /** The machines being tested in the circuit («Modo prueba»): the AI does not touch them. */
+        @Override
+        public Set<String> machinesUnderTest() {
+            return MachineTestsUnderWay.machinesUnderTest(openDocument);
         }
 
         @Override

@@ -16,9 +16,11 @@ import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.ProbeNaming;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
@@ -71,6 +73,7 @@ final class FakeCircuitHost extends FakeAutomationHost {
         private ProbeNaming probeNaming = ProbeNaming.NONE;
         /** What this place refuses every edit with, like a state machine's body; null: it takes them. */
         private AutomationException refusal;
+        private final Set<String> underTest = new HashSet<>();
 
         Circuit(CircuitDocument document) {
             this.document = document;
@@ -139,6 +142,16 @@ final class FakeCircuitHost extends FakeAutomationHost {
 
         void useProbeNaming(ProbeNaming naming) {
             probeNaming = naming;
+        }
+
+        /** The user tests machine {@code definitionId} from now on, as «Modo prueba» does. */
+        void startTesting(String definitionId) {
+            underTest.add(definitionId);
+        }
+
+        @Override
+        public Set<String> machinesUnderTest() {
+            return Set.copyOf(underTest);
         }
 
         void useLibrary(List<DefinitionBundle> newLibrary) {

@@ -194,6 +194,18 @@ final class Arguments {
         return strings;
     }
 
+    /** A JSON object of 0s and 1s (a machine's output values) as booleans, empty when absent. */
+    Map<String, Boolean> bitMap(String name) {
+        Map<String, Boolean> bits = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : map(name).entrySet()) {
+            if (!(entry.getValue() instanceof Number number) || number.doubleValue() != 0 && number.doubleValue() != 1) {
+                throw invalid(name + "." + entry.getKey(), "must be 0 or 1");
+            }
+            bits.put(entry.getKey(), number.intValue() == 1);
+        }
+        return bits;
+    }
+
     Arguments object(String name) {
         return optionalObject(name).orElseThrow(() -> invalid(name, "is required"));
     }

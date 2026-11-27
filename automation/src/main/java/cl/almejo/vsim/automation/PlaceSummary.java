@@ -6,7 +6,7 @@ import java.util.Objects;
 /**
  * One place of a circuit for {@code vsim_list_places}: the main circuit ({@code definition} "main", no uses) or a
  * definition, named {@code name}, with each place it is used at ({@link PlaceUse}). {@code stateMachine}: the
- * definition is a state machine, whose inside the AI cannot edit yet.
+ * definition is a state machine: its inside is its diagram (vsim_edit_machine on the circuit), not parts.
  */
 public record PlaceSummary(String definition, String name, List<PlaceUse> uses, boolean stateMachine) {
 

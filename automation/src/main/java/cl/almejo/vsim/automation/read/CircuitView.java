@@ -54,8 +54,8 @@ public record CircuitView(DocumentId document, DocumentVersion version, String n
      * A placed part: {@code rotation} R0, R90, R180 or R270 (clockwise on screen, y grows downwards), every
      * parameter with defaults filled in, its box, and in {@link ReadFilter.Detail#FULL} its pins where they are.
      * {@code ownShape}: only for an instance of a user component, whether it has a shape of its own («Solo esta
-     * pieza») rather than its definition's. {@code machine}: only for a state machine piece, what it is (a piece of
-     * a machine has no inside the AI can edit yet).
+     * pieza») rather than its definition's. {@code machine}: only for a state machine piece, what it is (its
+     * diagram is read whole with the machine reader).
      */
     public record PartView(String id, String typeId, String label, GridPoint position, String rotation,
                            Map<String, Object> parameters, Bounds bounds, List<PinView> pins,

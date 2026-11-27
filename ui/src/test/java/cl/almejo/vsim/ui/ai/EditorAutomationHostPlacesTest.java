@@ -342,7 +342,7 @@ class EditorAutomationHostPlacesTest {
                 .isInstanceOfSatisfying(AutomationException.class, refusal -> {
                     assertThat(refusal.error()).isEqualTo(AutomationError.NOT_ALLOWED);
                     assertThat(refusal.getMessage()).contains(Messages.format("machine.refused.circuitEdit"))
-                            .contains("cannot edit state machines yet");
+                            .contains(Messages.format("machine.refused.circuitEdit.ai"));
                 });
         assertThat(onEditor(() -> circuit.document().definition(machine.id()).orElseThrow())).isSameAs(machine);
     }
@@ -365,7 +365,7 @@ class EditorAutomationHostPlacesTest {
                     assertThat(refusal.error()).isEqualTo(AutomationError.NOT_ALLOWED);
                     assertThat(refusal.recovery()).containsEntry("reason", "machine.refused.circuitEdit");
                     assertThat(refusal.getMessage()).contains(Messages.format("machine.refused.circuitEdit"))
-                            .contains("cannot edit state machines yet");
+                            .contains(Messages.format("machine.refused.circuitEdit.ai"));
                 });
         assertThat(onEditor(() -> circuit.document().definition(machine.id()).orElseThrow())).isSameAs(machine);
     }

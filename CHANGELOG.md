@@ -24,6 +24,17 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - Dentro de una máquina de estados, Archivo ▸ Exportar ▸ «Imagen…» y «PDF…», «Imprimir…» y «Copiar captura» (con «El
   circuito visible») toman el diagrama solo, sin la onda ni la tabla de pruebas (antes estaban apagados). Detalle en
   [Exportar, imprimir y copiar el diagrama](docs/funciones/componentes.md#exportar-imprimir-y-copiar-el-diagrama).
+- La IA (MCP) lee y arma máquinas de estados: `vsim_read_machine` lee una máquina entera (estados, flechas,
+  condiciones, salidas, pines, pruebas guardadas con su resultado y problemas) y `vsim_edit_machine` crea una máquina
+  con su pieza, agrega, renombra, mueve y borra estados y flechas, cambia condiciones, salidas y el estado inicial, y
+  guarda pruebas. Cada llamada es un Ctrl+Z, se puede solo revisar, y en «Presentar» la máquina se arma estado por
+  estado. Mientras pruebas una máquina («Probar…») la IA no la toca y dice por qué. Antes la IA solo podía colocar y
+  conectar una máquina como pieza. Ver [Qué puede hacer la IA](docs/funciones/ia-mcp.md#qué-puede-hacer-la-ia).
+- La IA (MCP) corre las pruebas de una máquina de estados (`vsim_run_machine_test`: una guardada, todas o una que da
+  sin guardarla; dice el estado de cada columna, las salidas y qué esperado no salió) sin cambiar nada ni entrar al
+  modo prueba, y convierte una máquina a circuito con las mismas opciones del asistente «Convertir a circuito…»
+  (código de estados, flip-flops D, JK o T, compuertas): un componente con los pines de la máquina y una pieza suya,
+  en un Ctrl+Z.
 
 ### Cambiado
 
