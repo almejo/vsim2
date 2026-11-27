@@ -225,7 +225,7 @@ class MinimapHandleTest {
         assertThat(handle.tooltipAt(at(centerOf(handle.sizeButtonArea()))))
                 .isEqualTo("Tamaño del mapa: mediano (clic: grande)");
         assertThat(handle.tooltipAt(at(centerOf(handle.collapseButtonArea()))))
-                .isEqualTo("Achicar el mapa a un botón");
+                .isEqualTo("Contraer el mapa a un botón");
     }
 
     @Test

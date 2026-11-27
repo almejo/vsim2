@@ -213,11 +213,6 @@ public final class MinimapHandle implements EdgeHandle {
     }
 
     @Override
-    public String tooltip() {
-        return "";
-    }
-
-    @Override
     public String tooltipAt(CanvasMouseEvent event) {
         Point2D point = event.screenPosition();
         return switch (regionAt(point)) {

@@ -29,8 +29,10 @@ public interface EdgeHandle {
         return cursor();
     }
 
-    /** The tooltip over the handle; empty for none. */
-    String tooltip();
+    /** The tooltip over the handle; empty for none (the default). */
+    default String tooltip() {
+        return "";
+    }
 
     /**
      * The tooltip over {@code event}'s point, inside the hit area; {@link #tooltip()} unless the handle names different

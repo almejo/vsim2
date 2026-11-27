@@ -207,11 +207,6 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     }
 
     @Override
-    public String tooltip() {
-        return "";
-    }
-
-    @Override
     public String tooltipAt(CanvasMouseEvent event) {
         return arrowAt(event.screenPosition(), host.size()).flatMap(this::groupOf).map(EdgeArrowsHandle::tooltipOf)
                 .orElse("");
@@ -222,8 +217,10 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         if (group.count() == 0) {
             return Messages.format("minimap.arrow.problemsOnly", group.problemCount(), direction);
         }
-        String text = Messages.format("minimap.arrow.parts", group.count(), direction);
-        return group.hasProblem() ? text + Messages.format("minimap.arrow.problems", group.problemCount()) : text;
+        if (group.hasProblem()) {
+            return Messages.format("minimap.arrow.partsAndProblems", group.count(), direction, group.problemCount());
+        }
+        return Messages.format("minimap.arrow.parts", group.count(), direction);
     }
 
     private static String directionKey(Direction direction) {
