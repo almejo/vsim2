@@ -38,8 +38,17 @@ final class MachineTestEntries {
     static List<TestEntry> entries(StateMachine machine) {
         return machine.tests().stream().map(test -> new TestEntry(test.id(), test.name(), test.columns().size(),
                 written(test, machine.inputs(), TestColumn::inputs, MachineTestEntries::inputCharacter),
-                written(test, machine.outputs(), TestColumn::expected, MachineTestEntries::expectedCharacter)))
-                .toList();
+                written(test, machine.outputs(), TestColumn::expected, MachineTestEntries::expectedCharacter),
+                resetsWritten(test), test.resetRow() ? Boolean.TRUE : null)).toList();
+    }
+
+    private static String resetsWritten(MachineTest test) {
+        if (test.columns().stream().noneMatch(TestColumn::reset)) {
+            return null;
+        }
+        StringBuilder text = new StringBuilder();
+        test.columns().forEach(column -> text.append(column.reset() ? ONE : ZERO));
+        return text.toString();
     }
 
     private interface CellCharacter {
@@ -129,9 +138,11 @@ final class MachineTestEntries {
         }
         List<TestColumn> columns = new ArrayList<>();
         for (int column = 0; column < count; column++) {
-            columns.add(new TestColumn(inputs.get(column), expected.get(column)));
+            boolean reset = entry.reset() != null
+                    && cell(Map.entry("reset", entry.reset()), column, count, where, ZERO, ONE) == ONE;
+            columns.add(new TestColumn(inputs.get(column), expected.get(column), reset));
         }
-        return new MachineTest(id, entry.name(), columns);
+        return new MachineTest(id, entry.name(), columns, Boolean.TRUE.equals(entry.resetRow()));
     }
 
     private static Set<Map.Entry<String, String>> values(Map<String, String> byPin) {

@@ -156,6 +156,36 @@ class MachineTestRunTest {
                 MachineTestRun.run(machine, second));
     }
 
+    @Test
+    void aColumnWithRstHoldsTheMachineInTheInitialStateAndTheEdgeDoesNotMoveIt() {
+        MachineTest test = MachineTests.withReset(withInputs("x", "01101100"), 3, true);
+
+        TestResult result = MachineTestRun.run(detector, test);
+
+        // without RST the states are s0 s0 s1 s2 s0 s1 s2 s0: column 3 would be s2 and Z = 1
+        assertThat(result.columns().get(3).stateId()).isEqualTo("s0");
+        assertThat(result.columns().get(3).nextStateId()).isEqualTo("s0");
+        assertThat(result.columns().get(3).transitionId()).isEmpty();
+        assertThat(result.columns().get(3).outputs().get("Z")).isFalse();
+        assertThat(result.columns()).extracting(ColumnResult::stateId)
+                .containsExactly("s0", "s0", "s1", "s0", "s0", "s1", "s2", "s0");
+    }
+
+    @Test
+    void aMealyOutputStillFollowsTheInputsWhileRstHoldsTheInitialState() {
+        StateMachine mealy = new StateMachine(
+                List.of(state("s0", "S0", 0, List.of()), state("s1", "S1", 100, List.of())),
+                List.of(new MachineTransition("t0", "s0", "s1", "x", List.of(new OutputAssignment("Z", true))),
+                        arrow("t1", "s1", "s1", "")),
+                Optional.of("s0"), List.of("x"), List.of("Z"), false, false, StateMachine.EDGE_FALLING, List.of());
+        MachineTest test = MachineTests.withReset(withInputs("x", "11"), 1, true);
+
+        TestResult result = MachineTestRun.run(mealy, test);
+
+        assertThat(result.columns()).extracting(column -> column.outputs().get("Z")).containsExactly(true, true);
+        assertThat(result.columns()).extracting(ColumnResult::stateId).containsExactly("s0", "s0");
+    }
+
     /** A test {@code p1} whose input {@code pinId} takes the digits of {@code values}, one column each. */
     static MachineTest withInputs(String pinId, String values) {
         MachineTest test = MachineTest.empty("p1", "Prueba 1", values.length());

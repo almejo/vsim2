@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.TestColumn;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ColorSchemes;
@@ -59,6 +60,16 @@ class MachineTestTableTest {
             }
         }
         throw new AssertionError("no row " + kind + " " + pinId);
+    }
+
+    private int rowOf(MachineTestTableModel.Kind kind) {
+        List<MachineTestTableModel.Row> rows = model().rows();
+        for (int index = 0; index < rows.size(); index++) {
+            if (rows.get(index).kind() == kind) {
+                return index;
+            }
+        }
+        throw new AssertionError("no row " + kind);
     }
 
     private int stateRow() {
@@ -264,6 +275,32 @@ class MachineTestTableTest {
         key(KeyEvent.VK_DELETE, 0);
         assertThat(test().columns().get(1).expected(Z)).isEqualTo(LogicValue.DONT_CARE);
         assertThat(test().columns().get(1).input(X)).as("an input has no «no importa»").isTrue();
+    }
+
+    @Test
+    void theRstRowIsAddedFromTheRowMenuAndAClickSetsItsCells() {
+        assertThat(rowLabels()).doesNotContain(Messages.text("machine.test.row.reset"));
+        click(rowOf(MachineTestTableModel.Kind.INPUT, X), 1, 0);
+        click(rowOf(MachineTestTableModel.Kind.INPUT, X), 2, 0);
+
+        perform(item(table.rowMenu(), "machine.test.row.addReset"));
+
+        assertThat(test().showsReset()).isTrue();
+        int resetRow = rowOf(MachineTestTableModel.Kind.RESET);
+        assertThat(resetRow).isEqualTo(rowOf(MachineTestTableModel.Kind.INPUT, X) + 1);
+        assertThat(model().rows().get(resetRow).label()).isEqualTo(Messages.text("machine.test.row.reset"));
+        click(resetRow, 3, 0);
+        assertThat(test().columns().get(3).reset()).isTrue();
+        assertThat(model().columnResult(3).orElseThrow().stateId()).isEqualTo("s0");
+        key(KeyEvent.VK_LEFT, 0);
+        key(KeyEvent.VK_1, 0);
+        assertThat(test().columns().get(2).reset()).isTrue();
+
+        perform(item(table.rowMenu(), "machine.test.row.removeReset"));
+
+        assertThat(model().rows()).noneMatch(row -> row.kind() == MachineTestTableModel.Kind.RESET);
+        assertThat(test().columns()).noneMatch(TestColumn::reset);
+        assertThat(session.steps()).contains(Messages.text("machine.test.step.resetRow"));
     }
 
     @Test

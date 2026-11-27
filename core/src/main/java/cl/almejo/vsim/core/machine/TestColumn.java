@@ -12,12 +12,18 @@ import java.util.function.Predicate;
  * cycle by input pin id (an absent pin is 0); {@code expected} gives what the student expects of each output just
  * before the edge, by output pin id (an absent pin is «no importa»). Keyed by the pins' stable ids, so renaming,
  * reordering or showing the pins as a bus costs nothing. Kept canonical: an input at 0 is left out, so two columns
- * that mean the same are equal.
+ * that mean the same are equal. {@code reset} is the machine's {@code RST} in that cycle: at 1 the machine is held in
+ * its initial state, as in the simulation ({@link MachineTestRun}).
  */
-public record TestColumn(Map<String, Boolean> inputs, Map<String, Boolean> expected) {
+public record TestColumn(Map<String, Boolean> inputs, Map<String, Boolean> expected, boolean reset) {
 
     /** A column with every input 0 and nothing expected. */
     public static final TestColumn EMPTY = new TestColumn(Map.of(), Map.of());
+
+    /** A column without {@code RST}. */
+    public TestColumn(Map<String, Boolean> inputs, Map<String, Boolean> expected) {
+        this(inputs, expected, false);
+    }
 
     public TestColumn {
         Map<String, Boolean> ones = new LinkedHashMap<>();
@@ -48,7 +54,7 @@ public record TestColumn(Map<String, Boolean> inputs, Map<String, Boolean> expec
     public TestColumn withInput(String pinId, boolean value) {
         Map<String, Boolean> changed = new LinkedHashMap<>(inputs);
         changed.put(Objects.requireNonNull(pinId, "pinId"), value);
-        return new TestColumn(changed, expected);
+        return new TestColumn(changed, expected, reset);
     }
 
     /** This column expecting {@code value} of the output {@code pinId} ({@link LogicValue#DONT_CARE} clears it). */
@@ -60,7 +66,12 @@ public record TestColumn(Map<String, Boolean> inputs, Map<String, Boolean> expec
             case ONE -> changed.put(pinId, true);
             case DONT_CARE -> changed.remove(pinId);
         }
-        return new TestColumn(inputs, changed);
+        return new TestColumn(inputs, changed, reset);
+    }
+
+    /** This column with {@code RST} at {@code value}. */
+    public TestColumn withReset(boolean value) {
+        return new TestColumn(inputs, expected, value);
     }
 
     /** This column with only the inputs whose pin id {@code keepInput} accepts and the expected values likewise. */
@@ -77,10 +88,13 @@ public record TestColumn(Map<String, Boolean> inputs, Map<String, Boolean> expec
                 keptExpected.put(pinId, value);
             }
         });
-        return new TestColumn(keptInputs, keptExpected);
+        return new TestColumn(keptInputs, keptExpected, reset);
     }
 
-    /** A column with this one's inputs and nothing expected: what «+ columna» adds after it (holding an input). */
+    /**
+     * A column with this one's inputs and nothing expected, without {@code RST}: what «+ columna» adds after it
+     * (holding an input; a reset is a pulse).
+     */
     TestColumn holdingInputs() {
         return new TestColumn(inputs, Map.of());
     }

@@ -8,9 +8,15 @@ import java.util.Objects;
  * A saved test of a machine («Modo prueba»): the name the student gives it and its columns, one per clock edge, run
  * from the initial state ({@link MachineTestRun}). The {@code id} is a slug ({@code p1}, {@code p2}…) that stays when
  * the test is renamed. A test lives only in the circuit file, never in «Mis componentes» (the user's rule,
- * 2026-11-17; {@link MachineDefinitions#forLibrary}).
+ * 2026-11-17; {@link MachineDefinitions#forLibrary}). {@code resetRow} says the table shows the {@code RST} row
+ * even while no column resets (the user added it); a test with a reset shows it anyway ({@link #showsReset}).
  */
-public record MachineTest(String id, String name, List<TestColumn> columns) {
+public record MachineTest(String id, String name, List<TestColumn> columns, boolean resetRow) {
+
+    /** A test without the {@code RST} row. */
+    public MachineTest(String id, String name, List<TestColumn> columns) {
+        this(id, name, columns, false);
+    }
 
     public MachineTest {
         StateMachine.requireId(id, "test");
@@ -28,15 +34,24 @@ public record MachineTest(String id, String name, List<TestColumn> columns) {
     }
 
     public MachineTest withName(String newName) {
-        return new MachineTest(id, newName, columns);
+        return new MachineTest(id, newName, columns, resetRow);
     }
 
     public MachineTest withColumns(List<TestColumn> newColumns) {
-        return new MachineTest(id, name, newColumns);
+        return new MachineTest(id, name, newColumns, resetRow);
+    }
+
+    public MachineTest withResetRow(boolean shown) {
+        return new MachineTest(id, name, columns, shown);
+    }
+
+    /** Whether the table shows the {@code RST} row: the user added it, or some column resets. */
+    public boolean showsReset() {
+        return resetRow || columns.stream().anyMatch(TestColumn::reset);
     }
 
     /** This test under another id: a duplicate in the same machine. */
     public MachineTest withId(String newId) {
-        return new MachineTest(newId, name, columns);
+        return new MachineTest(newId, name, columns, resetRow);
     }
 }

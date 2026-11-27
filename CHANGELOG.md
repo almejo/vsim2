@@ -12,6 +12,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 ### Agregado
 
 - Máquinas de estado, modo prueba: con las entradas o las salidas como bus, un doble clic en la celda de la fila del bus abre un campo para escribir el valor entero (`0x1F`, `1F h`, `0b101` o decimal) y llena todos los bits en un solo paso de Deshacer; la fila muestra cada valor en hexadecimal. Ver [Modo prueba](docs/funciones/componentes.md#modo-prueba).
+- Máquinas de estado, modo prueba: fila RST opcional (clic derecho en los nombres de las filas ▸ «Agregar la fila RST»); con RST en 1 en una columna la máquina queda en el estado inicial y el flanco no la mueve, como en la simulación. Es un campo opcional de la prueba en el archivo (formato 7, sin cambios para los archivos que no lo usan). Ver [Modo prueba](docs/funciones/componentes.md#modo-prueba).
 
 ## Versión 0.9 — 2026-11-23
 

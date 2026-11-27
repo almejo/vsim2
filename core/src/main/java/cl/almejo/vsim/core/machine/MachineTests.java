@@ -75,6 +75,23 @@ public final class MachineTests {
         return changed;
     }
 
+    /** {@code test} with {@code RST} at {@code value} in {@code column}. */
+    public static MachineTest withReset(MachineTest test, int column, boolean value) {
+        return withColumn(test, column, cell -> cell.withReset(value));
+    }
+
+    /**
+     * {@code test} with the {@code RST} row shown or not; hiding it also clears every reset (the row is where they are
+     * seen).
+     */
+    public static MachineTest withResetRow(MachineTest test, boolean shown) {
+        if (shown) {
+            return test.withResetRow(true);
+        }
+        return test.withColumns(test.columns().stream().map(column -> column.withReset(false)).toList())
+                .withResetRow(false);
+    }
+
     private static MachineTest withColumn(MachineTest test, int column, UnaryOperator<TestColumn> change) {
         List<TestColumn> columns = new ArrayList<>(test.columns());
         Objects.checkIndex(column, columns.size());

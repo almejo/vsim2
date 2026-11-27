@@ -139,7 +139,13 @@ public final class MachineTestRun {
         List<ColumnResult> results = new ArrayList<>();
         String stateId = initial.get();
         for (TestColumn column : test.columns()) {
+            if (column.reset()) {
+                stateId = initial.get();
+            }
             MachineStep step = evaluator.next(stateId, inputsByName(machine, column)).orElseThrow();
+            if (column.reset()) {
+                step = new MachineStep(stateId, Optional.empty(), step.outputs());
+            }
             results.add(result(machine, stateId, step, column));
             stateId = step.nextStateId();
         }

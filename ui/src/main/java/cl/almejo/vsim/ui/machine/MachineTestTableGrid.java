@@ -437,6 +437,26 @@ final class MachineTestTableGrid extends JComponent {
     /** The rows' names, as the wave strip's names column writes them; a name cut with «…» shows whole on hover. */
     final class Names extends HeaderStrip {
 
+        Names() {
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mousePressed(MouseEvent event) {
+                    rowMenuIfTrigger(event);
+                }
+
+                @Override
+                public void mouseReleased(MouseEvent event) {
+                    rowMenuIfTrigger(event);
+                }
+            });
+        }
+
+        private void rowMenuIfTrigger(MouseEvent event) {
+            if (event.isPopupTrigger() && isShowing()) {
+                table.rowMenu().show(this, event.getX(), event.getY());
+            }
+        }
+
         @Override
         public Dimension getPreferredSize() {
             return new Dimension(model.layout().namesWidth(), model.height());

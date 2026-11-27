@@ -135,4 +135,30 @@ class MachineTestsTest {
         assertThatThrownBy(() -> detector.withTests(List.of(empty, empty.withName("Otra"))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void rstIsPerColumnAndTheRowCanBeShownWithoutAny() {
+        MachineTest reset = MachineTests.withReset(empty, 1, true);
+
+        assertThat(reset.columns().get(1).reset()).isTrue();
+        assertThat(reset.columns().get(0).reset()).isFalse();
+        assertThat(reset.showsReset()).isTrue();
+        assertThat(empty.showsReset()).isFalse();
+        assertThat(MachineTests.withReset(reset, 1, false)).isEqualTo(empty);
+        MachineTest shown = MachineTests.withResetRow(empty, true);
+        assertThat(shown.showsReset()).isTrue();
+        assertThat(MachineTests.withResetRow(MachineTests.withReset(shown, 2, true), false)).isEqualTo(empty);
+    }
+
+    @Test
+    void aNewColumnDoesNotHoldRstAndFittingKeepsIt() {
+        MachineTest reset = MachineTests.withReset(MachineTests.withInput(empty, 0, "x", true), 0, true);
+
+        MachineTest inserted = MachineTests.withColumnInserted(reset, 1);
+
+        assertThat(inserted.columns().get(1).input("x")).isTrue();
+        assertThat(inserted.columns().get(1).reset()).isFalse();
+        StateMachine detector = MachineExamples.twoOnesDetector();
+        assertThat(MachineTests.fittedTo(detector, List.of(reset)).get(0).columns().get(0).reset()).isTrue();
+    }
 }

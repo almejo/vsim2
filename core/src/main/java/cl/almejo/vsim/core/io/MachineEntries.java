@@ -71,12 +71,15 @@ final class MachineEntries {
 
     /**
      * A test ({@link MachineTestEntries}): {@code columns} columns, and per pin id one character per column. Only
-     * {@code name} in the placeholder hitos 1–3 could write.
+     * {@code name} in the placeholder hitos 1–3 could write. {@code reset} (one {@code 0}/{@code 1} per column, written
+     * only when some column resets) and {@code resetRow} (written only when true) are optional fields of hitos 5–7.
      */
     record TestEntry(@JsonInclude(JsonInclude.Include.NON_NULL) String id, String name,
                      @JsonInclude(JsonInclude.Include.NON_NULL) Integer columns,
                      @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, String> inputs,
-                     @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, String> expected) {
+                     @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, String> expected,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) String reset,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) Boolean resetRow) {
     }
 
     /**

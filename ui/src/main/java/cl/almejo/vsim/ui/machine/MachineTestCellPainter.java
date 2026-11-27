@@ -172,6 +172,13 @@ final class MachineTestCellPainter {
                 }
                 paintSteps(graphics, model, values, row, scheme, null, null);
             }
+            case RESET -> {
+                List<Optional<Value>> values = new ArrayList<>();
+                for (int column = 0; column < columns; column++) {
+                    values.add(Optional.of(Value.of(model.reset(column))));
+                }
+                paintSteps(graphics, model, values, row, scheme, null, null);
+            }
             case STATE -> paintStates(graphics, model, scheme, row);
             case OUTPUT -> {
                 String pinId = row.pinId().orElseThrow();
