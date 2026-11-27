@@ -222,6 +222,44 @@ class EdgeArrowsHandleTest {
     }
 
     @Test
+    void theSameProblemsListAndViewDoNotWalkTheCircuitAgain() {
+        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10);
+        EdgeArrowsHandle handle = handleOn(host);
+        handle.arrowAreas(PANE);
+        int walks = host.itemWalks;
+
+        handle.arrowAreas(PANE);
+        handle.hitArea(PANE);
+
+        assertThat(walks).isPositive();
+        assertThat(host.itemWalks).isEqualTo(walks);
+    }
+
+    @Test
+    void aNewProblemsListWalksTheCircuitAgainAndShowsTheNewProblem() {
+        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10);
+        EdgeArrowsHandle handle = handleOn(host);
+        handle.arrowAreas(PANE);
+        int walks = host.itemWalks;
+
+        host.problems = List.of(new MapProblem(new Bounds(121, 11, 1, 1), "Cortocircuito"));
+
+        assertThat(handle.hasProblem(Direction.EAST)).isTrue();
+        assertThat(host.itemWalks).isGreaterThan(walks);
+    }
+
+    @Test
+    void aNewRevisionOfTheContentWalksTheCircuitAgain() {
+        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10);
+        EdgeArrowsHandle handle = handleOn(host);
+        assertThat(handle.arrowAreas(PANE)).containsOnlyKeys(Direction.EAST);
+
+        host.part(20, 100);
+
+        assertThat(handle.arrowAreas(PANE)).containsOnlyKeys(Direction.EAST, Direction.SOUTH);
+    }
+
+    @Test
     void anArrowOutranksTheRulersAndYieldsToTheRulerCornerAndTheMap() {
         int priority = handleOn(new FakeMapHost(PANE)).priority();
 

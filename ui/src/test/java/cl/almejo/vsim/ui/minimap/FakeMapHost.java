@@ -23,6 +23,8 @@ final class FakeMapHost implements MapHost {
     List<MapProblem> problems = List.of();
     Optional<Rectangle> presentPanel = Optional.empty();
     int repaints;
+    /** How many times a widget walked the items, as {@code OffView} does when it works the arrows out. */
+    int itemWalks;
     boolean toolOwnsThePointer;
     private final Viewport viewport = new Viewport();
     private final Dimension size;
@@ -51,6 +53,7 @@ final class FakeMapHost implements MapHost {
 
             @Override
             public List<MapItem> items() {
+                itemWalks++;
                 return items;
             }
 
