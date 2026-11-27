@@ -10,6 +10,7 @@ import cl.almejo.vsim.ui.minimap.EdgeArrowsHandle;
 import cl.almejo.vsim.ui.minimap.MapItem;
 import cl.almejo.vsim.ui.minimap.MinimapHandle;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.panels.MouseClicks;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -155,12 +156,7 @@ class MachineMinimapTest {
     @Test
     void aClickOnTheMapTravelsThereAndNeverReachesTheDiagramsMouse() {
         AtomicInteger reached = new AtomicInteger();
-        canvas.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                reached.incrementAndGet();
-            }
-        });
+        canvas.addMouseListener(MouseClicks.onPress(reached::incrementAndGet));
         Rectangle map = handle(MinimapHandle.class).area();
         int x = map.x + map.width - 12; // near the right end of the picture: «Falla» is over there
         int y = map.y + map.height - 12;
