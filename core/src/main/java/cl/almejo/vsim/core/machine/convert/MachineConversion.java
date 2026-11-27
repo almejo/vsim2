@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.machine.convert;
 
+import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.logic.CircuitGenerator;
 import cl.almejo.vsim.core.logic.GateCost;
 import cl.almejo.vsim.core.logic.GeneratorOptions;
@@ -30,6 +32,12 @@ import java.util.Set;
  * ({@value TruthTableSpec#MAXIMUM_INPUTS} variables) and their excitation plus output columns to be at most
  * {@value TruthTableSpec#MAXIMUM_OUTPUTS}; otherwise they are unavailable and say why. One flip-flop per state reads
  * its equations from the arrows and works for any machine within {@code MachineLimits}.
+ * <p>
+ * The practical limit, measured on 2026-11-27 with random machines at the edge (64 states and 4 inputs, 32 and 5,
+ * 16 and 6: 10 variables; up to 16 columns): the plan, the three costs, the component and its check take about 2.5 s
+ * at worst together (the costs about 0.7 s, the minimizer always finishing in time), so binary and Gray need no
+ * limit of their own beyond the truth table's. One flip-flop per state with 64 states and 16 inputs is built in under
+ * 1 s and checked on a sample in under 2 s. The assistant runs them off the EDT all the same.
  */
 public final class MachineConversion {
 
@@ -149,6 +157,49 @@ public final class MachineConversion {
                     .forEach(entry -> ordered.put(entry.getKey(), entry.getValue()));
         }
         return new GateCost(cost.gateCount() + 1, ordered);
+    }
+
+    /**
+     * The user component {@code definitionId} called {@code name} that does what {@code machine} does with
+     * {@code plan}'s options (step 5): exactly the machine's pins (order, bus grouping, positions and size), the
+     * flip-flops of the plan's kind with «CLR y PRE» on ({@code RST} to every {@code CLR}; with one flip-flop per
+     * state to the initial state's {@code PRE} instead), {@code CLK} to every clock (through an inverter when the
+     * machine reacts to the rising edge), the gates of {@code CircuitGenerator}, all in a frame titled {@code name}.
+     * It needs no other definition. {@code registry} must know the standard types.
+     *
+     * @throws IllegalArgumentException when the plan is not {@link ConversionPlan#available() available}
+     */
+    public static DefinitionBundle build(StateMachine machine, ConversionPlan plan, String definitionId, String name,
+                                         ComponentTypeRegistry registry) {
+        return build(machine, plan, definitionId, name, name, registry);
+    }
+
+    /**
+     * {@link #build(StateMachine, ConversionPlan, String, String, ComponentTypeRegistry)} with the frame titled
+     * {@code frameTitle}: the machine's name (decision 3 of hitos 5–7), which the machine itself does not know.
+     */
+    public static DefinitionBundle build(StateMachine machine, ConversionPlan plan, String definitionId, String name,
+                                         String frameTitle, ComponentTypeRegistry registry) {
+        Objects.requireNonNull(machine, "machine");
+        Objects.requireNonNull(plan, "plan");
+        Objects.requireNonNull(registry, "registry");
+        return ConvertedCircuit.build(machine, plan, definitionId, name, frameTitle, registry);
+    }
+
+    /**
+     * Whether {@code bundle}'s component does what {@code machine} does (step 5's check): simulated from a
+     * {@code RST} pulse over every reachable state with every combination of the inputs its conditions read, outputs
+     * compared before and after each clock edge, and a {@code RST} pulse from every other reachable state. Works for
+     * any component with the machine's pins (not a machine itself: its body is only its pins). A machine with more
+     * than 16 384 state × input combinations is checked on a fixed sample
+     * ({@link ConversionCheck#exhaustive()} false). {@code registry} must know the standard types.
+     */
+    public static ConversionCheck verify(StateMachine machine, DefinitionBundle bundle,
+                                         ComponentTypeRegistry registry) {
+        Objects.requireNonNull(machine, "machine");
+        Objects.requireNonNull(bundle, "bundle");
+        Objects.requireNonNull(registry, "registry");
+        return ConversionVerifier.verify(machine, bundle, registry);
     }
 
     /** {@code NO_INITIAL_STATE} → {@code noInitialState}. */

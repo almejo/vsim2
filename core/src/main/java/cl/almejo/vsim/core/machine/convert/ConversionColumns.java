@@ -8,8 +8,10 @@ import cl.almejo.vsim.core.machine.StateMachine;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -99,6 +101,15 @@ final class ConversionColumns {
             }
         }
         return unique(wanted, taken);
+    }
+
+    /** {@code names} with the values of {@code combination}'s bits, the first name the most significant bit. */
+    static Map<String, Boolean> values(List<String> names, long combination) {
+        Map<String, Boolean> values = new LinkedHashMap<>();
+        for (int index = 0; index < names.size(); index++) {
+            values.put(names.get(index), (combination >> (names.size() - 1 - index) & 1) == 1);
+        }
+        return values;
     }
 
     private static String key(String name) {

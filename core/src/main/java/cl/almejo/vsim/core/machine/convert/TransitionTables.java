@@ -8,7 +8,6 @@ import cl.almejo.vsim.core.machine.StateMachine;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,6 +22,7 @@ final class TransitionTables {
     private final MachineEvaluator evaluator;
     private final List<ConversionColumns.PinBit> inputBits;
     private final List<ConversionColumns.PinBit> outputBits;
+    private final List<String> inputNames;
     private final Map<String, String> stateByCode = new HashMap<>();
 
     private TransitionTables(StateMachine machine, StateCodes codes, FlipFlopKind flipFlops) {
@@ -32,6 +32,7 @@ final class TransitionTables {
         this.evaluator = MachineEvaluator.of(machine);
         this.inputBits = ConversionColumns.inputBits(machine);
         this.outputBits = ConversionColumns.outputBits(machine);
+        this.inputNames = inputBits.stream().map(ConversionColumns.PinBit::name).toList();
         codes.codeByStateId().forEach((stateId, code) -> stateByCode.put(code, stateId));
     }
 
@@ -80,20 +81,12 @@ final class TransitionTables {
                     Optional.empty(), unknownExcitation, Collections.nCopies(outputBits.size(),
                     LogicValue.DONT_CARE));
         }
-        MachineEvaluator.MachineStep step = evaluator.next(stateId, inputValues(inputs)).orElseThrow();
+        MachineEvaluator.MachineStep step = evaluator.next(stateId, ConversionColumns.values(inputNames, inputs))
+                .orElseThrow();
         String nextCode = codes.codeOf(step.nextStateId());
         return new TransitionRow(Optional.of(stateId), code, inputText, step.transitionId(),
                 Optional.of(step.nextStateId()), Optional.of(nextCode), excitation(code, nextCode),
                 outputs(step.outputs()));
-    }
-
-    /** The inputs by the machine's names, from the input bits {@code inputs} (the first bit the most significant). */
-    Map<String, Boolean> inputValues(long inputs) {
-        Map<String, Boolean> values = new LinkedHashMap<>();
-        for (int index = 0; index < inputBits.size(); index++) {
-            values.put(inputBits.get(index).name(), (inputs >> (inputBits.size() - 1 - index) & 1) == 1);
-        }
-        return values;
     }
 
     private List<LogicValue> excitation(String code, String nextCode) {

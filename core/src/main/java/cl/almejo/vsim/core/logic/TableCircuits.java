@@ -120,8 +120,11 @@ public final class TableCircuits {
         return mismatches;
     }
 
-    /** Runs the engine until nothing is pending, within the evaluator's limits; false when it did not settle. */
-    private static boolean settle(SimulationEngine engine) {
+    /**
+     * Runs the engine until nothing is pending, within the truth-table evaluator's limits; false when it did not
+     * settle. Also what «Convertir a circuito» waits for after each change it makes to a converted circuit.
+     */
+    public static boolean settle(SimulationEngine engine) {
         long start = engine.now();
         for (int step = 0; step < TruthTableEvaluator.SETTLE_STEP_LIMIT; step++) {
             OptionalLong next = engine.nextEventTime();
