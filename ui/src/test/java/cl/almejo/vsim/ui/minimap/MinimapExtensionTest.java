@@ -49,7 +49,7 @@ class MinimapExtensionTest {
         panes.setSize(1280, 800);
         panes.doLayout();
         view.canvas().applyViewState(new ViewState(1, 0, 0));
-        uninstall = new MinimapExtension().install(view);
+        uninstall = new MinimapExtension(pane -> Optional.empty()).install(view);
     }
 
     @AfterEach

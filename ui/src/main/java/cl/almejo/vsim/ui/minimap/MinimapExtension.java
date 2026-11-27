@@ -1,17 +1,13 @@
 package cl.almejo.vsim.ui.minimap;
 
-import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
-import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuSlot;
-import cl.almejo.vsim.ui.window.MenuSlots;
+import cl.almejo.vsim.ui.window.PreferenceCheckItem;
 
-import javax.swing.Action;
-import javax.swing.JCheckBoxMenuItem;
 import java.awt.Rectangle;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,12 +23,10 @@ public final class MinimapExtension implements EditorExtension {
 
     static final String SHORTCUT = "view.minimap";
 
-    private final Function<CircuitCanvas, Optional<Rectangle>> presentPanel;
+    private static final PreferenceCheckItem SWITCH = new PreferenceCheckItem("action.minimap", "minimap.searchTerms",
+            MenuSlot.MINIMAP, SHORTCUT, AppPreferences::showMinimap, AppPreferences::setShowMinimap);
 
-    /** The map and arrows with no «Presentar» panel to keep clear of. */
-    public MinimapExtension() {
-        this(pane -> Optional.empty());
-    }
+    private final Function<CircuitCanvas, Optional<Rectangle>> presentPanel;
 
     /**
      * @param presentPanel where the AI's «Presentar» panel covers a pane, in its pixels; empty while it is hidden
@@ -44,18 +38,8 @@ public final class MinimapExtension implements EditorExtension {
     @Override
     public Runnable install(EditorView view) {
         AppPreferences preferences = view.services().preferences();
-        Action toggle = Actions.of(Messages.text("action.minimap"),
-                () -> preferences.setShowMinimap(!preferences.showMinimap()));
-        toggle.putValue(Action.SHORT_DESCRIPTION, Messages.text("action.minimap"));
-        toggle.putValue(Action.SELECTED_KEY, preferences.showMinimap());
-        JCheckBoxMenuItem menuItem = new JCheckBoxMenuItem(toggle);
-        menuItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("minimap.searchTerms"));
         Teardown teardown = new Teardown();
-        teardown.add(MenuSlots.add(view, MenuSlot.MINIMAP, menuItem));
-        teardown.add(view.registerShortcutAction(SHORTCUT, toggle));
-        Runnable followSwitch = () -> toggle.putValue(Action.SELECTED_KEY, preferences.showMinimap());
-        preferences.addListener(followSwitch);
-        teardown.add(() -> preferences.removeListener(followSwitch));
+        teardown.add(SWITCH.install(view));
         teardown.add(view.forEachPane(pane -> installOn(pane, preferences)));
         return teardown::run;
     }
