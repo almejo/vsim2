@@ -1,15 +1,10 @@
 package cl.almejo.vsim.ui.problems;
 
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.PinRef;
-import cl.almejo.vsim.core.simulation.ConnectivityProblem;
-import cl.almejo.vsim.core.simulation.LinkedFileProblem;
-import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
-import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 
 import java.util.List;
@@ -108,40 +103,24 @@ public final class ProblemNavigator {
             blink.stop();
             return true;
         }
-        OpenDocument document = canvas.get().openDocument();
-        return switch (problem) {
-            case ConnectivityProblem connectivity -> arriveAt(ProblemLocator.connectivityPlace(connectivity, document));
-            case LinkedFileProblem linkedFile -> arriveAt(
-                    ProblemLocator.componentPlace(new ElementId(linkedFile.elementId()), document));
-            case MachineProblem machine -> arriveAt(ProblemLocator.machinePlace(machine, document));
-            default -> navigateToNetOrInstances(problem, document);
-        };
-    }
-
-    private boolean navigateToNetOrInstances(Problem problem, OpenDocument document) {
-        Optional<ProblemLocator.Place> tunnels = ProblemLocator.tunnelsPlace(problem, document);
-        if (tunnels.isPresent()) {
-            return arriveAt(tunnels);
-        }
-        Optional<Net> net = ProblemLocator.netOf(problem, document);
-        if (net.isEmpty()) {
-            return arriveAt(ProblemLocator.instancesPlace(problem, document));
-        }
-        focusNet(canvas.get(), blink, net.get());
-        return true;
-    }
-
-    /** Travels to {@code place}, selects its parts, stops the blink and focuses the canvas; false without a place. */
-    private boolean arriveAt(Optional<ProblemLocator.Place> place) {
-        if (place.isEmpty()) {
+        CircuitCanvas pane = canvas.get();
+        Optional<ProblemLocator.Location> location = ProblemLocator.locate(problem, pane.openDocument());
+        if (location.isEmpty()) {
             return false;
         }
-        CircuitCanvas pane = canvas.get();
-        pane.travelTo(place.get().bounds());
-        pane.selection().set(place.get().parts());
-        blink.stop();
-        pane.requestFocusInWindow();
+        switch (location.get()) {
+            case ProblemLocator.Place place -> arriveAt(pane, blink, place);
+            case ProblemLocator.NetPlace netPlace -> focusNet(pane, blink, netPlace.net());
+        }
         return true;
+    }
+
+    /** Travels to {@code place}, selects its parts, stops the blink and focuses the canvas. */
+    private static void arriveAt(CircuitCanvas canvas, NetBlink blink, ProblemLocator.Place place) {
+        canvas.travelTo(place.bounds());
+        canvas.selection().set(place.parts());
+        blink.stop();
+        canvas.requestFocusInWindow();
     }
 
     /**
@@ -150,10 +129,7 @@ public final class ProblemNavigator {
      * waveforms' «Mostrar en el circuito».
      */
     public static void focusNet(CircuitCanvas canvas, NetBlink blink, Net net) {
-        Bounds bounds = ProblemLocator.boundsOf(net);
-        if (bounds != null) {
-            canvas.travelTo(bounds);
-        }
+        ProblemLocator.boundsOf(net).ifPresent(canvas::travelTo);
         if (net.wires().isEmpty()) {
             canvas.selection().set(net.pins().stream().map(PinRef::componentId).distinct().toList());
         } else {
@@ -169,15 +145,9 @@ public final class ProblemNavigator {
      * el circuito» on a machine's state row.
      */
     public static boolean focusComponent(CircuitCanvas canvas, NetBlink blink, ElementId componentId) {
-        Optional<Bounds> bounds = ProblemLocator.boundsOfComponent(componentId, canvas.openDocument());
-        if (bounds.isEmpty()) {
-            return false;
-        }
-        canvas.travelTo(bounds.get());
-        canvas.selection().set(List.of(componentId));
-        blink.stop();
-        canvas.requestFocusInWindow();
-        return true;
+        Optional<ProblemLocator.Place> place = ProblemLocator.componentPlace(componentId, canvas.openDocument());
+        place.ifPresent(found -> arriveAt(canvas, blink, found));
+        return place.isPresent();
     }
 
     private Optional<Problem> step(int direction) {

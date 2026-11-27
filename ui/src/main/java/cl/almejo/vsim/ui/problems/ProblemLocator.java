@@ -1,11 +1,9 @@
 package cl.almejo.vsim.ui.problems;
 
-import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.NetId;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
@@ -31,13 +29,25 @@ import java.util.Set;
  */
 public final class ProblemLocator {
 
+    /** Where a problem is: a place made of parts of the document, or a net of the document's netlist. */
+    sealed interface Location permits Place, NetPlace {
+    }
+
     /**
      * A place made of parts of the document.
      *
      * @param bounds the box that holds them (a lone point for a wire's position)
      * @param parts  the ids of the top-level components, or the wire, to select there
      */
-    public record Place(Bounds bounds, List<ElementId> parts) {
+    record Place(Bounds bounds, List<ElementId> parts) implements Location {
+
+        Place {
+            parts = List.copyOf(parts);
+        }
+    }
+
+    /** The net the problem is about: the navigator also blinks and selects its wires; the map uses its box. */
+    record NetPlace(Net net) implements Location {
     }
 
     private ProblemLocator() {
@@ -48,47 +58,50 @@ public final class ProblemLocator {
      * document as a whole, a net that is gone and not inside an instance, a net without points).
      */
     public static Optional<Bounds> boundsOf(Problem problem, OpenDocument document) {
-        switch (problem) {
-            case ConnectivityProblem connectivity -> {
-                return connectivityPlace(connectivity, document).map(Place::bounds);
-            }
-            case LinkedFileProblem linkedFile -> {
-                return componentPlace(new ElementId(linkedFile.elementId()), document).map(Place::bounds);
-            }
-            case MachineProblem machine -> {
-                return machinePlace(machine, document).map(Place::bounds);
-            }
-            default -> {
-                Optional<Place> direct = tunnelsPlace(problem, document);
-                if (direct.isPresent()) {
-                    return direct.map(Place::bounds);
-                }
-                Optional<Net> net = netOf(problem, document);
-                if (net.isPresent()) {
-                    return Optional.ofNullable(boundsOf(net.get()));
-                }
-                return instancesPlace(problem, document).map(Place::bounds);
-            }
-        }
+        return locate(problem, document).flatMap(location -> switch (location) {
+            case Place place -> Optional.of(place.bounds());
+            case NetPlace netPlace -> boundsOf(netPlace.net());
+        });
     }
 
-    /** The box of the top-level component {@code componentId}; empty when the circuit has no such component. */
-    public static Optional<Bounds> boundsOfComponent(ElementId componentId, OpenDocument document) {
-        return componentPlace(componentId, document).map(Place::bounds);
+    /**
+     * Where {@code problem} is in {@code document}: connectivity problems, linked files and machines first (the piece
+     * that holds them), then the tunnels of a tunnel problem, then its net, and last the instances that hold what it
+     * names inside them. Pure reads. Empty when none of those exists in this document.
+     */
+    static Optional<Location> locate(Problem problem, OpenDocument document) {
+        return switch (problem) {
+            case ConnectivityProblem connectivity -> asLocation(connectivityPlace(connectivity, document));
+            case LinkedFileProblem linkedFile ->
+                    asLocation(componentPlace(new ElementId(linkedFile.elementId()), document));
+            case MachineProblem machine -> asLocation(machinePlace(machine, document));
+            default -> locateByTunnelsNetOrInstances(problem, document);
+        };
     }
 
-    /** The box of the points of {@code net}, or null when it has none. */
-    public static Bounds boundsOf(Net net) {
-        Bounds result = null;
-        for (GridPoint point : net.points()) {
-            Bounds single = Bounds.of(point, point);
-            result = result == null ? single : result.union(single);
+    private static Optional<Location> locateByTunnelsNetOrInstances(Problem problem, OpenDocument document) {
+        Optional<Place> tunnels = tunnelsPlace(problem, document);
+        if (tunnels.isPresent()) {
+            return asLocation(tunnels);
         }
-        return result;
+        Optional<Net> net = netOf(problem, document);
+        if (net.isPresent()) {
+            return Optional.of(new NetPlace(net.get()));
+        }
+        return asLocation(instancesPlace(problem, document));
+    }
+
+    private static Optional<Location> asLocation(Optional<Place> place) {
+        return place.map(Location.class::cast);
+    }
+
+    /** The box of the points of {@code net}; empty when it has none. */
+    static Optional<Bounds> boundsOf(Net net) {
+        return net.points().stream().map(point -> Bounds.of(point, point)).reduce(Bounds::union);
     }
 
     /** The net {@code problem} is about when this document's netlist has it (a top-level net). */
-    static Optional<Net> netOf(Problem problem, OpenDocument document) {
+    private static Optional<Net> netOf(Problem problem, OpenDocument document) {
         return document.netlist().net(new NetId(problem.netId()));
     }
 
@@ -101,7 +114,7 @@ public final class ProblemLocator {
      * A connectivity problem on a top-level component or wire, or on a part inside an instance (that instance). Empty
      * for a problem of the document as a whole.
      */
-    static Optional<Place> connectivityPlace(ConnectivityProblem problem, OpenDocument document) {
+    private static Optional<Place> connectivityPlace(ConnectivityProblem problem, OpenDocument document) {
         if (problem.elementId().equals(ConnectivityProblem.NO_ELEMENT)) {
             return Optional.empty();
         }
@@ -121,7 +134,7 @@ public final class ProblemLocator {
      * A machine's problem: the piece that holds its copy (the running copy, else the machine's first one); empty
      * when no piece of this circuit holds one.
      */
-    static Optional<Place> machinePlace(MachineProblem problem, OpenDocument document) {
+    private static Optional<Place> machinePlace(MachineProblem problem, OpenDocument document) {
         return ProblemPlaces.focusOf(problem, document.document())
                 .map(InstancePath::topLevel)
                 .flatMap(id -> componentPlace(new ElementId(id), document));
@@ -131,7 +144,7 @@ public final class ProblemLocator {
      * The tunnels of a tunnel problem that are in the top circuit (the two entradas of a duplicate, the lone salida);
      * empty for other problems and when none of them is here.
      */
-    static Optional<Place> tunnelsPlace(Problem problem, OpenDocument document) {
+    private static Optional<Place> tunnelsPlace(Problem problem, OpenDocument document) {
         if (!(problem instanceof TunnelProblem tunnelProblem)) {
             return Optional.empty();
         }
@@ -147,7 +160,7 @@ public final class ProblemLocator {
      * The top-level instances that hold the net, drivers, pins or parts {@code problem} names inside them; empty when
      * it names none in this document.
      */
-    static Optional<Place> instancesPlace(Problem problem, OpenDocument document) {
+    private static Optional<Place> instancesPlace(Problem problem, OpenDocument document) {
         Set<String> ids = new LinkedHashSet<>();
         ids.add(problem.netId());
         switch (problem) {
@@ -170,18 +183,11 @@ public final class ProblemLocator {
     }
 
     private static Optional<Place> unionOf(List<Component> components, OpenDocument document) {
-        Bounds result = null;
-        for (Component component : components) {
-            Optional<ComponentType> type = document.registry().findTypeOf(component);
-            if (type.isPresent()) {
-                Bounds bounds = type.get().bounds(component);
-                result = result == null ? bounds : result.union(bounds);
-            }
-        }
-        if (result == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new Place(result, components.stream().map(Component::id).toList()));
+        return components.stream()
+                .map(component -> document.registry().findTypeOf(component).map(type -> type.bounds(component)))
+                .flatMap(Optional::stream)
+                .reduce(Bounds::union)
+                .map(bounds -> new Place(bounds, components.stream().map(Component::id).toList()));
     }
 
     private static Place placeOf(Component component, OpenDocument document) {

@@ -26,6 +26,7 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -66,7 +67,7 @@ class ProblemLocatorTest {
         Optional<Bounds> bounds = ProblemLocator.boundsOf(new ShortCircuit(net.id().value(), List.of(), 1),
                 openDocument);
 
-        assertThat(bounds).contains(ProblemLocator.boundsOf(net));
+        assertThat(bounds).isEqualTo(ProblemLocator.boundsOf(net));
         assertThat(bounds.orElseThrow().contains(new GridPoint(4, 1))).isTrue();
         assertThat(bounds.orElseThrow().contains(new GridPoint(4, 7))).isTrue();
     }
@@ -76,7 +77,7 @@ class ProblemLocatorTest {
         Net net = shortedNet();
 
         assertThat(ProblemLocator.boundsOf(new WidthMismatch(net.id().value(), List.of()), openDocument))
-                .contains(ProblemLocator.boundsOf(net));
+                .isEqualTo(ProblemLocator.boundsOf(net));
     }
 
     @Test
@@ -84,7 +85,7 @@ class ProblemLocatorTest {
         Net net = shortedNet();
 
         assertThat(ProblemLocator.boundsOf(new DisplayBusOverride(net.id().value(), "c1"), openDocument))
-                .contains(ProblemLocator.boundsOf(net));
+                .isEqualTo(ProblemLocator.boundsOf(net));
     }
 
     @Test
@@ -178,7 +179,44 @@ class ProblemLocatorTest {
     void aComponentIsItsBoundsAndAMissingOneHasNone() {
         Component piece = place(openDocument, StandardComponentTypes.SWITCH, 10, 10, Map.of());
 
-        assertThat(ProblemLocator.boundsOfComponent(piece.id(), openDocument)).contains(boundsOfPiece(piece));
-        assertThat(ProblemLocator.boundsOfComponent(new ElementId("c999"), openDocument)).isEmpty();
+        assertThat(ProblemLocator.componentPlace(piece.id(), openDocument).map(ProblemLocator.Place::bounds))
+                .contains(boundsOfPiece(piece));
+        assertThat(ProblemLocator.componentPlace(new ElementId("c999"), openDocument)).isEmpty();
+    }
+
+    @Test
+    void aProblemOnALiveNetIsLocatedAsThatNet() {
+        Net net = shortedNet();
+
+        Optional<ProblemLocator.Location> location = ProblemLocator.locate(
+                new ShortCircuit(net.id().value(), List.of(), 1), openDocument);
+
+        assertThat(location).contains(new ProblemLocator.NetPlace(net));
+    }
+
+    @Test
+    void aProblemOnAPieceIsLocatedAsAPlaceWithThePieceToSelect() {
+        Component piece = place(openDocument, StandardComponentTypes.SWITCH, 10, 10, Map.of());
+
+        Optional<ProblemLocator.Location> location = ProblemLocator.locate(
+                new ConnectivityProblem("n:x", piece.id().value(), 0, GridPoint.ORIGIN,
+                        ConnectivityProblem.Cause.UNSUPPORTED_DRAWING), openDocument);
+
+        assertThat(location).contains(new ProblemLocator.Place(boundsOfPiece(piece), List.of(piece.id())));
+    }
+
+    @Test
+    void aProblemWithNoPlaceHereIsNotLocated() {
+        assertThat(ProblemLocator.locate(new ShortCircuit("n:gone", List.of(), 1), openDocument)).isEmpty();
+    }
+
+    @Test
+    void aPlaceKeepsItsOwnCopyOfItsParts() {
+        List<ElementId> parts = new ArrayList<>(List.of(new ElementId("c1")));
+        ProblemLocator.Place place = new ProblemLocator.Place(new Bounds(0, 0, 1, 1), parts);
+
+        parts.add(new ElementId("c2"));
+
+        assertThat(place.parts()).containsExactly(new ElementId("c1"));
     }
 }
