@@ -5,10 +5,10 @@ import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGestures;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.theme.ThemeColors;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import com.formdev.flatlaf.util.UIScale;
 
-import javax.swing.UIManager;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -22,7 +22,6 @@ import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -41,13 +40,21 @@ import java.util.function.Supplier;
  */
 public final class EdgeArrowsHandle implements EdgeHandle {
 
-    static final int PRIORITY = 20;
-    /** Side of an arrow and its distance from the pane's edge, in logical pixels at 100 % interface size. */
+    /**
+     * Above the rulers (20) and the guides, so an arrow wins where it overlaps one, and below the ruler corner (30)
+     * and the map (35), which an arrow slides past anyway.
+     */
+    private static final int PRIORITY = 25;
+    /** Side of an arrow, in logical pixels at 100 % interface size: big enough to aim at without covering the circuit. */
     private static final int ARROW_SIZE = 24;
+    /** Distance from the pane's edge: clear of the rulers (their size) and of the presentation's edge bars. */
     private static final int EDGE_INSET = 14;
+    /** The room an arrow that slides past the map leaves around it. */
     private static final int GAP_AROUND_MAP = 4;
-    private static final int CORNER_RADIUS = 8;
+    /** The triangle's half-length as a share of the arrow's side: clear of the border, still readable. */
     private static final double GLYPH_SHARE = 0.28;
+    /** Error red when the theme has no {@code Component.error.focusedBorderColor} (the Karnaugh wizard's red too). */
+    private static final Color FALLBACK_PROBLEM_INK = new Color(0xE53935);
     /* An arrow lets a little of the circuit show through, less while the pointer is on it. */
     private static final float HOVERED_OPACITY = 0.95f;
     private static final float RESTING_OPACITY = 0.8f;
@@ -122,15 +129,15 @@ public final class EdgeArrowsHandle implements EdgeHandle {
             x = inset;
         } else if (direction.horizontal() == 0) {
             double middle = (group.spanStart() + group.spanEnd()) / 2;
-            x = clamp((int) Math.round(viewport.gridToScreen(middle, 0).getX()) - side / 2, inset,
-                    canvasSize.width - inset - side);
+            x = Math.clamp(Math.round(viewport.gridToScreen(middle, 0).getX()) - side / 2, inset,
+                    Math.max(inset, canvasSize.width - inset - side));
         }
         if (direction.vertical() < 0) {
             y = inset;
         } else if (direction.vertical() == 0) {
             double middle = (group.spanStart() + group.spanEnd()) / 2;
-            y = clamp((int) Math.round(viewport.gridToScreen(0, middle).getY()) - side / 2, inset,
-                    canvasSize.height - inset - side);
+            y = Math.clamp(Math.round(viewport.gridToScreen(0, middle).getY()) - side / 2, inset,
+                    Math.max(inset, canvasSize.height - inset - side));
         }
         return new Rectangle(x, y, side, side);
     }
@@ -158,10 +165,6 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         }
         return alongY ? new Rectangle(wanted.x, best, wanted.width, wanted.height)
                 : new Rectangle(best, wanted.y, wanted.width, wanted.height);
-    }
-
-    private static int clamp(int value, int low, int high) {
-        return Math.max(low, Math.min(Math.max(low, high), value));
     }
 
     private Optional<Direction> arrowAt(Point2D screen, Dimension canvasSize) {
@@ -269,19 +272,14 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     }
 
     private void paintArrow(Graphics2D graphics, Direction direction, Rectangle area, boolean hovered) {
-        boolean problem = hasProblem(direction);
-        Color accent = problem ? UIManager.getColor("Component.error.focusedBorderColor")
-                : UIManager.getColor("Component.focusColor");
-        Color ink = accent == null ? (problem ? Color.RED : UIManager.getColor("Label.foreground")) : accent;
-        Color background = UIManager.getColor("Panel.background");
+        Color ink = hasProblem(direction) ? ThemeColors.ui("Component.error.focusedBorderColor", FALLBACK_PROBLEM_INK)
+                : ThemeColors.accent();
         graphics.setComposite(AlphaComposite.SrcOver.derive(hovered ? HOVERED_OPACITY : RESTING_OPACITY));
-        graphics.setColor(background == null ? Color.WHITE : background);
-        graphics.fill(new RoundRectangle2D.Double(area.x, area.y, area.width, area.height, CORNER_RADIUS,
-                CORNER_RADIUS));
+        graphics.setColor(ThemeColors.ui("Panel.background", Color.WHITE));
+        graphics.fill(MapChrome.outline(area));
         graphics.setColor(ink);
         graphics.setStroke(new BasicStroke(UIScale.scale(BORDER_WIDTH)));
-        graphics.draw(new RoundRectangle2D.Double(area.x + 0.5, area.y + 0.5, area.width - 1, area.height - 1,
-                CORNER_RADIUS, CORNER_RADIUS));
+        graphics.draw(MapChrome.outline(area));
         graphics.fill(glyph(direction, area));
     }
 

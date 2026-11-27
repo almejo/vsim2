@@ -197,6 +197,13 @@ class EdgeArrowsHandleTest {
     }
 
     @Test
+    void anArrowOutranksTheRulersAndYieldsToTheRulerCornerAndTheMap() {
+        int priority = handleOn(new FakeMapHost(PANE)).priority();
+
+        assertThat(priority).isGreaterThan(20).isLessThan(30); // RulerHandle 20, RulerCorner 30, the map 35
+    }
+
+    @Test
     void theArrowsAreNotInCaptures() {
         assertThat(handleOn(new FakeMapHost(PANE)).shownInCaptures()).isFalse();
     }
