@@ -136,13 +136,14 @@ public final class MachineTestTable extends JPanel {
     }
 
     private MachineTestTableModel currentModel() {
-        return MachineTestTableModel.of(session.machine(), session.chosenTest(), session.chosenColumn());
+        return MachineTestTableModel.of(session.machine(), session.chosenTest(), session.chosenColumn(),
+                session.comparison().reading());
     }
 
     /** Runs the tests again and shows them: after every change of the draft, its tests or the choices. */
     private void refresh() {
         MachineTestTableModel model = MachineTestTableModel.of(session.machine(), session.chosenTest(),
-                session.chosenColumn(), grid.model());
+                session.chosenColumn(), session.comparison().reading(), grid.model());
         grid.setModel(model);
         scrollBars.getHorizontalScrollBar().setUnitIncrement(grid.model().layout().columnWidth());
         scrollBars.getVerticalScrollBar().setUnitIncrement(grid.model().layout().rowHeight());

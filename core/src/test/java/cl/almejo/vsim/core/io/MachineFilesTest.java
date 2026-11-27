@@ -372,6 +372,25 @@ class MachineFilesTest {
     }
 
     @Test
+    void theComponentATestComparesWithIsAnOptionalDefinitionId() throws CircuitFormatException {
+        MachineTest comparing = MachineTest.empty("p1", "Comparada", 2)
+                .withCompareWith(Optional.of("detector-circuito"));
+        StateMachine machine = MachineExamples.twoOnesDetector().withTests(List.of(comparing,
+                MachineTest.empty("p2", "Sola", 2)));
+        CircuitDocument document = circuitWith(MachineDefinitions.create("maquina-1", "Máquina 1")
+                .withMachine(machine));
+
+        String json = format.write(document);
+        CircuitDocument read = format.read(json);
+
+        assertThat(json.replaceAll("\\s+", "")).contains("{\"id\":\"p1\",\"name\":\"Comparada\",\"columns\":2,"
+                + "\"compareWith\":\"detector-circuito\"}")
+                .contains("{\"id\":\"p2\",\"name\":\"Sola\",\"columns\":2}");
+        assertThat(read.definition("maquina-1").orElseThrow().machine()).contains(machine);
+        assertThat(format.write(read)).isEqualTo(json);
+    }
+
+    @Test
     void aResetValueOfTheWrongLengthIsAnInvalidFile() throws CircuitFormatException {
         String json = format.write(circuitWith(MachineDefinitions.create("maquina-1", "Máquina 1").withMachine(
                 MachineExamples.twoOnesDetector().withTests(List.of(MachineTests.withReset(

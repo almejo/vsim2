@@ -3,6 +3,8 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.command.Command;
 import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.command.History;
+import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachineDraft;
 import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.MachineTestRun;
@@ -48,6 +50,9 @@ import java.util.function.UnaryOperator;
  * asks nothing either (the guard's {@link #draft()} and {@link #keptOutside}). Leaving the test in one view leaves
  * it in all.</li>
  * <li>When the tab moves to another window, the test goes on there with the same draft ({@link #traveller()}).</li>
+ * <li>«Comparar con»: the chosen test may name a component of the circuit with the machine's pins; its small run
+ * ({@link MachineComparisonRuns}) goes on a worker thread and the table shows its outputs when it ends. The choice is
+ * the test's ({@code compareWith}, one draft step); a component gone later is told, never forgotten.</li>
  * <li>When the circuit's machine changes meanwhile (another tab, an undo in the circuit, the library), the bar says
  * so and «Aplicar» asks before replacing it. When its definition leaves the circuit the mode ends with it.</li>
  * </ul>
@@ -65,6 +70,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
     private final Listeners<Runnable> listeners = new Listeners<>();
     private final List<Runnable> removals = new ArrayList<>();
     private final Runnable ended;
+    private final MachineComparisonRuns comparisonRuns = new MachineComparisonRuns(this::comparisonAnswered);
     /**
      * The draft as the table shows it: with the empty first test while it has none (the table's own
      * {@link MachineTestTableModel#shown}, so both see the same «Prueba 1»).
@@ -74,6 +80,8 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
     private int chosenColumn;
     /** The lit state, worked out after each change (the diagram asks for it on every frame). */
     private Optional<ActiveMachineState> activeState = Optional.empty();
+    /** What «Comparar con» says for the chosen test, worked out after each change. */
+    private MachineTestComparison comparison = MachineTestComparison.NONE;
     /** Whether this view stopped testing (the test may go on in others). */
     private boolean left;
 
@@ -94,7 +102,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
         this.chosenTest = carried.chosenTest();
         this.chosenColumn = carried.chosenColumn();
         this.bar = new MachineTestBar(() -> view.services().appearance().scheme(), this::exit, this::apply,
-                this::keepAsItWas);
+                this::keepAsItWas, this::compareWith);
         recompute();
     }
 
@@ -172,6 +180,8 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
         }
         // the circuit's machine may change meanwhile (another tab, an undo there, the library): the bar says so
         removals.add(canvas.addChangeListener(this::refreshBar));
+        removals.add(canvas.addChangeListener(this::circuitChanged));
+        removals.add(comparisonRuns::forget);
         OpenDocument place = canvas.place();
         Runnable definitionLeft = this::end;
         place.addBodyRemovedListener(definitionLeft);
@@ -246,6 +256,22 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
         }
         theDraft().edited(theDraft().current().withTests(after), stepName);
         test.changed();
+    }
+
+    @Override
+    public MachineTestComparison comparison() {
+        return comparison;
+    }
+
+    @Override
+    public void compareWith(Optional<String> definitionId) {
+        Objects.requireNonNull(definitionId, "definitionId");
+        int index = chosenTest;
+        editTests(tests -> {
+            List<MachineTest> changed = new ArrayList<>(tests);
+            changed.set(index, tests.get(index).withCompareWith(definitionId));
+            return changed;
+        }, Messages.text("machine.test.step.compare"));
     }
 
     @Override
@@ -675,6 +701,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
         chosenTest = Math.clamp(chosenTest, 0, shown.tests().size() - 1);
         MachineTest test = shown.tests().get(chosenTest);
         chosenColumn = Math.clamp(chosenColumn, 0, test.columns().size() - 1);
+        comparison = comparisonOf(test);
         MachineTestRun.TestResult result = MachineTestRun.run(shown, test);
         if (result.stop().isPresent() || result.columns().isEmpty()) {
             activeState = Optional.empty();
@@ -688,7 +715,54 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
 
     private void refreshBar() {
         if (!isOver()) {
+            bar.setComparison(comparison);
             bar.show(diagramChanged(), changedOutside());
+        }
+    }
+
+    /**
+     * What «Comparar con» says for {@code chosen}: the circuit's components with the machine's pins, the one chosen
+     * and how it stands; asking for its run when it is there.
+     */
+    private MachineTestComparison comparisonOf(MachineTest chosen) {
+        OpenDocument circuit = MachineTestsUnderWay.circuitOf(canvas.place());
+        List<MachineTestComparison.Choice> choices = circuit.document().definitions().stream()
+                .filter(definition -> !definition.id().equals(canvas.definitionId())
+                        && ComponentComparison.matches(shown, definition))
+                .map(definition -> new MachineTestComparison.Choice(definition.id(), definition.name())).toList();
+        Optional<String> chosenId = chosen.compareWith();
+        Optional<ComponentDefinition> definition = chosenId.flatMap(circuit.document()::definition);
+        MachineTestComparison.State state = MachineTestComparison.State.NOTHING;
+        if (chosenId.isPresent()) {
+            state = definition.isEmpty() ? MachineTestComparison.State.MISSING
+                    : choices.stream().anyMatch(choice -> choice.definitionId().equals(chosenId.get()))
+                    ? MachineTestComparison.State.READY : MachineTestComparison.State.OTHER_PINS;
+        }
+        if (state != MachineTestComparison.State.READY) {
+            comparisonRuns.forget();
+            return new MachineTestComparison(choices, chosenId, state, Optional.empty());
+        }
+        return new MachineTestComparison(choices, chosenId, state, comparisonRuns.reading(circuit.registry(),
+                circuit.document(), shown, definition.orElseThrow(), chosen));
+    }
+
+    /** A small run ended: the table shows what the component gave. */
+    private void comparisonAnswered() {
+        if (!isOver()) {
+            changed();
+        }
+    }
+
+    /** The circuit changed (a component added, removed or edited): «Comparar con» follows, telling only a change. */
+    private void circuitChanged() {
+        if (isOver()) {
+            return;
+        }
+        MachineTestComparison before = comparison;
+        comparison = comparisonOf(shown.tests().get(chosenTest));
+        if (!comparison.equals(before)) {
+            refreshBar();
+            listeners.fire(Runnable::run);
         }
     }
 

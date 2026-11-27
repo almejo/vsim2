@@ -47,6 +47,16 @@ class RecoveryTestDraftsTest {
     }
 
     @Test
+    void aDraftKeepsWhatItsTestComparesWith() throws CircuitFormatException {
+        StateMachine comparing = draft().withTests(List.of(
+                MachineTest.empty("p1", "dos unos", 3).withCompareWith(Optional.of("circuito-1"))));
+        String copy = RecoveryTestDrafts.withDrafts(format.write(circuit()), Map.of("maquina-1", comparing));
+
+        assertThat(RecoveryTestDrafts.drafts(copy).get("maquina-1").tests().getFirst().compareWith())
+                .contains("circuito-1");
+    }
+
+    @Test
     void theDraftsComeBackAndTheCircuitReadsAsWithoutThem() throws CircuitFormatException {
         CircuitDocument document = circuit();
         String plain = format.write(document);

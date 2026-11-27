@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -160,5 +161,18 @@ class MachineTestsTest {
         assertThat(inserted.columns().get(1).reset()).isFalse();
         StateMachine detector = MachineExamples.twoOnesDetector();
         assertThat(MachineTests.fittedTo(detector, List.of(reset)).get(0).columns().get(0).reset()).isTrue();
+    }
+
+    @Test
+    void theComparedComponentSurvivesEveryEditOfTheTest() {
+        MachineTest comparing = empty.withCompareWith(Optional.of("circuito"));
+
+        assertThat(comparing.compareWith()).contains("circuito");
+        assertThat(comparing.withName("Otra").compareWith()).contains("circuito");
+        assertThat(comparing.withId("p2").compareWith()).contains("circuito");
+        assertThat(MachineTests.withInput(comparing, 1, "x", true).compareWith()).contains("circuito");
+        assertThat(MachineTests.withColumnInserted(comparing, 2).compareWith()).contains("circuito");
+        assertThat(MachineTests.withResetRow(comparing, true).compareWith()).contains("circuito");
+        assertThat(empty.compareWith()).isEmpty();
     }
 }

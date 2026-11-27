@@ -194,6 +194,7 @@ final class MachineTestCellPainter {
                     paintSteps(graphics, model, values, row, scheme, null, null);
                 }
             }
+            case COMPARED -> paintCompared(graphics, model, scheme, index, row, letter);
             case EXPECTED -> {
                 for (int column = 0; column < columns; column++) {
                     LogicValue expected = model.expected(column, row.pinId().orElseThrow());
@@ -217,6 +218,23 @@ final class MachineTestCellPainter {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * The compared component's output: its value as a text in the test mode's violet over a faint violet band (it is
+     * not the machine's own), «?» when it had none; red over the cell where it differs from the machine.
+     */
+    private static void paintCompared(Graphics2D graphics, MachineTestTableModel model, ColorScheme scheme, int index,
+                                      MachineTestTableModel.Row row, Font letter) {
+        String pinId = row.pinId().orElseThrow();
+        Color violet = MachineColors.testMode(scheme);
+        for (int column = 0; column < model.columnCount(); column++) {
+            Rectangle cell = model.cell(index, column);
+            tint(graphics, cell, model.comparedDiffers(column, pinId) ? fail(scheme) : violet);
+            String value = model.compared(column, pinId).map(one -> one ? "1" : "0").orElse("?");
+            centered(graphics, value, cell, model.comparedDiffers(column, pinId) ? failText(scheme)
+                    : readableOn(violet, scheme.diagramBackground()), letter, VALUE_SHARE, Font.BOLD);
         }
     }
 

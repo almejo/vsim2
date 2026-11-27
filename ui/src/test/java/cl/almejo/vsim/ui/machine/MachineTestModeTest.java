@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachinePinEdits;
 import cl.almejo.vsim.core.machine.MachineTestRun;
@@ -687,5 +688,126 @@ class MachineTestModeTest {
         assertThat(pinNames(test.machine().outputs())).containsExactly("Z", "W");
         assertThat(tableRowLabels()).contains("y", "W");
         assertTheCircuitIsUntouched();
+    }
+
+    // --- «Comparar con» ---
+
+    /** A component of the circuit with {@code machine}'s pins (a machine of its own, as a student's would be). */
+    private void addComponent(String id, StateMachine machine) {
+        document.document().putDefinition(MachineDefinitions.edited(
+                MachineDefinitions.create(id, "Circuito " + id), machine));
+    }
+
+    private static MachineTestComparison awaitReading(MachineTestSession session) throws Exception {
+        for (int attempt = 0; attempt < 500 && session.comparison().reading().isEmpty(); attempt++) {
+            Thread.sleep(10);
+            javax.swing.SwingUtilities.invokeAndWait(() -> { });
+        }
+        return session.comparison();
+    }
+
+    private void runForColumns(MachineTestSession session, int columns) {
+        session.editTests(tests -> {
+            MachineTest test = MachineTest.empty(tests.isEmpty() ? "p1" : tests.getFirst().id(), "Prueba 1", columns);
+            for (int column = 0; column < columns; column++) {
+                test = MachineTests.withInput(test, column, inputId(), true);
+            }
+            return List.of(test);
+        }, "poner x");
+    }
+
+    @Test
+    void theTestOffersTheComponentsWithTheMachinesPinsAndNoOther() {
+        addComponent("copia", real);
+        addComponent("otra", real.withPinNames(List.of("x", "y"), List.of("Z")));
+        MachineTestMode test = start();
+
+        assertThat(test.comparison().choices()).extracting(MachineTestComparison.Choice::definitionId)
+                .containsExactly("copia");
+        assertThat(test.comparison().chosenId()).isEmpty();
+        assertThat(test.bar().comparisonItems()).containsExactly("(nada)", "Circuito copia");
+    }
+
+    @Test
+    void comparingWithACopyOfTheMachineShowsNoDifferenceAndIsOneDraftStep() throws Exception {
+        addComponent("copia", real);
+        MachineTestMode test = start();
+        runForColumns(test, 5);
+
+        test.compareWith(Optional.of("copia"));
+        MachineTestComparison comparison = awaitReading(test);
+
+        assertThat(test.machine().tests().getFirst().compareWith()).contains("copia");
+        assertThat(comparison.chosenId()).contains("copia");
+        MachineTestTableModel table = MachineTestTableModel.of(test.machine(), 0, 0, comparison.reading());
+        assertThat(table.rows()).extracting(MachineTestTableModel.Row::kind)
+                .contains(MachineTestTableModel.Kind.COMPARED);
+        for (int column = 0; column < 5; column++) {
+            assertThat(table.comparedDiffers(column, outputId())).as("column " + column).isFalse();
+        }
+        assertThat(test.undoName()).hasValueSatisfying(name -> assertThat(name).contains("comparar"));
+        test.undo();
+        assertThat(test.machine().tests().getFirst().compareWith()).isEmpty();
+        assertTheCircuitIsUntouched();
+    }
+
+    @Test
+    void aComponentThatDoesAnotherThingTurnsItsColumnsRed() throws Exception {
+        addComponent("distinta", real.withState("s1", state -> state.withOutputs(
+                List.of(new OutputAssignment("Z", true)))));
+        MachineTestMode test = start();
+        runForColumns(test, 5);
+
+        test.compareWith(Optional.of("distinta"));
+        MachineTestComparison comparison = awaitReading(test);
+
+        MachineTestTableModel table = MachineTestTableModel.of(test.machine(), 0, 0, comparison.reading());
+        MachineTestRun.TestResult machine = MachineTestRun.run(test.machine(), test.machine().tests().getFirst());
+        assertThat(machine.columns().get(1).stateId()).isEqualTo("s1");
+        assertThat(table.comparedDiffers(1, outputId())).isTrue();
+        assertThat(table.comparedDiffers(0, outputId())).isFalse();
+        assertThat(table.tooltip(rowOf(table, MachineTestTableModel.Kind.COMPARED), 1)).isPresent();
+    }
+
+    @Test
+    void aComponentRemovedLaterIsToldAndTheChoiceKept() throws Exception {
+        addComponent("copia", real);
+        MachineTestMode test = start();
+        runForColumns(test, 3);
+        test.compareWith(Optional.of("copia"));
+        awaitReading(test);
+
+        document.document().removeDefinition("copia");
+        test.draftChanged();
+
+        MachineTestComparison comparison = test.comparison();
+        assertThat(comparison.state()).isEqualTo(MachineTestComparison.State.MISSING);
+        assertThat(comparison.reading()).isEmpty();
+        assertThat(test.machine().tests().getFirst().compareWith()).contains("copia");
+        assertThat(test.bar().comparisonItems()).contains("(ya no existe)");
+    }
+
+    @Test
+    void choosingInTheBarComparesAndChoosingNothingStops() throws Exception {
+        addComponent("copia", real);
+        MachineTestMode test = start();
+        runForColumns(test, 3);
+
+        test.bar().chooseComparison(1);
+        awaitReading(test);
+        assertThat(test.comparison().chosenId()).contains("copia");
+        test.bar().chooseComparison(0);
+
+        assertThat(test.comparison().chosenId()).isEmpty();
+        assertThat(test.comparison().reading()).isEmpty();
+    }
+
+    private static int rowOf(MachineTestTableModel table, MachineTestTableModel.Kind kind) {
+        for (int row = 0; row < table.rows().size(); row++) {
+            if (table.rows().get(row).kind() == kind) {
+                return row;
+            }
+        }
+        throw new AssertionError("no row of " + kind);
     }
 }

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.BusText;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineState;
@@ -35,7 +36,7 @@ final class MachineTestTableModel {
 
     /** What a row shows. */
     enum Kind {
-        GROUP, BUS, INPUT, RESET, STATE, OUTPUT, EXPECTED, VERDICT;
+        GROUP, BUS, INPUT, RESET, STATE, OUTPUT, COMPARED, EXPECTED, VERDICT;
 
         /** Whether a click or a key changes its cells. */
         boolean editable() {
@@ -53,24 +54,34 @@ final class MachineTestTableModel {
     private final int testIndex;
     private final int chosenColumn;
     private final List<MachineTestRun.TestResult> results;
+    private final Optional<ComponentComparison.Reading> comparison;
     private final List<Row> rows;
     private final MachineTestLayout layout;
 
     private MachineTestTableModel(StateMachine machine, int chosenTest, int chosenColumn,
-                                  List<MachineTestRun.TestResult> results, MachineTestLayout layout) {
+                                  List<MachineTestRun.TestResult> results,
+                                  Optional<ComponentComparison.Reading> comparison, MachineTestLayout layout) {
         this.machine = machine;
         this.layout = layout;
+        this.comparison = comparison;
         this.unwritten = machine.tests().isEmpty();
         this.tests = shown(machine.tests());
         this.testIndex = clamp(chosenTest, tests.size());
         this.results = results;
         this.chosenColumn = clamp(chosenColumn, test().columns().size());
-        this.rows = rowsOf(machine, layout, test().showsReset());
+        this.rows = rowsOf(machine, layout, test().showsReset(), comparison.isPresent());
     }
 
     static MachineTestTableModel of(StateMachine machine, int chosenTest, int chosenColumn) {
+        return of(machine, chosenTest, chosenColumn, Optional.empty());
+    }
+
+    /** As above, with what the component the chosen test compares with gave (its rows are shown). */
+    static MachineTestTableModel of(StateMachine machine, int chosenTest, int chosenColumn,
+                                    Optional<ComponentComparison.Reading> comparison) {
         return new MachineTestTableModel(machine, chosenTest, chosenColumn,
-                MachineTestRun.runAll(machine.withTests(shown(machine.tests()))), MachineTestLayout.basic());
+                MachineTestRun.runAll(machine.withTests(shown(machine.tests()))), comparison,
+                MachineTestLayout.basic());
     }
 
     /**
@@ -78,17 +89,19 @@ final class MachineTestTableModel {
      * column runs nothing again (a run of 16 tests × 64 columns costs milliseconds on the EDT).
      */
     static MachineTestTableModel of(StateMachine machine, int chosenTest, int chosenColumn,
+                                    Optional<ComponentComparison.Reading> comparison,
                                     MachineTestTableModel previous) {
         if (previous.machine != machine) {
-            return of(machine, chosenTest, chosenColumn).withLayout(previous.layout);
+            return of(machine, chosenTest, chosenColumn, comparison).withLayout(previous.layout);
         }
-        return new MachineTestTableModel(machine, chosenTest, chosenColumn, previous.results, previous.layout);
+        return new MachineTestTableModel(machine, chosenTest, chosenColumn, previous.results, comparison,
+                previous.layout);
     }
 
     /** The same table with its pieces sized by {@code newLayout} (the grid's, from its font and the scale). */
     MachineTestTableModel withLayout(MachineTestLayout newLayout) {
         return newLayout.equals(layout) ? this
-                : new MachineTestTableModel(machine, testIndex, chosenColumn, results, newLayout);
+                : new MachineTestTableModel(machine, testIndex, chosenColumn, results, comparison, newLayout);
     }
 
     MachineTestLayout layout() {
@@ -121,7 +134,8 @@ final class MachineTestTableModel {
         return Math.max(0, Math.min(index, size - 1));
     }
 
-    private static List<Row> rowsOf(StateMachine machine, MachineTestLayout layout, boolean showsReset) {
+    private static List<Row> rowsOf(StateMachine machine, MachineTestLayout layout, boolean showsReset,
+                                    boolean compared) {
         List<Row> rows = new ArrayList<>();
         Consumer<Row> add = rows::add;
         if (!machine.inputs().isEmpty() || showsReset) {
@@ -150,6 +164,10 @@ final class MachineTestTableModel {
             }
             for (MachinePin pin : machine.outputs()) {
                 add.accept(new Row(Kind.OUTPUT, pin.name(), Optional.of(pin.id()), 0, layout.rowHeight()));
+                if (compared) {
+                    add.accept(new Row(Kind.COMPARED, Messages.format("machine.test.row.compared", pin.name()),
+                            Optional.of(pin.id()), 0, layout.rowHeight()));
+                }
                 add.accept(new Row(Kind.EXPECTED, Messages.format("machine.test.row.expected", pin.name()),
                         Optional.of(pin.id()), 0, layout.rowHeight()));
             }
@@ -245,6 +263,25 @@ final class MachineTestTableModel {
 
     boolean input(int column, String pinId) {
         return test().columns().get(column).input(pinId);
+    }
+
+    /** Whether the table has the rows of the component the chosen test compares with. */
+    boolean comparing() {
+        return comparison.isPresent();
+    }
+
+    /** What the compared component gave for the output {@code pinId} in {@code column}; empty without a value. */
+    Optional<Boolean> compared(int column, String pinId) {
+        return comparison.flatMap(reading -> reading.value(column, pinId));
+    }
+
+    /** Whether the compared component gave other than the machine for the output {@code pinId} in {@code column}. */
+    boolean comparedDiffers(int column, String pinId) {
+        if (comparison.isEmpty()) {
+            return false;
+        }
+        Optional<Boolean> machineValue = columnResult(column).map(result -> result.outputs().get(pinId));
+        return machineValue.isPresent() && !machineValue.equals(compared(column, pinId));
     }
 
     boolean reset(int column) {
@@ -412,9 +449,21 @@ final class MachineTestTableModel {
                                     1 - bit(result.outputs().get(entry.getKey())),
                                     bit(result.outputs().get(entry.getKey()))))
                             .collect(Collectors.joining(" · ")));
+            case COMPARED -> Optional.of(comparedText(column, found.pinId().orElseThrow()));
             case GROUP -> Optional.of(found.label());
             case BUS -> Optional.of(Messages.text("machine.test.cell.busTip"));
         };
+    }
+
+    /** What the compared component gave, and when it is not what the machine gave, both. */
+    private String comparedText(int column, String pinId) {
+        if (!comparedDiffers(column, pinId)) {
+            return Messages.text("machine.test.cell.comparedTip");
+        }
+        int machineValue = bit(columnResult(column).orElseThrow().outputs().get(pinId));
+        return compared(column, pinId)
+                .map(value -> Messages.format("machine.test.cell.comparedDiffers", bit(value), machineValue))
+                .orElseGet(() -> Messages.format("machine.test.cell.comparedNoValue", machineValue));
     }
 
     private String mismatchText(int column, String pinId) {
