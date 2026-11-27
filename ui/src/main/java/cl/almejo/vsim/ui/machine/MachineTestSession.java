@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.StateMachine;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
@@ -36,6 +37,22 @@ public interface MachineTestSession {
 
     /** Moves the column cursor to {@code index} (no undo step). */
     void chooseColumn(int index);
+
+    /**
+     * «Comparar con» for the chosen test: the components it may compare with, the one it does and what that gave
+     * ({@link MachineTestComparison}). Nothing to compare with by default, as for a session with no circuit around.
+     */
+    default MachineTestComparison comparison() {
+        return MachineTestComparison.NONE;
+    }
+
+    /**
+     * The chosen test compares with the component {@code definitionId} of the circuit (empty: with nothing), as one
+     * step of the draft's history; its small run starts and the listeners are told when it ends.
+     */
+    default void compareWith(Optional<String> definitionId) {
+        // a session with no circuit around has nothing to compare with
+    }
 
     /**
      * Calls {@code listener} after every change of the draft, its tests or the choices.

@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -39,7 +40,7 @@ final class MachineTestEntries {
         return machine.tests().stream().map(test -> new TestEntry(test.id(), test.name(), test.columns().size(),
                 written(test, machine.inputs(), TestColumn::inputs, MachineTestEntries::inputCharacter),
                 written(test, machine.outputs(), TestColumn::expected, MachineTestEntries::expectedCharacter),
-                resetsWritten(test), test.resetRow() ? Boolean.TRUE : null)).toList();
+                resetsWritten(test), test.resetRow() ? Boolean.TRUE : null, test.compareWith().orElse(null))).toList();
     }
 
     private static String resetsWritten(MachineTest test) {
@@ -142,7 +143,8 @@ final class MachineTestEntries {
                     && cell(Map.entry("reset", entry.reset()), column, count, where, ZERO, ONE) == ONE;
             columns.add(new TestColumn(inputs.get(column), expected.get(column), reset));
         }
-        return new MachineTest(id, entry.name(), columns, Boolean.TRUE.equals(entry.resetRow()));
+        return new MachineTest(id, entry.name(), columns, Boolean.TRUE.equals(entry.resetRow()),
+                Optional.ofNullable(entry.compareWith()));
     }
 
     private static Set<Map.Entry<String, String>> values(Map<String, String> byPin) {
