@@ -13,6 +13,7 @@ import cl.almejo.vsim.automation.edit.EditOperation.AddWire;
 import cl.almejo.vsim.automation.edit.EditOperation.Connect;
 import cl.almejo.vsim.automation.edit.EditOperation.CreateComponent;
 import cl.almejo.vsim.automation.edit.EditOperation.CreateMachine;
+import cl.almejo.vsim.automation.edit.EditOperation.ConvertMachine;
 import cl.almejo.vsim.automation.edit.EditOperation.EditMachine;
 import cl.almejo.vsim.automation.edit.EditOperation.Delete;
 import cl.almejo.vsim.automation.edit.EditOperation.MakeFrame;
@@ -97,7 +98,15 @@ import cl.almejo.vsim.core.library.DefinitionUpdateSafety;
 import cl.almejo.vsim.core.library.PinBridges;
 import cl.almejo.vsim.core.library.PinOrder;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.logic.TruthTableSpec;
+import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
+import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.convert.ConversionOptions;
+import cl.almejo.vsim.core.machine.convert.ConversionPlan;
+import cl.almejo.vsim.core.machine.convert.MachineConversion;
+import cl.almejo.vsim.core.machine.convert.StateEncoding;
+import cl.almejo.vsim.automation.read.MachineProblemViews;
 import cl.almejo.vsim.automation.machine.MachineReferences;
 import cl.almejo.vsim.core.library.TestParts;
 import cl.almejo.vsim.core.library.UnsafeDefinitionUpdateException;
@@ -277,6 +286,7 @@ final class EditPlanner {
                 case TidyWires tidyWires -> tidyWires(tidyWires);
                 case CreateMachine createMachine -> createMachine(createMachine);
                 case EditMachine editMachine -> editMachine(editMachine);
+                case ConvertMachine convertMachine -> convertMachine(convertMachine);
             }
         } catch (AutomationException refusal) {
             throw located(operation, refusal.error(), refusal.getMessage(), refusal.recovery());
@@ -1063,6 +1073,57 @@ final class EditPlanner {
             machines.name(definition.id(), alias, added.get());
             aliases.put(alias, added.get());
         }
+    }
+
+    /**
+     * Lógica ▸ «Convertir a circuito…»: the component built from the machine with the asked options, and one piece of
+     * it, both named by the alias. The machine itself does not change.
+     */
+    private void convertMachine(ConvertMachine operation) {
+        ComponentDefinition machineDefinition = requireOwnMachine(operation.machine());
+        StateMachine machine = machineDefinition.machine().orElseThrow();
+        machines.touch(machineDefinition.id());
+        requireConvertible(machineDefinition);
+        ConversionPlan plan = MachineConversion.plan(machine, new ConversionOptions(operation.encoding(),
+                operation.flipFlops(), operation.gates()));
+        if (!plan.available()) {
+            throw new AutomationException(AutomationError.INVALID_PARAMETER, machineDefinition.name()
+                    + " is too big for " + operation.encoding() + ": binary and Gray need at most "
+                    + TruthTableSpec.MAXIMUM_INPUTS + " state bits plus input bits, and at most "
+                    + TruthTableSpec.MAXIMUM_OUTPUTS + " flip-flop inputs plus outputs. Use ONE_HOT",
+                    Map.of("reason", plan.unavailableReason().orElse("")));
+        }
+        String name = PlainText.require(requireFreeName(operation.name()), "component name");
+        String alias = newAlias(operation.alias());
+        DefinitionBundle bundle = MachineConversion.build(machine, plan,
+                DefinitionIds.slug(name, takenDefinitionIds()), name, machineDefinition.name(), registry);
+        new PutDefinitionsCommand(bundle.all()).apply(candidate);
+        ComponentDefinition converted = bundle.root();
+        Component piece = new Component(candidate.newComponentId(), SubcircuitTypes.typeIdOf(converted.id()),
+                new GridPoint(operation.x(), operation.y()), Rotation.R0, Map.of(), "");
+        place(piece, alias);
+        if (!alias.isEmpty()) {
+            definitionAliases.put(alias, converted.id());
+        }
+        components.add(new CreatedComponent(operationIndex, operation.alias().map(EditPlanner::bare),
+                converted.id(), name, pinNames(converted, PinDirection.INPUT),
+                pinNames(converted, PinDirection.OUTPUT), Optional.of(piece.id().value())));
+        if (operation.encoding() == StateEncoding.ONE_HOT) {
+            warnings.add(at() + "with one flip-flop per state the circuit starts in no state: pulse RST once "
+                    + "after starting the simulation; its gates are always AND / OR / NOT");
+        }
+    }
+
+    /** Refuses a machine with errors (a state with two «otherwise», arrows that hold at once…), naming them. */
+    private static void requireConvertible(ComponentDefinition machineDefinition) {
+        StateMachine machine = machineDefinition.machine().orElseThrow();
+        if (MachineConversion.blockers(machine).isEmpty()) {
+            return;
+        }
+        List<String> errors = MachineChecks.check(machine).stream().filter(finding -> !finding.isWarning())
+                .map(finding -> MachineProblemViews.sentence(finding, machine)).toList();
+        throw new AutomationException(AutomationError.NOT_ALLOWED, machineDefinition.name() + " has errors and "
+                + "cannot be converted until they are fixed: " + String.join("; ", errors));
     }
 
     /** The circuit's own machine {@code reference} names: {@code new:<alias>}, its id or its name. */

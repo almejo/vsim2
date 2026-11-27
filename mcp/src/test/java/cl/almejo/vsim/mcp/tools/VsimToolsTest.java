@@ -29,7 +29,7 @@ class VsimToolsTest {
                 "vsim_read_circuit", "vsim_read_problems", "vsim_picture", "vsim_window_picture", "vsim_read_memory",
                 "vsim_read_terminal", "vsim_type_text",
                 "vsim_begin_task", "vsim_update_plan", "vsim_end_task", "vsim_undo_task",
-                "vsim_edit", "vsim_read_machine", "vsim_edit_machine",
+                "vsim_edit", "vsim_read_machine", "vsim_edit_machine", "vsim_run_machine_test",
                 "vsim_get_presentation", "vsim_set_presentation", "vsim_begin_stage", "vsim_await_step",
                 "vsim_say", "vsim_ask_user", "vsim_await_answer", "vsim_withdraw_question",
                 "vsim_simulation", "vsim_set_inputs", "vsim_step", "vsim_read_signals", "vsim_truth_table",

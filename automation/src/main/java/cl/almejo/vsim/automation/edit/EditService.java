@@ -215,7 +215,7 @@ public final class EditService {
         }
         requireNoMachineUnderTest(circuit, planned);
         PreparedEdit prepared = new PreparedEdit(request, task, circuit.version(), planned, content,
-                withMachinePieces(changesOf(content), planned), circuit.document(), circuit.registry(), pieceWrite);
+                withMachinePieces(changesOf(content), planned, circuit.document()), circuit.document(), circuit.registry(), pieceWrite);
         if (pieceWrite.isEmpty() && !prepared.changesNothing()) {
             // what commit would execute: a place that never takes it refuses now, so validate-only says so too
             circuit.requireAccepts(content);
@@ -386,9 +386,12 @@ public final class EditService {
      * diagram is seen on its pieces (they glow, and «Presentar» points there).
      */
     private static EditReceipt.ElementChanges withMachinePieces(EditReceipt.ElementChanges changes,
-                                                                EditPlanner.PlannedEdit planned) {
+                                                                EditPlanner.PlannedEdit planned,
+                                                                CircuitDocument live) {
         Set<String> pieces = new LinkedHashSet<>();
-        planned.machines().forEach(machine -> pieces.addAll(MachineReader.partsOf(planned.candidate(), machine)));
+        planned.machines().stream()
+                .filter(machine -> !live.definition(machine).equals(planned.candidate().definition(machine)))
+                .forEach(machine -> pieces.addAll(MachineReader.partsOf(planned.candidate(), machine)));
         pieces.removeAll(changes.added());
         pieces.removeAll(changes.changed());
         if (pieces.isEmpty()) {

@@ -53,7 +53,9 @@ public final class HelpResource {
                 `vsim_open_place` cambia la pestaña que ves; la IA nunca escribe tu biblioteca.
                 - Leer y armar máquinas de estados (`vsim_read_machine`, `vsim_edit_machine`): estados, \
                 flechas, condiciones, salidas y pruebas guardadas; cada llamada es un Ctrl+Z, y en «Presentar» \
-                arma la máquina estado por estado. No toca una máquina mientras la estás probando («Probar…»).
+                arma la máquina estado por estado. Corre sus pruebas sin cambiar nada (`vsim_run_machine_test`) \
+                y la convierte a circuito con las opciones de «Convertir a circuito…». No toca una máquina \
+                mientras la estás probando («Probar…»).
                 - Convertir partes en un componente y usar los de «Mis componentes».
                 - Exportar a PDF, PNG o SVG en la carpeta de exportación de VSim, cuando se lo pides.
                 - Usar guías, imán y cuadrícula mientras trabaja (solo en esa ventana y durante la tarea), y \
@@ -101,6 +103,7 @@ public final class HelpResource {
                 - «Explícame qué hace este circuito.»
                 - «Revisa el circuito y dime qué problemas tiene, sin cambiarlo.»
                 - «Convierte estas compuertas en un componente Medio sumador.»
+                - «Arma una máquina de estados que detecte 101, pruébala y pásala a flip-flops.»
                 - «Exporta el circuito a PDF para la guía.»
 
                 ## Comandos

@@ -3,14 +3,21 @@ package cl.almejo.vsim.mcp.tools;
 import cl.almejo.vsim.automation.AutomationApi;
 import cl.almejo.vsim.automation.edit.EditOperation;
 import cl.almejo.vsim.automation.edit.MachineChange;
+import cl.almejo.vsim.automation.machine.MachineTestRuns;
+import cl.almejo.vsim.core.logic.GeneratorOptions;
+import cl.almejo.vsim.core.logic.Minimization;
+import cl.almejo.vsim.core.machine.convert.FlipFlopKind;
+import cl.almejo.vsim.core.machine.convert.StateEncoding;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * State machines (spec 2026-11-14 §2.5, hito 7): read one whole, and edit its diagram with {@code vsim_edit_machine},
+ * State machines (spec 2026-11-14 §2.5, hito 7): read one whole, run its tests, and edit its diagram or convert it
+ * to a circuit with {@code vsim_edit_machine},
  * an edit call like {@code vsim_edit} (one undo step, all or nothing, validate-only, paced by «Presentar») whose
  * operations are the machine's.
  */
@@ -18,12 +25,13 @@ final class MachineTools {
 
     static final String READ_MACHINE = "vsim_read_machine";
     static final String EDIT_MACHINE = "vsim_edit_machine";
+    static final String RUN_MACHINE_TEST = "vsim_run_machine_test";
 
     private MachineTools() {
     }
 
     static List<Tool> tools(AutomationApi api) {
-        return List.of(readMachine(api), editMachine(api));
+        return List.of(readMachine(api), editMachine(api), runMachineTest(api));
     }
 
     private static Map<String, Object> name() {
@@ -76,10 +84,23 @@ final class MachineTools {
                 change("SetTest", "Adds or replaces the saved test of that name; per pin one character per "
                         + "column: inputs and reset 0/1, expected 0/1/- (outputs just before each clock edge)")
                         .property("name", name())
-                        .property("inputs", Schema.mapOf("", Schema.string("")))
-                        .property("expected", Schema.mapOf("", Schema.string("")))
+                        .property("inputs", testRows())
+                        .property("expected", testRows())
                         .property("reset", Schema.string(""))
-                        .required("machine", "name").build());
+                        .required("machine", "name").build(),
+                change("Convert", "Lógica ▸ Convertir a circuito: a new component with the machine's pins and its "
+                        + "piece at (x, y), unconnected; name in the user's language («Detector · circuito»)")
+                        .property("alias", EditTools.alias())
+                        .property("name", name())
+                        .property("x", Schema.integer(""))
+                        .property("y", Schema.integer(""))
+                        .property("encoding", Schema.enumeration("State code (GRAY by default); BINARY and GRAY "
+                                + "need state bits + input bits ≤ 10", names(StateEncoding.values())))
+                        .property("flipFlops", Schema.enumeration("D by default", names(FlipFlopKind.values())))
+                        .property("gates", Schema.enumeration("AND_OR_NOT by default (ONE_HOT: always)",
+                                names(GeneratorOptions.GateStyle.values())))
+                        .property("form", Schema.enumeration("", names(Minimization.Form.values())))
+                        .required("machine", "name", "x", "y").build());
         return Schema.array("In order on a copy, all or nothing. machine: its name, id or new:<alias>; a state: "
                 + "its name, id or new:<alias>; an arrow: its id (t1) or new:<alias>; outputs: name → 0 or 1",
                 Schema.oneOf("", kinds), 1, EditTools.MAXIMUM_OPERATIONS);
@@ -87,7 +108,8 @@ final class MachineTools {
 
     private static Tool editMachine(AutomationApi api) {
         return new Tool(EDIT_MACHINE, "Edit a state machine",
-                "Creates a state machine and changes its diagram, as the user does in its tab: an edit call like "
+                "Creates a state machine, changes its diagram as the user does in its tab, or converts it to a "
+                        + "circuit: an edit call like "
                         + "vsim_edit (version, operationId, task step, one undo step, all or nothing, validateOnly, "
                         + "«Presentar»: one state or arrow per step). A name a condition reads becomes an input pin, "
                         + "a name given a value an output pin; the pieces and their wires follow. Conditions: x' "
@@ -114,7 +136,25 @@ final class MachineTools {
             return new EditOperation.CreateMachine(operation.optionalString("alias"), operation.string("name"),
                     operation.integer("x"), operation.integer("y"));
         }
+        if (kind.equals("Convert")) {
+            return new EditOperation.ConvertMachine(operation.optionalString("alias"), operation.string("machine"),
+                    operation.string("name"), operation.integer("x"), operation.integer("y"),
+                    operation.enumeration("encoding", StateEncoding.class, StateEncoding.GRAY),
+                    operation.enumeration("flipFlops", FlipFlopKind.class, FlipFlopKind.D),
+                    new GeneratorOptions(operation.enumeration("gates", GeneratorOptions.GateStyle.class,
+                            GeneratorOptions.GateStyle.AND_OR_NOT), operation.enumeration("form",
+                            Minimization.Form.class, Minimization.Form.SUM_OF_PRODUCTS), true));
+        }
         return new EditOperation.EditMachine(operation.string("machine"), changeOf(kind, operation));
+    }
+
+    /** A test's rows by pin name, one character per column. */
+    private static Map<String, Object> testRows() {
+        return Schema.mapOf("", Schema.string(""));
+    }
+
+    private static List<String> names(Enum<?>[] constants) {
+        return Arrays.stream(constants).map(Enum::name).toList();
     }
 
     private static MachineChange changeOf(String kind, Arguments operation) {
@@ -158,6 +198,42 @@ final class MachineTools {
 
     private static Optional<Map<String, Boolean>> optionalOutputs(Arguments operation) {
         return operation.has("outputs") ? Optional.of(operation.bitMap("outputs")) : Optional.empty();
+    }
+
+    private static Tool runMachineTest(AutomationApi api) {
+        return new Tool(RUN_MACHINE_TEST, "Run a state machine's tests",
+                "Runs tests of a machine as its test table does, from the initial state, changing nothing (never the "
+                        + "user's test mode): inputs/expected/reset given here (not saved), else the saved test "
+                        + "named, else all saved tests. Each run: verdict, the state of each column, every output "
+                        + "just before each clock edge, and each expected value that did not come out (column from "
+                        + "0).",
+                Schema.object("")
+                        .property("document", Common.document())
+                        .property("machine", name())
+                        .property("test", Schema.nonEmptyString("A saved test's name or id"))
+                        .property("inputs", testRows())
+                        .property("expected", testRows())
+                        .property("reset", Schema.string(""))
+                        .required("document", "machine").build(),
+                Schema.result("The runs")
+                        .property("machine", Schema.string(""))
+                        .property("runs", Schema.array("test, verdict, states, finalState, outputs, mismatches",
+                                Schema.anyObject()))
+                        .required("machine", "runs").build(),
+                Tool.Hints.READS,
+                List.of(Map.of("document", "circuit-1", "machine", "Detector", "inputs", Map.of("x", "0110"),
+                        "expected", Map.of("Z", "0001"))),
+                arguments -> Tool.Output.of(api.runMachineTest(arguments.document(), arguments.string("machine"),
+                        arguments.optionalString("test"), rowsOf(arguments))));
+    }
+
+    /** The test given in the call, when it gives one. */
+    private static Optional<MachineTestRuns.Rows> rowsOf(Arguments arguments) {
+        if (!arguments.has("inputs") && !arguments.has("expected") && !arguments.has("reset")) {
+            return Optional.empty();
+        }
+        return Optional.of(new MachineTestRuns.Rows(arguments.stringMap("inputs"), arguments.stringMap("expected"),
+                arguments.optionalString("reset")));
     }
 
     private static Tool readMachine(AutomationApi api) {

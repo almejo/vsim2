@@ -72,6 +72,32 @@ class MachineToolsTest {
         assertThat((String) error.get("message")).contains("testing");
     }
 
+    @Test
+    void aTestIsSavedRunAndTheMachineIsConvertedToACircuit() {
+        editMachine(List.of(
+                Map.of("op", "CreateMachine", "alias", "m", "name", "Detector", "x", 10, "y", 10),
+                Map.of("op", "AddState", "machine", "new:m", "name", "S1", "x", 200, "y", 0, "outputs", Map.of("Z", 1)),
+                Map.of("op", "AddArrow", "machine", "new:m", "from", "S0", "to", "S1", "condition", "x"),
+                Map.of("op", "AddArrow", "machine", "new:m", "from", "S1", "to", "S0"),
+                Map.of("op", "SetTest", "machine", "new:m", "name", "Uno", "inputs", Map.of("x", "100"),
+                        "expected", Map.of("Z", "010"))));
+
+        Map<String, Object> saved = call("vsim_run_machine_test", Map.of("document", "circuit-1",
+                "machine", "Detector", "test", "Uno"));
+        Map<String, Object> given = call("vsim_run_machine_test", Map.of("document", "circuit-1",
+                "machine", "Detector", "inputs", Map.of("x", "11"), "expected", Map.of("Z", "00")));
+
+        assertThat(saved.toString()).contains("verdict=PASS", "states=[S0, S1, S0]", "Z=010");
+        assertThat(given.toString()).contains("verdict=FAIL", "column=1", "output=Z");
+
+        Map<String, Object> converted = editMachine(List.of(Map.of("op", "Convert", "machine", "Detector",
+                "alias", "c", "name", "Detector · circuito", "x", 40, "y", 10, "encoding", "ONE_HOT",
+                "flipFlops", "JK")));
+        assertThat(converted.get("aliases").toString()).contains("c=");
+        assertThat(circuit.document.definitions()).extracting(definition -> definition.name())
+                .contains("Detector · circuito");
+    }
+
     private Map<String, Object> editMachine(List<Map<String, Object>> operations) {
         return call("vsim_edit_machine", editArguments(operations));
     }
