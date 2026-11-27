@@ -73,6 +73,8 @@ final class MachineDiagramGeometry {
     private static final double LOOP_CONTROL_SPREAD = 0.9 * STATE_RADIUS;
     /** Successive self loops of one state turn this much around it (the first one is on top). */
     private static final double LOOP_TURN = Math.PI / 2;
+    /** The angle between neighbouring loops on one side: a loop's width and a little more. */
+    private static final double LOOP_FAN = 2 * LOOP_HALF_ANGLE + Math.toRadians(6);
     /** The initial mark: an arrow this long coming from the left into the initial state. */
     private static final double INITIAL_MARK_LENGTH = 52;
     /** The radius of the dot the initial mark starts from. */
@@ -418,11 +420,19 @@ final class MachineDiagramGeometry {
         }
         Map<String, Integer> placedInDirection = new HashMap<>();
         Map<String, Integer> loopsOfState = new HashMap<>();
+        Map<String, Integer> loopsOnSide = loopsOnEachSide(machine);
+        Map<String, Integer> placedOnSide = new HashMap<>();
         for (MachineTransition transition : machine.transitions()) {
             if (transition.isSelfLoop()) {
                 int turn = transition.loopSide().isPresent() ? 0
                         : loopsOfState.merge(transition.fromId(), 1, Integer::sum) - 1;
-                arrows.put(transition.id(), selfLoop(transition, turn));
+                double fan = 0;
+                if (transition.loopSide().isPresent()) {
+                    String side = sideKey(transition);
+                    int index = placedOnSide.merge(side, 1, Integer::sum) - 1;
+                    fan = (index - (loopsOnSide.get(side) - 1) / 2.0) * LOOP_FAN;
+                }
+                arrows.put(transition.id(), selfLoop(transition, turn, fan));
             } else if (joiningPair.get(pairKey(transition)) == 1) {
                 arrows.put(transition.id(), aroundThirdState(transition)
                         .map(bend -> curved(transition, bend)).orElseGet(() -> straight(transition)));
@@ -431,6 +441,19 @@ final class MachineDiagramGeometry {
                 arrows.put(transition.id(), curved(transition, BEND * order));
             }
         }
+    }
+
+    /** How many loops the user placed on each side of each state ({@link #sideKey}). */
+    private static Map<String, Integer> loopsOnEachSide(StateMachine machine) {
+        Map<String, Integer> counts = new HashMap<>();
+        machine.transitions().stream().filter(transition -> transition.isSelfLoop()
+                && transition.loopSide().isPresent()).forEach(transition -> counts.merge(sideKey(transition), 1,
+                Integer::sum));
+        return counts;
+    }
+
+    private static String sideKey(MachineTransition transition) {
+        return transition.fromId() + "|" + transition.loopSide().orElseThrow();
     }
 
     /**
@@ -523,10 +546,14 @@ final class MachineDiagramGeometry {
         return dy > 0 ? LoopSide.BOTTOM : LoopSide.TOP;
     }
 
-    /** A loop leaving and entering the state's border around its {@code turn}-th axis (the first one straight up). */
-    private Arrow selfLoop(MachineTransition transition, int turn) {
+    /**
+     * A loop leaving and entering the state's border around its {@code turn}-th axis (the first one straight up), or
+     * around its chosen side turned {@code fan} radians: loops on one side spread around it.
+     */
+    private Arrow selfLoop(MachineTransition transition, int turn, double fan) {
         Point2D centre = centre(transition.fromId());
-        double axis = transition.loopSide().map(MachineDiagramGeometry::axisOf).orElse(-Math.PI / 2 + turn * LOOP_TURN);
+        double axis = transition.loopSide().map(MachineDiagramGeometry::axisOf)
+                .orElse(-Math.PI / 2 + turn * LOOP_TURN) + fan;
         double radius = radius(transition.fromId());
         Point2D start = onCircle(centre, axis - LOOP_HALF_ANGLE, radius);
         Point2D end = onCircle(centre, axis + LOOP_HALF_ANGLE, radius);
