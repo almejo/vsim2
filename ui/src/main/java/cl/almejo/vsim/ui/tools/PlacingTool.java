@@ -18,6 +18,11 @@ public abstract class PlacingTool implements CrosshairTool {
     }
 
     @Override
+    public boolean followsThePointer() {
+        return true;
+    }
+
+    @Override
     public void mouseDragged(ToolContext context, CanvasMouseEvent event) {
         mouseMoved(context, event);
     }

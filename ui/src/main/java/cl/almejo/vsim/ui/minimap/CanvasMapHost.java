@@ -9,8 +9,6 @@ import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.problems.ProblemLocator;
 import cl.almejo.vsim.ui.problems.ProblemText;
-import cl.almejo.vsim.ui.tools.FloatingSelectionTool;
-import cl.almejo.vsim.ui.tools.Tool;
 
 import java.awt.Dimension;
 import java.awt.Rectangle;
@@ -89,8 +87,7 @@ public final class CanvasMapHost implements MapHost {
     /** A part from the palette or a pasted fragment follows the pointer, or a wire is drawn click by click. */
     @Override
     public boolean toolOwnsThePointer() {
-        Tool tool = canvas.tool();
-        return tool.placesFromPalette() || tool instanceof FloatingSelectionTool || canvas.drawsBetweenClicks();
+        return canvas.tool().followsThePointer() || canvas.drawsBetweenClicks();
     }
 
     @Override
