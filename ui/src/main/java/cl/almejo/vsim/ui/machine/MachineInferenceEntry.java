@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBuilder;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
+import cl.almejo.vsim.core.machine.StateMachineTypes;
 import cl.almejo.vsim.core.machine.infer.InferenceNames;
 import cl.almejo.vsim.core.machine.infer.InferenceObstacle;
 import cl.almejo.vsim.core.machine.infer.InferenceResult;
@@ -26,6 +27,8 @@ import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuSlot;
 import cl.almejo.vsim.ui.window.MenuSlots;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.Action;
 import javax.swing.JMenuItem;
@@ -34,6 +37,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -48,6 +52,8 @@ final class MachineInferenceEntry {
 
     /** The shortcut catalog's id of Lógica ▸ «¿Qué máquina es?». */
     static final String SHORTCUT_ID = "tools.inferMachine";
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MachineInferenceEntry.class);
 
     /** Where the answer is shown (a dialog; tests record it). */
     interface Screen {
@@ -129,7 +135,8 @@ final class MachineInferenceEntry {
     private void failed(Throwable failure) {
         reading = false;
         view.showNotice("");
-        screen.refuse(view, List.of(Messages.format("machine.infer.failed", String.valueOf(failure.getMessage()))));
+        LOGGER.warn("Could not read the selection as a machine", failure);
+        screen.refuse(view, List.of(Messages.text("machine.infer.failed")));
     }
 
     /** The friendly sentence of {@code obstacle}; a part's type id is said with its visible name. */
@@ -141,9 +148,16 @@ final class MachineInferenceEntry {
         return Messages.format(obstacle.kind().key(), arguments.toArray());
     }
 
+    /** A user component's or a machine's name (the reading names a machine piece by its native type), else the type's. */
     private static String partName(String typeId, CircuitDocument document) {
-        return SubcircuitTypes.definitionIdOf(typeId).flatMap(document::definition).map(ComponentDefinition::name)
+        return SubcircuitTypes.definitionIdOf(typeId).or(() -> machineDefinitionId(typeId))
+                .flatMap(document::definition).map(ComponentDefinition::name)
                 .orElseGet(() -> Messages.componentName(typeId, Map.of()));
+    }
+
+    private static Optional<String> machineDefinitionId(String typeId) {
+        return typeId.startsWith(StateMachineTypes.PREFIX)
+                ? Optional.of(typeId.substring(StateMachineTypes.PREFIX.length())) : Optional.empty();
     }
 
     /** «Crear la máquina»: one undo step; the machine is chosen and its tab opened. */

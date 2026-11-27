@@ -274,4 +274,28 @@ class MachineInferenceEntryTest {
         assertThat(liveLookups).as("the document's registry is EDT-only").hasValue(0);
         assertThat(screen.refusals).singleElement().asString().contains("guarda su propio estado");
     }
+
+    @Test
+    void aMachinePieceIsNamedByItsNameNotItsTypeId() {
+        InferenceFixtures.twoBitCounter(openDocument);
+        openDocument.execute(new PutDefinitionsCommand(List.of(
+                MachineDefinitions.regenerated(MachineFixtures.definition(MachineFixtures.detector())))));
+        place(openDocument, SubcircuitTypes.typeIdOf(MachineFixtures.DEFINITION_ID), 200, 200, Map.of());
+
+        ask();
+
+        assertThat(screen.refusals.getFirst()).singleElement().asString().contains("Detector 11")
+                .doesNotContain("machine:");
+    }
+
+    @Test
+    void aFailureShowsAFixedSentenceNeverTheInternalMessage() {
+        // a machine without its pins: the reading throws («has no INPUT pin x»)
+        openDocument.execute(new PutDefinitionsCommand(List.of(MachineFixtures.definition(MachineFixtures.detector()))));
+        place(openDocument, SubcircuitTypes.typeIdOf(MachineFixtures.DEFINITION_ID), 0, 0, Map.of());
+
+        ask();
+
+        assertThat(screen.refusals.getFirst()).containsExactly("No se pudo leer la máquina.");
+    }
 }
