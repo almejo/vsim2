@@ -9,6 +9,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ## Sin publicar
 
+### Cambiado
+
+- Máquinas de estado: la condición de cada flecha se dibuja sobre una placa del color del fondo y por encima de todas las flechas, así una flecha que pasa por detrás de una condición larga no cruza sus letras. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
+
 ### Agregado
 
 - Máquinas de estado, modo prueba: con las entradas o las salidas como bus, un doble clic en la celda de la fila del bus abre un campo para escribir el valor entero (`0x1F`, `1F h`, `0b101` o decimal) y llena todos los bits en un solo paso de Deshacer; la fila muestra cada valor en hexadecimal. Ver [Modo prueba](docs/funciones/componentes.md#modo-prueba).
