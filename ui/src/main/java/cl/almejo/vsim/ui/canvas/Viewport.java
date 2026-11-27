@@ -27,7 +27,8 @@ public final class Viewport {
 
     /**
      * The zoom after a wheel turn of {@code rotation} notches from {@code zoom}: one {@value #ZOOM_STEP} step per
-     * notch, in toward the user (negative rotation) and out away, within the zooms a view can show.
+     * notch, in for a negative rotation (the wheel turned away from the user) and out for a positive one, within the
+     * zooms a view can show.
      */
     public static double zoomedBy(double zoom, double rotation) {
         return clampZoom(zoom * Math.pow(ZOOM_STEP, -rotation));

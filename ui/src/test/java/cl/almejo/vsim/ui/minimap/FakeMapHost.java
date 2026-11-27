@@ -15,11 +15,16 @@ import java.util.Optional;
  */
 final class FakeMapHost implements MapHost {
 
+    /** The pane shows grid units at zoom 1 at this scale. */
+    static final double PIXELS_PER_UNIT = 8.0;
+
     final List<MapItem> items = new ArrayList<>();
     final List<Bounds> travelled = new ArrayList<>();
     List<MapProblem> problems = List.of();
     Optional<Rectangle> presentPanel = Optional.empty();
     int repaints;
+    /** How many times a widget walked the items, as {@code OffView} does when it works the arrows out. */
+    int itemWalks;
     boolean toolOwnsThePointer;
     private final Viewport viewport = new Viewport();
     private final Dimension size;
@@ -48,6 +53,7 @@ final class FakeMapHost implements MapHost {
 
             @Override
             public List<MapItem> items() {
+                itemWalks++;
                 return items;
             }
 
@@ -58,11 +64,7 @@ final class FakeMapHost implements MapHost {
 
             @Override
             public Optional<Bounds> extent() {
-                Bounds extent = null;
-                for (MapItem item : items) {
-                    extent = extent == null ? item.bounds() : extent.union(item.bounds());
-                }
-                return Optional.ofNullable(extent);
+                return items.stream().map(MapItem::bounds).reduce(Bounds::union);
             }
         };
     }

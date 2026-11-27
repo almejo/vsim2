@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.guides;
 
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
+import cl.almejo.vsim.ui.canvas.edges.EdgeGestures;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
@@ -66,21 +67,6 @@ final class RulerCorner implements EdgeHandle {
 
     @Override
     public EdgeGesture press(CanvasMouseEvent event) {
-        return new EdgeGesture() {
-            @Override
-            public void drag(CanvasMouseEvent drag) {
-            }
-
-            @Override
-            public void release(CanvasMouseEvent release) {
-                if (area().contains(release.screenPosition())) {
-                    features.showCornerMenu();
-                }
-            }
-
-            @Override
-            public void cancel() {
-            }
-        };
+        return EdgeGestures.click(area()::contains, features::showCornerMenu);
     }
 }

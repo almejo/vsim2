@@ -1344,15 +1344,15 @@ public final class AppPreferences {
         return node.get(key, fallback);
     }
 
+    /** The user's own choice in this window: it replaces what was layered there, and is saved. */
     private void put(String key, String value) {
-        // the user's own choice in this window replaces what was layered there, and is saved
-        boolean wasLayered = layer != null && layer.forget(key);
-        if (store(key, value) || wasLayered) {
-            notifyListeners(key);
-        }
+        putTogether(Map.of(key, value));
     }
 
-    /** Like {@link #put} for several keys that change as one: the listeners hear once, after all are saved. */
+    /**
+     * {@link #put} for several keys that change as one: each replaces what was layered for it in this window and is
+     * saved, and the listeners hear once, after all are.
+     */
     private void putTogether(Map<String, String> values) {
         boolean changed = false;
         for (Map.Entry<String, String> value : values.entrySet()) {

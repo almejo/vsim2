@@ -33,7 +33,7 @@ class EdgeControllerTest {
     }
 
     /** A handle over {@code area} that records what it is given. */
-    private static class RecordingHandle implements EdgeHandle {
+    private static final class RecordingHandle implements EdgeHandle {
         final String name;
         final Rectangle area;
         final int priority;
@@ -41,6 +41,8 @@ class EdgeControllerTest {
         Predicate<CanvasMouseEvent> claims = event -> true;
         int painted;
         boolean takesWheel = true;
+        boolean hoverChangesLook;
+        boolean inCaptures = true;
 
         RecordingHandle(String name, Rectangle area, int priority, List<String> log) {
             this.name = name;
@@ -54,6 +56,7 @@ class EdgeControllerTest {
         @Override public Cursor cursor() { return Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR); }
         @Override public String tooltip() { return name + " tip"; }
         @Override public boolean claims(CanvasMouseEvent event) { return claims.test(event); }
+        @Override public boolean shownInCaptures() { return inCaptures; }
 
         @Override
         public void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered) {
@@ -64,6 +67,17 @@ class EdgeControllerTest {
         @Override
         public void contextMenu(CanvasMouseEvent event) {
             log.add("menu " + name);
+        }
+
+        @Override
+        public boolean hoverMoved(CanvasMouseEvent event) {
+            log.add("hover " + name);
+            return hoverChangesLook;
+        }
+
+        @Override
+        public void hoverEnded() {
+            log.add("hover ended " + name);
         }
 
         @Override
@@ -162,14 +176,7 @@ class EdgeControllerTest {
 
     @Test
     void aHandleTakesNoWheelByDefault() {
-        EdgeHandle plain = new EdgeHandle() {
-            @Override public Shape hitArea(Dimension canvasSize) { return new Rectangle(0, 0, 200, 10); }
-            @Override public int priority() { return 1; }
-            @Override public Cursor cursor() { return Cursor.getDefaultCursor(); }
-            @Override public String tooltip() { return ""; }
-            @Override public void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered) { }
-            @Override public EdgeGesture press(CanvasMouseEvent event) { return null; }
-        };
+        EdgeHandle plain = new StubEdgeHandle(new Rectangle(0, 0, 200, 10), 1);
         controller.add(plain);
 
         assertThat(controller.wheel(at(50, 5), 1.0)).isFalse();
@@ -214,6 +221,40 @@ class EdgeControllerTest {
     }
 
     @Test
+    void aHandleIsToldWhereThePointerMovesOverItAndWhenItLeaves() {
+        RecordingHandle ruler = new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(ruler);
+
+        controller.hover(at(50, 5));
+        controller.hover(at(60, 5));
+        controller.hover(at(60, 50));
+
+        assertThat(log).containsExactly("hover ruler", "hover ruler", "hover ended ruler");
+    }
+
+    @Test
+    void movingWithinAHandleRepaintsWhenTheHandleSaysItsLookChanged() {
+        RecordingHandle ruler = new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(ruler);
+        controller.hover(at(50, 5));
+
+        assertThat(controller.hover(at(60, 5))).isFalse();
+        ruler.hoverChangesLook = true;
+        assertThat(controller.hover(at(70, 5))).isTrue();
+    }
+
+    @Test
+    void leavingTheCanvasEndsTheHoverOfTheHoveredHandle() {
+        controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
+        controller.hover(at(50, 5));
+        log.clear();
+
+        controller.clearHover();
+
+        assertThat(log).containsExactly("hover ended ruler");
+    }
+
+    @Test
     void handlesPaintByPriorityWithTheHoveredOneMarkedAndTheGestureOnTop() {
         controller.add(new RecordingHandle("high", new Rectangle(0, 0, 10, 10), 5, log));
         controller.add(new RecordingHandle("low", new Rectangle(0, 0, 200, 10), 1, log));
@@ -228,12 +269,13 @@ class EdgeControllerTest {
 
         assertThat(log).containsExactly("gesture low", "paint low hovered", "paint high");
     }
+
     @Test
     void capturingLeavesOutTheHandlesNotShownInCapturesAndKeepsTheRest() {
         controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
-        controller.add(new RecordingHandle("minimap", new Rectangle(0, 0, 10, 10), 2, log) {
-            @Override public boolean shownInCaptures() { return false; }
-        });
+        RecordingHandle minimap = new RecordingHandle("minimap", new Rectangle(0, 0, 10, 10), 2, log);
+        minimap.inCaptures = false;
+        controller.add(minimap);
 
         BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();

@@ -29,8 +29,10 @@ public interface EdgeHandle {
         return cursor();
     }
 
-    /** The tooltip over the handle; empty for none. */
-    String tooltip();
+    /** The tooltip over the handle; empty for none (the default). */
+    default String tooltip() {
+        return "";
+    }
 
     /**
      * The tooltip over {@code event}'s point, inside the hit area; {@link #tooltip()} unless the handle names different
@@ -70,6 +72,19 @@ public interface EdgeHandle {
      */
     default boolean wheel(CanvasMouseEvent event, double rotation) {
         return false;
+    }
+
+    /**
+     * The pointer moved (no button held) to {@code event}, inside the hit area: a handle that looks different over
+     * different parts of itself (the edge arrows brighten the one under the pointer) notes where it is. True when its
+     * look changed and the canvas must repaint; false by default, as the handle's own hover look is all there is.
+     */
+    default boolean hoverMoved(CanvasMouseEvent event) {
+        return false;
+    }
+
+    /** The pointer left the handle (to the canvas or off it): forget what {@link #hoverMoved} noted. Nothing by default. */
+    default void hoverEnded() {
     }
 
     void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered);

@@ -1,12 +1,12 @@
 package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.CardLook;
+import cl.almejo.vsim.ui.theme.ThemeColors;
 import com.formdev.flatlaf.util.UIScale;
 
-import javax.swing.UIManager;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -47,13 +47,10 @@ final class MapChrome {
     static void paintPanel(Graphics2D graphics, Rectangle map, Rectangle bar) {
         Graphics2D smooth = smooth(graphics);
         try {
-            smooth.setColor(color("Panel.background", Color.WHITE));
+            smooth.setColor(ThemeColors.ui("Panel.background", Color.WHITE));
             smooth.fill(outline(map));
-            Font font = UIManager.getFont("Label.font");
-            if (font != null) {
-                smooth.setFont(font);
-            }
-            smooth.setColor(color("Label.foreground", Color.BLACK));
+            smooth.setFont(CardLook.textFont());
+            smooth.setColor(ThemeColors.ui("Label.foreground", Color.BLACK));
             FontMetrics metrics = smooth.getFontMetrics();
             int baseline = bar.y + (bar.height + metrics.getAscent() - metrics.getDescent()) / 2;
             smooth.drawString(Messages.text("minimap.title"), bar.x + UIScale.scale(TITLE_INSET), baseline);
@@ -69,8 +66,8 @@ final class MapChrome {
     static void paintBorder(Graphics2D graphics, Rectangle map, boolean hovered) {
         Graphics2D smooth = smooth(graphics);
         try {
-            smooth.setColor(hovered ? color("Component.focusColor", Color.BLUE)
-                    : color("Component.borderColor", Color.GRAY));
+            smooth.setColor(hovered ? ThemeColors.ui("Component.focusColor", Color.BLUE)
+                    : ThemeColors.ui("Component.borderColor", Color.GRAY));
             smooth.setStroke(new BasicStroke(UIScale.scale(BORDER_WIDTH)));
             smooth.draw(outline(map));
         } finally {
@@ -82,9 +79,9 @@ final class MapChrome {
     static void paintButton(Graphics2D graphics, Rectangle button, boolean hovered) {
         Graphics2D smooth = smooth(graphics);
         try {
-            smooth.setColor(color("Panel.background", Color.WHITE));
+            smooth.setColor(ThemeColors.ui("Panel.background", Color.WHITE));
             smooth.fill(outline(button));
-            smooth.setColor(color("Label.foreground", Color.BLACK));
+            smooth.setColor(ThemeColors.ui("Label.foreground", Color.BLACK));
             smooth.setStroke(new BasicStroke(UIScale.scale(GLYPH_WIDTH)));
             double side = button.width * GLYPH_SHARE;
             double centerX = button.getCenterX();
@@ -127,11 +124,6 @@ final class MapChrome {
         double reach = button.width * GLYPH_SHARE;
         return new Line2D.Double(button.getCenterX() - reach, button.getCenterY(), button.getCenterX() + reach,
                 button.getCenterY());
-    }
-
-    private static Color color(String key, Color fallback) {
-        Color color = UIManager.getColor(key);
-        return color == null ? fallback : color;
     }
 
     private static Graphics2D smooth(Graphics2D graphics) {

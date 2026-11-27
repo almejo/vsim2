@@ -2,12 +2,13 @@ package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
+import cl.almejo.vsim.ui.canvas.edges.EdgeGestures;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.theme.ThemeColors;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import com.formdev.flatlaf.util.UIScale;
 
-import javax.swing.UIManager;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -21,13 +22,11 @@ import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -40,42 +39,49 @@ import java.util.function.Supplier;
  */
 public final class EdgeArrowsHandle implements EdgeHandle {
 
-    static final int PRIORITY = 20;
-    /** Side of an arrow and its distance from the pane's edge, in logical pixels at 100 % interface size. */
+    /**
+     * Above the rulers (20) and the guides, so an arrow wins where it overlaps one, and below the ruler corner (30)
+     * and the map (35), which an arrow slides past anyway.
+     */
+    private static final int PRIORITY = 25;
+    /** Side of an arrow, in logical pixels at 100 % interface size: easy to aim at, small next to the circuit. */
     private static final int ARROW_SIZE = 24;
+    /** Distance from the pane's edge: clear of the rulers (their size) and of the presentation's edge bars. */
     private static final int EDGE_INSET = 14;
+    /** The room an arrow that slides past the map leaves around it. */
     private static final int GAP_AROUND_MAP = 4;
-    private static final int CORNER_RADIUS = 8;
+    /** The triangle's half-length as a share of the arrow's side: clear of the border, still readable. */
     private static final double GLYPH_SHARE = 0.28;
+    /** Error red when the theme has no {@code Component.error.focusedBorderColor} (the Karnaugh wizard's red too). */
+    private static final Color FALLBACK_PROBLEM_INK = new Color(0xE53935);
     /* An arrow lets a little of the circuit show through, less while the pointer is on it. */
     private static final float HOVERED_OPACITY = 0.95f;
     private static final float RESTING_OPACITY = 0.8f;
     private static final float BORDER_WIDTH = 1.5f;
 
     private final MapHost host;
-    private final BooleanSupplier enabled;
     private final Supplier<Rectangle> mapArea;
     /* What cachedGroups were computed from; the revision starts where no content is. */
     private long cachedRevision = -1;
     private Rectangle2D cachedView = new Rectangle2D.Double();
     private List<MapProblem> cachedProblems = List.of();
     private List<OffViewGroup> cachedGroups = List.of();
+    /* The arrow under the pointer, noted from the hover the controller reports; none while it is elsewhere. */
+    private Optional<Direction> hoveredArrow = Optional.empty();
 
     /**
      * @param host    the canvas the arrows live on
-     * @param enabled whether the Ver ▸ Mostrar ▸ «Minimapa» switch is on, read at each use
      * @param mapArea where the map (or its collapsed button) is in the pane right now, empty when there is none: the
      *                arrows slide past it
      */
-    public EdgeArrowsHandle(MapHost host, BooleanSupplier enabled, Supplier<Rectangle> mapArea) {
+    EdgeArrowsHandle(MapHost host, Supplier<Rectangle> mapArea) {
         this.host = Objects.requireNonNull(host, "host");
-        this.enabled = Objects.requireNonNull(enabled, "enabled");
         this.mapArea = Objects.requireNonNull(mapArea, "mapArea");
     }
 
-    /** The groups to draw: none while off, while the circuit fits and while it is empty. */
+    /** The groups to draw: none while the circuit fits and while it is empty. */
     private List<OffViewGroup> groups() {
-        if (!enabled.getAsBoolean() || !HostView.circuitOverflows(host)) {
+        if (!HostView.circuitOverflows(host)) {
             return List.of();
         }
         Rectangle2D view = HostView.viewInGrid(host).orElseThrow();
@@ -121,15 +127,15 @@ public final class EdgeArrowsHandle implements EdgeHandle {
             x = inset;
         } else if (direction.horizontal() == 0) {
             double middle = (group.spanStart() + group.spanEnd()) / 2;
-            x = clamp((int) Math.round(viewport.gridToScreen(middle, 0).getX()) - side / 2, inset,
-                    canvasSize.width - inset - side);
+            x = Math.clamp(Math.round(viewport.gridToScreen(middle, 0).getX()) - side / 2, inset,
+                    Math.max(inset, canvasSize.width - inset - side));
         }
         if (direction.vertical() < 0) {
             y = inset;
         } else if (direction.vertical() == 0) {
             double middle = (group.spanStart() + group.spanEnd()) / 2;
-            y = clamp((int) Math.round(viewport.gridToScreen(0, middle).getY()) - side / 2, inset,
-                    canvasSize.height - inset - side);
+            y = Math.clamp(Math.round(viewport.gridToScreen(0, middle).getY()) - side / 2, inset,
+                    Math.max(inset, canvasSize.height - inset - side));
         }
         return new Rectangle(x, y, side, side);
     }
@@ -157,10 +163,6 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         }
         return alongY ? new Rectangle(wanted.x, best, wanted.width, wanted.height)
                 : new Rectangle(best, wanted.y, wanted.width, wanted.height);
-    }
-
-    private static int clamp(int value, int low, int high) {
-        return Math.max(low, Math.min(Math.max(low, high), value));
     }
 
     private Optional<Direction> arrowAt(Point2D screen, Dimension canvasSize) {
@@ -201,11 +203,6 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     }
 
     @Override
-    public String tooltip() {
-        return "";
-    }
-
-    @Override
     public String tooltipAt(CanvasMouseEvent event) {
         return arrowAt(event.screenPosition(), host.size()).flatMap(this::groupOf).map(EdgeArrowsHandle::tooltipOf)
                 .orElse("");
@@ -216,8 +213,10 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         if (group.count() == 0) {
             return Messages.format("minimap.arrow.problemsOnly", group.problemCount(), direction);
         }
-        String text = Messages.format("minimap.arrow.parts", group.count(), direction);
-        return group.hasProblem() ? text + Messages.format("minimap.arrow.problems", group.problemCount()) : text;
+        if (group.hasProblem()) {
+            return Messages.format("minimap.arrow.partsAndProblems", group.count(), direction, group.problemCount());
+        }
+        return Messages.format("minimap.arrow.parts", group.count(), direction);
     }
 
     private static String directionKey(Direction direction) {
@@ -234,6 +233,19 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     }
 
     @Override
+    public boolean hoverMoved(CanvasMouseEvent event) {
+        Optional<Direction> now = arrowAt(event.screenPosition(), host.size());
+        boolean changed = !now.equals(hoveredArrow);
+        hoveredArrow = now;
+        return changed;
+    }
+
+    @Override
+    public void hoverEnded() {
+        hoveredArrow = Optional.empty();
+    }
+
+    @Override
     public boolean shownInCaptures() {
         return false;
     }
@@ -242,23 +254,12 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     @Override
     public EdgeGesture press(CanvasMouseEvent event) {
         Optional<Direction> pressedOn = arrowAt(event.screenPosition(), host.size());
-        return new EdgeGesture() {
-            @Override
-            public void drag(CanvasMouseEvent drag) {
-                // an arrow takes clicks only
-            }
-
-            @Override
-            public void release(CanvasMouseEvent release) {
-                pressedOn.filter(direction -> arrowAt(release.screenPosition(), host.size()).equals(pressedOn))
-                        .flatMap(EdgeArrowsHandle.this::groupOf).ifPresent(group -> host.travelTo(group.nearest()));
-            }
-
-            @Override
-            public void cancel() {
-                // nothing started: the travel waits for the release
-            }
-        };
+        Optional<OffViewGroup> group = pressedOn.flatMap(this::groupOf);
+        if (group.isEmpty()) {
+            return EdgeGestures.NONE;
+        }
+        return EdgeGestures.click(release -> arrowAt(release, host.size()).equals(pressedOn),
+                () -> host.travelTo(group.get().nearest()));
     }
 
     @Override
@@ -271,7 +272,9 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         try {
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             for (Map.Entry<Direction, Rectangle> entry : areas.entrySet()) {
-                paintArrow(graphics, entry.getKey(), entry.getValue(), hovered);
+                Direction direction = entry.getKey();
+                boolean underPointer = hovered && hoveredArrow.equals(Optional.of(direction));
+                paintArrow(graphics, direction, entry.getValue(), underPointer);
             }
         } finally {
             graphics.dispose();
@@ -279,19 +282,14 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     }
 
     private void paintArrow(Graphics2D graphics, Direction direction, Rectangle area, boolean hovered) {
-        boolean problem = hasProblem(direction);
-        Color accent = problem ? UIManager.getColor("Component.error.focusedBorderColor")
-                : UIManager.getColor("Component.focusColor");
-        Color ink = accent == null ? (problem ? Color.RED : UIManager.getColor("Label.foreground")) : accent;
-        Color background = UIManager.getColor("Panel.background");
+        Color ink = hasProblem(direction) ? ThemeColors.ui("Component.error.focusedBorderColor", FALLBACK_PROBLEM_INK)
+                : ThemeColors.accent();
         graphics.setComposite(AlphaComposite.SrcOver.derive(hovered ? HOVERED_OPACITY : RESTING_OPACITY));
-        graphics.setColor(background == null ? Color.WHITE : background);
-        graphics.fill(new RoundRectangle2D.Double(area.x, area.y, area.width, area.height, CORNER_RADIUS,
-                CORNER_RADIUS));
+        graphics.setColor(ThemeColors.ui("Panel.background", Color.WHITE));
+        graphics.fill(MapChrome.outline(area));
         graphics.setColor(ink);
         graphics.setStroke(new BasicStroke(UIScale.scale(BORDER_WIDTH)));
-        graphics.draw(new RoundRectangle2D.Double(area.x + 0.5, area.y + 0.5, area.width - 1, area.height - 1,
-                CORNER_RADIUS, CORNER_RADIUS));
+        graphics.draw(MapChrome.outline(area));
         graphics.fill(glyph(direction, area));
     }
 

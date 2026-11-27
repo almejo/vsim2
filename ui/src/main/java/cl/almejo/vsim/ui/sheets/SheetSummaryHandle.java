@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.sheets;
 
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
+import cl.almejo.vsim.ui.canvas.edges.EdgeGestures;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
@@ -27,21 +28,6 @@ final class SheetSummaryHandle implements EdgeHandle {
     static final int PRIORITY = 5;
     /** The gap between the label and the sheet's top border, in logical pixels. */
     private static final int GAP = 3;
-
-    /** The press opens the popup at once; nothing follows it. */
-    private static final EdgeGesture NOTHING_MORE = new EdgeGesture() {
-        @Override
-        public void drag(CanvasMouseEvent event) {
-        }
-
-        @Override
-        public void release(CanvasMouseEvent event) {
-        }
-
-        @Override
-        public void cancel() {
-        }
-    };
 
     private final SheetsFeatures features;
     private final CircuitCanvas pane;
@@ -96,6 +82,6 @@ final class SheetSummaryHandle implements EdgeHandle {
     @Override
     public EdgeGesture press(CanvasMouseEvent event) {
         box().ifPresent(box -> features.showQuickOptions(pane, box.x, box.y + box.height));
-        return NOTHING_MORE;
+        return EdgeGestures.NONE;
     }
 }

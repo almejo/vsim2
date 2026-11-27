@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
+import cl.almejo.vsim.ui.canvas.edges.EdgeGestures;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
@@ -39,12 +40,12 @@ import java.util.function.Supplier;
 public final class MinimapHandle implements EdgeHandle {
 
     /** Above the rulers and their corner, below the split grips. */
-    static final int PRIORITY = 35;
+    private static final int PRIORITY = 35;
     /**
      * A press that moves farther than this, in pixels at 100 % interface size, is a drag; a shorter one is a click
      * (spec §1). It grows with the interface size, as the net card's drag does.
      */
-    static final float DRAG_THRESHOLD = 4;
+    private static final float DRAG_THRESHOLD = 4;
     private static final int FRAME_MILLISECONDS = 16;
 
     private final MapHost host;
@@ -57,11 +58,11 @@ public final class MinimapHandle implements EdgeHandle {
     private Optional<Point> dragged = Optional.empty();
 
     /** What lies under a point of the pane, on the map. */
-    enum Region { NONE, BUTTON, BAR, SIZE, COLLAPSE, PICTURE }
+    private enum Region { NONE, BUTTON, BAR, SIZE, COLLAPSE, PICTURE }
 
     /**
      * @param host        the canvas the map lives on
-     * @param preferences the switch, the shared place of the map and whether animations are on
+     * @param preferences the shared place of the map and whether animations are on
      * @param colours     the map's colours, read at each paint from the canvas's scheme
      * @param snap        the glide into a corner after a drop or «Mover a ▸»
      * @param menuOpener  shows the right-click menu
@@ -79,7 +80,7 @@ public final class MinimapHandle implements EdgeHandle {
      * The map of {@code canvas} (a circuit pane, a machine's diagram) as the editor runs it: the glide on a Swing timer
      * and the right-click menu shown over {@code canvas}.
      */
-    public static MinimapHandle on(JComponent canvas, MapHost host, AppPreferences preferences,
+    static MinimapHandle on(JComponent canvas, MapHost host, AppPreferences preferences,
                                    Supplier<MapColours> colours) {
         MapSnap snap = new MapSnap(FrameTicker.swing(FRAME_MILLISECONDS), () -> System.nanoTime() / 1_000_000,
                 host::repaint, preferences::animations);
@@ -92,9 +93,9 @@ public final class MinimapHandle implements EdgeHandle {
         }
     }
 
-    /** Whether the map (or its button) is there: the switch is on and the circuit does not fit. */
+    /** Whether the map (or its button) is there: the circuit does not fit (it exists only while on). */
     private boolean isShown() {
-        return preferences.showMinimap() && HostView.circuitOverflows(host);
+        return HostView.circuitOverflows(host);
     }
 
     /** Where the map or its button is in the pane now, in logical pixels; empty while it is not shown. */
@@ -103,7 +104,7 @@ public final class MinimapHandle implements EdgeHandle {
     }
 
     /** Stops the glide (the pane goes away or the switch turns off). */
-    public void dispose() {
+    void dispose() {
         snap.stop();
     }
 
@@ -161,7 +162,7 @@ public final class MinimapHandle implements EdgeHandle {
         return new Point2D.Double(pictureArea.x + layout.toMapX(gridX), pictureArea.y + layout.toMapY(gridY));
     }
 
-    Region regionAt(Point2D point) {
+    private Region regionAt(Point2D point) {
         Rectangle map = area();
         if (!map.contains(point)) {
             return Region.NONE;
@@ -208,11 +209,6 @@ public final class MinimapHandle implements EdgeHandle {
             case BUTTON, SIZE, COLLAPSE -> Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
             case NONE -> cursor();
         };
-    }
-
-    @Override
-    public String tooltip() {
-        return "";
     }
 
     @Override
@@ -265,12 +261,14 @@ public final class MinimapHandle implements EdgeHandle {
     public EdgeGesture press(CanvasMouseEvent event) {
         Point2D point = event.screenPosition();
         return switch (regionAt(point)) {
-            case BAR -> new MoveGesture(point, false);
-            case BUTTON -> new MoveGesture(point, true);
-            case SIZE -> new ClickGesture(Region.SIZE, () -> moveTo(placement().withSize(placement().size().next())));
-            case COLLAPSE -> new ClickGesture(Region.COLLAPSE, () -> moveTo(placement().withCollapsed(true)));
+            case BAR -> new MoveGesture(point, () -> { });
+            case BUTTON -> new MoveGesture(point, () -> moveTo(placement().withCollapsed(false)));
+            case SIZE -> EdgeGestures.click(release -> regionAt(release) == Region.SIZE,
+                    () -> moveTo(placement().withSize(placement().size().next())));
+            case COLLAPSE -> EdgeGestures.click(release -> regionAt(release) == Region.COLLAPSE,
+                    () -> moveTo(placement().withCollapsed(true)));
             case PICTURE -> new ViewGesture(point);
-            case NONE -> new ClickGesture(Region.NONE, () -> { });
+            case NONE -> EdgeGestures.NONE;
         };
     }
 
@@ -299,9 +297,7 @@ public final class MinimapHandle implements EdgeHandle {
     private void panTo(Point2D target) {
         Viewport viewport = host.viewport();
         Dimension size = host.size();
-        Point2D center = viewport.screenToGrid(size.width / 2.0, size.height / 2.0);
-        double pixels = viewport.pixelsPerUnit();
-        viewport.panBy((center.getX() - target.getX()) * pixels, (center.getY() - target.getY()) * pixels);
+        viewport.showAt(viewport.zoom(), target.getX(), target.getY(), size.width, size.height);
         host.repaint();
     }
 
@@ -346,17 +342,20 @@ public final class MinimapHandle implements EdgeHandle {
         return point.distance(pressedAt) <= UIScale.scale(DRAG_THRESHOLD);
     }
 
-    /** A press on the «Mapa» bar or on the collapsed button: past 4 px it drags the map, else it is a click. */
+    /**
+     * A press on the «Mapa» bar or on the collapsed button: past {@code DRAG_THRESHOLD} it drags the map, else it is a
+     * click and runs {@code onClick} (nothing on the bar; the button expands the map).
+     */
     private final class MoveGesture implements EdgeGesture {
         private final Point2D pressedAt;
         private final Rectangle startBounds;
-        private final boolean onButton;
+        private final Runnable onClick;
         private boolean moving;
 
-        MoveGesture(Point2D pressedAt, boolean onButton) {
+        MoveGesture(Point2D pressedAt, Runnable onClick) {
             this.pressedAt = pressedAt;
             this.startBounds = currentBounds(host.size());
-            this.onButton = onButton;
+            this.onClick = onClick;
         }
 
         @Override
@@ -379,8 +378,8 @@ public final class MinimapHandle implements EdgeHandle {
             dragged = Optional.empty();
             if (moving && dropped.isPresent()) {
                 glideTo(place().dropAt(dropped.get(), host.size()), dropped.get());
-            } else if (onButton) {
-                moveTo(placement().withCollapsed(false));
+            } else {
+                onClick.run();
             }
         }
 
@@ -430,34 +429,6 @@ public final class MinimapHandle implements EdgeHandle {
         @Override
         public void cancel() {
             // the view stays where the drag left it, as after a pan by hand
-        }
-    }
-
-    /** A press on one of the bar's buttons: it acts when released over the same button. */
-    private final class ClickGesture implements EdgeGesture {
-        private final Region region;
-        private final Runnable action;
-
-        ClickGesture(Region region, Runnable action) {
-            this.region = region;
-            this.action = action;
-        }
-
-        @Override
-        public void drag(CanvasMouseEvent event) {
-            // a button takes clicks only
-        }
-
-        @Override
-        public void release(CanvasMouseEvent event) {
-            if (region != Region.NONE && regionAt(event.screenPosition()) == region) {
-                action.run();
-            }
-        }
-
-        @Override
-        public void cancel() {
-            // nothing started
         }
     }
 }
