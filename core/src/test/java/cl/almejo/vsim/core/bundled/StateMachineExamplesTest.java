@@ -2,9 +2,7 @@ package cl.almejo.vsim.core.bundled;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
-import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachineKind;

@@ -36,7 +36,7 @@ class ConversionRoundTripTest {
     private static final ComponentTypeRegistry REGISTRY = StandardComponentTypes.registry();
 
     /** The reasons the reading may give for a combination; none: it must read it back. */
-    private static Set<InferenceObstacle.Kind> expectedRefusal(StateMachine machine, StateEncoding encoding) {
+    private static Set<InferenceObstacle.Kind> expectedRefusal(StateMachine machine) {
         if (machine.outputNames().isEmpty()) {
             return Set.of(InferenceObstacle.Kind.NO_OUTPUTS);
         }
@@ -72,7 +72,7 @@ class ConversionRoundTripTest {
                     InferenceResult result = MachineInference.infer(bundle.root().bodyDocument(), Set.of(), REGISTRY,
                             InferenceNames.DEFAULTS);
 
-                    Set<InferenceObstacle.Kind> reasons = expectedRefusal(machine, encoding);
+                    Set<InferenceObstacle.Kind> reasons = expectedRefusal(machine);
                     if (reasons.isEmpty()) {
                         assertThat(result).as(label).isInstanceOf(InferenceResult.Inferred.class);
                         StateMachine inferred = ((InferenceResult.Inferred) result).machine().machine();
