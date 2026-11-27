@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.whatsnew;
 
-import cl.almejo.vsim.core.bundled.BundledExamples;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.BreakpointTypes;
 import cl.almejo.vsim.core.component.standard.ConstantValue;
@@ -20,19 +19,26 @@ import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.layout.CircuitTidy;
-import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBuilder;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.machine.DiagramPoint;
+import cl.almejo.vsim.core.machine.LoopSide;
+import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.core.machine.MachineState;
+import cl.almejo.vsim.core.machine.MachineTransition;
+import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.convert.ConversionOptions;
+import cl.almejo.vsim.core.machine.convert.MachineConversion;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.wiring.CanvasTextBoxes;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -91,6 +97,7 @@ final class TipCircuits {
         builders.put("circuit-from-expressions.vsim", TipCircuits::circuitFromExpressions);
         builders.put("highlight-net.vsim", TipCircuits::highlightNet);
         builders.put("state-machine.vsim", TipCircuits::stateMachine);
+        builders.put("state-machine-converted.vsim", TipCircuits::stateMachineConverted);
         return builders;
     }
 
@@ -575,37 +582,62 @@ final class TipCircuits {
     }
 
     /**
-     * «Máquinas de estado»: the «Semáforo» example without its sticky note, its title and its «Prueba:» line, so the
-     * picture is only the circuit (a clock, a reset and the machine with three lights), with neutral names like the
-     * other tips (RST, CLK, R, A, V; the machine «FSM», its states R, V and A) so it reads the same in any language.
+     * «Máquinas de estado»: a clock, a reset, a button and the machine with one lamp, with neutral names like the other
+     * tips (RST, CLK, B, L; the machine «FSM», its states OFF and ON) so it reads the same in any language. The machine
+     * toggles its lamp on every press of the button (a Moore machine of two states), and is no example of the menu.
      */
     private static CircuitDocument stateMachine() {
-        try {
-            CircuitDocument document = BundledExamples.open("semaforo", StandardComponentTypes.registry());
-            for (StickyNote note : List.copyOf(document.stickyNotes())) {
-                document.remove(note.id());
-            }
-            for (TextLabel label : List.copyOf(document.labels())) {
-                document.remove(label.id());
-            }
-            Map<String, String> neutralLabels = Map.of("Reiniciar", "RST", "Reloj", "CLK", "Rojo", "R",
-                    "Amarillo", "A", "Verde", "V");
-            for (Component component : List.copyOf(document.components())) {
-                String neutral = neutralLabels.get(component.label());
-                if (neutral != null) {
-                    document.replace(component.withLabel(neutral));
-                }
-            }
-            ComponentDefinition machine = document.definitions().get(0);
-            StateMachine states = machine.machine().orElseThrow();
-            for (MachineState state : states.states()) {
-                states = states.withState(state.id(), unchanged -> unchanged.withName(neutralLabels.get(state.name())));
-            }
-            document.putDefinition(machine.withName("FSM").withMachine(states));
-            return document;
-        } catch (CircuitFormatException exception) {
-            throw new IllegalStateException("the bundled example «semaforo» does not open", exception);
+        return stateMachineCircuit(false);
+    }
+
+    /**
+     * «Pasa tu máquina a flip-flops y compuertas», after: {@link #stateMachine} with the machine's part replaced by
+     * the component «Convertir a circuito…» builds from it (Gray code, D flip-flops): the same pins, in the same places,
+     * so every wire stays.
+     */
+    private static CircuitDocument stateMachineConverted() {
+        return stateMachineCircuit(true);
+    }
+
+    private static CircuitDocument stateMachineCircuit(boolean converted) {
+        Builder builder = new Builder("Máquinas de estado");
+        StateMachine machine = toggleMachine();
+        String machineId = "fsm";
+        ComponentDefinition definition = MachineDefinitions.create(machineId, "FSM").withMachine(machine);
+        String partId = machineId;
+        if (converted) {
+            partId = "fsm-circuit";
+            definition = MachineConversion.build(machine,
+                    MachineConversion.plan(machine, ConversionOptions.DEFAULTS), partId, "FSM · circuit", "FSM",
+                    builder.registry).root();
         }
+        builder.document.putDefinition(definition);
+        Component part = builder.placeAt(SubcircuitTypes.typeIdOf(partId), 30, 10, "");
+        // pinout: B 0, RST 1, CLK 2, L 3
+        builder.placeByPin(StandardComponentTypes.SWITCH, new GridPoint(18, 6), 0, OFF, "B");
+        builder.route(new GridPoint(18, 6), new GridPoint(24, 6), new GridPoint(24, 12), builder.pin(part, 0));
+        builder.placeByPin(StandardComponentTypes.SWITCH, new GridPoint(18, 14), 0, OFF, "RST");
+        builder.route(new GridPoint(18, 14), builder.pin(part, 1));
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(18, 22), 0,
+                Map.of("time-up", 1000, "time-down", 1000), "CLK");
+        builder.route(new GridPoint(18, 22), new GridPoint(26, 22), new GridPoint(26, 16), builder.pin(part, 2));
+        builder.placeByPin(StandardComponentTypes.LED, new GridPoint(54, 12), 0, Map.of("color", "green"), "L");
+        builder.route(builder.pin(part, 3), new GridPoint(54, 12));
+        return builder.document;
+    }
+
+    /** OFF -B-> ON -B-> OFF, staying put without B; L lit in ON. */
+    private static StateMachine toggleMachine() {
+        List<MachineState> states = List.of(
+                new MachineState("off", "OFF", new DiagramPoint(0, 0), List.of()),
+                new MachineState("on", "ON", new DiagramPoint(260, 0), List.of(new OutputAssignment("L", true))));
+        List<MachineTransition> transitions = List.of(
+                new MachineTransition("t1", "off", "on", "B", List.of()),
+                new MachineTransition("t2", "off", "off", "B'", List.of(), Optional.of(LoopSide.TOP)),
+                new MachineTransition("t3", "on", "off", "B", List.of()),
+                new MachineTransition("t4", "on", "on", "B'", List.of(), Optional.of(LoopSide.TOP)));
+        return new StateMachine(states, transitions, Optional.of("off"), List.of("B"), List.of("L"), false, false,
+                StateMachine.EDGE_FALLING, List.of());
     }
 
     /** «Notas adhesivas»: a switch, a NOT and an LED with a yellow note beside them. */

@@ -55,3 +55,7 @@ lens                | image        | tip.lens.title              | tip.lens.text
 highlight-net       | circuit      | tip.highlightNet.title      | tip.highlightNet.text      | highlight-net.vsim                                | -                    | circuit
 reopen-closed-tab   | circuit      | tip.reopenTab.title         | tip.reopenTab.text         | tidy-circuit-after.vsim                           | window.reopenClosedTab | -
 state-machines      | circuit      | tip.stateMachines.title     | tip.stateMachines.text     | state-machine.vsim                                | -                    | circuit
+state-machine-arrows | circuit | tip.stateMachineArrows.title | tip.stateMachineArrows.text | state-machine.vsim | - | circuit
+state-machine-test | circuit | tip.stateMachineTest.title | tip.stateMachineTest.text | state-machine.vsim | - | circuit
+state-machine-waveforms | circuit | tip.stateMachineWaveforms.title | tip.stateMachineWaveforms.text | state-machine.vsim | - | circuit
+state-machine-convert | before-after | tip.stateMachineConvert.title | tip.stateMachineConvert.text | state-machine.vsim, state-machine-converted.vsim | - | circuit
