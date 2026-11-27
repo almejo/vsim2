@@ -31,6 +31,15 @@ public record Netlist(List<Net> nets, Map<NetId, Net> byId, Map<PinRef, Net> byP
         return Optional.ofNullable(byPin.get(pin));
     }
 
+    /**
+     * The id of the simulation net {@code pin} is on: its net's or, for a pin no wire or other pin touches, the
+     * private net the engine gives it ({@code "p:" + component + "#" + pin}).
+     */
+    public String netIdOf(PinRef pin) {
+        return netForPin(pin).map(net -> net.id().value())
+                .orElse("p:" + pin.componentId().value() + "#" + pin.pinIndex());
+    }
+
     public Optional<Net> netForWire(ElementId wireId) {
         return Optional.ofNullable(byWire.get(wireId));
     }

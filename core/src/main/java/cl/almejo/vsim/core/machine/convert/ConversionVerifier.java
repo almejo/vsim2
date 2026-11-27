@@ -3,21 +3,15 @@ package cl.almejo.vsim.core.machine.convert;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.CircuitDocument;
-import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.DefinitionPin;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.logic.TableCircuits;
+import cl.almejo.vsim.core.machine.MachineBlackBox;
 import cl.almejo.vsim.core.machine.MachineBody;
 import cl.almejo.vsim.core.machine.MachineEvaluator;
 import cl.almejo.vsim.core.machine.MachineLimits;
 import cl.almejo.vsim.core.machine.MachinePinEdits;
 import cl.almejo.vsim.core.machine.StateMachine;
-import cl.almejo.vsim.core.netlist.Netlist;
-import cl.almejo.vsim.core.netlist.NetlistCompiler;
-import cl.almejo.vsim.core.netlist.PinRef;
-import cl.almejo.vsim.core.simulation.CircuitFlattener;
-import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.value.BitState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -66,9 +60,8 @@ final class ConversionVerifier {
     private final boolean poweredOnOnly;
     private final MachineEvaluator evaluator;
     private final List<String> inputNames;
-    private final SimulationEngine engine = new SimulationEngine();
-    private final Map<String, String> pinSources = new HashMap<>();
-    private final Map<String, String> outputNets = new HashMap<>();
+    /** The circuit, run as a black box with the machine's pins. */
+    private final MachineBlackBox.Run circuit;
     private final Map<String, List<Long>> combinationsToTry = new LinkedHashMap<>();
     private final Map<String, Map<String, Long>> ways = new HashMap<>();
     private long inputs;
@@ -76,49 +69,32 @@ final class ConversionVerifier {
     private long combinationsChecked;
     private Optional<ConversionCheck.Mismatch> mismatch = Optional.empty();
 
-    private ConversionVerifier(StateMachine machine, boolean poweredOnOnly) {
+    private ConversionVerifier(StateMachine machine, boolean poweredOnOnly, MachineBlackBox.Run circuit) {
         this.machine = machine;
         this.poweredOnOnly = poweredOnOnly;
+        this.circuit = circuit;
         this.evaluator = MachineEvaluator.of(machine);
         this.inputNames = ConversionColumns.inputBits(machine).stream().map(ConversionColumns.PinBit::name).toList();
     }
 
     static ConversionCheck verify(StateMachine machine, DefinitionBundle bundle, ComponentTypeRegistry registry) {
-        ConversionVerifier fromReset = new ConversionVerifier(machine, false);
-        if (machine.initialStateId().isEmpty() || !fromReset.load(bundle, registry)) {
+        List<PinSpec> expected = MachineBody.of(machine).pinout().stream().map(DefinitionPin::spec).toList();
+        if (machine.initialStateId().isEmpty()
+                || !bundle.root().pinout().stream().map(DefinitionPin::spec).toList().equals(expected)) {
             return new ConversionCheck(false, 0, 0, false, Optional.empty(), false);
         }
+        CircuitDocument definitions = new CircuitDocument();
+        bundle.dependencies().forEach(definitions::putDefinition);
+        MachineBlackBox box = MachineBlackBox.of(registry, definitions, bundle.root());
+        ConversionVerifier fromReset = new ConversionVerifier(machine, false, box.start());
         ConversionCheck check = fromReset.run();
         if (!check.passed()) {
             return check;
         }
-        ConversionVerifier fromPowerOn = new ConversionVerifier(machine, true);
-        fromPowerOn.load(bundle, registry);
+        ConversionVerifier fromPowerOn = new ConversionVerifier(machine, true, box.start());
         fromPowerOn.walkFromPowerOn();
         return new ConversionCheck(true, check.statesChecked(), check.combinations(), check.exhaustive(),
                 fromPowerOn.mismatch, true);
-    }
-
-    /** Simulates {@code bundle}'s body; false when its pins are not the machine's. */
-    private boolean load(DefinitionBundle bundle, ComponentTypeRegistry registry) {
-        List<PinSpec> expected = MachineBody.of(machine).pinout().stream().map(DefinitionPin::spec).toList();
-        List<DefinitionPin> pinout = bundle.root().pinout();
-        if (!pinout.stream().map(DefinitionPin::spec).toList().equals(expected)) {
-            return false;
-        }
-        CircuitDocument document = new CircuitDocument();
-        bundle.dependencies().forEach(document::putDefinition);
-        bundle.root().body().elements().forEach(document::add);
-        ComponentTypeRegistry resolving = registry.extendedWith(SubcircuitTypes.resolverFor(document));
-        Netlist netlist = new NetlistCompiler(resolving).compile(document);
-        engine.update(new CircuitFlattener(resolving).flatten(document, netlist));
-        for (DefinitionPin pin : pinout) {
-            String source = pin.source().value();
-            pinSources.put(pin.spec().name(), source);
-            outputNets.put(pin.spec().name(), netlist.netForPin(new PinRef(new ElementId(source), 0))
-                    .map(net -> net.id().value()).orElse("p:" + source + "#0"));
-        }
-        return true;
     }
 
     private ConversionCheck run() {
@@ -126,7 +102,7 @@ final class ConversionVerifier {
         Set<String> reachable = explore(initial);
         boolean exhaustive = combinationsToTry.values().stream().mapToLong(List::size).sum()
                 == (long) reachable.size() << inputNames.size();
-        TableCircuits.settle(engine);
+        TableCircuits.settle(circuit.engine());
         reset(initial);
         current = initial;
         while (mismatch.isEmpty() && walkToUntried()) {
@@ -154,7 +130,7 @@ final class ConversionVerifier {
     private void walkFromPowerOn() {
         String initial = machine.initialStateId().orElseThrow();
         explore(initial);
-        TableCircuits.settle(engine);
+        TableCircuits.settle(circuit.engine());
         current = initial;
         compare(initial, false);
         while (mismatch.isEmpty() && walkToUntried()) {
@@ -301,8 +277,8 @@ final class ConversionVerifier {
     }
 
     private void drive(String pin, Value value) {
-        engine.setInput(pinSources.get(pin), value);
-        TableCircuits.settle(engine);
+        circuit.set(pin, value);
+        TableCircuits.settle(circuit.engine());
     }
 
     /** Compares every output in {@code state} with the current inputs; records the first difference. */
@@ -325,7 +301,7 @@ final class ConversionVerifier {
     private Value actual(ConversionColumns.PinBit bit) {
         String pin = MachineBody.isBus(machine, MachinePinEdits.Side.OUTPUT)
                 ? MachineBody.busName(machine, MachinePinEdits.Side.OUTPUT) : bit.name();
-        return engine.netValue(outputNets.get(pin));
+        return circuit.value(pin);
     }
 
     private Map<String, Boolean> values(long combination) {
