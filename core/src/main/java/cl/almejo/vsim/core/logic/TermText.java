@@ -84,6 +84,19 @@ public final class TermText {
      */
     public static String expression(String outputName, Minimization.Form form, List<Term> terms,
                                      List<String> inputNames, boolean typed) {
+        return outputName + " = " + rightSide(form, terms, inputNames, typed);
+    }
+
+    /**
+     * The right side of {@link #expression(String, Minimization.Form, List, List, boolean)} in the notation of
+     * «Circuito desde expresiones» ({@code A·B + A'C}): what a machine's arrow condition reads back as the same function.
+     */
+    public static String typedRightSide(Minimization.Form form, List<Term> terms, List<String> inputNames) {
+        return rightSide(form, terms, inputNames, true);
+    }
+
+    private static String rightSide(Minimization.Form form, List<Term> terms, List<String> inputNames,
+                                    boolean typed) {
         boolean sumOfProducts = form == Minimization.Form.SUM_OF_PRODUCTS;
         String right;
         if (terms.isEmpty()) {
@@ -110,7 +123,7 @@ public final class TermText {
             }
             right = sums.toString();
         }
-        return outputName + " = " + right;
+        return right;
     }
 
     /** Output {@code output} of a minimization, with the table's names. */

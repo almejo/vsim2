@@ -127,7 +127,7 @@ public final class TruthTableScope {
      * forever, so with one in scope no row would ever run out of events and every row would read as oscillating; it
      * has only input pins, so dropping it and its pin references changes no value.
      */
-    static FlatCircuit withoutTimeDiagrams(FlatCircuit circuit) {
+    public static FlatCircuit withoutTimeDiagrams(FlatCircuit circuit) {
         Set<String> diagrams = new HashSet<>();
         for (FlatComponent component : circuit.components()) {
             if (component.type().id().equals(StandardComponentTypes.TIME_DIAGRAM)) {
