@@ -92,6 +92,20 @@ class ElementBoxesTest {
     }
 
     @Test
+    void aFreeTextIsABoxOfItsRealSizeAndCountsInTheExtent() {
+        TextLabel label = new TextLabel(new ElementId("t1"), new GridPoint(40, 0), "una anotación bastante larga");
+        document.add(label);
+        document.add(new Wire(new ElementId("w1"), new GridPoint(0, 20), new GridPoint(10, 20)));
+        Bounds drawn = DrawnBounds.of(label, registry);
+
+        ElementBoxes boxes = boxesOf(open);
+
+        assertThat(drawn.width()).as("the text is wider than its anchor").isGreaterThan(8);
+        assertThat(boxes.items()).extracting(MapItem::bounds).containsExactly(drawn);
+        assertThat(boxes.extent().orElseThrow().contains(drawn)).isTrue();
+    }
+
+    @Test
     void theExtentIsTheBoxAroundEverythingIncludingWires() {
         document.add(new Frame(new ElementId("f1"), new GridPoint(0, 0), 20, 10, "", FrameTint.NONE, false));
         document.add(new Wire(new ElementId("w1"), new GridPoint(5, 5), new GridPoint(50, 5)));

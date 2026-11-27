@@ -70,7 +70,7 @@ public final class ElementBoxes extends RebuiltMapContent {
             items.add(item(MapItem.Kind.NOTE, note, "", registry));
         }
         for (TextLabel label : document.labels()) {
-            items.add(item(MapItem.Kind.NOTE, label, "", registry));
+            items.add(new MapItem(MapItem.Kind.NOTE, DrawnBounds.of(label, registry), ""));
         }
         return items;
     }
