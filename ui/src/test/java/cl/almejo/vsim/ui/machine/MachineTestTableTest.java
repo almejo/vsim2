@@ -153,6 +153,59 @@ class MachineTestTableTest {
     }
 
     @Test
+    void aBusValueTypedInHexFillsItsBitsInOneStep() {
+        session.replaceMachine(MachineFixtures.detector().withPinNames(List.of(X, "y", "w"), List.of(Z))
+                .withBus(true, false));
+        int busRow = 1;
+
+        assertThat(table.editBus(busRow, 3, "0x5")).isTrue();
+
+        assertThat(test().columns().get(3).input(X)).isTrue();
+        assertThat(test().columns().get(3).input("y")).isFalse();
+        assertThat(test().columns().get(3).input("w")).isTrue();
+        assertThat(model().busCellText(busRow, 3)).contains("0x5");
+        assertThat(session.steps()).containsExactly(Messages.text("machine.test.step.bus"));
+        assertThat(table.editBus(busRow, 3, "5 h")).isTrue();
+        assertThat(table.editBus(busRow, 3, "0x9")).as("does not fit in 3 bits").isFalse();
+        assertThat(session.steps()).hasSize(1);
+    }
+
+    @Test
+    void aDoubleClickOnABusCellOpensAFieldThatWritesTheValueOnIntro() {
+        session.replaceMachine(MachineFixtures.detector().withPinNames(List.of(X, "y"), List.of(Z))
+                .withBus(true, false));
+        Rectangle cell = model().cell(1, 2);
+        mouse(table.grid(), new Point(cell.x + 3, cell.y + 3), 0, MouseEvent.BUTTON1, 2);
+
+        JTextField field = (JTextField) table.grid().getComponent(0);
+        assertThat(field.getBounds()).isEqualTo(cell);
+        field.setText("0x2");
+        field.postActionEvent();
+
+        assertThat(test().columns().get(2).input("y")).isTrue();
+        assertThat(table.grid().getComponentCount()).isZero();
+    }
+
+    @Test
+    void anExpectedBusValueFillsTheOutputsAndADashClearsThem() {
+        session.replaceMachine(MachineFixtures.detector().withPinNames(List.of(X), List.of(Z, "Y"))
+                .withBus(false, true));
+        List<MachineTestTableModel.Row> rows = model().rows();
+        int busRow = -1;
+        for (int index = 0; index < rows.size(); index++) {
+            if (rows.get(index).kind() == MachineTestTableModel.Kind.BUS) {
+                busRow = index;
+            }
+        }
+
+        assertThat(table.editBus(busRow, 0, "2")).isTrue();
+        assertThat(test().columns().get(0).expected(Z)).isEqualTo(LogicValue.ZERO);
+        assertThat(test().columns().get(0).expected("Y")).isEqualTo(LogicValue.ONE);
+        assertThat(table.editBus(busRow, 0, "-")).isTrue();
+        assertThat(test().columns().get(0).expected("Y")).isEqualTo(LogicValue.DONT_CARE);
+    }
+
+    @Test
     void theEmptyFirstTestShowsButIsWrittenOnlyWhenACellChanges() {
         assertThat(table.tabs().getTabCount()).as("Prueba 1 and the «+»").isEqualTo(2);
         assertThat(table.tabs().getTitleAt(0)).startsWith(Messages.format("machine.test.defaultName", 1));

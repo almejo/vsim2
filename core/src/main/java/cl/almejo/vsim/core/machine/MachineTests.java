@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
@@ -35,6 +36,43 @@ public final class MachineTests {
     /** {@code test} expecting {@code value} of the output {@code pinId} in {@code column} (DONT_CARE clears it). */
     public static MachineTest withExpected(MachineTest test, int column, String pinId, LogicValue value) {
         return withColumn(test, column, cell -> cell.withExpected(pinId, value));
+    }
+
+    /**
+     * {@code test} with the inputs {@code pinIds} (the first the lowest bit, as the machine reads its input bus) set
+     * from the bits of {@code value} in {@code column}.
+     */
+    public static MachineTest withInputBus(MachineTest test, int column, List<String> pinIds, long value) {
+        return withColumn(test, column, cell -> withInputBits(cell, pinIds, value));
+    }
+
+    private static TestColumn withInputBits(TestColumn cell, List<String> pinIds, long value) {
+        TestColumn changed = cell;
+        for (int bit = 0; bit < pinIds.size(); bit++) {
+            changed = changed.withInput(pinIds.get(bit), (value >> bit & 1) == 1);
+        }
+        return changed;
+    }
+
+    /**
+     * {@code test} expecting the bits of {@code value} of the outputs {@code pinIds} (the first the lowest bit) in
+     * {@code column}; no value clears what was expected of all of them.
+     */
+    public static MachineTest withExpectedBus(MachineTest test, int column, List<String> pinIds,
+                                              OptionalLong value) {
+        return withColumn(test, column, cell -> withExpectedBits(cell, pinIds, value));
+    }
+
+    private static TestColumn withExpectedBits(TestColumn cell, List<String> pinIds, OptionalLong value) {
+        TestColumn changed = cell;
+        for (int bit = 0; bit < pinIds.size(); bit++) {
+            LogicValue expected = LogicValue.DONT_CARE;
+            if (value.isPresent()) {
+                expected = (value.getAsLong() >> bit & 1) == 1 ? LogicValue.ONE : LogicValue.ZERO;
+            }
+            changed = changed.withExpected(pinIds.get(bit), expected);
+        }
+        return changed;
     }
 
     private static MachineTest withColumn(MachineTest test, int column, UnaryOperator<TestColumn> change) {

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.machine.BusText;
 import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.ui.actions.Actions;
@@ -32,6 +33,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -283,6 +285,26 @@ public final class MachineTestTable extends JPanel {
             editChosen(test -> MachineTests.withExpected(test, column, pinId,
                     test.columns().get(column).expected(pinId).next()), "machine.test.step.expected");
         }
+    }
+
+    /**
+     * A bus value typed in the bus row {@code row} for {@code column} (hex, binary or decimal, {@link BusText}); on the
+     * outputs' bus a dash means «no importa». One step. False, and nothing changed, for a text that is no value or
+     * does not fit in the bus.
+     */
+    boolean editBus(int row, int column, String text) {
+        MachineTestTableModel model = grid.model();
+        List<String> pinIds = model.busPinIds(row);
+        boolean inputs = model.busIsInputs(row);
+        String typed = text.strip();
+        OptionalLong value = BusText.parse(typed, pinIds.size());
+        boolean nothing = !inputs && (typed.equals("-") || typed.equals("·"));
+        if (value.isEmpty() && !nothing) {
+            return false;
+        }
+        editChosen(test -> inputs ? MachineTests.withInputBus(test, column, pinIds, value.getAsLong())
+                : MachineTests.withExpectedBus(test, column, pinIds, value), "machine.test.step.bus");
+        return true;
     }
 
     /** 0 or 1 typed: every cell of {@code block} takes it. */

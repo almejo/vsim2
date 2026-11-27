@@ -9,6 +9,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ## Sin publicar
 
+### Agregado
+
+- Máquinas de estado, modo prueba: con las entradas o las salidas como bus, un doble clic en la celda de la fila del bus abre un campo para escribir el valor entero (`0x1F`, `1F h`, `0b101` o decimal) y llena todos los bits en un solo paso de Deshacer; la fila muestra cada valor en hexadecimal. Ver [Modo prueba](docs/funciones/componentes.md#modo-prueba).
+
 ## Versión 0.9 — 2026-11-23
 
 Máquinas de estado: se dibujan con sus estados, flechas y salidas, son una pieza del circuito que simula sola y se

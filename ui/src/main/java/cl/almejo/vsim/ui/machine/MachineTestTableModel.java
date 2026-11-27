@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.machine.BusText;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.MachineTest;
@@ -246,6 +247,36 @@ final class MachineTestTableModel {
         return test().columns().get(column).expected(pinId);
     }
 
+    /** Whether the bus row {@code row} is the inputs' (it is above the state row) and not the outputs'. */
+    boolean busIsInputs(int row) {
+        return row < rows.stream().map(Row::kind).toList().indexOf(Kind.STATE);
+    }
+
+    /** The pin ids of the bus row {@code row}, lowest bit first (the machine's pin order). */
+    List<String> busPinIds(int row) {
+        List<MachinePin> pins = busIsInputs(row) ? machine.inputs() : machine.outputs();
+        return pins.stream().map(MachinePin::id).toList();
+    }
+
+    /**
+     * What the bus row {@code row} shows in {@code column}: the inputs' value in hex, or the value expected of the
+     * outputs; «·» (no importa) when some output has nothing expected.
+     */
+    String busCellText(int row, int column) {
+        List<String> pinIds = busPinIds(row);
+        boolean inputs = busIsInputs(row);
+        long value = 0;
+        for (int bit = 0; bit < pinIds.size(); bit++) {
+            String pinId = pinIds.get(bit);
+            if (!inputs && expected(column, pinId) == LogicValue.DONT_CARE) {
+                return "·";
+            }
+            boolean one = inputs ? input(column, pinId) : expected(column, pinId) == LogicValue.ONE;
+            value |= one ? 1L << bit : 0;
+        }
+        return BusText.format(value, pinIds.size());
+    }
+
     /** The run's column, when the test could run. */
     Optional<MachineTestRun.ColumnResult> columnResult(int column) {
         List<MachineTestRun.ColumnResult> columns = result().columns();
@@ -372,7 +403,8 @@ final class MachineTestTableModel {
                                     1 - bit(result.outputs().get(entry.getKey())),
                                     bit(result.outputs().get(entry.getKey()))))
                             .collect(Collectors.joining(" · ")));
-            case GROUP, BUS -> Optional.of(found.label());
+            case GROUP -> Optional.of(found.label());
+            case BUS -> Optional.of(Messages.text("machine.test.cell.busTip"));
         };
     }
 
