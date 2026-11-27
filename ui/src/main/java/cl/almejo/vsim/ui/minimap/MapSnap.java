@@ -23,7 +23,7 @@ final class MapSnap {
     private final FrameTicker ticker;
     private final LongSupplier clock;
     private final Runnable repaint;
-    private final BooleanSupplier animate;
+    private final BooleanSupplier animationsOn;
     private Optional<Glide> glide = Optional.empty();
 
     private record Glide(Point from, long startedAt) {
@@ -32,18 +32,18 @@ final class MapSnap {
     /**
      * @param clock   milliseconds
      * @param repaint repaints the canvas the map is on, once per frame
-     * @param animate whether animations are on, read at each start
+     * @param animationsOn whether animations are on, read at each start
      */
-    MapSnap(FrameTicker ticker, LongSupplier clock, Runnable repaint, BooleanSupplier animate) {
+    MapSnap(FrameTicker ticker, LongSupplier clock, Runnable repaint, BooleanSupplier animationsOn) {
         this.ticker = Objects.requireNonNull(ticker, "ticker");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.repaint = Objects.requireNonNull(repaint, "repaint");
-        this.animate = Objects.requireNonNull(animate, "animate");
+        this.animationsOn = Objects.requireNonNull(animationsOn, "animationsOn");
     }
 
     /** Starts gliding from top-left corner {@code from} toward wherever the map's place is now. */
     void start(Point from) {
-        if (!animate.getAsBoolean()) {
+        if (!animationsOn.getAsBoolean()) {
             stop();
             return;
         }

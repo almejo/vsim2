@@ -158,7 +158,7 @@ public final class PresentationExtension implements EditorExtension {
      * The minimap moves to the other corner meanwhile. EDT only.
      */
     public Optional<Rectangle> panelOver(CircuitCanvas pane) {
-        return List.copyOf(installed.values()).stream()
+        return installed.values().stream()
                 .flatMap(features -> features.placement().coveredIn(pane).stream())
                 .findFirst();
     }

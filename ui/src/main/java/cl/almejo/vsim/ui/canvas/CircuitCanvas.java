@@ -2215,7 +2215,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         public void mouseWheelMoved(MouseWheelEvent event) {
             track(event); // where the pointer is when the view moves under it
             if (edgeController.wheel(convert(event), event.getPreciseWheelRotation())) {
-                return; // the minimap zooms at its own point
+                return; // a handle under the pointer took the wheel (the minimap zooms at its own point)
             }
             if (WheelNavigation.wheel(viewport, event) == WheelNavigation.Move.ZOOMED) {
                 viewChanged();
