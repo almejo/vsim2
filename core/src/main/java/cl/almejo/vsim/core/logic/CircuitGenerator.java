@@ -96,10 +96,7 @@ public final class CircuitGenerator {
             throw new IllegalArgumentException("the minimization is of another table");
         }
         LogicNetwork network = LogicNetwork.of(minimization, options);
-        Layout layout = new Layout(spec, network, registry);
-        CircuitFragment fragment = layout.build();
-        GateCost cost = network.cost();
-        return new GeneratedCircuit(fragment, cost.gateCount(), cost.gatesByType());
+        return generated(new Layout(PinNames.of(spec), network, registry), network);
     }
 
     /**
@@ -113,6 +110,16 @@ public final class CircuitGenerator {
     }
 
     /**
+     * {@link #costAsWritten(TruthTableSpec, List, boolean)} for lines over {@code inputNames}, however many: a machine
+     * with one flip-flop per state has more inputs than a truth table can («Convertir a circuito»).
+     *
+     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
+     */
+    public static GateCost costAsWritten(List<String> inputNames, List<ExpressionLine> lines, boolean shareTerms) {
+        return LogicNetwork.ofExpressions(inputNames, lines, shareTerms).cost();
+    }
+
+    /**
      * The circuit of {@code lines} as written: one gate per operator ({@link LogicNetwork#ofExpressions}), laid out
      * like the circuit of a minimized table. {@code spec} is the table of {@code lines} ({@link ExpressionTable#of});
      * its inputs, in its order, are the input pins. {@code registry} must know the standard types.
@@ -122,9 +129,35 @@ public final class CircuitGenerator {
     public static GeneratedCircuit generateAsWritten(TruthTableSpec spec, List<ExpressionLine> lines,
                                                      boolean shareTerms, ComponentTypeRegistry registry) {
         LogicNetwork network = LogicNetwork.ofExpressions(spec, lines, shareTerms);
-        CircuitFragment fragment = new Layout(spec, network, registry).build();
+        return generated(new Layout(PinNames.of(spec), network, registry), network);
+    }
+
+    /**
+     * {@link #generateAsWritten(TruthTableSpec, List, boolean, ComponentTypeRegistry)} for lines over
+     * {@code inputNames}, however many, with the lines' names as the output pins and {@code title} on the frame.
+     *
+     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
+     */
+    public static GeneratedCircuit generateAsWritten(String title, List<String> inputNames,
+                                                     List<ExpressionLine> lines, boolean shareTerms,
+                                                     ComponentTypeRegistry registry) {
+        LogicNetwork network = LogicNetwork.ofExpressions(inputNames, lines, shareTerms);
+        PinNames names = new PinNames(title, inputNames, lines.stream().map(ExpressionLine::outputName).toList());
+        return generated(new Layout(names, network, registry), network);
+    }
+
+    private static GeneratedCircuit generated(Layout layout, LogicNetwork network) {
+        CircuitFragment fragment = layout.build();
         GateCost cost = network.cost();
         return new GeneratedCircuit(fragment, cost.gateCount(), cost.gatesByType());
+    }
+
+    /** The frame's title and the names of the input and output pins, in pin order. */
+    private record PinNames(String title, List<String> inputNames, List<String> outputNames) {
+
+        static PinNames of(TruthTableSpec spec) {
+            return new PinNames(spec.title(), spec.inputNames(), spec.outputNames());
+        }
     }
 
     /** A part placed in a column: a pin, a gate, a constant or a feedthrough of a net. */
@@ -207,7 +240,7 @@ public final class CircuitGenerator {
 
     private static final class Layout {
 
-        private final TruthTableSpec spec;
+        private final PinNames pinNames;
         private final LogicNetwork network;
         private final ComponentTypeRegistry registry;
         private final CircuitDocument document = new CircuitDocument();
@@ -220,11 +253,11 @@ public final class CircuitGenerator {
         private int outputColumn;
         private int cellCount;
 
-        Layout(TruthTableSpec spec, LogicNetwork network, ComponentTypeRegistry registry) {
-            this.spec = spec;
+        Layout(PinNames pinNames, LogicNetwork network, ComponentTypeRegistry registry) {
+            this.pinNames = pinNames;
             this.network = network;
             this.registry = registry;
-            document.setName(spec.title());
+            document.setName(pinNames.title());
         }
 
         CircuitFragment build() {
@@ -265,9 +298,9 @@ public final class CircuitGenerator {
             for (int column = 0; column <= outputColumn; column++) {
                 columns.add(new ArrayList<>());
             }
-            for (int input = 0; input < spec.inputCount(); input++) {
+            for (int input = 0; input < pinNames.inputNames().size(); input++) {
                 addCell(0, new InputSignal(input), List.of(), component(StandardComponentTypes.INPUT_PIN,
-                        Map.of("value", "0", "width", 1), spec.inputNames().get(input)));
+                        Map.of("value", "0", "width", 1), pinNames.inputNames().get(input)));
             }
             for (int index = 0; index < gates.size(); index++) {
                 Gate gate = gates.get(index);
@@ -292,10 +325,10 @@ public final class CircuitGenerator {
             constantColumns.forEach((constant, column) -> addCell(column, constant, List.of(),
                     component(StandardComponentTypes.CONSTANT,
                             Map.of("width", 1, "value", constant.value() ? "1" : "0"), "")));
-            for (int output = 0; output < spec.outputCount(); output++) {
+            for (int output = 0; output < pinNames.outputNames().size(); output++) {
                 addCell(outputColumn, null, List.of(network.outputs().get(output)),
                         component(StandardComponentTypes.OUTPUT_PIN, Map.of("width", 1),
-                                spec.outputNames().get(output)));
+                                pinNames.outputNames().get(output)));
             }
             for (Map.Entry<Signal, List<Load>> entry : new ArrayList<>(loads.entrySet())) {
                 Signal net = entry.getKey();
@@ -712,7 +745,7 @@ public final class CircuitGenerator {
             int frameLeft = left - FRAME_MARGIN;
             return new Frame(document.newFrameId(), new GridPoint(frameLeft, frameTop),
                     Math.max(Frame.MINIMUM_WIDTH, right + FRAME_MARGIN - frameLeft),
-                    Math.max(Frame.MINIMUM_HEIGHT, bottom + FRAME_MARGIN - frameTop), spec.title(), FrameTint.NONE,
+                    Math.max(Frame.MINIMUM_HEIGHT, bottom + FRAME_MARGIN - frameTop), pinNames.title(), FrameTint.NONE,
                     true);
         }
     }

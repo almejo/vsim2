@@ -136,10 +136,20 @@ final class LogicNetwork {
         if (!spec.outputNames().equals(lines.stream().map(ExpressionLine::outputName).toList())) {
             throw new IllegalArgumentException("the table's outputs are not the lines' outputs");
         }
+        return ofExpressions(spec.inputNames(), lines, shareTerms);
+    }
+
+    /**
+     * {@link #ofExpressions(TruthTableSpec, List, boolean)} over the inputs {@code inputNames}, without a table (which
+     * would limit their number).
+     *
+     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
+     */
+    static LogicNetwork ofExpressions(List<String> inputNames, List<ExpressionLine> lines, boolean shareTerms) {
         LogicNetwork network = new LogicNetwork(GateStyle.AND_OR_NOT);
         for (int output = 0; output < lines.size(); output++) {
             int owner = shareTerms ? 0 : output + 1;
-            network.outputs.add(network.realizeWritten(lines.get(output).expression(), owner, spec));
+            network.outputs.add(network.realizeWritten(lines.get(output).expression(), owner, inputNames));
         }
         return network;
     }
@@ -219,36 +229,38 @@ final class LogicNetwork {
 
     // --- expressions as written ---
 
-    private Signal realizeWritten(Expression expression, int owner, TruthTableSpec spec) {
+    private Signal realizeWritten(Expression expression, int owner, List<String> inputNames) {
         Written key = new Written(expression, owner);
         Signal known = written.get(key);
         if (known != null) {
             return known;
         }
         Signal signal = switch (expression) {
-            case Expression.Variable variable -> inputSignal(variable, spec);
+            case Expression.Variable variable -> inputSignal(variable, inputNames);
             case Expression.Constant constant -> new ConstantSignal(constant.value(), owner);
             case Expression.Not not -> not.operand() instanceof Expression.Variable variable
-                    ? invert(inputSignal(variable, spec))
-                    : invert(realizeWritten(not.operand(), owner, spec));
-            case Expression.And and -> tree(LogicOperation.AND, false, writtenSignals(and.operands(), owner, spec));
-            case Expression.Or or -> tree(LogicOperation.OR, false, writtenSignals(or.operands(), owner, spec));
-            case Expression.Xor xor -> tree(LogicOperation.XOR, false, writtenSignals(xor.operands(), owner, spec));
+                    ? invert(inputSignal(variable, inputNames))
+                    : invert(realizeWritten(not.operand(), owner, inputNames));
+            case Expression.And and -> tree(LogicOperation.AND, false,
+                    writtenSignals(and.operands(), owner, inputNames));
+            case Expression.Or or -> tree(LogicOperation.OR, false, writtenSignals(or.operands(), owner, inputNames));
+            case Expression.Xor xor -> tree(LogicOperation.XOR, false,
+                    writtenSignals(xor.operands(), owner, inputNames));
         };
         written.put(key, signal);
         return signal;
     }
 
-    private List<Signal> writtenSignals(List<Expression> operands, int owner, TruthTableSpec spec) {
+    private List<Signal> writtenSignals(List<Expression> operands, int owner, List<String> inputNames) {
         List<Signal> signals = new ArrayList<>();
         for (Expression operand : operands) {
-            signals.add(realizeWritten(operand, owner, spec));
+            signals.add(realizeWritten(operand, owner, inputNames));
         }
         return signals;
     }
 
-    private static InputSignal inputSignal(Expression.Variable variable, TruthTableSpec spec) {
-        int input = spec.inputNames().indexOf(variable.name());
+    private static InputSignal inputSignal(Expression.Variable variable, List<String> inputNames) {
+        int input = inputNames.indexOf(variable.name());
         if (input < 0) {
             throw new IllegalArgumentException("the table has no input " + variable.name());
         }

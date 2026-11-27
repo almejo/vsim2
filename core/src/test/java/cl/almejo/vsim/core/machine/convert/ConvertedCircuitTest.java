@@ -1,0 +1,232 @@
+package cl.almejo.vsim.core.machine.convert;
+
+import cl.almejo.vsim.core.bundled.BundledExamples;
+import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.geometry.Bounds;
+import cl.almejo.vsim.core.io.CircuitFormatException;
+import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.library.DefinitionBundle;
+import cl.almejo.vsim.core.logic.GateCost;
+import cl.almejo.vsim.core.logic.GeneratorOptions;
+import cl.almejo.vsim.core.machine.MachineBody;
+import cl.almejo.vsim.core.machine.MachineTransition;
+import cl.almejo.vsim.core.machine.OutputAssignment;
+import cl.almejo.vsim.core.machine.StateMachine;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Step 5 of «Convertir a circuito»: the user component built from a machine and the check that it does what the
+ * machine does. Uses {@link ClearPresetFlipFlops#registry()}: the real flip-flops once task T2 is merged, test-only
+ * stand-ins with CLR and PRE until then.
+ */
+class ConvertedCircuitTest {
+
+    private static final ComponentTypeRegistry REGISTRY = ClearPresetFlipFlops.registry();
+
+    @Test
+    void theComponentHasExactlyTheMachinesPinsInAFrameTitledWithItsName() {
+        StateMachine detector = ConversionMachines.detector();
+
+        DefinitionBundle bundle = build(detector, ConversionOptions.DEFAULTS);
+
+        ComponentDefinition definition = bundle.root();
+        MachineBody body = MachineBody.of(detector);
+        assertThat(definition.id()).isEqualTo("detector-11-circuito");
+        assertThat(definition.name()).isEqualTo("Detector 11 · circuito");
+        assertThat(definition.pinout()).isEqualTo(body.pinout());
+        assertThat(definition.size()).isEqualTo(body.size());
+        assertThat(definition.machine()).isEmpty();
+        assertThat(bundle.dependencies()).isEmpty();
+        assertThat(definition.body().frames()).singleElement()
+                .satisfies(frame -> assertThat(frame.title()).isEqualTo("Detector 11"));
+        assertThat(flipFlops(definition)).hasSize(2).allSatisfy(flipFlop -> assertThat(
+                flipFlop.parameters()).containsEntry(ConvertedCircuit.CLEAR_AND_PRESET, true));
+        assertThat(flipFlops(definition)).extracting(Component::label).containsExactly("Q1", "Q0");
+    }
+
+    @Test
+    void theDetectorsCircuitDoesWhatTheMachineDoesWithEveryCodeAndFlipFlop() {
+        StateMachine detector = ConversionMachines.detector();
+
+        ConversionCheck check = MachineConversion.verify(detector, build(detector, ConversionOptions.DEFAULTS),
+                REGISTRY);
+
+        assertThat(check.statesChecked()).isEqualTo(3);
+        assertThat(check.combinations()).isEqualTo(6);
+        assertEveryOptionWorks(detector);
+    }
+
+    @Test
+    void aWrongNextStateShowsAsAWrongOutputOnTheWay() {
+        StateMachine detector = ConversionMachines.detector();
+        DefinitionBundle bundle = build(detector, ConversionOptions.DEFAULTS);
+        StateMachine backToS1 = detector.withTransition("t4", arrow -> new MachineTransition(arrow.id(),
+                arrow.fromId(), "s1", arrow.condition(), arrow.outputs()));
+
+        ConversionCheck check = MachineConversion.verify(backToS1, bundle, REGISTRY);
+
+        assertThat(check.passed()).isFalse();
+        assertThat(check.mismatch().orElseThrow().output()).isEqualTo("Z");
+    }
+
+    @Test
+    void aComponentWithOtherPinsCannotBeChecked() {
+        DefinitionBundle detectorCircuit = build(ConversionMachines.detector(), ConversionOptions.DEFAULTS);
+
+        ConversionCheck check = MachineConversion.verify(ConversionMachines.bus(), detectorCircuit, REGISTRY);
+
+        assertThat(check.evaluated()).isFalse();
+        assertThat(check.passed()).isFalse();
+    }
+
+    @Test
+    void aCounterWithoutInputsWorksWithEveryCodeAndFlipFlop() {
+        assertEveryOptionWorks(ConversionMachines.counter());
+    }
+
+    @Test
+    void aMealyMachineOnTheRisingEdgeGivesItsOutputBeforeTheEdge() {
+        assertEveryOptionWorks(ConversionMachines.mealy());
+        assertThat(build(ConversionMachines.mealy(), ConversionOptions.DEFAULTS).root().body().components())
+                .anySatisfy(component -> assertThat(GateCost.family(component.typeId(), component.parameters()))
+                        .contains("NOT"));
+    }
+
+    @Test
+    void aBusMachineKeepsItsBusPinsAndBitOrder() {
+        StateMachine bus = ConversionMachines.bus();
+
+        DefinitionBundle bundle = build(bus, ConversionOptions.DEFAULTS);
+
+        assertThat(bundle.root().pinout()).isEqualTo(MachineBody.of(bus).pinout());
+        assertEveryOptionWorks(bus);
+    }
+
+    @Test
+    void aMachineWhoseInitialStateIsNotFirstWithAnUnreachableStateStillMatches() {
+        assertEveryOptionWorks(ConversionMachines.initialNotFirst());
+    }
+
+    @Test
+    void theBundledExampleMachinesWorkWithEveryCodeAndFlipFlop() throws CircuitFormatException {
+        List<StateMachine> machines = new ArrayList<>();
+        for (String id : BundledExamples.stateMachineIds()) {
+            BundledExamples.open(id, REGISTRY).definitions().stream()
+                    .flatMap(definition -> definition.machine().stream()).forEach(machines::add);
+        }
+
+        assertThat(machines).hasSizeGreaterThanOrEqualTo(2);
+        machines.forEach(ConvertedCircuitTest::assertEveryOptionWorks);
+    }
+
+    @Test
+    void theCheckNamesTheStateInputsAndOutputWhereTheCircuitDiffers() {
+        StateMachine detector = ConversionMachines.detector();
+        DefinitionBundle bundle = build(detector, ConversionOptions.DEFAULTS);
+        StateMachine otherOutput = detector.withState("s1",
+                state -> state.withOutputs(List.of(new OutputAssignment("Z", true))));
+
+        ConversionCheck check = MachineConversion.verify(otherOutput, bundle, REGISTRY);
+
+        assertThat(check.passed()).isFalse();
+        ConversionCheck.Mismatch mismatch = check.mismatch().orElseThrow();
+        assertThat(mismatch.stateId()).isEqualTo("s1");
+        assertThat(mismatch.output()).isEqualTo("Z");
+        assertThat(mismatch.expected()).isTrue();
+        assertThat(mismatch.inputs()).containsOnlyKeys("x");
+    }
+
+    @Test
+    void aCircuitThatResetsToAnotherStateFailsRightAfterTheReset() {
+        StateMachine detector = ConversionMachines.detector();
+        DefinitionBundle bundle = build(detector.withInitialStateId(Optional.of("s2")), ConversionOptions.DEFAULTS);
+
+        ConversionCheck check = MachineConversion.verify(detector, bundle, REGISTRY);
+
+        assertThat(check.passed()).isFalse();
+        assertThat(check.mismatch().orElseThrow().afterReset()).isTrue();
+    }
+
+    @Test
+    void theBuiltGatesAreWhatTheCostsSaid() {
+        for (StateMachine machine : List.of(ConversionMachines.detector(), ConversionMachines.mealy(),
+                ConversionMachines.bus())) {
+            Map<StateEncoding, ConversionCost> costs = MachineConversion.costs(machine, FlipFlopKind.D,
+                    GeneratorOptions.GateStyle.AND_OR_NOT);
+            for (StateEncoding encoding : StateEncoding.values()) {
+                DefinitionBundle bundle = build(machine, ConversionOptions.DEFAULTS.withEncoding(encoding));
+                assertThat(gateCount(bundle.root())).as("%s %s", machine.states(), encoding)
+                        .isEqualTo(costs.get(encoding).gates().orElseThrow().gateCount());
+            }
+        }
+    }
+
+    @Test
+    void noTwoPartsOfTheCircuitOverlap() {
+        for (StateEncoding encoding : StateEncoding.values()) {
+            for (FlipFlopKind kind : FlipFlopKind.values()) {
+                ComponentDefinition definition = build(ConversionMachines.bus(),
+                        new ConversionOptions(encoding, kind, GeneratorOptions.DEFAULTS)).root();
+                List<Bounds> boxes = definition.body().components().stream()
+                        .map(component -> REGISTRY.typeOf(component).bounds(component)).toList();
+                for (int first = 0; first < boxes.size(); first++) {
+                    for (int second = first + 1; second < boxes.size(); second++) {
+                        assertThat(boxes.get(first).intersects(boxes.get(second)))
+                                .as("%s %s: %s and %s", encoding, kind, definition.body().components().get(first),
+                                        definition.body().components().get(second))
+                                .isFalse();
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void aBigMachineWithOneFlipFlopPerStateIsBuiltAndChecked() {
+        StateMachine big = ConversionMachines.ring(64, 5);
+
+        DefinitionBundle bundle = build(big, ConversionOptions.DEFAULTS.withEncoding(StateEncoding.ONE_HOT));
+        ConversionCheck check = MachineConversion.verify(big, bundle, REGISTRY);
+
+        assertThat(flipFlops(bundle.root())).hasSize(64);
+        assertThat(check.passed()).as("%s", check).isTrue();
+        assertThat(check.statesChecked()).isEqualTo(64);
+    }
+
+    private static void assertEveryOptionWorks(StateMachine machine) {
+        for (StateEncoding encoding : StateEncoding.values()) {
+            for (FlipFlopKind kind : FlipFlopKind.values()) {
+                ConversionOptions options = new ConversionOptions(encoding, kind, GeneratorOptions.DEFAULTS);
+                ConversionCheck check = MachineConversion.verify(machine, build(machine, options), REGISTRY);
+                assertThat(check.passed()).as("%s %s: %s", encoding, kind, check).isTrue();
+                assertThat(check.exhaustive()).isTrue();
+            }
+        }
+    }
+
+    private static DefinitionBundle build(StateMachine machine, ConversionOptions options) {
+        ConversionPlan plan = MachineConversion.plan(machine, options);
+        return MachineConversion.build(machine, plan, "detector-11-circuito", "Detector 11 · circuito", "Detector 11",
+                REGISTRY);
+    }
+
+    private static List<Component> flipFlops(ComponentDefinition definition) {
+        List<String> types = List.of(FlipFlopKind.D.typeId(), FlipFlopKind.JK.typeId(), FlipFlopKind.T.typeId());
+        return definition.body().components().stream().filter(component -> types.contains(component.typeId()))
+                .toList();
+    }
+
+    private static long gateCount(ComponentDefinition definition) {
+        return definition.body().components().stream()
+                .filter(component -> GateCost.family(component.typeId(), component.parameters()).isPresent())
+                .count();
+    }
+}
