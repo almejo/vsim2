@@ -229,7 +229,9 @@ final class ConvertedCircuit {
         if (plan.options().flipFlops() == FlipFlopKind.D) {
             parameters.put(StandardComponentTypes.SHOW_INVERTED, false);
         }
-        Component part = registry.require(plan.options().flipFlops().typeId()).newComponent(
+        // a new part of the chosen kind, not a placed one: its type comes from the kind (TypeLookupRuleTest)
+        String kindTypeId = plan.options().flipFlops().typeId();
+        Component part = registry.require(kindTypeId).newComponent(
                 new ElementId("flip-flop-" + index), position, Rotation.R0, parameters, bit);
         return part.withLabelOffset(Optional.of(FLIP_FLOP_LABEL));
     }
