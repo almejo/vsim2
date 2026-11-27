@@ -8,7 +8,7 @@ import java.util.Optional;
  * An arrow of a {@link StateMachine} from {@code fromId} to {@code toId} (the same id for a self loop). The
  * {@code condition} is kept as typed, in the notation of «Circuito desde expresiones»; empty means «otherwise».
  * {@code outputs} are its Mealy outputs. {@code loopSide} is where a self loop is drawn when the user chose it (empty:
- * the placement every loop had before).
+ * the placement every loop had before); it means nothing on an arrow between two states and is always empty there.
  */
 public record MachineTransition(String id, String fromId, String toId, String condition,
                                 List<OutputAssignment> outputs, Optional<LoopSide> loopSide) {
@@ -19,7 +19,7 @@ public record MachineTransition(String id, String fromId, String toId, String co
         StateMachine.requireId(toId, "transition target");
         condition = condition == null ? "" : condition.strip();
         outputs = List.copyOf(outputs);
-        Objects.requireNonNull(loopSide, "loopSide");
+        loopSide = fromId.equals(toId) ? Objects.requireNonNull(loopSide, "loopSide") : Optional.empty();
     }
 
     /** An arrow with no chosen loop side. */

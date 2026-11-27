@@ -156,13 +156,26 @@ final class MachineTestCellPainter {
                                  MachineTestTableModel.Row row, Font letter) {
         int columns = model.columnCount();
         switch (row.kind()) {
-            case GROUP, BUS -> {
-                // the names column writes them; the grid only draws their divider (paintLines)
+            case GROUP -> {
+                // the names column writes it; the grid only draws its divider (paintLines)
+            }
+            case BUS -> {
+                for (int column = 0; column < columns; column++) {
+                    centered(graphics, model.busCellText(index, column), model.cell(index, column), quiet(scheme),
+                            letter, VALUE_SHARE, Font.PLAIN);
+                }
             }
             case INPUT -> {
                 List<Optional<Value>> values = new ArrayList<>();
                 for (int column = 0; column < columns; column++) {
                     values.add(Optional.of(Value.of(model.input(column, row.pinId().orElseThrow()))));
+                }
+                paintSteps(graphics, model, values, row, scheme, null, null);
+            }
+            case RESET -> {
+                List<Optional<Value>> values = new ArrayList<>();
+                for (int column = 0; column < columns; column++) {
+                    values.add(Optional.of(Value.of(model.reset(column))));
                 }
                 paintSteps(graphics, model, values, row, scheme, null, null);
             }

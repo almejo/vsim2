@@ -12,6 +12,18 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 ### Agregado
 
 - Flip-flops D, JK, T y SR: el casillero «CLR y PRE» (Propiedades, apagado en uno nuevo) agrega dos entradas asíncronas, CLR abajo y PRE arriba, que valen 1 en alto y actúan al instante sin esperar el reloj: CLR = 1 lleva Q a 0, PRE = 1 lleva Q a 1, CLR gana si las dos valen 1, y mientras una esté en 1 los flancos se ignoran. Sin conectar valen 0; los circuitos de antes se abren y se guardan igual (no se agrega nada al archivo mientras el casillero esté apagado). Al importar de Logisim, sus entradas «reset» y «preset» conectadas pasan a CLR y PRE (antes se avisaba que VSim no las tenía), y al exportar vuelven a ser «reset» y «preset».
+- Máquinas de estado, modo prueba: con las entradas o las salidas como bus, un doble clic en la celda de la fila del bus abre un campo para escribir el valor entero (`0x1F`, `1F h`, `0b101` o decimal) y llena todos los bits en un solo paso de Deshacer; la fila muestra cada valor en hexadecimal. Ver [Modo prueba](docs/funciones/componentes.md#modo-prueba).
+- Máquinas de estado, modo prueba: fila RST opcional (clic derecho en los nombres de las filas ▸ «Agregar la fila RST»); con RST en 1 en una columna la máquina queda en el estado inicial y el flanco no la mueve, como en la simulación. Es un campo opcional de la prueba en el archivo (formato 7, sin cambios para los archivos que no lo usan). Ver [Modo prueba](docs/funciones/componentes.md#modo-prueba).
+
+### Cambiado
+
+- Máquinas de estado: dos o más flechas de un estado a sí mismo puestas del mismo lado (arriba, a la derecha, abajo o a la izquierda) ya no quedan una sobre otra: se abren en abanico alrededor de ese lado, con sus condiciones separadas. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
+- Máquinas de estado: la condición de cada flecha se dibuja sobre una placa del color del fondo y por encima de todas las flechas, así una flecha que pasa por detrás de una condición larga no cruza sus letras. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
+
+### Arreglado
+
+- Máquinas de estado, ejemplos: la nota del diagrama de «Semáforo» y de «Detector de secuencia» ahora se lee en inglés cuando la interfaz está en inglés (antes siempre estaba en español). Ver [Ejemplos](docs/funciones/ejemplos.md).
+- Máquinas de estado: una flecha entre dos estados ya no guarda el lado de una vuelta que tuvo antes: ese lado solo existe en las flechas de un estado a sí mismo.
 
 ## Versión 0.9 — 2026-11-23
 

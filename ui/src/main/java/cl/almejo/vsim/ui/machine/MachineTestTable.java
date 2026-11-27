@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.machine.BusText;
 import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.ui.actions.Actions;
@@ -32,6 +33,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -275,22 +277,47 @@ public final class MachineTestTable extends JPanel {
 
     /** A click: an input toggles, an «esperado» cell goes · → 0 → 1 → ·. */
     void toggle(MachineTestTableModel.Row row, int column) {
-        String pinId = row.pinId().orElseThrow();
         if (row.kind() == MachineTestTableModel.Kind.INPUT) {
-            editChosen(test -> MachineTests.withInput(test, column, pinId, !test.columns().get(column).input(pinId)),
-                    "machine.test.step.input");
+            editChosen(test -> advanced(test, row, column), "machine.test.step.input");
+        } else if (row.kind() == MachineTestTableModel.Kind.RESET) {
+            editChosen(test -> advanced(test, row, column), "machine.test.step.reset");
         } else if (row.kind() == MachineTestTableModel.Kind.EXPECTED) {
-            editChosen(test -> MachineTests.withExpected(test, column, pinId,
-                    test.columns().get(column).expected(pinId).next()), "machine.test.step.expected");
+            editChosen(test -> advanced(test, row, column), "machine.test.step.expected");
         }
+    }
+
+    /**
+     * A bus value typed in the bus row {@code row} for {@code column} (hex, binary or decimal, {@link BusText}); on the
+     * outputs' bus a dash means «no importa». One step. False, and nothing changed, for a text that is no value or
+     * does not fit in the bus.
+     */
+    boolean editBus(int row, int column, String text) {
+        MachineTestTableModel model = grid.model();
+        List<String> pinIds = model.busPinIds(row);
+        boolean inputs = model.busIsInputs(row);
+        String typed = text.strip();
+        OptionalLong value = BusText.parse(typed, pinIds.size());
+        boolean nothing = !inputs && (typed.equals("-") || typed.equals("·"));
+        if (value.isEmpty() && !nothing) {
+            return false;
+        }
+        editChosen(test -> inputs ? MachineTests.withInputBus(test, column, pinIds, value.getAsLong())
+                : MachineTests.withExpectedBus(test, column, pinIds, value), "machine.test.step.bus");
+        return true;
     }
 
     /** 0 or 1 typed: every cell of {@code block} takes it. */
     void fill(MachineTestCellPainter.Block block, boolean value) {
-        editCells(block, (test, row, column) -> row.kind() == MachineTestTableModel.Kind.INPUT
-                ? MachineTests.withInput(test, column, row.pinId().orElseThrow(), value)
-                : MachineTests.withExpected(test, column, row.pinId().orElseThrow(),
-                value ? LogicValue.ONE : LogicValue.ZERO));
+        editCells(block, (test, row, column) -> filled(test, row, column, value));
+    }
+
+    private static MachineTest filled(MachineTest test, MachineTestTableModel.Row row, int column, boolean value) {
+        return switch (row.kind()) {
+            case INPUT -> MachineTests.withInput(test, column, row.pinId().orElseThrow(), value);
+            case RESET -> MachineTests.withReset(test, column, value);
+            default -> MachineTests.withExpected(test, column, row.pinId().orElseThrow(),
+                    value ? LogicValue.ONE : LogicValue.ZERO);
+        };
     }
 
     /** Espacio: every cell of {@code block} changes as a click would change it. */
@@ -300,6 +327,9 @@ public final class MachineTestTable extends JPanel {
 
     /** {@code test} with the cell of {@code row} in {@code column} changed as a click would change it. */
     static MachineTest advanced(MachineTest test, MachineTestTableModel.Row row, int column) {
+        if (row.kind() == MachineTestTableModel.Kind.RESET) {
+            return MachineTests.withReset(test, column, !test.columns().get(column).reset());
+        }
         String pinId = row.pinId().orElseThrow();
         return row.kind() == MachineTestTableModel.Kind.INPUT
                 ? MachineTests.withInput(test, column, pinId, !test.columns().get(column).input(pinId))
@@ -375,6 +405,19 @@ public final class MachineTestTable extends JPanel {
                 Messages.format("machine.test.column.full", MachineTests.MAXIMUM_COLUMNS)));
         menu.add(item("machine.test.column.delete", () -> deleteColumn(column), model.canDeleteColumn(),
                 Messages.text("machine.test.column.onlyOne")));
+        return menu;
+    }
+
+    /**
+     * The menu of the names column: adds the {@code RST} row to this test, or takes it away (with the resets in it).
+     * The row is not there until asked for.
+     */
+    JPopupMenu rowMenu() {
+        boolean shown = grid.model().test().showsReset();
+        JPopupMenu menu = new JPopupMenu();
+        menu.add(item(shown ? "machine.test.row.removeReset" : "machine.test.row.addReset",
+                () -> editChosen(test -> MachineTests.withResetRow(test, !shown), "machine.test.step.resetRow"),
+                true, ""));
         return menu;
     }
 

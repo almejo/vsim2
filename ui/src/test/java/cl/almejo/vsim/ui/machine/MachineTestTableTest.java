@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.TestColumn;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ColorSchemes;
@@ -59,6 +60,16 @@ class MachineTestTableTest {
             }
         }
         throw new AssertionError("no row " + kind + " " + pinId);
+    }
+
+    private int rowOf(MachineTestTableModel.Kind kind) {
+        List<MachineTestTableModel.Row> rows = model().rows();
+        for (int index = 0; index < rows.size(); index++) {
+            if (rows.get(index).kind() == kind) {
+                return index;
+            }
+        }
+        throw new AssertionError("no row " + kind);
     }
 
     private int stateRow() {
@@ -153,6 +164,59 @@ class MachineTestTableTest {
     }
 
     @Test
+    void aBusValueTypedInHexFillsItsBitsInOneStep() {
+        session.replaceMachine(MachineFixtures.detector().withPinNames(List.of(X, "y", "w"), List.of(Z))
+                .withBus(true, false));
+        int busRow = 1;
+
+        assertThat(table.editBus(busRow, 3, "0x5")).isTrue();
+
+        assertThat(test().columns().get(3).input(X)).isTrue();
+        assertThat(test().columns().get(3).input("y")).isFalse();
+        assertThat(test().columns().get(3).input("w")).isTrue();
+        assertThat(model().busCellText(busRow, 3)).contains("0x5");
+        assertThat(session.steps()).containsExactly(Messages.text("machine.test.step.bus"));
+        assertThat(table.editBus(busRow, 3, "5 h")).isTrue();
+        assertThat(table.editBus(busRow, 3, "0x9")).as("does not fit in 3 bits").isFalse();
+        assertThat(session.steps()).hasSize(1);
+    }
+
+    @Test
+    void aDoubleClickOnABusCellOpensAFieldThatWritesTheValueOnIntro() {
+        session.replaceMachine(MachineFixtures.detector().withPinNames(List.of(X, "y"), List.of(Z))
+                .withBus(true, false));
+        Rectangle cell = model().cell(1, 2);
+        mouse(table.grid(), new Point(cell.x + 3, cell.y + 3), 0, MouseEvent.BUTTON1, 2);
+
+        JTextField field = (JTextField) table.grid().getComponent(0);
+        assertThat(field.getBounds()).isEqualTo(cell);
+        field.setText("0x2");
+        field.postActionEvent();
+
+        assertThat(test().columns().get(2).input("y")).isTrue();
+        assertThat(table.grid().getComponentCount()).isZero();
+    }
+
+    @Test
+    void anExpectedBusValueFillsTheOutputsAndADashClearsThem() {
+        session.replaceMachine(MachineFixtures.detector().withPinNames(List.of(X), List.of(Z, "Y"))
+                .withBus(false, true));
+        List<MachineTestTableModel.Row> rows = model().rows();
+        int busRow = -1;
+        for (int index = 0; index < rows.size(); index++) {
+            if (rows.get(index).kind() == MachineTestTableModel.Kind.BUS) {
+                busRow = index;
+            }
+        }
+
+        assertThat(table.editBus(busRow, 0, "2")).isTrue();
+        assertThat(test().columns().get(0).expected(Z)).isEqualTo(LogicValue.ZERO);
+        assertThat(test().columns().get(0).expected("Y")).isEqualTo(LogicValue.ONE);
+        assertThat(table.editBus(busRow, 0, "-")).isTrue();
+        assertThat(test().columns().get(0).expected("Y")).isEqualTo(LogicValue.DONT_CARE);
+    }
+
+    @Test
     void theEmptyFirstTestShowsButIsWrittenOnlyWhenACellChanges() {
         assertThat(table.tabs().getTabCount()).as("Prueba 1 and the «+»").isEqualTo(2);
         assertThat(table.tabs().getTitleAt(0)).startsWith(Messages.format("machine.test.defaultName", 1));
@@ -211,6 +275,32 @@ class MachineTestTableTest {
         key(KeyEvent.VK_DELETE, 0);
         assertThat(test().columns().get(1).expected(Z)).isEqualTo(LogicValue.DONT_CARE);
         assertThat(test().columns().get(1).input(X)).as("an input has no «no importa»").isTrue();
+    }
+
+    @Test
+    void theRstRowIsAddedFromTheRowMenuAndAClickSetsItsCells() {
+        assertThat(rowLabels()).doesNotContain(Messages.text("machine.test.row.reset"));
+        click(rowOf(MachineTestTableModel.Kind.INPUT, X), 1, 0);
+        click(rowOf(MachineTestTableModel.Kind.INPUT, X), 2, 0);
+
+        perform(item(table.rowMenu(), "machine.test.row.addReset"));
+
+        assertThat(test().showsReset()).isTrue();
+        int resetRow = rowOf(MachineTestTableModel.Kind.RESET);
+        assertThat(resetRow).isEqualTo(rowOf(MachineTestTableModel.Kind.INPUT, X) + 1);
+        assertThat(model().rows().get(resetRow).label()).isEqualTo(Messages.text("machine.test.row.reset"));
+        click(resetRow, 3, 0);
+        assertThat(test().columns().get(3).reset()).isTrue();
+        assertThat(model().columnResult(3).orElseThrow().stateId()).isEqualTo("s0");
+        key(KeyEvent.VK_LEFT, 0);
+        key(KeyEvent.VK_1, 0);
+        assertThat(test().columns().get(2).reset()).isTrue();
+
+        perform(item(table.rowMenu(), "machine.test.row.removeReset"));
+
+        assertThat(model().rows()).noneMatch(row -> row.kind() == MachineTestTableModel.Kind.RESET);
+        assertThat(test().columns()).noneMatch(TestColumn::reset);
+        assertThat(session.steps()).contains(Messages.text("machine.test.step.resetRow"));
     }
 
     @Test

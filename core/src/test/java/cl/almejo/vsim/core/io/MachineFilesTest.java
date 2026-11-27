@@ -352,6 +352,37 @@ class MachineFilesTest {
     }
 
     @Test
+    void rstOfATestIsAnOptionalStringAndAnOptionalFlag() throws CircuitFormatException {
+        MachineTest withResets = MachineTests.withReset(MachineTests.withReset(
+                MachineTest.empty("p1", "Con RST", 4), 0, true), 2, true);
+        MachineTest rowOnly = MachineTests.withResetRow(MachineTest.empty("p2", "Fila", 2), true);
+        StateMachine machine = MachineExamples.twoOnesDetector().withTests(List.of(withResets, rowOnly,
+                MachineTest.empty("p3", "Sin RST", 2)));
+        CircuitDocument document = circuitWith(MachineDefinitions.create("maquina-1", "Máquina 1")
+                .withMachine(machine));
+
+        String json = format.write(document);
+        CircuitDocument read = format.read(json);
+
+        assertThat(json.replaceAll("\\s+", "")).contains("{\"id\":\"p1\",\"name\":\"ConRST\",\"columns\":4,"
+                + "\"reset\":\"1010\"}").contains("{\"id\":\"p2\",\"name\":\"Fila\",\"columns\":2,"
+                + "\"resetRow\":true}").contains("{\"id\":\"p3\",\"name\":\"SinRST\",\"columns\":2}");
+        assertThat(read.definition("maquina-1").orElseThrow().machine()).contains(machine);
+        assertThat(format.write(read)).isEqualTo(json);
+    }
+
+    @Test
+    void aResetValueOfTheWrongLengthIsAnInvalidFile() throws CircuitFormatException {
+        String json = format.write(circuitWith(MachineDefinitions.create("maquina-1", "Máquina 1").withMachine(
+                MachineExamples.twoOnesDetector().withTests(List.of(MachineTests.withReset(
+                        MachineTest.empty("p1", "Prueba 1", 4), 1, true))))));
+        assertThat(json).contains("\"0100\"");
+
+        assertThatThrownBy(() -> format.read(json.replace("\"0100\"", "\"010\"")))
+                .isInstanceOf(CircuitFormatException.class);
+    }
+
+    @Test
     void theValuesOfAPinTheMachineNoLongerHasAreKept() throws CircuitFormatException {
         MachineTest test = MachineTests.withInput(MachineTest.empty("p1", "Prueba 1", 2), 1, "viejo", true);
         StateMachine machine = MachineExamples.twoOnesDetector().withTests(List.of(test));

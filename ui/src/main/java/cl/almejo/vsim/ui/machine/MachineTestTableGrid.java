@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterSupport;
@@ -9,7 +10,11 @@ import cl.almejo.vsim.ui.panels.FocusEvents;
 
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
+import com.formdev.flatlaf.FlatClientProperties;
+
 import javax.swing.JComponent;
+import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import java.awt.Color;
@@ -19,6 +24,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -207,6 +213,10 @@ final class MachineTestTableGrid extends JComponent {
             return;
         }
         MachineTestTableModel.Row found = model.rows().get(row.getAsInt());
+        if (found.kind() == MachineTestTableModel.Kind.BUS && event.getClickCount() == 2) {
+            openBusEditor(row.getAsInt(), column.getAsInt());
+            return;
+        }
         boolean editable = found.kind().editable();
         if (editable) {
             cursorRow = row.getAsInt();
@@ -222,6 +232,45 @@ final class MachineTestTableGrid extends JComponent {
         if (editable) {
             table.toggle(found, column.getAsInt());
         }
+    }
+
+    /**
+     * A text field over the bus cell ({@code row}, {@code column}): Intro writes the value (one step) and closes it,
+     * Escape or leaving it closes it; a text that is no value (or does not fit) reddens the field and stays.
+     */
+    JTextField openBusEditor(int row, int column) {
+        JTextField field = new JTextField(model.busCellText(row, column));
+        field.setBounds(model.cell(row, column));
+        boolean[] finished = {false};
+        field.addActionListener(event -> busEdited(field, row, column, finished));
+        field.addFocusListener(FocusEvents.onLost(() -> closeOnce(field, finished)));
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "cancelBus");
+        field.getActionMap().put("cancelBus", Actions.unnamed(() -> closeOnce(field, finished)));
+        add(field);
+        field.selectAll();
+        field.requestFocusInWindow();
+        return field;
+    }
+
+    private void busEdited(JTextField field, int row, int column, boolean[] finished) {
+        if (table.editBus(row, column, field.getText())) {
+            closeOnce(field, finished);
+        } else {
+            field.putClientProperty(FlatClientProperties.OUTLINE, FlatClientProperties.OUTLINE_ERROR);
+        }
+    }
+
+    private void closeOnce(JTextField field, boolean[] finished) {
+        if (!finished[0]) {
+            finished[0] = true;
+            closeEditor(field);
+        }
+    }
+
+    private void closeEditor(JTextField field) {
+        remove(field);
+        repaint();
+        requestFocusInWindow();
     }
 
     /** Opens the column menu of a column header or cell for a popup trigger; true when it was one. */
@@ -387,6 +436,26 @@ final class MachineTestTableGrid extends JComponent {
 
     /** The rows' names, as the wave strip's names column writes them; a name cut with «…» shows whole on hover. */
     final class Names extends HeaderStrip {
+
+        Names() {
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mousePressed(MouseEvent event) {
+                    rowMenuIfTrigger(event);
+                }
+
+                @Override
+                public void mouseReleased(MouseEvent event) {
+                    rowMenuIfTrigger(event);
+                }
+            });
+        }
+
+        private void rowMenuIfTrigger(MouseEvent event) {
+            if (event.isPopupTrigger() && isShowing()) {
+                table.rowMenu().show(this, event.getX(), event.getY());
+            }
+        }
 
         @Override
         public Dimension getPreferredSize() {

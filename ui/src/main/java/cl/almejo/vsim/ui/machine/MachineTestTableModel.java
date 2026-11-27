@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.machine.BusText;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.MachineTest;
@@ -34,11 +35,11 @@ final class MachineTestTableModel {
 
     /** What a row shows. */
     enum Kind {
-        GROUP, BUS, INPUT, STATE, OUTPUT, EXPECTED, VERDICT;
+        GROUP, BUS, INPUT, RESET, STATE, OUTPUT, EXPECTED, VERDICT;
 
         /** Whether a click or a key changes its cells. */
         boolean editable() {
-            return this == INPUT || this == EXPECTED;
+            return this == INPUT || this == RESET || this == EXPECTED;
         }
     }
 
@@ -64,7 +65,7 @@ final class MachineTestTableModel {
         this.testIndex = clamp(chosenTest, tests.size());
         this.results = results;
         this.chosenColumn = clamp(chosenColumn, test().columns().size());
-        this.rows = rowsOf(machine, layout);
+        this.rows = rowsOf(machine, layout, test().showsReset());
     }
 
     static MachineTestTableModel of(StateMachine machine, int chosenTest, int chosenColumn) {
@@ -120,10 +121,10 @@ final class MachineTestTableModel {
         return Math.max(0, Math.min(index, size - 1));
     }
 
-    private static List<Row> rowsOf(StateMachine machine, MachineTestLayout layout) {
+    private static List<Row> rowsOf(StateMachine machine, MachineTestLayout layout, boolean showsReset) {
         List<Row> rows = new ArrayList<>();
         Consumer<Row> add = rows::add;
-        if (!machine.inputs().isEmpty()) {
+        if (!machine.inputs().isEmpty() || showsReset) {
             add.accept(new Row(Kind.GROUP, Messages.text("machine.test.row.inputs"), Optional.empty(), 0,
                     layout.groupHeight()));
             if (machine.inputsAsBus()) {
@@ -132,6 +133,10 @@ final class MachineTestTableModel {
             }
             for (MachinePin pin : machine.inputs()) {
                 add.accept(new Row(Kind.INPUT, pin.name(), Optional.of(pin.id()), 0, layout.rowHeight()));
+            }
+            if (showsReset) {
+                add.accept(new Row(Kind.RESET, Messages.text("machine.test.row.reset"), Optional.empty(), 0,
+                        layout.rowHeight()));
             }
         }
         add.accept(new Row(Kind.STATE, Messages.text("machine.test.row.state"), Optional.empty(), 0,
@@ -242,8 +247,42 @@ final class MachineTestTableModel {
         return test().columns().get(column).input(pinId);
     }
 
+    boolean reset(int column) {
+        return test().columns().get(column).reset();
+    }
+
     LogicValue expected(int column, String pinId) {
         return test().columns().get(column).expected(pinId);
+    }
+
+    /** Whether the bus row {@code row} is the inputs' (it is above the state row) and not the outputs'. */
+    boolean busIsInputs(int row) {
+        return row < rows.stream().map(Row::kind).toList().indexOf(Kind.STATE);
+    }
+
+    /** The pin ids of the bus row {@code row}, lowest bit first (the machine's pin order). */
+    List<String> busPinIds(int row) {
+        List<MachinePin> pins = busIsInputs(row) ? machine.inputs() : machine.outputs();
+        return pins.stream().map(MachinePin::id).toList();
+    }
+
+    /**
+     * What the bus row {@code row} shows in {@code column}: the inputs' value in hex, or the value expected of the
+     * outputs; «·» (no importa) when some output has nothing expected.
+     */
+    String busCellText(int row, int column) {
+        List<String> pinIds = busPinIds(row);
+        boolean inputs = busIsInputs(row);
+        long value = 0;
+        for (int bit = 0; bit < pinIds.size(); bit++) {
+            String pinId = pinIds.get(bit);
+            if (!inputs && expected(column, pinId) == LogicValue.DONT_CARE) {
+                return "·";
+            }
+            boolean one = inputs ? input(column, pinId) : expected(column, pinId) == LogicValue.ONE;
+            value |= one ? 1L << bit : 0;
+        }
+        return BusText.format(value, pinIds.size());
     }
 
     /** The run's column, when the test could run. */
@@ -362,6 +401,7 @@ final class MachineTestTableModel {
         }
         return switch (found.kind()) {
             case INPUT -> Optional.of(Messages.text("machine.test.cell.inputTip"));
+            case RESET -> Optional.of(Messages.text("machine.test.cell.resetTip"));
             case EXPECTED -> Optional.of(Messages.text("machine.test.cell.expectedTip"));
             case OUTPUT -> mismatch(column, found.pinId().orElseThrow())
                     ? Optional.of(mismatchText(column, found.pinId().get())) : Optional.empty();
@@ -372,7 +412,8 @@ final class MachineTestTableModel {
                                     1 - bit(result.outputs().get(entry.getKey())),
                                     bit(result.outputs().get(entry.getKey()))))
                             .collect(Collectors.joining(" · ")));
-            case GROUP, BUS -> Optional.of(found.label());
+            case GROUP -> Optional.of(found.label());
+            case BUS -> Optional.of(Messages.text("machine.test.cell.busTip"));
         };
     }
 

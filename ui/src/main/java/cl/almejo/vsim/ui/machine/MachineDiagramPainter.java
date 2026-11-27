@@ -23,6 +23,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -51,6 +52,9 @@ final class MachineDiagramPainter {
     private static final int NAME_SIZE = 19;
     private static final int OUTPUT_SIZE = 12;
     private static final int LABEL_SIZE = 13;
+    /** The plate of a label shows this much beyond its letters. */
+    private static final double PLATE_PADDING = 2;
+    private static final double PLATE_ROUNDING = 4;
     private static final double INITIAL_LABEL_GAP = 8;
 
     /** How wide a lit border (the pointer near it: a drag from there makes an arrow) and a drawn arrow are. */
@@ -248,10 +252,16 @@ final class MachineDiagramPainter {
         Optional<String> nextTransition = marks.active().flatMap(ActiveMachineState::nextTransitionId);
         for (MachineTransition transition : machine.transitions()) {
             boolean next = nextTransition.filter(transition.id()::equals).isPresent();
-            paintArrow(graphics, transition, geometry.arrow(transition.id()), next,
+            paintArrow(graphics, geometry.arrow(transition.id()), next,
                     marks.selection().containsTransition(transition.id()),
                     marks.glows().ofTransition(transition.id()).filter(glow -> !marks.fadesTransition(transition.id())),
                     marks.antsPhase(), scheme);
+        }
+        for (MachineTransition transition : machine.transitions()) {
+            paintLabelOf(graphics, transition, geometry.arrow(transition.id()),
+                    nextTransition.filter(transition.id()::equals).isPresent(),
+                    marks.glows().ofTransition(transition.id()).filter(glow -> !marks.fadesTransition(transition.id())),
+                    scheme);
         }
         geometry.initialMark().ifPresent(mark -> paintInitialMark(graphics, mark, scheme));
         geometry.initialDot().ifPresent(dot -> {
@@ -346,9 +356,9 @@ final class MachineDiagramPainter {
         return new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), alpha);
     }
 
-    private static void paintArrow(Graphics2D graphics, MachineTransition transition,
-                                   MachineDiagramGeometry.Arrow arrow, boolean next, boolean selected,
-                                   Optional<MachineGlows.Glow> glow, double antsPhase, ColorScheme scheme) {
+    private static void paintArrow(Graphics2D graphics, MachineDiagramGeometry.Arrow arrow, boolean next,
+                                   boolean selected, Optional<MachineGlows.Glow> glow, double antsPhase,
+                                   ColorScheme scheme) {
         Color plain = glow.map(found -> glowColour(found, scheme)).orElseGet(() -> MachineColors.muted(scheme));
         Color colour = next ? MachineColors.active(scheme)
                 : selected ? MachineColors.selection(scheme) : plain;
@@ -367,15 +377,39 @@ final class MachineDiagramPainter {
         }
         graphics.setStroke(new BasicStroke(width));
         paintHead(graphics, arrow.headFrom(), arrow.end());
+    }
+
+    /**
+     * The label of an arrow on its plate. Drawn after every arrow, so no arrow (its own or another's) runs over a
+     * condition and the letters always read.
+     */
+    private static void paintLabelOf(Graphics2D graphics, MachineTransition transition,
+                                     MachineDiagramGeometry.Arrow arrow, boolean next,
+                                     Optional<MachineGlows.Glow> glow, ColorScheme scheme) {
         String label = labelOf(transition);
         if (!label.isEmpty()) {
             // a condition that cannot be read stays as written, in the problem colour
             boolean unreadable = MachineConditions.parse(transition.condition()).problem().isPresent();
-            graphics.setColor(unreadable ? MachineColors.problem(scheme)
-                    : next ? MachineColors.active(scheme) : plain);
-            graphics.setFont(labelFont());
-            drawCentred(graphics, label, arrow.labelAnchor());
+            Color plain = glow.map(found -> glowColour(found, scheme)).orElseGet(() -> MachineColors.muted(scheme));
+            paintLabel(graphics, label, arrow.labelAnchor(), unreadable ? MachineColors.problem(scheme)
+                    : next ? MachineColors.active(scheme) : plain, scheme);
         }
+    }
+
+    /**
+     * {@code label} centred on {@code anchor} in {@code colour}, over a plate of the diagram's background that is a
+     * little bigger than its letters and hides whatever line runs under them.
+     */
+    static void paintLabel(Graphics2D graphics, String label, Point2D anchor, Color colour, ColorScheme scheme) {
+        graphics.setFont(labelFont());
+        FontMetrics metrics = graphics.getFontMetrics();
+        double height = metrics.getAscent() + metrics.getDescent();
+        graphics.setColor(MachineColors.background(scheme));
+        graphics.fill(new RoundRectangle2D.Double(anchor.getX() - metrics.stringWidth(label) / 2.0 - PLATE_PADDING,
+                anchor.getY() - height / 2 - PLATE_PADDING, metrics.stringWidth(label) + 2 * PLATE_PADDING,
+                height + 2 * PLATE_PADDING, PLATE_ROUNDING, PLATE_ROUNDING));
+        graphics.setColor(colour);
+        drawCentred(graphics, label, anchor);
     }
 
     /**
