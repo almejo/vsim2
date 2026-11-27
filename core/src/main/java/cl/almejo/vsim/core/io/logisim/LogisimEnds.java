@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
+import cl.almejo.vsim.core.component.standard.SequentialTypes;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -506,7 +508,8 @@ public final class LogisimEnds {
 
     /**
      * {@code AbstractFlipFlop}: the inputs (one at the bottom left, or two at the top and bottom), the clock, Q and
-     * Q̅, then reset, preset and enable below, which VSim's flip-flops have not.
+     * Q̅, then reset, preset and enable below. Reset and preset are VSim's optional CLR and PRE (the pins exist only
+     * when the part has «CLR y PRE», which the import turns on when either is wired); VSim's have no enable.
      */
     private static List<LogisimEnd> flipFlop(Placement placement, List<String> inputs) {
         Ends ends = placement.ends();
@@ -520,8 +523,8 @@ public final class LogisimEnds {
         }
         return ends.add("q", 0, 0, LogisimEnd.Role.OUTPUT, 1)
                 .add("nQ", 0, 20, LogisimEnd.Role.OUTPUT, 1)
-                .lacking("reset", -10, 30, LogisimEnd.Role.INPUT, 1)
-                .lacking("preset", -30, 30, LogisimEnd.Role.INPUT, 1)
+                .add(SequentialTypes.CLEAR_PIN, -10, 30, LogisimEnd.Role.INPUT, 1)
+                .add(SequentialTypes.PRESET_PIN, -30, 30, LogisimEnd.Role.INPUT, 1)
                 .lacking("enable", -20, 30, LogisimEnd.Role.INPUT, 1).list();
     }
 

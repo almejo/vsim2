@@ -95,7 +95,9 @@ public final class LogisimNetAnalysis {
     /** The context to map {@code component} with: this circuit, {@code registry}, a splitter's direction. */
     public MappingContext mappingContext(LogisimComponent component, ComponentTypeRegistry registry) {
         return MappingContext.of(circuit.name(), registry)
-                .withSplitterDirection(splitterDirection(component));
+                .withSplitterDirection(splitterDirection(component))
+                .withEndConnected(endName -> ends(component).stream()
+                        .anyMatch(end -> end.name().equals(endName) && isConnected(end.point())));
     }
 
     /** The notes about the circuit's connections (splitters, ends VSim lacks). */

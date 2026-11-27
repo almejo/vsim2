@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.document.FrameTint;
 import cl.almejo.vsim.core.command.PutDefinitionsCommand;
 import cl.almejo.vsim.core.command.RenameCircuitCommand;
 import cl.almejo.vsim.core.command.SetLabelCommand;
+import cl.almejo.vsim.core.component.standard.SequentialTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.NoteColor;
@@ -751,6 +752,33 @@ class PropertiesPanelTest {
         int lineHeight = error.getFontMetrics(error.getFont()).getHeight();
         assertThat(errorBounds[0].x + errorBounds[0].width).isLessThanOrEqualTo(narrow);
         assertThat(errorBounds[0].height).isGreaterThanOrEqualTo(2 * lineHeight);
+    }
+
+    @Test
+    void turningClearAndPresetOnAJkFlipFlopIsOneUndoStep() {
+        Component flipFlop = place(openDocument, SequentialTypes.FLIP_FLOP_JK, 0, 0, Map.of());
+        selection.select(flipFlop.id());
+
+        ((javax.swing.JCheckBox) panel.parameterForm().editor(StandardComponentTypes.CLEAR_AND_PRESET)).doClick();
+
+        assertThat(current(flipFlop).parameters()).containsEntry(StandardComponentTypes.CLEAR_AND_PRESET, true);
+        openDocument.history().undo();
+        assertThat(current(flipFlop).parameters()).containsEntry(StandardComponentTypes.CLEAR_AND_PRESET, false);
+    }
+
+    @Test
+    void turningClearAndPresetOnOverAWireShowsTheErrorAndAddsNoStep() {
+        Component flipFlop = place(openDocument, SequentialTypes.FLIP_FLOP_T, 0, 0, Map.of());
+        openDocument.execute(new AddWireCommand(new Wire(openDocument.document().newWireId(), new GridPoint(0, 0),
+                new GridPoint(4, 0))));
+        selection.select(flipFlop.id());
+        Optional<String> undoBefore = openDocument.history().undoDescription();
+
+        ((javax.swing.JCheckBox) panel.parameterForm().editor(StandardComponentTypes.CLEAR_AND_PRESET)).doClick();
+
+        assertThat(panel.error()).isNotBlank();
+        assertThat(current(flipFlop).parameters()).containsEntry(StandardComponentTypes.CLEAR_AND_PRESET, false);
+        assertThat(openDocument.history().undoDescription()).isEqualTo(undoBefore);
     }
 
     @Test

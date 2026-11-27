@@ -11,6 +11,10 @@ import java.util.Optional;
  * through Z gives no edge), starts at Q = 0 and Q̅ = 1 (power-on reset, as in teaching simulators, so a toggle or a
  * ripple counter starts), and drives both outputs {@code delay} after the edge. Each kind only says, in
  * {@link #next}, what its outputs become at an edge.
+ *
+ * <p>With «CLR y PRE» on, two asynchronous inputs (active high, unconnected reads 0) act at once, without a clock:
+ * CLR = 1 forces Q = 0, PRE = 1 forces Q = 1, CLR wins over PRE, and a falling edge is ignored while either is held.
+ * Releasing them leaves Q as it was. The outputs change {@code delay} after the input, as after an edge.
  */
 abstract sealed class ClockedFlipFlopBehavior implements Behavior
         permits FlipFlopDataBehavior, FlipFlopJkBehavior, FlipFlopTBehavior, FlipFlopSrBehavior {
@@ -38,18 +42,30 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
 
     /** {@code notOutputPin} of a flip-flop without Q̅ (a D flip-flop with «Mostrar Q̅» off). */
     static final int NO_PIN = -1;
+    /** The pin indices of «CLR y PRE»: {@link #NO_PIN} for both when the option is off. */
+    record AsyncPins(int clear, int preset) {
+
+        static final AsyncPins NONE = new AsyncPins(NO_PIN, NO_PIN);
+
+        /** CLR and PRE are the two pins that start at {@code firstIndex}, in that order, when {@code enabled}. */
+        static AsyncPins from(boolean enabled, int firstIndex) {
+            return enabled ? new AsyncPins(firstIndex, firstIndex + 1) : NONE;
+        }
+    }
 
     private final int clockPin;
     private final int outputPin;
     private final int notOutputPin;
+    private final AsyncPins asyncPins;
     private final int delay;
     private Value previousClock = Value.HIGH_IMPEDANCE;
     private Outputs current = Outputs.POWER_ON;
 
-    ClockedFlipFlopBehavior(int clockPin, int outputPin, int notOutputPin, int delay) {
+    ClockedFlipFlopBehavior(int clockPin, int outputPin, int notOutputPin, AsyncPins asyncPins, int delay) {
         this.clockPin = clockPin;
         this.outputPin = outputPin;
         this.notOutputPin = notOutputPin;
+        this.asyncPins = asyncPins;
         this.delay = delay;
     }
 
@@ -71,23 +87,47 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
         previousClock = context.input(clockPin);
         // Power-on reset: Q is 0 and Q̅ is 1 before the first falling edge (an unconnected input still reads Z).
         drive(context, current, 0);
+        applyAsync(context);
     }
 
     @Override
     public final void inputChanged(BehaviorContext context, int pinIndex) {
+        if (pinIndex == asyncPins.clear() || pinIndex == asyncPins.preset()) {
+            applyAsync(context);
+            return;
+        }
         if (pinIndex != clockPin) {
             return;
         }
         Value clock = context.input(clockPin);
         boolean fallingEdge = previousClock.equals(Value.ONE) && clock.equals(Value.ZERO);
         previousClock = clock;
-        if (!fallingEdge) {
+        if (!fallingEdge || isHeld(context, asyncPins.clear()) || isHeld(context, asyncPins.preset())) {
             return;
         }
         next(context, current).ifPresent(outputs -> {
             current = outputs;
             drive(context, outputs, delay);
         });
+    }
+
+    /** Whether the asynchronous input at {@code pin} is a defined 1 (never for {@link #NO_PIN}). */
+    private static boolean isHeld(BehaviorContext context, int pin) {
+        return pin != NO_PIN && context.input(pin).equals(Value.ONE);
+    }
+
+    /** Forces the outputs while CLR (first) or PRE is held; with neither held, Q stays as it was. */
+    private void applyAsync(BehaviorContext context) {
+        Outputs forced;
+        if (isHeld(context, asyncPins.clear())) {
+            forced = Outputs.POWER_ON;
+        } else if (isHeld(context, asyncPins.preset())) {
+            forced = Outputs.SET;
+        } else {
+            return;
+        }
+        current = forced;
+        drive(context, forced, delay);
     }
 
     private void drive(BehaviorContext context, Outputs outputs, int after) {

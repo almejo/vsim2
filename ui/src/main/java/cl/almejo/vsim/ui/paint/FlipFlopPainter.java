@@ -16,11 +16,15 @@ import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
 /**
  * Every flip-flop (D, JK, T, SR) in its 4 x 4 box: inputs on the left with their letters, Q and Q̅ on the right, the
  * clock triangle at the pin in the middle of the bottom edge. The letters come from the pin names, so one painter
- * serves every kind; the symbols (D, J, K, T, S, R, Q, Q̅) are the same in every language.
+ * serves every kind; the symbols (D, J, K, T, S, R, Q, Q̅) are the same in every language. With «CLR y PRE» on, PRE
+ * enters at the top edge and CLR at the bottom one, each named in small letters just inside the body.
  */
 public final class FlipFlopPainter implements ComponentPainter {
 
     private static final String CLOCK_PIN = "clock";
+    /** How far inside the body's top or bottom edge the names of PRE and CLR are centred. */
+    private static final double EDGE_LABEL_INSET = 2.6;
+    private static final float EDGE_LABEL_SIZE = 4.5f;
     private static final String NOT_OUTPUT_LABEL = "Q̅";
     private static final double BODY_LEFT = 4;
     private static final double BODY_TOP = 2;
@@ -42,6 +46,8 @@ public final class FlipFlopPainter implements ComponentPainter {
         for (PinSpec pin : type.pins()) {
             if (pin.name().equals(CLOCK_PIN)) {
                 paintClockMark(graphics, pin.position().x() * UNIT, scheme);
+            } else if (isOnTopOrBottomEdge(pin)) {
+                paintEdgeLabel(graphics, pin, scheme);
             } else {
                 paintLabel(graphics, pin, labelSize(type, pin), scheme);
             }
@@ -54,11 +60,27 @@ public final class FlipFlopPainter implements ComponentPainter {
         double pinY = pin.position().y() * UNIT;
         if (pin.position().x() == 0) {
             PainterSupport.lead(graphics, pinX, pinY, BODY_LEFT, pinY, scheme);
+        } else if (pin.position().y() == 0) {
+            PainterSupport.lead(graphics, pinX, pinY, pinX, BODY_TOP, scheme);
         } else if (pinX >= BODY_RIGHT) {
             PainterSupport.lead(graphics, BODY_RIGHT, pinY, pinX, pinY, scheme);
         } else {
             PainterSupport.lead(graphics, pinX, pinY, pinX, BODY_BOTTOM, scheme);
         }
+    }
+
+    private static boolean isOnTopOrBottomEdge(PinSpec pin) {
+        return pin.position().x() != 0 && pin.position().x() * UNIT < BODY_RIGHT;
+    }
+
+    /**
+     * The name of PRE (top edge) or CLR (bottom edge) in small letters just inside the body, next to the pin's lead,
+     * where the inputs, Q and the clock leave room (CLR sits at the left of the clock, PRE at the top middle).
+     */
+    private static void paintEdgeLabel(Graphics2D graphics, PinSpec pin, ColorScheme scheme) {
+        double centerY = pin.position().y() == 0 ? BODY_TOP + EDGE_LABEL_INSET : BODY_BOTTOM - EDGE_LABEL_INSET;
+        PainterSupport.centeredText(graphics, pin.name().toUpperCase(Locale.ROOT), pin.position().x() * UNIT,
+                centerY, EDGE_LABEL_SIZE, scheme.text());
     }
 
     private static void paintClockMark(Graphics2D graphics, double pinX, ColorScheme scheme) {
