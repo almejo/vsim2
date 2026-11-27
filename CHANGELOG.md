@@ -9,6 +9,13 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ## Sin publicar
 
+### Agregado
+
+- Dentro de una máquina de estados, Buscar, la lupa de accesibilidad, la herramienta de zoom y «Zoom a la selección»
+  funcionan sobre el diagrama (antes estaban apagados con «Llega en una próxima versión»): Buscar encuentra estados,
+  flechas, condiciones, salidas, notas y textos, y resalta y lleva a la vista cada coincidencia. Detalle en
+  [Buscar, lupa y zoom en el diagrama](docs/funciones/componentes.md#buscar-lupa-y-zoom-en-el-diagrama).
+
 ## Versión 0.9 — 2026-11-23
 
 Máquinas de estado: se dibujan con sus estados, flechas y salidas, son una pieza del circuito que simula sola y se

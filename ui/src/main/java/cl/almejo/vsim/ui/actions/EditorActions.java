@@ -626,7 +626,7 @@ public final class EditorActions {
         rotateClockwise.setEnabled(actsOnSelection);
         rotateCounterClockwise.setEnabled(actsOnSelection);
         moveActions.values().forEach(move -> move.setEnabled(actsOnSelection));
-        zoomToSelection.setEnabled(!selected.isEmpty());
+        zoomToSelection.setEnabled(contentZoom.map(ContentZoom::hasSelection).orElse(!selected.isEmpty()));
         configure.setEnabled(singleConfigurable().isPresent());
     }
 
@@ -665,18 +665,22 @@ public final class EditorActions {
     }
 
     /**
-     * The zoom actions («Acercar», «Alejar», «Zoom 100 %», «Ver todo el circuito», «Centrar circuito») act on
-     * {@code content} instead of the active pane until the returned runnable runs: the view shows it in place of its
-     * circuit panes (a machine's diagram).
+     * The zoom actions («Acercar», «Alejar», «Zoom 100 %», «Ver todo el circuito», «Zoom a la selección», «Centrar
+     * circuito») act on {@code content} instead of the active pane until the returned runnable runs: the view shows
+     * it in place of its circuit panes (a machine's diagram).
      */
     public Runnable zoomContentInstead(ContentZoom content) {
         Optional<ContentZoom> zoomed = Optional.of(Objects.requireNonNull(content, "content"));
         contentZoom = zoomed;
-        return () -> {
-            if (contentZoom.equals(zoomed)) {
-                contentZoom = Optional.empty();
-            }
-        };
+        refresh();
+        return () -> stopZoomingContentInstead(zoomed);
+    }
+
+    private void stopZoomingContentInstead(Optional<ContentZoom> zoomed) {
+        if (contentZoom.equals(zoomed)) {
+            contentZoom = Optional.empty();
+            refresh();
+        }
     }
 
     /**
@@ -765,6 +769,10 @@ public final class EditorActions {
     }
 
     private void zoomToSelected() {
+        if (contentZoom.isPresent()) {
+            contentZoom.get().zoomToSelection();
+            return;
+        }
         CircuitCanvas pane = activePane.get();
         List<DocumentElement> selected = selection.ids().stream()
                 .map(id -> openDocument.document().element(id))

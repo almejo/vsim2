@@ -10,6 +10,9 @@ import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.lens.LensSurface;
+import cl.almejo.vsim.ui.search.ContentFind;
+import cl.almejo.vsim.ui.window.ContentSlot;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.PlaceBar;
 
@@ -92,6 +95,9 @@ public final class MachineMode {
                 () -> view.panes().forEach(CircuitCanvas::refreshSnapshot));
         MachineEditing editing = MachineEditing.install(view, canvas, palette);
         Runnable showProbes = MachineWaveStrip.install(view, place, machineId.get(), canvas);
+        // what the window's Buscar and Lupa work on while the diagram takes the panes' place
+        Runnable offerFind = ContentSlot.of(view, ContentFind.class).provide(new MachineFind(canvas));
+        Runnable offerLens = ContentSlot.of(view, LensSurface.class).provide(canvas);
         MachineMode mode = new MachineMode(view, canvas, frame, palette, editing,
                 () -> Animations.enabled(view.services().preferences()));
         // the top bar's «Probar…» and the one of Propiedades are the same entry, not other paths
@@ -103,7 +109,8 @@ public final class MachineMode {
             PlaceBar.of(view).ifPresent(bar -> bar.machineTesting(mode.isTesting()));
         });
         view.putClientProperty(MachineMode.class, mode);
-        List<Runnable> undos = List.of(hideBarActions, showProbes, editing::uninstall, stopFeedingThePanes,
+        List<Runnable> undos = List.of(hideBarActions, offerFind, offerLens, showProbes, editing::uninstall,
+                stopFeedingThePanes,
                 enableCircuitActions, showPalette, showDiagram, canvas::dispose);
         return () -> mode.uninstall(undos);
     }

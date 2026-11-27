@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.DrawnBounds;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
+import cl.almejo.vsim.ui.window.ContentSlot;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 import cl.almejo.vsim.ui.window.panes.EveryPane;
@@ -68,6 +69,14 @@ public final class FindFeatures {
     /** Why the matches are searched again: what the user typed or chose, or an edit of the document. */
     private enum Reason { QUERY, EDIT, QUIET_OPEN }
 
+    /**
+     * A match of the bar: what identifies it across searches ({@code key}: a {@link HitKey} for the circuit, whatever
+     * the content gives for a machine's diagram), the circuit's hit when it is one, and what is said under the counter
+     * for a content's.
+     */
+    private record Match(Object key, Optional<SearchHit> circuit, String where) {
+    }
+
     /** Identifies a match across searches: its element and, inside it, the parts' ids (names may repeat). */
     private record HitKey(ElementId elementId, List<ElementId> partIds) {
         static HitKey of(SearchHit hit) {
@@ -92,10 +101,13 @@ public final class FindFeatures {
     private final Runnable preferenceListener = this::preferencesChanged;
     private final Runnable removeOverlays;
     private Runnable removeBar;
-    private List<SearchHit> hits = List.of();
+    private List<Match> matches = List.of();
     private int currentIndex = -1;
     /** The current match when the bar closed: reopening goes on from it (like a browser's find bar). */
-    private Optional<HitKey> matchWhenClosed = Optional.empty();
+    private Optional<Object> matchWhenClosed = Optional.empty();
+    /** What the view shows instead of its panes, when it does (a machine's diagram): the bar searches that. */
+    private Optional<ContentFind> content = Optional.empty();
+    private final Runnable stopWatchingContent;
     private boolean matchCase;
     private boolean regex;
 
@@ -128,6 +140,22 @@ public final class FindFeatures {
         this.removeOverlays = EveryPane.addOverlay(view, overlay);
         preferences.addListener(preferenceListener);
         syncToggles();
+        this.stopWatchingContent = ContentSlot.of(view, ContentFind.class).watch(this::contentChanged);
+    }
+
+    /** The view shows a content instead of its panes, or the panes again: the open bar searches again over it. */
+    private void contentChanged(Optional<ContentFind> offer) {
+        if (content.equals(offer)) {
+            return;
+        }
+        content.ifPresent(previous -> previous.show(Set.of(), Optional.empty()));
+        content = offer;
+        if (isOpen()) {
+            matches = List.of();
+            currentIndex = -1;
+            overlay.clear();
+            search(Reason.EDIT);
+        }
     }
 
     public Action findAction() {
@@ -156,16 +184,21 @@ public final class FindFeatures {
 
     /** The matches of the open bar in order; empty while it is closed. */
     public List<SearchHit> hits() {
-        return hits;
+        return matches.stream().map(Match::circuit).flatMap(Optional::stream).toList();
     }
 
     public Optional<SearchHit> current() {
-        return currentIndex >= 0 && currentIndex < hits.size() ? Optional.of(hits.get(currentIndex))
+        return currentMatch().flatMap(Match::circuit);
+    }
+
+    private Optional<Match> currentMatch() {
+        return currentIndex >= 0 && currentIndex < matches.size() ? Optional.of(matches.get(currentIndex))
                 : Optional.empty();
     }
 
     /** Takes back the bar, the overlay, the menu items, the shortcut actions and every listener. */
     public void dispose() {
+        stopWatchingContent.run();
         closeBar();
         removeOverlays.run();
         preferences.removeListener(preferenceListener);
@@ -206,11 +239,11 @@ public final class FindFeatures {
             openBar(Reason.QUIET_OPEN);
             focuser.accept(bar.field());
         }
-        if (hits.isEmpty()) {
+        if (matches.isEmpty()) {
             return;
         }
-        currentIndex = currentIndex < 0 ? (direction > 0 ? 0 : hits.size() - 1)
-                : Math.floorMod(currentIndex + direction, hits.size());
+        currentIndex = currentIndex < 0 ? (direction > 0 ? 0 : matches.size() - 1)
+                : Math.floorMod(currentIndex + direction, matches.size());
         showResults();
         goToCurrent();
     }
@@ -218,7 +251,7 @@ public final class FindFeatures {
     private void openBar(Reason reason) {
         removeBar = view.addAboveCanvas(bar);
         openDocument.addChangeListener(documentListener);
-        Optional<HitKey> remembered = matchWhenClosed;
+        Optional<Object> remembered = matchWhenClosed;
         matchWhenClosed = Optional.empty();
         search(reason, remembered, true);
     }
@@ -227,7 +260,7 @@ public final class FindFeatures {
     private void close() {
         if (isOpen()) {
             closeBar();
-            focuser.accept(view.canvas());
+            focuser.accept(view.focusTarget() instanceof JComponent target ? target : view.canvas());
         }
     }
 
@@ -238,50 +271,61 @@ public final class FindFeatures {
         removeBar.run();
         removeBar = null;
         openDocument.removeChangeListener(documentListener);
-        matchWhenClosed = current().map(HitKey::of);
-        hits = List.of();
+        matchWhenClosed = currentMatch().map(Match::key);
+        matches = List.of();
         currentIndex = -1;
         overlay.clear();
+        content.ifPresent(shown -> shown.show(Set.of(), Optional.empty()));
     }
 
     /** Searches the document again and shows the matches; see the class comment for which one becomes current. */
     private void search(Reason reason) {
-        search(reason, current().map(HitKey::of), false);
+        search(reason, currentMatch().map(Match::key), false);
     }
 
     /**
      * {@code previousKey}: the match that stays current if it still matches. {@code opening}: the bar has just opened
      * (Ctrl+F travels to the current match even when it is the one of before; F3 leaves the choice to its step).
      */
-    private void search(Reason reason, Optional<HitKey> previousKey, boolean opening) {
+    private void search(Reason reason, Optional<Object> previousKey, boolean opening) {
         if (!isOpen()) {
             return;
         }
         String text = bar.field().getText();
         CompiledQuery query = new SearchQuery(text, matchCase, regex).compile();
-        ComponentTypeRegistry registry = openDocument.registry();
-        List<SearchHit> found = CircuitSearch.find(openDocument.document(), registry, query, TypeNames.in(registry));
+        List<Match> found = matchesOf(query);
         Optional<SearchProblem> problem = query.problem(); // after the search: a regex may give up while searching
         int previousIndex = currentIndex;
-        hits = found;
+        matches = found;
         int index = -1;
         if (previousKey.isPresent()) {
-            for (int candidate = 0; candidate < hits.size(); candidate++) {
-                if (HitKey.of(hits.get(candidate)).equals(previousKey.get())) {
+            for (int candidate = 0; candidate < matches.size(); candidate++) {
+                if (matches.get(candidate).key().equals(previousKey.get())) {
                     index = candidate;
                     break;
                 }
             }
         }
-        if (index < 0 && !hits.isEmpty() && reason != Reason.QUIET_OPEN) {
-            index = reason == Reason.EDIT && previousIndex >= 0 && previousIndex < hits.size() ? previousIndex : 0;
+        if (index < 0 && !matches.isEmpty() && reason != Reason.QUIET_OPEN) {
+            index = reason == Reason.EDIT && previousIndex >= 0 && previousIndex < matches.size() ? previousIndex : 0;
         }
-        currentIndex = hits.isEmpty() ? -1 : index; // QUIET_OPEN without the match of before: none yet, F3 picks
+        currentIndex = matches.isEmpty() ? -1 : index; // QUIET_OPEN without the match of before: none yet, F3 picks
         showResults(text, problem);
-        boolean currentChanged = !Objects.equals(previousKey, current().map(HitKey::of));
+        boolean currentChanged = !Objects.equals(previousKey, currentMatch().map(Match::key));
         if (reason == Reason.QUERY && (currentChanged || opening)) {
             goToCurrent();
         }
+    }
+
+    /** The matches of {@code query} in the content shown instead of the panes, or else in the circuit. */
+    private List<Match> matchesOf(CompiledQuery query) {
+        if (content.isPresent()) {
+            return content.get().find(query).stream()
+                    .map(found -> new Match(found.key(), Optional.empty(), found.where())).toList();
+        }
+        ComponentTypeRegistry registry = openDocument.registry();
+        return CircuitSearch.find(openDocument.document(), registry, query, TypeNames.in(registry)).stream()
+                .map(hit -> new Match(HitKey.of(hit), Optional.of(hit), "")).toList();
     }
 
     private void showResults() {
@@ -293,15 +337,24 @@ public final class FindFeatures {
             bar.showState("", "", false);
         } else if (problem.isPresent()) {
             bar.showState("", Messages.format(problem.get().messageKey(), problem.get().arguments().toArray()), true);
-        } else if (hits.isEmpty()) {
+        } else if (matches.isEmpty()) {
             bar.showState(Messages.text("find.noResults"), "", true);
         } else {
-            bar.showState(Messages.format("find.counter", currentIndex + 1, hits.size()),
-                    current().map(this::whereText).orElse(""), false);
+            bar.showState(Messages.format("find.counter", currentIndex + 1, matches.size()),
+                    currentMatch().map(this::whereOf).orElse(""), false);
+        }
+        if (content.isPresent()) {
+            content.get().show(new LinkedHashSet<>(matches.stream().map(Match::key).toList()),
+                    currentMatch().map(Match::key));
+            return;
         }
         Set<ElementId> highlighted = new LinkedHashSet<>();
-        hits.forEach(hit -> highlighted.add(hit.elementId()));
+        hits().forEach(hit -> highlighted.add(hit.elementId()));
         overlay.show(highlighted, current().map(SearchHit::elementId));
+    }
+
+    private String whereOf(Match match) {
+        return match.circuit().map(this::whereText).orElse(match.where());
     }
 
     /**
@@ -331,6 +384,10 @@ public final class FindFeatures {
 
     /** Selects the current match's element and takes the active pane there (the other panes stay where they are). */
     private void goToCurrent() {
+        if (content.isPresent()) {
+            currentMatch().ifPresent(match -> content.get().goTo(match.key()));
+            return;
+        }
         current().flatMap(hit -> openDocument.document().element(hit.elementId())).ifPresent(element -> {
             view.selection().select(element.id());
             view.canvas().travelTo(DrawnBounds.of(element, openDocument.registry()));

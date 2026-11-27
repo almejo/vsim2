@@ -12,6 +12,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.sticky.StickyNoteTool;
 import cl.almejo.vsim.ui.tools.PanTool;
+import cl.almejo.vsim.ui.tools.ZoomTool;
 import cl.almejo.vsim.ui.tools.Tool;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.InspectorPanel;
@@ -154,7 +155,8 @@ final class MachineEditing {
     }
 
     /**
-     * The toolbar's hand («Mover vista», its menu item and shortcut) pans the diagram: it reaches the hidden panes as
+     * The toolbar's zoom tool zooms the diagram the same way (a click, or a rectangle). The hand («Mover vista», its
+     * menu item and shortcut) pans the diagram: it reaches the hidden panes as
      * on any tab (so its button is pressed while it is chosen and Selección takes it back), and while the active pane
      * holds it a left drag on the diagram pans ({@link MachineCanvas#handChosen}). The hand and the palette's tools
      * take each other's place, and Esc on the diagram puts the hand down. Returns what takes it back.
@@ -163,7 +165,7 @@ final class MachineEditing {
         Runnable follow = () -> followPanChoice(view, canvas, palette);
         Runnable stopFollowingPanes = view.forEachPane(pane -> pane.addToolListener(tool -> follow.run()));
         ItemListener putHandDown = event -> {
-            if (event.getStateChange() == ItemEvent.SELECTED && canvas.isPanning()) {
+            if (event.getStateChange() == ItemEvent.SELECTED && canvas.isNavigating()) {
                 view.useDefaultToolOnEveryPane();
             }
         };
@@ -174,14 +176,26 @@ final class MachineEditing {
         return () -> stopFollowingPanTool(paletteTools, putHandDown, stopFollowingPanes, canvas);
     }
 
-    /** The hand was chosen or dropped on the panes: the diagram pans with it, and the palette's tool is dropped. */
+    /**
+     * The hand or the zoom tool was chosen or dropped on the panes: the diagram pans or zooms with it, and the
+     * palette's tool is dropped.
+     */
     private static void followPanChoice(EditorView view, MachineCanvas canvas, MachinePalette palette) {
-        boolean chosen = view.canvas().tool() instanceof PanTool;
-        if (chosen && !canvas.isPanning()) {
+        boolean hand = view.canvas().tool() instanceof PanTool;
+        boolean zoom = view.canvas().tool() instanceof ZoomTool;
+        if (!hand && canvas.isPanning()) {
+            canvas.handPutDown();
+        }
+        if (!zoom && canvas.isZooming()) {
+            canvas.zoomToolPutDown();
+        }
+        if (hand && !canvas.isPanning()) {
             palette.clearTool();
             canvas.handChosen(view::useDefaultToolOnEveryPane);
-        } else if (!chosen && canvas.isPanning()) {
-            canvas.handPutDown();
+        }
+        if (zoom && !canvas.isZooming()) {
+            palette.clearTool();
+            canvas.zoomToolChosen(view::useDefaultToolOnEveryPane);
         }
     }
 
@@ -191,6 +205,7 @@ final class MachineEditing {
         paletteTools.forEach(button -> button.removeItemListener(putHandDown));
         stopFollowingPanes.run();
         canvas.handPutDown();
+        canvas.zoomToolPutDown();
     }
 
     /**

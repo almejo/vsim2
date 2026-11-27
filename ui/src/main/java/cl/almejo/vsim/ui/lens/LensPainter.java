@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.lens;
 
 import javax.swing.UIManager;
 import com.formdev.flatlaf.util.UIScale;
-import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.PainterSupport;
 import cl.almejo.vsim.ui.theme.ThemeColors;
@@ -47,9 +46,9 @@ final class LensPainter {
     private LensPainter() {
     }
 
-    /** The lens at {@code centre} (logical pixels of {@code pane}), showing it {@code factor} times larger. */
-    static void paint(Graphics2D screen, CircuitCanvas pane, Point2D centre, double factor, LensLook look) {
-        paintMagnifiedScene(screen, pane, centre, factor, look);
+    /** The lens at {@code centre} (logical pixels of {@code surface}), showing it {@code factor} times larger. */
+    static void paint(Graphics2D screen, LensSurface surface, Point2D centre, double factor, LensLook look) {
+        paintMagnifiedScene(screen, surface, centre, factor, look);
         Graphics2D chrome = (Graphics2D) screen.create();
         try {
             chrome.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -79,12 +78,12 @@ final class LensPainter {
         return new Rectangle(left, top, UIScale.scale(LABEL_WIDTH), UIScale.scale(LABEL_HEIGHT));
     }
 
-    private static void paintMagnifiedScene(Graphics2D screen, CircuitCanvas pane, Point2D centre, double factor,
+    private static void paintMagnifiedScene(Graphics2D screen, LensSurface surface, Point2D centre, double factor,
                                              LensLook look) {
         Graphics2D inside = (Graphics2D) screen.create();
         try {
             inside.clip(look.outline(centre));
-            pane.paintSceneMagnified(inside, centre, factor);
+            surface.paintMagnified(inside, centre, factor);
         } finally {
             inside.dispose();
         }

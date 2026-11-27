@@ -367,6 +367,23 @@ apagada, con el borde tenue.
 
 En la esquina superior izquierda del diagrama de una máquina hay dos etiquetas, Moore y Mealy. Se encienden según dónde pongas las salidas: solo en estados (Moore), solo en flechas (Mealy) o en ambos lugares, y entonces se encienden las dos y una línea dice cuántas salidas hay en cada sitio, por ejemplo «2 salidas en estados, 1 en flechas». Si la máquina aún no tiene salidas, ninguna se enciende. Tienen la letra de la interfaz y crecen con su tamaño (Preferencias ▸ Aspecto ▸ «Tamaño de la interfaz»). Pasa el puntero sobre una etiqueta para ver qué significa. No son botones: un doble clic debajo de ellas sigue creando un estado.
 
+### Buscar, lupa y zoom en el diagrama
+
+Dentro de una máquina, las herramientas de mirar funcionan sobre el diagrama, no sobre el cuerpo de pines que no se ve:
+
+- **Buscar** (Editar ▸ «Buscar…», Ctrl+F; «Buscar siguiente», F3; «Buscar anterior», Mayús+F3) encuentra estados por su
+  nombre y sus salidas de Moore, flechas por su condición y sus salidas de Mealy (la etiqueta como se ve: `x / Z=1`),
+  notas y textos libres, con las mismas opciones «Aa» y «.*» que en un circuito. Cada coincidencia queda resaltada en el
+  diagrama, la actual con borde, y se elige y se lleva a la vista (nunca acerca: si ya se ve, no se mueve). Debajo del
+  contador dice qué es: «Estado «S1»», «Flecha de «S0» a «S1»», «Nota» o «Texto». Esc cierra la barra y deja la
+  elección.
+- **Lupa** (Ver ▸ «Lupa», su botón y su tecla) agranda el trozo del diagrama bajo el puntero, con la misma forma,
+  tamaño y aumento de Preferencias, sin cambiar nada.
+- **Zoom** (la lupa de la barra de herramientas, Ver ▸ Herramientas): un clic acerca alrededor del punto, Mayús, Alt o
+  el botón derecho alejan, y arrastrar encuadra un rectángulo que llena el diagrama (con el zoom que daría escrito al
+  lado); Esc suelta el rectángulo o la herramienta. «Zoom a la selección» (Ver ▸ Zoom) encuadra los estados, flechas,
+  notas y textos elegidos, y está apagado sin nada elegido.
+
 ### La onda de la máquina
 
 En la pestaña de una máquina, bajo el diagrama, está su onda: la de la copia por la que entraste (la de «Valores de»), con una fila por entrada, la fila «estado» y una fila por salida, en ese orden, y arriba «Onda de Detector 11» (el nombre de la copia, con el camino si está dentro de un componente propio). La fila «estado» escribe el nombre de cada estado (`S0`, `S1`…), no su código, y «—» mientras la máquina no tiene estado; un nombre que no cabe en su tramo se acorta («AMA…»), o queda en su primera letra si tampoco cabe así, y al pasar el puntero por el tramo la ayuda dice el nombre entero («AMARILLO · t = 12»), también en el panel de Formas de onda del circuito; si después renombras, borras o reordenas estados, lo ya grabado se lee con los nombres de ahora. Cada copia graba su onda desde «Reiniciar», tenga o no su pestaña abierta, así que al entrar después de simular ya se ve lo que pasó; una salida de Mealy se ve cambiar entre dos flancos.

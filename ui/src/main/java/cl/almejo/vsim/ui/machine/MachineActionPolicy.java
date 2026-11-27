@@ -29,10 +29,11 @@ import java.util.Set;
  * decides it applies:
  * <ul>
  * <li>Archivo, Simulación, Ventana and Ayuda keep their items, except the ones that act on the circuit's parts
- * (Importar, the exports of the drawing, printing, splitting the panes);</li>
+ * (Importar, the Logisim export, splitting the panes);</li>
  * <li>Editar, Ver, Herramientas and Lógica lose theirs, except undo/redo, Borrar, Cortar, Copiar, Pegar, Duplicar and
- * Seleccionar todo (they act on the diagram), the hand (it pans the diagram), the zoom, the panels, the problems,
- * the presentation and the practice, which work on any tab;</li>
+ * Seleccionar todo (they act on the diagram), the hand (it pans the diagram), the zoom and its tool, Buscar, Lupa,
+ * the image and PDF exports, printing and «Copiar captura» (they take the diagram), the panels, the problems, the
+ * presentation and the practice, which work on any tab;</li>
  * <li>a toolbar button or a keyboard-only action that no menu keeps is disabled too.</li>
  * </ul>
  * Items without an action (Recientes, Ejemplos, the pace of Presentar) open files or change settings and stay.
@@ -42,11 +43,12 @@ final class MachineActionPolicy {
     /** The window features that act on the window, the simulation or the settings, never on the circuit's parts. */
     private static final Set<String> KEPT_IDS = Set.of("waveforms.toggle", "view.presentationMode", "view.aiPresent",
             "view.showUsedShortcuts", "view.stickyNoteTool", "view.textTool", "tools.karnaughPractice", "help.findAction",
-            "tools.aiPanel", "file.preferences", "file.exportWindowImage", MachineTestEntries.SHORTCUT_ID);
+            "tools.aiPanel", "file.preferences", "file.exportWindowImage", "edit.find", "edit.findNext",
+            "edit.findPrevious", "view.lens", "file.exportImage", "file.exportPdf", "file.print", "edit.copyCapture",
+            MachineTestEntries.SHORTCUT_ID);
     /** Items of the kept menus that act on the circuit's parts. */
-    private static final Set<String> CIRCUIT_IDS_IN_KEPT_MENUS = Set.of("file.print", "file.exportImage",
-            "file.exportPdf", "file.exportLogisim", "window.splitHorizontal", "window.splitVertical",
-            "window.removeSplit", "window.nextPane");
+    private static final Set<String> CIRCUIT_IDS_IN_KEPT_MENUS = Set.of("file.exportLogisim",
+            "window.splitHorizontal", "window.splitVertical", "window.removeSplit", "window.nextPane");
     private static final Set<MenuId> CIRCUIT_MENUS = Set.of(MenuId.EDIT, MenuId.VIEW, MenuId.TOOLS, MenuId.LOGIC);
     /** The disabled ones with a reason of their own; the rest say they are for parts and wires. */
     private static final Map<String, String> WHY_BY_ID = Map.ofEntries(
@@ -58,10 +60,6 @@ final class MachineActionPolicy {
             Map.entry("view.highlightNet", "machine.disabled.noWires"),
             Map.entry("view.busValues", "machine.disabled.noBuses"),
             Map.entry("view.showSheets", "machine.disabled.noSheets"));
-    /** What a machine will do on its diagram in a later milestone: «Llega en un próximo hito». */
-    private static final Set<String> LATER_IDS = Set.of("edit.find", "edit.findNext", "edit.findPrevious",
-            "view.lens", "file.exportImage", "file.exportPdf", "file.print", "edit.copyCapture");
-
     private MachineActionPolicy() {
     }
 
@@ -81,7 +79,6 @@ final class MachineActionPolicy {
         Map<Action, String> idByAction = new IdentityHashMap<>();
         view.shortcutActions().forEach((id, action) -> idByAction.put(action, id));
         Set<Action> kept = keptEverywhere(view, idByAction);
-        Set<Action> later = laterActions(view.actions());
         Map<Action, String> reasons = new LinkedHashMap<>();
         for (MenuId menuId : MenuId.values()) {
             JMenu menu = view.menu(menuId);
@@ -95,7 +92,7 @@ final class MachineActionPolicy {
                 String id = idByAction.getOrDefault(action, "");
                 if (CIRCUIT_MENUS.contains(menuId) || imported.contains(item)
                         || CIRCUIT_IDS_IN_KEPT_MENUS.contains(id)) {
-                    reasons.put(action, reason(id, later.contains(action)));
+                    reasons.put(action, reason(id));
                 } else {
                     kept.add(action); // Nuevo, Guardar, Iniciar, Reiniciar…: their toolbar buttons share it
                 }
@@ -105,16 +102,13 @@ final class MachineActionPolicy {
         buttonsAndKeys.addAll(view.shortcutActions().values());
         for (Action action : buttonsAndKeys) {
             if (!kept.contains(action) && !reasons.containsKey(action)) {
-                reasons.put(action, reason(idByAction.getOrDefault(action, ""), later.contains(action)));
+                reasons.put(action, reason(idByAction.getOrDefault(action, "")));
             }
         }
         return reasons;
     }
 
-    private static String reason(String id, boolean comesLater) {
-        if (comesLater || LATER_IDS.contains(id)) {
-            return Messages.text("machine.comesLater");
-        }
+    private static String reason(String id) {
         return Messages.format("machine.disabled.reason",
                 Messages.text(WHY_BY_ID.getOrDefault(id, "machine.disabled.circuitOnly")));
     }
@@ -127,8 +121,8 @@ final class MachineActionPolicy {
         EditorActions actions = view.actions();
         Set<Action> kept = Collections.newSetFromMap(new IdentityHashMap<>());
         kept.addAll(List.of(actions.undo(), actions.redo(), actions.delete(), actions.selectTool(),
-                actions.panTool(), actions.zoomIn(), actions.zoomOut(), actions.zoomReset(), actions.zoomToFit(),
-                actions.centerView(),
+                actions.panTool(), actions.zoomTool(), actions.zoomIn(), actions.zoomOut(), actions.zoomReset(),
+                actions.zoomToFit(), actions.zoomToSelection(), actions.centerView(),
                 view.zoomControl().typeZoomAction(), view.problems().nextProblem(), view.problems().previousProblem(),
                 view.leftColumn().toggleAction(LeftColumn.Section.CIRCUIT),
                 view.leftColumn().toggleAction(LeftColumn.Section.PALETTE)));
@@ -142,13 +136,6 @@ final class MachineActionPolicy {
             }
         });
         return kept;
-    }
-
-    /** The editing a machine will do on its diagram (the zoom tool). */
-    private static Set<Action> laterActions(EditorActions actions) {
-        Set<Action> later = Collections.newSetFromMap(new IdentityHashMap<>());
-        later.addAll(List.of(actions.zoomTool(), actions.zoomToSelection()));
-        return later;
     }
 
     private static List<Action> toolbarActions(EditorView view) {
