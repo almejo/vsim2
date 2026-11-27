@@ -114,6 +114,7 @@ public final class ExamplesFeature implements EditorExtension {
         }
         // Not a user edit: the document is not wrapped in an OpenDocument yet, so it has no history to record it.
         document.setName(name);
+        ExampleNotes.localize(document, id);
         windowOf.apply(view).ifPresent(window -> window.openUntitled(document));
     }
 

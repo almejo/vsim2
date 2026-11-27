@@ -16,6 +16,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Máquinas de estado, ejemplos: la nota del diagrama de «Semáforo» y de «Detector de secuencia» ahora se lee en inglés cuando la interfaz está en inglés (antes siempre estaba en español). Ver [Ejemplos](docs/funciones/ejemplos.md).
 - Máquinas de estado: una flecha entre dos estados ya no guarda el lado de una vuelta que tuvo antes: ese lado solo existe en las flechas de un estado a sí mismo.
 
 ### Agregado
