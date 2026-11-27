@@ -29,6 +29,8 @@ import cl.almejo.vsim.automation.read.ComponentTypeView;
 import cl.almejo.vsim.automation.read.MemoryView;
 import cl.almejo.vsim.automation.read.ProblemsView;
 import cl.almejo.vsim.automation.read.ReadFilter;
+import cl.almejo.vsim.automation.machine.MachineDetail;
+import cl.almejo.vsim.automation.machine.MachineReader;
 import cl.almejo.vsim.automation.read.Reads;
 import cl.almejo.vsim.automation.read.RegionPicture;
 import cl.almejo.vsim.automation.read.TerminalReader;
@@ -294,6 +296,17 @@ public final class AutomationApi {
     /** One page of circuit {@code id}: summary by default, pages of at most 200 elements. */
     public CircuitView readCircuit(DocumentId id, ReadFilter filter, Optional<String> cursor) {
         return reads.readCircuit(id, filter, cursor);
+    }
+
+    /**
+     * The state machine {@code machine} (its name or id) of circuit {@code id} whole: states, arrows, conditions,
+     * outputs, pins, saved tests with their verdicts, problems, its pieces, and whether the user is testing it.
+     */
+    public MachineDetail readMachine(DocumentId id, String machine) {
+        Objects.requireNonNull(machine, "machine");
+        // read through the edit host: it knows which machines the user is testing
+        return edits.onCircuit(id, circuit -> MachineReader.read(circuit.document(), circuit.machinesUnderTest(),
+                machine));
     }
 
     /** The problems of circuit {@code id}'s latest simulation. */

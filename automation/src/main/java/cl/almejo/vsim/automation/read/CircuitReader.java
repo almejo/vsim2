@@ -3,6 +3,7 @@ package cl.almejo.vsim.automation.read;
 import cl.almejo.vsim.automation.AutomationError;
 import cl.almejo.vsim.automation.AutomationException;
 import cl.almejo.vsim.automation.PinReference;
+import cl.almejo.vsim.automation.machine.MachineReferences;
 import cl.almejo.vsim.automation.read.CircuitView.FrameView;
 import cl.almejo.vsim.automation.read.CircuitView.GuideView;
 import cl.almejo.vsim.automation.read.CircuitView.NetView;
@@ -18,7 +19,6 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.ParameterSpec;
 import cl.almejo.vsim.core.component.VisibleState;
-import cl.almejo.vsim.core.machine.MachineKind;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
@@ -186,8 +186,7 @@ public final class CircuitReader {
             return Optional.empty();
         }
         StateMachine machine = definition.get().machine().orElseThrow();
-        MachineKind kind = MachineKind.of(machine);
-        String kindName = kind.mixed() ? "MIXED" : kind.moore() ? "MOORE" : kind.mealy() ? "MEALY" : "NONE";
+        String kindName = MachineReferences.kindName(machine);
         Optional<String> current = source.snapshot().componentState(component.id().value())
                 instanceof VisibleState.MachineVisibleState state ? Optional.of(state.stateName()) : Optional.empty();
         return Optional.of(new CircuitView.MachineView(definition.get().name(), kindName,

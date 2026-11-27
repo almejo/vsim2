@@ -284,4 +284,34 @@ public sealed interface EditOperation {
             return separateOverlaps || alignColumns || straighten;
         }
     }
+
+    /**
+     * Palette ▸ Memoria ▸ «Máquina de estados»: a new machine called {@code name} (one initial state {@code S0}, only
+     * {@code CLK} and {@code RST}) and one piece of it with its origin at ({@code x}, {@code y}). {@code alias} names
+     * both: {@code new:<alias>} is the machine for {@link EditMachine}, and the piece for
+     * the operations on parts (the receipt maps it to the piece's id).
+     */
+    record CreateMachine(Optional<String> alias, String name, int x, int y) implements EditOperation {
+        public CreateMachine {
+            Objects.requireNonNull(alias, "alias");
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /**
+     * One change of the diagram of the circuit's machine {@code machine} (its name, its id or {@code new:<alias>}),
+     * as the user's edit in its tab: its pins follow the names in use, and its pieces and their wires follow its pins.
+     * Refused while the user tests the machine («Modo prueba»): the AI never touches the user's draft.
+     */
+    record EditMachine(String machine, MachineChange change) implements EditOperation {
+        public EditMachine {
+            Objects.requireNonNull(machine, "machine");
+            Objects.requireNonNull(change, "change");
+        }
+
+        @Override
+        public String kind() {
+            return change.kind();
+        }
+    }
 }

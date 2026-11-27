@@ -11,6 +11,7 @@ import cl.almejo.vsim.automation.StageUndoOutcome;
 import cl.almejo.vsim.automation.TaskInfo;
 import cl.almejo.vsim.automation.TaskStopReason;
 import cl.almejo.vsim.automation.UndoOutcome;
+import cl.almejo.vsim.automation.machine.MachineReader;
 import cl.almejo.vsim.core.command.Command;
 import cl.almejo.vsim.core.command.CompositeCommand;
 import cl.almejo.vsim.core.command.History;
@@ -24,6 +25,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Guide;
+import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.PieceMemories;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.InstancePath;
@@ -211,8 +213,9 @@ public final class EditService {
                     + unexpected.getClass().getSimpleName() + "). Nothing was changed; read the circuit and try "
                     + "another way");
         }
+        requireNoMachineUnderTest(circuit, planned);
         PreparedEdit prepared = new PreparedEdit(request, task, circuit.version(), planned, content,
-                changesOf(content), circuit.document(), circuit.registry(), pieceWrite);
+                withMachinePieces(changesOf(content), planned), circuit.document(), circuit.registry(), pieceWrite);
         if (pieceWrite.isEmpty() && !prepared.changesNothing()) {
             // what commit would execute: a place that never takes it refuses now, so validate-only says so too
             circuit.requireAccepts(content);
@@ -228,6 +231,8 @@ public final class EditService {
     public EditReceipt commit(EditableCircuit circuit, PreparedEdit prepared) {
         prepared.task().ifPresent(EditService::requireRunning);
         requireVersion(prepared.request().document(), circuit, prepared.version());
+        // a proposed step waits for «Siguiente»: the user may have begun testing the machine meanwhile
+        requireNoMachineUnderTest(circuit, prepared.planned());
         EditRequest request = prepared.request();
         OperationLog log = logOf(request.document());
         if (prepared.changesNothing()) {
@@ -358,6 +363,40 @@ public final class EditService {
     private static EditReceipt.ElementChanges changesOf(ReplaceContentCommand content) {
         return new EditReceipt.ElementChanges(values(content.addedIds()), values(content.changedIds()),
                 values(content.removedIds()));
+    }
+
+    /**
+     * Refuses an edit of a state machine the user is testing («Modo prueba»): the AI never changes the machine under
+     * the user's draft, nor converts what the user is changing (spec 2026-11-14 §2.5).
+     */
+    private static void requireNoMachineUnderTest(EditableCircuit circuit, EditPlanner.PlannedEdit planned) {
+        Set<String> underTest = circuit.machinesUnderTest();
+        for (String machine : planned.machines()) {
+            if (underTest.contains(machine)) {
+                String name = circuit.document().definition(machine).map(ComponentDefinition::name).orElse(machine);
+                throw new AutomationException(AutomationError.NOT_ALLOWED, "The user is testing the state machine "
+                        + name + " («Modo prueba»): the AI changes or converts it only once they leave the test. "
+                        + "Nothing was changed; ask the user to leave it", Map.of("machine", machine));
+            }
+        }
+    }
+
+    /**
+     * {@code changes} with the pieces of the machines the edit changed counted as changed: a change of a machine's
+     * diagram is seen on its pieces (they glow, and «Presentar» points there).
+     */
+    private static EditReceipt.ElementChanges withMachinePieces(EditReceipt.ElementChanges changes,
+                                                                EditPlanner.PlannedEdit planned) {
+        Set<String> pieces = new LinkedHashSet<>();
+        planned.machines().forEach(machine -> pieces.addAll(MachineReader.partsOf(planned.candidate(), machine)));
+        pieces.removeAll(changes.added());
+        pieces.removeAll(changes.changed());
+        if (pieces.isEmpty()) {
+            return changes;
+        }
+        List<String> changed = new ArrayList<>(changes.changed());
+        changed.addAll(pieces);
+        return new EditReceipt.ElementChanges(changes.added(), changed, changes.removed());
     }
 
     private static List<String> values(Set<ElementId> ids) {

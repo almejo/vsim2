@@ -23,7 +23,10 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** One end-to-end pass over a real MCP connection: a circuit with a state machine is placed, read and refused. */
+/**
+ * End-to-end passes over a real MCP connection: a circuit with a state machine is placed, read and its shape refused;
+ * a machine is built state by state and read with the machine tools.
+ */
 class MachineOverMcpTest {
 
     private static final String SECRET = "a-test-secret-of-enough-length";
@@ -74,7 +77,33 @@ class MachineOverMcpTest {
                 "operationId", "operation-2", "taskId", task, "stage", "Etapa", "operations", List.of(
                         Map.of("op", "SetComponentShape", "definition", "Semáforo", "template", "TRIANGLE"))));
         assertThat(refused.isError()).isTrue();
-        assertThat(refused.structuredContent().toString()).contains("NOT_ALLOWED", "cannot edit state machines yet");
+        assertThat(refused.structuredContent().toString()).contains("NOT_ALLOWED", "is a state machine",
+                "EditMachine");
+    }
+
+    @Test
+    void aMachineIsBuiltStateByStateAndReadOverMcp() {
+        String task = (String) structured(call("vsim_begin_task", Map.of("document", "circuit-1",
+                "title", "Detector", "stages", List.of(Map.of("title", "Máquina"))))).get("taskId");
+        McpSchema.CallToolResult created = call("vsim_edit_machine", Map.of("document", "circuit-1", "version", 0,
+                "operationId", "machine-1", "taskId", task, "operations", List.of(
+                        Map.of("op", "CreateMachine", "alias", "m", "name", "Detector", "x", 10, "y", 10),
+                        Map.of("op", "AddState", "machine", "new:m", "alias", "one", "name", "S1", "x", 200, "y", 0,
+                                "outputs", Map.of("Z", 1)))));
+        assertThat(created.isError()).as("%s", created.content()).isNotEqualTo(Boolean.TRUE);
+        long version = ((Number) structured(created).get("version")).longValue();
+
+        McpSchema.CallToolResult arrows = call("vsim_edit_machine", Map.of("document", "circuit-1",
+                "version", version, "operationId", "machine-2", "taskId", task, "operations", List.of(
+                        Map.of("op", "AddArrow", "machine", "Detector", "from", "S0", "to", "S1", "condition", "x"),
+                        Map.of("op", "AddArrow", "machine", "Detector", "from", "S1", "to", "S0"))));
+        assertThat(arrows.isError()).as("%s", arrows.content()).isNotEqualTo(Boolean.TRUE);
+
+        McpSchema.CallToolResult read = call("vsim_read_machine", Map.of("document", "circuit-1",
+                "machine", "Detector"));
+        assertThat(read.isError()).isNotEqualTo(Boolean.TRUE);
+        assertThat(read.structuredContent().toString()).contains("kind=MOORE", "inputs=[x]", "outputs=[Z]",
+                "condition=x");
     }
 
     @SuppressWarnings("unchecked")

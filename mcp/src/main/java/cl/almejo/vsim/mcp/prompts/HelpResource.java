@@ -51,6 +51,9 @@ public final class HelpResource {
                 - Trabajar por dentro de un componente (`vsim_list_places`): leerlo, editarlo (un Ctrl+Z, \
                 como si lo hicieras tú dentro) y ver los valores o la memoria de una pieza concreta. Solo \
                 `vsim_open_place` cambia la pestaña que ves; la IA nunca escribe tu biblioteca.
+                - Leer y armar máquinas de estados (`vsim_read_machine`, `vsim_edit_machine`): estados, \
+                flechas, condiciones, salidas y pruebas guardadas; cada llamada es un Ctrl+Z, y en «Presentar» \
+                arma la máquina estado por estado. No toca una máquina mientras la estás probando («Probar…»).
                 - Convertir partes en un componente y usar los de «Mis componentes».
                 - Exportar a PDF, PNG o SVG en la carpeta de exportación de VSim, cuando se lo pides.
                 - Usar guías, imán y cuadrícula mientras trabaja (solo en esa ventana y durante la tarea), y \
@@ -67,7 +70,7 @@ public final class HelpResource {
                 contador de unos y ALU.
                 - **Multiplexores**: mux (2, 4 u 8 entradas), demux, decodificador y codificador con prioridad.
                 - **Secuenciales**: flip-flops D, JK, T y SR, registro y contador.
-                - **Memoria**: RAM y ROM.
+                - **Memoria**: RAM, ROM y máquina de estados.
                 - **Entrada/Salida**: interruptor, constante, reloj, LED, displays y pines de entrada y salida.
                 - **Depuración**: diagrama de tiempo.
                 - **Mis componentes**: los tuyos.

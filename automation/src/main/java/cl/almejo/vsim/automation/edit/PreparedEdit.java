@@ -43,12 +43,12 @@ public final class PreparedEdit {
         this.planned = Objects.requireNonNull(planned, "planned");
         this.content = Objects.requireNonNull(content, "content");
         this.changes = Objects.requireNonNull(changes, "changes");
+        // the changes, not only the content's: a machine's pieces show the change of its diagram
         List<DocumentElement> ghosts = new ArrayList<>();
-        for (ElementId id : content.addedIds()) {
-            planned.candidate().element(id).ifPresent(ghosts::add);
-        }
-        for (ElementId id : content.changedIds()) {
-            planned.candidate().element(id).ifPresent(ghosts::add);
+        List<String> shown = new ArrayList<>(changes.added());
+        shown.addAll(changes.changed());
+        for (String id : shown) {
+            planned.candidate().element(new ElementId(id)).ifPresent(ghosts::add);
         }
         this.ghostElements = List.copyOf(ghosts);
         List<DocumentElement> removed = new ArrayList<>();

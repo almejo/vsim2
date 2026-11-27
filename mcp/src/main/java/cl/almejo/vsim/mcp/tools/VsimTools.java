@@ -46,6 +46,7 @@ public final class VsimTools {
         tools.addAll(TerminalTools.tools(api));
         tools.addAll(TaskTools.tools(api));
         tools.addAll(EditTools.tools(api));
+        tools.addAll(MachineTools.tools(api));
         tools.addAll(PresentationTools.tools(api));
         tools.addAll(AskTools.tools(api));
         tools.addAll(SimulationTools.tools(api));

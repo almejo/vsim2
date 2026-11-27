@@ -19,7 +19,7 @@ import java.util.Optional;
  * (the running copy, else the machine's first one), with an English sentence that names the machine, its states and
  * arrows as the editor's row does.
  */
-final class MachineProblemViews {
+public final class MachineProblemViews {
 
     private MachineProblemViews() {
     }
@@ -40,7 +40,8 @@ final class MachineProblemViews {
                 "State machine \"" + name + "\"" + where + ": " + sentence(problem.finding(), machine));
     }
 
-    private static String sentence(MachineFinding finding, StateMachine machine) {
+    /** What {@code finding} says about {@code machine}, in English, naming its states, arrows and pins. */
+    public static String sentence(MachineFinding finding, StateMachine machine) {
         String states = String.join(", ", finding.stateIds().stream().map(id -> stateName(machine, id)).toList());
         String arrows = String.join(", ", finding.transitionIds().stream().map(id -> arrow(machine, id)).toList());
         String names = String.join(", ", finding.names());
