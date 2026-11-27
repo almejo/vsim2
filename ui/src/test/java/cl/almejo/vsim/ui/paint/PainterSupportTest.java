@@ -3,6 +3,8 @@ package cl.almejo.vsim.ui.paint;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
@@ -63,5 +65,50 @@ class PainterSupportTest {
             }
             assertThat(written).as("quarter turns %d", quarterTurns).isGreaterThan(10);
         }
+    }
+
+    private static FontMetrics metrics() {
+        Graphics2D graphics = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+        FontMetrics metrics = graphics.getFontMetrics(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        graphics.dispose();
+        return metrics;
+    }
+
+    @Test
+    void aTextThatFitsIsNotCut() {
+        assertThat(PainterSupport.ellipsized("ALU", metrics(), 200)).isEqualTo("ALU");
+    }
+
+    @Test
+    void aLongTextIsCutWithAnEllipsisToTheRoom() {
+        FontMetrics metrics = metrics();
+
+        String cut = PainterSupport.ellipsized("Búsqueda y decodificación de instrucciones", metrics, 80);
+
+        assertThat(cut).startsWith("Bú").endsWith("…");
+        assertThat(FallbackText.stringWidth(metrics, cut)).isLessThanOrEqualTo(80);
+    }
+
+    @Test
+    void aCutNeverSplitsASurrogatePairWhateverTheRoom() {
+        String emoji = "\uD83D\uDE00";
+        FontMetrics metrics = metrics();
+
+        for (int room = 1; room <= 120; room++) {
+            String cut = PainterSupport.ellipsized(emoji.repeat(12), metrics, room);
+
+            String withoutEllipsis = cut.substring(0, cut.length() - 1);
+            assertThat(withoutEllipsis.replace(emoji, "")).as("room %d", room).isEmpty();
+        }
+    }
+
+    @Test
+    void whenNotEvenOneCharacterFitsOnlyTheEllipsisRemains() {
+        assertThat(PainterSupport.ellipsized("Banco", metrics(), 1)).isEqualTo("…");
+    }
+
+    @Test
+    void withAlphaKeepsTheColourAndSetsTheOpacity() {
+        assertThat(PainterSupport.withAlpha(new Color(10, 20, 30), 99)).isEqualTo(new Color(10, 20, 30, 99));
     }
 }
