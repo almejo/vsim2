@@ -121,6 +121,23 @@ class ConvertedCircuitTest {
     }
 
     @Test
+    void aCircuitThatReadsAnInputNoConditionReadsFailsTheCheck() {
+        StateMachine withUnusedInput = ConversionMachines.detector().withPinNames(List.of("x", "y"), List.of("Z"));
+        List<MachineTransition> arrows = new ArrayList<>(withUnusedInput.withTransition("t1",
+                arrow -> new MachineTransition(arrow.id(), arrow.fromId(), arrow.toId(), "x·y'", arrow.outputs()))
+                .transitions());
+        arrows.add(new MachineTransition("t9", "s0", "s2", "x·y", List.of()));
+        StateMachine readingIt = withUnusedInput.withTransitions(arrows);
+
+        ConversionCheck check = MachineConversion.verify(withUnusedInput, build(readingIt, ConversionOptions.DEFAULTS),
+                REGISTRY);
+
+        assertThat(check.passed()).as("%s", check).isFalse();
+        assertThat(MachineConversion.verify(withUnusedInput, build(withUnusedInput, ConversionOptions.DEFAULTS),
+                REGISTRY).passed()).isTrue();
+    }
+
+    @Test
     void aComponentWithOtherPinsCannotBeChecked() {
         DefinitionBundle detectorCircuit = build(ConversionMachines.detector(), ConversionOptions.DEFAULTS);
 

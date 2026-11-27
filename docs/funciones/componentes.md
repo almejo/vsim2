@@ -448,9 +448,9 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    inicial va negada.
 5. **Crear**: el nombre del componente nuevo («Detector 11 · circuito»), los flip-flops (D, JK o T), las compuertas
    (AND / OR / NOT, Solo NAND o Solo NOR, también con un flip-flop por estado), lo que se va a crear y la revisión de
-   VSim: «✓ El circuito hace lo mismo que la máquina», probado en cada estado con cada entrada, solo en el flanco de la máquina (un circuito que cambia en el otro no
-   pasa), con `RST` y al
-   encender. «Crear» pone un componente nuevo en «Componentes de este circuito» con los mismos pines que la máquina
+   VSim: «✓ El circuito hace lo mismo que la máquina», probado en cada estado con cada entrada (las que ninguna
+   condición lee, también en 1), solo en el flanco de la máquina (un circuito que cambia en el otro no pasa), con
+   `RST` y al encender. «Crear» pone un componente nuevo en «Componentes de este circuito» con los mismos pines que la máquina
    (`CLK`, `RST`, entradas, salidas y buses iguales) y una copia al lado de la máquina, sin conectar y elegida (desde
    la pestaña de la máquina, en el circuito, al lado de su primera copia). Adentro, los flip-flops con «CLR y PRE»
    encendido y `RST` en todos los CLR, las compuertas ordenadas como las del asistente de Karnaugh y todo en un marco

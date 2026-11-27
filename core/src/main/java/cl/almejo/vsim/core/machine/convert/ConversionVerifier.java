@@ -60,7 +60,13 @@ final class ConversionVerifier {
     /** The second walk: from power-on, without any {@code RST} (a mismatch says so). */
     private final boolean poweredOnOnly;
     private final MachineEvaluator evaluator;
+    /** The inputs the conditions read: the high bits of a combination, the first name the most significant. */
     private final List<String> inputNames;
+    /**
+     * The inputs no condition reads, all driven by the lowest bit of a combination when there are any (each
+     * combination of the others is tried with them all 0 and all 1): a circuit must not read them either.
+     */
+    private final List<String> unusedInputs;
     /** The circuit, run as a black box with the machine's pins. */
     private final MachineBlackBox.Run circuit;
     private final Map<String, List<Long>> combinationsToTry = new LinkedHashMap<>();
@@ -76,6 +82,12 @@ final class ConversionVerifier {
         this.circuit = circuit;
         this.evaluator = MachineEvaluator.of(machine);
         this.inputNames = ConversionColumns.inputBits(machine).stream().map(ConversionColumns.PinBit::name).toList();
+        this.unusedInputs = machine.inputNames().stream().filter(name -> !inputNames.contains(name)).toList();
+    }
+
+    /** How many bits a combination has: one per read input, plus one for the unused ones when there are any. */
+    private int bitCount() {
+        return inputNames.size() + (unusedInputs.isEmpty() ? 0 : 1);
     }
 
     static ConversionCheck verify(StateMachine machine, DefinitionBundle bundle, ComponentTypeRegistry registry) {
@@ -102,7 +114,7 @@ final class ConversionVerifier {
         String initial = machine.initialStateId().orElseThrow();
         Set<String> reachable = explore(initial);
         boolean exhaustive = combinationsToTry.values().stream().mapToLong(List::size).sum()
-                == (long) reachable.size() << inputNames.size();
+                == (long) reachable.size() << bitCount();
         powerOn();
         reset(initial);
         current = initial;
@@ -142,10 +154,10 @@ final class ConversionVerifier {
     /** The reachable states (initial first), the combinations to try in each and a way between neighbours. */
     private Set<String> explore(String initial) {
         List<Long> all = new ArrayList<>();
-        for (long combination = 0; combination < 1L << inputNames.size(); combination++) {
+        for (long combination = 0; combination < 1L << bitCount(); combination++) {
             all.add(combination);
         }
-        boolean sampled = (long) machine.states().size() << inputNames.size() > MAXIMUM_COMBINATIONS;
+        boolean sampled = (long) machine.states().size() << bitCount() > MAXIMUM_COMBINATIONS;
         Set<String> reachable = new LinkedHashSet<>();
         Queue<String> pending = new ArrayDeque<>(List.of(initial));
         reachable.add(initial);
@@ -169,10 +181,10 @@ final class ConversionVerifier {
     /** All inputs 0, all 1, each one alone, then pseudo-random combinations up to the state's share of the budget. */
     private List<Long> sample(String state) {
         Set<Long> sample = new LinkedHashSet<>();
-        long all = (1L << inputNames.size()) - 1;
+        long all = (1L << bitCount()) - 1;
         sample.add(0L);
         sample.add(all);
-        for (int input = 0; input < inputNames.size(); input++) {
+        for (int input = 0; input < bitCount(); input++) {
             sample.add(1L << input);
         }
         Random random = new Random(SAMPLE_SEED + state.hashCode());
@@ -318,7 +330,13 @@ final class ConversionVerifier {
         return circuit.value(pin);
     }
 
+    /** Every input's value in {@code combination}, the read ones in pin order, then the unused ones. */
     private Map<String, Boolean> values(long combination) {
-        return ConversionColumns.values(inputNames, combination);
+        if (unusedInputs.isEmpty()) {
+            return ConversionColumns.values(inputNames, combination);
+        }
+        Map<String, Boolean> values = ConversionColumns.values(inputNames, combination >> 1);
+        unusedInputs.forEach(name -> values.put(name, (combination & 1) == 1));
+        return values;
     }
 }
