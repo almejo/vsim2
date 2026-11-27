@@ -7,8 +7,10 @@ import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
 
@@ -194,6 +196,45 @@ class EdgeArrowsHandleTest {
         assertThat(handle.arrowAreas(PANE)).containsOnlyKeys(Direction.EAST);
         host.viewport().panBy(-100 * 8, 0);
         assertThat(handle.arrowAreas(PANE)).containsOnlyKeys(Direction.WEST);
+    }
+
+    /** The opacity of the fill, sampled inside the arrow's left border, away from its glyph. */
+    private static int fillAlpha(EdgeArrowsHandle handle, Rectangle arrow, boolean hovered) {
+        BufferedImage image = new BufferedImage(PANE.width, PANE.height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        handle.paint(graphics, PANE, hovered);
+        graphics.dispose();
+        return image.getRGB(arrow.x + 3, arrow.y + arrow.height / 2) >>> 24;
+    }
+
+    @Test
+    void onlyTheArrowUnderThePointerBrightens() {
+        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10).part(20, 100);
+        EdgeArrowsHandle handle = handleOn(host);
+        Map<Direction, Rectangle> areas = handle.arrowAreas(PANE);
+        int resting = fillAlpha(handle, areas.get(Direction.EAST), false);
+
+        handle.hoverMoved(at(centerOf(areas.get(Direction.EAST))));
+
+        assertThat(fillAlpha(handle, areas.get(Direction.EAST), true)).isGreaterThan(resting);
+        assertThat(fillAlpha(handle, areas.get(Direction.SOUTH), true)).isEqualTo(resting);
+    }
+
+    @Test
+    void hoverMovedReportsWhenThePointerChangesArrowAndEndingItDimsThemAll() {
+        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10).part(20, 100);
+        EdgeArrowsHandle handle = handleOn(host);
+        Map<Direction, Rectangle> areas = handle.arrowAreas(PANE);
+        Point2D east = centerOf(areas.get(Direction.EAST));
+        Point2D south = centerOf(areas.get(Direction.SOUTH));
+
+        assertThat(handle.hoverMoved(at(east))).isTrue();
+        assertThat(handle.hoverMoved(at(east))).isFalse();
+        assertThat(handle.hoverMoved(at(south))).isTrue();
+        handle.hoverEnded();
+
+        int resting = fillAlpha(handle, areas.get(Direction.EAST), false);
+        assertThat(fillAlpha(handle, areas.get(Direction.SOUTH), true)).isEqualTo(resting);
     }
 
     @Test

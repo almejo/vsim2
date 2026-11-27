@@ -41,6 +41,7 @@ class EdgeControllerTest {
         Predicate<CanvasMouseEvent> claims = event -> true;
         int painted;
         boolean takesWheel = true;
+        boolean hoverChangesLook;
 
         RecordingHandle(String name, Rectangle area, int priority, List<String> log) {
             this.name = name;
@@ -64,6 +65,17 @@ class EdgeControllerTest {
         @Override
         public void contextMenu(CanvasMouseEvent event) {
             log.add("menu " + name);
+        }
+
+        @Override
+        public boolean hoverMoved(CanvasMouseEvent event) {
+            log.add("hover " + name);
+            return hoverChangesLook;
+        }
+
+        @Override
+        public void hoverEnded() {
+            log.add("hover ended " + name);
         }
 
         @Override
@@ -211,6 +223,40 @@ class EdgeControllerTest {
         assertThat(controller.cursor()).isEmpty();
         assertThat(controller.tooltip(at(50, 50))).isEmpty();
         assertThat(controller.hover(at(50, 60))).isFalse(); // nothing changed
+    }
+
+    @Test
+    void aHandleIsToldWhereThePointerMovesOverItAndWhenItLeaves() {
+        RecordingHandle ruler = new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(ruler);
+
+        controller.hover(at(50, 5));
+        controller.hover(at(60, 5));
+        controller.hover(at(60, 50));
+
+        assertThat(log).containsExactly("hover ruler", "hover ruler", "hover ended ruler");
+    }
+
+    @Test
+    void movingWithinAHandleRepaintsWhenTheHandleSaysItsLookChanged() {
+        RecordingHandle ruler = new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(ruler);
+        controller.hover(at(50, 5));
+
+        assertThat(controller.hover(at(60, 5))).isFalse();
+        ruler.hoverChangesLook = true;
+        assertThat(controller.hover(at(70, 5))).isTrue();
+    }
+
+    @Test
+    void leavingTheCanvasEndsTheHoverOfTheHoveredHandle() {
+        controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
+        controller.hover(at(50, 5));
+        log.clear();
+
+        controller.clearHover();
+
+        assertThat(log).containsExactly("hover ended ruler");
     }
 
     @Test

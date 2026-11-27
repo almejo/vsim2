@@ -68,6 +68,8 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     private Rectangle2D cachedView = new Rectangle2D.Double();
     private List<MapProblem> cachedProblems = List.of();
     private List<OffViewGroup> cachedGroups = List.of();
+    /* The arrow under the pointer, noted from the hover the controller reports; none while it is elsewhere. */
+    private Optional<Direction> hoveredArrow = Optional.empty();
 
     /**
      * @param host    the canvas the arrows live on
@@ -238,6 +240,19 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     }
 
     @Override
+    public boolean hoverMoved(CanvasMouseEvent event) {
+        Optional<Direction> now = arrowAt(event.screenPosition(), host.size());
+        boolean changed = !now.equals(hoveredArrow);
+        hoveredArrow = now;
+        return changed;
+    }
+
+    @Override
+    public void hoverEnded() {
+        hoveredArrow = Optional.empty();
+    }
+
+    @Override
     public boolean shownInCaptures() {
         return false;
     }
@@ -264,7 +279,9 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         try {
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             for (Map.Entry<Direction, Rectangle> entry : areas.entrySet()) {
-                paintArrow(graphics, entry.getKey(), entry.getValue(), hovered);
+                Direction direction = entry.getKey();
+                boolean underPointer = hovered && hoveredArrow.equals(Optional.of(direction));
+                paintArrow(graphics, direction, entry.getValue(), underPointer);
             }
         } finally {
             graphics.dispose();

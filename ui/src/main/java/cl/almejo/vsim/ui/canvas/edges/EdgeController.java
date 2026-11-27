@@ -144,8 +144,14 @@ public final class EdgeController {
     public boolean hover(CanvasMouseEvent event) {
         EdgeHandle now = handleAt(event).orElse(null);
         boolean changed = now != hovered;
+        if (changed && hovered != null) {
+            hovered.hoverEnded();
+        }
         hovered = now;
         hoveredCursor = now == null ? null : now.cursorAt(event);
+        if (now != null && now.hoverMoved(event)) {
+            changed = true;
+        }
         return changed;
     }
 
@@ -157,6 +163,9 @@ public final class EdgeController {
     /** The pointer left the canvas; true when a handle was hovered. */
     public boolean clearHover() {
         boolean changed = hovered != null;
+        if (changed) {
+            hovered.hoverEnded();
+        }
         hovered = null;
         hoveredCursor = null;
         return changed;
