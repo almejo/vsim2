@@ -24,4 +24,17 @@ public enum MapCorner {
     public boolean bottom() {
         return bottom;
     }
+
+    /** The corner on the given sides of a pane. */
+    static MapCorner of(boolean right, boolean bottom) {
+        if (bottom) {
+            return right ? BOTTOM_RIGHT : BOTTOM_LEFT;
+        }
+        return right ? TOP_RIGHT : TOP_LEFT;
+    }
+
+    /** The corner on the same top or bottom edge, on the other side of the pane. */
+    MapCorner acrossSide() {
+        return of(!right, bottom);
+    }
 }

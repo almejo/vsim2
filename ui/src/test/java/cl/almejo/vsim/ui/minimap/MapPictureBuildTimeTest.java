@@ -35,45 +35,32 @@ class MapPictureBuildTimeTest {
     private static final int MEASURED_BUILDS = 31;
 
     /** About 1 500 parts in blocks under 20 titled frames, two wires per part: the size of «CPU grande». */
-    private record CpuSizedContent(List<MapItem> items, List<MapLine> lines) implements MapContent {
-
-        static CpuSizedContent build() {
-            List<MapItem> items = new ArrayList<>();
-            List<MapLine> lines = new ArrayList<>();
-            for (int frame = 0; frame < 20; frame++) {
-                int frameX = (frame % 5) * COLUMNS / 5 * SPACING;
-                int frameY = (frame / 5) * ROWS / 4 * SPACING;
-                items.add(new MapItem(MapItem.Kind.FRAME,
-                        new Bounds(frameX, frameY, COLUMNS / 5 * SPACING - 4, ROWS / 4 * SPACING - 4),
-                        "Bloque número " + frame));
+    private static FixedMapContent cpuSizedContent() {
+        List<MapItem> items = new ArrayList<>();
+        List<MapLine> lines = new ArrayList<>();
+        for (int frame = 0; frame < 20; frame++) {
+            int frameX = (frame % 5) * COLUMNS / 5 * SPACING;
+            int frameY = (frame / 5) * ROWS / 4 * SPACING;
+            items.add(new MapItem(MapItem.Kind.FRAME,
+                    new Bounds(frameX, frameY, COLUMNS / 5 * SPACING - 4, ROWS / 4 * SPACING - 4),
+                    "Bloque número " + frame));
+        }
+        for (int column = 0; column < COLUMNS; column++) {
+            for (int row = 0; row < ROWS; row++) {
+                int x = column * SPACING + 2;
+                int y = row * SPACING + 2;
+                items.add(new MapItem(MapItem.Kind.PART, new Bounds(x, y, 6, 4), "Y"));
+                lines.add(new MapLine(new GridPoint(x + 6, y + 2), new GridPoint(x + SPACING + 2, y + 2)));
+                lines.add(new MapLine(new GridPoint(x + 8, y + 2), new GridPoint(x + 8, y + SPACING)));
             }
-            for (int column = 0; column < COLUMNS; column++) {
-                for (int row = 0; row < ROWS; row++) {
-                    int x = column * SPACING + 2;
-                    int y = row * SPACING + 2;
-                    items.add(new MapItem(MapItem.Kind.PART, new Bounds(x, y, 6, 4), "Y"));
-                    lines.add(new MapLine(new GridPoint(x + 6, y + 2), new GridPoint(x + SPACING + 2, y + 2)));
-                    lines.add(new MapLine(new GridPoint(x + 8, y + 2), new GridPoint(x + 8, y + SPACING)));
-                }
-            }
-            items.add(new MapItem(MapItem.Kind.NOTE, new Bounds(10, ROWS * SPACING + 10, 40, 12), ""));
-            return new CpuSizedContent(List.copyOf(items), List.copyOf(lines));
         }
-
-        @Override
-        public long revision() {
-            return 1;
-        }
-
-        @Override
-        public Optional<Bounds> extent() {
-            return items.stream().map(MapItem::bounds).reduce(Bounds::union);
-        }
+        items.add(new MapItem(MapItem.Kind.NOTE, new Bounds(10, ROWS * SPACING + 10, 40, 12), ""));
+        return new FixedMapContent(1, List.copyOf(items), List.copyOf(lines));
     }
 
     @Test
     void aCpuSizedCircuitBuildsItsPictureInAFewMilliseconds(TestReporter reporter) {
-        CpuSizedContent content = CpuSizedContent.build();
+        FixedMapContent content = cpuSizedContent();
         MapColours colours = MapColours.of(ColorScheme.LIGHT);
 
         long largeHiDpi = medianNanos(content, new Dimension(460, 300), 2.0, colours);

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.PainterSupport;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import java.awt.Color;
@@ -49,6 +50,6 @@ public record MapColours(Color background, Color frameFill, Color frameOutline, 
      * colours, because Java2D blends every translucent line through a slow path (3 000 wires took 15 ms instead of under 3).
      */
     static Color fainter(Color colour, int alpha, Color board) {
-        return ReadableColors.over(new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), alpha), board);
+        return ReadableColors.over(PainterSupport.withAlpha(colour, alpha), board);
     }
 }

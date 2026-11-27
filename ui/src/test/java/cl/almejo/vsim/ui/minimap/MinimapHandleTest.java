@@ -36,9 +36,7 @@ class MinimapHandleTest {
 
     private static final Dimension PANE = new Dimension(400, 300);
     private static final Color PROBLEM = new Color(0xFF0000);
-    private static final MapColours COLOURS = new MapColours(new Color(0xFFFFFF), new Color(0xF0E0A0),
-            new Color(0x808080), new Color(0xA00000), new Color(0x00C000), new Color(0x102030), new Color(0x8080FF),
-            new Color(0x0050FF), PROBLEM);
+    private static final MapColours COLOURS = MapTestColours.SAMPLE;
 
     private final AppPreferences preferences = AppPreferences.inMemory();
     private final ManualFrameTicker ticker = new ManualFrameTicker();

@@ -1,13 +1,13 @@
 package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.ui.paint.PainterSupport;
+import cl.almejo.vsim.ui.panels.CardLook;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
@@ -18,7 +18,6 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import javax.swing.UIManager;
 
 /**
  * The map's picture of the whole circuit: built once from a {@link MapContent} into an image and kept until the
@@ -26,21 +25,15 @@ import javax.swing.UIManager;
  * is one {@code drawImage} plus {@link #paintViewBox the view box} and {@link #paintProblems the red dots} — never
  * the circuit painted again (painting a big CPU costs 91–423 ms, spec §4.3).
  *
- * <p>Coordinates on the map are logical pixels from the picture's top-left corner; {@link #gridToMap} and
- * {@link #mapToGrid} use the layout of the last image built. The circuit keeps its proportions, centred, with a small
- * margin; the rest of the picture is background.
+ * <p>Coordinates on the map are logical pixels from the picture's top-left corner, worked out by a {@link Layout}
+ * of the content's extent and the picture's size: the circuit keeps its proportions, centred, with a small margin; the
+ * rest of the picture is background. The layout is a pure function of those two, so the picture keeps none: whoever
+ * asks (a click, a hover, the overlays) computes it with {@link Layout#fitting}.
  */
-public final class MapPicture {
+final class MapPicture {
 
     /** The background left around the circuit on each side, in logical pixels. */
     static final int MARGIN = 4;
-    /** The space between a frame's border and its title. */
-    static final int TITLE_INSET = 3;
-    /* A frame narrower than this on the map has no title: a word cut to one letter only adds noise (spec §2). */
-    private static final double TITLE_LEAST_FRAME_WIDTH = 40;
-    private static final String ELLIPSIS = "…";
-    /* Wires are drawn while the map shows at least this share of the circuit at 100 % (a neighbour wire 1 px away). */
-    private static final double LEAST_WIRE_SCALE = 0.08;
     /* A view box narrower or lower than this is lost among the parts, so a ring marks it. */
     private static final double RING_BELOW = 10;
     private static final double RING_RADIUS = 8;
@@ -53,9 +46,7 @@ public final class MapPicture {
     /* The titles are the map's only text, a little smaller and bolder than the interface's labels. */
     private static final float TITLE_FONT_SHARE = 0.8f;
     private static final float LEAST_TITLE_POINTS = 9f;
-    private static final int FALLBACK_LABEL_POINTS = 13;
 
-    private Layout layout = Layout.IDENTITY;
     private Optional<CachedImage> cached = Optional.empty();
 
     /**
@@ -64,7 +55,7 @@ public final class MapPicture {
      * HiDPI screens; draw it scaled back to {@code size}. The same image comes back while nothing it depends on
      * changed.
      */
-    public BufferedImage image(MapContent content, Dimension size, double deviceScale, MapColours colours) {
+    BufferedImage image(MapContent content, Dimension size, double deviceScale, MapColours colours) {
         Key key = new Key(Objects.requireNonNull(content, "content"), content.revision(), new Dimension(size),
                 deviceScale, Objects.requireNonNull(colours, "colours"), titleFont());
         if (cached.isEmpty() || !cached.get().key().equals(key)) {
@@ -73,31 +64,17 @@ public final class MapPicture {
         return cached.get().image();
     }
 
-    /** Logical map pixels per grid unit in the last image built. */
-    public double scale() {
-        return layout.scale();
-    }
-
-    /** Where grid point ({@code gridX}, {@code gridY}) lies on the map, in logical pixels from its top-left. */
-    public Point2D gridToMap(double gridX, double gridY) {
-        return new Point2D.Double(layout.toMapX(gridX), layout.toMapY(gridY));
-    }
-
-    /** The grid point under map pixel ({@code mapX}, {@code mapY}): a click on the map, a drag of the view box. */
-    public Point2D mapToGrid(double mapX, double mapY) {
-        return layout.toGrid(mapX, mapY);
-    }
-
     /**
      * Paints the part of the circuit the pane shows ({@code viewInGrid}, in grid units) as a translucent box, with a
-     * ring around it when it is too small to find ({@link #needsRing}); {@code graphics} is in map coordinates.
+     * ring around it when it is too small to find ({@link #needsRing}); {@code graphics} is in map coordinates and
+     * {@code layout} is the one the picture was built with.
      */
-    public void paintViewBox(Graphics2D graphics, Rectangle2D viewInGrid, MapColours colours) {
+    void paintViewBox(Graphics2D graphics, Layout layout, Rectangle2D viewInGrid, MapColours colours) {
         Rectangle2D box = layout.toMap(viewInGrid);
         Graphics2D smooth = smoothCopy(graphics);
         try {
             Color outline = colours.viewBox();
-            smooth.setColor(new Color(outline.getRed(), outline.getGreen(), outline.getBlue(), VIEW_BOX_FILL_ALPHA));
+            smooth.setColor(PainterSupport.withAlpha(outline, VIEW_BOX_FILL_ALPHA));
             smooth.fill(box);
             smooth.setColor(outline);
             smooth.setStroke(new BasicStroke(VIEW_BOX_LINE));
@@ -112,28 +89,20 @@ public final class MapPicture {
 
     /**
      * Paints a red dot 7 px across at the centre of each problem's box, over everything: a short circuit spread over a
-     * wide area of wires stays a dot, like a one-pin problem.
+     * wide area of wires stays a dot, like a one-pin problem. {@code layout} is the one the picture was built with.
      */
-    public void paintProblems(Graphics2D graphics, List<MapProblem> problems, MapColours colours) {
+    void paintProblems(Graphics2D graphics, Layout layout, List<MapProblem> problems, MapColours colours) {
         Graphics2D smooth = smoothCopy(graphics);
         try {
             smooth.setColor(colours.problem());
             for (MapProblem problem : problems) {
-                Rectangle2D box = layout.toMap(problem.bounds());
-                smooth.fill(new Ellipse2D.Double(box.getCenterX() - PROBLEM_DOT / 2,
-                        box.getCenterY() - PROBLEM_DOT / 2, PROBLEM_DOT, PROBLEM_DOT));
+                Point2D centre = Centres.of(problem.bounds());
+                smooth.fill(new Ellipse2D.Double(layout.toMapX(centre.getX()) - PROBLEM_DOT / 2,
+                        layout.toMapY(centre.getY()) - PROBLEM_DOT / 2, PROBLEM_DOT, PROBLEM_DOT));
             }
         } finally {
             smooth.dispose();
         }
-    }
-
-    /**
-     * Whether a map at {@code scale} map pixels per grid unit draws wires: only from 0.08 of the circuit's size at
-     * 100 % up; below that neighbouring wires merge into a grey blot and only cost time.
-     */
-    static boolean drawsWires(double scale) {
-        return scale / GridPoint.PIXELS_PER_UNIT >= LEAST_WIRE_SCALE;
     }
 
     /** Whether the view box ({@code viewBoxOnMap}, in map pixels) is too small to see without a ring around it. */
@@ -141,31 +110,9 @@ public final class MapPicture {
         return viewBoxOnMap.getWidth() < RING_BELOW || viewBoxOnMap.getHeight() < RING_BELOW;
     }
 
-    /**
-     * A frame's {@code title} as it fits in a frame {@code frameWidth} map pixels wide: whole, cut with «…», or
-     * nothing when the frame is under 40 px wide or not even one letter and «…» fit.
-     */
-    static Optional<String> fittedTitle(String title, double frameWidth, FontMetrics metrics) {
-        String trimmed = title.strip();
-        if (frameWidth < TITLE_LEAST_FRAME_WIDTH || trimmed.isEmpty()) {
-            return Optional.empty();
-        }
-        double available = frameWidth - 2.0 * TITLE_INSET;
-        if (metrics.stringWidth(trimmed) <= available) {
-            return Optional.of(trimmed);
-        }
-        for (int codePoints = trimmed.codePointCount(0, trimmed.length()) - 1; codePoints > 0; codePoints--) {
-            String cut = trimmed.substring(0, trimmed.offsetByCodePoints(0, codePoints)).stripTrailing() + ELLIPSIS;
-            if (metrics.stringWidth(cut) <= available) {
-                return Optional.of(cut);
-            }
-        }
-        return Optional.empty();
-    }
-
     private BufferedImage build(Key key) {
         Dimension size = key.size();
-        layout = Layout.fitting(key.content().extent(), size);
+        Layout layout = Layout.fitting(key.content().extent(), size);
         BufferedImage image = new BufferedImage(Math.max(1, (int) Math.ceil(size.width * key.deviceScale())),
                 Math.max(1, (int) Math.ceil(size.height * key.deviceScale())), BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
@@ -198,8 +145,7 @@ public final class MapPicture {
 
     /** The interface's label font, read now (it follows the interface size), made a little smaller and bold. */
     private static Font titleFont() {
-        Font label = UIManager.getFont("Label.font");
-        Font base = label == null ? new Font(Font.SANS_SERIF, Font.PLAIN, FALLBACK_LABEL_POINTS) : label;
+        Font base = CardLook.textFont();
         return base.deriveFont(Font.BOLD, Math.max(LEAST_TITLE_POINTS, base.getSize2D() * TITLE_FONT_SHARE));
     }
 
@@ -244,13 +190,15 @@ public final class MapPicture {
         }
 
         Rectangle2D toMap(Bounds bounds) {
-            return new Rectangle2D.Double(toMapX(bounds.x()), toMapY(bounds.y()), bounds.width() * scale,
-                    bounds.height() * scale);
+            return mapped(bounds.x(), bounds.y(), bounds.width(), bounds.height());
         }
 
         Rectangle2D toMap(Rectangle2D gridArea) {
-            return new Rectangle2D.Double(toMapX(gridArea.getX()), toMapY(gridArea.getY()),
-                    gridArea.getWidth() * scale, gridArea.getHeight() * scale);
+            return mapped(gridArea.getX(), gridArea.getY(), gridArea.getWidth(), gridArea.getHeight());
+        }
+
+        private Rectangle2D mapped(double gridX, double gridY, double gridWidth, double gridHeight) {
+            return new Rectangle2D.Double(toMapX(gridX), toMapY(gridY), gridWidth * scale, gridHeight * scale);
         }
     }
 }

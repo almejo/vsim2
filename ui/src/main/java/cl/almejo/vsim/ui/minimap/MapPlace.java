@@ -4,6 +4,7 @@ import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Where the map (or its collapsed button) sits inside a pane, worked out from the shared {@link MapPlacement}: a
@@ -13,14 +14,14 @@ import java.util.Objects;
  * <p>Sizes (the picture, the «Mapa» bar, the button) grow with the interface size; distances (offsets, the snap
  * radius) are the user's own and are not scaled.
  */
-public final class MapPlace {
+final class MapPlace {
 
     /** A drop whose two distances to a corner are both under this snaps into that corner (spec §1). */
-    public static final int SNAP_DISTANCE = 80;
+    static final int SNAP_DISTANCE = 80;
     /** The «Mapa» bar above the picture, at 100 % interface size: title, ⤢ and «–». */
-    public static final int BAR_HEIGHT = 22;
+    static final int BAR_HEIGHT = 22;
     /** The collapsed map: a square button, at 100 % interface size. */
-    public static final int BUTTON_SIZE = 32;
+    static final int BUTTON_SIZE = 32;
     /* The picture never shrinks under this with the pane's share (the mockup's 110 × 66), unless the pane itself is
        smaller: a split quarter pane still gets a map one can aim at. */
     private static final int MINIMUM_PICTURE_WIDTH = 110;
@@ -28,24 +29,24 @@ public final class MapPlace {
 
     private final MapPlacement placement;
     private final double interfaceScale;
-    private final Rectangle presentPanel;
+    private final Optional<Rectangle> presentPanel;
 
     /** {@code interfaceScale} is the interface size as a factor (1.0 at 100 %, FlatLaf's user scale factor). */
-    public MapPlace(MapPlacement placement, double interfaceScale) {
-        this(placement, interfaceScale, new Rectangle());
+    MapPlace(MapPlacement placement, double interfaceScale) {
+        this(placement, interfaceScale, Optional.empty());
     }
 
-    private MapPlace(MapPlacement placement, double interfaceScale, Rectangle presentPanel) {
+    private MapPlace(MapPlacement placement, double interfaceScale, Optional<Rectangle> presentPanel) {
         this.placement = Objects.requireNonNull(placement, "placement");
         if (!(interfaceScale > 0)) {
             throw new IllegalArgumentException("interface scale must be positive: " + interfaceScale);
         }
         this.interfaceScale = interfaceScale;
-        this.presentPanel = new Rectangle(presentPanel);
+        this.presentPanel = presentPanel;
     }
 
     /** The saved place; never the temporary swap {@link #avoiding} makes. */
-    public MapPlacement placement() {
+    MapPlacement placement() {
         return placement;
     }
 
@@ -53,25 +54,26 @@ public final class MapPlace {
      * The same place, except that while the AI's «Presentar» panel covers the map it shows in the other corner of the
      * same side (bottom-right to bottom-left). Not saved: {@link #placement()} stays as it was.
      */
-    public MapPlace avoiding(Rectangle presentPanelArea) {
-        return new MapPlace(placement, interfaceScale, Objects.requireNonNull(presentPanelArea, "presentPanelArea"));
+    MapPlace avoiding(Rectangle presentPanelArea) {
+        return new MapPlace(placement, interfaceScale,
+                Optional.of(new Rectangle(Objects.requireNonNull(presentPanelArea, "presentPanelArea"))));
     }
 
     /**
-     * The open map (bar and picture) of {@code size}, or the collapsed button, in {@code pane}: at the placement's
-     * corner and offset, never larger than the pane and always inside it.
+     * The open map (bar and picture) of the placement's size, or the collapsed button when it is collapsed, in
+     * {@code pane}: at the placement's corner and offset, never larger than the pane and always inside it.
      */
-    public Rectangle bounds(Dimension pane, MapSize size, boolean collapsed) {
-        Dimension box = collapsed ? buttonSize(pane) : mapSize(pane, size);
+    Rectangle bounds(Dimension pane) {
+        Dimension box = placement.collapsed() ? buttonSize(pane) : mapSize(pane, placement.size());
         Rectangle bounds = boundsAt(placement.corner(), pane, box);
-        if (!presentPanel.isEmpty() && bounds.intersects(presentPanel)) {
-            return boundsAt(acrossFrom(placement.corner()), pane, box);
+        if (presentPanel.isPresent() && bounds.intersects(presentPanel.get())) {
+            return boundsAt(placement.corner().acrossSide(), pane, box);
         }
         return bounds;
     }
 
     /** The part of the open map's {@code mapBounds} below its «Mapa» bar, where the circuit is drawn. */
-    public Rectangle pictureArea(Rectangle mapBounds) {
+    Rectangle pictureArea(Rectangle mapBounds) {
         int bar = Math.min(mapBounds.height, scaled(BAR_HEIGHT));
         return new Rectangle(mapBounds.x, mapBounds.y + bar, mapBounds.width, mapBounds.height - bar);
     }
@@ -81,11 +83,11 @@ public final class MapPlace {
      * the pane corner nearest to its centre with the distances it has there, or snapped into that corner at the usual
      * gap when both distances are under {@value #SNAP_DISTANCE} px. A drop half outside the pane is first pulled in.
      */
-    public MapPlacement dropAt(Point topLeft, Dimension pane) {
-        Rectangle dropped = clampedInto(pane, new Rectangle(topLeft, droppedSize(pane)));
+    MapPlacement dropAt(Point topLeft, Dimension pane) {
+        Rectangle dropped = clampedInto(pane, new Rectangle(topLeft, bounds(pane).getSize()));
         boolean right = dropped.getCenterX() > pane.width / 2.0;
         boolean bottom = dropped.getCenterY() > pane.height / 2.0;
-        MapCorner corner = cornerOf(right, bottom);
+        MapCorner corner = MapCorner.of(right, bottom);
         int offsetX = right ? pane.width - dropped.x - dropped.width : dropped.x;
         int offsetY = bottom ? pane.height - dropped.y - dropped.height : dropped.y;
         MapPlacement anchored = new MapPlacement(corner, Math.max(0, offsetX), Math.max(0, offsetY),
@@ -101,10 +103,6 @@ public final class MapPlace {
         Rectangle moved = new Rectangle((int) Math.round(start.x + deltaX), (int) Math.round(start.y + deltaY),
                 start.width, start.height);
         return clampedInto(pane, moved).getLocation();
-    }
-
-    private Dimension droppedSize(Dimension pane) {
-        return bounds(pane, placement.size(), placement.collapsed()).getSize();
     }
 
     private Dimension mapSize(Dimension pane, MapSize size) {
@@ -134,17 +132,6 @@ public final class MapPlace {
         int x = Math.max(0, Math.min(pane.width - box.width, box.x));
         int y = Math.max(0, Math.min(pane.height - box.height, box.y));
         return new Rectangle(x, y, box.width, box.height);
-    }
-
-    private static MapCorner acrossFrom(MapCorner corner) {
-        return cornerOf(!corner.right(), corner.bottom());
-    }
-
-    private static MapCorner cornerOf(boolean right, boolean bottom) {
-        if (bottom) {
-            return right ? MapCorner.BOTTOM_RIGHT : MapCorner.BOTTOM_LEFT;
-        }
-        return right ? MapCorner.TOP_RIGHT : MapCorner.TOP_LEFT;
     }
 
     private int scaled(int logicalPixels) {

@@ -117,8 +117,7 @@ public final class MinimapHandle implements EdgeHandle {
     }
 
     private Rectangle placedBounds(Dimension pane) {
-        MapPlacement placement = placement();
-        return place().bounds(pane, placement.size(), placement.collapsed());
+        return place().bounds(pane);
     }
 
     private Rectangle currentBounds(Dimension pane) {
@@ -335,8 +334,8 @@ public final class MinimapHandle implements EdgeHandle {
             graphics.clip(pictureArea);
             graphics.drawImage(image, pictureArea.x, pictureArea.y, pictureArea.width, pictureArea.height, null);
             graphics.translate(pictureArea.x, pictureArea.y);
-            HostView.viewInGrid(host).ifPresent(view -> picture.paintViewBox(graphics, view, current));
-            picture.paintProblems(graphics, host.problems(), current);
+            HostView.viewInGrid(host).ifPresent(view -> picture.paintViewBox(graphics, layout(pictureArea), view, current));
+            picture.paintProblems(graphics, layout(pictureArea), host.problems(), current);
         } finally {
             graphics.dispose();
         }
