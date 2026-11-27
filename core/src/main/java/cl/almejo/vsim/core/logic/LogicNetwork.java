@@ -146,10 +146,26 @@ final class LogicNetwork {
      * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
      */
     static LogicNetwork ofExpressions(List<String> inputNames, List<ExpressionLine> lines, boolean shareTerms) {
-        LogicNetwork network = new LogicNetwork(GateStyle.AND_OR_NOT);
+        return ofExpressions(inputNames, lines, shareTerms, GateStyle.AND_OR_NOT);
+    }
+
+    /**
+     * {@link #ofExpressions(List, List, boolean)} in {@code style}. With AND / OR / NOT the lines are built as written;
+     * with «Solo NAND» or «Solo NOR» each line becomes AND / OR nodes over the inputs and their complements (negations
+     * pushed down to the inputs with De Morgan, an XOR as {@code a·b' + a'·b}) and is realized as a minimized table
+     * is, so it has only those gates.
+     *
+     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
+     */
+    static LogicNetwork ofExpressions(List<String> inputNames, List<ExpressionLine> lines, boolean shareTerms,
+                                      GateStyle style) {
+        LogicNetwork network = new LogicNetwork(style);
         for (int output = 0; output < lines.size(); output++) {
             int owner = shareTerms ? 0 : output + 1;
-            network.outputs.add(network.realizeWritten(lines.get(output).expression(), owner, inputNames));
+            Expression expression = lines.get(output).expression();
+            network.outputs.add(style == GateStyle.AND_OR_NOT
+                    ? network.realizeWritten(expression, owner, inputNames)
+                    : network.realize(nodeOf(expression, false, owner, inputNames), false));
         }
         return network;
     }
@@ -249,6 +265,46 @@ final class LogicNetwork {
         };
         written.put(key, signal);
         return signal;
+    }
+
+    /**
+     * {@code expression} (its complement when {@code negated}) as AND / OR nodes whose leaves are the inputs or their
+     * complements: De Morgan for a negated AND or OR, {@code a·b' + a'·b} for an XOR (folded from the left when it has
+     * more operands), {@code a·b + a'·b'} for a negated one.
+     */
+    private static Node nodeOf(Expression expression, boolean negated, int owner, List<String> inputNames) {
+        return switch (expression) {
+            case Expression.Variable variable -> new Literal(inputSignal(variable, inputNames).input(), !negated);
+            case Expression.Constant constant -> new Constant(constant.value() != negated, owner);
+            case Expression.Not not -> nodeOf(not.operand(), !negated, owner, inputNames);
+            case Expression.And and -> new Operation(!negated, nodesOf(and.operands(), negated, owner, inputNames),
+                    owner);
+            case Expression.Or or -> new Operation(negated, nodesOf(or.operands(), negated, owner, inputNames),
+                    owner);
+            case Expression.Xor xor -> xorNode(xor.operands(), negated, owner, inputNames);
+        };
+    }
+
+    private static List<Node> nodesOf(List<Expression> operands, boolean negated, int owner,
+                                      List<String> inputNames) {
+        List<Node> nodes = new ArrayList<>();
+        for (Expression operand : operands) {
+            nodes.add(nodeOf(operand, negated, owner, inputNames));
+        }
+        return nodes;
+    }
+
+    /** {@code first ⊕ second ⊕ …} (negated when asked) as a sum of two products per XOR, from the left. */
+    private static Node xorNode(List<Expression> operands, boolean negated, int owner, List<String> inputNames) {
+        Expression first = operands.getFirst();
+        Expression rest = operands.size() == 2 ? operands.get(1) : new Expression.Xor(operands.subList(1,
+                operands.size()));
+        // a ⊕ b = a·b' + a'·b; its complement a·b + a'·b'.
+        Node differ = new Operation(true, List.of(nodeOf(first, false, owner, inputNames),
+                nodeOf(rest, !negated, owner, inputNames)), owner);
+        Node other = new Operation(true, List.of(nodeOf(first, true, owner, inputNames),
+                nodeOf(rest, negated, owner, inputNames)), owner);
+        return new Operation(false, List.of(differ, other), owner);
     }
 
     private List<Signal> writtenSignals(List<Expression> operands, int owner, List<String> inputNames) {

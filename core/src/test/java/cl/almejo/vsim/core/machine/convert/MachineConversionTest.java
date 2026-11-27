@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.machine.convert;
 
 import cl.almejo.vsim.core.logic.Expression;
+import cl.almejo.vsim.core.logic.GateCost;
 import cl.almejo.vsim.core.logic.GeneratorOptions;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.logic.Minimization;
@@ -36,9 +37,12 @@ class MachineConversionTest {
                 Map.entry("s2", "11"));
         assertThat(gray.unusedCodes()).containsExactly("10");
         assertThat(oneHot.bitNames()).containsExactly("QS0", "QS1", "QS2");
-        assertThat(oneHot.codeByStateId()).containsExactly(Map.entry("s0", "100"), Map.entry("s1", "010"),
-                Map.entry("s2", "001"));
+        assertThat(oneHot.codeByStateId()).containsExactly(Map.entry("s0", "000"), Map.entry("s1", "110"),
+                Map.entry("s2", "101"));
         assertThat(oneHot.unusedCodes()).isEmpty();
+        assertThat(oneHot.storesComplement(0)).as("S0's flip-flop keeps its complement").isTrue();
+        assertThat(oneHot.storesComplement(1)).isFalse();
+        assertThat(binary.storesComplement(0)).isFalse();
     }
 
     @Test
@@ -113,11 +117,13 @@ class MachineConversionTest {
         assertThat(plan.minimization()).isEmpty();
         assertThat(plan.equations()).extracting(ReadEquation::column).containsExactly("DS0", "DS1", "DS2", "Z");
         ReadEquation toS0 = plan.equations().get(0);
-        assertThat(toS0.shape()).isEqualTo(ReadEquation.Shape.SAME_FROM_EVERY_STATE);
-        assertThat(toS0.expression()).isEqualTo(new Expression.Not(new Expression.Variable("x")));
+        assertThat(toS0.shape()).as("S0's flip-flop keeps the complement: DS0 = (x')' = x")
+                .isEqualTo(ReadEquation.Shape.COMPLEMENT_OF_SAME_FROM_EVERY_STATE);
+        assertThat(toS0.expression()).isEqualTo(new Expression.Variable("x"));
         assertThat(toS0.terms()).extracting(ReadEquation.Term::reason).containsExactly(ReadEquation.Reason.ARROW,
                 ReadEquation.Reason.OTHERWISE, ReadEquation.Reason.ARROW);
-        assertThat(plan.equations().get(1).expression()).isEqualTo(and("QS0", "x"));
+        assertThat(plan.equations().get(1).expression()).as("in S0 is QS0 = 0").isEqualTo(new Expression.And(
+                List.of(new Expression.Not(new Expression.Variable("QS0")), new Expression.Variable("x"))));
         assertThat(plan.equations().get(2).expression())
                 .isEqualTo(new Expression.Or(List.of(and("QS1", "x"), and("QS2", "x"))));
         ReadEquation output = plan.equations().get(3);
@@ -221,6 +227,20 @@ class MachineConversionTest {
         assertThat(costs.get(StateEncoding.ONE_HOT).flipFlops()).isEqualTo(3);
         assertThat(costs.get(StateEncoding.ONE_HOT).gates().orElseThrow().gatesByType()).containsExactly(
                 Map.entry("and2", 3), Map.entry("or2", 1), Map.entry("not", 1));
+    }
+
+    @Test
+    void oneFlipFlopPerStateBuildsWithOnlyNandOrOnlyNorToo() {
+        for (GeneratorOptions.GateStyle style : List.of(GeneratorOptions.GateStyle.NAND_ONLY,
+                GeneratorOptions.GateStyle.NOR_ONLY)) {
+            String family = style == GeneratorOptions.GateStyle.NAND_ONLY ? "NAND" : "NOR";
+
+            ConversionCost oneHot = MachineConversion.costs(ConversionMachines.detector(), FlipFlopKind.T, style)
+                    .get(StateEncoding.ONE_HOT);
+
+            assertThat(oneHot.gates().orElseThrow().gatesByType().keySet()).as("%s", style)
+                    .allSatisfy(key -> assertThat(GateCost.familyOfKey(key)).isEqualTo(family));
+        }
     }
 
     @Test

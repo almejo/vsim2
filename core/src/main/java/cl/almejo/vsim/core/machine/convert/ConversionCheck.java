@@ -19,15 +19,17 @@ import java.util.Optional;
  * @param exhaustive    whether those were every reachable state with every input combination (a machine with many
  *                      inputs is checked on a sample: see {@link MachineConversion#verify})
  * @param mismatch      the first difference found; empty when none
+ * @param fromPowerOn   whether the walk was also done from power-on, without {@code RST} (only when it matched from
+ *                      {@code RST})
  */
 public record ConversionCheck(boolean evaluated, int statesChecked, long combinations, boolean exhaustive,
-                              Optional<Mismatch> mismatch) {
+                              Optional<Mismatch> mismatch, boolean fromPowerOn) {
 
     public ConversionCheck {
         Objects.requireNonNull(mismatch, "mismatch");
     }
 
-    /** The circuit gave every output the machine gives, on every combination tried and after RST. */
+    /** The circuit gave every output the machine gives, on every combination tried, after RST and from power-on. */
     public boolean passed() {
         return evaluated && mismatch.isEmpty();
     }
@@ -35,10 +37,11 @@ public record ConversionCheck(boolean evaluated, int statesChecked, long combina
     /**
      * Where the circuit differs: in state {@code stateId} with {@code inputs} (by input name, in pin order), output
      * {@code output} should be {@code expected} and is {@code actual}. {@code afterReset} when it was found with
-     * {@code RST} on or just after it.
+     * {@code RST} on or just after it; {@code fromPowerOn} when it was found walking from power-on without any
+     * {@code RST} (the circuit does what the machine does after {@code RST}, but does not start in the initial state).
      */
     public record Mismatch(String stateId, Map<String, Boolean> inputs, String output, boolean expected, Value actual,
-                           boolean afterReset) {
+                           boolean afterReset, boolean fromPowerOn) {
 
         public Mismatch {
             Objects.requireNonNull(stateId, "stateId");

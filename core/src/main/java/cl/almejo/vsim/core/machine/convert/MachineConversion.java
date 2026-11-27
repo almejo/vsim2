@@ -111,7 +111,7 @@ public final class MachineConversion {
 
     /**
      * What each state code costs with {@code flipFlops} and {@code gates} (the three cards of step 2): sum of products
-     * with terms shared, as the assistant proposes; one flip-flop per state with AND / OR / NOT as written.
+     * with terms shared, as the assistant proposes; one flip-flop per state as written, in the same gates.
      */
     public static Map<StateEncoding, ConversionCost> costs(StateMachine machine, FlipFlopKind flipFlops,
                                                            GeneratorOptions.GateStyle gates) {
@@ -133,7 +133,8 @@ public final class MachineConversion {
         }
         GateCost logic = plan.minimization()
                 .map(minimization -> CircuitGenerator.cost(minimization, plan.options().gates()))
-                .orElseGet(() -> CircuitGenerator.costAsWritten(variables(plan.table()), plan.lines(), true));
+                .orElseGet(() -> CircuitGenerator.costAsWritten(variables(plan.table()), plan.lines(), true,
+                        plan.options().gates().gates()));
         GateCost gates = ConvertedCircuit.needsClockInverter(machine) ? withInverter(logic) : logic;
         return new ConversionCost(flipFlops, Optional.of(gates), Optional.empty());
     }
@@ -163,7 +164,7 @@ public final class MachineConversion {
      * The user component {@code definitionId} called {@code name} that does what {@code machine} does with
      * {@code plan}'s options (step 5): exactly the machine's pins (order, bus grouping, positions and size), the
      * flip-flops of the plan's kind with «CLR y PRE» on ({@code RST} to every {@code CLR}; with one flip-flop per
-     * state to the initial state's {@code PRE} instead), {@code CLK} to every clock (through an inverter when the
+     * state the initial state's keeps its complement), {@code CLK} to every clock (through an inverter when the
      * machine reacts to the rising edge), the gates of {@code CircuitGenerator}, all in a frame titled {@code name}.
      * It needs no other definition. {@code registry} must know the standard types.
      *
