@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import java.awt.geom.Rectangle2D;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,29 +12,12 @@ class OffViewTest {
 
     private static final Rectangle2D VIEW = new Rectangle2D.Double(0, 0, 100, 100);
 
-    private record FakeContent(List<MapItem> items) implements MapContent {
-        @Override
-        public long revision() {
-            return 1;
-        }
-
-        @Override
-        public List<MapLine> lines() {
-            return List.of();
-        }
-
-        @Override
-        public Optional<Bounds> extent() {
-            return Optional.empty();
-        }
-    }
-
     private static MapItem part(int x, int y) {
         return new MapItem(MapItem.Kind.PART, new Bounds(x, y, 10, 10), "");
     }
 
     private static List<OffViewGroup> of(MapItem... items) {
-        return OffView.of(VIEW, new FakeContent(List.of(items)), List.of());
+        return OffView.of(VIEW, new FixedMapContent(1, List.of(items), List.of()), List.of());
     }
 
     private static OffViewGroup group(List<OffViewGroup> groups, Direction direction) {
@@ -95,7 +77,8 @@ class OffViewTest {
         MapProblem eastProblem = new MapProblem(new Bounds(500, 40, 2, 2), "x");
         MapProblem insideProblem = new MapProblem(new Bounds(50, 50, 2, 2), "y");
 
-        List<OffViewGroup> groups = OffView.of(VIEW, new FakeContent(List.of(part(150, 40), part(40, 150))),
+        List<OffViewGroup> groups = OffView.of(VIEW,
+                new FixedMapContent(1, List.of(part(150, 40), part(40, 150)), List.of()),
                 List.of(eastProblem, insideProblem));
 
         assertThat(group(groups, Direction.EAST).hasProblem()).isTrue();
@@ -107,7 +90,7 @@ class OffViewTest {
         List<MapProblem> problems = List.of(new MapProblem(new Bounds(500, 40, 2, 2), "x"),
                 new MapProblem(new Bounds(300, 60, 2, 2), "y"), new MapProblem(new Bounds(40, 400, 2, 2), "z"));
 
-        List<OffViewGroup> groups = OffView.of(VIEW, new FakeContent(List.of(part(150, 40), part(40, 150))),
+        List<OffViewGroup> groups = OffView.of(VIEW, new FixedMapContent(1, List.of(part(150, 40), part(40, 150)), List.of()),
                 problems);
 
         assertThat(group(groups, Direction.EAST).problemCount()).isEqualTo(2);

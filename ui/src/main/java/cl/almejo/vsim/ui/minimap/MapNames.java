@@ -47,9 +47,7 @@ final class MapNames {
     }
 
     private static boolean onDot(Bounds bounds, Point2D grid, double reach) {
-        double centerX = bounds.x() + bounds.width() / 2.0;
-        double centerY = bounds.y() + bounds.height() / 2.0;
-        return grid.distance(centerX, centerY) <= reach;
+        return grid.distance(Centres.of(bounds)) <= reach;
     }
 
     private static boolean near(Bounds bounds, Point2D grid, double slack) {
