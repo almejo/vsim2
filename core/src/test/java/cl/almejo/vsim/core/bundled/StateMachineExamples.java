@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.machine.DiagramPoint;
 import cl.almejo.vsim.core.machine.LoopSide;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
@@ -19,6 +20,8 @@ import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.core.machine.MachineTransition;
 import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.convert.ConversionOptions;
+import cl.almejo.vsim.core.machine.convert.MachineConversion;
 
 import java.util.List;
 import java.util.Map;
@@ -42,6 +45,7 @@ public final class StateMachineExamples {
     private static final int MACHINE_LEFT = 30;
     private static final int MACHINE_TOP = 10;
     private static final int OUTPUT_X = 42;
+    private static final int CIRCUIT_TOP = 26;
 
     private StateMachineExamples() {
     }
@@ -174,6 +178,92 @@ public final class StateMachineExamples {
                         + "(x / Z=1): el 1 que completa 1-0-1.");
         return new StateMachine(states, transitions, Optional.of("s0"), List.of("x"), List.of("Z"), false, false,
                 StateMachine.EDGE_FALLING, List.of(overlapping, never)).withNotes(List.of(note));
+    }
+
+    /**
+     * Detector 11: the mockup's Moore machine (S0 initial, S1 after a 1, S2 after two 1s in a row with Z = 1) and, below
+     * it, the circuit the Gray / D conversion of «Convertir a circuito» builds from it. One switch x, a reset switch and a
+     * slow clock feed both through tunnels; Z and «Z del circuito» go to two LEDs that always agree, and the machine's
+     * saved test runs the circuit beside it («Comparar con»). Machine piece at (30, 10), the converted one at
+     * (30, 26): inputs on the left, Z on the right, pins every 2 units from the top.
+     */
+    static CircuitBuilder detector11() {
+        CircuitBuilder builder = new CircuitBuilder("Detector 11");
+        String machineId = "detector-11";
+        String circuitId = "detector-11-circuito";
+        StateMachine machine = detector11Machine(circuitId);
+        builder.define(MachineDefinitions.create(machineId, "Detector 11").withMachine(machine));
+        ConversionOptions options = ConversionOptions.DEFAULTS;
+        builder.define(MachineConversion.build(machine, MachineConversion.plan(machine, options), circuitId,
+                "Detector 11 · circuito", "Detector 11", builder.registry()).root());
+        Component moore = builder.placeByBox(SubcircuitTypes.typeIdOf(machineId), MACHINE_LEFT, MACHINE_TOP,
+                Rotation.R0, Map.of(), "");
+        Component circuit = builder.placeByBox(SubcircuitTypes.typeIdOf(circuitId), MACHINE_LEFT, CIRCUIT_TOP,
+                Rotation.R0, Map.of(), "");
+        // pinout of both: x 0, RST 1, CLK 2, Z 3
+        String[] names = {"x", "Reiniciar", "Reloj"};
+        String[] tunnelNames = {"x", "RST", "CLK"};
+        int[] sourceRows = {6, 12, 18};
+        for (int pin = 0; pin < names.length; pin++) {
+            Component source = pin == 2
+                    ? builder.placeByPin(CLOCK, new GridPoint(8, sourceRows[pin]), 0, Rotation.R0, SLOW_CLOCK,
+                            names[pin])
+                    : builder.placeByPin(SWITCH, new GridPoint(8, sourceRows[pin]), 0, Rotation.R0, OFF, names[pin]);
+            Component entrance = builder.placeByPin(StandardComponentTypes.TUNNEL_ENTRANCE,
+                    new GridPoint(12, sourceRows[pin]), 0, Rotation.R0, Map.of("name", tunnelNames[pin], "color", pin), "");
+            builder.route(new GridPoint(8, sourceRows[pin]), new GridPoint(12, sourceRows[pin]));
+            builder.link(source, 0, entrance, 0);
+            for (Component target : List.of(moore, circuit)) {
+                int row = (target == moore ? MACHINE_TOP : CIRCUIT_TOP) + 2 + 2 * pin;
+                Component exit = builder.placeByPin(StandardComponentTypes.TUNNEL_EXIT, new GridPoint(28, row), 0,
+                        Rotation.R0, Map.of("name", tunnelNames[pin]), "");
+                builder.route(new GridPoint(28, row), new GridPoint(MACHINE_LEFT, row));
+                builder.link(exit, 0, target, pin);
+                builder.link(entrance, 0, exit, 0);
+            }
+        }
+        Component mooreZ = builder.placeByPin(LED, new GridPoint(54, MACHINE_TOP + 2), 0, Rotation.R0,
+                Map.of("color", "green"), "Z");
+        builder.route(new GridPoint(OUTPUT_X, MACHINE_TOP + 2), new GridPoint(54, MACHINE_TOP + 2));
+        builder.link(moore, 3, mooreZ, 0);
+        Component circuitZ = builder.placeByPin(LED, new GridPoint(54, CIRCUIT_TOP + 2), 0, Rotation.R0,
+                Map.of("color", "green"), "Z del circuito");
+        builder.route(new GridPoint(OUTPUT_X, CIRCUIT_TOP + 2), new GridPoint(54, CIRCUIT_TOP + 2));
+        builder.link(circuit, 3, circuitZ, 0);
+
+        builder.text(2, 0, "Detector 11");
+        builder.text(2, 40, "Prueba: pon x en 1 dos bajadas seguidas del reloj: Z y «Z del circuito» se encienden juntas");
+        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 43), 66, 13,
+                StickyColor.YELLOW, new StickyText("""
+                        Qué probar
+                        1. Arriba está la máquina de Moore; abajo, el circuito de flip-flops y compuertas que sale de «Lógica ▸ Convertir a circuito…» (Gray, flip-flops D).
+                        2. Cambia x y mira el reloj: las dos luces Z se encienden y se apagan juntas, siempre.
+                        3. Doble clic en la máquina, «Probar…» y la prueba «Compara con el circuito»: corre el circuito al lado de la máquina y todas las columnas coinciden."""),
+                false));
+        return builder;
+    }
+
+    private static StateMachine detector11Machine(String circuitId) {
+        List<MachineState> states = List.of(
+                new MachineState("s0", "S0", new DiagramPoint(0, 100), List.of(new OutputAssignment("Z", false))),
+                new MachineState("s1", "S1", new DiagramPoint(180, 100), List.of(new OutputAssignment("Z", false))),
+                new MachineState("s2", "S2", new DiagramPoint(360, 100), List.of(new OutputAssignment("Z", true))));
+        List<MachineTransition> transitions = List.of(
+                new MachineTransition("t1", "s0", "s0", "x'", List.of(), Optional.of(LoopSide.TOP)),
+                new MachineTransition("t2", "s0", "s1", "x", List.of()),
+                new MachineTransition("t3", "s1", "s2", "x", List.of()),
+                new MachineTransition("t4", "s1", "s0", "", List.of()),
+                new MachineTransition("t5", "s2", "s2", "x", List.of(), Optional.of(LoopSide.TOP)),
+                new MachineTransition("t6", "s2", "s0", "x'", List.of()));
+        int[] inputs = {1, 1, 1, 0, 1, 1, 0, 0};
+        int[] expectedZ = {0, 0, 1, 1, 0, 0, 1, 0};
+        MachineTest comparing = machineTest("p1", "Compara con el circuito", inputs, expectedZ)
+                .withCompareWith(Optional.of(circuitId));
+        MachineNote note = new MachineNote("n1", new DiagramPoint(130, 260), 250, 100, StickyColor.YELLOW,
+                "S0: nada útil todavía. S1: llegó un 1. S2: llegaron dos 1 seguidos y Z se enciende "
+                        + "mientras x siga en 1.");
+        return new StateMachine(states, transitions, Optional.of("s0"), List.of("x"), List.of("Z"), false, false,
+                StateMachine.EDGE_FALLING, List.of(comparing)).withNotes(List.of(note));
     }
 
     private static MachineTest machineTest(String id, String name, int[] inputs, int[] expectedZ) {
