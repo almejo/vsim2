@@ -2185,9 +2185,8 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             if (edgeController.hover(converted)) {
                 repaint();
             }
-            if (toolGate.toolSeesMove(edgeController.hovering(), () -> tool.mouseExited(CircuitCanvas.this))) {
-                pointerMovedTo(event);
-            }
+            toolGate.pointerMoved(edgeController.hovering(), () -> tool.mouseExited(CircuitCanvas.this),
+                    () -> pointerMovedTo(event));
             autoscroll.followHover(event);
             showCursor();
         }

@@ -96,7 +96,7 @@ final class MachineEdges {
             return repaintIf(controller.drag(converted));
         }
         repaintIf(controller.hover(converted));
-        toolGate.toolSeesMove(controller.hovering(), () -> tools.accept(exitedAt(event)));
+        toolGate.pointerMoved(controller.hovering(), () -> tools.accept(exitedAt(event)), () -> { });
         Optional<Cursor> cursor = controller.cursor();
         if (cursor.isPresent()) {
             canvas.setCursor(cursor.get());

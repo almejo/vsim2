@@ -10,28 +10,36 @@ class ToolPointerGateTest {
 
     private final ToolPointerGate gate = new ToolPointerGate();
     private final AtomicInteger gone = new AtomicInteger();
+    private final AtomicInteger seen = new AtomicInteger();
+
+    private void move(boolean overHandle) {
+        gate.pointerMoved(overHandle, gone::incrementAndGet, seen::incrementAndGet);
+    }
 
     @Test
     void movesAwayFromTheHandlesReachTheTool() {
-        assertThat(gate.toolSeesMove(false, gone::incrementAndGet)).isTrue();
+        move(false);
+
+        assertThat(seen).hasValue(1);
         assertThat(gone).hasValue(0);
     }
 
     @Test
-    void theToolIsToldOnceWhenThePointerMovesOntoAHandle() {
-        assertThat(gate.toolSeesMove(true, gone::incrementAndGet)).isFalse();
-        assertThat(gate.toolSeesMove(true, gone::incrementAndGet)).isFalse();
+    void theToolIsToldOnceWhenThePointerMovesOntoAHandleAndSeesNoMove() {
+        move(true);
+        move(true);
 
         assertThat(gone).hasValue(1);
+        assertThat(seen).hasValue(0);
     }
 
     @Test
     void leavingTheHandlesOrTheCanvasArmsItAgain() {
-        gate.toolSeesMove(true, gone::incrementAndGet);
-        gate.toolSeesMove(false, gone::incrementAndGet);
-        gate.toolSeesMove(true, gone::incrementAndGet);
+        move(true);
+        move(false);
+        move(true);
         gate.pointerLeft();
-        gate.toolSeesMove(true, gone::incrementAndGet);
+        move(true);
 
         assertThat(gone).hasValue(3);
     }
