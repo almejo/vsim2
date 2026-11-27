@@ -11,7 +11,12 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Agregado
 
+- Máquinas de estado, «¿Qué máquina es?»: Lógica ▸ «¿Qué máquina es?» lee flip-flops y compuertas seleccionados (o el circuito entero) como una máquina de estados: prueba cada estado con cada entrada sin frenar la ventana, y si no se puede (sin flip-flops, más de 6, una pieza con estado propio, reloj faltante o por compuertas, CLR o PRE que no llevan al primer estado…) lo dice en una frase; si se puede, muestra el diagrama con los estados que no se alcanzan punteados, deja cambiar los nombres de entradas, salidas y estados («Darles nombre» los llama S0, S1…) y «Crear la máquina» la deja como pieza nueva en su pestaña en un solo paso de deshacer, con la casilla «Reemplazar la selección por la pieza» (apagada) para sacar lo leído
 - Flip-flops D, JK, T y SR: el casillero «CLR y PRE» (Propiedades, apagado en uno nuevo) agrega dos entradas asíncronas, CLR abajo y PRE arriba, que valen 1 en alto y actúan al instante sin esperar el reloj: CLR = 1 lleva Q a 0, PRE = 1 lleva Q a 1, CLR gana si las dos valen 1, y mientras una esté en 1 los flancos se ignoran. Sin conectar valen 0; los circuitos de antes se abren y se guardan igual (no se agrega nada al archivo mientras el casillero esté apagado). Al importar de Logisim, sus entradas «reset» y «preset» conectadas pasan a CLR y PRE (antes se avisaba que VSim no las tenía), y al exportar vuelven a ser «reset» y «preset».
+
+### Arreglado
+
+- Máquinas de estado: deshacer la creación de una máquina cuya pieza estaba elegida, con Propiedades abierto, ya no da un error al tratar de renombrar una máquina que ya no está.
 
 ## Versión 0.9 — 2026-11-23
 

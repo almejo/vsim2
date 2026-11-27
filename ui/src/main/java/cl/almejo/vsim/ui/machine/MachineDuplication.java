@@ -74,16 +74,16 @@ final class MachineDuplication {
                 .orElseThrow(() -> new IllegalArgumentException(piece.id() + " is not a machine's piece"));
         CircuitDocument circuit = MachineNaming.circuitOf(place).document();
         ComponentDefinition copy = copyOf(original, circuit, library);
-        return new CreateMachineCommand(copy, spotRightOf(place.document(), place.registry(), piece, copy.size()));
+        return new CreateMachineCommand(copy, spotRightOf(place.document(), place.registry(),
+                ElementBounds.of(piece, place.registry()), copy.size()));
     }
 
     /**
-     * The top-left, at {@code piece}'s height, of the first spot to its right where a piece of {@code size} overlaps
-     * no part and keeps {@link #GAP} from them.
+     * The top-left, at {@code original}'s height, of the first spot to its right where a piece of {@code size}
+     * overlaps no part and keeps {@link #GAP} from them.
      */
-    private static GridPoint spotRightOf(CircuitDocument document, ComponentTypeRegistry registry, Component piece,
-                                         GridSize size) {
-        Bounds original = ElementBounds.of(piece, registry);
+    static GridPoint spotRightOf(CircuitDocument document, ComponentTypeRegistry registry, Bounds original,
+                                 GridSize size) {
         List<Bounds> taken = document.components().stream()
                 .map(component -> ElementBounds.of(component, registry)).toList();
         int y = original.y();

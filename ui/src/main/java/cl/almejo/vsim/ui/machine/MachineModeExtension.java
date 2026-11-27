@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 
@@ -13,11 +14,14 @@ import java.util.Objects;
  * shows its machine's name in Propiedades, to rename it ({@link MachineNameRows}), and a summary of its machine with
  * «Entrar ↘ para cambiarlas» ({@link MachinePieceRows}); «Duplicar como otra máquina» is offered in Editar, on a
  * machine's piece and in the palette ({@link MachineDuplicationActions}); a machine's test mode starts from Lógica ▸
- * «Probar la máquina…» and from a machine's piece too ({@link MachineTestEntries}).
+ * «Probar la máquina…» and from a machine's piece too ({@link MachineTestEntries}); Lógica ▸ «¿Qué máquina es?» reads a selection as a new machine
+ * ({@link MachineInferenceEntry}).
  */
 public final class MachineModeExtension implements EditorExtension {
 
     private final MachineStateSource stateSource;
+    private final MachineInferenceEntry.Screen inferenceScreen;
+    private final Background background;
 
     public MachineModeExtension() {
         this(MachineStateSource.standard());
@@ -25,7 +29,19 @@ public final class MachineModeExtension implements EditorExtension {
 
     /** With the active state read through {@code stateSource} (tests). */
     MachineModeExtension(MachineStateSource stateSource) {
+        this(stateSource, MachineInferenceScreen.dialogs(), Background.application());
+    }
+
+    /** With «¿Qué máquina es?» answering on {@code inferenceScreen} and reading on {@code background} (tests). */
+    MachineModeExtension(MachineInferenceEntry.Screen inferenceScreen, Background background) {
+        this(MachineStateSource.standard(), inferenceScreen, background);
+    }
+
+    private MachineModeExtension(MachineStateSource stateSource, MachineInferenceEntry.Screen inferenceScreen,
+                                 Background background) {
         this.stateSource = Objects.requireNonNull(stateSource, "stateSource");
+        this.inferenceScreen = Objects.requireNonNull(inferenceScreen, "inferenceScreen");
+        this.background = Objects.requireNonNull(background, "background");
     }
 
     @Override
@@ -34,6 +50,8 @@ public final class MachineModeExtension implements EditorExtension {
         Runnable removeDuplication = MachineDuplicationActions.install(view);
         // before the machine mode too: a machine's tab keeps Lógica ▸ «Probar la máquina…»
         MachineTestEntries testEntries = MachineTestEntries.install(view);
+        // and Lógica ▸ «¿Qué máquina es?»: the circuit's tabs offer it, a machine's tab disables it
+        MachineInferenceEntry inferenceEntry = MachineInferenceEntry.install(view, inferenceScreen, background);
         Runnable leaveMachineMode = MachineMode.install(view, stateSource);
         testEntries.followMachineMode();
         Runnable removeHelpItem = MachineTestHelp.installMenuItem(view);
@@ -45,7 +63,7 @@ public final class MachineModeExtension implements EditorExtension {
         // last: a new view of a machine being tested (Nueva vista, the group moved) tests too, everything installed
         MachineMode.of(view).ifPresent(MachineMode::joinTheTestUnderWay);
         List<Runnable> undos = List.of(removePieceRows, removeNameRows, stopNavigating, removeHelpItem,
-                leaveMachineMode, testEntries::uninstall, removeDuplication);
+                leaveMachineMode, inferenceEntry::uninstall, testEntries::uninstall, removeDuplication);
         return () -> undos.forEach(Runnable::run);
     }
 }
