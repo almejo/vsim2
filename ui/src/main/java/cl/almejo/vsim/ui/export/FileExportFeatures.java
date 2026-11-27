@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.export;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
+import cl.almejo.vsim.ui.window.ContentSlot;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.ExportMenu;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -27,6 +28,7 @@ public abstract class FileExportFeatures {
     private final Action action;
     private final Runnable itemRemover;
     private final Runnable changeListener = this::updateEnabled;
+    private final Runnable contentWatcher;
     private boolean disposed;
 
     /**
@@ -86,7 +88,8 @@ public abstract class FileExportFeatures {
         Icons.install(action, iconName);
         this.itemRemover = installer.apply(action);
         view.openDocument().addChangeListener(changeListener);
-        updateEnabled();
+        // what the view shows instead of its circuit (a machine's diagram) decides whether there is something to export
+        this.contentWatcher = ContentSlot.of(view, ContentPicture.Source.class).watch(offer -> updateEnabled());
     }
 
     /** Right after the first of {@code anchors} (null ones skipped) that is in «Archivo», else at the end. */
@@ -110,7 +113,19 @@ public abstract class FileExportFeatures {
     }
 
     private void updateEnabled() {
-        action.setEnabled(!view.openDocument().document().isEmpty() && ready());
+        action.setEnabled(hasSomethingToExport() && ready());
+    }
+
+    /** The picture of what the view shows instead of its circuit (a machine's diagram), when it shows one. */
+    protected final Optional<ContentPicture> contentPicture() {
+        return ContentSlot.of(view, ContentPicture.Source.class).current().flatMap(ContentPicture.Source::picture);
+    }
+
+    /** The diagram's picture when the view shows one, else whether the document has anything. */
+    private boolean hasSomethingToExport() {
+        return ContentSlot.of(view, ContentPicture.Source.class).current()
+                .map(source -> source.picture().isPresent())
+                .orElseGet(() -> !view.openDocument().document().isEmpty());
     }
 
     /**
@@ -151,6 +166,7 @@ public abstract class FileExportFeatures {
         }
         disposed = true;
         itemRemover.run();
+        contentWatcher.run();
         view.openDocument().removeChangeListener(changeListener);
         disposeExtras();
     }

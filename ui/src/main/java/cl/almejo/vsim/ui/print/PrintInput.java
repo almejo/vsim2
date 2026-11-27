@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.export.ContentPicture;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.TextFont;
@@ -68,9 +69,12 @@ public final class PrintInput {
     private final List<FrameEntry> frames;
     private final boolean showBusValues;
     private final Optional<GridPoint> sheetAnchor;
+    private final Optional<ContentPicture> picture;
 
     private PrintInput(LiveCircuit live, CircuitDocument copy, Set<ElementId> viewSelection, ColorScheme scheme,
-                       TextFont textFont, Clock clock, boolean showBusValues, Optional<GridPoint> sheetAnchor) {
+                       TextFont textFont, Clock clock, boolean showBusValues, Optional<GridPoint> sheetAnchor,
+                       Optional<ContentPicture> picture) {
+        this.picture = Objects.requireNonNull(picture, "picture");
         this.showBusValues = showBusValues;
         this.sheetAnchor = Objects.requireNonNull(sheetAnchor, "sheetAnchor");
         this.document = copy;
@@ -124,8 +128,28 @@ public final class PrintInput {
 
     static PrintInput capture(LiveCircuit live, Set<ElementId> viewSelection, ColorScheme scheme, TextFont textFont,
                               Clock clock, boolean showBusValues, Optional<GridPoint> sheetAnchor) {
+        return capture(live, viewSelection, scheme, textFont, clock, showBusValues, sheetAnchor, Optional.empty());
+    }
+
+    /**
+     * Like the overload without {@code picture}: with one, what the paper holds is that picture (the diagram of a
+     * machine, which a view shows instead of its circuit) and not the document's elements.
+     */
+    static PrintInput capture(LiveCircuit live, Set<ElementId> viewSelection, ColorScheme scheme, TextFont textFont,
+                              Clock clock, boolean showBusValues, Optional<GridPoint> sheetAnchor,
+                              Optional<ContentPicture> picture) {
         return new PrintInput(live, copyOf(live.document()), viewSelection, scheme, textFont, clock, showBusValues,
-                sheetAnchor);
+                sheetAnchor, picture);
+    }
+
+    /** Freezes {@code openDocument} with the {@code picture} of what its view shows instead of the circuit. */
+    public static PrintInput capture(OpenDocument openDocument, Set<ElementId> viewSelection, ColorScheme scheme,
+                                     TextFont textFont, Clock clock, boolean showBusValues,
+                                     Optional<GridPoint> sheetAnchor, ContentPicture picture) {
+        return capture(new LiveCircuit(openDocument.document(), openDocument.registry(), openDocument.netlist(),
+                openDocument.netlistToken(), openDocument.latestSnapshot(), openDocument.displayName(),
+                openDocument.path()), viewSelection, scheme, textFont, clock, showBusValues, sheetAnchor,
+                Optional.of(picture));
     }
 
     /**
@@ -138,6 +162,14 @@ public final class PrintInput {
         return capture(new LiveCircuit(openDocument.document(), openDocument.registry(), openDocument.netlist(),
                 openDocument.netlistToken(), openDocument.latestSnapshot(), openDocument.displayName(),
                 openDocument.path()), viewSelection, scheme, textFont, clock, showBusValues, sheetAnchor);
+    }
+
+    /**
+     * The picture of what the view showed instead of its circuit when this copy was taken (a machine's diagram): it is
+     * what goes on paper then. Empty for a circuit.
+     */
+    public Optional<ContentPicture> picture() {
+        return picture;
     }
 
     /** The corner the sheets shown on the canvas were anchored at when this copy was taken; empty when hidden. */

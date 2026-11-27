@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 
@@ -38,6 +39,11 @@ final class MachineViewFixture implements AutoCloseable {
     private final LibraryService service;
 
     MachineViewFixture(Path directory) {
+        this(directory, extensions -> extensions);
+    }
+
+    /** As above, {@code adapt} giving the extensions to install from the application's (a test swaps its fakes in). */
+    MachineViewFixture(Path directory, UnaryOperator<List<EditorExtension>> adapt) {
         Messages.initialize(Messages.SPANISH);
         ComponentTypeRegistry registry = StandardComponentTypes.registry();
         preferences.setLibraryDirectory(Optional.of(directory.resolve("library")));
@@ -49,7 +55,7 @@ final class MachineViewFixture implements AutoCloseable {
                         .toList());
         extensions.add(new MachineModeExtension((snapshot, instancePath) -> Optional.empty()));
         EditorServices services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
-                preferences, library, extensions);
+                preferences, library, adapt.apply(extensions));
         document = MachineFixtures.circuitWithGeneratedMachines(2);
         place = document.openBody(MachineFixtures.DEFINITION_ID,
                 Optional.of(MachineFixtures.copies(document).get(1)));

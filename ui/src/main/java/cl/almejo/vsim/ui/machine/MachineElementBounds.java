@@ -52,6 +52,15 @@ final class MachineElementBounds {
         return Optional.ofNullable(result);
     }
 
+    /** What {@code machine} covers: its states and arrows, its notes and its texts; empty when it has none. */
+    static Optional<Rectangle2D> ofDiagram(StateMachine machine) {
+        Optional<Rectangle2D> diagram = MachineDiagramGeometry.of(machine).bounds();
+        Optional<Rectangle2D> beside = MachineNotePainting.bounds(machine).map(notes ->
+                MachineTextPainting.bounds(machine).map(notes::createUnion).orElse(notes))
+                .or(() -> MachineTextPainting.bounds(machine));
+        return diagram.map(found -> beside.map(found::createUnion).orElse(found)).or(() -> beside);
+    }
+
     private static Rectangle2D union(Rectangle2D sofar, Rectangle2D more) {
         return sofar == null ? more : sofar.createUnion(more);
     }

@@ -989,16 +989,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
     }
 
     private Optional<Rectangle2D> diagramBounds() {
-        return machine().flatMap(MachineCanvas::boundsOfAll);
-    }
-
-    /** What {@code machine} covers: its states and arrows, its notes and its texts. */
-    private static Optional<Rectangle2D> boundsOfAll(StateMachine machine) {
-        Optional<Rectangle2D> diagram = MachineDiagramGeometry.of(machine).bounds();
-        Optional<Rectangle2D> beside = MachineNotePainting.bounds(machine).map(notes ->
-                MachineTextPainting.bounds(machine).map(notes::createUnion).orElse(notes))
-                .or(() -> MachineTextPainting.bounds(machine));
-        return diagram.map(found -> beside.map(found::createUnion).orElse(found)).or(() -> beside);
+        return machine().flatMap(MachineElementBounds::ofDiagram);
     }
 
     private double fitZoom(Rectangle2D bounds) {

@@ -152,14 +152,14 @@ final class CaptureButtonFeatures {
     }
 
     private void showNotice(String text) {
-        noticeRemover = CanvasNotice.show(view.canvasPanes(), text, CanvasNotice.Position.BOTTOM, NOTICE_DURATION,
+        noticeRemover = CanvasNotice.show(view.shownCanvas(), text, CanvasNotice.Position.BOTTOM, NOTICE_DURATION,
                 tickers.get(), clock, () -> animations.test(view.services().preferences()));
     }
 
     /** What was copied, to flash over it: the whole window, or the panes. */
     private JComponent areaOf(CaptureKind kind) {
         if (kind == CaptureKind.VISIBLE_CIRCUIT) {
-            return view.canvasPanes();
+            return view.shownCanvas();
         }
         JComponent root = SwingUtilities.getRootPane(view);
         return root == null ? view : root;

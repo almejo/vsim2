@@ -15,6 +15,9 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
   funcionan sobre el diagrama (antes estaban apagados con «Llega en una próxima versión»): Buscar encuentra estados,
   flechas, condiciones, salidas, notas y textos, y resalta y lleva a la vista cada coincidencia. Detalle en
   [Buscar, lupa y zoom en el diagrama](docs/funciones/componentes.md#buscar-lupa-y-zoom-en-el-diagrama).
+- Dentro de una máquina de estados, Archivo ▸ Exportar ▸ «Imagen…» y «PDF…», «Imprimir…» y «Copiar captura» (con «El
+  circuito visible») toman el diagrama solo, sin la onda ni la tabla de pruebas (antes estaban apagados). Detalle en
+  [Exportar, imprimir y copiar el diagrama](docs/funciones/componentes.md#exportar-imprimir-y-copiar-el-diagrama).
 
 ## Versión 0.9 — 2026-11-23
 
