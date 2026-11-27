@@ -20,6 +20,7 @@ import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.edges.StubEdgeHandle;
 import cl.almejo.vsim.ui.clipboard.FileListTransferable;
 import cl.almejo.vsim.ui.clipboard.FragmentTransferable;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -38,7 +39,6 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.TransferHandler;
 import java.awt.Cursor;
-import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Point;
@@ -219,14 +219,7 @@ class CircuitCanvasTest {
     void anEdgeHandleThatTakesTheWheelKeepsItFromTheView() {
         List<Double> rotations = new ArrayList<>();
         canvas.setSize(400, 300);
-        canvas.addEdgeHandle(new cl.almejo.vsim.ui.canvas.edges.EdgeHandle() {
-            @Override public java.awt.Shape hitArea(Dimension canvasSize) { return new Rectangle(0, 0, 50, 50); }
-            @Override public int priority() { return 1; }
-            @Override public java.awt.Cursor cursor() { return java.awt.Cursor.getDefaultCursor(); }
-            @Override public String tooltip() { return ""; }
-            @Override public void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered) { }
-            @Override public cl.almejo.vsim.ui.canvas.edges.EdgeGesture press(CanvasMouseEvent event) { return null; }
-
+        canvas.addEdgeHandle(new StubEdgeHandle(new Rectangle(0, 0, 50, 50), 1) {
             @Override
             public boolean wheel(CanvasMouseEvent event, double rotation) {
                 rotations.add(rotation);
