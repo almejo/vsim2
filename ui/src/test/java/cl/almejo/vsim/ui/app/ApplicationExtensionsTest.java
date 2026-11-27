@@ -260,9 +260,10 @@ class ApplicationExtensionsTest {
         try {
             assertThat(texts(view.menu(MenuId.LOGIC))).containsExactly("Tabla de verdad…", "---",
                     "Circuito desde tabla de verdad…", "Circuito desde expresiones…", "---", "Practicar Karnaugh…", "---",
-                    "Probar la máquina…");
+                    "Probar la máquina…", "Convertir a circuito…");
             assertThat(view.shortcutActions()).containsKeys("simulation.truthTable", "tools.circuitFromTruthTable",
-                    "tools.karnaughPractice", "tools.circuitFromExpressions", "tools.testMachine");
+                    "tools.karnaughPractice", "tools.circuitFromExpressions", "tools.testMachine",
+                    "tools.convertMachine");
         } finally {
             view.dispose();
         }

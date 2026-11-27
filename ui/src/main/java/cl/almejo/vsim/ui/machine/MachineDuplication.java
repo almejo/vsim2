@@ -81,7 +81,7 @@ final class MachineDuplication {
      * The top-left, at {@code piece}'s height, of the first spot to its right where a piece of {@code size} overlaps
      * no part and keeps {@link #GAP} from them.
      */
-    private static GridPoint spotRightOf(CircuitDocument document, ComponentTypeRegistry registry, Component piece,
+    static GridPoint spotRightOf(CircuitDocument document, ComponentTypeRegistry registry, Component piece,
                                          GridSize size) {
         Bounds original = ElementBounds.of(piece, registry);
         List<Bounds> taken = document.components().stream()

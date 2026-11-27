@@ -212,14 +212,14 @@ class MachinePropertiesOrderTest {
     }
 
     @Test
-    void thePaletteOnlyDraws() {
+    void thePaletteDrawsAndConverts() {
         MachinePalette palette = mode.palette();
         List<String> texts = everythingIn(palette).stream().filter(AbstractButton.class::isInstance)
                 .map(button -> ((AbstractButton) button).getText()).toList();
         List<String> labels = everythingIn(palette).stream().filter(JLabel.class::isInstance)
                 .map(label -> ((JLabel) label).getText()).toList();
 
-        assertThat(texts).containsExactly("Estado", "Transición", "Nota", "Texto");
+        assertThat(texts).containsExactly("Estado", "Transición", "Nota", "Texto", "Convertir a circuito…");
         assertThat(labels).doesNotContain("Y después");
     }
 
@@ -234,11 +234,12 @@ class MachinePropertiesOrderTest {
     }
 
     @Test
-    void theTopBarOffersProbarAndAgregarAMisComponentesInThatOrder() {
+    void theTopBarOffersProbarConvertirAndAgregarAMisComponentesInThatOrder() {
         List<String> texts = barButtons().stream().map(AbstractButton::getText)
                 .filter(text -> text.endsWith("…") || text.startsWith("Agregar")).toList();
 
-        assertThat(texts).containsExactly("Probar…", "Agregar a Mis componentes");
+        assertThat(texts).containsExactly("Probar…", "Convertir a circuito…", "Agregar a Mis componentes");
+        assertThat(barButton("Convertir a circuito…").getToolTipText()).contains("La máquina tiene errores");
     }
 
     @Test
@@ -250,7 +251,7 @@ class MachinePropertiesOrderTest {
 
         assertThat(mode.isTesting()).isTrue();
         assertThat(test.isEnabled()).isFalse();
-        assertThat(test.getToolTipText()).isEqualTo("Ya estás probando");
+        assertThat(test.getToolTipText()).endsWith("— Ya estás probando");
         mode.testMode().orElseThrow().leave();
         assertThat(mode.isTesting()).isFalse();
         assertThat(test.isEnabled()).isTrue();

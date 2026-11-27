@@ -34,6 +34,7 @@ public final class MachineCreation {
     public static final String PALETTE_ID = "machine-creation";
 
     private static final String ID_PREFIX = "maquina-";
+    private static final String CIRCUIT_ID_PREFIX = "circuito-";
     /** Base 36 (digits and lowercase letters), as in a file's ids. */
     private static final int SUFFIX_RADIX = 36;
     /** Six characters: about two thousand million suffixes, so two machines made anywhere practically never meet. */
@@ -77,11 +78,23 @@ public final class MachineCreation {
         return freeId(takenIds, RANDOM);
     }
 
+    /**
+     * A new id of the circuit «Convertir a circuito» makes of a machine ({@code circuito-} and a random suffix, for the
+     * same reason as a machine's) that none of {@code takenIds} is.
+     */
+    static String freeCircuitId(Set<String> takenIds) {
+        return freeId(CIRCUIT_ID_PREFIX, takenIds, RANDOM);
+    }
+
     private static String freeId(Set<String> takenIds, RandomGenerator random) {
+        return freeId(ID_PREFIX, takenIds, random);
+    }
+
+    private static String freeId(String prefix, Set<String> takenIds, RandomGenerator random) {
         String id;
         do {
             String suffix = Long.toString(Math.floorMod(random.nextLong(), SUFFIX_COUNT), SUFFIX_RADIX);
-            id = ID_PREFIX + "0".repeat(SUFFIX_LENGTH - suffix.length()) + suffix;
+            id = prefix + "0".repeat(SUFFIX_LENGTH - suffix.length()) + suffix;
         } while (takenIds.contains(id));
         return id;
     }
