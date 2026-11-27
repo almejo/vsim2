@@ -15,6 +15,9 @@ import java.util.Optional;
  */
 final class FakeMapHost implements MapHost {
 
+    /** The pane shows grid units at zoom 1 at this scale. */
+    static final double PIXELS_PER_UNIT = 8.0;
+
     final List<MapItem> items = new ArrayList<>();
     final List<Bounds> travelled = new ArrayList<>();
     List<MapProblem> problems = List.of();
@@ -58,11 +61,7 @@ final class FakeMapHost implements MapHost {
 
             @Override
             public Optional<Bounds> extent() {
-                Bounds extent = null;
-                for (MapItem item : items) {
-                    extent = extent == null ? item.bounds() : extent.union(item.bounds());
-                }
-                return Optional.ofNullable(extent);
+                return items.stream().map(MapItem::bounds).reduce(Bounds::union);
             }
         };
     }

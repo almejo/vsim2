@@ -1,12 +1,10 @@
 package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +23,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import static cl.almejo.vsim.ui.minimap.MapPointer.at;
+import static cl.almejo.vsim.ui.minimap.MapPointer.centerOf;
+import static cl.almejo.vsim.ui.minimap.MapPointer.sidewaysAt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -60,19 +61,6 @@ class MinimapHandleTest {
     private void openMenu(JPopupMenu menu, Point2D at) {
         menus.add(menu);
         menuPoints.add(at);
-    }
-
-    private static CanvasMouseEvent at(Point2D screen) {
-        return new CanvasMouseEvent(new Point2D.Double(0, 0), new GridPoint(0, 0), screen,
-                CanvasMouseEvent.PRIMARY, false, false, 1);
-    }
-
-    private static CanvasMouseEvent at(double x, double y) {
-        return at(new Point2D.Double(x, y));
-    }
-
-    private static Point2D centerOf(Rectangle area) {
-        return new Point2D.Double(area.getCenterX(), area.getCenterY());
     }
 
     private Point2D viewCenter() {
@@ -178,10 +166,8 @@ class MinimapHandleTest {
     void aSidewaysWheelOverTheMapIsLeftToTheCanvas() {
         MinimapHandle handle = handle();
         Point2D over = handle.screenOf(150, 100);
-        CanvasMouseEvent sideways = new CanvasMouseEvent(new Point2D.Double(0, 0), new GridPoint(0, 0), over,
-                CanvasMouseEvent.PRIMARY, true, false, 1);
 
-        assertThat(handle.wheel(sideways, -1)).isFalse();
+        assertThat(handle.wheel(sidewaysAt(over), -1)).isFalse();
         assertThat(host.viewport().zoom()).isEqualTo(1.0);
     }
 

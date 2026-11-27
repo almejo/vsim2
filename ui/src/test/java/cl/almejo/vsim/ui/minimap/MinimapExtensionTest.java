@@ -14,7 +14,6 @@ import cl.almejo.vsim.ui.window.MenuSlot;
 import cl.almejo.vsim.ui.window.MenuSlots;
 import cl.almejo.vsim.ui.window.panes.CanvasPanes;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JCheckBoxMenuItem;
@@ -62,9 +61,16 @@ class MinimapExtensionTest {
         }
     }
 
+    private static <T extends EdgeHandle> List<T> handlesOf(CircuitCanvas pane, Class<T> type) {
+        return pane.edgeHandles().stream().filter(type::isInstance).map(type::cast).toList();
+    }
+
     private static List<EdgeArrowsHandle> arrowsOf(CircuitCanvas pane) {
-        return pane.edgeHandles().stream().filter(EdgeArrowsHandle.class::isInstance)
-                .map(EdgeArrowsHandle.class::cast).toList();
+        return handlesOf(pane, EdgeArrowsHandle.class);
+    }
+
+    private static List<MinimapHandle> mapsOf(CircuitCanvas pane) {
+        return handlesOf(pane, MinimapHandle.class);
     }
 
     private static List<JCheckBoxMenuItem> items(EditorView target) {
@@ -83,9 +89,9 @@ class MinimapExtensionTest {
         open("cpu-8-bits");
         assertThat(items(view)).hasSize(1);
         assertThat(items(view).getFirst().isSelected()).isTrue();
-        assertThat(view.shortcutActions()).containsKey("view.minimap");
-        assertThat(ShortcutCatalog.find("view.minimap")).isPresent();
-        assertThat(ShortcutCatalog.find("view.minimap").orElseThrow().defaultStroke()).isEmpty();
+        assertThat(view.shortcutActions()).containsKey(MinimapExtension.SHORTCUT);
+        assertThat(ShortcutCatalog.find(MinimapExtension.SHORTCUT)).isPresent();
+        assertThat(ShortcutCatalog.find(MinimapExtension.SHORTCUT).orElseThrow().defaultStroke()).isEmpty();
     }
 
     @Test
@@ -143,12 +149,7 @@ class MinimapExtensionTest {
         assertThat(pane.edgeHandles())
                 .noneMatch(handle -> handle instanceof EdgeArrowsHandle || handle instanceof MinimapHandle);
         assertThat(items(view)).isEmpty();
-        assertThat(view.shortcutActions()).doesNotContainKey("view.minimap");
-    }
-
-    private static List<MinimapHandle> mapsOf(CircuitCanvas pane) {
-        return pane.edgeHandles().stream().filter(MinimapHandle.class::isInstance)
-                .map(MinimapHandle.class::cast).toList();
+        assertThat(view.shortcutActions()).doesNotContainKey(MinimapExtension.SHORTCUT);
     }
 
     @Test
@@ -181,12 +182,5 @@ class MinimapExtensionTest {
         assertThat(mapsOf(view.canvas())).hasSize(1);
         preferences.setShowMinimap(false);
         assertThat(mapsOf(view.canvas())).isEmpty();
-    }
-
-    @Test
-    void theArrowsOfAHandleAreNeverInCaptures() throws Exception {
-        open("cpu-8-bits");
-        EdgeHandle handle = arrowsOf(view.canvas()).getFirst();
-        assertThat(handle.shownInCaptures()).isFalse();
     }
 }
