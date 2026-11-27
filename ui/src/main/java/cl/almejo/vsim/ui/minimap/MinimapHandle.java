@@ -330,8 +330,9 @@ public final class MinimapHandle implements EdgeHandle {
             graphics.clip(pictureArea);
             graphics.drawImage(image, pictureArea.x, pictureArea.y, pictureArea.width, pictureArea.height, null);
             graphics.translate(pictureArea.x, pictureArea.y);
-            HostView.viewInGrid(host).ifPresent(view -> picture.paintViewBox(graphics, layout(pictureArea), view, current));
-            picture.paintProblems(graphics, layout(pictureArea), host.problems(), current);
+            MapPicture.Layout layout = layout(pictureArea);
+            HostView.viewInGrid(host).ifPresent(view -> picture.paintViewBox(graphics, layout, view, current));
+            picture.paintProblems(graphics, layout, host.problems(), current);
         } finally {
             graphics.dispose();
         }

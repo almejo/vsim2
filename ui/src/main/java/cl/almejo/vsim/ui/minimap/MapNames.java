@@ -22,7 +22,7 @@ final class MapNames {
 
     /**
      * The name of what lies at {@code grid} (grid units) on {@code host}'s map drawn at {@code mapScale} map pixels per
-     * grid unit, counting anything within 3 map pixels as under the pointer; empty when there is nothing named there.
+     * grid unit, counting anything within {@value #HOVER_SLACK} map pixels as under the pointer; empty when there is nothing named there.
      * A problem is under the pointer only over its dot ({@link MapPicture#paintProblems}), not anywhere in its box.
      */
     static String under(MapHost host, Point2D grid, double mapScale) {
