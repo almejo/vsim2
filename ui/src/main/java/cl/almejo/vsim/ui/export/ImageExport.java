@@ -19,7 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Iterator;
 
-/** Writes a {@link CircuitImage} as a PNG (any scale) or an SVG (always 1x, text as vector shapes). */
+/** Writes a {@link PaintedImage} (a circuit, or the diagram of a machine) as a PNG (any scale) or an SVG (always 1x, text as vector shapes). */
 public final class ImageExport {
 
     /**
@@ -32,7 +32,7 @@ public final class ImageExport {
     }
 
     /** @throws IOException also when the image is too large for {@link #MAXIMUM_PNG_PIXELS} or for the memory */
-    public static void writePng(Path target, CircuitImage image, int scale) throws IOException {
+    public static void writePng(Path target, PaintedImage image, int scale) throws IOException {
         writePng(target, pngPixels(image, scale));
     }
 
@@ -42,7 +42,7 @@ public final class ImageExport {
      *
      * @throws IOException when the image is too large for {@link #MAXIMUM_PNG_PIXELS} or for the memory
      */
-    public static BufferedImage pngPixels(CircuitImage image, int scale) throws IOException {
+    public static BufferedImage pngPixels(PaintedImage image, int scale) throws IOException {
         int width = image.width(scale);
         int height = image.height(scale);
         if ((long) width * height > MAXIMUM_PNG_PIXELS) {
@@ -114,12 +114,12 @@ public final class ImageExport {
                 cause);
     }
 
-    public static void writeSvg(Path target, CircuitImage image) throws IOException {
+    public static void writeSvg(Path target, PaintedImage image) throws IOException {
         writeSvg(target, svgDocument(image));
     }
 
     /** The SVG document of {@code image}, painted now (on the EDT: the image reads the live circuit). */
-    public static String svgDocument(CircuitImage image) {
+    public static String svgDocument(PaintedImage image) {
         SVGGraphics2D graphics = new SVGGraphics2D(image.width(1), image.height(1));
         graphics.setRenderingHint(SVGHints.KEY_DRAW_STRING_TYPE, SVGHints.VALUE_DRAW_STRING_TYPE_VECTOR);
         image.paint(graphics, 1);

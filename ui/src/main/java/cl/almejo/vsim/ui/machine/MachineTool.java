@@ -518,7 +518,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
          */
         private void hover(Point screenPoint, boolean shiftDown, boolean controlDown) {
             Optional<StateMachine> machine = canvas.machine();
-            if (canvas.isPanning()) { // the hand's cursor stays, nothing lights up
+            if (canvas.isNavigating()) { // the hand's or the zoom tool's cursor stays, nothing lights up
                 light(Optional.empty());
                 return;
             }
@@ -630,7 +630,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
         @Override
         public void mousePressed(MouseEvent event) {
             Optional<StateMachine> machine = canvas.machine();
-            if (!SwingUtilities.isLeftMouseButton(event) || machine.isEmpty() || canvas.isPanning()) {
+            if (!SwingUtilities.isLeftMouseButton(event) || machine.isEmpty() || canvas.isNavigating()) {
                 return;
             }
             DiagramPoint point = diagramPoint(event);

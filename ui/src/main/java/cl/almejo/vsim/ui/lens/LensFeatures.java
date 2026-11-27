@@ -12,6 +12,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.toolbar.SplitButton;
 import cl.almejo.vsim.ui.toolbar.SplitButtonMode;
 import cl.almejo.vsim.ui.whatsnew.NewsTargets;
+import cl.almejo.vsim.ui.window.ContentSlot;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuSlot;
 import cl.almejo.vsim.ui.window.MenuSlots;
@@ -21,20 +22,24 @@ import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import java.awt.Graphics2D;
 import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.geom.Point2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 
 /**
  * The accessibility lens of one editor view: an enlarged circle of the circuit around the pointer, like a screen
@@ -80,14 +85,14 @@ public final class LensFeatures {
     @FunctionalInterface
     interface PointerLocations {
 
-        Optional<Point> over(CircuitCanvas pane);
+        Optional<Point> over(JComponent pane);
     }
 
     private final PointerLocations pointerLocations;
     private final EditorView view;
     private final KeyBindings keyBindings;
     private final KeyDispatchers dispatchers;
-    private final LensState<CircuitCanvas> state = new LensState<>();
+    private final LensState<JComponent> state = new LensState<>();
     private final Action toggle;
     private final Runnable menuRemover;
     private final KeyEventDispatcher keyHook = this::keyEvent;
@@ -97,6 +102,10 @@ public final class LensFeatures {
     private final Runnable toolbarRemover;
     private final Runnable preferenceFollower = this::followPreferences;
     private final Runnable paneRemover;
+    private final Runnable contentWatchRemover;
+    /** What the view shows instead of its panes, when it does (a machine's diagram), and its pointer's removal. */
+    private Optional<LensSurface> content = Optional.empty();
+    private Runnable contentRemover = () -> { };
     private final Runnable deactivationRemover;
     /** The lens's key while it is down (its code as {@link KeyCodes#of} gives it): another press is a repeat. */
     private OptionalInt keyDown = OptionalInt.empty();
@@ -139,13 +148,14 @@ public final class LensFeatures {
                 view.shortcutActions().get("view.magnifier"));
         preferences.addListener(preferenceFollower);
         this.shortcutRemover = view.registerShortcutAction(SHORTCUT, toggle);
-        this.paneRemover = view.forEachPane(this::listenTo);
+        this.paneRemover = view.forEachPane(pane -> listenTo(new PaneSurface(pane)));
+        this.contentWatchRemover = ContentSlot.of(view, LensSurface.class).watch(this::contentChanged);
         dispatchers.add(keyHook);
         this.deactivationRemover = deactivations.watch(view, this::forgetTheKey);
     }
 
     /** The real answer: the pane's own mouse position, empty when the pointer is not over it. */
-    private static Optional<Point> pointerOver(CircuitCanvas pane) {
+    private static Optional<Point> pointerOver(JComponent pane) {
         return pane.isShowing() ? Optional.ofNullable(pane.getMousePosition()) : Optional.empty();
     }
 
@@ -193,7 +203,7 @@ public final class LensFeatures {
     }
 
     /** On, magnification and pointer: read it, change it through this class. */
-    public LensState<CircuitCanvas> state() {
+    public LensState<JComponent> state() {
         return state;
     }
 
@@ -202,12 +212,21 @@ public final class LensFeatures {
         changing(() -> state.setFactor(factor));
     }
 
+    /** The view shows a content instead of its panes, or the panes again: the lens follows the one that shows. */
+    private void contentChanged(Optional<LensSurface> offer) {
+        contentRemover.run();
+        content = offer;
+        contentRemover = offer.map(this::listenTo).orElse(() -> { });
+    }
+
     /** The pointer may already rest over a pane: the lens shows at once, with no move first. */
     private void showUnderThePointer() {
-        for (CircuitCanvas pane : view.panes()) {
-            Optional<Point> location = pointerLocations.over(pane);
+        List<JComponent> shown = new ArrayList<>(view.panes());
+        content.ifPresent(surface -> shown.add(surface.component()));
+        for (JComponent component : shown) {
+            Optional<Point> location = pointerLocations.over(component);
             if (location.isPresent()) {
-                state.pointerAt(pane, location.get());
+                state.pointerAt(component, location.get());
                 return;
             }
         }
@@ -308,8 +327,9 @@ public final class LensFeatures {
     private record KeyRelease(int key, long when) {
     }
 
-    /** The pointer over one pane and the lens painted on it; the returned runnable takes both back. */
-    private Runnable listenTo(CircuitCanvas pane) {
+    /** The pointer over one surface and the lens painted on it; the returned runnable takes both back. */
+    private Runnable listenTo(LensSurface surface) {
+        JComponent pane = surface.component();
         MouseAdapter pointer = new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent event) {
@@ -338,15 +358,15 @@ public final class LensFeatures {
         };
         pane.addMouseListener(pointer);
         pane.addMouseMotionListener(pointer);
-        Runnable overlayRemover = pane.addScreenOverlay((screen, painted) -> {
-            if (state.isShowingOn(painted)) {
-                LensPainter.paint(screen, painted, state.pointer().orElseThrow(), state.factor(), state.look());
+        Runnable overlayRemover = surface.addScreenOverlay(screen -> {
+            if (state.isShowingOn(pane)) {
+                LensPainter.paint(screen, surface, state.pointer().orElseThrow(), state.factor(), state.look());
             }
         });
         return () -> stopListeningTo(pane, pointer, overlayRemover);
     }
 
-    private void stopListeningTo(CircuitCanvas pane, MouseAdapter pointer, Runnable overlayRemover) {
+    private void stopListeningTo(JComponent pane, MouseAdapter pointer, Runnable overlayRemover) {
         changing(() -> state.pointerLeft(pane));
         overlayRemover.run();
         pane.removeMouseListener(pointer);
@@ -377,10 +397,29 @@ public final class LensFeatures {
     }
 
     /** Where a shown lens paints, and at which magnification (a new one repaints the same area). */
-    private record ShownLens(CircuitCanvas pane, Rectangle area, double factor) {
+    private record ShownLens(JComponent pane, Rectangle area, double factor) {
 
         void repaint() {
             pane.repaint(area);
+        }
+    }
+
+    /** A circuit pane as the lens sees it. */
+    private record PaneSurface(CircuitCanvas pane) implements LensSurface {
+
+        @Override
+        public JComponent component() {
+            return pane;
+        }
+
+        @Override
+        public Runnable addScreenOverlay(Consumer<Graphics2D> painter) {
+            return pane.addScreenOverlay((screen, painted) -> painter.accept(screen));
+        }
+
+        @Override
+        public void paintMagnified(Graphics2D screen, Point2D centre, double factor) {
+            pane.paintSceneMagnified(screen, centre, factor);
         }
     }
 
@@ -407,6 +446,8 @@ public final class LensFeatures {
         deactivationRemover.run();
         dispatchers.remove(keyHook);
         paneRemover.run();
+        contentWatchRemover.run();
+        contentRemover.run();
         shortcutRemover.run();
         menuRemover.run();
     }

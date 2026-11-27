@@ -21,8 +21,10 @@ import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.canvas.MarchingAnts;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
+import cl.almejo.vsim.ui.canvas.ZoomCursors;
 import cl.almejo.vsim.ui.inline.InlineHost;
 import cl.almejo.vsim.ui.inline.InlineTextEditor;
+import cl.almejo.vsim.ui.lens.LensSurface;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.problems.MachineProblemText;
 import cl.almejo.vsim.ui.problems.ProblemText;
@@ -51,6 +53,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -65,7 +68,7 @@ import java.util.function.UnaryOperator;
  * come from, and where edits go, is a {@link MachineSource}: the circuit's by default, a test's draft while one is
  * installed with {@link #useSource}.
  */
-public final class MachineCanvas extends JComponent implements ContentZoom {
+public final class MachineCanvas extends JComponent implements ContentZoom, LensSurface {
 
     private static final long serialVersionUID = 1L;
 
@@ -121,6 +124,13 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
     private transient Point2D panFrom;
     /** What puts the toolbar's hand down (back to Selección) while it is chosen; empty while it is not. */
     private transient Optional<Runnable> hand = Optional.empty();
+    /** What puts the toolbar's zoom tool down (back to Selección) while it is chosen; empty while it is not. */
+    private transient Optional<Runnable> zoomTool = Optional.empty();
+    private final transient MachineZoomGesture zoomGesture = new MachineZoomGesture(this);
+    /** The find bar's highlight of its matches; empty while the bar is closed. */
+    private transient Optional<MachineFindMarks> findMarks = Optional.empty();
+    /** What the window paints over the diagram, in screen pixels (the accessibility lens). */
+    private final transient List<Consumer<Graphics2D>> screenOverlays = new ArrayList<>();
     /** What the drawing gestures show while they last (a moved state, a lit border, the rubber band). */
     private transient Gestures gestures = Gestures.NONE;
     /** Where a problem asked to be shown before the canvas had a size: shown there instead of the whole diagram. */
@@ -357,11 +367,103 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
         return hand.isPresent();
     }
 
-    /** Puts the hand down when it is chosen (Esc); whether it was. */
+    /**
+     * The toolbar's zoom tool is chosen: from now on a click zooms and a left drag frames a rectangle, and the
+     * drawing gestures leave the mouse alone; {@code putDown} goes back to Selección (Esc runs it).
+     */
+    void zoomToolChosen(Runnable putDown) {
+        zoomTool = Optional.of(Objects.requireNonNull(putDown, "putDown"));
+        setCursor(ZoomCursors.zoomIn());
+    }
+
+    /** The zoom tool is no longer chosen: the left button draws again. */
+    void zoomToolPutDown() {
+        zoomTool = Optional.empty();
+        zoomGesture.drop();
+        setCursor(Cursor.getDefaultCursor());
+    }
+
+    /** Whether the toolbar's zoom tool is chosen. */
+    boolean isZooming() {
+        return zoomTool.isPresent();
+    }
+
+    /** Whether a tool that navigates (the hand or the zoom tool) owns the left button: nothing is drawn or lit. */
+    boolean isNavigating() {
+        return isPanning() || isZooming();
+    }
+
+    /**
+     * Esc: drops the zoom rectangle being dragged, else puts the hand or the zoom tool down when one is chosen;
+     * whether it did something.
+     */
     boolean putHandDown() {
-        Optional<Runnable> chosen = hand;
+        if (zoomGesture.band().isPresent()) {
+            zoomGesture.drop();
+            return true;
+        }
+        Optional<Runnable> chosen = hand.or(() -> zoomTool);
         chosen.ifPresent(Runnable::run);
         return chosen.isPresent();
+    }
+
+    /** Shows the find bar's matches (empty: none). */
+    void showFindMarks(Optional<MachineFindMarks> marks) {
+        findMarks = Objects.requireNonNull(marks, "marks");
+        repaint();
+    }
+
+    /**
+     * Selects the {@code target} of a find alone and brings it into view, without taking the keyboard from the find
+     * bar: the view never zooms in to it, as a revealed problem's.
+     */
+    void selectAndShow(MachineFindMarks.Target target) {
+        Set<String> only = Set.of(target.id());
+        Set<String> none = Set.of();
+        switch (target.kind()) {
+            case STATE -> selection.set(only, none, none, none);
+            case TRANSITION -> selection.set(none, only, none, none);
+            case NOTE -> selection.set(none, none, only, none);
+            case TEXT -> selection.set(none, none, none, only);
+        }
+        boolean sized = getWidth() > 0 && getHeight() > 0;
+        startFlash(false, sized);
+        machine().flatMap(target::bounds).map(MachineCanvas::withRevealMargin)
+                .ifPresent(bounds -> revealBounds(bounds, sized));
+        repaint();
+    }
+
+    @Override
+    public JComponent component() {
+        return this;
+    }
+
+    @Override
+    public Runnable addScreenOverlay(Consumer<Graphics2D> painter) {
+        screenOverlays.add(Objects.requireNonNull(painter, "painter"));
+        repaint();
+        return () -> {
+            if (screenOverlays.remove(painter)) {
+                repaint();
+            }
+        };
+    }
+
+    @Override
+    public void paintMagnified(Graphics2D screen, Point2D centre, double factor) {
+        paintScene(screen, viewport.magnifiedAround(centre, factor), false);
+    }
+
+    @Override
+    public boolean hasSelection() {
+        return !selection.isEmpty();
+    }
+
+    /** Zooms until the selected states, arrows, notes and texts fill nine tenths of the canvas, centred on them. */
+    @Override
+    public void zoomToSelection() {
+        machine().flatMap(current -> MachineElementBounds.of(current, selection))
+                .map(MachineCanvas::withRevealMargin).ifPresent(bounds -> showCentred(bounds, fitZoom(bounds)));
     }
 
     /** {@code pixels} on screen as diagram units at the zoom shown now. */
@@ -599,27 +701,13 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
     /** The states and arrows given (those still in the machine) with room around them; empty when none is. */
     private static Optional<Rectangle2D> boundsOf(StateMachine machine, Set<String> stateIds,
                                                   Set<String> transitionIds) {
-        MachineDiagramGeometry geometry = MachineDiagramGeometry.of(machine);
-        Rectangle2D result = null;
-        for (String stateId : stateIds) {
-            if (machine.state(stateId).isPresent()) {
-                result = union(result, geometry.circle(stateId).getBounds2D());
-            }
-        }
-        for (String transitionId : transitionIds) {
-            if (machine.transition(transitionId).isPresent()) {
-                result = union(result, geometry.arrow(transitionId).path().getBounds2D());
-            }
-        }
-        if (result == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new Rectangle2D.Double(result.getX() - REVEAL_MARGIN, result.getY() - REVEAL_MARGIN,
-                result.getWidth() + 2 * REVEAL_MARGIN, result.getHeight() + 2 * REVEAL_MARGIN));
+        return MachineElementBounds.of(machine, stateIds, transitionIds, Set.of(), Set.of())
+                .map(MachineCanvas::withRevealMargin);
     }
 
-    private static Rectangle2D union(Rectangle2D sofar, Rectangle2D more) {
-        return sofar == null ? more : sofar.createUnion(more);
+    private static Rectangle2D withRevealMargin(Rectangle2D bounds) {
+        return new Rectangle2D.Double(bounds.getX() - REVEAL_MARGIN, bounds.getY() - REVEAL_MARGIN,
+                bounds.getWidth() + 2 * REVEAL_MARGIN, bounds.getHeight() + 2 * REVEAL_MARGIN);
     }
 
     /** The arrow whose condition or line is under {@code point}: labels first, they sit over the lines. */
@@ -808,7 +896,22 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
 
     @Override
     protected void paintComponent(Graphics graphics) {
-        Graphics2D canvas = (Graphics2D) graphics.create();
+        Graphics2D screen = (Graphics2D) graphics;
+        paintScene(screen, viewport, true);
+        Graphics2D chrome = (Graphics2D) screen.create();
+        try {
+            zoomGesture.paint(chrome, scheme.get(), marchingAnts.phase());
+        } finally {
+            chrome.dispose();
+        }
+        for (Consumer<Graphics2D> overlay : List.copyOf(screenOverlays)) {
+            overlay.accept(screen);
+        }
+    }
+
+    /** The diagram as {@code shown} frames it; the type chips (screen chrome, no zoom, no pan) only with {@code chips}. */
+    private void paintScene(Graphics2D screen, Viewport shown, boolean chips) {
+        Graphics2D canvas = (Graphics2D) screen.create();
         try {
             ColorScheme colours = scheme.get();
             canvas.setColor(MachineColors.background(colours));
@@ -819,13 +922,14 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
             }
             canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            canvas.transform(viewport.documentTransform());
+            canvas.transform(shown.documentTransform());
             MachineDiagramGeometry geometry = MachineDiagramGeometry.of(machine.get());
-            paintNotes(canvas, machine.get(), colours);
+            paintNotes(canvas, machine.get(), colours, shown.zoom());
             paintTexts(canvas, machine.get(), colours);
             MachineDiagramPainter.paint(canvas, machine.get(), geometry,
                     new MachineDiagramPainter.Marks(activeState, selection, glows(), revealed(),
                             marchingAnts.phase()), colours);
+            findMarks.ifPresent(marks -> marks.paint(canvas, machine.get(), colours));
             MachineDiagramPainter.paintOverlay(canvas, geometry, gestures.overlay(), marchingAnts.phase(), colours);
             boolean lit = isFlashLit();
             if (lit) {
@@ -837,8 +941,9 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
                         geometry, elements.stateIds(), elements.transitionIds(), MachineColors.selection(colours),
                         colours));
             }
-            // the type chips stay on screen, not on the diagram: no zoom, no pan
-            MachineKindChips.paint((Graphics2D) graphics, MachineKind.of(machine.get()), colours);
+            if (chips) {
+                MachineKindChips.paint(screen, MachineKind.of(machine.get()), colours);
+            }
         } finally {
             canvas.dispose();
         }
@@ -848,9 +953,9 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
      * The notes, under the states and arrows (they are reminders beside the diagram, never over a state), each one
      * ringed while it is selected, with its ✕ at full strength while the pointer is on it.
      */
-    private void paintNotes(Graphics2D canvas, StateMachine machine, ColorScheme colours) {
+    private void paintNotes(Graphics2D canvas, StateMachine machine, ColorScheme colours, double zoom) {
         for (MachineNote note : machine.notes()) {
-            MachineNotePainting.paint(canvas, note, colours, viewport.zoom(),
+            MachineNotePainting.paint(canvas, note, colours, zoom,
                     gestures.closeHoveredNote().filter(note.id()::equals).isPresent());
             if (selection.containsNote(note.id())) {
                 MachineNotePainting.paintSelection(canvas, note, colours, marchingAnts.phase());
@@ -884,16 +989,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
     }
 
     private Optional<Rectangle2D> diagramBounds() {
-        return machine().flatMap(MachineCanvas::boundsOfAll);
-    }
-
-    /** What {@code machine} covers: its states and arrows, its notes and its texts. */
-    private static Optional<Rectangle2D> boundsOfAll(StateMachine machine) {
-        Optional<Rectangle2D> diagram = MachineDiagramGeometry.of(machine).bounds();
-        Optional<Rectangle2D> beside = MachineNotePainting.bounds(machine).map(notes ->
-                MachineTextPainting.bounds(machine).map(notes::createUnion).orElse(notes))
-                .or(() -> MachineTextPainting.bounds(machine));
-        return diagram.map(found -> beside.map(found::createUnion).orElse(found)).or(() -> beside);
+        return machine().flatMap(MachineElementBounds::ofDiagram);
     }
 
     private double fitZoom(Rectangle2D bounds) {
@@ -990,11 +1086,14 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
             requestFocusInWindow();
             if (SwingUtilities.isMiddleMouseButton(event) || (isPanning() && SwingUtilities.isLeftMouseButton(event))) {
                 panFrom = event.getPoint();
+            } else if (isZooming()) {
+                zoomGesture.pressed(event);
             }
         }
 
         @Override
         public void mouseDragged(MouseEvent event) {
+            zoomGesture.dragged(event);
             if (panFrom != null) {
                 viewport.panBy(event.getX() - panFrom.getX(), event.getY() - panFrom.getY());
                 panFrom = event.getPoint();
@@ -1003,6 +1102,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
 
         @Override
         public void mouseReleased(MouseEvent event) {
+            zoomGesture.released(event);
             if (SwingUtilities.isMiddleMouseButton(event) || SwingUtilities.isLeftMouseButton(event)) {
                 panFrom = null;
             }

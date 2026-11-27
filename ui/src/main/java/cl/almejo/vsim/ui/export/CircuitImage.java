@@ -31,7 +31,7 @@ import java.util.Set;
  * A circuit (or a selection of it) ready to be painted into any {@link Graphics2D}: the bounds with a margin, and the
  * frame as the canvas draws it at zoom 100 % times a scale, without the editing chrome (no grid, no selection).
  */
-public final class CircuitImage {
+public final class CircuitImage implements PaintedImage {
 
     /** Empty space around the circuit, in grid units. */
     public static final int MARGIN = 2;
@@ -143,6 +143,7 @@ public final class CircuitImage {
      * This image with only {@code ids} of its elements, painted at the same place (the same {@link #gridBounds()},
      * values and colours): one printed sheet's share of a big circuit, so a sheet does not carry the whole circuit.
      */
+    @Override
     public CircuitImage only(Set<ElementId> ids) {
         CircuitDocument copy = filtered(document, ids);
         long copyToken = copyToken(copy, document, netlistToken);
@@ -168,6 +169,7 @@ public final class CircuitImage {
      * Where each element is drawn, in grid units ({@link DrawnBounds}, text included, so measure it under the font
      * that will paint), in paint order.
      */
+    @Override
     public Map<ElementId, Bounds> drawnBounds() {
         Map<ElementId, Bounds> result = new LinkedHashMap<>();
         for (DocumentElement element : document.elements()) {
@@ -209,14 +211,17 @@ public final class CircuitImage {
     }
 
     /** The painted area in grid units, margin included. */
+    @Override
     public Bounds gridBounds() {
         return gridBounds;
     }
 
+    @Override
     public int width(double scale) {
         return pixels(gridBounds.width(), scale);
     }
 
+    @Override
     public int height(double scale) {
         return pixels(gridBounds.height(), scale);
     }
@@ -229,6 +234,7 @@ public final class CircuitImage {
      * Fills the background and paints the circuit so the bounds' top-left corner lands on (0, 0); the glow under
      * problem wires is canvas chrome and is not painted (the problem wires keep their own color and thickness).
      */
+    @Override
     public void paint(Graphics2D graphics, double scale) {
         paint(graphics, scale, PaintPolicy.IMAGE.withBusValues(busValues));
     }
@@ -245,6 +251,7 @@ public final class CircuitImage {
      * Like {@link #paint(Graphics2D, double, PaintPolicy)}; with {@code fillsBackground} false the background is left
      * as it is (a printed sheet paints what goes under the circuit first, like the strip where sheets overlap).
      */
+    @Override
     public void paint(Graphics2D graphics, double scale, PaintPolicy policy, boolean fillsBackground) {
         if (fillsBackground) {
             graphics.setColor(policy.monochrome() ? Color.WHITE : scheme.background());

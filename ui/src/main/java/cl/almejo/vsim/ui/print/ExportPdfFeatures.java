@@ -2,16 +2,20 @@ package cl.almejo.vsim.ui.print;
 
 import cl.almejo.vsim.ui.app.FileNames;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.export.ContentPicture;
 import cl.almejo.vsim.ui.export.ExportIcons;
 import cl.almejo.vsim.ui.export.FileExportFeatures;
 import cl.almejo.vsim.ui.paint.TextFonts;
 import cl.almejo.vsim.ui.sheets.SheetAnchors;
+import cl.almejo.vsim.ui.window.ContentSlot;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * «Exportar a PDF…» of one editor view: its item in Archivo ▸ Exportar after «Imagen…» (off for an empty document), the
@@ -56,6 +60,13 @@ public final class ExportPdfFeatures extends FileExportFeatures {
      * changes, and the anchor of the sheets shown on the canvas as it is now. Shared with «Imprimir…».
      */
     static PrintInput capture(EditorView view, Clock clock, SheetAnchors sheetAnchors) {
+        Optional<ContentPicture> picture = ContentSlot.of(view, ContentPicture.Source.class).current()
+                .flatMap(ContentPicture.Source::picture);
+        if (picture.isPresent()) { // a machine's diagram: only that goes on paper, no sheets of the circuit
+            return PrintInput.capture(view.openDocument(), Set.of(), view.services().appearance().scheme(),
+                    TextFonts.current(), clock, view.services().preferences().showBusValues(), Optional.empty(),
+                    picture.get());
+        }
         return PrintInput.capture(view.openDocument(), view.selection().ids(),
                 view.services().appearance().scheme(), TextFonts.current(), clock,
                 view.services().preferences().showBusValues(),

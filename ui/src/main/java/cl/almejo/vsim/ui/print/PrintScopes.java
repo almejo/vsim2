@@ -85,6 +85,9 @@ public final class PrintScopes {
      * what the paper tells empty sheets by ({@link PrintedSheets}).
      */
     static List<Bounds> drawnBounds(PrintInput input, PrintArea area, boolean blackAndWhite) {
+        if (input.picture().isPresent()) {
+            return List.of(input.picture().get().gridBounds());
+        }
         return TextFonts.withFont(input.textFont(), () -> area.elements().stream()
                 .map(id -> input.document().element(id)).flatMap(Optional::stream)
                 .flatMap(element -> paintedBounds(element, input.registry(), blackAndWhite).stream()).toList());
@@ -120,6 +123,9 @@ public final class PrintScopes {
     }
 
     private static Optional<PrintArea> wholeCircuit(PrintInput input, boolean includeStickyNotes) {
+        if (input.picture().isPresent()) {
+            return Optional.of(new PrintArea(pictureArea(input), Set.of(), Optional.empty()));
+        }
         Set<ElementId> everything = new LinkedHashSet<>();
         counted(input.document(), includeStickyNotes).forEach(element -> everything.add(element.id()));
         return wholeCircuitArea(input.document(), input.registry(), includeStickyNotes)
@@ -159,6 +165,12 @@ public final class PrintScopes {
                 rectangle.y() - FRAME_BORDER_ALLOWANCE, rectangle.width() + 2 * FRAME_BORDER_ALLOWANCE,
                 rectangle.height() + 2 * FRAME_BORDER_ALLOWANCE);
         return new PrintArea(cropped, drawnInside, Optional.of(cropped));
+    }
+
+    /** The area of a picture: its own bounds, which already hold their margin. */
+    private static Rectangle2D pictureArea(PrintInput input) {
+        Bounds bounds = input.picture().orElseThrow().gridBounds();
+        return new Rectangle2D.Double(bounds.x(), bounds.y(), bounds.width(), bounds.height());
     }
 
     private static Rectangle2D withMargin(Bounds bounds) {

@@ -54,14 +54,10 @@ public final class ExportImageFeatures extends FileExportFeatures {
         if (folder != null) {
             preferences.setExportDirectory(folder);
         }
-        Set<ElementId> selection = view.selection().ids();
         ColorScheme scheme = chosen.printBackground() ? CircuitImage.printScheme(ColorScheme.LIGHT)
                 : view.services().appearance().scheme();
-        Optional<CircuitImage> image = CircuitImage.of(openDocument.document(), openDocument.netlist(),
-                openDocument.netlistToken(), openDocument.latestSnapshot(), openDocument.registry(),
-                PainterRegistry.standard(), scheme, selection.isEmpty() ? Optional.empty()
-                        : Optional.of(Set.copyOf(selection)), chosen.includeStickyNotes())
-                .map(circuit -> circuit.withBusValues(preferences.showBusValues()));
+        Optional<PaintedImage> image = contentPicture().<PaintedImage>map(picture -> new ContentImage(picture, scheme))
+                .or(() -> circuitImage(openDocument, scheme, chosen, preferences));
         if (image.isEmpty()) {
             return;
         }
@@ -76,6 +72,17 @@ public final class ExportImageFeatures extends FileExportFeatures {
                     : exception.getMessage();
             messages.accept(view, Messages.format("export.failed", chosen.path().getFileName(), reason));
         }
+    }
+
+    /** The selection of this view, or the whole circuit when nothing is selected. */
+    private Optional<PaintedImage> circuitImage(OpenDocument openDocument, ColorScheme scheme, ExportChoice chosen,
+                                                AppPreferences preferences) {
+        Set<ElementId> selection = view().selection().ids();
+        return CircuitImage.of(openDocument.document(), openDocument.netlist(),
+                openDocument.netlistToken(), openDocument.latestSnapshot(), openDocument.registry(),
+                PainterRegistry.standard(), scheme, selection.isEmpty() ? Optional.empty()
+                        : Optional.of(Set.copyOf(selection)), chosen.includeStickyNotes())
+                .map(circuit -> circuit.withBusValues(preferences.showBusValues()));
     }
 
     private static String suggestedName(OpenDocument openDocument) {

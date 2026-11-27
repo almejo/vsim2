@@ -407,6 +407,14 @@ public final class EditorView extends JPanel implements CanvasHost {
         return () -> restoreCanvas(content, stopFollowingTheZoom, stopZooming);
     }
 
+    /**
+     * What fills the circuit area now: the panes, or the content shown instead of them
+     * ({@link #showInsteadOfCanvas}). What a capture of «the visible circuit» takes and a notice is shown over.
+     */
+    public JComponent shownCanvas() {
+        return canvasSubstitute.isPresent() ? canvasSubstitute.get() : canvasPanes;
+    }
+
     /** Puts the panes back where {@code content} stood, unless something else took the canvas's place since. */
     private void restoreCanvas(JComponent content, Runnable stopFollowingTheZoom, Runnable stopZooming) {
         if (canvasSubstitute.isEmpty() || canvasSubstitute.get() != content) {

@@ -386,6 +386,37 @@ En Propiedades de la máquina, bajo «Tipo», está el botón **⇄ Pasar a Meal
 
 **Aceptar** hace el cambio en un solo paso de deshacer (Ctrl+Z lo devuelve); **Cancelar** no toca nada. Notas, colores, pines y pruebas se conservan, y las pruebas se vuelven a correr: si una salida esperada ahora falla, se ve en la tabla de pruebas, porque la salida cambió de flanco. En el modo prueba el botón está apagado, con el motivo en su ayuda. Con 16 entradas el cálculo puede tardar unos segundos; la ventana sigue respondiendo.
 
+### Buscar, lupa y zoom en el diagrama
+
+Dentro de una máquina, las herramientas de mirar funcionan sobre el diagrama, no sobre el cuerpo de pines que no se ve:
+
+- **Buscar** (Editar ▸ «Buscar…», Ctrl+F; «Buscar siguiente», F3; «Buscar anterior», Mayús+F3) encuentra estados por su
+  nombre y sus salidas de Moore, flechas por su condición y sus salidas de Mealy (la etiqueta como se ve: `x / Z=1`),
+  notas y textos libres, con las mismas opciones «Aa» y «.*» que en un circuito. Cada coincidencia queda resaltada en el
+  diagrama, la actual con borde, y se elige y se lleva a la vista (nunca acerca: si ya se ve, no se mueve). Debajo del
+  contador dice qué es: «Estado «S1»», «Flecha de «S0» a «S1»», «Nota» o «Texto». Esc cierra la barra y deja la
+  elección.
+- **Lupa** (Ver ▸ «Lupa», su botón y su tecla) agranda el trozo del diagrama bajo el puntero, con la misma forma,
+  tamaño y aumento de Preferencias, sin cambiar nada.
+- **Zoom** (la lupa de la barra de herramientas, Ver ▸ Herramientas): un clic acerca alrededor del punto, Mayús, Alt o
+  el botón derecho alejan, y arrastrar encuadra un rectángulo que llena el diagrama (con el zoom que daría escrito al
+  lado); Esc suelta el rectángulo o la herramienta. «Zoom a la selección» (Ver ▸ Zoom) encuadra los estados, flechas,
+  notas y textos elegidos, y está apagado sin nada elegido.
+
+### Exportar, imprimir y copiar el diagrama
+
+Dentro de una máquina, las exportaciones toman solo el diagrama (no la onda de abajo, ni la tabla del modo prueba, ni el
+cuerpo de pines que no se ve), con sus estados, flechas, condiciones, salidas, notas y textos como se dibujan, sin la
+elección, los avisos de problemas ni el estado activo:
+
+- **Archivo ▸ Exportar ▸ «Imagen…»** guarda el diagrama entero en PNG o SVG, con las mismas opciones (escala, fondo
+  blanco para imprimir) que un circuito. Una máquina sin nada dibujado no tiene qué exportar y el ítem queda apagado.
+- **Archivo ▸ Exportar ▸ «PDF…»** y **Archivo ▸ «Imprimir…»** abren el mismo diálogo que un circuito (papel, orientación,
+  escala, «Blanco y negro», encabezado y pie, vista previa) con el diagrama como «Todo»: no hay elección ni marcos que
+  recortar, así que esas opciones quedan apagadas.
+- **Editar ▸ «Copiar captura»** (y el botón de la barra) copia la ventana, o con «El circuito visible» el diagrama, tal
+  como se ve ahora.
+
 ### La onda de la máquina
 
 En la pestaña de una máquina, bajo el diagrama, está su onda: la de la copia por la que entraste (la de «Valores de»), con una fila por entrada, la fila «estado» y una fila por salida, en ese orden, y arriba «Onda de Detector 11» (el nombre de la copia, con el camino si está dentro de un componente propio). La fila «estado» escribe el nombre de cada estado (`S0`, `S1`…), no su código, y «—» mientras la máquina no tiene estado; un nombre que no cabe en su tramo se acorta («AMA…»), o queda en su primera letra si tampoco cabe así, y al pasar el puntero por el tramo la ayuda dice el nombre entero («AMARILLO · t = 12»), también en el panel de Formas de onda del circuito; si después renombras, borras o reordenas estados, lo ya grabado se lee con los nombres de ahora. Cada copia graba su onda desde «Reiniciar», tenga o no su pestaña abierta, así que al entrar después de simular ya se ve lo que pasó; una salida de Mealy se ve cambiar entre dos flancos.

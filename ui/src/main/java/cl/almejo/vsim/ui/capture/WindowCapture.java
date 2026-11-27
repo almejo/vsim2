@@ -43,7 +43,7 @@ public final class WindowCapture {
         }
         return switch (kind) {
             case WINDOW -> paintWindow(rootOf(view), dialogsOf(view), scale);
-            case VISIBLE_CIRCUIT -> paintComponent(view.canvasPanes(), scale);
+            case VISIBLE_CIRCUIT -> paintComponent(view.shownCanvas(), scale);
         };
     }
 

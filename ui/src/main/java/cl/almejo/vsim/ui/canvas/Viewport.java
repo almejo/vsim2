@@ -109,7 +109,7 @@ public final class Viewport {
      * point under {@code centre} stays there. Its zoom is not clamped to {@value #MAXIMUM_ZOOM}, since it is no view
      * of its own but the accessibility lens's picture of this one (4 × 8 = 32).
      */
-    Viewport magnifiedAround(Point2D centre, double factor) {
+    public Viewport magnifiedAround(Point2D centre, double factor) {
         Viewport magnified = new Viewport();
         magnified.zoom = zoom * factor;
         magnified.originX = centre.getX() + (originX - centre.getX()) * factor;

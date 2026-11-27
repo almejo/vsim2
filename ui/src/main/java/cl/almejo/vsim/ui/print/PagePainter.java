@@ -9,6 +9,8 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.canvas.PaintPolicy;
 import cl.almejo.vsim.ui.export.CircuitImage;
+import cl.almejo.vsim.ui.export.ContentImage;
+import cl.almejo.vsim.ui.export.PaintedImage;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
@@ -72,7 +74,7 @@ public final class PagePainter {
     private final PageLayout layout;
     private final boolean showsValues;
     private final PaintPolicy policy;
-    private final Optional<CircuitImage> image;
+    private final Optional<PaintedImage> image;
     /** Where each element of {@link #image} is drawn, measured under the frozen font; empty without an image. */
     private final Map<ElementId, Bounds> drawnBounds;
     /** Wires of nets wider than a bit: every sheet keeps them, so each bus writes its value on its longest wire. */
@@ -144,14 +146,18 @@ public final class PagePainter {
                 .format(input.date());
     }
 
-    private static Optional<CircuitImage> circuitImage(PrintInput input, PrintArea area, boolean showsValues,
+    private static Optional<PaintedImage> circuitImage(PrintInput input, PrintArea area, boolean showsValues,
                                                        boolean includeStickyNotes) {
+        if (input.picture().isPresent()) { // a machine's diagram: no elements, only its picture
+            return Optional.of(new ContentImage(input.picture().get(), paperScheme(input.scheme())));
+        }
         Set<ElementId> elements = area.elements();
         Optional<Set<ElementId>> only = elements.size() == input.document().elements().size()
                 ? Optional.empty() : Optional.of(elements);
         SimulationSnapshot snapshot = showsValues ? input.snapshot() : withoutValues(input.netlistToken());
         return CircuitImage.of(input.document(), input.netlist(), input.netlistToken(), snapshot, input.registry(),
-                PainterRegistry.standard(), paperScheme(input.scheme()), only, includeStickyNotes);
+                PainterRegistry.standard(), paperScheme(input.scheme()), only, includeStickyNotes)
+                .map(PaintedImage.class::cast);
     }
 
     /**
@@ -170,7 +176,7 @@ public final class PagePainter {
 
     private static OptionalDouble measureSmallestText(PrintInput input, PrintArea area, boolean showsValues,
                                                       PrintOptions options, PaintPolicy policy) {
-        Optional<CircuitImage> circuit = circuitImage(input, area, showsValues, options.includeStickyNotes());
+        Optional<PaintedImage> circuit = circuitImage(input, area, showsValues, options.includeStickyNotes());
         if (circuit.isEmpty()) {
             return OptionalDouble.empty();
         }
@@ -382,8 +388,8 @@ public final class PagePainter {
      * clip cuts the whole circuit: the PDF keeps every element painted on a page, clipped or not, so a tiled PDF would
      * otherwise carry the whole circuit once per sheet.
      */
-    private CircuitImage sheetShare(Rectangle2D grid) {
-        CircuitImage whole = image.orElseThrow();
+    private PaintedImage sheetShare(Rectangle2D grid) {
+        PaintedImage whole = image.orElseThrow();
         if (!cutsToSheet) {
             return whole;
         }

@@ -164,7 +164,7 @@ class MachineModeTest {
             assertThat(action.isEnabled()).as(String.valueOf(action.getValue(Action.NAME))).isFalse();
             assertThat(String.valueOf(action.getValue(Action.SHORT_DESCRIPTION)))
                     .as(String.valueOf(action.getValue(Action.NAME)))
-                    .isIn(reason("machine.disabled.circuitOnly"), Messages.text("machine.comesLater"));
+                    .isEqualTo(reason("machine.disabled.circuitOnly"));
         }
     }
 

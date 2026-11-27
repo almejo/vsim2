@@ -27,6 +27,15 @@ public interface ContentZoom {
     /** Moves the view so what the content holds is in the middle, keeping the zoom («Centrar circuito»). */
     void center();
 
+    /** Whether the content has a selection to frame («Zoom a la selección» is enabled only then); none by default. */
+    default boolean hasSelection() {
+        return false;
+    }
+
+    /** Zooms until what is selected in the content fills it; does nothing without a selection. */
+    default void zoomToSelection() {
+    }
+
     /** Runs {@code listener} after every zoom or pan; returns its removal (the status bar follows the zoom). */
     Runnable addViewListener(Runnable listener);
 }
