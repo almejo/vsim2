@@ -9,6 +9,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ## Sin publicar
 
+### Agregado
+
+- Máquinas de estado, Moore ⇄ Mealy: en Propiedades de la máquina, junto a «Tipo», el botón «⇄ Pasar a Mealy» (o «⇄ Pasar a Moore»; los dos si la máquina mezcla) mueve las salidas de los estados a las flechas, o al revés. Antes de aceptar, una vista previa muestra la máquina antes y después, qué estados se juntan o se separan, las flechas «de lo contrario» que se agregan para que un estado que se queda siga igual, las salidas que cambian un flanco antes o después y las salidas del estado inicial que Mealy no puede mostrar antes del primer flanco. Aceptar es un solo paso de deshacer; durante el modo prueba el botón está apagado. Las pruebas se conservan y se vuelven a correr: si una salida esperada ahora falla, se ve.
+
 ## Versión 0.9 — 2026-11-23
 
 Máquinas de estado: se dibujan con sus estados, flechas y salidas, son una pieza del circuito que simula sola y se
