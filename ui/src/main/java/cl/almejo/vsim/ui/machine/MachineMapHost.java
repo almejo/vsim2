@@ -53,8 +53,9 @@ final class MachineMapHost implements MapHost {
 
     @Override
     public List<MapProblem> problems() {
-        if (boxes.revision() != problemsAtRevision) {
-            problemsAtRevision = boxes.revision();
+        long revision = boxes.revision();
+        if (revision != problemsAtRevision) {
+            problemsAtRevision = revision;
             problems = canvas.machine().map(MachineMapHost::locate).orElse(List.of());
         }
         return problems;
