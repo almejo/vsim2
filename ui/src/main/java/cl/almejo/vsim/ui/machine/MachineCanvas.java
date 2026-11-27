@@ -36,6 +36,7 @@ import java.awt.Cursor;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.HierarchyEvent;
@@ -646,11 +647,13 @@ public final class MachineCanvas extends JComponent implements ContentZoom {
      */
     @Override
     public String getToolTipText(MouseEvent event) {
-        Optional<String> chipText = machine()
-                .flatMap(machine -> MachineKindChips.tooltipAt(event.getPoint(), MachineKind.of(machine),
-                        MachineKindChips.defaultFont()));
-        return edges.tooltip(event).or(() -> chipText).or(() -> problemTextAt(event.getPoint()))
+        return edges.tooltip(event).or(() -> chipTextAt(event.getPoint())).or(() -> problemTextAt(event.getPoint()))
                 .or(() -> foldedNoteTextAt(event.getPoint())).orElse(null);
+    }
+
+    private Optional<String> chipTextAt(Point screenPoint) {
+        return machine().flatMap(machine -> MachineKindChips.tooltipAt(screenPoint, MachineKind.of(machine),
+                MachineKindChips.defaultFont()));
     }
 
     private Optional<String> foldedNoteTextAt(Point2D screenPoint) {

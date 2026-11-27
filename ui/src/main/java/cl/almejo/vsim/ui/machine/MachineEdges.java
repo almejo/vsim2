@@ -14,6 +14,7 @@ import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -37,8 +38,8 @@ final class MachineEdges {
      * @param tools  hands a mouse event to the diagram's own listeners (the pan, the tools), past the handles
      */
     MachineEdges(MachineCanvas canvas, Consumer<MouseEvent> tools) {
-        this.canvas = canvas;
-        this.tools = tools;
+        this.canvas = Objects.requireNonNull(canvas, "canvas");
+        this.tools = Objects.requireNonNull(tools, "tools");
         this.controller = new EdgeController(canvas::getSize);
     }
 
@@ -60,20 +61,18 @@ final class MachineEdges {
             return false;
         }
         CanvasMouseEvent converted = convert(event);
-        switch (event.getID()) {
-            case MouseEvent.MOUSE_PRESSED:
-                return repaintIf(controller.press(converted));
-            case MouseEvent.MOUSE_RELEASED:
-                return repaintIf(controller.release(converted));
-            case MouseEvent.MOUSE_CLICKED: // the click that follows a press the handle took
-                return controller.handleAt(converted).isPresent();
-            case MouseEvent.MOUSE_EXITED:
+        return switch (event.getID()) {
+            case MouseEvent.MOUSE_PRESSED -> repaintIf(controller.press(converted));
+            case MouseEvent.MOUSE_RELEASED -> repaintIf(controller.release(converted));
+            // the click that follows a press the handle took
+            case MouseEvent.MOUSE_CLICKED -> controller.handleAt(converted).isPresent();
+            case MouseEvent.MOUSE_EXITED -> {
                 toolGate.pointerLeft();
                 repaintIf(controller.clearHover());
-                return false;
-            default:
-                return false;
-        }
+                yield false;
+            }
+            default -> false;
+        };
     }
 
     /** Repaints the diagram when a handle took the event (its look changed); answers {@code taken}. */
