@@ -97,6 +97,17 @@ class ComponentComparisonTest {
     }
 
     @Test
+    void aComponentOnTheOtherClockEdgeTurnsUpDifferences() {
+        StateMachine rising = detector.withEdge(StateMachine.EDGE_RISING);
+        MachineTest test = withInputs(INPUTS);
+
+        assertThat(differingColumns(rising, comparisonFor(rising, definition("bajada", detector)).run(test), test))
+                .as("a falling-edge copy beside the rising-edge machine").isNotEmpty();
+        assertThat(differingColumns(detector, comparisonWith(definition("subida", rising)).run(test), test))
+                .as("a rising-edge copy beside the falling-edge machine").isNotEmpty();
+    }
+
+    @Test
     void aBusSideIsReadBitByBit() {
         StateMachine bus = detector.withBus(true, true);
         ComponentComparison comparison = comparisonFor(bus, definition("copia", bus));
@@ -117,6 +128,21 @@ class ComponentComparisonTest {
                 List.of("Z")));
 
         assertThat(ComponentComparison.prepare(registry, document, detector, moreInputs)).isEmpty();
+    }
+
+    private static List<Integer> differingColumns(StateMachine machine, ComponentComparison.Reading reading,
+                                                  MachineTest test) {
+        MachineTestRun.TestResult expected = MachineTestRun.run(machine, test);
+        List<Integer> differing = new java.util.ArrayList<>();
+        for (int column = 0; column < test.columns().size(); column++) {
+            for (MachinePin pin : machine.outputs()) {
+                Boolean wanted = expected.columns().get(column).outputs().get(pin.id());
+                if (!reading.value(column, pin.id()).equals(Optional.ofNullable(wanted))) {
+                    differing.add(column);
+                }
+            }
+        }
+        return differing;
     }
 
     private ComponentComparison comparisonWith(ComponentDefinition compared) {

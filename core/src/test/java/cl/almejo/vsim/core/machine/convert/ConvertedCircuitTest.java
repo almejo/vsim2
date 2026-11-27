@@ -107,6 +107,20 @@ class ConvertedCircuitTest {
     }
 
     @Test
+    void aCircuitBuiltForTheOtherClockEdgeFailsTheCheck() {
+        StateMachine falling = ConversionMachines.detector();
+        StateMachine rising = falling.withEdge(StateMachine.EDGE_RISING);
+        for (StateEncoding encoding : StateEncoding.values()) {
+            ConversionOptions options = ConversionOptions.DEFAULTS.withEncoding(encoding);
+
+            assertThat(MachineConversion.verify(rising, build(falling, options), REGISTRY).passed())
+                    .as("a falling-edge circuit checked as a rising-edge machine, " + encoding).isFalse();
+            assertThat(MachineConversion.verify(falling, build(rising, options), REGISTRY).passed())
+                    .as("a rising-edge circuit checked as a falling-edge machine, " + encoding).isFalse();
+        }
+    }
+
+    @Test
     void aComponentWithOtherPinsCannotBeChecked() {
         DefinitionBundle detectorCircuit = build(ConversionMachines.detector(), ConversionOptions.DEFAULTS);
 

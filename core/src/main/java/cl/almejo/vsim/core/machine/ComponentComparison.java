@@ -20,8 +20,9 @@ import java.util.stream.Collectors;
  * «Comparar con» of the test mode: a component of the circuit with the same pins as the machine, run beside it in
  * its own small simulation (as a machine's test runs on a copy of the machine alone). Per column it gets what the
  * machine gets, {@link MachineTestRun}'s way: the column's inputs and {@code RST}, then the outputs are read just
- * before the machine's clock edge, and then that edge happens (a rising and a falling one, so the machine's own edge
- * is there). The component starts with {@code RST} up, so a circuit with an asynchronous reset begins in the machine's
+ * before the machine's clock edge, and then that edge happens (only the machine's own: a component on the other edge
+ * shows its changes one column early). The component starts with {@code RST} up, so a circuit with an asynchronous
+ * reset begins in the machine's
  * initial state, as the machine does.
  * <p>
  * {@link #prepare} flattens on the caller's thread (it reads the document); {@link #run} only reads the immutable
@@ -111,16 +112,22 @@ public final class ComponentComparison {
         return new Reading(readings);
     }
 
+    /**
+     * The clock rests at the level the machine's edge leaves until the next column's inputs are in, and only then
+     * goes back to idle: a component on the other edge changes there, with the next column's inputs, before the
+     * reading, so it runs one column ahead and shows.
+     */
     private void runColumns(MachineBlackBox.Run run, MachineTest test, List<Map<String, Boolean>> readings) {
+        long idle = StateMachine.EDGE_RISING.equals(machine.edge()) ? 0 : 1;
         run.engine().advance(SETTLE);
-        drive(run, MachineLimits.CLOCK, 0);
+        drive(run, MachineLimits.CLOCK, idle);
         drive(run, MachineLimits.RESET, 1); // power-on: a circuit with an asynchronous reset starts in S0
         for (TestColumn column : test.columns()) {
             drive(run, MachineLimits.RESET, column.reset() ? 1 : 0);
             inputBits(column).forEach((pinName, bits) -> drive(run, pinName, bits));
+            drive(run, MachineLimits.CLOCK, idle);
             readings.add(outputs(run));
-            drive(run, MachineLimits.CLOCK, 1);
-            drive(run, MachineLimits.CLOCK, 0);
+            drive(run, MachineLimits.CLOCK, 1 - idle);
         }
     }
 

@@ -34,8 +34,9 @@ import java.util.function.Predicate;
  * {@link MachineEvaluator}'s on every reachable state with every combination of the inputs the conditions read.
  * <p>
  * It starts with a {@code RST} pulse, then walks the machine: from the state it is in it tries an input combination
- * not tried there yet (outputs compared before the edge, where a Mealy output already shows, then one clock pulse and
- * the outputs of the new state compared with the same inputs), and when every combination of that state is tried it
+ * not tried there yet (outputs compared before the edge, where a Mealy output already shows, then the machine's own
+ * clock edge and the outputs of the new state compared with the same inputs, and again after the clock goes back,
+ * so a circuit on the other edge fails), and when every combination of that state is tried it
  * takes the shortest way to a state with combinations left. Then, from
  * every reachable state other than the initial one, a {@code RST} pulse must bring back the initial state's outputs.
  * When all that matches, the walk is done again from power-on, without {@code RST}, since the machine starts in its
@@ -102,7 +103,7 @@ final class ConversionVerifier {
         Set<String> reachable = explore(initial);
         boolean exhaustive = combinationsToTry.values().stream().mapToLong(List::size).sum()
                 == (long) reachable.size() << inputNames.size();
-        TableCircuits.settle(circuit.engine());
+        powerOn();
         reset(initial);
         current = initial;
         while (mismatch.isEmpty() && walkToUntried()) {
@@ -130,7 +131,7 @@ final class ConversionVerifier {
     private void walkFromPowerOn() {
         String initial = machine.initialStateId().orElseThrow();
         explore(initial);
-        TableCircuits.settle(circuit.engine());
+        powerOn();
         current = initial;
         compare(initial, false);
         while (mismatch.isEmpty() && walkToUntried()) {
@@ -229,16 +230,35 @@ final class ConversionVerifier {
         return steps;
     }
 
-    /** Applies {@code combination}, compares the outputs, gives one clock pulse and compares them again. */
+    /**
+     * Applies {@code combination} and compares the outputs; then the machine's clock edge, after which the outputs of
+     * the new state must show, and the clock back to its idle level, which must change nothing: a circuit that
+     * reacts to the other edge shows its old state between the two.
+     */
     private void step(long combination) {
         setInputs(combination);
         compare(current, false);
         if (mismatch.isPresent()) {
             return;
         }
-        pulse(MachineLimits.CLOCK);
+        drive(MachineLimits.CLOCK, Value.of(!idleClock()));
         current = evaluator.next(current, values(combination)).orElseThrow().nextStateId();
         compare(current, false);
+        if (mismatch.isEmpty()) {
+            drive(MachineLimits.CLOCK, Value.of(idleClock()));
+            compare(current, false);
+        }
+    }
+
+    /** The circuit settled after power-on, its clock at the idle level the machine's edge leaves. */
+    private void powerOn() {
+        TableCircuits.settle(circuit.engine());
+        drive(MachineLimits.CLOCK, Value.of(idleClock()));
+    }
+
+    /** The clock's level between edges: 0 for a machine on the rising edge (0 → 1), 1 for one on the falling one. */
+    private boolean idleClock() {
+        return !StateMachine.EDGE_RISING.equals(machine.edge());
     }
 
     /** A {@code RST} pulse: the initial state's outputs while it is on and after. */
@@ -249,12 +269,6 @@ final class ConversionVerifier {
         if (mismatch.isEmpty()) {
             compare(initial, true);
         }
-    }
-
-    /** One pulse on {@code pin}: 1 then 0, each settled; the flip-flops' edge is one of the two. */
-    private void pulse(String pin) {
-        drive(pin, Value.ONE);
-        drive(pin, Value.ZERO);
     }
 
     private void setInputs(long combination) {
