@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineTest;
@@ -74,7 +75,8 @@ final class MachineComparisonRuns {
         reading = Optional.empty();
         CircuitDocument snapshot = new CircuitDocument(); // the worker reads this copy, never the circuit's document
         circuit.definitions().forEach(snapshot::putDefinition);
-        worker.execute(() -> finish(asked, run(registry, snapshot, machine, compared, test)));
+        ComponentTypeRegistry snapshotTypes = SubcircuitTypes.registryOver(registry, snapshot);
+        worker.execute(() -> finish(asked, run(snapshotTypes, snapshot, machine, compared, test)));
         return reading;
     }
 

@@ -78,7 +78,7 @@ public final class PrintInput {
         this.showBusValues = showBusValues;
         this.sheetAnchor = Objects.requireNonNull(sheetAnchor, "sheetAnchor");
         this.document = copy;
-        this.registry = registryFor(live.registry(), copy);
+        this.registry = SubcircuitTypes.registryOver(live.registry(), copy);
         this.netlist = live.netlist();
         // The copy has its own revision, and the renderer trusts the netlist and the values only while their tokens
         // match the document's: carry over exactly which of the two matched the original (like CircuitImage).
@@ -192,13 +192,6 @@ public final class PrintInput {
         }
         copy.setProbes(original.probes());
         return copy;
-    }
-
-    /** The registered types of {@code live}, with user components resolved through the copy's own definitions. */
-    private static ComponentTypeRegistry registryFor(ComponentTypeRegistry live, CircuitDocument copy) {
-        ComponentTypeRegistry registry = live.copy();
-        registry.addResolver(SubcircuitTypes.resolverFor(copy));
-        return registry;
     }
 
     private static SimulationSnapshot withToken(SimulationSnapshot snapshot, long token) {

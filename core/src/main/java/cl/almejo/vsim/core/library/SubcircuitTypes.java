@@ -77,6 +77,19 @@ public final class SubcircuitTypes {
         return typeId -> resolve(document, types, typeId);
     }
 
+    /**
+     * A registry for work over {@code snapshot}, a copy of (part of) a document: the types {@code registered} has
+     * registered, with user components resolved only through {@code snapshot}'s definitions, never through the
+     * resolvers of {@code registered} (a document's own registry reads the live document and is EDT-only). Built on
+     * the document's thread, it may then go to another thread with the snapshot, as long as nobody changes the
+     * snapshot.
+     */
+    public static ComponentTypeRegistry registryOver(ComponentTypeRegistry registered, CircuitDocument snapshot) {
+        ComponentTypeRegistry registry = registered.copy();
+        registry.addResolver(resolverFor(snapshot));
+        return registry;
+    }
+
     /** The type of the definition {@code typeId} names, cached in {@code types} until its definition changes. */
     private static Optional<ComponentType> resolve(CircuitDocument document, Map<String, ComponentType> types,
                                                    String typeId) {

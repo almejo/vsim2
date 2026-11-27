@@ -109,7 +109,7 @@ final class MachineInferenceEntry {
         OpenDocument place = view.openDocument();
         Set<ElementId> selection = Set.copyOf(view.selection().ids());
         CircuitDocument snapshot = place.document().copy();
-        ComponentTypeRegistry registry = place.registry();
+        ComponentTypeRegistry registry = SubcircuitTypes.registryOver(place.registry(), snapshot);
         view.showNotice(Messages.text("machine.infer.reading"));
         background.run(() -> MachineInference.infer(snapshot, selection, registry, InferenceNames.DEFAULTS),
                 result -> answer(result, snapshot, selection), this::failed);

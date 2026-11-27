@@ -1,9 +1,12 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.command.PutDefinitionsCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -25,10 +28,13 @@ import javax.swing.Action;
 import javax.swing.JMenuItem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static cl.almejo.vsim.ui.UiTestSupport.itemsDeep;
+import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Lógica ▸ «¿Qué máquina es?»: the sentences of what stops it, the dialog's model, and the creation as one step. */
@@ -246,5 +252,26 @@ class MachineInferenceEntryTest {
         assertThat(fixtures.ids()).isEqualTo(before);
         assertThat(openDocument.document().definitions()).isEmpty();
         assertThat(openDocument.history().canUndo()).isFalse();
+    }
+
+    @Test
+    void theWorkerReadsUserComponentsFromTheCopyNeverThroughTheDocumentsRegistry() {
+        InferenceFixtures.twoBitCounter(openDocument);
+        openDocument.execute(new PutDefinitionsCommand(List.of(
+                MachineDefinitions.regenerated(MachineFixtures.definition(MachineFixtures.detector())))));
+        place(openDocument, SubcircuitTypes.typeIdOf(MachineFixtures.DEFINITION_ID), 200, 200, Map.of());
+        AtomicInteger liveLookups = new AtomicInteger();
+        openDocument.registry().addResolver(typeId -> {
+            liveLookups.incrementAndGet();
+            return Optional.empty();
+        });
+        action().actionPerformed(null);
+        openDocument.document().removeDefinition(MachineFixtures.DEFINITION_ID);
+        liveLookups.set(0); // what the editor looked up itself on the change above
+
+        workerQueue.forEach(Runnable::run);
+
+        assertThat(liveLookups).as("the document's registry is EDT-only").hasValue(0);
+        assertThat(screen.refusals).singleElement().asString().contains("guarda su propio estado");
     }
 }

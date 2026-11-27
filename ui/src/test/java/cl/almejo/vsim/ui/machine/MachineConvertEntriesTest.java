@@ -104,6 +104,20 @@ class MachineConvertEntriesTest {
     }
 
     @Test
+    void theAssistantsWorkGetsARegistryThatNeverReadsTheDocument() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            entriesOf(fixture.view);
+            String machineType = SubcircuitTypes.typeIdOf(MachineFixtures.DEFINITION_ID);
+            assertThat(fixture.document.registry().find(machineType)).isPresent();
+
+            logicItem(fixture.view).doClick();
+
+            assertThat(opened.getFirst().model().registry().find(machineType))
+                    .as("the document's registry is EDT-only; the work runs on the worker").isEmpty();
+        }
+    }
+
+    @Test
     void whileTheMachineIsTestedItIsOffWithItsReason() {
         try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
             entriesOf(fixture.view);

@@ -61,6 +61,8 @@ public final class ConversionAssistantModel {
      * @param definitionId the id the new component gets
      * @param name         the name proposed for the new component («Detector 11 · circuito»)
      * @param nameProblem  why a name cannot be the new component's, as the user reads it; empty when it can
+     * @param registry     the types the work reads on the {@code background} worker: never a document's own registry
+     *                     (it is EDT-only); the registered types are enough (the circuit is built of standard parts)
      */
     public ConversionAssistantModel(StateMachine machine, String machineName, String definitionId, String name,
                                     Function<String, Optional<String>> nameProblem,
@@ -77,6 +79,11 @@ public final class ConversionAssistantModel {
 
     public StateMachine machine() {
         return machine;
+    }
+
+    /** The types the background work reads (see the constructor). */
+    public ComponentTypeRegistry registry() {
+        return registry;
     }
 
     public String machineName() {

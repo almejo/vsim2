@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -74,5 +76,22 @@ class MachineComparisonRunsTest {
         assertThat(answers).isZero();
         assertThat(ask(test)).isEmpty();
         assertThat(worker).hasSize(1);
+    }
+
+    @Test
+    void theWorkerResolvesTheComponentFromItsOwnCopyNeverThroughTheLiveRegistrysResolvers() {
+        AtomicInteger liveLookups = new AtomicInteger();
+        ComponentTypeRegistry live = StandardComponentTypes.registry();
+        live.addResolver(typeId -> {
+            liveLookups.incrementAndGet();
+            return Optional.empty();
+        });
+        circuit.putDefinition(copy);
+        runs.reading(live, circuit, machine, copy, test);
+
+        runEverything();
+
+        assertThat(liveLookups).as("the document's resolver is EDT-only").hasValue(0);
+        assertThat(runs.reading(live, circuit, machine, copy, test)).isPresent();
     }
 }

@@ -216,7 +216,7 @@ final class MachineConvertEntries {
         MachineLibrary library = MachineLibrary.of(view);
         ConversionAssistantModel model = new ConversionAssistantModel(target.stateMachine(), machineName,
                 definitionId, name, typed -> MachineNaming.problem(target.place(), library, definitionId, typed),
-                target.place().registry(), background);
+                target.place().registry().copy(), background);
         return new ConversionAssistant(model, definition -> create(target, definition),
                 () -> view.services().appearance().scheme(), () -> Animations.enabled(view.services().preferences()));
     }

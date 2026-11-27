@@ -210,9 +210,7 @@ public final class TidyWiresFeatures {
     }
 
     private ComponentTypeRegistry registryFor(CircuitDocument snapshot) {
-        ComponentTypeRegistry registry = view.openDocument().registry().copy();
-        registry.addResolver(SubcircuitTypes.resolverFor(snapshot));
-        return registry;
+        return SubcircuitTypes.registryOver(view.openDocument().registry(), snapshot);
     }
 
     /** The ghost of the dialog's preview (for tests). */

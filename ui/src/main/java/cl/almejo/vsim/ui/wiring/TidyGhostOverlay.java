@@ -56,8 +56,7 @@ final class TidyGhostOverlay {
         CircuitDocument after = plan.after();
         arriving = after.elements().stream().filter(element -> differsFrom(before, element)).toList();
         leaving = before.elements().stream().filter(element -> differsFrom(after, element)).toList();
-        registry = view.openDocument().registry().copy();
-        registry.addResolver(SubcircuitTypes.resolverFor(before));
+        registry = SubcircuitTypes.registryOver(view.openDocument().registry(), before);
         repaintPanes();
     }
 
