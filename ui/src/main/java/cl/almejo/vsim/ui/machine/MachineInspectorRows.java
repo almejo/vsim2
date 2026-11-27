@@ -20,6 +20,7 @@ import cl.almejo.vsim.ui.clipboard.FragmentRefusingTransferHandler;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.NoteColorNames;
 import cl.almejo.vsim.ui.i18n.StickyColorNames;
+import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.karnaugh.ExpressionProblemText;
 import cl.almejo.vsim.ui.panels.ColorSwatches;
 import cl.almejo.vsim.ui.panels.NoteColorSwatches;
@@ -92,6 +93,7 @@ final class MachineInspectorRows extends VerticalScrollPanel {
     private transient Optional<JTextField> conditionField = Optional.empty();
     private transient Optional<JTextField> mealyOutputsField = Optional.empty();
     private transient Optional<JLabel> kindLabel = Optional.empty();
+    private transient Optional<MachineKindChangeRows> kindChange = Optional.empty();
     private transient Optional<JLabel> statesLabel = Optional.empty();
     private transient Optional<JTextArea> testsLabel = Optional.empty();
     private transient Optional<JButton> testButton = Optional.empty();
@@ -245,6 +247,11 @@ final class MachineInspectorRows extends VerticalScrollPanel {
         return kindLabel.map(JLabel::getText);
     }
 
+    /** «⇄ Pasar a Mealy» / «⇄ Pasar a Moore» under «Tipo»; empty when another element is selected. */
+    Optional<MachineKindChangeRows> kindChange() {
+        return kindChange;
+    }
+
     /** The paper colours of the selected note; empty when no note alone is selected. */
     Optional<ColorSwatches<StickyColor>> noteColor() {
         return noteColor;
@@ -366,6 +373,7 @@ final class MachineInspectorRows extends VerticalScrollPanel {
         conditionField = Optional.empty();
         mealyOutputsField = Optional.empty();
         kindLabel = Optional.empty();
+        kindChange = Optional.empty();
         statesLabel = Optional.empty();
         testsLabel = Optional.empty();
         testButton = Optional.empty();
@@ -648,6 +656,11 @@ final class MachineInspectorRows extends VerticalScrollPanel {
         addRow(Messages.text("machine.properties.kind"), kind);
         kindLabel = Optional.of(kind);
         refreshers.add(() -> canvas.machine().ifPresent(machineNow -> kind.setText(kindOf(machineNow))));
+        MachineKindChangeRows change = new MachineKindChangeRows(canvas, notices, Background.application());
+        change.testingChanged(testing);
+        add(change, WIDE);
+        kindChange = Optional.of(change);
+        refreshers.add(change::refresh);
         add(pins, WIDE);
         pinRows = Optional.of(pins);
         refreshers.add(pins::refresh);
@@ -687,6 +700,7 @@ final class MachineInspectorRows extends VerticalScrollPanel {
     /** The test mode started ({@code nowTesting}) or ended: «Probar…» is disabled while it runs, and says why. */
     private void testingChanged(boolean nowTesting) {
         testing = nowTesting;
+        kindChange.ifPresent(change -> change.testingChanged(nowTesting));
         testButton.ifPresent(button -> {
             button.setEnabled(!nowTesting);
             button.setToolTipText(Messages.text(nowTesting ? "machine.test.alreadyTesting"
