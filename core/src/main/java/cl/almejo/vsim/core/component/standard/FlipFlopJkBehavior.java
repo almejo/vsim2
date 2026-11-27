@@ -17,8 +17,8 @@ final class FlipFlopJkBehavior extends ClockedFlipFlopBehavior {
     static final int OUTPUT = 3;
     static final int NOT_OUTPUT = 4;
 
-    FlipFlopJkBehavior(int delay) {
-        super(CLOCK, OUTPUT, NOT_OUTPUT, delay);
+    FlipFlopJkBehavior(int delay, boolean clearAndPreset) {
+        super(CLOCK, OUTPUT, NOT_OUTPUT, AsyncPins.from(clearAndPreset, NOT_OUTPUT + 1), delay);
     }
 
     @Override

@@ -9,6 +9,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ## Sin publicar
 
+### Agregado
+
+- Flip-flops D, JK, T y SR: el casillero «CLR y PRE» (Propiedades, apagado en uno nuevo) agrega dos entradas asíncronas, CLR abajo y PRE arriba, que valen 1 en alto y actúan al instante sin esperar el reloj: CLR = 1 lleva Q a 0, PRE = 1 lleva Q a 1, CLR gana si las dos valen 1, y mientras una esté en 1 los flancos se ignoran. Sin conectar valen 0; los circuitos de antes se abren y se guardan igual (no se agrega nada al archivo mientras el casillero esté apagado). Al importar de Logisim, sus entradas «reset» y «preset» conectadas pasan a CLR y PRE (antes se avisaba que VSim no las tenía), y al exportar vuelven a ser «reset» y «preset».
+
 ## Versión 0.9 — 2026-11-23
 
 Máquinas de estado: se dibujan con sus estados, flechas y salidas, son una pieza del circuito que simula sola y se

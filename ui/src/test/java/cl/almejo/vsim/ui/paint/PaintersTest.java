@@ -273,6 +273,18 @@ class PaintersTest {
     }
 
     @Test
+    void everyFlipFlopWithClearAndPresetDrawsItsTopAndBottomPinsNearItsBoundsInEveryRotation() {
+        Map<String, Object> parameters = Map.of(StandardComponentTypes.CLEAR_AND_PRESET, true);
+        for (String typeId : SequentialTypes.FLIP_FLOPS) {
+            ComponentType type = registry.require(typeId).specializedFor(parameters);
+            assertThat(type.pins()).extracting(pin -> pin.name()).endsWith("clr", "pre");
+            for (Rotation rotation : Rotation.values()) {
+                assertDrawsNearItsBounds(type, rotation, VisibleState.NONE, 200, parameters);
+            }
+        }
+    }
+
+    @Test
     void litLedIsFilledWithItsConfiguredColor() {
         BufferedImage image = draw(StandardComponentTypes.LED, Rotation.R0, Map.of("color", "green"),
                 new VisibleState.LedState(Value.ONE));

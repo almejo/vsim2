@@ -56,6 +56,11 @@ public final class StandardComponentTypes {
      * flip-flop of a file older than format 5 ({@code FlipFlopNotOutputMigration}), whose Q wire may pass over Q̅.
      */
     public static final String SHOW_INVERTED = "showInverted";
+    /**
+     * «CLR y PRE» of the clocked flip-flops (D, JK, T, SR): when on, two asynchronous inputs are appended as the last
+     * pins, CLR (bottom edge) and PRE (top edge). Off by default and absent from older files, which keep their pins.
+     */
+    public static final String CLEAR_AND_PRESET = "clearAndPreset";
     public static final String TRI_STATE = "tri-state";
     public static final String CLOCK = "clock";
     public static final String SWITCH = "switch";
@@ -135,6 +140,8 @@ public final class StandardComponentTypes {
     public static final ParameterSpec GATE_WIDTH = ParameterSpec.integer(WIDTH, 1, 1, 32);
     /** «Negar salida»: the bubble on the output (NAND, NOR, XNOR, NOT). */
     public static final ParameterSpec NEGATE_SPEC = ParameterSpec.bool(NEGATE, false);
+    /** «CLR y PRE» of the clocked flip-flops, off for a new part and for every file that does not say. */
+    static final ParameterSpec CLEAR_AND_PRESET_SPEC = ParameterSpec.bool(CLEAR_AND_PRESET, false);
     /** «Mostrar Q̅» of the D flip-flop, on for a new part. */
     private static final ParameterSpec SHOW_INVERTED_SPEC = ParameterSpec.bool(SHOW_INVERTED, true);
     /**
@@ -191,10 +198,11 @@ public final class StandardComponentTypes {
                 parameters -> bufferShape((Integer) parameters.get(WIDTH)),
                 parameters -> new BufferBehavior((Boolean) parameters.get(NEGATE), (Integer) parameters.get("delay"))));
         registry.register(ComponentType.parameterized(FLIP_FLOP_DATA, ComponentCategory.SEQUENTIAL,
-                List.of(SHOW_INVERTED_SPEC, DELAY),
-                parameters -> dataFlipFlopShape((Boolean) parameters.get(SHOW_INVERTED)),
+                List.of(SHOW_INVERTED_SPEC, CLEAR_AND_PRESET_SPEC, DELAY),
+                parameters -> dataFlipFlopShape((Boolean) parameters.get(SHOW_INVERTED),
+                        (Boolean) parameters.get(CLEAR_AND_PRESET)),
                 parameters -> new FlipFlopDataBehavior((Integer) parameters.get("delay"),
-                        (Boolean) parameters.get(SHOW_INVERTED))));
+                        (Boolean) parameters.get(SHOW_INVERTED), (Boolean) parameters.get(CLEAR_AND_PRESET))));
         SequentialTypes.register(registry);
         registry.register(ComponentType.parameterized(TRI_STATE, ComponentCategory.GATES,
                 List.of(GATE_WIDTH, NEGATE_SPEC, DELAY),
@@ -534,15 +542,15 @@ public final class StandardComponentTypes {
 
     /**
      * The D flip-flop's 4 x 4 box: D (0, 2), Q (4, 2), the clock (2, 4) and, when shown, Q̅ (4, 3) as the last pin, so
-     * the first three indices never change.
+     * the first three indices never change; «CLR y PRE» (when on) come after every other pin.
      */
-    private static ComponentShape dataFlipFlopShape(boolean showInverted) {
+    private static ComponentShape dataFlipFlopShape(boolean showInverted, boolean clearAndPreset) {
         List<PinSpec> pins = new ArrayList<>(List.of(PinSpec.input("d", 0, 2), PinSpec.output("q", 4, 2),
                 PinSpec.input("clock", 2, 4)));
         if (showInverted) {
             pins.add(PinSpec.output(SequentialTypes.NOT_OUTPUT_PIN, 4, 3));
         }
-        return new ComponentShape(GATE_SIZE, pins);
+        return new ComponentShape(GATE_SIZE, SequentialTypes.withClearAndPreset(pins, clearAndPreset));
     }
 
     /** The Buffer's 4 x 4 box (the old NOT's): in at (0, 2), out at (4, 2). */

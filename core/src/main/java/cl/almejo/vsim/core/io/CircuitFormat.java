@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.ConstantValue;
 import cl.almejo.vsim.core.component.standard.MultiBitLayout;
 import cl.almejo.vsim.core.component.standard.MultiBitOrientation;
+import cl.almejo.vsim.core.component.standard.SequentialTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -225,7 +226,16 @@ public final class CircuitFormat {
         if (Tunnels.isTunnel(component.typeId()) && Tunnels.DIRECTED.equals(written.get(Tunnels.DIRECTION))) {
             written.remove(Tunnels.DIRECTION);
         }
+        withoutDefaultClearAndPreset(component.typeId(), written);
         return written;
+    }
+
+    /** A flip-flop's «CLR y PRE» is left out while it is off, so flip-flops written before it keep their bytes. */
+    private static void withoutDefaultClearAndPreset(String typeId, Map<String, Object> written) {
+        if (SequentialTypes.FLIP_FLOPS.contains(typeId)
+                && Boolean.FALSE.equals(written.get(StandardComponentTypes.CLEAR_AND_PRESET))) {
+            written.remove(StandardComponentTypes.CLEAR_AND_PRESET);
+        }
     }
 
     static WireEntry wireEntry(Wire wire) {

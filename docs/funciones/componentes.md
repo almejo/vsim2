@@ -179,6 +179,15 @@ Cambiar el formato de un pin, un Registro, un Contador o una Constante no cambia
 - Una entrada de datos (J, K, T, S o R) en Z o en conflicto en el flanco deja Q y Q̅ en Z. El flip-flop D copia D
   tal cual: con D en Z, Q queda en Z, y con D en conflicto, Q queda en conflicto; Q̅ queda en Z en los dos casos. T sin conectar no cuenta
   como 1: conéctalo a una constante. Cada supuesto está en el recuadro «Descripción» de Propiedades.
+- **«CLR y PRE»** (un casillero en Propiedades de los cuatro flip-flops, apagado en uno nuevo): agrega dos entradas
+  asíncronas como últimos pines, **CLR** abajo a la izquierda del reloj y **PRE** arriba, con su nombre escrito al lado. Como
+  el CLR del registro valen 1 en alto y actúan al instante, sin esperar el reloj: con CLR = 1, Q pasa a 0 (y Q̅ a 1);
+  con PRE = 1, Q pasa a 1 (y Q̅ a 0); si las dos valen 1 gana CLR. Mientras una esté en 1 los flancos del reloj se
+  ignoran, y al soltarla Q queda como estaba. Sin conectar valen 0. Los circuitos de antes se abren iguales (sin esos
+  pines, sin cambiar un solo índice ni un byte del archivo) y, como con Q̅, VSim no enciende «CLR y PRE» si un cable o
+  un pin ya ocupa el punto de CLR o de PRE: Propiedades lo dice y no cambia nada. Q y Q̅ cambian «Retardo» unidades de
+  tiempo después. Logisim: sus entradas «reset» y «preset» pasan a CLR y PRE al importar si alguna está conectada, y
+  al exportar vuelven a ser «reset» y «preset» (ver [Importar y exportar](importar-y-exportar.md)).
 - El «Registro» es ahora **delgado**: 12 × 4 (antes 12 × 7), con «REG» chico arriba a la izquierda, el valor grande
   al medio, D a la izquierda, Q a la derecha y EN, CLR y el reloj abajo (en las mismas columnas que antes). En binario
   los dígitos van en grupos de 4; con más de 16 bits el registro mide 12 × 5 y el binario va en dos líneas de 16

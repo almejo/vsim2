@@ -171,11 +171,12 @@ class FlipFlopsTest {
         for (String typeId : List.of(SequentialTypes.FLIP_FLOP_JK, SequentialTypes.FLIP_FLOP_T,
                 SequentialTypes.FLIP_FLOP_SR)) {
             assertThat(registry.require(typeId).parameters()).extracting(parameter -> parameter.name())
-                    .as(typeId).containsExactly("delay");
+                    .as(typeId).containsExactly(StandardComponentTypes.CLEAR_AND_PRESET, "delay");
         }
         assertThat(registry.require(StandardComponentTypes.FLIP_FLOP_DATA).parameters())
                 .extracting(parameter -> parameter.name())
-                .containsExactly(StandardComponentTypes.SHOW_INVERTED, "delay");
+                .containsExactly(StandardComponentTypes.SHOW_INVERTED, StandardComponentTypes.CLEAR_AND_PRESET,
+                        "delay");
     }
 
     @Test

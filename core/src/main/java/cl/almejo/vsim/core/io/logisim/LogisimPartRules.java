@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -555,13 +556,19 @@ final class LogisimPartRules {
 
     // --- Memory ---
 
-    /** VSim's flip-flops act on the falling edge only: another trigger is noted. */
+    /**
+     * VSim's flip-flops act on the falling edge only: another trigger is noted. Logisim's reset and preset ends become
+     * «CLR y PRE» when either is wired.
+     */
     private static LogisimMapping flipFlop(PartDraft draft, String typeId) {
         noteEdge(draft);
         draft.type(typeId).delay(LogisimTiming.FLIP_FLOP).labelled();
         if (typeId.equals(StandardComponentTypes.FLIP_FLOP_DATA)) {
             draft.parameter(StandardComponentTypes.SHOW_INVERTED, true);
         }
+        Predicate<String> wired = draft.context().endConnected();
+        draft.parameter(StandardComponentTypes.CLEAR_AND_PRESET,
+                wired.test(SequentialTypes.CLEAR_PIN) || wired.test(SequentialTypes.PRESET_PIN));
         return draft.part();
     }
 

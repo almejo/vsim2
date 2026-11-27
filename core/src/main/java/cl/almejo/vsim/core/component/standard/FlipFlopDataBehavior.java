@@ -17,8 +17,10 @@ final class FlipFlopDataBehavior extends ClockedFlipFlopBehavior {
     static final int CLOCK = 2;
     static final int NOT_OUTPUT = 3;
 
-    FlipFlopDataBehavior(int delay, boolean showInverted) {
-        super(CLOCK, OUTPUT, showInverted ? NOT_OUTPUT : NO_PIN, delay);
+    /** CLR and PRE, when {@code clearAndPreset}, come right after the last of D, Q, the clock and Q̅ (if shown). */
+    FlipFlopDataBehavior(int delay, boolean showInverted, boolean clearAndPreset) {
+        super(CLOCK, OUTPUT, showInverted ? NOT_OUTPUT : NO_PIN,
+                AsyncPins.from(clearAndPreset, showInverted ? NOT_OUTPUT + 1 : NOT_OUTPUT), delay);
     }
 
     @Override
