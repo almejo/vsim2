@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.minimap;
 
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
+import cl.almejo.vsim.ui.canvas.edges.EdgeGestures;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
@@ -242,23 +243,12 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     @Override
     public EdgeGesture press(CanvasMouseEvent event) {
         Optional<Direction> pressedOn = arrowAt(event.screenPosition(), host.size());
-        return new EdgeGesture() {
-            @Override
-            public void drag(CanvasMouseEvent drag) {
-                // an arrow takes clicks only
-            }
-
-            @Override
-            public void release(CanvasMouseEvent release) {
-                pressedOn.filter(direction -> arrowAt(release.screenPosition(), host.size()).equals(pressedOn))
-                        .flatMap(EdgeArrowsHandle.this::groupOf).ifPresent(group -> host.travelTo(group.nearest()));
-            }
-
-            @Override
-            public void cancel() {
-                // nothing started: the travel waits for the release
-            }
-        };
+        Optional<OffViewGroup> group = pressedOn.flatMap(this::groupOf);
+        if (group.isEmpty()) {
+            return EdgeGestures.NONE;
+        }
+        return EdgeGestures.click(release -> arrowAt(release, host.size()).equals(pressedOn),
+                () -> host.travelTo(group.get().nearest()));
     }
 
     @Override

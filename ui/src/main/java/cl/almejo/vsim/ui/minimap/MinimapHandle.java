@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.edges.EdgeGesture;
+import cl.almejo.vsim.ui.canvas.edges.EdgeGestures;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
@@ -268,10 +269,12 @@ public final class MinimapHandle implements EdgeHandle {
         return switch (regionAt(point)) {
             case BAR -> new MoveGesture(point, false);
             case BUTTON -> new MoveGesture(point, true);
-            case SIZE -> new ClickGesture(Region.SIZE, () -> moveTo(placement().withSize(placement().size().next())));
-            case COLLAPSE -> new ClickGesture(Region.COLLAPSE, () -> moveTo(placement().withCollapsed(true)));
+            case SIZE -> EdgeGestures.click(release -> regionAt(release) == Region.SIZE,
+                    () -> moveTo(placement().withSize(placement().size().next())));
+            case COLLAPSE -> EdgeGestures.click(release -> regionAt(release) == Region.COLLAPSE,
+                    () -> moveTo(placement().withCollapsed(true)));
             case PICTURE -> new ViewGesture(point);
-            case NONE -> new ClickGesture(Region.NONE, () -> { });
+            case NONE -> EdgeGestures.NONE;
         };
     }
 
@@ -431,34 +434,6 @@ public final class MinimapHandle implements EdgeHandle {
         @Override
         public void cancel() {
             // the view stays where the drag left it, as after a pan by hand
-        }
-    }
-
-    /** A press on one of the bar's buttons: it acts when released over the same button. */
-    private final class ClickGesture implements EdgeGesture {
-        private final Region region;
-        private final Runnable action;
-
-        ClickGesture(Region region, Runnable action) {
-            this.region = region;
-            this.action = action;
-        }
-
-        @Override
-        public void drag(CanvasMouseEvent event) {
-            // a button takes clicks only
-        }
-
-        @Override
-        public void release(CanvasMouseEvent event) {
-            if (region != Region.NONE && regionAt(event.screenPosition()) == region) {
-                action.run();
-            }
-        }
-
-        @Override
-        public void cancel() {
-            // nothing started
         }
     }
 }
