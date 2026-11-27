@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.logic.ExpressionProblem;
 import cl.almejo.vsim.core.io.logisim.LogisimNotes;
 import cl.almejo.vsim.core.logic.ImportProblem;
+import cl.almejo.vsim.core.machine.infer.InferenceObstacle;
 import cl.almejo.vsim.ui.logisim.LogisimExportTexts;
 import cl.almejo.vsim.ui.logisim.LogisimImportTexts;
 import cl.almejo.vsim.core.search.SearchProblem;
@@ -133,6 +134,11 @@ class MessagesTest {
     @Test
     void everyExpressionProblemHasAMessage() {
         assertThat(missing(ExpressionProblem.MESSAGE_KEYS)).isEmpty();
+    }
+
+    @Test
+    void everyMachineInferenceObstacleHasAMessage() {
+        assertThat(missing(InferenceObstacle.MESSAGE_KEYS)).isEmpty();
     }
 
     @Test

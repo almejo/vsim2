@@ -358,10 +358,7 @@ public final class ConvertedSelection {
         /** A new {@code typeId} with {@code source}'s rotation whose (only) pin is on {@code pinPoint}. */
         private Component placed(String typeId, ElementId id, GridPoint pinPoint, Component source,
                                  Map<String, Object> parameters, String label) {
-            ComponentType type = registry.require(typeId);
-            Component atOrigin = type.newComponent(id, GridPoint.ORIGIN, source.rotation(), parameters, label);
-            GridPoint offset = type.pinLocation(atOrigin, 0);
-            return atOrigin.translate(pinPoint.x() - offset.x(), pinPoint.y() - offset.y());
+            return registry.require(typeId).newComponentWithPinOn(id, pinPoint, source.rotation(), parameters, label);
         }
 
         private void add(Component component) {

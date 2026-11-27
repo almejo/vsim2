@@ -313,6 +313,17 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         return new Component(id, this.id, position, rotation, resolveParameters(rawParameters), label);
     }
 
+    /**
+     * {@link #newComponent} placed so that its pin 0 is on {@code pinPoint}: a pin put on another part's pin joins it
+     * without a wire (a test part turned into an interface pin, a wire crossing a selection).
+     */
+    public Component newComponentWithPinOn(ElementId id, GridPoint pinPoint, Rotation rotation,
+                                           Map<String, Object> rawParameters, String label) {
+        Component atOrigin = newComponent(id, GridPoint.ORIGIN, rotation, rawParameters, label);
+        GridPoint offset = pinLocation(atOrigin, 0);
+        return atOrigin.translate(pinPoint.x() - offset.x(), pinPoint.y() - offset.y());
+    }
+
     /** Where pin {@code pinIndex} of {@code component} is, with the pins {@code component}'s parameters give. */
     public GridPoint pinLocation(Component component, int pinIndex) {
         PinSpec pin = hasOwnShape(component) ? pins.get(pinIndex) : shapeOf(component).pins().get(pinIndex);
