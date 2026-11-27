@@ -210,13 +210,13 @@ public final class EdgeArrowsHandle implements EdgeHandle {
 
     private static String tooltipOf(OffViewGroup group) {
         String direction = Messages.text(directionKey(group.direction()));
-        if (group.count() == 0) {
+        if (group.partCount() == 0) {
             return Messages.format("minimap.arrow.problemsOnly", group.problemCount(), direction);
         }
         if (group.hasProblem()) {
-            return Messages.format("minimap.arrow.partsAndProblems", group.count(), direction, group.problemCount());
+            return Messages.format("minimap.arrow.partsAndProblems", group.partCount(), direction, group.problemCount());
         }
-        return Messages.format("minimap.arrow.parts", group.count(), direction);
+        return Messages.format("minimap.arrow.parts", group.partCount(), direction);
     }
 
     private static String directionKey(Direction direction) {

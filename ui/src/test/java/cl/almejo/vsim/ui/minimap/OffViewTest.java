@@ -48,7 +48,7 @@ class OffViewTest {
 
         assertThat(groups).hasSize(2);
         OffViewGroup east = group(groups, Direction.EAST);
-        assertThat(east.count()).isEqualTo(2);
+        assertThat(east.partCount()).isEqualTo(2);
         assertThat(east.spanStart()).isEqualTo(20);
         assertThat(east.spanEnd()).isEqualTo(70);
         OffViewGroup south = group(groups, Direction.SOUTH);
