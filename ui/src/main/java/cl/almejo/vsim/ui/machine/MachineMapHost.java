@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.MachineFinding;
 import cl.almejo.vsim.core.machine.StateMachine;
@@ -76,16 +75,14 @@ final class MachineMapHost implements MapHost {
                 .filter(id -> machine.transition(id).isPresent())
                 .map(id -> geometry.arrow(id).path().getBounds2D());
         return Stream.concat(states, arrows).reduce(Rectangle2D::createUnion)
-                .map(area -> new MapProblem(MachineBoxes.gridBounds(area),
+                .map(area -> new MapProblem(DiagramUnits.toGrid(area),
                         MachineProblemText.sentence(finding, machine)));
     }
 
     /** Shows {@code bounds} (grid units) in the middle, keeping the zoom unless they would not fit in it. */
     @Override
     public void travelTo(Bounds bounds) {
-        double unit = GridPoint.PIXELS_PER_UNIT;
-        canvas.travelTo(new Rectangle2D.Double(bounds.x() * unit, bounds.y() * unit, bounds.width() * unit,
-                bounds.height() * unit));
+        canvas.travelTo(DiagramUnits.toDiagram(bounds));
     }
 
     @Override

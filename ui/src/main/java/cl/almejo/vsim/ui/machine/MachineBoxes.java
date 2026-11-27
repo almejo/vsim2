@@ -11,7 +11,6 @@ import cl.almejo.vsim.ui.minimap.MapContent;
 import cl.almejo.vsim.ui.minimap.MapItem;
 import cl.almejo.vsim.ui.minimap.MapLine;
 
-import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -84,43 +83,28 @@ final class MachineBoxes implements MapContent {
         MachineDiagramGeometry geometry = MachineDiagramGeometry.of(current);
         List<MapItem> boxes = new ArrayList<>();
         for (MachineState state : current.states()) {
-            boxes.add(new MapItem(MapItem.Kind.PART, gridBounds(geometry.circle(state.id()).getBounds2D()),
+            boxes.add(new MapItem(MapItem.Kind.PART, DiagramUnits.toGrid(geometry.circle(state.id()).getBounds2D()),
                     state.name()));
         }
         for (MachineNote note : current.notes()) {
-            boxes.add(new MapItem(MapItem.Kind.NOTE, gridBounds(MachineNotePainting.paperOf(note)), ""));
+            boxes.add(new MapItem(MapItem.Kind.NOTE, DiagramUnits.toGrid(MachineNotePainting.paperOf(note)), ""));
         }
         for (MachineText text : current.texts()) {
-            boxes.add(new MapItem(MapItem.Kind.NOTE, gridBounds(MachineTextPainting.box(text)), ""));
+            boxes.add(new MapItem(MapItem.Kind.NOTE, DiagramUnits.toGrid(MachineTextPainting.box(text)), ""));
         }
         List<MapLine> drawn = new ArrayList<>();
         for (MachineTransition transition : current.transitions()) {
             MachineDiagramGeometry.Arrow arrow = geometry.arrow(transition.id());
-            drawn.add(new MapLine(gridPoint(arrow.start().getX(), arrow.start().getY()),
-                    gridPoint(arrow.end().getX(), arrow.end().getY())));
+            drawn.add(new MapLine(DiagramUnits.toGridPoint(arrow.start().getX(), arrow.start().getY()),
+                    DiagramUnits.toGridPoint(arrow.end().getX(), arrow.end().getY())));
         }
         items = List.copyOf(boxes);
         lines = List.copyOf(drawn);
-        extent = geometry.bounds().map(MachineBoxes::gridBounds).map(diagram -> union(diagram, boxes));
+        extent = geometry.bounds().map(DiagramUnits::toGrid).map(diagram -> union(diagram, boxes));
     }
 
     /** The box around {@code diagram} and the boxes of notes and texts, which the geometry's bounds leave out. */
     private static Bounds union(Bounds diagram, List<MapItem> boxes) {
         return boxes.stream().map(MapItem::bounds).reduce(diagram, Bounds::union);
-    }
-
-    /** {@code diagram} (pixels at 100 %) as the smallest box of whole grid units that holds it. */
-    static Bounds gridBounds(Rectangle2D diagram) {
-        double unit = GridPoint.PIXELS_PER_UNIT;
-        int left = (int) Math.floor(diagram.getMinX() / unit);
-        int top = (int) Math.floor(diagram.getMinY() / unit);
-        int right = (int) Math.ceil(diagram.getMaxX() / unit);
-        int bottom = (int) Math.ceil(diagram.getMaxY() / unit);
-        return new Bounds(left, top, right - left, bottom - top);
-    }
-
-    private static GridPoint gridPoint(double diagramX, double diagramY) {
-        return new GridPoint((int) Math.round(diagramX / GridPoint.PIXELS_PER_UNIT),
-                (int) Math.round(diagramY / GridPoint.PIXELS_PER_UNIT));
     }
 }
