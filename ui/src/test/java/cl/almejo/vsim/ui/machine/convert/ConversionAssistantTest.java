@@ -1,0 +1,188 @@
+package cl.almejo.vsim.ui.machine.convert;
+
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.machine.DiagramPoint;
+import cl.almejo.vsim.core.machine.MachineState;
+import cl.almejo.vsim.core.machine.MachineTransition;
+import cl.almejo.vsim.core.machine.OutputAssignment;
+import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.convert.FlipFlopKind;
+import cl.almejo.vsim.core.machine.convert.StateEncoding;
+import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.karnaugh.Background;
+import cl.almejo.vsim.ui.machine.MachineFixtures;
+import cl.almejo.vsim.ui.paint.ColorScheme;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** «Convertir a circuito», step by step, on the mockup's «Detector 11». */
+class ConversionAssistantTest {
+
+    private final List<ComponentDefinition> created = new ArrayList<>();
+
+    @BeforeEach
+    void spanish() {
+        Messages.initialize(Messages.SPANISH);
+    }
+
+    private ConversionAssistant assistant(StateMachine machine) {
+        ConversionAssistantModel model = new ConversionAssistantModel(machine, "Detector 11", "circuito-1",
+                "Detector 11 · circuito", name -> name.isBlank() ? Optional.of("Escribe un nombre") : Optional.empty(),
+                StandardComponentTypes.registry(), Background.inline());
+        return new ConversionAssistant(model, created::add, () -> ColorScheme.LIGHT, () -> false);
+    }
+
+    @Test
+    void stepOneSaysWhatTheMachineHas() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+
+        assertThat(assistant.stepTitles()).containsExactly("1 Diagrama", "2 Código de estados",
+                "3 Tabla de transición", "4 Mapas", "5 Crear");
+        assertThat(assistant.step()).isEqualTo(ConversionAssistant.Step.DIAGRAM);
+        assertThat(assistant.diagramStep().texts()).contains("Entradas: x",
+                "Salidas: Z (Moore: dependen solo del estado)", "Reloj: CLK, flanco de bajada",
+                "RST vuelve a S0 al tiro, sin esperar el reloj.");
+    }
+
+    @Test
+    void stepTwoShowsTheThreeCodesWithTheirCostsAndGrayIsTheCheapest() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+
+        String gray = assistant.codesStep().card(StateEncoding.GRAY).getText();
+        String oneHot = assistant.codesStep().card(StateEncoding.ONE_HOT).getText();
+
+        assertThat(gray).contains("Gray", "la más barata", "S0 = 00 · S1 = 01 · S2 = 11",
+                "2 flip-flops · 1 compuerta");
+        assertThat(oneHot).contains("S0 = 000 · S1 = 110 · S2 = 101", "3 flip-flops · 5 compuertas");
+        assertThat(assistant.codesStep().card(StateEncoding.GRAY).isSelected()).isTrue();
+    }
+
+    @Test
+    void aCodeThatCannotBeBuiltIsDisabledWithItsReasonAndOneFlipFlopPerStateIsTaken() {
+        ConversionAssistant assistant = assistant(bigMachine());
+
+        assertThat(assistant.codesStep().card(StateEncoding.BINARY).isEnabled()).isFalse();
+        assertThat(assistant.codesStep().card(StateEncoding.BINARY).getToolTipText())
+                .isEqualTo(Messages.text("machine.convert.unavailable.tooManyVariables"));
+        assertThat(assistant.model().options().encoding()).isEqualTo(StateEncoding.ONE_HOT);
+        assertThat(assistant.codesStep().card(StateEncoding.ONE_HOT).isEnabled()).isTrue();
+    }
+
+    @Test
+    void stepThreeListsEveryCodeWithTheUnusedOneAsNoImporta() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+        assistant.show(ConversionAssistant.Step.TABLE);
+
+        TransitionTableModel table = (TransitionTableModel) assistant.tableStep().table().getModel();
+
+        assertThat(table.getRowCount()).isEqualTo(8);
+        assertThat(columns(table)).containsExactly("estado", "Q1", "Q0", "x", "próximo", "Q1⁺", "Q0⁺", "Z");
+        assertThat(row(table, 3)).containsExactly("S1", "0", "1", "1", "S2", "1", "1", "0");
+        assertThat(row(table, 4)).containsExactly("no se usa", "1", "0", "0", "—", "X", "X", "X");
+        assertThat(assistant.tableStep().noteText()).contains("El código 10 no es de ningún estado");
+    }
+
+    @Test
+    void withJkFlipFlopsTheTableAddsTheJAndKOfEveryBit() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+
+        assistant.model().chooseFlipFlops(FlipFlopKind.JK);
+
+        assertThat(columns((TransitionTableModel) assistant.tableStep().table().getModel()))
+                .containsSubsequence("Q0⁺", "J1", "K1", "J0", "K0", "Z");
+    }
+
+    @Test
+    void stepFourShowsTheMapsForGrayAndTheArrowsInWordsForOneFlipFlopPerState() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+        assertThat(assistant.mapsStep().showsMaps()).isTrue();
+
+        assistant.model().chooseEncoding(StateEncoding.ONE_HOT);
+
+        assertThat(assistant.mapsStep().showsMaps()).isFalse();
+        assertThat(assistant.mapsStep().texts()).contains("DS1", "Llegan a S1: desde S0 con x.", "DS1 = QS0'·x",
+                "Z vale 1: en S2.", "Z = QS2");
+        assertThat(assistant.mapsStep().texts()).anyMatch(text -> text.startsWith(
+                "El flip-flop de S0 guarda el negado, para que el circuito parta en S0 al encender"));
+    }
+
+    @Test
+    void stepFiveSaysWhatIsMadeAndThatVsimCheckedIt() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+        assistant.show(ConversionAssistant.Step.CREATE);
+
+        assertThat(assistant.createStep().createdLines()).containsExactly("2 × flip-flop D, con CLR = RST",
+                "Compuertas: 1 AND (1 compuerta)", "Pines iguales a la máquina: CLK, RST, x, Z");
+        assertThat(assistant.createStep().checkText()).isEqualTo("✓ El circuito hace lo mismo que la máquina: VSim "
+                + "probó los 3 estados con cada entrada, con RST y al encender.");
+        assertThat(assistant.createAction().isEnabled()).isTrue();
+    }
+
+    @Test
+    void createHandsOverTheComponentWithTheTypedNameAndABadNameStopsIt() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+        assistant.show(ConversionAssistant.Step.CREATE);
+
+        assistant.createStep().nameField().setText(" ");
+        assertThat(assistant.createAction().isEnabled()).isFalse();
+        assistant.createStep().nameField().setText("Mi detector");
+        assistant.create();
+
+        assertThat(created).singleElement().satisfies(definition -> {
+            assertThat(definition.name()).isEqualTo("Mi detector");
+            assertThat(definition.id()).isEqualTo("circuito-1");
+            assertThat(definition.machine()).isEmpty();
+        });
+    }
+
+    @Test
+    void createIsOffBeforeTheLastStep() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+
+        assertThat(assistant.createAction().isEnabled()).isFalse();
+    }
+
+    private static List<String> columns(TransitionTableModel table) {
+        List<String> names = new ArrayList<>();
+        for (int column = 0; column < table.getColumnCount(); column++) {
+            names.add(table.getColumnName(column));
+        }
+        return names;
+    }
+
+    private static List<Object> row(TransitionTableModel table, int row) {
+        List<Object> cells = new ArrayList<>();
+        for (int column = 0; column < table.getColumnCount(); column++) {
+            cells.add(table.getValueAt(row, column));
+        }
+        return cells;
+    }
+
+    /** 40 states in a ring, each read by its own one of 7 inputs: 6 state bits and 7 inputs, too many for a table. */
+    private static StateMachine bigMachine() {
+        int stateCount = 40;
+        int inputCount = 7;
+        List<MachineState> states = new ArrayList<>();
+        List<MachineTransition> arrows = new ArrayList<>();
+        List<String> inputs = new ArrayList<>();
+        for (int input = 0; input < inputCount; input++) {
+            inputs.add("a" + input);
+        }
+        for (int state = 0; state < stateCount; state++) {
+            List<OutputAssignment> outputs = state == stateCount - 1 ? List.of(new OutputAssignment("Z", true))
+                    : List.of();
+            states.add(new MachineState("r" + state, "R" + state, new DiagramPoint(state * 100, 0), outputs));
+            arrows.add(new MachineTransition("t" + state, "r" + state, "r" + ((state + 1) % stateCount),
+                    inputs.get(state % inputCount), List.of()));
+        }
+        return new StateMachine(states, arrows, Optional.of("r0"), inputs, List.of("Z"), false, false,
+                StateMachine.EDGE_FALLING, List.of());
+    }
+}

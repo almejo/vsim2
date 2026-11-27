@@ -22,7 +22,7 @@ import java.util.Optional;
  * them but without the editing chrome (no selection, no problems' glows, no active state, no type chips). The machine
  * is an immutable value, so the picture never changes after it is taken.
  */
-final class MachineDiagramPicture implements ContentPicture {
+public final class MachineDiagramPicture implements ContentPicture {
 
     private final StateMachine machine;
     private final Bounds gridBounds;
@@ -33,7 +33,7 @@ final class MachineDiagramPicture implements ContentPicture {
     }
 
     /** The picture of {@code machine}; empty when it has nothing to draw (no states, notes or texts). */
-    static Optional<ContentPicture> of(StateMachine machine) {
+    public static Optional<ContentPicture> of(StateMachine machine) {
         return MachineElementBounds.ofDiagram(machine).map(bounds -> new MachineDiagramPicture(machine,
                 gridBoundsOf(bounds)));
     }

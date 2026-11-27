@@ -1,9 +1,14 @@
 package cl.almejo.vsim.core.machine.convert;
 
 import cl.almejo.vsim.core.bundled.BundledExamples;
+import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.standard.SequentialTypes;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
+import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -24,12 +29,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Step 5 of «Convertir a circuito»: the user component built from a machine and the check that it does what the
- * machine does. Uses {@link ClearPresetFlipFlops#registry()}: the real flip-flops once task T2 is merged, test-only
- * stand-ins with CLR and PRE until then.
+ * machine does, from RST and from power-on.
  */
 class ConvertedCircuitTest {
 
-    private static final ComponentTypeRegistry REGISTRY = ClearPresetFlipFlops.registry();
+    private static final ComponentTypeRegistry REGISTRY = StandardComponentTypes.registry();
 
     @Test
     void theComponentHasExactlyTheMachinesPinsInAFrameTitledWithItsName() {
@@ -48,7 +52,7 @@ class ConvertedCircuitTest {
         assertThat(definition.body().frames()).singleElement()
                 .satisfies(frame -> assertThat(frame.title()).isEqualTo("Detector 11"));
         assertThat(flipFlops(definition)).hasSize(2).allSatisfy(flipFlop -> assertThat(
-                flipFlop.parameters()).containsEntry(ConvertedCircuit.CLEAR_AND_PRESET, true));
+                flipFlop.parameters()).containsEntry(StandardComponentTypes.CLEAR_AND_PRESET, true));
         assertThat(flipFlops(definition)).extracting(Component::label).containsExactly("Q1", "Q0");
     }
 
@@ -62,6 +66,31 @@ class ConvertedCircuitTest {
         assertThat(check.statesChecked()).isEqualTo(3);
         assertThat(check.combinations()).isEqualTo(6);
         assertEveryOptionWorks(detector);
+    }
+
+    @Test
+    void rstGoesToTheClearOfEveryFlipFlopAndNoPresetIsWired() {
+        for (StateEncoding encoding : StateEncoding.values()) {
+            ComponentDefinition definition = build(ConversionMachines.detector(),
+                    ConversionOptions.DEFAULTS.withEncoding(encoding)).root();
+
+            for (Component flipFlop : flipFlops(definition)) {
+                assertThat(wired(definition, flipFlop, SequentialTypes.CLEAR_PIN)).as("%s CLR", encoding).isTrue();
+                assertThat(wired(definition, flipFlop, SequentialTypes.PRESET_PIN)).as("%s PRE", encoding).isFalse();
+            }
+        }
+    }
+
+    @Test
+    void everyCodeStartsInTheInitialStateWhenSwitchedOnWithoutRst() {
+        // The bus machine's P gives Y: a circuit with no state on at power-on shows Y = 0 at once.
+        StateMachine bus = ConversionMachines.bus();
+
+        ConversionCheck check = MachineConversion.verify(bus,
+                build(bus, ConversionOptions.DEFAULTS.withEncoding(StateEncoding.ONE_HOT)), REGISTRY);
+
+        assertThat(check.passed()).as("%s", check).isTrue();
+        assertThat(check.fromPowerOn()).as("checked from power-on too").isTrue();
     }
 
     @Test
@@ -204,12 +233,23 @@ class ConvertedCircuitTest {
     private static void assertEveryOptionWorks(StateMachine machine) {
         for (StateEncoding encoding : StateEncoding.values()) {
             for (FlipFlopKind kind : FlipFlopKind.values()) {
-                ConversionOptions options = new ConversionOptions(encoding, kind, GeneratorOptions.DEFAULTS);
-                ConversionCheck check = MachineConversion.verify(machine, build(machine, options), REGISTRY);
-                assertThat(check.passed()).as("%s %s: %s", encoding, kind, check).isTrue();
-                assertThat(check.exhaustive()).isTrue();
+                for (GeneratorOptions.GateStyle style : GeneratorOptions.GateStyle.values()) {
+                    ConversionOptions options = new ConversionOptions(encoding, kind, new GeneratorOptions(style,
+                            GeneratorOptions.DEFAULTS.form(), true));
+                    ConversionCheck check = MachineConversion.verify(machine, build(machine, options), REGISTRY);
+                    assertThat(check.passed()).as("%s %s %s: %s", encoding, kind, style, check).isTrue();
+                    assertThat(check.exhaustive()).isTrue();
+                }
             }
         }
+    }
+
+    /** Whether a wire ends on {@code flipFlop}'s pin {@code pinName}. */
+    private static boolean wired(ComponentDefinition definition, Component flipFlop, String pinName) {
+        ComponentType type = REGISTRY.typeOf(flipFlop);
+        GridPoint point = type.pinLocation(flipFlop, type.pinIndexOf(pinName).orElseThrow());
+        return definition.body().wires().stream()
+                .anyMatch(wire -> wire.start().equals(point) || wire.end().equals(point));
     }
 
     private static DefinitionBundle build(StateMachine machine, ConversionOptions options) {

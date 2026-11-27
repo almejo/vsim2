@@ -11,8 +11,9 @@ import java.util.Set;
 
 /**
  * Gives a machine's states their codes ({@link StateCodes}). The states are taken in diagram order starting from the
- * initial one (the initial state, then the others as the model lists them), so in binary and Gray the initial state is
- * all zeros, which is also what every flip-flop holds when the circuit is switched on.
+ * initial one (the initial state, then the others as the model lists them), so the initial state is all zeros, which is
+ * also what every flip-flop holds when the circuit is switched on (with one flip-flop per state because the initial
+ * state's flip-flop keeps its complement).
  */
 final class StateCoding {
 
@@ -63,13 +64,21 @@ final class StateCoding {
         return new StateCodes(ConversionColumns.unique(wanted, taken), codes, unused, encoding);
     }
 
+    /**
+     * One flip-flop per state, the initial state's keeping its complement ({@link StateCodes#storesComplement}): the
+     * initial state is all zeros, like every flip-flop at power-on, and any other state has its own bit and the
+     * initial state's at 1.
+     */
     private static StateCodes oneHot(List<MachineState> ordered, Set<String> taken) {
         List<String> wanted = new ArrayList<>();
         Map<String, String> codes = new LinkedHashMap<>();
         for (int index = 0; index < ordered.size(); index++) {
             wanted.add(BIT_PREFIX + ordered.get(index).name());
             StringBuilder code = new StringBuilder("0".repeat(ordered.size()));
-            code.setCharAt(index, '1');
+            if (index > 0) {
+                code.setCharAt(0, '1');
+                code.setCharAt(index, '1');
+            }
             codes.put(ordered.get(index).id(), code.toString());
         }
         return new StateCodes(ConversionColumns.unique(wanted, taken), codes, List.of(), StateEncoding.ONE_HOT);

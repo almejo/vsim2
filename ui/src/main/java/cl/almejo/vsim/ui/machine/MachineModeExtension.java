@@ -14,7 +14,9 @@ import java.util.Objects;
  * shows its machine's name in Propiedades, to rename it ({@link MachineNameRows}), and a summary of its machine with
  * «Entrar ↘ para cambiarlas» ({@link MachinePieceRows}); «Duplicar como otra máquina» is offered in Editar, on a
  * machine's piece and in the palette ({@link MachineDuplicationActions}); a machine's test mode starts from Lógica ▸
- * «Probar la máquina…» and from a machine's piece too ({@link MachineTestEntries}); Lógica ▸ «¿Qué máquina es?» reads a selection as a new machine
+ * «Probar la máquina…» and from a machine's piece too ({@link MachineTestEntries}); Lógica ▸ «Convertir a
+ * circuito…», with its other entries, turns a machine into flip-flops and gates ({@link MachineConvertEntries});
+ * and Lógica ▸ «¿Qué máquina es?» reads a selection as a new machine
  * ({@link MachineInferenceEntry}).
  */
 public final class MachineModeExtension implements EditorExtension {
@@ -50,10 +52,13 @@ public final class MachineModeExtension implements EditorExtension {
         Runnable removeDuplication = MachineDuplicationActions.install(view);
         // before the machine mode too: a machine's tab keeps Lógica ▸ «Probar la máquina…»
         MachineTestEntries testEntries = MachineTestEntries.install(view);
+        // and Lógica ▸ «Convertir a circuito…»
+        MachineConvertEntries convertEntries = MachineConvertEntries.install(view);
         // and Lógica ▸ «¿Qué máquina es?»: the circuit's tabs offer it, a machine's tab disables it
         MachineInferenceEntry inferenceEntry = MachineInferenceEntry.install(view, inferenceScreen, background);
         Runnable leaveMachineMode = MachineMode.install(view, stateSource);
         testEntries.followMachineMode();
+        convertEntries.followMachineMode();
         Runnable removeHelpItem = MachineTestHelp.installMenuItem(view);
         Runnable stopNavigating = MachineProblemNavigation.install(view);
         Runnable removeNameRows = view.labelFeatures().properties()
@@ -63,7 +68,8 @@ public final class MachineModeExtension implements EditorExtension {
         // last: a new view of a machine being tested (Nueva vista, the group moved) tests too, everything installed
         MachineMode.of(view).ifPresent(MachineMode::joinTheTestUnderWay);
         List<Runnable> undos = List.of(removePieceRows, removeNameRows, stopNavigating, removeHelpItem,
-                leaveMachineMode, inferenceEntry::uninstall, testEntries::uninstall, removeDuplication);
+                convertEntries::uninstall, leaveMachineMode, inferenceEntry::uninstall, testEntries::uninstall,
+                removeDuplication);
         return () -> undos.forEach(Runnable::run);
     }
 }

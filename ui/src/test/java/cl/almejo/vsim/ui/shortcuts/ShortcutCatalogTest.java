@@ -254,7 +254,10 @@ class ShortcutCatalogTest {
         List<String> logic = ShortcutCatalog.entries().stream()
                 .filter(entry -> entry.group() == MenuId.LOGIC).map(ShortcutEntry::id).toList();
         assertThat(logic).containsExactly("simulation.truthTable", "tools.circuitFromTruthTable",
-                "tools.circuitFromExpressions", "tools.karnaughPractice", "tools.testMachine", "tools.inferMachine");
+                "tools.circuitFromExpressions", "tools.karnaughPractice", "tools.testMachine",
+                "tools.convertMachine", "tools.inferMachine");
+        assertThat(ShortcutCatalog.find("tools.convertMachine")).contains(new ShortcutEntry(
+                "tools.convertMachine", "action.convertMachine", MenuId.LOGIC, Scope.WINDOW, Optional.empty()));
         assertThat(ShortcutCatalog.find("tools.inferMachine")).contains(new ShortcutEntry(
                 "tools.inferMachine", "action.inferMachine", MenuId.LOGIC, Scope.WINDOW, Optional.empty()));
         assertThat(ShortcutCatalog.find("tools.testMachine")).contains(new ShortcutEntry(

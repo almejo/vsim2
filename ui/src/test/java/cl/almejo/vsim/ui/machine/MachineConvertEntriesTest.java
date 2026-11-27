@@ -1,0 +1,169 @@
+package cl.almejo.vsim.ui.machine;
+
+import cl.almejo.vsim.core.command.EditMachineCommand;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.ui.app.AppPreferences;
+import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.karnaugh.Background;
+import cl.almejo.vsim.ui.library.LibraryService;
+import cl.almejo.vsim.ui.library.TemplatesExtension;
+import cl.almejo.vsim.ui.machine.convert.ConversionAssistant;
+import cl.almejo.vsim.ui.paint.Appearance;
+import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.window.EditorServices;
+import cl.almejo.vsim.ui.window.EditorView;
+import cl.almejo.vsim.ui.window.MenuId;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import javax.swing.AbstractButton;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import java.awt.geom.Point2D;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Where «Convertir a circuito…» starts (decision 5 of hitos 5–7): one action in Lógica, the machine tab's top bar and
+ * palette, the piece's right-click menu; off with its reason elsewhere, while testing and with errors; «Crear» puts the
+ * component and one piece in the circuit in one undo step.
+ */
+class MachineConvertEntriesTest {
+
+    private static final String CONVERT = "Convertir a circuito…";
+
+    @TempDir
+    Path directory;
+
+    private final List<ConversionAssistant> opened = new ArrayList<>();
+
+    private MachineConvertEntries entriesOf(EditorView view) {
+        MachineConvertEntries entries = MachineConvertEntries.of(view).orElseThrow();
+        entries.openWith((parent, assistant) -> opened.add(assistant), Background.inline());
+        return entries;
+    }
+
+    private static JMenuItem logicItem(EditorView view) {
+        JMenu logic = view.menu(MenuId.LOGIC);
+        return Arrays.stream(logic.getMenuComponents()).filter(JMenuItem.class::isInstance)
+                .map(JMenuItem.class::cast).filter(item -> CONVERT.equals(item.getText())).findFirst().orElseThrow();
+    }
+
+    @Test
+    void inAMachineTabLogicaThePaletteAndTheTopBarOfferIt() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            MachineConvertEntries entries = entriesOf(fixture.view);
+
+            assertThat(logicItem(fixture.view).isEnabled()).isTrue();
+            assertThat(logicItem(fixture.view).getAction()).isSameAs(entries.action());
+            assertThat(buttons(fixture.mode.palette())).contains(CONVERT);
+        }
+    }
+
+    @Test
+    void creatingPutsTheComponentAndAPieceNextToTheMachineAndOneUndoTakesBothAway() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            MachineConvertEntries entries = entriesOf(fixture.view);
+            int definitions = fixture.document.document().definitions().size();
+            int parts = fixture.document.document().components().size();
+
+            logicItem(fixture.view).doClick();
+            ConversionAssistant assistant = opened.getFirst();
+            assistant.show(ConversionAssistant.Step.CREATE);
+            assistant.create();
+
+            assertThat(fixture.document.document().definitions()).hasSize(definitions + 1);
+            ComponentDefinition circuit = fixture.document.document().definitions().getLast();
+            assertThat(circuit.name()).isEqualTo("Detector 11 · circuito");
+            assertThat(circuit.id()).startsWith("circuito-");
+            assertThat(fixture.document.document().components()).hasSize(parts + 1);
+            assertThat(fixture.document.document().components().getLast().typeId())
+                    .isEqualTo(SubcircuitTypes.typeIdOf(circuit.id()));
+            assertThat(entries.reason()).isEmpty();
+
+            fixture.document.history().undo();
+
+            assertThat(fixture.document.document().definitions()).hasSize(definitions);
+            assertThat(fixture.document.document().components()).hasSize(parts);
+        }
+    }
+
+    @Test
+    void whileTheMachineIsTestedItIsOffWithItsReason() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            entriesOf(fixture.view);
+
+            fixture.mode.startTest();
+
+            assertThat(logicItem(fixture.view).isEnabled()).isFalse();
+            assertThat(logicItem(fixture.view).getToolTipText()).contains(Messages.text("machine.convert.testing"));
+        }
+    }
+
+    @Test
+    void aMachineWithErrorsIsOffAndSaysWhich() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            entriesOf(fixture.view);
+            ComponentDefinition definition = fixture.document.document().definition(MachineFixtures.DEFINITION_ID)
+                    .orElseThrow();
+            StateMachine withoutInitial = definition.machine().orElseThrow().withInitialStateId(Optional.empty());
+
+            fixture.document.execute(new EditMachineCommand(MachineFixtures.DEFINITION_ID, withoutInitial));
+
+            assertThat(logicItem(fixture.view).isEnabled()).isFalse();
+            assertThat(logicItem(fixture.view).getToolTipText()).contains("La máquina tiene errores: "
+                    + Messages.text("machine.convert.blocked.noInitialState"));
+        }
+    }
+
+    @Test
+    void inACircuitItConvertsTheOneMachinePieceChosenAndIsOnItsRightClickMenu() {
+        AppPreferences preferences = AppPreferences.inMemory();
+        preferences.setLibraryDirectory(Optional.of(directory.resolve("library")));
+        ComponentLibrary library = new ComponentLibrary();
+        Messages.initialize(Messages.SPANISH);
+        try (LibraryService service = new LibraryService(preferences, library, StandardComponentTypes.registry(),
+                Runnable::run); OpenDocument document = MachineFixtures.circuitWithGeneratedMachines(1)) {
+            EditorServices services = new EditorServices(PainterRegistry.standard(),
+                    new Appearance(ColorScheme.LIGHT), preferences, library, List.of(new TemplatesExtension(service,
+                    new QuietLibraryDialogs()), new MachineModeExtension((snapshot, instancePath) -> Optional.empty())));
+            EditorView view = new EditorView(document, services, NO_WINDOW);
+            try {
+                entriesOf(view);
+                assertThat(logicItem(view).isEnabled()).isFalse();
+                assertThat(logicItem(view).getToolTipText()).contains(Messages.text("machine.convert.enterFirst"));
+
+                Component piece = document.document().component(
+                        new ElementId(MachineFixtures.copies(document).getFirst())).orElseThrow();
+                view.selection().select(piece.id());
+
+                assertThat(logicItem(view).isEnabled()).isTrue();
+                JPopupMenu menu = view.contextMenu(Optional.of(piece), new Point2D.Double());
+                assertThat(Arrays.stream(menu.getComponents()).filter(JMenuItem.class::isInstance)
+                        .map(item -> ((JMenuItem) item).getText())).contains(CONVERT);
+            } finally {
+                view.dispose();
+            }
+        }
+    }
+
+    private static List<String> buttons(java.awt.Container container) {
+        return Arrays.stream(container.getComponents()).filter(AbstractButton.class::isInstance)
+                .map(button -> ((AbstractButton) button).getText()).toList();
+    }
+}

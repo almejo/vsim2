@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.simulation.MachineProblem;
+import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -17,6 +18,7 @@ import cl.almejo.vsim.ui.window.ContentSlot;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.PlaceBar;
 
+import javax.swing.Action;
 import java.awt.Component;
 import java.util.List;
 import java.util.Objects;
@@ -104,18 +106,27 @@ public final class MachineMode {
         MachineMode mode = new MachineMode(view, canvas, frame, palette, editing,
                 () -> Animations.enabled(view.services().preferences()));
         // the top bar's «Probar…» and the one of Propiedades are the same entry, not other paths
-        Runnable hideBarActions = PlaceBar.of(view).map(bar -> bar.showMachineActions(mode::startTest))
+        Action barTest = barTestAction(mode);
+        Runnable hideBarActions = PlaceBar.of(view).map(bar -> bar.showMachineAction(barTest))
                 .orElse(() -> { });
         Consumer<Boolean> followTesting = editing.rows().enterTestWith(mode::startTest);
         mode.addTestModeListener(() -> {
             followTesting.accept(mode.isTesting());
-            PlaceBar.of(view).ifPresent(bar -> bar.machineTesting(mode.isTesting()));
+            barTest.setEnabled(!mode.isTesting());
         });
         view.putClientProperty(MachineMode.class, mode);
         List<Runnable> undos = List.of(hideBarActions, offerFind, offerLens, offerPicture, showProbes, editing::uninstall,
                 stopFeedingThePanes,
                 enableCircuitActions, showPalette, showDiagram, canvas::dispose);
         return () -> mode.uninstall(undos);
+    }
+
+    /** The top bar's «Probar…»: off with «Ya estás probando» while the tab tests. */
+    private static Action barTestAction(MachineMode mode) {
+        Action action = Actions.of(Messages.text("machine.palette.test"), mode::startTest);
+        action.putValue(Action.SHORT_DESCRIPTION, Messages.text("machine.palette.testHint"));
+        Actions.disabledBecause(action, () -> Messages.text("machine.test.alreadyTesting"));
+        return action;
     }
 
     /**

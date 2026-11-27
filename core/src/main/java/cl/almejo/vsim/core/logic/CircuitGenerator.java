@@ -116,7 +116,18 @@ public final class CircuitGenerator {
      * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
      */
     public static GateCost costAsWritten(List<String> inputNames, List<ExpressionLine> lines, boolean shareTerms) {
-        return LogicNetwork.ofExpressions(inputNames, lines, shareTerms).cost();
+        return costAsWritten(inputNames, lines, shareTerms, GeneratorOptions.GateStyle.AND_OR_NOT);
+    }
+
+    /**
+     * {@link #costAsWritten(List, List, boolean)} in {@code gates}: with «Solo NAND» or «Solo NOR» the lines are
+     * rebuilt in those gates ({@link LogicNetwork#ofExpressions(List, List, boolean, GeneratorOptions.GateStyle)}).
+     *
+     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
+     */
+    public static GateCost costAsWritten(List<String> inputNames, List<ExpressionLine> lines, boolean shareTerms,
+                                         GeneratorOptions.GateStyle gates) {
+        return LogicNetwork.ofExpressions(inputNames, lines, shareTerms, gates).cost();
     }
 
     /**
@@ -141,7 +152,21 @@ public final class CircuitGenerator {
     public static GeneratedCircuit generateAsWritten(String title, List<String> inputNames,
                                                      List<ExpressionLine> lines, boolean shareTerms,
                                                      ComponentTypeRegistry registry) {
-        LogicNetwork network = LogicNetwork.ofExpressions(inputNames, lines, shareTerms);
+        return generateAsWritten(title, inputNames, lines, shareTerms, GeneratorOptions.GateStyle.AND_OR_NOT,
+                registry);
+    }
+
+    /**
+     * {@link #generateAsWritten(String, List, List, boolean, ComponentTypeRegistry)} in {@code gates} (the circuit
+     * of a machine with one flip-flop per state and «Solo NAND», for example).
+     *
+     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
+     */
+    public static GeneratedCircuit generateAsWritten(String title, List<String> inputNames,
+                                                     List<ExpressionLine> lines, boolean shareTerms,
+                                                     GeneratorOptions.GateStyle gates,
+                                                     ComponentTypeRegistry registry) {
+        LogicNetwork network = LogicNetwork.ofExpressions(inputNames, lines, shareTerms, gates);
         PinNames names = new PinNames(title, inputNames, lines.stream().map(ExpressionLine::outputName).toList());
         return generated(new Layout(names, network, registry), network);
     }

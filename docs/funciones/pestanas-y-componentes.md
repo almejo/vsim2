@@ -72,6 +72,7 @@ de circuito no la tienen.
   quieto, sin desvanecerse, con «Reducir movimiento») para que el ojo la encuentre. Lo mismo al llegar desde F8, la
   lista de Problemas o el árbol del circuito. Está apagado sin valores.
 - **Probar…** (solo en la pestaña de una máquina de estados): «Probar…» entra al modo prueba (es la misma entrada que la de Propiedades de la máquina y la de Lógica ▸ «Probar la máquina…»; mientras se prueba dice «Ya estás probando»).
+- **Convertir a circuito…** (solo en la pestaña de una máquina de estados): abre el asistente que la pasa a flip-flops y compuertas ([Convertir a circuito](componentes.md#convertir-a-circuito)); es la misma entrada que Lógica ▸ «Convertir a circuito…», apagada con su motivo si la máquina tiene errores o se está probando.
 - **Guardar en Mis componentes / Agregar a Mis componentes**: «Agregar» aparece cuando el componente no está en Mis componentes
   (pregunta lo mismo que la paleta si el id ya existe); «Guardar» aparece cuando la copia del circuito es distinta de
   la de Mis componentes y escribe el componente con los que usa. Después de guardar, el botón desaparece. Nada se escribe

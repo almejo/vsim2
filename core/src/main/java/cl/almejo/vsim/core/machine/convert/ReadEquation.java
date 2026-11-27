@@ -37,8 +37,13 @@ public record ReadEquation(String column, Expression expression, List<Term> term
          * alone ({@code DS0 = QS0·x' + QS1·x' + QS2·x' = x'}).
          */
         SAME_FROM_EVERY_STATE,
-        /** {@code K} of a JK flip-flop: the complement of the sum (the flip-flop clears when the state is left). */
+        /**
+         * The complement of the sum: {@code K} of a JK flip-flop (it clears when the state is left), and the {@code D}
+         * or {@code J} of the initial state's flip-flop, which keeps its complement ({@link StateCodes#storesComplement}).
+         */
         COMPLEMENT_OF_SUM,
+        /** The complement of {@link #SAME_FROM_EVERY_STATE}'s condition ({@code DS0 = (x')' = x}). */
+        COMPLEMENT_OF_SAME_FROM_EVERY_STATE,
         /** {@code T} of a T flip-flop: the sum XOR the flip-flop (it toggles when its next value differs). */
         SUM_XOR_FLIP_FLOP
     }

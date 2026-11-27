@@ -44,6 +44,8 @@ import java.util.function.Predicate;
  * the outputs of the new state compared with the same inputs), and when every combination of that state is tried it
  * takes the shortest way to a state with combinations left. Then, from
  * every reachable state other than the initial one, a {@code RST} pulse must bring back the initial state's outputs.
+ * When all that matches, the walk is done again from power-on, without {@code RST}, since the machine starts in its
+ * initial state when switched on.
  * The circuit's state is never read: any circuit with the machine's pins can be checked (a student's own, for
  * «Comparar con»), and a wrong state shows as a wrong output on the way.
  * <p>
@@ -60,6 +62,8 @@ final class ConversionVerifier {
     private static final long SAMPLE_SEED = 20261127L;
 
     private final StateMachine machine;
+    /** The second walk: from power-on, without any {@code RST} (a mismatch says so). */
+    private final boolean poweredOnOnly;
     private final MachineEvaluator evaluator;
     private final List<String> inputNames;
     private final SimulationEngine engine = new SimulationEngine();
@@ -72,18 +76,27 @@ final class ConversionVerifier {
     private long combinationsChecked;
     private Optional<ConversionCheck.Mismatch> mismatch = Optional.empty();
 
-    private ConversionVerifier(StateMachine machine) {
+    private ConversionVerifier(StateMachine machine, boolean poweredOnOnly) {
         this.machine = machine;
+        this.poweredOnOnly = poweredOnOnly;
         this.evaluator = MachineEvaluator.of(machine);
         this.inputNames = ConversionColumns.inputBits(machine).stream().map(ConversionColumns.PinBit::name).toList();
     }
 
     static ConversionCheck verify(StateMachine machine, DefinitionBundle bundle, ComponentTypeRegistry registry) {
-        ConversionVerifier verifier = new ConversionVerifier(machine);
-        if (machine.initialStateId().isEmpty() || !verifier.load(bundle, registry)) {
-            return new ConversionCheck(false, 0, 0, false, Optional.empty());
+        ConversionVerifier fromReset = new ConversionVerifier(machine, false);
+        if (machine.initialStateId().isEmpty() || !fromReset.load(bundle, registry)) {
+            return new ConversionCheck(false, 0, 0, false, Optional.empty(), false);
         }
-        return verifier.run();
+        ConversionCheck check = fromReset.run();
+        if (!check.passed()) {
+            return check;
+        }
+        ConversionVerifier fromPowerOn = new ConversionVerifier(machine, true);
+        fromPowerOn.load(bundle, registry);
+        fromPowerOn.walkFromPowerOn();
+        return new ConversionCheck(true, check.statesChecked(), check.combinations(), check.exhaustive(),
+                fromPowerOn.mismatch, true);
     }
 
     /** Simulates {@code bundle}'s body; false when its pins are not the machine's. */
@@ -131,7 +144,22 @@ final class ConversionVerifier {
                 current = initial;
             }
         }
-        return new ConversionCheck(true, reachable.size(), combinationsChecked, exhaustive, mismatch);
+        return new ConversionCheck(true, reachable.size(), combinationsChecked, exhaustive, mismatch, false);
+    }
+
+    /**
+     * The walk again from power-on, without {@code RST}: a machine starts in its initial state when switched on, so
+     * the circuit must too (its flip-flops start at 0).
+     */
+    private void walkFromPowerOn() {
+        String initial = machine.initialStateId().orElseThrow();
+        explore(initial);
+        TableCircuits.settle(engine);
+        current = initial;
+        compare(initial, false);
+        while (mismatch.isEmpty() && walkToUntried()) {
+            step(combinationsToTry.get(current).removeFirst());
+        }
     }
 
     /** The reachable states (initial first), the combinations to try in each and a way between neighbours. */
@@ -288,7 +316,7 @@ final class ConversionVerifier {
                     && actual.bit(bit.bit()) == (wanted ? BitState.ONE : BitState.ZERO);
             if (!matches) {
                 mismatch = Optional.of(new ConversionCheck.Mismatch(state, values, bit.name(), wanted, actual,
-                        afterReset));
+                        afterReset, poweredOnOnly));
                 return;
             }
         }

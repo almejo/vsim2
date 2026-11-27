@@ -6,8 +6,8 @@ import java.util.Objects;
 
 /**
  * What the user chose in «Convertir a circuito»: the state code (step 2), the flip-flops and the gates (step 5). The
- * gates' form is the minimization's form. One flip-flop per state builds its equations as read from the arrows, always
- * with AND / OR / NOT (like «Circuito desde expresiones» without «Simplificar»), whatever {@code gates} says.
+ * gates' form is the minimization's form. One flip-flop per state builds its equations as read from the arrows (like
+ * «Circuito desde expresiones» without «Simplificar»), in the gates {@code gates} says; its form does not apply.
  */
 public record ConversionOptions(StateEncoding encoding, FlipFlopKind flipFlops, GeneratorOptions gates) {
 

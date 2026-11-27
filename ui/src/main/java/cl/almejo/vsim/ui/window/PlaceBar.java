@@ -18,6 +18,7 @@ import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.AbstractButton;
+import javax.swing.Action;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -29,7 +30,6 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Insets;
-import java.awt.event.ActionListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +37,7 @@ import java.util.Optional;
 /**
  * The bar under the tab strip of a component tab (spec §5.1), tinted with its group's colour: the route of the
  * context as clickable crumbs, «Valores de» (every instance path that reaches the definition, plus «Sin valores»),
- * how many places use it, «Ver la pieza», a machine's «Probar…», the
+ * how many places use it, «Ver la pieza», a machine's «Probar…» and «Convertir a circuito…», the
  * library button, and the explanation of an edit refused inside, which
  * has no other place. One row that never wraps nor holds the side panels back: what follows the route leaves from the
  * right into a «»» menu, in order, as the toolbar's ({@link OverflowToolBarLayout}); the route is cut last, with «…».
@@ -101,8 +101,6 @@ public final class PlaceBar extends JPanel {
     private final JLabel useChip = new JLabel();
     private final JButton seePiece = new JButton(Messages.text("place.seePiece") + " ↗");
     private final JButton libraryButton = new JButton();
-    /** «Probar…»: a machine's tab shows it ({@link #showMachineActions}). */
-    private final JButton machineTestButton = new JButton(Messages.text("machine.palette.test"));
     /** Why the library button is disabled now (a machine's test mode); empty while it works. */
     private Optional<String> libraryHold = Optional.empty();
     private final JLabel refusalLabel = new JLabel();
@@ -141,11 +139,8 @@ public final class PlaceBar extends JPanel {
         actions.add(valuesCombo);
         actions.add(useChip);
         actions.add(seePiece);
-        actions.add(machineTestButton);
         actions.add(libraryButton);
         actions.add(overflowButton); // always the last child
-        machineTestButton.setVisible(false);
-        machineTestButton.setToolTipText(Messages.text("machine.palette.testHint"));
         add(refusalLabel, "newline, span, wmin 0");
         valuesCombo.addActionListener(action -> {
             if (!updating && valuesCombo.getSelectedIndex() >= 0) {
@@ -418,30 +413,30 @@ public final class PlaceBar extends JPanel {
     }
 
     /**
-     * A machine's tab: shows «Probar…», which calls {@code startTest}, before the library button. The returned runnable
-     * hides it again.
+     * A machine's tab: shows a button of {@code action} («Probar…», «Convertir a circuito…») before the library
+     * button, after the ones shown before; it follows the action (enabled, its reason in the tooltip). The returned
+     * runnable takes it away.
      */
-    public Runnable showMachineActions(Runnable startTest) {
-        ActionListener start = action -> startTest.run();
-        machineTestButton.addActionListener(start);
-        machineTestButton.setVisible(true);
+    public Runnable showMachineAction(Action action) {
+        JButton button = new JButton(action);
+        actions.add(button, indexOf(libraryButton));
         revalidate();
         repaint();
-        return () -> hideMachineActions(start);
+        return () -> {
+            actions.remove(button);
+            revalidate();
+            repaint();
+        };
     }
 
-    private void hideMachineActions(ActionListener start) {
-        machineTestButton.removeActionListener(start);
-        machineTestButton.setVisible(false);
-        revalidate();
-        repaint();
-    }
-
-    /** «Probar…» is disabled with «Ya estás probando» while the machine's tab tests, enabled again when it ends. */
-    public void machineTesting(boolean testing) {
-        machineTestButton.setEnabled(!testing);
-        machineTestButton.setToolTipText(Messages.text(testing ? "machine.test.alreadyTesting"
-                : "machine.palette.testHint"));
+    private int indexOf(java.awt.Component child) {
+        java.awt.Component[] children = actions.getComponents();
+        for (int index = 0; index < children.length; index++) {
+            if (children[index] == child) {
+                return index;
+            }
+        }
+        return children.length;
     }
 
     /** Why the library button is disabled now; empty while it works (tests). */

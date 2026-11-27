@@ -53,6 +53,8 @@ public enum MenuSlot {
     KARNAUGH_PRACTICE(MenuId.LOGIC, 2, null),
     /** «Probar la máquina…» (a state machine's test mode). */
     TEST_MACHINE(MenuId.LOGIC, 3, null),
+    /** «Convertir a circuito…» (a state machine to flip-flops and gates). */
+    CONVERT_MACHINE(MenuId.LOGIC, 3, null),
     /** «¿Qué máquina es?» (a selection of flip-flops and gates read as a state machine). */
     INFER_MACHINE(MenuId.LOGIC, 3, null);
 

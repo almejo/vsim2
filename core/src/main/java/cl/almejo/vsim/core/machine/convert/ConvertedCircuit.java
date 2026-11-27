@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.machine.convert;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.standard.SequentialTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -27,11 +28,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
-import java.util.Set;
 
 /**
  * Builds the user component of a converted machine (step 5, decision 3 of hitos 5–7): exactly the machine's pins
@@ -42,24 +40,15 @@ import java.util.Set;
  * «Separador de bus»), the tracks that bring the next state back, the {@code CLK} and {@code RST} trunks, the
  * flip-flops (each labelled with its state bit, {@code CLR}/{@code PRE} on), a channel to the gates, the gates, the
  * tracks that take the next state down, and the output pins (a bus through a «Unión de bus»). The next state goes
- * round underneath on its own lane. {@code RST} goes to every flip-flop's {@code CLR}, except the initial state's
- * {@code PRE} with one flip-flop per state; the clock goes through an inverter for a machine of the rising edge, since
- * every flip-flop reacts to the falling one.
+ * round underneath on its own lane. {@code RST} goes to every flip-flop's {@code CLR} (with one flip-flop per state
+ * the initial state's keeps its complement, so all zeros is the initial state at power-on and after {@code RST}); the
+ * clock goes through an inverter for a machine of the rising edge, since every flip-flop reacts to the falling one.
  * <p>
  * A point where a wire ends joins every wire over it, so every corner is placed where no other net's wire passes:
  * each net has its own rows and columns, and crossings are only interiors.
  */
 final class ConvertedCircuit {
 
-    /**
-     * The flip-flops' boolean parameter «CLR y PRE» (task T2 of hitos 5–7): asynchronous, active-high clear and preset
-     * pins. The converted circuit turns it on in every flip-flop and wires RST to them.
-     */
-    static final String CLEAR_AND_PRESET = "clearAndPreset";
-
-    /** The names T2 may give the clear and preset pins (looked up ignoring case). */
-    private static final Set<String> CLEAR_PINS = Set.of("clr", "clear");
-    private static final Set<String> PRESET_PINS = Set.of("pre", "preset");
     private static final String CLOCK_PIN = "clock";
     private static final String OUTPUT_PIN = "q";
 
@@ -150,7 +139,7 @@ final class ConvertedCircuit {
                 .map(minimization -> CircuitGenerator.generate(minimization.spec(), minimization,
                         plan.options().gates(), registry).fragment())
                 .orElseGet(() -> CircuitGenerator.generateAsWritten(title, MachineConversion.variables(plan.table()),
-                        plan.lines(), true, registry).fragment());
+                        plan.lines(), true, plan.options().gates().gates(), registry).fragment());
         Map<String, GridPoint> inputs = new LinkedHashMap<>();
         Map<String, GridPoint> outputs = new LinkedHashMap<>();
         List<Component> kept = new ArrayList<>();
@@ -213,7 +202,7 @@ final class ConvertedCircuit {
             Component prototype = flipFlop(index, new GridPoint(left, 0), bits.get(index));
             ComponentType type = registry.typeOf(prototype);
             Bounds box = type.bounds(prototype);
-            List<Map.Entry<Integer, ControlNet>> nets = controlNets(type, index);
+            List<Map.Entry<Integer, ControlNet>> nets = controlNets(type);
             long topCount = nets.stream().filter(entry -> edge(type, entry.getKey(), box) == Edge.TOP).count();
             int y = top + LABEL_ROWS + (int) topCount;
             List<ControlPin> controls = new ArrayList<>();
@@ -236,35 +225,25 @@ final class ConvertedCircuit {
 
     private Component flipFlop(int index, GridPoint position, String bit) {
         Map<String, Object> parameters = new HashMap<>();
-        parameters.put(CLEAR_AND_PRESET, true);
+        parameters.put(StandardComponentTypes.CLEAR_AND_PRESET, true);
         if (plan.options().flipFlops() == FlipFlopKind.D) {
             parameters.put(StandardComponentTypes.SHOW_INVERTED, false);
         }
-        Component part = registry.require(plan.options().flipFlops().typeId()).newComponent(
+        // a new part of the chosen kind, not a placed one: its type comes from the kind (TypeLookupRuleTest)
+        String kindTypeId = plan.options().flipFlops().typeId();
+        Component part = registry.require(kindTypeId).newComponent(
                 new ElementId("flip-flop-" + index), position, Rotation.R0, parameters, bit);
         return part.withLabelOffset(Optional.of(FLIP_FLOP_LABEL));
     }
 
     /**
-     * The control pins of flip-flop {@code index} and their nets: the clock; {@code CLR} on {@code RST}, except with
-     * one flip-flop per state the initial state's (the first), whose {@code PRE} is. Without T2's pins, only the clock.
+     * The control pins of a flip-flop and their nets: the clock, and {@code CLR} on {@code RST} (every flip-flop,
+     * also with one flip-flop per state, whose initial state's flip-flop keeps its complement: see
+     * {@link StateCodes#storesComplement}). {@code PRE} stays unconnected, which is 0.
      */
-    private List<Map.Entry<Integer, ControlNet>> controlNets(ComponentType type, int index) {
-        List<Map.Entry<Integer, ControlNet>> nets = new ArrayList<>();
-        nets.add(Map.entry(type.pinIndexOf(CLOCK_PIN).orElseThrow(), ControlNet.CLOCK));
-        boolean presetOnReset = plan.codes().encoding() == StateEncoding.ONE_HOT && index == 0;
-        pinNamed(type, presetOnReset ? PRESET_PINS : CLEAR_PINS)
-                .ifPresent(pin -> nets.add(Map.entry(pin, ControlNet.RESET)));
-        return nets;
-    }
-
-    private static OptionalInt pinNamed(ComponentType type, Set<String> names) {
-        for (int index = 0; index < type.pinCount(); index++) {
-            if (names.contains(type.pin(index).name().toLowerCase(Locale.ROOT))) {
-                return OptionalInt.of(index);
-            }
-        }
-        return OptionalInt.empty();
+    private static List<Map.Entry<Integer, ControlNet>> controlNets(ComponentType type) {
+        return List.of(Map.entry(type.pinIndexOf(CLOCK_PIN).orElseThrow(), ControlNet.CLOCK),
+                Map.entry(type.pinIndexOf(SequentialTypes.CLEAR_PIN).orElseThrow(), ControlNet.RESET));
     }
 
     private static Edge edge(ComponentType type, int pin, Bounds box) {

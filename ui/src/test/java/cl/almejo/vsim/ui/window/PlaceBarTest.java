@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.ExampleDefinitions;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 import org.junit.jupiter.api.AfterEach;
@@ -20,6 +21,7 @@ import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.window.tabs.GroupColors;
 
 import javax.swing.AbstractButton;
+import javax.swing.Action;
 import javax.swing.JMenuItem;
 import javax.swing.LookAndFeel;
 import javax.swing.SwingUtilities;
@@ -250,11 +252,15 @@ class PlaceBarTest {
 
     // --- fix round 4 (M): the bar's room and its contrast ---
 
-    /** The inverter's bar with a machine's «Probar…», laid out {@code width} wide. */
+    /** The inverter's bar with a machine's «Probar…» and «Convertir a circuito…», laid out {@code width} wide. */
     private PlaceBar machineLikeBarAt(ToIntFunction<PlaceBar> width) {
         inverterInThreePlaces();
         PlaceBar bar = barOf(INVERTER, Optional.of("c1"));
-        bar.showMachineActions(() -> calls.add("test"));
+        bar.showMachineAction(Actions.of("Probar…", () -> calls.add("test")));
+        Action convert = Actions.of("Convertir a circuito…", () -> calls.add("convert"));
+        Actions.disabledBecause(convert, () -> "La máquina tiene errores");
+        convert.setEnabled(false);
+        bar.showMachineAction(convert);
         bar.invalidate(); // a bar without a parent: its revalidate() does nothing, so its layout is told here
         bar.setSize(width.applyAsInt(bar), bar.getPreferredSize().height);
         layOut(bar);
@@ -279,9 +285,8 @@ class PlaceBarTest {
 
         assertThat(bar.overflowShown()).isFalse();
         assertThat(bar.overflowTexts()).isEmpty();
-        assertThat(bar.shownActionTexts()).containsSubsequence("Ver la pieza ↗", "Probar…",
+        assertThat(bar.shownActionTexts()).containsSubsequence("Ver la pieza ↗", "Probar…", "Convertir a circuito…",
                 "Agregar a Mis componentes");
-        assertThat(bar.shownActionTexts()).doesNotContain("Convertir a circuito…");
     }
 
     @Test
@@ -290,9 +295,12 @@ class PlaceBarTest {
 
         assertThat(bar.overflowShown()).isTrue();
         assertThat(bar.crumbsShown()).as("the route stays on the bar").isTrue();
-        assertThat(bar.overflowTexts()).containsSubsequence("Probar…",
+        assertThat(bar.overflowTexts()).containsSubsequence("Probar…", "Convertir a circuito…",
                 "Agregar a Mis componentes");
-        assertThat(bar.overflowTexts()).doesNotContain("Convertir a circuito…");
+        JMenuItem convert = bar.overflowItems().stream()
+                .filter(item -> item.getText().equals("Convertir a circuito…")).findFirst().orElseThrow();
+        assertThat(convert.isEnabled()).isFalse();
+        assertThat(convert.getToolTipText()).contains("La máquina tiene errores");
         JMenuItem test = bar.overflowItems().stream().filter(item -> item.getText().equals("Probar…"))
                 .findFirst().orElseThrow();
 

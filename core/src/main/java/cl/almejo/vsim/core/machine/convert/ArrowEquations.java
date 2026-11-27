@@ -16,7 +16,9 @@ import java.util.Optional;
 /**
  * The equations of a machine with one flip-flop per state, read from its arrows (decision 4 of hitos 5–7: no
  * minimization, so it serves a machine of any size). The flip-flop of a state is on after the edge when an arrow into
- * it is taken: from each state {@code F} with an arrow to it, {@code QF} AND the arrow's condition; an «otherwise»
+ * it is taken: from each state {@code F} with an arrow to it, {@code QF} AND the arrow's condition (the initial
+ * state's flip-flop keeps its complement, so it is {@code QF'} there and its own column is the complement of the sum,
+ * see {@link StateCodes#storesComplement}); an «otherwise»
  * arrow's condition is that none of {@code F}'s conditions holds, and so is staying for lack of an arrow. An output is
  * the OR, over the states, of where it is 1: the whole state for a Moore output, the arrows that give it for a Mealy
  * one (an arrow's value wins over its state's, as in the simulation).
@@ -56,23 +58,28 @@ final class ArrowEquations {
     private List<ReadEquation> equations(TransitionTable table) {
         List<ReadEquation> equations = new ArrayList<>();
         int column = 0;
+        List<String> names = table.excitationNames();
         for (MachineState state : states) {
             List<ReadEquation.Term> terms = arrivals(state.id());
-            Expression arrival = sum(terms);
             boolean sameFromEveryState = sameFromEveryState(terms);
-            Expression data = sameFromEveryState ? terms.getFirst().condition() : arrival;
-            ReadEquation.Shape dataShape = sameFromEveryState ? ReadEquation.Shape.SAME_FROM_EVERY_STATE
-                    : ReadEquation.Shape.SUM;
-            List<String> names = table.excitationNames();
+            Expression arrival = sameFromEveryState ? terms.getFirst().condition() : sum(terms);
+            Column on = new Column(arrival, sameFromEveryState ? ReadEquation.Shape.SAME_FROM_EVERY_STATE
+                    : ReadEquation.Shape.SUM);
+            Column off = new Column(not(arrival), sameFromEveryState
+                    ? ReadEquation.Shape.COMPLEMENT_OF_SAME_FROM_EVERY_STATE : ReadEquation.Shape.COMPLEMENT_OF_SUM);
+            // What the flip-flop keeps after the edge: the complement for the initial state's.
+            boolean complement = isInitial(state.id());
+            Column next = complement ? off : on;
+            Column cleared = complement ? on : off;
             switch (table.flipFlops()) {
-                case D -> equations.add(new ReadEquation(names.get(column), data, terms, dataShape));
+                case D -> equations.add(next.equation(names.get(column), terms));
                 case JK -> {
-                    equations.add(new ReadEquation(names.get(column), data, terms, dataShape));
-                    equations.add(new ReadEquation(names.get(column + 1), not(data), terms,
-                            ReadEquation.Shape.COMPLEMENT_OF_SUM));
+                    equations.add(next.equation(names.get(column), terms));
+                    equations.add(cleared.equation(names.get(column + 1), terms));
                 }
+                // T = what it keeps now XOR what it keeps next = in the state now XOR arriving, for both kinds.
                 case T -> equations.add(new ReadEquation(names.get(column),
-                        new Expression.Xor(List.of(data, flipFlop(state.id()))), terms,
+                        new Expression.Xor(List.of(arrival, flipFlop(state.id()))), terms,
                         ReadEquation.Shape.SUM_XOR_FLIP_FLOP));
             }
             column += table.flipFlops().excitationPrefixes().size();
@@ -82,6 +89,19 @@ final class ArrowEquations {
             equations.add(new ReadEquation(output.column(), sum(terms), terms, ReadEquation.Shape.SUM));
         }
         return equations;
+    }
+
+    /** An expression of a column and how it is made from the terms. */
+    private record Column(Expression expression, ReadEquation.Shape shape) {
+
+        ReadEquation equation(String name, List<ReadEquation.Term> terms) {
+            return new ReadEquation(name, expression, terms, shape);
+        }
+    }
+
+    /** Whether {@code stateId} is the initial state, whose flip-flop keeps its complement. */
+    private boolean isInitial(String stateId) {
+        return stateId.equals(states.getFirst().id());
     }
 
     /** Every way into {@code stateId}, from the states in code order and their arrows in model order. */
@@ -209,8 +229,10 @@ final class ArrowEquations {
         return new Expression.And(operands);
     }
 
+    /** That the machine is in {@code stateId}: its flip-flop, or its complement for the initial state's. */
     private Expression flipFlop(String stateId) {
-        return new Expression.Variable(bitOfState.get(stateId));
+        Expression variable = new Expression.Variable(bitOfState.get(stateId));
+        return isInitial(stateId) ? new Expression.Not(variable) : variable;
     }
 
     /** The complement, without double negations or a negated constant. */
