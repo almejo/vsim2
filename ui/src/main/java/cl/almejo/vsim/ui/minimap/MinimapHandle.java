@@ -267,8 +267,8 @@ public final class MinimapHandle implements EdgeHandle {
     public EdgeGesture press(CanvasMouseEvent event) {
         Point2D point = event.screenPosition();
         return switch (regionAt(point)) {
-            case BAR -> new MoveGesture(point, false);
-            case BUTTON -> new MoveGesture(point, true);
+            case BAR -> new MoveGesture(point, () -> { });
+            case BUTTON -> new MoveGesture(point, () -> moveTo(placement().withCollapsed(false)));
             case SIZE -> EdgeGestures.click(release -> regionAt(release) == Region.SIZE,
                     () -> moveTo(placement().withSize(placement().size().next())));
             case COLLAPSE -> EdgeGestures.click(release -> regionAt(release) == Region.COLLAPSE,
@@ -303,9 +303,7 @@ public final class MinimapHandle implements EdgeHandle {
     private void panTo(Point2D target) {
         Viewport viewport = host.viewport();
         Dimension size = host.size();
-        Point2D center = viewport.screenToGrid(size.width / 2.0, size.height / 2.0);
-        double pixels = viewport.pixelsPerUnit();
-        viewport.panBy((center.getX() - target.getX()) * pixels, (center.getY() - target.getY()) * pixels);
+        viewport.showAt(viewport.zoom(), target.getX(), target.getY(), size.width, size.height);
         host.repaint();
     }
 
@@ -350,17 +348,20 @@ public final class MinimapHandle implements EdgeHandle {
         return point.distance(pressedAt) <= UIScale.scale(DRAG_THRESHOLD);
     }
 
-    /** A press on the «Mapa» bar or on the collapsed button: past 4 px it drags the map, else it is a click. */
+    /**
+     * A press on the «Mapa» bar or on the collapsed button: past {@link #DRAG_THRESHOLD} it drags the map, else it is a
+     * click and runs {@code onClick} (nothing on the bar; the button expands the map).
+     */
     private final class MoveGesture implements EdgeGesture {
         private final Point2D pressedAt;
         private final Rectangle startBounds;
-        private final boolean onButton;
+        private final Runnable onClick;
         private boolean moving;
 
-        MoveGesture(Point2D pressedAt, boolean onButton) {
+        MoveGesture(Point2D pressedAt, Runnable onClick) {
             this.pressedAt = pressedAt;
             this.startBounds = currentBounds(host.size());
-            this.onButton = onButton;
+            this.onClick = onClick;
         }
 
         @Override
@@ -383,8 +384,8 @@ public final class MinimapHandle implements EdgeHandle {
             dragged = Optional.empty();
             if (moving && dropped.isPresent()) {
                 glideTo(place().dropAt(dropped.get(), host.size()), dropped.get());
-            } else if (onButton) {
-                moveTo(placement().withCollapsed(false));
+            } else {
+                onClick.run();
             }
         }
 
