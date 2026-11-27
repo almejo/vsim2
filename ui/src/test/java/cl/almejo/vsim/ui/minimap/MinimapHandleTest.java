@@ -106,12 +106,6 @@ class MinimapHandleTest {
     }
 
     @Test
-    void nothingShowsWhileTheSwitchIsOff() {
-        preferences.setShowMinimap(false);
-        assertThat(handle().area().isEmpty()).isTrue();
-    }
-
-    @Test
     void theMapSitsInTheBottomRightCornerWhenTheCircuitDoesNotFit() {
         Rectangle map = handle().area();
         assertThat(map.isEmpty()).isFalse();

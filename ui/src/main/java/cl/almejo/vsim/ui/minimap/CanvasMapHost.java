@@ -23,7 +23,7 @@ import java.util.function.Function;
  * {@code travelTo}. The problems are worked out again only when they or the circuit's structure change
  * ({@link LocatedProblems}), so a repaint while simulating costs a comparison. EDT only.
  */
-public final class CanvasMapHost implements MapHost {
+final class CanvasMapHost implements MapHost {
 
     private final CircuitCanvas canvas;
     private final Function<CircuitCanvas, Optional<Rectangle>> presentPanel;
@@ -35,7 +35,7 @@ public final class CanvasMapHost implements MapHost {
      * @param presentPanel where the AI's «Presentar» floating panel covers {@code canvas}, in its pixels; empty while
      *                     it is hidden ({@code pane -> Optional.empty()} where that is not wired)
      */
-    public CanvasMapHost(CircuitCanvas canvas, Function<CircuitCanvas, Optional<Rectangle>> presentPanel) {
+    CanvasMapHost(CircuitCanvas canvas, Function<CircuitCanvas, Optional<Rectangle>> presentPanel) {
         this.canvas = Objects.requireNonNull(canvas, "canvas");
         this.presentPanel = Objects.requireNonNull(presentPanel, "presentPanel");
         this.boxes = new ElementBoxes(canvas::openDocument);
@@ -59,7 +59,7 @@ public final class CanvasMapHost implements MapHost {
     @Override
     public List<MapProblem> problems() {
         OpenDocument document = canvas.openDocument();
-        return problems.of(document.latestSnapshot().problems(), document.document().structureRevision(),
+        return problems.of(document.latestSnapshot().problems(), boxes.revision(),
                 problem -> locate(problem, document));
     }
 

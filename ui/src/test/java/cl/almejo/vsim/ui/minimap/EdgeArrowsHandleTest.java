@@ -21,11 +21,10 @@ class EdgeArrowsHandleTest {
 
     private static final Dimension PANE = new Dimension(400, 300);
 
-    private boolean enabled = true;
     private Rectangle mapArea = new Rectangle();
 
     private EdgeArrowsHandle handleOn(FakeMapHost host) {
-        return new EdgeArrowsHandle(host, () -> enabled, () -> mapArea);
+        return new EdgeArrowsHandle(host, () -> mapArea);
     }
 
     private static CanvasMouseEvent at(Point2D screen) {
@@ -48,13 +47,6 @@ class EdgeArrowsHandleTest {
     @Test
     void anEmptyCircuitHasNoArrows() {
         assertThat(handleOn(new FakeMapHost(PANE)).arrowAreas(PANE)).isEmpty();
-    }
-
-    @Test
-    void turnedOffThereAreNoArrowsEvenWhenTheCircuitDoesNotFit() {
-        FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 10);
-        enabled = false;
-        assertThat(handleOn(host).arrowAreas(PANE)).isEmpty();
     }
 
     @Test

@@ -40,12 +40,12 @@ import java.util.function.Supplier;
 public final class MinimapHandle implements EdgeHandle {
 
     /** Above the rulers and their corner, below the split grips. */
-    static final int PRIORITY = 35;
+    private static final int PRIORITY = 35;
     /**
      * A press that moves farther than this, in pixels at 100 % interface size, is a drag; a shorter one is a click
      * (spec §1). It grows with the interface size, as the net card's drag does.
      */
-    static final float DRAG_THRESHOLD = 4;
+    private static final float DRAG_THRESHOLD = 4;
     private static final int FRAME_MILLISECONDS = 16;
 
     private final MapHost host;
@@ -58,11 +58,11 @@ public final class MinimapHandle implements EdgeHandle {
     private Optional<Point> dragged = Optional.empty();
 
     /** What lies under a point of the pane, on the map. */
-    enum Region { NONE, BUTTON, BAR, SIZE, COLLAPSE, PICTURE }
+    private enum Region { NONE, BUTTON, BAR, SIZE, COLLAPSE, PICTURE }
 
     /**
      * @param host        the canvas the map lives on
-     * @param preferences the switch, the shared place of the map and whether animations are on
+     * @param preferences the shared place of the map and whether animations are on
      * @param colours     the map's colours, read at each paint from the canvas's scheme
      * @param snap        the glide into a corner after a drop or «Mover a ▸»
      * @param menuOpener  shows the right-click menu
@@ -80,7 +80,7 @@ public final class MinimapHandle implements EdgeHandle {
      * The map of {@code canvas} (a circuit pane, a machine's diagram) as the editor runs it: the glide on a Swing timer
      * and the right-click menu shown over {@code canvas}.
      */
-    public static MinimapHandle on(JComponent canvas, MapHost host, AppPreferences preferences,
+    static MinimapHandle on(JComponent canvas, MapHost host, AppPreferences preferences,
                                    Supplier<MapColours> colours) {
         MapSnap snap = new MapSnap(FrameTicker.swing(FRAME_MILLISECONDS), () -> System.nanoTime() / 1_000_000,
                 host::repaint, preferences::animations);
@@ -93,9 +93,9 @@ public final class MinimapHandle implements EdgeHandle {
         }
     }
 
-    /** Whether the map (or its button) is there: the switch is on and the circuit does not fit. */
+    /** Whether the map (or its button) is there: the circuit does not fit (it exists only while on). */
     private boolean isShown() {
-        return preferences.showMinimap() && HostView.circuitOverflows(host);
+        return HostView.circuitOverflows(host);
     }
 
     /** Where the map or its button is in the pane now, in logical pixels; empty while it is not shown. */
@@ -104,7 +104,7 @@ public final class MinimapHandle implements EdgeHandle {
     }
 
     /** Stops the glide (the pane goes away or the switch turns off). */
-    public void dispose() {
+    void dispose() {
         snap.stop();
     }
 
@@ -163,7 +163,7 @@ public final class MinimapHandle implements EdgeHandle {
         return new Point2D.Double(pictureArea.x + layout.toMapX(gridX), pictureArea.y + layout.toMapY(gridY));
     }
 
-    Region regionAt(Point2D point) {
+    private Region regionAt(Point2D point) {
         Rectangle map = area();
         if (!map.contains(point)) {
             return Region.NONE;
@@ -344,7 +344,7 @@ public final class MinimapHandle implements EdgeHandle {
     }
 
     /**
-     * A press on the «Mapa» bar or on the collapsed button: past {@link #DRAG_THRESHOLD} it drags the map, else it is a
+     * A press on the «Mapa» bar or on the collapsed button: past {@code DRAG_THRESHOLD} it drags the map, else it is a
      * click and runs {@code onClick} (nothing on the bar; the button expands the map).
      */
     private final class MoveGesture implements EdgeGesture {

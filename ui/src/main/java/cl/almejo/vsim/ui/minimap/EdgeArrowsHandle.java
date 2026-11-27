@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -45,7 +44,7 @@ public final class EdgeArrowsHandle implements EdgeHandle {
      * and the map (35), which an arrow slides past anyway.
      */
     private static final int PRIORITY = 25;
-    /** Side of an arrow, in logical pixels at 100 % interface size: big enough to aim at without covering the circuit. */
+    /** Side of an arrow, in logical pixels at 100 % interface size: easy to aim at, small next to the circuit. */
     private static final int ARROW_SIZE = 24;
     /** Distance from the pane's edge: clear of the rulers (their size) and of the presentation's edge bars. */
     private static final int EDGE_INSET = 14;
@@ -61,7 +60,6 @@ public final class EdgeArrowsHandle implements EdgeHandle {
     private static final float BORDER_WIDTH = 1.5f;
 
     private final MapHost host;
-    private final BooleanSupplier enabled;
     private final Supplier<Rectangle> mapArea;
     /* What cachedGroups were computed from; the revision starts where no content is. */
     private long cachedRevision = -1;
@@ -73,19 +71,17 @@ public final class EdgeArrowsHandle implements EdgeHandle {
 
     /**
      * @param host    the canvas the arrows live on
-     * @param enabled whether the Ver ▸ Mostrar ▸ «Minimapa» switch is on, read at each use
      * @param mapArea where the map (or its collapsed button) is in the pane right now, empty when there is none: the
      *                arrows slide past it
      */
-    public EdgeArrowsHandle(MapHost host, BooleanSupplier enabled, Supplier<Rectangle> mapArea) {
+    EdgeArrowsHandle(MapHost host, Supplier<Rectangle> mapArea) {
         this.host = Objects.requireNonNull(host, "host");
-        this.enabled = Objects.requireNonNull(enabled, "enabled");
         this.mapArea = Objects.requireNonNull(mapArea, "mapArea");
     }
 
-    /** The groups to draw: none while off, while the circuit fits and while it is empty. */
+    /** The groups to draw: none while the circuit fits and while it is empty. */
     private List<OffViewGroup> groups() {
-        if (!enabled.getAsBoolean() || !HostView.circuitOverflows(host)) {
+        if (!HostView.circuitOverflows(host)) {
             return List.of();
         }
         Rectangle2D view = HostView.viewInGrid(host).orElseThrow();

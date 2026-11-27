@@ -29,7 +29,7 @@ public final class CanvasMinimap {
         this.addEdgeHandle = addEdgeHandle;
         this.host = host;
         this.map = MinimapHandle.on(canvas, host, preferences, colours);
-        this.arrows = new EdgeArrowsHandle(host, preferences::showMinimap, map::area);
+        this.arrows = new EdgeArrowsHandle(host, map::area);
     }
 
     /**
