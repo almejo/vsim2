@@ -494,13 +494,19 @@ final class MachinePinTable extends JPanel {
     }
 
     private String describe(PinNameProblem found, String name) {
+        return describe(found, name, side);
+    }
+
+    /** Why {@code name} cannot be a pin of {@code side}, in words (the pin table's and «¿Qué máquina es?»'s). */
+    static String describe(PinNameProblem found, String name, Side side) {
+        boolean inputs = side == Side.INPUT;
         return switch (found) {
             case NOT_A_NAME -> Messages.format("machine.pins.problem.notAName", name);
             case RESERVED -> Messages.format("machine.pins.problem.reserved", name);
             case TAKEN_INPUT -> Messages.format("machine.pins.problem.takenInput", name);
             case TAKEN_OUTPUT -> Messages.format("machine.pins.problem.takenOutput", name);
-            case TOO_MANY -> Messages.format(isInputs() ? "machine.limit.tooManyInputs"
-                    : "machine.limit.tooManyOutputs", limit());
+            case TOO_MANY -> Messages.format(inputs ? "machine.limit.tooManyInputs" : "machine.limit.tooManyOutputs",
+                    inputs ? MachineLimits.MAXIMUM_INPUTS : MachineLimits.MAXIMUM_OUTPUTS);
         };
     }
 

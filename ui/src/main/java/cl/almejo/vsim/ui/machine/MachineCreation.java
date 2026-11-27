@@ -72,6 +72,11 @@ public final class MachineCreation {
         return MachineDefinitions.create(freeId(takenIds, random), Messages.format("machine.defaultName", number));
     }
 
+    /** The next machine of the circuit {@code place} belongs to, its id also clear of {@code libraryIds}. */
+    static ComponentDefinition nextDefinition(OpenDocument place, Set<String> libraryIds) {
+        return nextDefinition(MachineNaming.circuitOf(place).document(), libraryIds, RANDOM);
+    }
+
     /** A new machine id that none of {@code takenIds} is (a duplicate gets one too, {@link MachineDuplication}). */
     static String freeId(Set<String> takenIds) {
         return freeId(takenIds, RANDOM);

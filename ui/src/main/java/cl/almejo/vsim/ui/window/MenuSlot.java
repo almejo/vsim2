@@ -52,7 +52,9 @@ public enum MenuSlot {
     CIRCUIT_FROM_EXPRESSIONS(MenuId.LOGIC, 1, null),
     KARNAUGH_PRACTICE(MenuId.LOGIC, 2, null),
     /** «Probar la máquina…» (a state machine's test mode). */
-    TEST_MACHINE(MenuId.LOGIC, 3, null);
+    TEST_MACHINE(MenuId.LOGIC, 3, null),
+    /** «¿Qué máquina es?» (a selection of flip-flops and gates read as a state machine). */
+    INFER_MACHINE(MenuId.LOGIC, 3, null);
 
     private final MenuId menu;
     private final MenuSlot parent;

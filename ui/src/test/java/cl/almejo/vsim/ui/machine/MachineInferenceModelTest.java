@@ -1,0 +1,129 @@
+package cl.almejo.vsim.ui.machine;
+
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.machine.MachineState;
+import cl.almejo.vsim.core.machine.infer.InferenceNames;
+import cl.almejo.vsim.core.machine.infer.InferenceResult;
+import cl.almejo.vsim.core.machine.infer.InferredMachine;
+import cl.almejo.vsim.core.machine.infer.MachineInference;
+import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.i18n.Messages;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** What the «¿Qué máquina es?» dialog edits before «Crear la máquina»: pin names, state names, the replace option. */
+class MachineInferenceModelTest {
+
+    private OpenDocument openDocument;
+    private MachineInferenceModel model;
+
+    @BeforeEach
+    void inferTheCounter() {
+        Messages.initialize(Messages.SPANISH);
+        openDocument = OpenDocument.createEmpty(StandardComponentTypes.registry());
+        InferenceFixtures.twoBitCounter(openDocument);
+        InferenceResult result = MachineInference.infer(openDocument.document(), Set.of(), openDocument.registry(),
+                InferenceNames.DEFAULTS);
+        InferredMachine inferred = ((InferenceResult.Inferred) result).machine();
+        model = new MachineInferenceModel(inferred);
+    }
+
+    @AfterEach
+    void close() {
+        openDocument.close();
+    }
+
+    @Test
+    void itStartsAsTheInferredMachineWithItsDefaultNames() {
+        assertThat(model.machine().states()).extracting(MachineState::name).containsExactly("S00", "S01", "S10", "S11");
+        assertThat(model.outputDefaults()).containsExactly("A", "B");
+        assertThat(model.outputName("A")).isEqualTo("A");
+        assertThat(model.inputDefaults()).isEmpty();
+        assertThat(model.problem()).isEmpty();
+        assertThat(model.replaceSelection()).as("off unless the user asks").isFalse();
+    }
+
+    @Test
+    void anOutputRenamedIsRenamedInTheMachine() {
+        model.setOutputName("A", "Alto");
+
+        assertThat(model.machine().outputNames()).containsExactly("Alto", "B");
+        assertThat(model.outputName("A")).isEqualTo("Alto");
+        assertThat(model.problem()).isEmpty();
+    }
+
+    @Test
+    void aNameThatIsNotUsableBlocksCreatingAndSaysWhy() {
+        model.setOutputName("A", "9x");
+
+        assertThat(model.problem()).hasValueSatisfying(problem -> assertThat(problem).contains("9x"));
+        assertThat(model.machine().outputNames()).as("the machine keeps the last good name").containsExactly("A", "B");
+
+        model.setOutputName("A", "Alto");
+
+        assertThat(model.problem()).isEmpty();
+    }
+
+    @Test
+    void aNameAnotherPinHasBlocksCreating() {
+        model.setOutputName("A", "B");
+
+        assertThat(model.problem()).isPresent();
+    }
+
+    @Test
+    void aStateRenamedKeepsItsOutputsAndArrows() {
+        String stateId = model.machine().states().get(1).id();
+
+        model.setStateName(stateId, "Uno");
+
+        assertThat(model.stateName(stateId)).isEqualTo("Uno");
+        assertThat(model.machine().state(stateId).orElseThrow().name()).isEqualTo("Uno");
+        assertThat(model.problem()).isEmpty();
+    }
+
+    @Test
+    void aStateNameThatIsBlankOrTakenBlocksCreating() {
+        String stateId = model.machine().states().get(1).id();
+
+        model.setStateName(stateId, "  ");
+        assertThat(model.problem()).isPresent();
+
+        model.setStateName(stateId, "S00");
+        assertThat(model.problem()).isPresent();
+
+        model.setStateName(stateId, "Uno");
+        assertThat(model.problem()).isEmpty();
+    }
+
+    @Test
+    void giveSimpleNamesCallsTheStatesS0S1AndSoOnFollowingTheOrderOfTheCodes() {
+        model.giveSimpleNames();
+
+        assertThat(model.machine().states()).extracting(MachineState::name).containsExactly("S0", "S1", "S2", "S3");
+        assertThat(model.problem()).isEmpty();
+    }
+
+    @Test
+    void theCodeOfAStateIsExplainedWithTheFlipFlopsNames() {
+        String stateId = model.machine().states().get(2).id();
+
+        assertThat(model.codeOf(stateId)).isEqualTo("Q1 Q0 = 10");
+        model.giveSimpleNames();
+        assertThat(model.codeOf(stateId)).as("renaming does not lose it").isEqualTo("Q1 Q0 = 10");
+    }
+
+    @Test
+    void theReplaceOptionIsKept() {
+        model.setReplaceSelection(true);
+
+        assertThat(model.replaceSelection()).isTrue();
+        assertThat(List.copyOf(model.unreachableStateIds())).isEmpty();
+    }
+}

@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.machine.infer;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.PinSpec;
+import cl.almejo.vsim.core.component.standard.SequentialTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
@@ -231,9 +232,14 @@ final class InferenceCircuit {
 
     /**
      * An asynchronous pin (an input pin a flip-flop does not read at the edge) driven by logic is refused; one driven
-     * by an input makes that input the machine's RST, not one of its inputs.
+     * by an input makes that input the machine's RST, not one of its inputs. The machine's RST goes to its first
+     * state, the all-zero code, so it is read only when every flip-flop is cleared by an input and none is preset by
+     * one ({@link Kind#RESET_NOT_TO_FIRST_STATE}).
      */
     private void checkAsynchronousPins() {
+        List<StateBit> notCleared = new ArrayList<>();
+        Optional<StateBit> preset = Optional.empty();
+        boolean someCleared = false;
         for (StateBit bit : stateBits) {
             ComponentType type = bit.flipFlop().type();
             boolean fromLogic = false;
@@ -247,7 +253,33 @@ final class InferenceCircuit {
             if (fromLogic) {
                 obstacles.add(InferenceObstacle.of(Kind.ASYNC_PIN_FROM_LOGIC, bit.name()));
             }
+            if (preset.isEmpty() && isDrivenByInput(bit, SequentialTypes.PRESET_PIN)) {
+                preset = Optional.of(bit);
+            }
+            if (isDrivenByInput(bit, SequentialTypes.CLEAR_PIN)) {
+                someCleared = true;
+            } else {
+                notCleared.add(bit);
+            }
         }
+        if (preset.isPresent()) {
+            obstacles.add(InferenceObstacle.of(Kind.RESET_NOT_TO_FIRST_STATE, preset.get().name()));
+        } else if (someCleared && !notCleared.isEmpty()) {
+            obstacles.add(InferenceObstacle.of(Kind.RESET_NOT_TO_FIRST_STATE, notCleared.getFirst().name()));
+        }
+    }
+
+    /** Whether the pin {@code pinName} of {@code bit}'s flip-flop is driven by a switch, a button or an input pin. */
+    private boolean isDrivenByInput(StateBit bit, String pinName) {
+        ComponentType type = bit.flipFlop().type();
+        for (int pinIndex = 0; pinIndex < type.pinCount(); pinIndex++) {
+            if (type.pin(pinIndex).name().equals(pinName)) {
+                Optional<String> net = netOf(bit.flipFlop(), pinIndex);
+                return net.isPresent() && drivers(net.get()).stream()
+                        .anyMatch(pin -> !StandardComponentTypes.CONSTANT.equals(typeIdOf(pin)));
+            }
+        }
+        return false;
     }
 
     private boolean acceptAsReset(Optional<String> net) {

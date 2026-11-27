@@ -30,6 +30,11 @@ public record InferenceObstacle(Kind kind, List<String> arguments) {
         CLOCK_THROUGH_LOGIC("machine.infer.clockThroughLogic"),
         /** An asynchronous pin (CLR, PRE) of flip-flop {0} is driven by logic instead of an input. */
         ASYNC_PIN_FROM_LOGIC("machine.infer.asyncPinFromLogic"),
+        /**
+         * Resetting would not take every flip-flop to 0, the machine's first state: flip-flop {0} has its PRE on an
+         * input, or its CLR on none while the others' are on one.
+         */
+        RESET_NOT_TO_FIRST_STATE("machine.infer.resetNotToFirstState"),
         /** No LED, output pin or wire leaving the selection: the machine would show nothing. */
         NO_OUTPUTS("machine.infer.noOutputs"),
         /** {0} inputs, more than the {1} a condition is minimized over. */

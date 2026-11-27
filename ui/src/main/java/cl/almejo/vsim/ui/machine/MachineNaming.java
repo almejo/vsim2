@@ -58,10 +58,11 @@ final class MachineNaming {
     /**
      * Renames {@code definitionId} to {@code text} (without its outer spaces), in the circuit and, when it is there,
      * in «Mis componentes», as one undo step of the circuit, when it is a good name ({@link #problem}) and not the one
-     * it has; returns whether it did.
+     * it has; returns whether it did. Nothing happens, and it says no, when the machine is not in the circuit any more.
      */
     static boolean rename(OpenDocument place, MachineLibrary library, String definitionId, String text) {
-        if (problem(place, library, definitionId, text).isPresent()
+        // an undo took the machine away while its name was still in Propiedades (the selected piece went with it)
+        if (nameOf(place, definitionId).isEmpty() || problem(place, library, definitionId, text).isPresent()
                 || nameOf(place, definitionId).filter(text.strip()::equals).isPresent()) {
             return false;
         }
