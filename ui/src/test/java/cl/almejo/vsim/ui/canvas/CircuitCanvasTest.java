@@ -20,6 +20,7 @@ import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.edges.StubEdgeHandle;
 import cl.almejo.vsim.ui.clipboard.FileListTransferable;
 import cl.almejo.vsim.ui.clipboard.FragmentTransferable;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import javax.swing.TransferHandler;
 import java.awt.Cursor;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.Point;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
@@ -211,6 +213,27 @@ class CircuitCanvasTest {
         assertThat(canvas.viewport().zoom()).isCloseTo(1.25, within(1e-9));
         assertThat(canvas.viewport().screenToGrid(100, 50).getX()).isCloseTo(before.getX(), within(1e-9));
         assertThat(zooms).containsExactly(1.25);
+    }
+
+    @Test
+    void anEdgeHandleThatTakesTheWheelKeepsItFromTheView() {
+        List<Double> rotations = new ArrayList<>();
+        canvas.setSize(400, 300);
+        canvas.addEdgeHandle(new StubEdgeHandle(new Rectangle(0, 0, 50, 50), 1) {
+            @Override
+            public boolean wheel(CanvasMouseEvent event, double rotation) {
+                rotations.add(rotation);
+                return true;
+            }
+        });
+        Point2D origin = canvas.viewport().gridToScreen(0, 0);
+        canvas.getMouseWheelListeners()[0].mouseWheelMoved(new MouseWheelEvent(canvas, MouseEvent.MOUSE_WHEEL, 0,
+                0, 10, 10, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1));
+        assertThat(rotations).containsExactly(1.0);
+        assertThat(canvas.viewport().gridToScreen(0, 0)).isEqualTo(origin);
+        canvas.getMouseWheelListeners()[0].mouseWheelMoved(new MouseWheelEvent(canvas, MouseEvent.MOUSE_WHEEL, 0,
+                0, 100, 100, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1));
+        assertThat(canvas.viewport().gridToScreen(0, 0)).isNotEqualTo(origin);
     }
 
     @Test

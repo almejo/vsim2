@@ -1,6 +1,9 @@
 package cl.almejo.vsim.ui.app;
 
 import cl.almejo.vsim.automation.present.PresentationPace;
+import cl.almejo.vsim.ui.minimap.MapCorner;
+import cl.almejo.vsim.ui.minimap.MapPlacement;
+import cl.almejo.vsim.ui.minimap.MapSize;
 import cl.almejo.vsim.ui.paint.TextFont;
 import cl.almejo.vsim.ui.print.PageGeometry;
 import cl.almejo.vsim.ui.print.PageOrientation;
@@ -28,6 +31,42 @@ class AppPreferencesTest {
     private final AppPreferences preferences = new AppPreferences(node);
     private final AtomicInteger changes = new AtomicInteger();
     private final Path home = Path.of("/home/ana");
+
+    @Test
+    void theMinimapIsOnAndBottomRightMediumOpenUntilTheUserChangesIt() {
+        assertThat(preferences.showMinimap()).isTrue();
+        assertThat(preferences.minimapPlacement()).isEqualTo(MapPlacement.DEFAULT);
+
+        MapPlacement moved = new MapPlacement(MapCorner.TOP_LEFT, 40, 7, MapSize.LARGE, true);
+        preferences.setShowMinimap(false);
+        preferences.setMinimapPlacement(moved);
+
+        assertThat(preferences.showMinimap()).isFalse();
+        assertThat(preferences.minimapPlacement()).isEqualTo(moved);
+    }
+
+    @Test
+    void aNewMinimapPlacementIsOneChangeAndTheListenersSeeItWhole() {
+        MapPlacement moved = new MapPlacement(MapCorner.TOP_LEFT, 40, 7, MapSize.LARGE, true);
+        preferences.addListener(() -> {
+            changes.incrementAndGet();
+            assertThat(preferences.minimapPlacement()).isEqualTo(moved);
+        });
+
+        preferences.setMinimapPlacement(moved);
+        preferences.setMinimapPlacement(moved);
+
+        assertThat(changes).hasValue(1);
+    }
+
+    @Test
+    void anUnreadableMinimapPlacementReadsAsTheDefault() {
+        node.put("minimap.offsetX", "-3");
+        assertThat(preferences.minimapPlacement()).isEqualTo(MapPlacement.DEFAULT);
+
+        node.put("minimap.offsetX", "lejos");
+        assertThat(preferences.minimapPlacement()).isEqualTo(MapPlacement.DEFAULT);
+    }
 
     @Test
     void defaultsFollowTheSystem() {

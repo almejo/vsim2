@@ -91,6 +91,7 @@ public final class MachineMode {
         Runnable stopFeedingThePanes = canvas.addFrameListener(
                 () -> view.panes().forEach(CircuitCanvas::refreshSnapshot));
         MachineEditing editing = MachineEditing.install(view, canvas, palette);
+        Runnable removeMinimap = MachineMinimap.install(canvas, view.services().preferences());
         Runnable showProbes = MachineWaveStrip.install(view, place, machineId.get(), canvas);
         MachineMode mode = new MachineMode(view, canvas, frame, palette, editing,
                 () -> Animations.enabled(view.services().preferences()));
@@ -103,8 +104,8 @@ public final class MachineMode {
             PlaceBar.of(view).ifPresent(bar -> bar.machineTesting(mode.isTesting()));
         });
         view.putClientProperty(MachineMode.class, mode);
-        List<Runnable> undos = List.of(hideBarActions, showProbes, editing::uninstall, stopFeedingThePanes,
-                enableCircuitActions, showPalette, showDiagram, canvas::dispose);
+        List<Runnable> undos = List.of(hideBarActions, showProbes, removeMinimap, editing::uninstall,
+                stopFeedingThePanes, enableCircuitActions, showPalette, showDiagram, canvas::dispose);
         return () -> mode.uninstall(undos);
     }
 

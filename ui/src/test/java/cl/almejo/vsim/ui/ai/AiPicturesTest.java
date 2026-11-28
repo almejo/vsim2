@@ -3,6 +3,8 @@ package cl.almejo.vsim.ui.ai;
 import cl.almejo.vsim.automation.read.WindowPicture;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.CircuitCanvas;
+import cl.almejo.vsim.ui.canvas.edges.CaptureProbeHandle;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.window.EditorServices;
@@ -20,6 +22,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
@@ -84,6 +87,48 @@ class AiPicturesTest {
                     layOut(root);
                     BufferedImage image = AiPictures.window(new ShownWindow(view, root, "", List.of())).image();
                     return new int[] {image.getWidth(), image.getHeight()};
+                } finally {
+                    view.dispose();
+                }
+            });
+        } finally {
+            document.close();
+        }
+    }
+    /** The canvas is painted by {@code printAll} (so it is «printing», spec assumption 7) and the screen chrome stays out. */
+    @Test
+    void theOnScreenPictureIsPaintedForPrintAndLeavesOutTheHandlesNotShownInCaptures() throws Exception {
+        OpenDocument document = OpenDocument.createEmpty(StandardComponentTypes.registry());
+        try {
+            onEditor(() -> {
+                EditorView view = new EditorView(document, EditorServices.of(PainterRegistry.standard(),
+                        ColorScheme.LIGHT), NO_WINDOW);
+                try {
+                    JRootPane root = new JRootPane();
+                    root.setContentPane(view);
+                    root.setSize(800, 600);
+                    layOut(root);
+                    CircuitCanvas canvas = view.canvasPanes().panes().getFirst();
+                    CaptureProbeHandle chrome = new CaptureProbeHandle(canvas, Color.MAGENTA, false);
+                    canvas.addEdgeHandle(chrome);
+                    BufferedImage onScreen = new BufferedImage(canvas.getWidth(), canvas.getHeight(),
+                            BufferedImage.TYPE_INT_RGB);
+                    Graphics2D graphics = onScreen.createGraphics();
+                    canvas.paint(graphics);
+                    graphics.dispose();
+                    assertThat(chrome.paintedOnScreen()).isTrue();
+                    assertThat(chrome.paintedInCapture()).isFalse();
+                    assertThat(onScreen.getRGB(40, 40)).isEqualTo(Color.MAGENTA.getRGB());
+
+                    CaptureProbeHandle ruler = new CaptureProbeHandle(canvas, Color.GREEN, true);
+                    canvas.addEdgeHandle(ruler);
+                    BufferedImage picture = AiPictures.onScreenRegion(canvas, Optional.empty()).image();
+
+                    assertThat(chrome.paintedInCapture()).as("printAll marks the canvas as painting for print")
+                            .isFalse();
+                    assertThat(ruler.paintedInCapture()).isTrue();
+                    assertThat(picture.getRGB(40, 40)).isEqualTo(Color.GREEN.getRGB());
+                    return null;
                 } finally {
                     view.dispose();
                 }

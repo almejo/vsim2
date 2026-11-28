@@ -57,7 +57,7 @@ class MachineActionWalkTest {
             "view.circuitTree", "view.palette", "view.properties", "view.problems", "view.notes", "view.memoryMap",
             "view.selectTool", "view.panTool", "view.zoomIn", "view.zoomOut", "view.zoomReset", "view.zoomToFit",
             "view.zoomField", "view.centerView", "view.stickyNoteTool", "view.textTool", "view.nextProblem",
-            "view.previousProblem",
+            "view.previousProblem", "view.minimap",
             "view.presentationMode",
             "view.aiPresent", "view.showUsedShortcuts", "tools.karnaughPractice", "tools.testMachine", "tools.aiPanel",
             "help.findAction", "waveforms.toggle",
@@ -200,6 +200,11 @@ class MachineActionWalkTest {
     @Test
     void everyActionOfAMachineTabIsDisabledWithItsReasonOrKnownToWork() {
         assertThat(strays(walk())).isEmpty();
+    }
+
+    @Test
+    void theMinimapSwitchIsEnabledOnAMachinesTab() {
+        assertThat(walk().get("view.minimap").isEnabled()).isTrue();
     }
 
     @Test

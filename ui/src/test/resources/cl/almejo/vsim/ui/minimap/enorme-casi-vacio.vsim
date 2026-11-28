@@ -1,0 +1,639 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.9",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Enorme y casi vacío",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "switch",
+    "x" : 0,
+    "y" : 0,
+    "rotation" : 0,
+    "label" : "A",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c2",
+    "type" : "switch",
+    "x" : 12,
+    "y" : 0,
+    "rotation" : 0,
+    "label" : "B",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c3",
+    "type" : "switch",
+    "x" : 24,
+    "y" : 0,
+    "rotation" : 0,
+    "label" : "C",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c4",
+    "type" : "switch",
+    "x" : 0,
+    "y" : 8,
+    "rotation" : 0,
+    "label" : "D",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c5",
+    "type" : "switch",
+    "x" : 12,
+    "y" : 8,
+    "rotation" : 0,
+    "label" : "E",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c6",
+    "type" : "switch",
+    "x" : 24,
+    "y" : 8,
+    "rotation" : 0,
+    "label" : "F",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c7",
+    "type" : "and",
+    "x" : 14000,
+    "y" : 9000,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c8",
+    "type" : "or",
+    "x" : 14010,
+    "y" : 9000,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c9",
+    "type" : "xor",
+    "x" : 14020,
+    "y" : 9000,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c10",
+    "type" : "and",
+    "x" : 14000,
+    "y" : 9008,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c11",
+    "type" : "or",
+    "x" : 14010,
+    "y" : 9008,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c12",
+    "type" : "xor",
+    "x" : 14020,
+    "y" : 9008,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c13",
+    "type" : "and",
+    "x" : 14000,
+    "y" : 9016,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c14",
+    "type" : "or",
+    "x" : 14010,
+    "y" : 9016,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c15",
+    "type" : "xor",
+    "x" : 14020,
+    "y" : 9016,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c16",
+    "type" : "counter",
+    "x" : 14400,
+    "y" : 8800,
+    "rotation" : 0,
+    "label" : "Contador",
+    "parameters" : {
+      "delay" : 1,
+      "format" : "auto",
+      "width" : 8
+    }
+  }, {
+    "id" : "c17",
+    "type" : "led",
+    "x" : 14500,
+    "y" : 9100,
+    "rotation" : 0,
+    "label" : "L0",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c18",
+    "type" : "led",
+    "x" : 14506,
+    "y" : 9100,
+    "rotation" : 0,
+    "label" : "L1",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c19",
+    "type" : "led",
+    "x" : 14512,
+    "y" : 9100,
+    "rotation" : 0,
+    "label" : "L2",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c20",
+    "type" : "led",
+    "x" : 14518,
+    "y" : 9100,
+    "rotation" : 0,
+    "label" : "L3",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c21",
+    "type" : "led",
+    "x" : 14524,
+    "y" : 9100,
+    "rotation" : 0,
+    "label" : "L4",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c22",
+    "type" : "led",
+    "x" : 28600,
+    "y" : 600,
+    "rotation" : 0,
+    "label" : "S0",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c23",
+    "type" : "led",
+    "x" : 28606,
+    "y" : 600,
+    "rotation" : 0,
+    "label" : "S1",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c24",
+    "type" : "led",
+    "x" : 28612,
+    "y" : 600,
+    "rotation" : 0,
+    "label" : "S2",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c25",
+    "type" : "led",
+    "x" : 28600,
+    "y" : 606,
+    "rotation" : 0,
+    "label" : "S3",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c26",
+    "type" : "led",
+    "x" : 28606,
+    "y" : 606,
+    "rotation" : 0,
+    "label" : "S4",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c27",
+    "type" : "led",
+    "x" : 28612,
+    "y" : 606,
+    "rotation" : 0,
+    "label" : "S5",
+    "parameters" : {
+      "color" : "red"
+    }
+  }, {
+    "id" : "c28",
+    "type" : "and",
+    "x" : 6000,
+    "y" : 15500,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c29",
+    "type" : "or",
+    "x" : 6010,
+    "y" : 15500,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c30",
+    "type" : "xor",
+    "x" : 6020,
+    "y" : 15500,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c31",
+    "type" : "ram",
+    "x" : 22000,
+    "y" : 14000,
+    "rotation" : 0,
+    "label" : "RAM",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "",
+      "data" : "separate",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "width" : 8,
+      "words" : "256",
+      "write" : "clock"
+    }
+  }, {
+    "id" : "c32",
+    "type" : "and",
+    "x" : 21000,
+    "y" : 4200,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c33",
+    "type" : "switch",
+    "x" : 29400,
+    "y" : 19400,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c34",
+    "type" : "or",
+    "x" : 29408,
+    "y" : 19400,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c35",
+    "type" : "switch",
+    "x" : 29416,
+    "y" : 19400,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "value" : "1"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w36",
+    "x1" : 29404,
+    "y1" : 19401,
+    "x2" : 29406,
+    "y2" : 19401
+  }, {
+    "id" : "w37",
+    "x1" : 29406,
+    "y1" : 19400,
+    "x2" : 29406,
+    "y2" : 19401
+  }, {
+    "id" : "w38",
+    "x1" : 29406,
+    "y1" : 19400,
+    "x2" : 29408,
+    "y2" : 19400
+  }, {
+    "id" : "w39",
+    "x1" : 29404,
+    "y1" : 19401,
+    "x2" : 29406,
+    "y2" : 19401
+  }, {
+    "id" : "w40",
+    "x1" : 29406,
+    "y1" : 19401,
+    "x2" : 29406,
+    "y2" : 19404
+  }, {
+    "id" : "w41",
+    "x1" : 29406,
+    "y1" : 19404,
+    "x2" : 29408,
+    "y2" : 19404
+  }, {
+    "id" : "w42",
+    "x1" : 29412,
+    "y1" : 19402,
+    "x2" : 29416,
+    "y2" : 19402
+  }, {
+    "id" : "w43",
+    "x1" : 29416,
+    "y1" : 19401,
+    "x2" : 29416,
+    "y2" : 19402
+  }, {
+    "id" : "w44",
+    "x1" : 29416,
+    "y1" : 19401,
+    "x2" : 29420,
+    "y2" : 19401
+  }, {
+    "id" : "w46",
+    "x1" : 4,
+    "y1" : 1,
+    "x2" : 7002,
+    "y2" : 1
+  }, {
+    "id" : "w47",
+    "x1" : 7002,
+    "y1" : 1,
+    "x2" : 7002,
+    "y2" : 9000
+  }, {
+    "id" : "w48",
+    "x1" : 7002,
+    "y1" : 9000,
+    "x2" : 14000,
+    "y2" : 9000
+  }, {
+    "id" : "w49",
+    "x1" : 16,
+    "y1" : 1,
+    "x2" : 7013,
+    "y2" : 1
+  }, {
+    "id" : "w50",
+    "x1" : 7013,
+    "y1" : 1,
+    "x2" : 7013,
+    "y2" : 9000
+  }, {
+    "id" : "w51",
+    "x1" : 7013,
+    "y1" : 9000,
+    "x2" : 14010,
+    "y2" : 9000
+  }, {
+    "id" : "w52",
+    "x1" : 28,
+    "y1" : 1,
+    "x2" : 7024,
+    "y2" : 1
+  }, {
+    "id" : "w53",
+    "x1" : 7024,
+    "y1" : 1,
+    "x2" : 7024,
+    "y2" : 9000
+  }, {
+    "id" : "w54",
+    "x1" : 7024,
+    "y1" : 9000,
+    "x2" : 14020,
+    "y2" : 9000
+  }, {
+    "id" : "w55",
+    "x1" : 4,
+    "y1" : 9,
+    "x2" : 7002,
+    "y2" : 9
+  }, {
+    "id" : "w56",
+    "x1" : 7002,
+    "y1" : 9,
+    "x2" : 7002,
+    "y2" : 9008
+  }, {
+    "id" : "w57",
+    "x1" : 7002,
+    "y1" : 9008,
+    "x2" : 14000,
+    "y2" : 9008
+  }, {
+    "id" : "w58",
+    "x1" : 16,
+    "y1" : 9,
+    "x2" : 7013,
+    "y2" : 9
+  }, {
+    "id" : "w59",
+    "x1" : 7013,
+    "y1" : 9,
+    "x2" : 7013,
+    "y2" : 9008
+  }, {
+    "id" : "w60",
+    "x1" : 7013,
+    "y1" : 9008,
+    "x2" : 14010,
+    "y2" : 9008
+  }, {
+    "id" : "w61",
+    "x1" : 28,
+    "y1" : 9,
+    "x2" : 7024,
+    "y2" : 9
+  }, {
+    "id" : "w62",
+    "x1" : 7024,
+    "y1" : 9,
+    "x2" : 7024,
+    "y2" : 9008
+  }, {
+    "id" : "w63",
+    "x1" : 7024,
+    "y1" : 9008,
+    "x2" : 14020,
+    "y2" : 9008
+  }, {
+    "id" : "w64",
+    "x1" : 14024,
+    "y1" : 9018,
+    "x2" : 21312,
+    "y2" : 9018
+  }, {
+    "id" : "w65",
+    "x1" : 21312,
+    "y1" : 603,
+    "x2" : 21312,
+    "y2" : 9018
+  }, {
+    "id" : "w66",
+    "x1" : 21312,
+    "y1" : 603,
+    "x2" : 28601,
+    "y2" : 603
+  }, {
+    "id" : "w67",
+    "x1" : 14002,
+    "y1" : 9002,
+    "x2" : 14004,
+    "y2" : 9002
+  }, {
+    "id" : "w68",
+    "x1" : 14002,
+    "y1" : 9002,
+    "x2" : 14002,
+    "y2" : 9016
+  }, {
+    "id" : "w69",
+    "x1" : 14000,
+    "y1" : 9016,
+    "x2" : 14002,
+    "y2" : 9016
+  }, {
+    "id" : "w70",
+    "x1" : 14090,
+    "y1" : 9150,
+    "x2" : 14090,
+    "y2" : 15515
+  }, {
+    "id" : "w71",
+    "x1" : 6000,
+    "y1" : 15515,
+    "x2" : 14090,
+    "y2" : 15515
+  }, {
+    "id" : "w72",
+    "x1" : 14620,
+    "y1" : 8920,
+    "x2" : 22100,
+    "y2" : 8920
+  }, {
+    "id" : "w73",
+    "x1" : 22100,
+    "y1" : 8920,
+    "x2" : 22100,
+    "y2" : 14000
+  } ],
+  "labels" : [ {
+    "id" : "l45",
+    "x" : 1500,
+    "y" : 18800,
+    "text" : "Nota olvidada en una esquina"
+  } ]
+}

@@ -5,6 +5,9 @@ import cl.almejo.vsim.automation.present.PresentationSettings;
 import cl.almejo.vsim.core.io.LegacyGateMigration;
 import cl.almejo.vsim.core.layout.CircuitTidyOptions;
 import cl.almejo.vsim.core.wiring.TidyOptions;
+import cl.almejo.vsim.ui.minimap.MapCorner;
+import cl.almejo.vsim.ui.minimap.MapPlacement;
+import cl.almejo.vsim.ui.minimap.MapSize;
 import cl.almejo.vsim.ui.paint.TextFont;
 import cl.almejo.vsim.ui.print.PageGeometry;
 import cl.almejo.vsim.ui.print.PageOrientation;
@@ -22,6 +25,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -117,6 +121,44 @@ public final class AppPreferences {
 
     public void setHighlightNetOnHover(boolean highlight) {
         putFlag(HIGHLIGHT_NET_ON_HOVER, highlight);
+    }
+
+    /** «Minimapa»: the map and the edge arrows while the circuit does not fit; on by default. */
+    public boolean showMinimap() {
+        return flag(SHOW_MINIMAP, true);
+    }
+
+    public void setShowMinimap(boolean show) {
+        putFlag(SHOW_MINIMAP, show);
+    }
+
+    /**
+     * Where the map sits, its size and whether it is collapsed, shared by every pane; {@link MapPlacement#DEFAULT}
+     * until the user moves it, or when a stored value is unreadable.
+     */
+    public MapPlacement minimapPlacement() {
+        MapPlacement fallback = MapPlacement.DEFAULT;
+        try {
+            return new MapPlacement(enumValue(MINIMAP_CORNER, MapCorner.class, fallback.corner()),
+                    Integer.parseInt(read(MINIMAP_OFFSET_X, Integer.toString(fallback.offsetX()))),
+                    Integer.parseInt(read(MINIMAP_OFFSET_Y, Integer.toString(fallback.offsetY()))),
+                    enumValue(MINIMAP_SIZE, MapSize.class, fallback.size()),
+                    flag(MINIMAP_COLLAPSED, fallback.collapsed()));
+        } catch (IllegalArgumentException exception) {
+            return fallback;
+        }
+    }
+
+    /** Saves the five values, then tells the listeners once: none of them sees a new corner with the old offsets. */
+    public void setMinimapPlacement(MapPlacement placement) {
+        Objects.requireNonNull(placement, "placement");
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(MINIMAP_CORNER, placement.corner().name());
+        values.put(MINIMAP_OFFSET_X, Integer.toString(placement.offsetX()));
+        values.put(MINIMAP_OFFSET_Y, Integer.toString(placement.offsetY()));
+        values.put(MINIMAP_SIZE, placement.size().name());
+        values.put(MINIMAP_COLLAPSED, Boolean.toString(placement.collapsed()));
+        putTogether(values);
     }
 
     /** «Mostrar los atajos al usarlos»: a chip with the shortcut of each action run; off by default. */
@@ -308,6 +350,12 @@ public final class AppPreferences {
     static final String HIGHLIGHT_NET_ON_HOVER = "view.highlightNet";
     static final String SHOW_SHEETS = "sheets.show";
     static final String SHOW_USED_SHORTCUTS = "shortcutEcho.show";
+    static final String SHOW_MINIMAP = "minimap.show";
+    static final String MINIMAP_CORNER = "minimap.corner";
+    static final String MINIMAP_OFFSET_X = "minimap.offsetX";
+    static final String MINIMAP_OFFSET_Y = "minimap.offsetY";
+    static final String MINIMAP_SIZE = "minimap.size";
+    static final String MINIMAP_COLLAPSED = "minimap.collapsed";
     static final String NEWS_SHOWN_VERSION = "whatsNew.shownVersion";
     static final String MACHINE_TEST_HELP_SEEN = "machine.testHelpSeen";
     static final String PREFERENCES_LAST_GROUP = "preferences.lastGroup";
@@ -1296,11 +1344,23 @@ public final class AppPreferences {
         return node.get(key, fallback);
     }
 
+    /** The user's own choice in this window: it replaces what was layered there, and is saved. */
     private void put(String key, String value) {
-        // the user's own choice in this window replaces what was layered there, and is saved
-        boolean wasLayered = layer != null && layer.forget(key);
-        if (store(key, value) || wasLayered) {
-            notifyListeners(key);
+        putTogether(Map.of(key, value));
+    }
+
+    /**
+     * {@link #put} for several keys that change as one: each replaces what was layered for it in this window and is
+     * saved, and the listeners hear once, after all are.
+     */
+    private void putTogether(Map<String, String> values) {
+        boolean changed = false;
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            boolean wasLayered = layer != null && layer.forget(value.getKey());
+            changed |= store(value.getKey(), value.getValue()) || wasLayered;
+        }
+        if (changed) {
+            notifyListeners(String.join(", ", values.keySet()));
         }
     }
 

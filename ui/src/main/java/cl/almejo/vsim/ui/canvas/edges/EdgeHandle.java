@@ -29,8 +29,26 @@ public interface EdgeHandle {
         return cursor();
     }
 
-    /** The tooltip over the handle; empty for none. */
-    String tooltip();
+    /** The tooltip over the handle; empty for none (the default). */
+    default String tooltip() {
+        return "";
+    }
+
+    /**
+     * The tooltip over {@code event}'s point, inside the hit area; {@link #tooltip()} unless the handle names different
+     * things in different places (the minimap names the frame, part or problem under the pointer).
+     */
+    default String tooltipAt(CanvasMouseEvent event) {
+        return tooltip();
+    }
+
+    /**
+     * Whether captures show the handle (the AI's picture of the canvas, the window capture): true for the rulers and
+     * the guides; false for the minimap and the edge arrows, which are only there to find one's way (minimapa spec §3).
+     */
+    default boolean shownInCaptures() {
+        return true;
+    }
 
     /**
      * Whether a press (or the pointer) at {@code event}, already inside the hit area, is this handle's: a guide line
@@ -38,6 +56,35 @@ public interface EdgeHandle {
      */
     default boolean claims(CanvasMouseEvent event) {
         return true;
+    }
+
+    /**
+     * A right press on the handle (already claimed): a handle with a context menu shows it here. It starts no gesture,
+     * and the press never reaches the tool. Nothing by default.
+     */
+    default void contextMenu(CanvasMouseEvent event) {
+    }
+
+    /**
+     * A wheel turn of {@code rotation} steps (positive toward the user) with the pointer over the handle; true when the
+     * handle took it (the minimap zooms the canvas at the map point), false to let the canvas scroll or zoom as usual.
+     * False by default.
+     */
+    default boolean wheel(CanvasMouseEvent event, double rotation) {
+        return false;
+    }
+
+    /**
+     * The pointer moved (no button held) to {@code event}, inside the hit area: a handle that looks different over
+     * different parts of itself (the edge arrows brighten the one under the pointer) notes where it is. True when its
+     * look changed and the canvas must repaint; false by default, as the handle's own hover look is all there is.
+     */
+    default boolean hoverMoved(CanvasMouseEvent event) {
+        return false;
+    }
+
+    /** The pointer left the handle (to the canvas or off it): forget what {@link #hoverMoved} noted. Nothing by default. */
+    default void hoverEnded() {
     }
 
     void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered);

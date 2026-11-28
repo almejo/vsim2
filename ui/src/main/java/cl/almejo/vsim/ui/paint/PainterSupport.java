@@ -203,16 +203,23 @@ public final class PainterSupport {
         }
     }
 
-    /** {@code text}, cut with «…» when it is wider than {@code available} pixels. */
+    /**
+     * {@code text}, cut with «…» when it is wider than {@code available} pixels. The cut falls between characters
+     * (a code point is never split), and only «…» is left when not even one fits.
+     */
     public static String ellipsized(String text, FontMetrics metrics, double available) {
         if (FallbackText.stringWidth(metrics, text) <= available) {
             return text;
         }
-        String cut = text;
-        while (!cut.isEmpty() && FallbackText.stringWidth(metrics, cut + ELLIPSIS) > available) {
-            cut = cut.substring(0, cut.length() - 1);
+        int codePoints = text.codePointCount(0, text.length());
+        while (codePoints > 0) {
+            codePoints--;
+            String cut = text.substring(0, text.offsetByCodePoints(0, codePoints)) + ELLIPSIS;
+            if (FallbackText.stringWidth(metrics, cut) <= available) {
+                return cut;
+            }
         }
-        return cut + ELLIPSIS;
+        return ELLIPSIS;
     }
 
     /**

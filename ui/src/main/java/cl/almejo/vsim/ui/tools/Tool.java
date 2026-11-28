@@ -87,6 +87,15 @@ public interface Tool {
         return false;
     }
 
+    /**
+     * True while the tool carries something that follows the pointer (a part from the palette, a pasted fragment): a
+     * click drops it where the pointer is, so nothing else at the canvas edge may take the pointer or the click.
+     * False by default.
+     */
+    default boolean followsThePointer() {
+        return false;
+    }
+
     default void mousePressed(ToolContext context, CanvasMouseEvent event) {
     }
 
