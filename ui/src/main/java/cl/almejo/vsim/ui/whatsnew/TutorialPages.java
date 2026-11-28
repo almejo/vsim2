@@ -22,7 +22,7 @@ final class TutorialPages {
     }
 
     private static TutorialPage page(int number, String targetId, Optional<String> scene) {
-        return new TutorialPage(number, "tutorial.page" + number + ".title", "tutorial.page" + number + ".text",
+        return new TutorialPage("tutorial.page" + number + ".title", "tutorial.page" + number + ".text",
                 targetId, scene);
     }
 }

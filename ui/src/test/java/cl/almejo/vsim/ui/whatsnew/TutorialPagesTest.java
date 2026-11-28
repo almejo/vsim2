@@ -19,8 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TutorialPagesTest {
 
     @Test
-    void thereAreFivePagesNumberedInOrderWithTheTargetsOfTheSpec() {
-        assertThat(TutorialPages.ALL).extracting(TutorialPage::number).containsExactly(1, 2, 3, 4, 5);
+    void thereAreFivePagesInOrderWithTheTargetsOfTheSpec() {
+        assertThat(TutorialPages.ALL).extracting(TutorialPage::titleKey).containsExactly("tutorial.page1.title",
+                "tutorial.page2.title", "tutorial.page3.title", "tutorial.page4.title", "tutorial.page5.title");
+        assertThat(TutorialPages.of(3)).isSameAs(TutorialPages.ALL.get(2));
         assertThat(TutorialPages.ALL).extracting(TutorialPage::targetId).containsExactly(NewsTargets.PALETTE,
                 NewsTargets.CANVAS, NewsTargets.TOOLBAR_SIMULATION, "menu.logic", "menu.file");
     }

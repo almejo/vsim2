@@ -83,6 +83,21 @@ class TutorialPanelTest {
     }
 
     @Test
+    void thePictureIsNamedForScreenReadersWithItsPage() throws Exception {
+        TutorialPanel panel = panel();
+        assertThat(panel.pictureBox().getAccessibleContext().getAccessibleName())
+                .isEqualTo(Messages.format("tutorial.picture", 1));
+
+        onEditor(() -> {
+            panel.showPage(4);
+            return null;
+        });
+
+        assertThat(panel.pictureBox().getAccessibleContext().getAccessibleName())
+                .isEqualTo(Messages.format("tutorial.picture", 4));
+    }
+
+    @Test
     void startsOnPageOneWithBackDisabledAndSkipAlwaysThere() throws Exception {
         TutorialPanel panel = panel();
         assertThat(panel.page()).isEqualTo(1);

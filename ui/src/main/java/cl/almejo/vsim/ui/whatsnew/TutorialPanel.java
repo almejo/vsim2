@@ -1,12 +1,12 @@
 package cl.almejo.vsim.ui.whatsnew;
 
+import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.window.EditorView;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
-import javax.swing.AbstractAction;
 import javax.swing.AbstractButton;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -18,7 +18,6 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
@@ -69,7 +68,7 @@ final class TutorialPanel extends JPanel {
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));
     private final JButton backButton = new JButton(Messages.text("tutorial.back"));
     private final JButton primaryButton = new JButton();
-    private int page = 1;
+    private final TutorialPager pager = new TutorialPager(TutorialPages.ALL.size());
     private IntConsumer pageShown = shownPage -> { };
 
     /**
@@ -85,10 +84,10 @@ final class TutorialPanel extends JPanel {
         int gap = UIScale.scale(GAP);
         setLayout(new MigLayout("wrap 1, insets " + 2 * gap + ", gap 0 " + gap, "[" + width + "!]"));
         skipButton.putClientProperty("JButton.buttonType", "borderless");
-        showWhereButton.addActionListener(event -> handlers.showWhere().accept(page));
-        tryButton.addActionListener(event -> handlers.tryIt().accept(page));
+        showWhereButton.addActionListener(event -> handlers.showWhere().accept(pager.page()));
+        tryButton.addActionListener(event -> handlers.tryIt().accept(pager.page()));
         skipButton.addActionListener(event -> handlers.close().run());
-        backButton.addActionListener(event -> showPage(page - 1));
+        backButton.addActionListener(event -> showPage(pager.page() - 1));
         primaryButton.addActionListener(event -> primary());
         add(picture, "w " + width + "!, h " + picture.getPreferredSize().height + "!");
         add(dots, "growx");
@@ -118,48 +117,43 @@ final class TutorialPanel extends JPanel {
     }
 
     private void bindKeys() {
-        bind(KeyEvent.VK_RIGHT, "tutorial.next", () -> showPage(page + 1));
-        bind(KeyEvent.VK_LEFT, "tutorial.previous", () -> showPage(page - 1));
+        bind(KeyEvent.VK_RIGHT, "tutorial.next", () -> showPage(pager.page() + 1));
+        bind(KeyEvent.VK_LEFT, "tutorial.previous", () -> showPage(pager.page() - 1));
         bind(KeyEvent.VK_ENTER, "tutorial.primary", this::primary);
         bind(KeyEvent.VK_ESCAPE, "tutorial.skip", () -> handlers.close().run());
     }
 
     private void bind(int keyCode, String name, Runnable action) {
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(keyCode, 0), name);
-        getActionMap().put(name, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                action.run();
-            }
-        });
+        getActionMap().put(name, Actions.unnamed(action));
     }
 
     /** «Siguiente ›»: the next page; «Empezar» on the last one closes. */
     private void primary() {
-        if (page == TutorialPages.ALL.size()) {
+        if (pager.primaryCloses()) {
             handlers.close().run();
         } else {
-            showPage(page + 1);
+            showPage(pager.page() + 1);
         }
     }
 
     /** The page now shown, from 1. */
     int page() {
-        return page;
+        return pager.page();
     }
 
-    /** Shows {@code requested} (from 1); a page out of the five changes nothing. The keys are read again. */
+    /** Shows {@code requested} (from 1); a page that does not exist changes nothing. The keys are read again. */
     void showPage(int requested) {
-        if (requested < 1 || requested > TutorialPages.ALL.size()) {
+        if (!pager.show(requested)) {
             return;
         }
-        page = requested;
-        TutorialPage shown = TutorialPages.ALL.get(page - 1);
+        int page = pager.page();
+        TutorialPage shown = TutorialPages.of(page);
         title.setText(Messages.text(shown.titleKey()));
         text.show(textOf(shown));
         dots.setCurrent(page);
-        backButton.setEnabled(page > 1);
-        primaryButton.setText(Messages.text(page == TutorialPages.ALL.size() ? "tutorial.start" : "tutorial.next"));
+        backButton.setEnabled(pager.canGoBack());
+        primaryButton.setText(Messages.text(pager.primaryCloses() ? "tutorial.start" : "tutorial.next"));
         picture.show(page);
         pageShown.accept(page);
         revalidate();
@@ -226,8 +220,11 @@ final class TutorialPanel extends JPanel {
         return tryButton;
     }
 
-    /** The page's picture, drawn scaled to the box with a good interpolation; an empty box when there is none. */
-    private static final class PicturePane extends JComponent {
+    /**
+     * The page's picture, drawn scaled to the box with a good interpolation; an empty box when there is none. A label
+     * (with neither text nor icon) so screen readers read its name, «Imagen de la página n».
+     */
+    private static final class PicturePane extends JLabel {
 
         private final Function<Integer, Optional<BufferedImage>> pictures;
         private int shownPage = 1;
@@ -238,6 +235,7 @@ final class TutorialPanel extends JPanel {
 
         void show(int page) {
             shownPage = page;
+            getAccessibleContext().setAccessibleName(Messages.format("tutorial.picture", page));
             repaint();
         }
 
