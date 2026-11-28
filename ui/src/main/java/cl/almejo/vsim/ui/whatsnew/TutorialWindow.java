@@ -22,7 +22,7 @@ final class TutorialWindow implements TutorialDisplay {
     @Override
     public void open(TutorialPanel panel) {
         close();
-        Window owner = SwingUtilities.getWindowAncestor(panel.owner());
+        Window owner = SwingUtilities.getWindowAncestor(panel.view());
         JDialog shown = new JDialog(owner, Messages.text("tutorial.name"), Dialog.ModalityType.MODELESS);
         shown.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         shown.addWindowListener(WindowEvents.onClosing(panel::skip));
@@ -34,6 +34,13 @@ final class TutorialWindow implements TutorialDisplay {
         shown.addWindowListener(WindowEvents.onOpened(() -> panel.primaryButton().requestFocusInWindow()));
         dialog = shown;
         shown.setVisible(true);
+    }
+
+    @Override
+    public void toFront() {
+        if (dialog != null) {
+            dialog.toFront();
+        }
     }
 
     @Override

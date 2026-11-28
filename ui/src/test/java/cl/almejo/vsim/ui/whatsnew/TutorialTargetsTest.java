@@ -70,7 +70,7 @@ class TutorialTargetsTest {
         root.setContentPane(content);
         root.setSize(1200, 800);
         UiTestSupport.layOut(root);
-        targets = new TutorialTargets(view, ticker, ticker::now, () -> animations);
+        targets = new TutorialTargets(() -> view, ticker, ticker::now, () -> animations);
     }
 
     @AfterEach

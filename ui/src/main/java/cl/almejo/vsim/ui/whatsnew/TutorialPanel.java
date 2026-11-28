@@ -26,6 +26,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
  * The content of the «Primeros pasos» window: the page's picture, the dots, the title and text (its {@code {…}} keys
@@ -51,7 +52,7 @@ final class TutorialPanel extends JPanel {
     private static final int GAP = 8;
     private static final float TITLE_GROWTH = 2f;
 
-    private final EditorView view;
+    private final Supplier<EditorView> view;
     private final Handlers handlers;
     private final PicturePane picture;
     private final PageDots dots;
@@ -71,8 +72,11 @@ final class TutorialPanel extends JPanel {
     private int page = 1;
     private IntConsumer pageShown = shownPage -> { };
 
-    /** {@code pictures} gives the picture of a page (from 1), if there is one; read at every paint. */
-    TutorialPanel(EditorView view, Handlers handlers, Function<Integer, Optional<BufferedImage>> pictures) {
+    /**
+     * @param view     the tab the window shows now, whose keys the texts show
+     * @param pictures the picture of a page (from 1), if there is one; read at every paint
+     */
+    TutorialPanel(Supplier<EditorView> view, Handlers handlers, Function<Integer, Optional<BufferedImage>> pictures) {
         this.view = Objects.requireNonNull(view, "view");
         this.handlers = Objects.requireNonNull(handlers, "handlers");
         this.picture = new PicturePane(Objects.requireNonNull(pictures, "pictures"));
@@ -110,7 +114,7 @@ final class TutorialPanel extends JPanel {
     }
 
     private FlowText textOf(TutorialPage each) {
-        return new FlowText(TipKeys.items(Messages.text(each.textKey()), view));
+        return new FlowText(TipKeys.items(Messages.text(each.textKey()), view.get()));
     }
 
     private void bindKeys() {
@@ -178,9 +182,9 @@ final class TutorialPanel extends JPanel {
         handlers.close().run();
     }
 
-    /** The editor view this tutorial is about: the window that owns the tutorial window is its own. */
-    EditorView owner() {
-        return view;
+    /** The tab the window shows now: the window that owns the tutorial's window is its own. */
+    EditorView view() {
+        return view.get();
     }
 
     /** The button Enter presses: the window makes it its default button. */

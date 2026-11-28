@@ -16,6 +16,11 @@ final class TutorialPages {
     private TutorialPages() {
     }
 
+    /** The page {@code number}, from 1. */
+    static TutorialPage of(int number) {
+        return ALL.get(number - 1);
+    }
+
     private static TutorialPage page(int number, String targetId, Optional<String> scene) {
         return new TutorialPage(number, "tutorial.page" + number + ".title", "tutorial.page" + number + ".text",
                 targetId, scene);

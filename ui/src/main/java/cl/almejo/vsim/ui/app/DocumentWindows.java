@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.ToIntBiFunction;
 
@@ -111,6 +112,20 @@ public final class DocumentWindows<W> {
             return List.of();
         }
         return documentsOf(requester).stream().filter(OpenDocument::isPristine).toList();
+    }
+
+    /**
+     * Closes, with {@code closeGroup}, every group of the documents something newly opened from {@code requester}
+     * replaces ({@link #replacedBy}), in every window holding them; the documents in {@code opened} are what was just
+     * opened and are never replaced, even when they are pristine themselves (a new empty circuit).
+     */
+    public void closeReplaced(W requester, List<OpenDocument> opened, BiConsumer<W, OpenDocument> closeGroup) {
+        for (OpenDocument replaced : replacedBy(requester)) {
+            if (opened.contains(replaced)) {
+                continue;
+            }
+            windowsOf(replaced).forEach(window -> closeGroup.accept(window, replaced));
+        }
     }
 
     /** The first window holding the document backed by {@code file}, if that file is already open. */

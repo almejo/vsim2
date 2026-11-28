@@ -11,7 +11,7 @@ Parte de las [funciones de VSim 2](../funciones.md).
 ## Ventanas y pestañas
 
 - Una ventana tiene varios circuitos en **pestañas**, debajo de la barra de herramientas. Las pestañas de un mismo circuito forman un **grupo**: arriba llevan una franja gruesa (4 px) del color del circuito y su cuerpo lleva un tinte de ese color, más fuerte en la pestaña activa (cada circuito abierto recibe uno de seis colores, en el orden en que se abrió, más claros en el tema oscuro); dos circuitos con el mismo nombre se distinguen: el archivo suma su carpeta («4-bit adder — clase1») y un circuito sin guardar se numera desde el segundo («4-bit adder 2»). La pestaña del circuito muestra un ícono de documento, su nombre, «●» si tiene cambios sin guardar y una × para cerrarla. Al pasar el mouse dice «contador · doble clic: plegar sus componentes».
-- **Abrir en la misma ventana**: Archivo ▸ Abrir, Recientes, Ejemplos, Nuevo, importar un circuito de Logisim, crear un circuito desde una tabla de verdad o soltar un archivo `.vsim` sobre la ventana lo abren como un grupo nuevo en esa ventana, y su pestaña queda activa (un `.vsimcomponent.json` soltado se agrega a Mis componentes). Abrir un archivo ya abierto lleva a su pestaña, en la ventana donde esté. Al abrir VSim, la sesión anterior vuelve con sus ventanas y pestañas (ver [Sesión y recuperación](#sesión-y-recuperación)); los archivos de la línea de comandos (o de un doble clic en un `.vsim`) se suman a ella como grupos nuevos de la ventana activa, y uno que ya estaba en la sesión solo se enfoca. Las copias recuperadas que no estaban en la sesión abren cada una en su ventana. Si la ventana tenía solo un circuito nuevo sin tocar, ese circuito se cierra al abrir otro.
+- **Abrir en la misma ventana**: Archivo ▸ Abrir, Recientes, Ejemplos, Nuevo, importar un circuito de Logisim, crear un circuito desde una tabla de verdad o soltar un archivo `.vsim` sobre la ventana lo abren como un grupo nuevo en esa ventana, y su pestaña queda activa (un `.vsimcomponent.json` soltado se agrega a Mis componentes). Abrir un archivo ya abierto lleva a su pestaña, en la ventana donde esté. Al abrir VSim, la sesión anterior vuelve con sus ventanas y pestañas (ver [Sesión y recuperación](#sesión-y-recuperación)); los archivos de la línea de comandos (o de un doble clic en un `.vsim`) se suman a ella como grupos nuevos de la ventana activa, y uno que ya estaba en la sesión solo se enfoca. Las copias recuperadas que no estaban en la sesión abren cada una en su ventana. Si la ventana tenía solo un circuito nuevo sin tocar, ese circuito se cierra al abrir otro (aunque lo que se abre sea también un circuito vacío, como el de «Probarlo» de un consejo o «Pruébalo» de los Primeros pasos: ese se queda).
 - **Cambiar de pestaña**: un clic en la pestaña, Ctrl+Tab y Ctrl+Mayús+Tab (también Ctrl+Av Pág y Ctrl+Re Pág) recorren las pestañas de la ventana desde cualquier parte de ella (el lienzo, el panel derecho, el árbol, la paleta); Tab y Mayús+Tab siguen moviendo el foco de un panel a otro, y Ventana ▸ «Pestaña siguiente» / «Pestaña anterior» hacen lo mismo. El menú y la barra de herramientas de la ventana son los de la pestaña activa; el título de la ventana dice el circuito de la pestaña activa.
 - **Cerrar**: la × de la pestaña, el clic con el botón del medio o Archivo ▸ «Cerrar pestaña» (Ctrl+W, también en el menú Ventana) cierran la pestaña. Cerrar la última pestaña de un circuito cierra su grupo, y si ninguna otra ventana lo muestra, pregunta una vez si guardar los cambios. Archivo ▸ «Cerrar ventana» (Ctrl+Mayús+W) cierra todas las pestañas de la ventana y pregunta una vez por cada circuito que solo estaba en ella. Una ventana sin pestañas se cierra, y al cerrar la última ventana VSim termina, como antes.
 - **Reabrir pestaña cerrada** (Ctrl+Mayús+T): Ventana ▸ «Reabrir pestaña cerrada», justo después de «Cerrar los componentes de este circuito», trae de vuelta lo último que cerraste; pulsarlo otra vez trae lo anterior. VSim recuerda las últimas 20 cosas cerradas, una por cada cierre: una pestaña (de un componente, o una de varias pestañas del mismo circuito), un grupo entero (al cerrar la última pestaña de un circuito, con todas sus pestañas) o una ventana entera (Ctrl+Mayús+W, su botón de cerrar, o al cerrar su último grupo); «Cerrar los componentes de este circuito» cuenta una por pestaña, así vuelven de a una y en su orden. Mover un grupo a otra ventana, un componente que deja de existir en su circuito o salir de VSim no cuentan, y al abrir VSim la lista empieza vacía. Si la pestaña de una máquina de estados estaba en modo prueba al cerrarla, vuelve sin el modo prueba (tus pruebas quedaron como elegiste al cerrar) y un aviso lo dice, una sola vez.
@@ -319,16 +319,18 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   cualquiera salta a ella), «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
   última, que cierra). Con el teclado: → y ← cambian de página, Enter es el botón principal y Esc es «Saltar».
 - «◎ Muéstrame dónde» hace parpadear tres veces un anillo naranja alrededor de lo que la página nombra (la Paleta, el
-  lienzo, los cuatro botones de simulación, el menú Lógica o el menú Archivo) en la ventana de VSim que abrió los
-  Primeros pasos; no mueve ni comprueba nada, y con «Animaciones» en «No» el anillo queda quieto el mismo rato en vez
+  lienzo, los cuatro botones de simulación, el menú Lógica o el menú Archivo) en la pestaña que muestra ahora la
+  ventana de VSim de los Primeros pasos (si cambias de pestaña, el botón mira la nueva); no mueve ni comprueba nada, y con «Animaciones» en «No» el anillo queda quieto el mismo rato en vez
   de parpadear. Si lo que nombra no se ve (la Paleta oculta, los botones que no caben en una ventana angosta, el modo
   presentación), el botón queda apagado, nunca escondido, y su globo explica por qué («La Paleta está oculta: Ver ▸
   Paneles ▸ Paleta»).
 - «▸ Pruébalo con este circuito» abre, en una pestaña nueva, el circuito que la página muestra (la primera, uno vacío;
   la segunda, las piezas sin cables; las demás, el circuito ya conectado) con el nombre «Mi primer circuito», sin
-  guardar. Los Primeros pasos siguen abiertos para que sigas leyendo mientras pruebas.
-- La ventana no bloquea nada (puedes seguir con el circuito mientras está abierta), es de la ventana de VSim que la
-  abrió y crece con el tamaño de la interfaz y con el modo presentación. Las imágenes son del tema claro u oscuro que
+  guardar. Los Primeros pasos siguen abiertos para que sigas leyendo mientras pruebas, también cuando la pestaña nueva
+  reemplaza al circuito vacío sin tocar del primer inicio.
+- La ventana no bloquea nada (puedes seguir con el circuito mientras está abierta) y es de la ventana de VSim, no de
+  una pestaña: hay como mucho una por ventana, sigue abierta aunque cierres la pestaña desde donde la abriste y se
+  cierra con la ventana. Es crece con el tamaño de la interfaz y con el modo presentación. Las imágenes son del tema claro u oscuro que
   usas y del idioma (español, o inglés en los demás).
 - Se abre sola una vez, a quien usa VSim por primera vez, antes que las burbujas de «Qué hay de nuevo» y que el
   consejo del día (que ese día ya no sale); espera a que termine de abrirse la ventana y a que salgas del
@@ -338,7 +340,7 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   no la recibe sola: la burbuja de «Qué hay de nuevo» de la 0.10 apunta a Ayuda.
 - Ayuda ▸ «Primeros pasos» (justo después de «Atajos de teclado»; también en la
   [paleta de comandos](edicion.md#paleta-de-comandos), con «tutorial», «empezar» o «guía») la abre cuando quieras, en
-  la primera página.
+  la primera página; si ya está abierta, la trae al frente en la página donde ibas.
 
 ## Qué hay de nuevo
 

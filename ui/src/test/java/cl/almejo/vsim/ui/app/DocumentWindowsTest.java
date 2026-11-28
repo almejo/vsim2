@@ -255,6 +255,21 @@ class DocumentWindowsTest {
     }
 
     @Test
+    void aNewEmptyCircuitClosesTheUntouchedTabsButNeverItself() {
+        OpenDocument untouched = newDocument();
+        OpenDocument openedNow = newDocument(); // «Pruébalo» of an empty circuit: pristine as well
+        windows.add(untouched, "one");
+        windows.add(openedNow, "one");
+        List<String> closed = new ArrayList<>();
+
+        windows.closeReplaced("one", List.of(openedNow),
+                (window, replaced) -> closed.add(window + ":" + (replaced == untouched ? "untouched" : "new")));
+
+        // closing the new one too would leave the window empty: it closes, and with it VSim on a first launch
+        assertThat(closed).containsExactly("one:untouched");
+    }
+
+    @Test
     void anOpenedExampleIsAnUntitledUnmodifiedDocumentThatIsNeverReplaced() {
         CircuitDocument example = new CircuitDocument();
         example.setName("Sumador completo");

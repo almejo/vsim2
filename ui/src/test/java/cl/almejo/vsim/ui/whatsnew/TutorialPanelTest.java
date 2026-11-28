@@ -71,7 +71,7 @@ class TutorialPanelTest {
     }
 
     private TutorialPanel panel() throws Exception {
-        return onEditor(() -> new TutorialPanel(view, new TutorialPanel.Handlers(() -> calls.add("close"),
+        return onEditor(() -> new TutorialPanel(() -> view, new TutorialPanel.Handlers(() -> calls.add("close"),
                 page -> calls.add("where " + page), page -> calls.add("try " + page)), page -> Optional.empty()));
     }
 

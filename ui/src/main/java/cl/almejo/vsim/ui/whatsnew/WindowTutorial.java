@@ -1,0 +1,138 @@
+package cl.almejo.vsim.ui.whatsnew;
+
+import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.io.CircuitFormatException;
+import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.window.EditorView;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.SwingUtilities;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * «Primeros pasos» of one editor window: at most one per window, shared by its tabs. It outlives the tab that opened
+ * it (also the untouched first tab that «Pruébalo» replaces) and goes with the window's last tab. «Muéstrame dónde»,
+ * the reason why it is off and «Pruébalo» work on the tab the window shows now. EDT only.
+ */
+final class WindowTutorial {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(WindowTutorial.class);
+    /** The window name «Pruébalo» gives its tab: none, so the tab shows the circuit's own name. */
+    private static final String CIRCUIT_NAME = "";
+
+    private final TutorialExtension.Seams seams;
+    private final Runnable forget;
+    private final TutorialDisplay display;
+    private final TutorialTargets targets;
+    private final List<EditorView> views = new ArrayList<>();
+    private EditorView active;
+    private TutorialPanel panel;
+
+    /**
+     * @param forget what the extension does when the window's last tab goes: it forgets this window
+     */
+    WindowTutorial(TutorialExtension.Seams seams, Runnable forget) {
+        this.seams = Objects.requireNonNull(seams, "seams");
+        this.forget = Objects.requireNonNull(forget, "forget");
+        this.display = seams.displays().get();
+        this.targets = new TutorialTargets(this::activeView, seams.tickers().get(), seams.clock(),
+                () -> seams.animations().test(activeView().services().preferences()));
+    }
+
+    /** {@code view} is a tab of this window now; the first one is the one shown until the window says otherwise. */
+    void add(EditorView view) {
+        views.add(Objects.requireNonNull(view, "view"));
+        if (active == null) {
+            active = view;
+        }
+    }
+
+    /** The window brought {@code view}'s tab to the front: what the tutorial points at is there now. */
+    void shows(EditorView view) {
+        active = view;
+        refreshShowWhere();
+        SwingUtilities.invokeLater(this::refreshShowWhere); // a new tab is laid out only after it shows
+    }
+
+    /** {@code view}'s tab went; with the window's last one the tutorial closes and the window is forgotten. */
+    void remove(EditorView view) {
+        views.remove(view);
+        if (active == view) {
+            active = views.isEmpty() ? null : views.get(views.size() - 1);
+        }
+        if (views.isEmpty()) {
+            targets.dispose();
+            display.close();
+            panel = null;
+            forget.run();
+        } else {
+            refreshShowWhere();
+        }
+    }
+
+    /** The tab the window shows now (the last one added when the window never said). */
+    EditorView activeView() {
+        return active;
+    }
+
+    /** Opens the tutorial on its first page; when it is open already it comes to the front, on the page it shows. */
+    void open() {
+        if (active == null) {
+            return;
+        }
+        if (display.isOpen()) {
+            display.toFront();
+            return;
+        }
+        panel = new TutorialPanel(this::activeView,
+                new TutorialPanel.Handlers(display::close, this::showWhere, this::tryIt), seams.pictures().get());
+        panel.whenPageShown(page -> refreshShowWhere());
+        refreshShowWhere();
+        display.open(panel);
+    }
+
+    /** «Muéstrame dónde» is on when the current page's target shows; else off, with the reason as its tooltip. */
+    void refreshShowWhere() {
+        if (panel == null || active == null) {
+            return;
+        }
+        Optional<String> reason = targets.reasonWhyNot(TutorialPages.of(panel.page()));
+        panel.setShowWhereState(reason.isEmpty(), reason.orElse(null));
+    }
+
+    private void showWhere(int page) {
+        targets.blink(TutorialPages.of(page));
+        refreshShowWhere();
+    }
+
+    /**
+     * «Pruébalo con este circuito»: the page's scene (a new empty circuit on the first page) in a new tab of the window
+     * named from the bundle, never saved; the tutorial stays open. A scene that cannot be read is logged and nothing
+     * opens.
+     */
+    private void tryIt(int page) {
+        if (active == null) {
+            return;
+        }
+        CircuitDocument document;
+        try {
+            document = documentOf(TutorialPages.of(page));
+        } catch (CircuitFormatException exception) {
+            LOGGER.error("Could not open the circuit of the tutorial's page {}", page, exception);
+            return;
+        }
+        // Not a user edit: the document is not wrapped in an OpenDocument yet, so it has no history to record it.
+        document.setName(Messages.text("tutorial.circuitName"));
+        active.windowCommands().showUntitled(document, CIRCUIT_NAME);
+    }
+
+    private CircuitDocument documentOf(TutorialPage page) throws CircuitFormatException {
+        Optional<String> scene = page.scene();
+        return scene.isPresent() ? seams.scenes().read(scene.get()) : new CircuitDocument();
+    }
+}

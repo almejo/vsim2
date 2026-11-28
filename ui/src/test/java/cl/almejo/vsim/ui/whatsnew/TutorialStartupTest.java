@@ -77,6 +77,10 @@ class TutorialStartupTest {
         }
 
         @Override
+        public void toFront() {
+        }
+
+        @Override
         public void close() {
             open = false;
         }
@@ -187,7 +191,7 @@ class TutorialStartupTest {
         throw new AssertionError("no «Primeros pasos» in Ayuda: " + UiTestSupport.texts(help));
     }
 
-    /** Each view has a window of its own; these are the ones showing now. */
+    /** The tutorial windows showing now (the views here share one window: at most one). */
     private List<FakeDisplay> shown() {
         return displays.stream().filter(FakeDisplay::isOpen).toList();
     }

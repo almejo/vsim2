@@ -673,9 +673,7 @@ public final class Application {
 
     /** The pristine documents of {@code requester} go once something was opened from it (Abrir, Ejemplos). */
     private void closeReplaced(CircuitWindow requester) {
-        for (OpenDocument replaced : windows.replacedBy(requester)) {
-            windows.windowsOf(replaced).forEach(window -> window.closeGroup(replaced));
-        }
+        windows.closeReplaced(requester, List.of(), CircuitWindow::closeGroup);
     }
 
     /**
@@ -714,7 +712,9 @@ public final class Application {
         OpenDocument opened = new OpenDocument(document, registry, null, false);
         opened.showUntitledAs(windowName);
         EditorView view = showIn(Optional.ofNullable(requester), opened, Optional.empty());
-        closeReplaced(requester);
+        // the new document is pristine too (a new empty circuit): closing it would empty the window, and on a first
+        // launch quit VSim (the tip's and the tutorial's «Probarlo»)
+        windows.closeReplaced(requester, List.of(opened), CircuitWindow::closeGroup);
         return view;
     }
 
