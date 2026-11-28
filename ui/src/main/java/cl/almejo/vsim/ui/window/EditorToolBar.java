@@ -211,10 +211,10 @@ final class EditorToolBar {
             toolBar.add(button);
         }
         toolBar.addSeparator();
-        toolBar.add(actions.start());
-        toolBar.add(actions.pause());
-        toolBar.add(actions.restart());
-        toolBar.add(actions.step());
+        for (Action simulationAction : List.of(actions.start(), actions.pause(), actions.restart(), actions.step())) {
+            // «Primeros pasos» rings the four of them together
+            NewsTargets.register(toolBar.add(simulationAction), NewsTargets.TOOLBAR_SIMULATION, NewsTargets.Side.BELOW);
+        }
         JComboBox<Double> speed = actions.createSpeedSelector();
         JLabel speedIcon = new JLabel(Icons.get(EditorActions.SPEED_ICON, Icons.MENU_SIZE));
         speedIcon.setToolTipText(speed.getToolTipText());

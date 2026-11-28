@@ -318,6 +318,15 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   tienes ahora, no los de fábrica. Abajo, una fila de puntos dice en qué página vas (la actual, rellena; un clic en
   cualquiera salta a ella), «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
   última, que cierra). Con el teclado: → y ← cambian de página, Enter es el botón principal y Esc es «Saltar».
+- «◎ Muéstrame dónde» hace parpadear tres veces un anillo naranja alrededor de lo que la página nombra (la Paleta, el
+  lienzo, los cuatro botones de simulación, el menú Lógica o el menú Archivo) en la ventana de VSim que abrió los
+  Primeros pasos; no mueve ni comprueba nada, y con «Animaciones» en «No» el anillo queda quieto el mismo rato en vez
+  de parpadear. Si lo que nombra no se ve (la Paleta oculta, los botones que no caben en una ventana angosta, el modo
+  presentación), el botón queda apagado, nunca escondido, y su globo explica por qué («La Paleta está oculta: Ver ▸
+  Paneles ▸ Paleta»).
+- «▸ Pruébalo con este circuito» abre, en una pestaña nueva, el circuito que la página muestra (la primera, uno vacío;
+  la segunda, las piezas sin cables; las demás, el circuito ya conectado) con el nombre «Mi primer circuito», sin
+  guardar. Los Primeros pasos siguen abiertos para que sigas leyendo mientras pruebas.
 - La ventana no bloquea nada (puedes seguir con el circuito mientras está abierta), es de la ventana de VSim que la
   abrió y crece con el tamaño de la interfaz y con el modo presentación. Las imágenes son del tema claro u oscuro que
   usas y del idioma (español, o inglés en los demás).

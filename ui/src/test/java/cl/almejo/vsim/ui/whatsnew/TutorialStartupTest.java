@@ -1,6 +1,8 @@
 package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.actions.Actions;
@@ -16,13 +18,20 @@ import cl.almejo.vsim.ui.shortcuts.sheet.ShortcutSheetExtension;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
+import cl.almejo.vsim.ui.window.LeftColumn;
 import cl.almejo.vsim.ui.window.MenuId;
+import cl.almejo.vsim.ui.window.WindowCommands;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JMenu;
+import javax.swing.JPanel;
+import javax.swing.JRootPane;
+import javax.swing.SwingUtilities;
 import javax.swing.JMenuItem;
+import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.image.BufferedImage;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,7 +40,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -47,6 +55,10 @@ class TutorialStartupTest {
     private final List<FakeDisplay> displays = new ArrayList<>();
     private final List<EditorView> views = new ArrayList<>();
     private final List<OpenDocument> documents = new ArrayList<>();
+    private final List<String> scenesRead = new ArrayList<>();
+    private final List<CircuitDocument> openedByTrying = new ArrayList<>();
+    private final ManualFrameTicker ticker = new ManualFrameTicker();
+    private boolean scenesFail;
     private boolean aiWorking;
     private String running = "0.10";
     private WhatsNewExtension whatsNew;
@@ -117,8 +129,30 @@ class TutorialStartupTest {
                     FakeDisplay display = new FakeDisplay();
                     displays.add(display);
                     return display;
-                }, () -> page -> Optional.<BufferedImage>empty()));
+                }, () -> page -> Optional.<BufferedImage>empty(), name -> {
+                    scenesRead.add(name);
+                    if (scenesFail) {
+                        throw new CircuitFormatException(CircuitFormatException.Reason.READ_ERROR, name);
+                    }
+                    return new CircuitDocument();
+                }, () -> ticker, ticker::now, candidate -> true));
     }
+
+    /** «Pruébalo» opens the circuit in a new tab: remembered here. */
+    private final WindowCommands window = new WindowCommands() {
+        @Override public void newDocument() { }
+        @Override public void open() { }
+        @Override public void save() { }
+        @Override public void saveAs() { }
+        @Override public void closeWindow() { }
+        @Override public void exit() { }
+
+        @Override
+        public Optional<EditorView> showUntitled(CircuitDocument opened, String windowName) {
+            openedByTrying.add(opened);
+            return Optional.empty();
+        }
+    };
 
     private EditorView newView() {
         RecordingKeyDispatchers keyHooks = new RecordingKeyDispatchers();
@@ -129,8 +163,16 @@ class TutorialStartupTest {
                 preferences, new ComponentLibrary(), extensions);
         OpenDocument openDocument = OpenDocument.createEmpty(StandardComponentTypes.registry());
         documents.add(openDocument);
-        EditorView view = new EditorView(openDocument, services, NO_WINDOW);
+        EditorView view = new EditorView(openDocument, services, window);
         views.add(view);
+        JRootPane root = new JRootPane();
+        root.setJMenuBar(view.menuBar());
+        JPanel content = new JPanel(new BorderLayout());
+        content.add(view.toolBar(), BorderLayout.NORTH);
+        content.add(view, BorderLayout.CENTER);
+        root.setContentPane(content);
+        root.setSize(1200, 800);
+        UiTestSupport.layOut(root);
         return view;
     }
 
@@ -273,5 +315,93 @@ class TutorialStartupTest {
 
         assertThat(shown()).isEmpty();
         assertThat(preferences.tutorialDue()).isTrue();
+    }
+
+    // --- «Muéstrame dónde» and «Pruébalo con este circuito» ---
+
+    private static boolean ringShowing(EditorView view) {
+        for (Component child : SwingUtilities.getRootPane(view).getLayeredPane().getComponents()) {
+            if (child instanceof TutorialRing) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    void showWhereBlinksThePagesTargetInTheWindowThatOwnsTheTutorial() {
+        EditorView view = newView();
+        item(view).doClick(0);
+        TutorialPanel panel = onlyDisplay().panel;
+        assertThat(panel.showWhereButton().isEnabled()).isTrue();
+
+        panel.showWhereButton().doClick(0);
+
+        assertThat(ringShowing(view)).isTrue();
+        ticker.advance(3 * 700);
+        assertThat(ringShowing(view)).isFalse();
+    }
+
+    @Test
+    void aHiddenPaletteDisablesShowWhereOnItsPageWithTheReasonAndNeverHidesTheButton() {
+        EditorView view = newView();
+        item(view).doClick(0);
+        TutorialPanel panel = onlyDisplay().panel;
+        view.leftColumn().addAbovePalette("Circuito", new JPanel()); // the accordion: the palette can fold
+        view.leftColumn().setFolded(LeftColumn.Section.PALETTE, true);
+
+        assertThat(panel.showWhereButton().isEnabled()).isFalse();
+        assertThat(panel.showWhereButton().isVisible()).isTrue();
+        assertThat(panel.showWhereButton().getToolTipText()).isEqualTo(Messages.text("tutorial.where.palette"));
+        panel.showPage(2);
+        assertThat(panel.showWhereButton().isEnabled()).isTrue();
+        assertThat(panel.showWhereButton().getToolTipText()).isNull();
+        view.leftColumn().setFolded(LeftColumn.Section.PALETTE, false);
+        UiTestSupport.layOut(SwingUtilities.getRootPane(view));
+        panel.showPage(1);
+        assertThat(panel.showWhereButton().isEnabled()).isTrue();
+    }
+
+    @Test
+    void tryItOpensTheScenesCircuitNamedFromTheBundleAndTheTutorialStaysOpen() {
+        EditorView view = newView();
+        item(view).doClick(0);
+        FakeDisplay display = onlyDisplay();
+        display.panel.showPage(3);
+
+        display.panel.tryButton().doClick(0);
+
+        assertThat(scenesRead).containsExactly("step-3.vsim");
+        assertThat(openedByTrying).hasSize(1);
+        assertThat(openedByTrying.get(0).name()).isEqualTo(Messages.text("tutorial.circuitName"));
+        assertThat(display.isOpen()).isTrue();
+    }
+
+    @Test
+    void tryItOnTheFirstPageOpensAnEmptyCircuit() {
+        EditorView view = newView();
+        item(view).doClick(0);
+
+        onlyDisplay().panel.tryButton().doClick(0);
+
+        assertThat(scenesRead).isEmpty();
+        assertThat(openedByTrying).hasSize(1);
+        assertThat(openedByTrying.get(0).isEmpty()).isTrue();
+        assertThat(openedByTrying.get(0).name()).isEqualTo(Messages.text("tutorial.circuitName"));
+    }
+
+    @Test
+    void aSceneThatCannotBeReadMakesTryItDoNothing() {
+        EditorView view = newView();
+        item(view).doClick(0);
+        FakeDisplay display = onlyDisplay();
+        scenesFail = true;
+        display.panel.showPage(2);
+
+        display.panel.tryButton().doClick(0);
+
+        assertThat(scenesRead).containsExactly("step-2.vsim");
+        assertThat(openedByTrying).isEmpty();
+        assertThat(display.isOpen()).isTrue();
     }
 }
