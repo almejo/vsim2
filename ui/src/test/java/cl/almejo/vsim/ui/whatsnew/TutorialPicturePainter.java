@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.truthtable.Column;
@@ -29,6 +30,7 @@ import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 import cl.almejo.vsim.ui.window.WindowMenu;
 import cl.almejo.vsim.ui.window.WindowTabs;
+import cl.almejo.vsim.ui.window.tabs.GroupColors;
 import cl.almejo.vsim.ui.window.panes.SplitLayoutStore;
 
 import javax.swing.JComponent;
@@ -245,6 +247,8 @@ final class TutorialPicturePainter {
             library = new LibraryService(preferences, components, StandardComponentTypes.registry(),
                     Runnable::run);
             document = new OpenDocument(circuitOf(picture.page()), StandardComponentTypes.registry(), null, false);
+            // the colour of a user's first circuit, whatever was opened before in this run
+            GroupColors.adopt(document, 0);
         }
 
         /** Builds the window on the Swing thread and shows the simulation once it has settled the circuit. */
@@ -300,6 +304,10 @@ final class TutorialPicturePainter {
             if (picture.page() == 5) {
                 fileMenu().setSelected(true);
             }
+            // the simulation runs on: the status bar says the time it settled at and no measured speed, so every run
+            // paints the same
+            view.statusBar().showSnapshot(atSettlingTime(document.latestSnapshot()));
+            view.statusBar().showSpeed(0);
             forgetSizes(root);
             layOut(root);
             BufferedImage image = WindowCapture.paintWindow(root, List.of(), 1.0);
@@ -318,6 +326,11 @@ final class TutorialPicturePainter {
                 graphics.dispose();
             }
             return image;
+        }
+
+        private static SimulationSnapshot atSettlingTime(SimulationSnapshot latest) {
+            return new SimulationSnapshot(latest.revision(), latest.token(), SETTLING_TIME, latest.running(),
+                    latest.netValues(), latest.componentStates(), latest.problems(), latest.failure());
         }
 
         /** The canvas painted at {@link #CROP_SCALE}, cut around the circuit. */

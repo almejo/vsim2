@@ -103,6 +103,32 @@ class TutorialPicturesTest {
         assertThat(Messages.locale()).isEqualTo(language);
     }
 
+    /**
+     * A picture is the same every time it is painted (the simulation time in the status bar included), so writing the
+     * pictures again without a change rewrites the same bytes.
+     */
+    @Test
+    void aPictureIsTheSameEveryTimeItIsPainted() throws Exception {
+        TutorialPicturePainter.Picture wholeWindow = TutorialPicturePainter.pictures().get(0);
+
+        BufferedImage first = TutorialPicturePainter.paint(wholeWindow);
+        BufferedImage second = TutorialPicturePainter.paint(wholeWindow);
+
+        assertThat(differingPixels(first, second)).as(wholeWindow.fileName()).isZero();
+    }
+
+    private static long differingPixels(BufferedImage first, BufferedImage second) {
+        long differing = 0;
+        for (int row = 0; row < first.getHeight(); row++) {
+            for (int column = 0; column < first.getWidth(); column++) {
+                if (first.getRGB(column, row) != second.getRGB(column, row)) {
+                    differing++;
+                }
+            }
+        }
+        return differing;
+    }
+
     private static InputStream resource(String name) {
         return TutorialPicturesTest.class.getResourceAsStream("/" + TutorialScenes.FOLDER + "/" + name);
     }
