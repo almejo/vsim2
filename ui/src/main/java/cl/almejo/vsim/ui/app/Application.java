@@ -109,6 +109,7 @@ import cl.almejo.vsim.ui.waveform.WaveformsExtension;
 import cl.almejo.vsim.ui.waveform.WaveformsToolbarExtension;
 import cl.almejo.vsim.ui.whatsnew.StartupHold;
 import cl.almejo.vsim.ui.whatsnew.TipOfTheDayExtension;
+import cl.almejo.vsim.ui.whatsnew.TutorialExtension;
 import cl.almejo.vsim.ui.whatsnew.WhatsNewExtension;
 import cl.almejo.vsim.ui.window.CircuitWindow;
 import cl.almejo.vsim.ui.window.CloseSequence;
@@ -356,6 +357,9 @@ public final class Application {
         editorExtensions.add(whatsNew);
         // «Consejo del día»: its Ayuda item after «Qué hay de nuevo»; asks the same startup notices (the bubbles win)
         editorExtensions.add(new TipOfTheDayExtension(whatsNew, ai.server()));
+        // «Primeros pasos»: its Ayuda item right after «Atajos de teclado» (so before «Qué hay de nuevo»); to a new
+        // user the window comes at the start and wins over the bubbles and the tip
+        editorExtensions.add(new TutorialExtension(whatsNew, ai.server()));
         editorExtensions.add(ai); // IA.1: last in Herramientas, before the shortcuts see its item
         editorExtensions.add(presentation); // IA.2: last in Ver and the toolbar, before the icons and shortcuts
         editorExtensions.add(new WaveformsToolbarExtension()); // the «Formas de onda» toggle, right after «Presentar»
@@ -435,6 +439,9 @@ public final class Application {
      * and autosave running ({@link StartupSteps}).
      */
     private void finishStart(List<Path> files, Optional<RecoveryChoices<RecoveryCopy>> choices) {
+        if (!files.isEmpty()) {
+            startHold.openedFiles(); // a new user's start with files is theirs: the tutorial waits for the next one
+        }
         List<Path> components = files.stream().filter(LibraryDirectory::isComponentFile).toList();
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         List<RecoveryCopy> reopened = new ArrayList<>();
@@ -536,6 +543,9 @@ public final class Application {
      * the command line. Component files are imported into the library; with no window left one is made first.
      */
     void openFromSystem(List<Path> files) {
+        if (!files.isEmpty()) {
+            startHold.openedFiles(); // as the command line's: the tutorial leaves such a start alone
+        }
         List<Path> components = files.stream().filter(LibraryDirectory::isComponentFile).toList();
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         StartupSteps.openEach(circuits, file -> openPaths(List.of(file), null));

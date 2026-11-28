@@ -147,6 +147,7 @@ class WhatsNewExtensionTest {
 
     @Test
     void theBubblesWaitForTheStartHoldAndThenShowOnceOverTheWindowThatIsLeft() {
+        preferences.setNewsShownVersion("0.7");
         extension.startHold().hold();
         EditorView standIn = newView();
         EditorView finalWindow = newView();
@@ -158,18 +159,18 @@ class WhatsNewExtensionTest {
         extension.startHold().release();
 
         assertThat(opened).containsExactly("0.8");
-        assertThat(preferences.newsShownVersion()).isEmpty();
+        assertThat(preferences.newsShownVersion()).contains("0.7");
         endings.get(0).run();
         assertThat(preferences.newsShownVersion()).contains("0.8");
     }
 
     @Test
-    void aFirstInstallShowsThem() {
+    void aFirstInstallShowsNoBubblesTheTutorialIsTheirs() {
         EditorView view = newView();
 
         readyHooks.get(view).run();
 
-        assertThat(opened).containsExactly("0.8");
+        assertThat(opened).isEmpty();
     }
 
     @Test
@@ -184,6 +185,7 @@ class WhatsNewExtensionTest {
 
     @Test
     void theAiWorkingHoldsThemUntilItStops() {
+        preferences.setNewsShownVersion("0.7");
         aiWorking = true;
         EditorView view = newView();
 

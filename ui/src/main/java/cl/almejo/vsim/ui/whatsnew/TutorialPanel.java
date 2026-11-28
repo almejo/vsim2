@@ -61,13 +61,15 @@ final class TutorialPanel extends JPanel {
             return CardLook.titleFont(TITLE_GROWTH); // read now: the interface size changes live
         }
     };
-    private final FlowTextView text = new FlowTextView(UIScale.scale(PICTURE_WIDTH));
+    private final FlowTextView text = new FlowTextView(CardLook::textFont,
+            () -> UIScale.scale(PICTURE_WIDTH), this::revalidate);
     private final JButton showWhereButton = new JButton(Messages.text("tutorial.showWhere"));
     private final JButton tryButton = new JButton(Messages.text("tutorial.tryIt"));
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));
     private final JButton backButton = new JButton(Messages.text("tutorial.back"));
     private final JButton primaryButton = new JButton();
     private int page = 1;
+    private IntConsumer pageShown = shownPage -> { };
 
     /** {@code pictures} gives the picture of a page (from 1), if there is one; read at every paint. */
     TutorialPanel(EditorView view, Handlers handlers, Function<Integer, Optional<BufferedImage>> pictures) {
@@ -155,8 +157,14 @@ final class TutorialPanel extends JPanel {
         backButton.setEnabled(page > 1);
         primaryButton.setText(Messages.text(page == TutorialPages.ALL.size() ? "tutorial.start" : "tutorial.next"));
         picture.show(page);
+        pageShown.accept(page);
         revalidate();
         repaint();
+    }
+
+    /** {@code listener} hears every page shown from now on (the window refreshes what depends on the page). */
+    void whenPageShown(IntConsumer listener) {
+        this.pageShown = Objects.requireNonNull(listener, "listener");
     }
 
     /** Enables or disables «Muéstrame dónde»; {@code reason} (may be null) is its tooltip, why it is off. */

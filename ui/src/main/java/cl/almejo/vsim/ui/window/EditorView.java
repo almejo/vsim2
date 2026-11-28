@@ -1117,6 +1117,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         NewsTargets.register(leftColumn, NewsTargets.LEFT_STRIP, NewsTargets.Side.RIGHT);
         NewsTargets.register(inspector.strip(), NewsTargets.RIGHT_STRIP, NewsTargets.Side.LEFT);
         NewsTargets.register(statusBar, NewsTargets.STATUS_BAR, NewsTargets.Side.ABOVE);
+        NewsTargets.register(palette, NewsTargets.PALETTE, NewsTargets.Side.RIGHT); // «Primeros pasos» points at them
+        NewsTargets.register(canvas(), NewsTargets.CANVAS, NewsTargets.Side.BELOW);
     }
 
     private void indexMenus() {

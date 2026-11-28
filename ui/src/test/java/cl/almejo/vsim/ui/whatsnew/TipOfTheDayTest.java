@@ -404,8 +404,9 @@ class TipOfTheDayTest {
     }
 
     @Test
-    void theDevelopmentSwitchShowsItAlsoOnAFirstLaunchAndTwiceADay() {
-        newsInThisVersion = false; // a first launch with news would show the bubbles: they win
+    void theDevelopmentSwitchShowsItTwiceADay() {
+        preferences.setNewsShownVersion("0.8"); // a first launch gets the tutorial and an older version the bubbles
+        newsInThisVersion = false;
         tipRule = StartupNotices.TipRule.EVERY_LAUNCH;
         newExtensions();
         EditorView first = newView();

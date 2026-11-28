@@ -43,27 +43,99 @@ class StartupNoticesTest {
     }
 
     @Test
-    void aFirstInstallShowsTheBubblesOnceAndThenStoresTheVersion() {
+    void aFirstInstallShowsTheTutorialOnceAndThenStoresTheVersion() {
         StartupNotices first = notices("0.8", true);
         assertThat(first.isFirstLaunch()).isTrue();
-        assertThat(first.claimForWindow()).contains(StartupNotices.Notice.NEWS_BUBBLES);
-        assertThat(preferences.newsShownVersion()).isEmpty();
+        assertThat(first.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL); // it wins over the bubbles
+        assertThat(preferences.tutorialDue()).isTrue();
 
-        first.shown(StartupNotices.Notice.NEWS_BUBBLES);
+        first.shown(StartupNotices.Notice.TUTORIAL);
 
-        assertThat(preferences.newsShownVersion()).contains("0.8");
+        assertThat(preferences.tutorialDue()).isFalse();
+        assertThat(preferences.newsShownVersion()).contains("0.8"); // that version's bubbles never come to a new user
         StartupNotices next = notices("0.8", true);
         assertThat(next.isFirstLaunch()).isFalse();
         assertThat(next.claimForWindow()).isEmpty();
     }
 
     @Test
-    void theFirstLaunchStaysTheFirstForTheWholeRunAfterTheBubblesWereShown() {
+    void theFirstLaunchStaysTheFirstForTheWholeRunAfterTheTutorialWasShown() {
         StartupNotices first = notices("0.8", true);
         first.claimForWindow();
-        first.shown(StartupNotices.Notice.NEWS_BUBBLES);
+        first.shown(StartupNotices.Notice.TUTORIAL);
 
         assertThat(first.isFirstLaunch()).isTrue(); // the tip of the day asks this: never on a first launch
+    }
+
+    @Test
+    void theTutorialCountsAsTheDaysTipToo() {
+        StartupNotices first = withTip(false);
+        first.claimForWindow();
+        first.shown(StartupNotices.Notice.TUTORIAL);
+
+        assertThat(preferences.tipShownDay()).contains(today);
+        assertThat(withTip(false).claimForWindow()).isEmpty();
+    }
+
+    @Test
+    void theTutorialIgnoresMostrarAlIniciarOfTheTip() {
+        preferences.setShowTipAtStart(false);
+
+        assertThat(withTip(false).claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+    }
+
+    @Test
+    void aFirstLaunchThatOpenedFilesShowsNothingAndTheTutorialComesAtTheNextStart() {
+        StartupHold hold = new StartupHold();
+        hold.openedFiles();
+        StartupNotices first = withHold(true, hold);
+
+        assertThat(first.claimForWindow()).isEmpty();
+        assertThat(preferences.tutorialDue()).isTrue();
+        assertThat(preferences.newsShownVersion()).contains("0.8"); // so its bubbles never come to this new user
+
+        StartupNotices next = notices("0.8", true);
+        assertThat(next.isFirstLaunch()).isFalse();
+        assertThat(next.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+    }
+
+    @Test
+    void aFirstLaunchClosedBeforeTheTutorialShowedGetsItAgain() {
+        assertThat(notices("0.8", true).claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+
+        assertThat(notices("0.8", true).claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+    }
+
+    @Test
+    void anUpgradeFromTheLastReleaseGetsItsBubblesAndNeverTheTutorial() {
+        preferences.setNewsShownVersion("0.9");
+        StartupNotices upgraded = notices("0.10", true);
+
+        assertThat(upgraded.claimForWindow()).contains(StartupNotices.Notice.NEWS_BUBBLES);
+        assertThat(preferences.tutorialDue()).isFalse();
+        upgraded.shown(StartupNotices.Notice.NEWS_BUBBLES);
+        assertThat(notices("0.10", true).claimForWindow()).isEmpty();
+        assertThat(preferences.tutorialDue()).isFalse();
+    }
+
+    @Test
+    void theTutorialOnlyGoesToTheFirstWindow() {
+        StartupNotices first = notices("0.8", true);
+        Object window = new Object();
+
+        assertThat(first.claimForWindow(window)).contains(StartupNotices.Notice.TUTORIAL);
+        assertThat(first.claimForWindow(window)).contains(StartupNotices.Notice.TUTORIAL);
+        assertThat(first.claimForWindow(new Object())).isEmpty();
+    }
+
+    @Test
+    void theBubblesDevelopmentSwitchStillWinsOnceTheTutorialIsDoneButNotOverIt() {
+        StartupNotices first = bubblesOnly("0.8", true, StartupNotices.NewsRule.EVERY_LAUNCH);
+        assertThat(first.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+        first.shown(StartupNotices.Notice.TUTORIAL);
+
+        assertThat(bubblesOnly("0.8", true, StartupNotices.NewsRule.EVERY_LAUNCH).claimForWindow())
+                .contains(StartupNotices.Notice.NEWS_BUBBLES);
     }
 
     @Test
@@ -120,9 +192,11 @@ class StartupNoticesTest {
 
     @Test
     void aBuildWithoutAVersionShowsNothingAndStoresNothing() {
+        preferences.setNewsShownVersion("0.7");
+
         assertThat(notices("unknown", true).claimForWindow()).isEmpty();
 
-        assertThat(preferences.newsShownVersion()).isEmpty();
+        assertThat(preferences.newsShownVersion()).contains("0.7");
     }
 
     @Test
@@ -141,6 +215,11 @@ class StartupNoticesTest {
                 tipRule, () -> today);
     }
 
+    private StartupNotices withHold(boolean hasNews, StartupHold hold) {
+        return new StartupNotices(preferences, "0.8", version -> hasNews, StartupNotices.NewsRule.ONCE_PER_VERSION,
+                StartupNotices.TipRule.ONCE_PER_DAY, () -> today, hold);
+    }
+
     private StartupNotices withTip(boolean hasNews) {
         return withTip(hasNews, StartupNotices.TipRule.ONCE_PER_DAY);
     }
@@ -153,8 +232,8 @@ class StartupNoticesTest {
     }
 
     @Test
-    void aFirstLaunchNeverShowsTheTip() {
-        assertThat(withTip(false).claimForWindow()).isEmpty();
+    void aFirstLaunchShowsTheTutorialNeverTheTip() {
+        assertThat(withTip(false).claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
     }
 
     @Test
@@ -205,7 +284,11 @@ class StartupNoticesTest {
     }
 
     @Test
-    void theTipsDevelopmentSwitchShowsItAtEveryLaunchAlsoTheFirstButTheBubblesStillWin() {
+    void theTipsDevelopmentSwitchShowsItAtEveryLaunchButTheTutorialAndTheBubblesStillWin() {
+        assertThat(withTip(false, StartupNotices.TipRule.EVERY_LAUNCH).claimForWindow())
+                .contains(StartupNotices.Notice.TUTORIAL);
+        preferences.setNewsShownVersion("0.8");
+        preferences.setTutorialDue(false);
         assertThat(withTip(false, StartupNotices.TipRule.EVERY_LAUNCH).claimForWindow())
                 .contains(StartupNotices.Notice.TIP_OF_THE_DAY);
         StartupNotices shown = withTip(false, StartupNotices.TipRule.EVERY_LAUNCH);
