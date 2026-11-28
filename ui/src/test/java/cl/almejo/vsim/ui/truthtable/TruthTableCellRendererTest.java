@@ -33,7 +33,7 @@ class TruthTableCellRendererTest {
         grid.setForeground(TEXT);
         grid.setSelectionForeground(SELECTION_TEXT);
         model.setCurrentRow(OptionalInt.of(1));
-        TruthTableWindow.CellRenderer renderer = new TruthTableWindow.CellRenderer();
+        TruthTablePanel.CellRenderer renderer = new TruthTablePanel.CellRenderer();
 
         Component current = renderer.getTableCellRendererComponent(grid, "1", false, false, 1, 0);
         assertThat(current.getForeground()).isEqualTo(SELECTION_TEXT);
