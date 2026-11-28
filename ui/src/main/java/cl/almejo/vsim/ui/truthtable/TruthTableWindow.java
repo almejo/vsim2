@@ -227,7 +227,7 @@ final class TruthTableWindow extends JDialog implements TruthTableDisplay {
      * Centered monospaced cells; a thicker line before the first output; unsettled rows tinted, with a tooltip; the
      * row of the live inputs in the selection color, read from the table at each paint.
      */
-    private static final class CellRenderer extends DefaultTableCellRenderer {
+    static final class CellRenderer extends DefaultTableCellRenderer {
 
         CellRenderer() {
             setHorizontalAlignment(SwingConstants.CENTER);
@@ -240,11 +240,12 @@ final class TruthTableWindow extends JDialog implements TruthTableDisplay {
                     row, column);
             TruthTableModel model = (TruthTableModel) table.getModel();
             boolean settled = model.isSettled(row);
-            if (!isSelected && model.isCurrent(row)) {
-                cell.setBackground(table.getSelectionBackground());
-                cell.setForeground(table.getSelectionForeground());
-            } else if (!isSelected) {
-                cell.setBackground(settled ? table.getBackground() : mix(table.getBackground(), Color.ORANGE));
+            if (!isSelected) {
+                // setForeground on a DefaultTableCellRenderer is remembered for every later cell: set it on each one.
+                boolean current = model.isCurrent(row);
+                cell.setForeground(current ? table.getSelectionForeground() : table.getForeground());
+                cell.setBackground(current ? table.getSelectionBackground()
+                        : settled ? table.getBackground() : mix(table.getBackground(), Color.ORANGE));
             }
             cell.setToolTipText(settled ? null : TruthTableMessages.unsettledTooltip());
             cell.setBorder(column == model.firstOutputColumn()

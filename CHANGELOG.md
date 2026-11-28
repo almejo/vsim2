@@ -13,6 +13,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 - Minimapa y flechas de borde: cuando el circuito no cabe en el panel aparece un mapa en una esquina, con un recuadro que muestra dónde estás y puntos rojos en los problemas. Un clic salta ahí, el recuadro se arrastra y la rueda acerca; al pasar el puntero, un globo nombra lo que hay debajo. Las notas y los textos sueltos se dibujan como cajas tenues del tamaño que tienen. La barra «Mapa» se arrastra y se pega a las esquinas, ⤢ cambia entre tres tamaños, «–» lo contrae a un botón y el clic derecho ofrece «Mover a», «Tamaño» y «Contraer». Flechas en los bordes dicen cuántas piezas quedan fuera en esa dirección (en rojo si hay un problema) y llevan a la más cercana con un clic; al pasar el puntero solo se aviva la que tocas. Ver ▸ Mostrar ▸ «Minimapa» apaga las dos cosas; no salen en las capturas, y funcionan en cada panel de una vista dividida y en las pestañas de las máquinas de estado. Con un consejo del día y una burbuja de «Qué hay de nuevo». Ver [Minimapa y flechas de borde](docs/funciones/interfaz-preferencias-y-sesion.md#minimapa-y-flechas-de-borde).
 
+### Arreglado
+
+- Tabla de verdad en tema claro: las filas que no son la de las entradas actuales ya no se pintan blanco sobre blanco (se veía solo la fila actual).
+
 ## Versión 0.9 — 2026-11-23
 
 Máquinas de estado: se dibujan con sus estados, flechas y salidas, son una pieza del circuito que simula sola y se
