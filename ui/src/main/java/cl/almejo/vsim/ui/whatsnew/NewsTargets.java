@@ -24,6 +24,9 @@ public final class NewsTargets {
     public static final String TOOLBAR_LENS = "toolbar.lens";
     public static final String TOOLBAR_WAVEFORMS = "toolbar.waveforms";
     public static final String TOOLBAR_PRESENTATION_MODE = "toolbar.presentationMode";
+    public static final String TOOLBAR_SIMULATION = "toolbar.simulation";
+    public static final String PALETTE = "palette";
+    public static final String CANVAS = "canvas";
     /** The prefix of a menu title's id: {@code menu.file}, {@code menu.view}, … (the {@code MenuId} in lower case). */
     public static final String MENU_PREFIX = "menu.";
     public static final String LEFT_STRIP = "strip.left";
