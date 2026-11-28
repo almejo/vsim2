@@ -122,13 +122,14 @@ class ApplicationExtensionsTest {
     }
 
     @Test
-    void theHelpMenuListsWhatsNewRightAfterTheKeyboardShortcuts() {
+    void theHelpMenuListsTheTutorialRightAfterTheKeyboardShortcutsThenWhatsNew() {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
             List<String> help = texts(view.menu(MenuId.HELP));
             int sheet = help.indexOf(Messages.text("action.shortcutSheet"));
             assertThat(sheet).isNotNegative();
-            assertThat(help.get(sheet + 1)).isEqualTo(Messages.text("action.whatsNew"));
+            assertThat(help.get(sheet + 1)).isEqualTo(Messages.text("action.tutorial"));
+            assertThat(help.get(sheet + 2)).isEqualTo(Messages.text("action.whatsNew"));
         } finally {
             view.dispose();
         }

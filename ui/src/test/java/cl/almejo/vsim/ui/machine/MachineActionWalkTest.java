@@ -70,8 +70,8 @@ class MachineActionWalkTest {
     /** The menu items without a catalog id that work on a machine's tab: their menu and their label's bundle key. */
     private static final Map<MenuId, List<String>> MENU_ITEMS_WITHOUT_ID = Map.of(
             MenuId.SIMULATION, List.of("action.pauseOnShortCircuit"),
-            MenuId.HELP, List.of("action.about", "action.shortcutSheet", "action.tipOfTheDay", "action.whatsNew",
-                    "action.reportProblem", "action.machineTestHelp"));
+            MenuId.HELP, List.of("action.about", "action.shortcutSheet", "action.tutorial", "action.tipOfTheDay",
+                    "action.whatsNew", "action.reportProblem", "action.machineTestHelp"));
 
     @TempDir
     Path directory;

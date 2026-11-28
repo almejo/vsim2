@@ -228,6 +228,19 @@ public final class AppPreferences {
         put(TIP_SHOWN_DAY, day.toString());
     }
 
+    /**
+     * Whether the «Primeros pasos» window is still owed to the user: set on a first launch and cleared once it showed
+     * (a start that opened files, or a window closed first, leaves it set for the next start); off for the users who
+     * upgrade.
+     */
+    public boolean tutorialDue() {
+        return flag(TUTORIAL_DUE, false);
+    }
+
+    public void setTutorialDue(boolean due) {
+        putFlag(TUTORIAL_DUE, due);
+    }
+
     /** The ids of the tips of the day already shown; empty once every tip was seen and the round starts again. */
     public Set<String> seenTips() {
         return read(SEEN_TIPS, "").lines().filter(id -> !id.isBlank()).collect(Collectors.toUnmodifiableSet());
@@ -361,6 +374,7 @@ public final class AppPreferences {
     static final String PREFERENCES_LAST_GROUP = "preferences.lastGroup";
     static final String SHOW_TIP_AT_START = "tip.showAtStart";
     static final String TIP_SHOWN_DAY = "tip.shownDay";
+    static final String TUTORIAL_DUE = "tutorial.due";
     static final String SEEN_TIPS = "tip.seen";
     static final String GRID_STYLE = "grid.style";
     static final String SPLIT_LAYOUTS = "splitLayouts";

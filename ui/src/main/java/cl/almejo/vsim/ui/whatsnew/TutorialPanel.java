@@ -61,7 +61,8 @@ final class TutorialPanel extends JPanel {
             return CardLook.titleFont(TITLE_GROWTH); // read now: the interface size changes live
         }
     };
-    private final FlowTextView text = new FlowTextView(UIScale.scale(PICTURE_WIDTH));
+    private final FlowTextView text = new FlowTextView(CardLook::textFont,
+            () -> UIScale.scale(PICTURE_WIDTH), this::revalidate);
     private final JButton showWhereButton = new JButton(Messages.text("tutorial.showWhere"));
     private final JButton tryButton = new JButton(Messages.text("tutorial.tryIt"));
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));

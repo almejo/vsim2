@@ -6,7 +6,6 @@ import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 
 import javax.swing.Action;
-import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import java.util.Optional;
 
@@ -34,20 +33,8 @@ final class WhatsNewFeatures {
         replay.setEnabled(news().isPresent());
         this.item = new JMenuItem(replay);
         item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("whatsNew.searchTerms"));
-        JMenu help = view.menu(MenuId.HELP);
-        help.add(item, itemIndex(help));
+        HelpMenuItems.addAfter(view, item, "action.shortcutSheet");
         this.cancelReadiness = seams.readiness().whenReady(view, () -> notices.whenStartIsFree(this::windowReady));
-    }
-
-    /** Right after «Atajos de teclado» when the sheet put it there, first otherwise. */
-    private static int itemIndex(JMenu help) {
-        String sheet = Messages.text("action.shortcutSheet");
-        for (int index = 0; index < help.getMenuComponentCount(); index++) {
-            if (help.getMenuComponent(index) instanceof JMenuItem candidate && sheet.equals(candidate.getText())) {
-                return index + 1;
-            }
-        }
-        return 0;
     }
 
     private Optional<NewsFile> news() {

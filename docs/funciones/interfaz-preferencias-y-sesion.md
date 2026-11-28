@@ -311,9 +311,30 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   breve, salvo con Preferencias ▸ [Animaciones](#animaciones) en «No». Al cerrarla, el teclado vuelve al circuito si
   lo tenía al abrirla.
 
+## Primeros pasos
+
+- Cinco páginas cortas, cada una con una imagen de VSim, un título y un texto: poner las piezas, conectarlas con
+  cables, simular, mirar cómo se comporta el circuito (la tabla de verdad) y guardar. Los atajos del texto son los que
+  tienes ahora, no los de fábrica. Abajo, una fila de puntos dice en qué página vas (la actual, rellena; un clic en
+  cualquiera salta a ella), «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
+  última, que cierra). Con el teclado: → y ← cambian de página, Enter es el botón principal y Esc es «Saltar».
+- La ventana no bloquea nada (puedes seguir con el circuito mientras está abierta), es de la ventana de VSim que la
+  abrió y crece con el tamaño de la interfaz y con el modo presentación. Las imágenes son del tema claro u oscuro que
+  usas y del idioma (español, o inglés en los demás).
+- Se abre sola una vez, a quien usa VSim por primera vez, antes que las burbujas de «Qué hay de nuevo» y que el
+  consejo del día (que ese día ya no sale); espera a que termine de abrirse la ventana y a que salgas del
+  [modo presentación](#modo-presentación) o termine la IA, como ellos. Si abres VSim por primera vez con un archivo
+  (desde la línea de comandos o con el sistema), no estorba: sale en el inicio siguiente. Si cierras VSim antes de
+  verla, vuelve a salir. Cerrarla o saltarla cuenta como vista: no hay casilla de «no mostrar más». Quien ya usaba VSim
+  no la recibe sola: la burbuja de «Qué hay de nuevo» de la 0.10 apunta a Ayuda.
+- Ayuda ▸ «Primeros pasos» (justo después de «Atajos de teclado»; también en la
+  [paleta de comandos](edicion.md#paleta-de-comandos), con «tutorial», «empezar» o «guía») la abre cuando quieras, en
+  la primera página.
+
 ## Qué hay de nuevo
 
-- La primera vez que abres una versión nueva de VSim (también la primera vez que lo instalas), unas burbujas te
+- La primera vez que abres una versión nueva de VSim (a quien ya lo usaba; quien lo instala por primera vez ve antes
+  los [Primeros pasos](#primeros-pasos), y las burbujas de esa versión no le salen), unas burbujas te
   muestran, una por una, lo nuevo de esa versión: la ventana se oscurece salvo lo que la burbuja apunta, que queda
   enmarcado en el color de la burbuja, y la flecha de la burbuja apunta a su centro. Cada versión trae las suyas (apuntan a un botón, a un menú o a una opción) y su texto
   se escribe sin suponer que ya conocías la versión anterior. Las mismas burbujas se vuelven a ver con Ayuda ▸
@@ -327,7 +348,7 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   Los botones de la burbuja no se quedan con el teclado: el circuito lo conserva y lo recupera al terminar.
 - «Listo», Esc, › en la última o empezar a editar (cambiar el circuito o hacer un gesto en él) terminan la ronda de
   esa versión: no vuelve a salir sola hasta la próxima versión, que muestra sus propias burbujas. Ayuda ▸ «Qué hay de
-  nuevo» (justo después de «Atajos de teclado»; también en la [paleta de comandos](edicion.md#paleta-de-comandos)) las
+  nuevo» (justo después de «Primeros pasos»; también en la [paleta de comandos](edicion.md#paleta-de-comandos)) las
   vuelve a mostrar desde la primera cuando quieras.
 - Salen solas solo en la primera ventana, cuando ya se terminó de abrir; nunca en el
   [modo presentación](#modo-presentación) ni mientras la IA está trabajando: esperan a que salgas del modo o a que la

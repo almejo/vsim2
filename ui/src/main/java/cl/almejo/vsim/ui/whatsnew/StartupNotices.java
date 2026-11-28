@@ -9,14 +9,17 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * What one window may show when VSim starts, for the whole application run: this release's «Qué hay de nuevo» bubbles
- * or, when they are not due, the tip of the day. Never both on the same start: the bubbles win (the user,
- * 2026-11-09); the tip never shows on a first launch ({@link #isFirstLaunch}) and at most once a calendar day.
+ * What one window may show when VSim starts, for the whole application run: the «Primeros pasos» tutorial to a new
+ * user or this release's «Qué hay de nuevo» bubbles or, when neither is due, the tip of the day. Never two on the
+ * same start: the tutorial wins over the bubbles and the tip, the bubbles over the tip (the user, 2026-11-09); the tip
+ * never shows on a first launch ({@link #isFirstLaunch}) and at most once a calendar day. A first launch makes the
+ * tutorial due ({@link AppPreferences#tutorialDue}) until it shows; a start that opened files leaves it for the
+ * next one, and the bubbles of that version never come to the new user.
  */
 final class StartupNotices {
 
     /** What a window may show at the start. */
-    enum Notice { NEWS_BUBBLES, TIP_OF_THE_DAY }
+    enum Notice { TUTORIAL, NEWS_BUBBLES, TIP_OF_THE_DAY }
 
     /** The development switch's system property: «true» shows the bubbles at every launch. */
     static final String ALWAYS_PROPERTY = "vsim.whatsNew.always";
@@ -96,6 +99,9 @@ final class StartupNotices {
         this.tipRule = Objects.requireNonNull(tipRule, "tipRule");
         this.today = Objects.requireNonNull(today, "today");
         this.firstLaunch = preferences.newsShownVersion().isEmpty();
+        if (firstLaunch) {
+            preferences.setTutorialDue(true); // owed until it shows, also when this run closes first
+        }
     }
 
     /**
@@ -137,6 +143,9 @@ final class StartupNotices {
 
     private Optional<Notice> decide() {
         Optional<ReleaseVersion> running = ReleaseVersion.parse(runningVersion);
+        if (preferences.tutorialDue()) {
+            return decideForNewUser(running);
+        }
         if (running.isPresent() && newsDue(running.get())) {
             return Optional.of(Notice.NEWS_BUBBLES);
         }
@@ -144,6 +153,19 @@ final class StartupNotices {
             preferences.setNewsShownVersion(runningVersion);
         }
         return tipDue() ? Optional.of(Notice.TIP_OF_THE_DAY) : Optional.empty();
+    }
+
+    /**
+     * A user who owes the tutorial: it comes unless this start opened files; either way this version's bubbles and
+     * the tip stay away, and the running version is stored at once (so the next start is not a first launch).
+     */
+    private Optional<Notice> decideForNewUser(Optional<ReleaseVersion> running) {
+        if (hold.startOpenedFiles()) {
+            running.filter(this::isNewerThanStored)
+                    .ifPresent(version -> preferences.setNewsShownVersion(runningVersion));
+            return Optional.empty();
+        }
+        return Optional.of(Notice.TUTORIAL);
     }
 
     private boolean newsDue(ReleaseVersion running) {
@@ -168,12 +190,19 @@ final class StartupNotices {
     }
 
     /**
-     * {@code notice} was shown: the bubbles of this version never come again (once the user is done with them; an
+     * {@code notice} was shown: the tutorial is done, and the bubbles of this version never come to its user; the
+     * bubbles of this version never come again (once the user is done with them; an
      * older VSim run after a newer one leaves the newer version stored), and the tip not again today in both cases.
      */
     void shown(Notice notice) {
         Objects.requireNonNull(notice, "notice");
         switch (notice) {
+            case TUTORIAL -> {
+                preferences.setTutorialDue(false);
+                ReleaseVersion.parse(runningVersion).filter(this::isNewerThanStored)
+                        .ifPresent(running -> preferences.setNewsShownVersion(runningVersion));
+                preferences.setTipShownDay(today.get());
+            }
             case NEWS_BUBBLES -> {
                 ReleaseVersion.parse(runningVersion).filter(this::isNewerThanStored)
                         .ifPresent(running -> preferences.setNewsShownVersion(runningVersion));

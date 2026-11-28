@@ -5,7 +5,6 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 
-import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import java.util.List;
 
@@ -34,20 +33,8 @@ final class TipFeatures {
         this.item = new JMenuItem(Actions.of(Messages.text("action.tipOfTheDay"), this::open));
         item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("tip.searchTerms"));
         item.setEnabled(!tips.isEmpty());
-        JMenu help = view.menu(MenuId.HELP);
-        help.add(item, itemIndex(help));
+        HelpMenuItems.addAfter(view, item, "action.whatsNew");
         this.cancelReadiness = seams.readiness().whenReady(view, () -> notices.whenStartIsFree(this::windowReady));
-    }
-
-    /** Right after «Qué hay de nuevo» when it is there, first otherwise. */
-    private static int itemIndex(JMenu help) {
-        String whatsNew = Messages.text("action.whatsNew");
-        for (int index = 0; index < help.getMenuComponentCount(); index++) {
-            if (help.getMenuComponent(index) instanceof JMenuItem candidate && whatsNew.equals(candidate.getText())) {
-                return index + 1;
-            }
-        }
-        return 0;
     }
 
     /** This view's window shows: the first one of the run asks whether the start is the tip's. */

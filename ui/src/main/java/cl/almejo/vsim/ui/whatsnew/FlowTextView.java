@@ -1,9 +1,9 @@
 package cl.almejo.vsim.ui.whatsnew;
 
-import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -12,23 +12,41 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 /**
- * A text with its keys as keycaps, wrapped in a fixed width (the tutorial's page text), in the theme's colours read at
- * paint time. At least {@code minimumHeight} tall, so a window does not jump from page to page.
+ * A text with its keys as keycaps, wrapped in a width, in the theme's colours read at paint time: the tip card's title
+ * and text and the tutorial's page text. At least {@code minimumHeight} tall, so a window does not jump from page to
+ * page.
  */
 final class FlowTextView extends JComponent {
 
-    private final int width;
+    private final Supplier<Font> font;
+    private final IntSupplier width;
+    private final Runnable heightDiffers;
     private FlowText flow = new FlowText(List.of());
     private int minimumHeight;
+    /**
+     * The height the text took when it was last painted, -1 before: on a scaled screen the painter may wrap a word
+     * differently than the measure ahead of it, and then the view takes the painted height.
+     */
+    private int paintedHeight = -1;
 
-    FlowTextView(int width) {
-        this.width = width;
+    /**
+     * @param font          the text's font, read at every use (the interface size changes live)
+     * @param width         the width the text wraps in, read at every use
+     * @param heightDiffers runs, later, when the painted text took another height than the view has
+     */
+    FlowTextView(Supplier<Font> font, IntSupplier width, Runnable heightDiffers) {
+        this.font = Objects.requireNonNull(font, "font");
+        this.width = Objects.requireNonNull(width, "width");
+        this.heightDiffers = Objects.requireNonNull(heightDiffers, "heightDiffers");
     }
 
     void show(FlowText shown) {
         flow = Objects.requireNonNull(shown, "shown");
+        paintedHeight = -1;
         revalidate();
         repaint();
     }
@@ -39,7 +57,7 @@ final class FlowTextView extends JComponent {
 
     /** The height {@code candidate} takes in this view's width and font. */
     int heightOf(FlowText candidate) {
-        return candidate.height(this, font(), width);
+        return candidate.height(this, font.get(), width.getAsInt());
     }
 
     void setMinimumHeight(int minimumHeight) {
@@ -47,13 +65,10 @@ final class FlowTextView extends JComponent {
         revalidate();
     }
 
-    private static Font font() {
-        return CardLook.textFont();
-    }
-
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(width, Math.max(minimumHeight, heightOf(flow)));
+        return new Dimension(width.getAsInt(),
+                Math.max(minimumHeight, paintedHeight >= 0 ? paintedHeight : heightOf(flow)));
     }
 
     @Override
@@ -63,7 +78,11 @@ final class FlowTextView extends JComponent {
             painter.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             painter.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             Color ink = TipPicture.inkColour();
-            flow.paintOutlined(painter, font(), 0, 0, getWidth(), ink, ThemeColors.accent(), ink);
+            int bottom = flow.paintOutlined(painter, font.get(), 0, 0, getWidth(), ink, ThemeColors.accent(), ink);
+            if (Math.max(minimumHeight, bottom) != getHeight()) {
+                paintedHeight = bottom;
+                SwingUtilities.invokeLater(heightDiffers);
+            }
         } finally {
             painter.dispose();
         }
