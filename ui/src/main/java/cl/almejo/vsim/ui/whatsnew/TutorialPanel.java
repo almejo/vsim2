@@ -13,17 +13,19 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -62,7 +64,7 @@ final class TutorialPanel extends JPanel {
         }
     };
     private final FlowTextView text = new FlowTextView(CardLook::textFont,
-            () -> UIScale.scale(PICTURE_WIDTH), this::revalidate);
+            () -> UIScale.scale(PICTURE_WIDTH), this::textHeightChanged);
     private final JButton showWhereButton = new JButton(Messages.text("tutorial.showWhere"));
     private final JButton tryButton = new JButton(Messages.text("tutorial.tryIt"));
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));
@@ -70,37 +72,78 @@ final class TutorialPanel extends JPanel {
     private final JButton primaryButton = new JButton();
     private final TutorialPager pager = new TutorialPager(TutorialPages.ALL.size());
     private IntConsumer pageShown = shownPage -> { };
+    private Runnable sizeChanged = () -> { };
 
     /**
      * @param view     the tab the window shows now, whose keys the texts show
      * @param pictures the picture of a page (from 1), if there is one; read at every paint
      */
-    TutorialPanel(Supplier<EditorView> view, Handlers handlers, Function<Integer, Optional<BufferedImage>> pictures) {
+    TutorialPanel(Supplier<EditorView> view, Handlers handlers, IntFunction<Optional<BufferedImage>> pictures) {
         this.view = Objects.requireNonNull(view, "view");
         this.handlers = Objects.requireNonNull(handlers, "handlers");
         this.picture = new PicturePane(Objects.requireNonNull(pictures, "pictures"));
         this.dots = new PageDots(TutorialPages.ALL.size(), this::showPage);
-        int width = UIScale.scale(PICTURE_WIDTH);
-        int gap = UIScale.scale(GAP);
-        setLayout(new MigLayout("wrap 1, insets " + 2 * gap + ", gap 0 " + gap, "[" + width + "!]"));
+        setLayout(new MigLayout());
         skipButton.putClientProperty("JButton.buttonType", "borderless");
         showWhereButton.addActionListener(event -> handlers.showWhere().accept(pager.page()));
         tryButton.addActionListener(event -> handlers.tryIt().accept(pager.page()));
         skipButton.addActionListener(event -> handlers.close().run());
         backButton.addActionListener(event -> showPage(pager.page() - 1));
         primaryButton.addActionListener(event -> primary());
-        add(picture, "w " + width + "!, h " + picture.getPreferredSize().height + "!");
+        add(picture);
         add(dots, "growx");
         add(title);
-        add(text, "w " + width + "!");
+        add(text);
         add(showWhereButton, "split 2");
         add(tryButton);
-        add(skipButton, "split 3, gaptop " + gap);
+        add(skipButton);
         add(backButton, "pushx, align right");
         add(primaryButton);
-        text.setMinimumHeight(tallestText());
+        applyTheInterfaceSize();
         bindKeys();
         showPage(1);
+    }
+
+    /**
+     * The sizes that follow the interface size: the picture's and the text's width, the gaps, and the text's height
+     * (the longest page's), measured again in the fonts of now.
+     */
+    private void applyTheInterfaceSize() {
+        int width = UIScale.scale(PICTURE_WIDTH);
+        int gap = UIScale.scale(GAP);
+        MigLayout layout = (MigLayout) getLayout();
+        layout.setLayoutConstraints("wrap 1, insets " + 2 * gap + ", gap 0 " + gap);
+        layout.setColumnConstraints("[" + width + "!]");
+        layout.setComponentConstraints(picture, "w " + width + "!, h " + picture.getPreferredSize().height + "!");
+        layout.setComponentConstraints(text, "w " + width + "!");
+        layout.setComponentConstraints(skipButton, "split 3, gaptop " + gap);
+        text.setMinimumHeight(tallestText());
+    }
+
+    /**
+     * The look or the interface size changed (FlatLaf updates every window): once every component has its new fonts,
+     * the sizes are measured again and the window is asked to fit them.
+     */
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        if (pager != null) { // JPanel's constructor calls this before the fields exist
+            SwingUtilities.invokeLater(() -> {
+                applyTheInterfaceSize();
+                textHeightChanged();
+            });
+        }
+    }
+
+    /** The text took another height than measured (a scaled screen wraps a word otherwise): the window fits it. */
+    private void textHeightChanged() {
+        revalidate();
+        sizeChanged.run();
+    }
+
+    /** {@code listener} hears when the panel needs another size (its window packs it again). */
+    void whenSizeChanges(Runnable listener) {
+        this.sizeChanged = Objects.requireNonNull(listener, "listener");
     }
 
     /** The height of the longest page text, so the window keeps its size from page to page. */
@@ -226,10 +269,13 @@ final class TutorialPanel extends JPanel {
      */
     private static final class PicturePane extends JLabel {
 
-        private final Function<Integer, Optional<BufferedImage>> pictures;
+        private final IntFunction<Optional<BufferedImage>> pictures;
         private int shownPage = 1;
+        /** The picture shrunk to the box, kept while the picture and the box stay the same. */
+        private BufferedImage scaled;
+        private BufferedImage scaledFrom;
 
-        PicturePane(Function<Integer, Optional<BufferedImage>> pictures) {
+        PicturePane(IntFunction<Optional<BufferedImage>> pictures) {
             this.pictures = pictures;
         }
 
@@ -245,16 +291,27 @@ final class TutorialPanel extends JPanel {
             return new Dimension(width, Math.round(width * (float) TutorialPictures.HEIGHT / TutorialPictures.WIDTH));
         }
 
+        /** {@code image} shrunk to the box in the screen's pixels (twice the box on a screen scaled 200 %). */
+        private BufferedImage scaledFor(BufferedImage image, Graphics2D painter) {
+            AffineTransform screen = painter.getTransform();
+            int width = (int) Math.round(getWidth() * screen.getScaleX());
+            int height = (int) Math.round(getHeight() * screen.getScaleY());
+            if (scaled == null || scaledFrom != image || scaled.getWidth() != width || scaled.getHeight() != height) {
+                scaled = TutorialPictures.scaled(image, Math.max(1, width), Math.max(1, height));
+                scaledFrom = image;
+            }
+            return scaled;
+        }
+
         @Override
         protected void paintComponent(Graphics graphics) {
             Graphics2D painter = (Graphics2D) graphics.create();
             try {
                 painter.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                         RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                painter.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
                 Optional<BufferedImage> image = pictures.apply(shownPage);
                 if (image.isPresent()) {
-                    painter.drawImage(image.get(), 0, 0, getWidth(), getHeight(), null);
+                    painter.drawImage(scaledFor(image.get(), painter), 0, 0, getWidth(), getHeight(), null);
                 }
                 painter.setColor(TipPicture.borderColour());
                 painter.drawRect(0, 0, getWidth() - 1, getHeight() - 1);

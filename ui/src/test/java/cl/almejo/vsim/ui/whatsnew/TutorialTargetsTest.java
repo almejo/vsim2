@@ -1,6 +1,9 @@
 package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.ui.app.Application;
 import cl.almejo.vsim.ui.app.AppPreferences;
@@ -24,9 +27,12 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Rectangle;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Optional;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
@@ -165,6 +171,32 @@ class TutorialTargetsTest {
                 assertThat(ring().orElseThrow().rings()).anyMatch(ringBounds ->
                         ringBounds.contains(javax.swing.SwingUtilities.convertRectangle(button.getParent(),
                                 button.getBounds(), root.getLayeredPane()))));
+    }
+
+    @Test
+    void anEmptyCanvasIsRingedWhole() {
+        targets.blink(page(2));
+
+        Rectangle canvas = SwingUtilities.convertRectangle(view.canvas(), view.canvas().getVisibleRect(),
+                root.getLayeredPane());
+        assertThat(ring().orElseThrow().rings()).singleElement()
+                .satisfies(ringBounds -> assertThat(ringBounds.contains(canvas)).isTrue());
+    }
+
+    @Test
+    void theCanvasPageRingsThePartsWhenThereAreAny() {
+        CircuitDocument circuit = document.document();
+        circuit.add(StandardComponentTypes.registry().require(StandardComponentTypes.SWITCH)
+                .newComponent(circuit.newComponentId(), new GridPoint(2, 4), Rotation.R0, Map.of(), "A"));
+        UiTestSupport.layOut(root);
+
+        targets.blink(page(2));
+
+        Rectangle canvas = SwingUtilities.convertRectangle(view.canvas(), view.canvas().getVisibleRect(),
+                root.getLayeredPane());
+        Rectangle ringBounds = ring().orElseThrow().rings().get(0);
+        assertThat(canvas.contains(ringBounds)).as("inside the canvas").isTrue();
+        assertThat(ringBounds.width).as("around the switch, not the whole canvas").isLessThan(canvas.width / 2);
     }
 
     @Test

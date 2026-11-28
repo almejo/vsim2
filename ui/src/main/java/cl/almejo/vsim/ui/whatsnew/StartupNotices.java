@@ -99,8 +99,10 @@ final class StartupNotices {
         this.tipRule = Objects.requireNonNull(tipRule, "tipRule");
         this.today = Objects.requireNonNull(today, "today");
         this.firstLaunch = preferences.newsShownVersion().isEmpty();
-        if (firstLaunch) {
-            preferences.setTutorialDue(true); // owed until it shows, also when this run closes first
+        if (firstLaunch && !preferences.isTutorialDueStored()) {
+            // owed until it shows, also when this run closes first; once decided it stays decided, also for a build
+            // whose version cannot be stored (each of its starts looks like a first launch)
+            preferences.setTutorialDue(true);
         }
     }
 
@@ -149,9 +151,7 @@ final class StartupNotices {
         if (running.isPresent() && newsDue(running.get())) {
             return Optional.of(Notice.NEWS_BUBBLES);
         }
-        if (running.isPresent() && isNewerThanStored(running.get())) {
-            preferences.setNewsShownVersion(runningVersion);
-        }
+        rememberRunningVersion(running);
         return tipDue() ? Optional.of(Notice.TIP_OF_THE_DAY) : Optional.empty();
     }
 
@@ -161,8 +161,7 @@ final class StartupNotices {
      */
     private Optional<Notice> decideForNewUser(Optional<ReleaseVersion> running) {
         if (hold.startOpenedFiles()) {
-            running.filter(this::isNewerThanStored)
-                    .ifPresent(version -> preferences.setNewsShownVersion(runningVersion));
+            rememberRunningVersion(running);
             return Optional.empty();
         }
         return Optional.of(Notice.TUTORIAL);
@@ -189,23 +188,25 @@ final class StartupNotices {
                 .map(stored -> stored.compareTo(running) < 0).orElse(true);
     }
 
+    /** Stores the running version as seen, unless the stored one is newer (an older VSim run after a newer one). */
+    private void rememberRunningVersion(Optional<ReleaseVersion> running) {
+        running.filter(this::isNewerThanStored).ifPresent(version -> preferences.setNewsShownVersion(runningVersion));
+    }
+
     /**
-     * {@code notice} was shown: the tutorial is done, and the bubbles of this version never come to its user; the
-     * bubbles of this version never come again (once the user is done with them; an
-     * older VSim run after a newer one leaves the newer version stored), and the tip not again today in both cases.
+     * {@code notice} was shown: after the tutorial it is no longer owed and this version's bubbles never come to its
+     * new user; after the bubbles they never come again; after either, the tip not again today.
      */
     void shown(Notice notice) {
         Objects.requireNonNull(notice, "notice");
         switch (notice) {
             case TUTORIAL -> {
                 preferences.setTutorialDue(false);
-                ReleaseVersion.parse(runningVersion).filter(this::isNewerThanStored)
-                        .ifPresent(running -> preferences.setNewsShownVersion(runningVersion));
+                rememberRunningVersion(ReleaseVersion.parse(runningVersion));
                 preferences.setTipShownDay(today.get());
             }
             case NEWS_BUBBLES -> {
-                ReleaseVersion.parse(runningVersion).filter(this::isNewerThanStored)
-                        .ifPresent(running -> preferences.setNewsShownVersion(runningVersion));
+                rememberRunningVersion(ReleaseVersion.parse(runningVersion));
                 preferences.setTipShownDay(today.get()); // never both the same day (mockup: the bubbles win)
             }
             case TIP_OF_THE_DAY -> preferences.setTipShownDay(today.get());

@@ -59,6 +59,18 @@ class StartupNoticesTest {
     }
 
     @Test
+    void aBuildWithoutAReadableVersionShowsTheTutorialOnlyOnce() {
+        StartupNotices first = notices("desarrollo", true);
+        assertThat(first.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+
+        first.shown(StartupNotices.Notice.TUTORIAL);
+
+        // no version could be stored, so every start looks like a first launch: the tutorial is still not owed again
+        assertThat(notices("desarrollo", true).claimForWindow()).isEmpty();
+        assertThat(preferences.tutorialDue()).isFalse();
+    }
+
+    @Test
     void theFirstLaunchStaysTheFirstForTheWholeRunAfterTheTutorialWasShown() {
         StartupNotices first = notices("0.8", true);
         first.claimForWindow();

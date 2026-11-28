@@ -1,14 +1,20 @@
 package cl.almejo.vsim.ui.whatsnew;
 
+import cl.almejo.vsim.core.geometry.Bounds;
+import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.CircuitBounds;
+import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.EditorView;
+import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
 import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
 import java.awt.Rectangle;
+import java.awt.geom.Point2D;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,10 +23,13 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * «Muéstrame dónde»: finds the page's target in the tab shown now by the editor window that owns the tutorial, says
- * why it cannot be shown when it is not on screen, and blinks an orange ring around it three times ({@value #BLINKS}
- * blinks of {@value #BLINK_MILLISECONDS} ms). Nothing moves and nothing is checked. With «Animaciones» off the ring does not
- * blink: it stays still for the same time, then goes (what carries information stays on screen, still). EDT only.
+ * «Muéstrame dónde»: finds the page's target in the tab shown now by the editor window that owns the tutorial,
+ * says why it cannot be shown when it is not on screen, and blinks an orange ring around it three times
+ * ({@value #BLINKS} blinks of {@value #BLINK_MILLISECONDS} ms). Nothing moves and nothing is checked. With
+ * «Animaciones» off the ring does not blink: it stays still for the same time, then goes (what carries information
+ * stays on screen, still). EDT only. Not {@code ui.problems.Blink}: that one is the Problems list's short blink
+ * (fixed 250 ms steps on a Swing timer of its own); this one has the tutorial's longer rhythm and moves the ring with
+ * its target at every frame, on a ticker and a clock that tests drive.
  */
 final class TutorialTargets {
 
@@ -28,6 +37,8 @@ final class TutorialTargets {
     static final int BLINK_MILLISECONDS = 700;
     /** Each blink is lit for this long and dark for the rest. */
     private static final int LIT_MILLISECONDS = 400;
+    /** Room between the parts on the canvas and their ring: their labels sit just outside them. */
+    private static final int PARTS_MARGIN = 12;
     /** Above the bubbles' layer, so a ring is never hidden behind one. */
     static final Integer LAYER = JLayeredPane.PALETTE_LAYER + 60;
 
@@ -97,12 +108,44 @@ final class TutorialTargets {
             return;
         }
         ring.setBounds(0, 0, layers.getWidth(), layers.getHeight());
-        ring.show(blinking.stream().filter(target -> NewsTargets.isShown(blinkingIn, target)).map(this::boundsInLayers)
-                .toList(), !animations.getAsBoolean() || elapsed % BLINK_MILLISECONDS < LIT_MILLISECONDS);
+        ring.show(blinking.stream().filter(target -> NewsTargets.isShown(blinkingIn, target)).map(this::ringAround)
+                .toList(), isLit(elapsed));
     }
 
-    private Rectangle boundsInLayers(JComponent target) {
-        return SwingUtilities.convertRectangle(target, target.getVisibleRect(), layers);
+    /** Lit for the first part of each blink; always, still, with «Animaciones» off. */
+    private boolean isLit(long elapsed) {
+        return !animations.getAsBoolean() || elapsed % BLINK_MILLISECONDS < LIT_MILLISECONDS;
+    }
+
+    /**
+     * What the ring goes around, in the layered pane: the part of {@code target} that shows; on the canvas, the parts
+     * of the circuit when there are any in sight (the page about wiring points at them), else the whole canvas.
+     */
+    private Rectangle ringAround(JComponent target) {
+        Rectangle visible = target.getVisibleRect();
+        Rectangle around = visible;
+        if (target instanceof CircuitCanvas canvas) {
+            around = partsOn(canvas).map(visible::intersection).filter(parts -> !parts.isEmpty()).orElse(visible);
+        }
+        return SwingUtilities.convertRectangle(target, around, layers);
+    }
+
+    /** The parts of the circuit the tab shows, in {@code canvas}'s pixels, with room for their labels. */
+    private Optional<Rectangle> partsOn(CircuitCanvas canvas) {
+        OpenDocument shown = blinkingIn.openDocument();
+        return CircuitBounds.of(shown.document(), shown.registry()).map(bounds -> onScreen(canvas, bounds));
+    }
+
+    private static Rectangle onScreen(CircuitCanvas canvas, Bounds bounds) {
+        Point2D topLeft = canvas.viewport().gridToScreen(bounds.x(), bounds.y());
+        Point2D bottomRight = canvas.viewport().gridToScreen(bounds.x() + bounds.width(),
+                bounds.y() + bounds.height());
+        Rectangle parts = new Rectangle((int) Math.floor(topLeft.getX()), (int) Math.floor(topLeft.getY()),
+                (int) Math.ceil(bottomRight.getX() - topLeft.getX()),
+                (int) Math.ceil(bottomRight.getY() - topLeft.getY()));
+        int margin = UIScale.scale(PARTS_MARGIN);
+        parts.grow(margin, margin);
+        return parts;
     }
 
     boolean isBlinking() {

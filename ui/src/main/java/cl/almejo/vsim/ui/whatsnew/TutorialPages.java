@@ -6,6 +6,9 @@ import java.util.Optional;
 /** The five pages of «Primeros pasos», in order. */
 final class TutorialPages {
 
+    /** Where the tutorial's resources are: the scenes «Pruébalo» opens and the pictures. */
+    static final String RESOURCES = "/tutorial/";
+
     static final List<TutorialPage> ALL = List.of(
             page(1, NewsTargets.PALETTE, Optional.empty()),
             page(2, NewsTargets.CANVAS, Optional.of("step-2.vsim")),

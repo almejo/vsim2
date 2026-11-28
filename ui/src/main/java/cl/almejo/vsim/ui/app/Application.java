@@ -439,9 +439,7 @@ public final class Application {
      * and autosave running ({@link StartupSteps}).
      */
     private void finishStart(List<Path> files, Optional<RecoveryChoices<RecoveryCopy>> choices) {
-        if (!files.isEmpty()) {
-            startHold.openedFiles(); // a new user's start with files is theirs: the tutorial waits for the next one
-        }
+        noteOpenedFiles(files);
         List<Path> components = files.stream().filter(LibraryDirectory::isComponentFile).toList();
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         List<RecoveryCopy> reopened = new ArrayList<>();
@@ -539,13 +537,21 @@ public final class Application {
     }
 
     /**
+     * The start (command line) or the system opened {@code files}: a new user's start with files is theirs, so the
+     * tutorial waits for the next one.
+     */
+    private void noteOpenedFiles(List<Path> files) {
+        if (!files.isEmpty()) {
+            startHold.openedFiles();
+        }
+    }
+
+    /**
      * The window system asks to open these files (macOS Finder double click, drop on the Dock icon): the same path as
      * the command line. Component files are imported into the library; with no window left one is made first.
      */
     void openFromSystem(List<Path> files) {
-        if (!files.isEmpty()) {
-            startHold.openedFiles(); // as the command line's: the tutorial leaves such a start alone
-        }
+        noteOpenedFiles(files);
         List<Path> components = files.stream().filter(LibraryDirectory::isComponentFile).toList();
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         StartupSteps.openEach(circuits, file -> openPaths(List.of(file), null));

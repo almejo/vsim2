@@ -20,9 +20,13 @@ import org.junit.jupiter.api.Test;
 import javax.swing.Action;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -228,6 +232,53 @@ class TutorialPanelTest {
         assertThat(box.width * 784).isBetween(box.height * 1280 - 1280, box.height * 1280 + 1280);
         panel.showPage(4);
         assertThat(panel.titleText()).isEqualTo("Mira cómo se comporta");
+    }
+
+    @Test
+    void anOpenPanelGrowsWhenTheInterfaceSizeChangesAndAsksItsWindowForRoom() throws Exception {
+        TutorialPanel panel = panel();
+        int normal = panel.getPreferredSize().width;
+        List<String> resized = new ArrayList<>();
+        panel.whenSizeChanges(() -> resized.add("resized"));
+
+        UiTestSupport.atDoubleUiScale(() -> {
+            onEditor(() -> {
+                SwingUtilities.updateComponentTreeUI(panel); // what FlatLaf does to every window on a size change
+                return null;
+            });
+            onEditor(() -> null); // what it left for later
+            assertThat(panel.getPreferredSize().width).isGreaterThan(normal * 3 / 2);
+        });
+        assertThat(resized).isNotEmpty();
+    }
+
+    @Test
+    void aTextPaintedTallerThanMeasuredAsksTheWindowForRoom() throws Exception {
+        TutorialPanel panel = panel();
+        List<String> resized = new ArrayList<>();
+        panel.whenSizeChanges(() -> resized.add("resized"));
+        FlowTextView text = textView(panel);
+
+        onEditor(() -> {
+            text.setSize(text.getPreferredSize().width, 4); // a scaled screen wrapped a word otherwise
+            BufferedImage image = new BufferedImage(text.getWidth(), 4, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics = image.createGraphics();
+            text.paint(graphics);
+            graphics.dispose();
+            return null;
+        });
+        onEditor(() -> null);
+
+        assertThat(resized).containsExactly("resized");
+    }
+
+    private static FlowTextView textView(Container container) {
+        for (Component child : container.getComponents()) {
+            if (child instanceof FlowTextView found) {
+                return found;
+            }
+        }
+        throw new AssertionError("no text in the panel");
     }
 
     @Test

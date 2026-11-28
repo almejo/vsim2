@@ -99,8 +99,7 @@ final class TutorialPicturePainter {
     /** Simulated time after which the circuit has settled (the AND has a delay of 1) and the LED shows Y. */
     private static final long SETTLING_TIME = 20;
 
-    /** The ring that points at the page's target (a fixed orange that reads on light and dark). */
-    private static final Color RING = new Color(0xE8, 0x8A, 0x0C);
+    /** The ring that points at the page's target, in the live ring's orange ({@link TutorialRing#ORANGE}). */
     private static final float RING_WIDTH = 3f;
     private static final int RING_ARC = 12;
     /** Room between the ring and what it surrounds. */
@@ -123,7 +122,8 @@ final class TutorialPicturePainter {
 
         /** The resource name, {@code es-light-1.png}. */
         String fileName() {
-            return language + "-" + (dark ? "dark" : "light") + "-" + page + ".png";
+            TutorialPictures.Theme theme = dark ? TutorialPictures.Theme.DARK : TutorialPictures.Theme.LIGHT;
+            return TutorialPictures.fileName(language, theme, page);
         }
 
         boolean isCrop() {
@@ -524,7 +524,7 @@ final class TutorialPicturePainter {
     }
 
     private static void ring(Graphics2D graphics, Rectangle around) {
-        graphics.setColor(RING);
+        graphics.setColor(TutorialRing.ORANGE);
         graphics.setStroke(new BasicStroke(RING_WIDTH));
         graphics.drawRoundRect(around.x - RING_PADDING / 2, around.y - RING_PADDING / 2,
                 around.width + RING_PADDING, around.height + RING_PADDING, RING_ARC, RING_ARC);

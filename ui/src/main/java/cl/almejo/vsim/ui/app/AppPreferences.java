@@ -241,6 +241,11 @@ public final class AppPreferences {
         putFlag(TUTORIAL_DUE, due);
     }
 
+    /** Whether {@link #tutorialDue()} was ever stored (it is from the first launch on). */
+    public boolean isTutorialDueStored() {
+        return read(TUTORIAL_DUE, null) != null;
+    }
+
     /** The ids of the tips of the day already shown; empty once every tip was seen and the round starts again. */
     public Set<String> seenTips() {
         return read(SEEN_TIPS, "").lines().filter(id -> !id.isBlank()).collect(Collectors.toUnmodifiableSet());

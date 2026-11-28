@@ -13,7 +13,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -21,8 +21,9 @@ import java.util.function.Supplier;
 /**
  * «Primeros pasos»: Ayuda ▸ «Primeros pasos» in every editor view and, to a new user, the window in the first window
  * of a run (it asks the same {@link StartupNotices} as the bubbles and the tip, and wins over them). At most one
- * tutorial per editor window ({@link WindowTutorial}), shared by its tabs. One instance per application, installed after {@link TipOfTheDayExtension} and the sheet of shortcuts, so its Ayuda item lands right
- * after «Atajos de teclado», before «Qué hay de nuevo».
+ * tutorial per editor window ({@link WindowTutorial}), shared by its tabs. One instance per application, installed
+ * after {@link TipOfTheDayExtension} and the sheet of shortcuts, so its Ayuda item lands right after «Atajos de
+ * teclado», before «Qué hay de nuevo».
  */
 public final class TutorialExtension implements EditorExtension {
 
@@ -40,7 +41,7 @@ public final class TutorialExtension implements EditorExtension {
      */
     record Seams(WhatsNewExtension.WindowReadiness readiness, WhatsNewExtension.AiActivity ai,
                  Supplier<TutorialDisplay> displays,
-                 Supplier<Function<Integer, Optional<BufferedImage>>> pictures, TutorialCircuits.Reader scenes,
+                 Supplier<IntFunction<Optional<BufferedImage>>> pictures, TutorialCircuits.Reader scenes,
                  Supplier<FrameTicker> tickers, LongSupplier clock, Predicate<AppPreferences> animations) {
 
         Seams {

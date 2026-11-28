@@ -318,9 +318,10 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   tienes ahora, no los de fábrica. Abajo, una fila de puntos dice en qué página vas (la actual, rellena; un clic en
   cualquiera salta a ella), «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
   última, que cierra). Con el teclado: → y ← cambian de página, Enter es el botón principal y Esc es «Saltar».
-- «◎ Muéstrame dónde» hace parpadear tres veces un anillo naranja alrededor de lo que la página nombra (la Paleta, el
-  lienzo, los cuatro botones de simulación, el menú Lógica o el menú Archivo) en la pestaña que muestra ahora la
-  ventana de VSim de los Primeros pasos (si cambias de pestaña, el botón mira la nueva); no mueve ni comprueba nada, y con «Animaciones» en «No» el anillo queda quieto el mismo rato en vez
+- «◎ Muéstrame dónde» hace parpadear tres veces un anillo naranja alrededor de lo que la página nombra (la Paleta,
+  las piezas del lienzo, o el lienzo entero si está vacío, los cuatro botones de simulación, el menú Lógica o el menú
+  Archivo) en la pestaña que muestra ahora la ventana de VSim de los Primeros pasos (si cambias de pestaña, el botón
+  mira la nueva); no mueve ni comprueba nada, y con «Animaciones» en «No» el anillo queda quieto el mismo rato en vez
   de parpadear. Si lo que nombra no se ve (la Paleta oculta, los botones que no caben en una ventana angosta, el modo
   presentación), el botón queda apagado, nunca escondido, y su globo explica por qué («La Paleta está oculta: Ver ▸
   Paneles ▸ Paleta»).
@@ -330,8 +331,8 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   reemplaza al circuito vacío sin tocar del primer inicio.
 - La ventana no bloquea nada (puedes seguir con el circuito mientras está abierta) y es de la ventana de VSim, no de
   una pestaña: hay como mucho una por ventana, sigue abierta aunque cierres la pestaña desde donde la abriste y se
-  cierra con la ventana. Es crece con el tamaño de la interfaz y con el modo presentación. Las imágenes son del tema claro u oscuro que
-  usas y del idioma (español, o inglés en los demás).
+  cierra con la ventana. Crece con el tamaño de la interfaz (también si lo cambias con ella abierta) y con el modo
+  presentación. Las imágenes son del tema claro u oscuro que usas y del idioma (español, o inglés en los demás).
 - Se abre sola una vez, a quien usa VSim por primera vez, antes que las burbujas de «Qué hay de nuevo» y que el
   consejo del día (que ese día ya no sale); espera a que termine de abrirse la ventana y a que salgas del
   [modo presentación](#modo-presentación) o termine la IA, como ellos. Si abres VSim por primera vez con un archivo

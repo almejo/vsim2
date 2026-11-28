@@ -12,13 +12,11 @@ final class TutorialCircuits {
         CircuitDocument read(String name) throws CircuitFormatException;
     }
 
-    private static final String FOLDER = "/tutorial/";
-
     private TutorialCircuits() {
     }
 
     /** A fresh document of the scene {@code name}, never shared; a missing resource is a read error. */
     static CircuitDocument read(String name) throws CircuitFormatException {
-        return TipCircuit.readResource(FOLDER + name);
+        return TipCircuit.readResource(TutorialPages.RESOURCES + name);
     }
 }

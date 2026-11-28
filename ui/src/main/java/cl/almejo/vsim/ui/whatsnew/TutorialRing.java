@@ -19,8 +19,8 @@ import java.util.List;
  */
 final class TutorialRing extends JComponent {
 
-    /** The orange of the pictures' rings: a signal colour, the same in both themes. */
-    private static final Color ORANGE = new Color(0xF28C28);
+    /** The orange of the rings, here and in the tutorial's pictures: a signal colour, the same in both themes. */
+    static final Color ORANGE = new Color(0xE88A0C);
     private static final int PADDING = 4;
     private static final int CORNER = 12;
     private static final int STROKE = 3;

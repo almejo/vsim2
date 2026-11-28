@@ -30,6 +30,7 @@ final class TutorialWindow implements TutorialDisplay {
         ModalDialogs.closeOnEscape(shown.getRootPane(), panel::skip);
         shown.getRootPane().setDefaultButton(panel.primaryButton());
         shown.pack();
+        panel.whenSizeChanges(shown::pack); // the interface size changed, or the text wrapped otherwise than measured
         shown.setLocationRelativeTo(owner);
         shown.addWindowListener(WindowEvents.onOpened(() -> panel.primaryButton().requestFocusInWindow()));
         dialog = shown;
