@@ -1,0 +1,23 @@
+package cl.almejo.vsim.ui.whatsnew;
+
+import java.util.List;
+import java.util.Optional;
+
+/** The five pages of «Primeros pasos», in order. */
+final class TutorialPages {
+
+    static final List<TutorialPage> ALL = List.of(
+            page(1, NewsTargets.PALETTE, Optional.empty()),
+            page(2, NewsTargets.CANVAS, Optional.of("step-2.vsim")),
+            page(3, NewsTargets.TOOLBAR_SIMULATION, Optional.of("step-3.vsim")),
+            page(4, NewsTargets.MENU_PREFIX + "logic", Optional.of("step-3.vsim")),
+            page(5, NewsTargets.MENU_PREFIX + "file", Optional.of("step-3.vsim")));
+
+    private TutorialPages() {
+    }
+
+    private static TutorialPage page(int number, String targetId, Optional<String> scene) {
+        return new TutorialPage(number, "tutorial.page" + number + ".title", "tutorial.page" + number + ".text",
+                targetId, scene);
+    }
+}
