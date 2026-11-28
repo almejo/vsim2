@@ -1,0 +1,71 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.9",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "switch",
+    "x" : 2,
+    "y" : 3,
+    "rotation" : 0,
+    "label" : "A",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c2",
+    "type" : "switch",
+    "x" : 2,
+    "y" : 7,
+    "rotation" : 0,
+    "label" : "B",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c3",
+    "type" : "and",
+    "x" : 12,
+    "y" : 4,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c4",
+    "type" : "led",
+    "x" : 19,
+    "y" : 3,
+    "rotation" : 0,
+    "label" : "Y",
+    "parameters" : {
+      "color" : "red"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w5",
+    "x1" : 6,
+    "y1" : 4,
+    "x2" : 12,
+    "y2" : 4
+  }, {
+    "id" : "w6",
+    "x1" : 6,
+    "y1" : 8,
+    "x2" : 12,
+    "y2" : 8
+  }, {
+    "id" : "w7",
+    "x1" : 16,
+    "y1" : 6,
+    "x2" : 20,
+    "y2" : 6
+  } ],
+  "labels" : [ ]
+}
