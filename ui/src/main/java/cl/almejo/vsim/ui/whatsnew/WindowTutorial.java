@@ -233,7 +233,8 @@ final class WindowTutorial {
 
     /**
      * «Saltar», «Empezar» on the last page or the header's ×: the ring and the big picture go, the right panel is given
-     * back as it was before (open or hidden, its section, its width) and the section leaves it.
+     * back as it was before (open or hidden, its section, its width) and the section leaves it. The canvas gets the
+     * focus, as when the panel closes: the button pressed is gone.
      */
     private void end() {
         if (panel == null) {
@@ -241,12 +242,14 @@ final class WindowTutorial {
         }
         targets.dispose();
         bigPicture.close();
-        InspectorPanel inspector = holder.inspector();
+        EditorView ended = holder;
+        InspectorPanel inspector = ended.inspector();
         inspector.restore(before);
         inspector.removeTab(TutorialExtension.SECTION);
         panel = null;
         section = null;
         holder = null;
+        ended.keyboardFocus().request(ended.focusTarget());
     }
 
     /** A click on the page's picture: the picture large, over the editor (nothing when the page has none). */

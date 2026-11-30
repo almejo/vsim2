@@ -319,7 +319,7 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   340 píxeles, o lo que ya tenía si era más ancho); si arrastras el divisor mientras duran, se respeta. Puedes pasar a
   Propiedades u otra sección y volver con el ícono de los Primeros pasos. Al terminar («Saltar», «Empezar» en la última
   página o la × del encabezado del panel), el ícono se va y el panel vuelve a como estaba: la sección que mostraba, su
-  ancho, y oculto si estaba oculto.
+  ancho, y oculto si estaba oculto; el teclado vuelve al lienzo, como al cerrar el panel.
 - Cuando salen solos (la primera vez que usas VSim) empiezan por una pequeña ventana de bienvenida al centro, un
   mensaje breve sin imagen: «Bienvenido a VSim» en letra grande y una línea que ofrece lo básico en 5 pasos cortos
   (unos 2 minutos). «Empezar ›» (el botón principal, Enter) cierra la ventana y abre el paso 1 en el panel derecho; desde

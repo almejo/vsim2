@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.actions.KeyboardFocus;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.DocumentWindows;
 import cl.almejo.vsim.ui.app.RecordingKeyDispatchers;
@@ -212,6 +213,39 @@ class TutorialInWindowTest {
                 saved.canvas().viewState())).orElseThrow();
 
         assertThat(session.inspector()).contains(before);
+    }
+
+    @Test
+    void everyWayOfEndingItGivesTheFocusBackToTheCanvas() {
+        for (int way = 0; way < 3; way++) {
+            HeadlessWindow window = newWindow();
+            EditorView view = window.openUntouched();
+            List<Component> asked = new ArrayList<>();
+            view.useKeyboardFocus(new KeyboardFocus() {
+                @Override
+                public Optional<Component> owner() {
+                    return Optional.empty();
+                }
+
+                @Override
+                public void request(Component target) {
+                    asked.add(target);
+                }
+            });
+            item(view).doClick(0);
+            TutorialPanel panel = tutorialOf(window);
+            switch (way) {
+                case 0 -> panel.skipButton().doClick(0);
+                case 1 -> {
+                    panel.showPage(TutorialPages.ALL.size());
+                    panel.primaryButton().doClick(0);
+                }
+                default -> TutorialFakes.headerClose(view).doClick(0);
+            }
+
+            assertThat(asked).as("way %d", way).isNotEmpty();
+            assertThat(asked.get(asked.size() - 1)).as("way %d", way).isSameAs(view.focusTarget());
+        }
     }
 
     @Test
