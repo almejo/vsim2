@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.ui.OnTheSwingThread;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.DocumentWindows;
 import cl.almejo.vsim.ui.app.RecordingKeyDispatchers;
@@ -17,6 +18,7 @@ import cl.almejo.vsim.ui.window.panes.SplitViewsExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.swing.SwingUtilities;
 import java.awt.Component;
@@ -30,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The tip of the day's «Probarlo» with only an action, on a new empty circuit, in a window whose only tab is untouched
  * (a first launch's): the new circuit replaces that tab, never itself, so the window and VSim stay.
  */
+@ExtendWith(OnTheSwingThread.class)
 class TipTryInWindowTest {
 
     private static final String SPLIT_VIEW = "tip.splitView.title";

@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.ui.OnTheSwingThread;
 import cl.almejo.vsim.ui.app.Application;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -22,6 +23,7 @@ import cl.almejo.vsim.ui.window.LeftColumn;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.swing.JPanel;
@@ -41,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * «Muéstrame dónde»: each page's target is found in a full editor view, a target that is not on screen says why, and
  * the orange ring blinks three times on a fake clock and goes.
  */
+@ExtendWith(OnTheSwingThread.class)
 class TutorialTargetsTest {
 
     private static final int BLINK_MILLISECONDS = TutorialTargets.BLINK_MILLISECONDS;
