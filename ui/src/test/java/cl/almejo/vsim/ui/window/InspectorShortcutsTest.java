@@ -111,4 +111,19 @@ class InspectorShortcutsTest {
             uninstall.run();
         }
     }
+
+    @Test
+    void verPanelesChecksTheSectionShownAgainWhenABorrowingSectionLeaves() {
+        view.inspector().addTab("guide", "Guía", InspectorPanel.NOTES_ICON, new JPanel(),
+                new InspectorPanel.Closing("Cerrar la guía", () -> { }, InspectorState.initial()));
+        view.inspector().showTab("guide");
+        assertThat(view.inspectorToggleAction(InspectorPanel.PROPERTIES).getValue(Action.SELECTED_KEY))
+                .isEqualTo(false);
+
+        view.inspector().removeTab("guide"); // it moves to another tab: this panel shows its first section again
+
+        assertThat(view.inspector().selectedTab()).contains(InspectorPanel.PROPERTIES);
+        assertThat(view.inspectorToggleAction(InspectorPanel.PROPERTIES).getValue(Action.SELECTED_KEY))
+                .isEqualTo(true);
+    }
 }

@@ -682,8 +682,9 @@ public final class EditorView extends JPanel implements CanvasHost {
         addInspectorToggle(InspectorPanel.PROBLEMS, "problems.tab", KeyEvent.VK_4);
         addInspectorToggle(InspectorPanel.NOTES, "stickyNotes.tab", KeyEvent.VK_5);
         addInspectorToggle(InspectorPanel.MEMORY_MAP, "memory.map.tab", KeyEvent.VK_6);
-        // the checks follow the panel whatever opened, switched or closed it: a key, the strip, its own ✕, a tab
-        inspector.onStateChange(this::checkTheShownSection);
+        // the checks follow what the panel shows whatever changed it: a key, the strip, its own ✕, a tab, a section
+        // that came or went (the tutorial's moves to the tab shown)
+        inspector.onPresentationChange(this::checkTheShownSection);
         checkTheShownSection();
     }
 
