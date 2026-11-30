@@ -467,9 +467,9 @@ class TutorialStartupTest {
         TutorialFakes.shownIn(view).tryButton().doClick(0);
 
         assertThat(scenesRead).isEmpty();
-        assertThat(openedByTrying).hasSize(1);
-        assertThat(openedByTrying.get(0).isEmpty()).isTrue();
-        assertThat(openedByTrying.get(0).name()).isEqualTo(Messages.text("tutorial.circuitName"));
+        // the start opened the fresh circuit first (the user's tab is not empty), then the click another one
+        assertThat(openedByTrying).hasSize(2).allMatch(CircuitDocument::isEmpty);
+        assertThat(openedByTrying.get(1).name()).isEqualTo(Messages.text("tutorial.circuitName"));
     }
 
     @Test

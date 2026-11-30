@@ -510,6 +510,99 @@ class TutorialInWindowTest {
         assertThat(TutorialFakes.shownIn(inFirst)).isNotSameAs(TutorialFakes.shownIn(inSecond));
     }
 
+    // --- the start works in a fresh circuit ---
+
+    @Test
+    void theMenuWithTheUsersCircuitInFrontOpensANewEmptyTabAndLeavesTheirsAlone() {
+        HeadlessWindow window = newWindow();
+        EditorView users = window.openUntouched();
+        touch(users);
+
+        item(users).doClick(0);
+
+        assertThat(window.tabs().views()).hasSize(2).contains(users);
+        EditorView fresh = window.tabs().activeView();
+        assertThat(fresh).isNotSameAs(users);
+        assertThat(fresh.openDocument().document().isEmpty()).isTrue();
+        assertThat(fresh.openDocument().displayName()).isEqualTo(Messages.text("tutorial.circuitName"));
+        assertThat(fresh.openDocument().isModified()).isFalse();
+        assertThat(fresh.openDocument().path()).isEmpty();
+        assertThat(users.openDocument().document().isEmpty()).isFalse();
+        assertThat(users.openDocument().isModified()).isFalse();
+        assertThat(TutorialFakes.shownIn(fresh)).isNotNull();
+    }
+
+    @Test
+    void theMenuWithAnEmptyUntitledTabInFrontReusesItAndNamesIt() {
+        HeadlessWindow window = newWindow();
+        EditorView untouched = window.openUntouched();
+
+        item(untouched).doClick(0);
+
+        assertThat(window.tabs().views()).containsExactly(untouched);
+        assertThat(window.tabs().activeView()).isSameAs(untouched);
+        assertThat(untouched.openDocument().displayName()).isEqualTo(Messages.text("tutorial.circuitName"));
+        assertThat(untouched.openDocument().isModified()).isFalse();
+        assertThat(untouched.openDocument().isPristine()).isTrue();
+    }
+
+    @Test
+    void startOnTheWelcomeDoesTheSame() {
+        HeadlessWindow window = newWindow();
+        EditorView untouched = window.openUntouched();
+        tutorialReady.get(untouched).run();
+
+        welcomes.get(0).welcome.startButton().doClick(0);
+
+        assertThat(window.tabs().views()).containsExactly(untouched);
+        assertThat(untouched.openDocument().displayName()).isEqualTo(Messages.text("tutorial.circuitName"));
+        assertThat(untouched.openDocument().isModified()).isFalse();
+    }
+
+    @Test
+    void startOnTheWelcomeOverTheUsersCircuitOpensAFreshTab() {
+        HeadlessWindow window = newWindow();
+        EditorView users = window.openUntouched();
+        touch(users);
+        tutorialReady.get(users).run();
+
+        welcomes.get(0).welcome.startButton().doClick(0);
+
+        assertThat(window.tabs().views()).hasSize(2).contains(users);
+        assertThat(window.tabs().activeView().openDocument().displayName())
+                .isEqualTo(Messages.text("tutorial.circuitName"));
+    }
+
+    @Test
+    void theMenuWhenTheTutorialIsOpenAlreadyOpensNothing() {
+        HeadlessWindow window = newWindow();
+        EditorView users = window.openUntouched();
+        touch(users);
+        item(users).doClick(0);
+        int tabs = window.tabs().views().size();
+        EditorView fresh = window.tabs().activeView();
+
+        item(fresh).doClick(0);
+
+        assertThat(window.tabs().views()).hasSize(tabs);
+        assertThat(window.tabs().activeView()).isSameAs(fresh);
+    }
+
+    @Test
+    void tryingPageTwoAfterTheMenuStartReusesThatTab() {
+        HeadlessWindow window = newWindow();
+        EditorView users = window.openUntouched();
+        touch(users);
+        item(users).doClick(0);
+        EditorView started = window.tabs().activeView();
+        TutorialPanel panel = tutorialOf(window);
+
+        EditorView tried = tryFromAnotherTab(window, panel, 2);
+
+        assertThat(window.tabs().views()).hasSize(2).contains(users).doesNotContain(started);
+        assertThat(tried).isNotSameAs(users);
+    }
+
     // --- the start ---
 
     @Test

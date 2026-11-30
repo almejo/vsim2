@@ -85,6 +85,11 @@ final class HeadlessWindow implements WindowTabs.Host, WindowCommands {
     }
 
     @Override
+    public void refreshTitles() {
+        tabs.refreshTitles();
+    }
+
+    @Override
     public boolean closeGroup(OpenDocument document) {
         return tabs.closeGroup(document);
     }

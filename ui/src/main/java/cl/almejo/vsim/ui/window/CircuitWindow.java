@@ -565,6 +565,11 @@ public final class CircuitWindow extends JFrame implements WindowCommands {
         }
     }
 
+    @Override
+    public void refreshTitles() {
+        windowsChanged();
+    }
+
     private void windowsChanged() {
         tabs.refreshTitles();
         updateTitle();

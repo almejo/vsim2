@@ -56,6 +56,10 @@ public interface WindowCommands {
         return Optional.empty();
     }
 
+    /** The name of a document of this window changed outside an edit (a new circuit named by the tutorial): retitle. */
+    default void refreshTitles() {
+    }
+
     /**
      * Closes {@code document}'s group of tabs in this window as the user would (it asks to save when this is its last
      * holder); true when it is closed or is not here. The window's only group closes the window. Nothing happens

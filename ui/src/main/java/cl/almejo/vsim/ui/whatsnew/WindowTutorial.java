@@ -168,6 +168,7 @@ final class WindowTutorial {
 
     /** The tutorial on its first page, in the right panel of the tab shown, opened and widened for it. */
     private void start() {
+        useAFreshCircuit();
         pictures = seams.pictures().get();
         panel = new TutorialPanel(this::activeView,
                 new TutorialPanel.Handlers(this::end, this::showWhere, this::tryIt, this::enlarge), pictures);
@@ -184,6 +185,30 @@ final class WindowTutorial {
                 Math.max(before.width(), TutorialPanel.preferredPanelWidth())));
         inspector.showTab(TutorialExtension.SECTION);
         refreshShowWhere();
+    }
+
+    /**
+     * The tutorial starts in a fresh circuit, as on a first launch: an empty, unmodified, untitled tab in front is
+     * reused (named from the bundle when it has no name yet); otherwise a new untitled tab opens, so the user's work is
+     * never touched. Either way it is the tab the next «Pruébalo» reuses while it stays unmodified.
+     */
+    private void useAFreshCircuit() {
+        OpenDocument shown = active.openDocument();
+        if (shown.isPristine()) {
+            if (shown.document().name().isBlank()) {
+                // Not a user edit: the name is the tutorial's, and nothing is recorded in the history.
+                shown.document().setName(Messages.text("tutorial.circuitName"));
+                active.windowCommands().refreshTitles();
+            }
+            triedIn = active;
+            return;
+        }
+        CircuitDocument fresh = new CircuitDocument();
+        fresh.setName(Messages.text("tutorial.circuitName"));
+        active.windowCommands().showUntitled(fresh, CIRCUIT_NAME).ifPresent(opened -> {
+            triedIn = opened;
+            active = opened;
+        });
     }
 
     /** The section goes to the right panel of the tab shown now (nothing while there is no tutorial). */

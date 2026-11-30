@@ -368,7 +368,10 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
 - Ayuda ▸ «Primeros pasos» (justo después de «Atajos de teclado»; también en la
   [paleta de comandos](edicion.md#paleta-de-comandos), con «tutorial», «empezar» o «guía») los abre cuando quieras en
   el panel derecho, en la primera página y sin bienvenida; si ya están, vuelve a mostrar su sección en la página donde
-  ibas.
+  ibas. Al empezar (con este menú o con «Empezar ›» de la bienvenida) los Primeros pasos te dejan un circuito nuevo,
+  vacío y llamado «Mi primer circuito», delante para que trabajes en él: si la pestaña de delante ya es un circuito
+  vacío sin título, usa esa (le pone el nombre, sin marcarla como modificada); si no, abre una pestaña nueva y no toca
+  la tuya. Ese es el circuito que «Pruébalo» reutiliza mientras no lo cambies.
 
 ## Qué hay de nuevo
 
