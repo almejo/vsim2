@@ -24,9 +24,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Container;
 import java.awt.Dimension;
-import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -275,7 +273,7 @@ class TutorialPanelTest {
         Dimension picture = panel.pictureBox().getSize();
         assertThat(panel.steps().getY()).isLessThan(panel.pictureBox().getY());
         assertThat(picture.width).isGreaterThan(width * 8 / 10).isLessThanOrEqualTo(width);
-        assertThat(picture.width * 784).isBetween(picture.height * 1280 - 1280, picture.height * 1280 + 1280);
+        assertHasThePicturesAspect(picture);
         assertThat(panel.steps().getPreferredSize().width).isLessThanOrEqualTo(width);
         for (Component child : panel.getComponents()) {
             assertThat(child.getX() + child.getWidth()).as(child.toString()).isLessThanOrEqualTo(width);
@@ -372,7 +370,7 @@ class TutorialPanelTest {
     void thePictureBoxHasTheRightAspectAndTheTextOfThePageChanges() throws Exception {
         TutorialPanel panel = panel();
         Dimension box = panel.pictureBox().getPreferredSize();
-        assertThat(box.width * 784).isBetween(box.height * 1280 - 1280, box.height * 1280 + 1280);
+        assertHasThePicturesAspect(box);
         panel.showPage(4);
         assertThat(panel.titleText()).isEqualTo("Mira cómo se comporta");
     }
@@ -438,5 +436,12 @@ class TutorialPanelTest {
                 return null;
             });
         }
+    }
+
+    /** {@code box} has the pictures' aspect, give or take a pixel of rounding. */
+    private static void assertHasThePicturesAspect(Dimension box) {
+        int width = TutorialPictures.WIDTH;
+        assertThat(box.width * TutorialPictures.HEIGHT)
+                .isBetween(box.height * width - width, box.height * width + width);
     }
 }

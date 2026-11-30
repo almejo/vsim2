@@ -358,7 +358,7 @@ public final class Application {
         // «Consejo del día»: its Ayuda item after «Qué hay de nuevo»; asks the same startup notices (the bubbles win)
         editorExtensions.add(new TipOfTheDayExtension(whatsNew, ai.server()));
         // «Primeros pasos»: its Ayuda item right after «Atajos de teclado» (so before «Qué hay de nuevo»); to a new
-        // user the window comes at the start and wins over the bubbles and the tip
+        // user its welcome comes at the start and wins over the bubbles and the tip
         editorExtensions.add(new TutorialExtension(whatsNew, ai.server()));
         editorExtensions.add(ai); // IA.1: last in Herramientas, before the shortcuts see its item
         editorExtensions.add(presentation); // IA.2: last in Ver and the toolbar, before the icons and shortcuts
@@ -719,7 +719,7 @@ public final class Application {
         opened.showUntitledAs(windowName);
         EditorView view = showIn(Optional.ofNullable(requester), opened, Optional.empty());
         // the new document is pristine too (a new empty circuit): closing it would empty the window, and on a first
-        // launch quit VSim (the tip's and the tutorial's «Probarlo»)
+        // launch quit VSim (the tip's «Probarlo» and the tutorial's «Pruébalo»)
         windows.closeReplaced(requester, List.of(opened), CircuitWindow::closeGroup);
         return view;
     }

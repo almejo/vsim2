@@ -27,11 +27,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.swing.JMenu;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
-import javax.swing.JMenuItem;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.image.BufferedImage;
@@ -55,7 +53,6 @@ class TutorialStartupTest {
     private final AppPreferences preferences = AppPreferences.inMemory();
     private final Map<EditorView, Runnable> newsReady = new HashMap<>();
     private final Map<EditorView, Runnable> tutorialReady = new HashMap<>();
-    private final List<Runnable> aiListeners = new ArrayList<>();
     private final List<TutorialFakes.FakeWelcome> welcomes = new ArrayList<>();
     private final List<EditorView> views = new ArrayList<>();
     private final List<OpenDocument> documents = new ArrayList<>();
@@ -63,23 +60,11 @@ class TutorialStartupTest {
     private final List<CircuitDocument> openedByTrying = new ArrayList<>();
     private final ManualFrameTicker ticker = new ManualFrameTicker();
     private boolean scenesFail;
-    private boolean aiWorking;
     private String running = "0.10";
     private WhatsNewExtension whatsNew;
     private TutorialExtension tutorial;
 
-    private final WhatsNewExtension.AiActivity ai = new WhatsNewExtension.AiActivity() {
-        @Override
-        public boolean working() {
-            return aiWorking;
-        }
-
-        @Override
-        public Runnable addListener(Runnable listener) {
-            aiListeners.add(listener);
-            return () -> aiListeners.remove(listener);
-        }
-    };
+    private final TutorialFakes.FakeAi ai = new TutorialFakes.FakeAi();
 
     @BeforeEach
     void spanishAndExtensions() {
@@ -157,16 +142,6 @@ class TutorialStartupTest {
         return view;
     }
 
-    private static JMenuItem item(EditorView view) {
-        JMenu help = view.menu(MenuId.HELP);
-        for (int index = 0; index < help.getItemCount(); index++) {
-            JMenuItem candidate = help.getItem(index);
-            if (candidate != null && Messages.text("action.tutorial").equals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        throw new AssertionError("no «Primeros pasos» in Ayuda: " + UiTestSupport.texts(help));
-    }
 
     /** The welcomes showing now (the views here share one window: at most one). */
     private List<TutorialFakes.FakeWelcome> shown() {
@@ -194,8 +169,9 @@ class TutorialStartupTest {
         assertThat(sheet).isNotNegative();
         assertThat(help.get(sheet + 1)).isEqualTo(Messages.text("action.tutorial"));
         assertThat(help.get(sheet + 2)).isEqualTo(Messages.text("action.whatsNew"));
-        assertThat(item(view).getClientProperty(Actions.SEARCH_TERMS)).isEqualTo(Messages.text("tutorial.searchTerms"));
-        assertThat((String) item(view).getClientProperty(Actions.SEARCH_TERMS)).contains("tutorial");
+        Object searchTerms = TutorialFakes.helpItem(view, "action.tutorial").getClientProperty(Actions.SEARCH_TERMS);
+        assertThat(searchTerms).isEqualTo(Messages.text("tutorial.searchTerms"));
+        assertThat((String) searchTerms).contains("tutorial");
     }
 
     @Test
@@ -203,8 +179,8 @@ class TutorialStartupTest {
         preferences.setNewsShownVersion("0.10");
         EditorView view = newView();
 
-        item(view).doClick(0);
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
 
         assertThat(shown()).isEmpty(); // from the menu it opens at step 1, no welcome
         assertThat(TutorialFakes.shownIn(view).page()).isEqualTo(1);
@@ -215,7 +191,7 @@ class TutorialStartupTest {
     @Test
     void theRightPanelsHeaderFollowsThePage() {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
         TutorialPanel panel = TutorialFakes.shownIn(view);
 
         panel.showPage(4);
@@ -233,7 +209,7 @@ class TutorialStartupTest {
     @Test
     void skippingEndsIt() {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
 
         TutorialFakes.shownIn(view).skipButton().doClick(0);
 
@@ -271,15 +247,14 @@ class TutorialStartupTest {
 
     @Test
     void itWaitsForTheAiToFinishAndIsNotSeenBeforeItShows() {
-        aiWorking = true;
+        ai.setWorking(true);
         EditorView view = newView();
 
         tutorialReady.get(view).run();
         assertThat(shown()).isEmpty();
         assertThat(preferences.tutorialDue()).isTrue();
 
-        aiWorking = false;
-        List.copyOf(aiListeners).forEach(Runnable::run);
+        ai.finish();
 
         assertThat(onlyWelcome().isOpen()).isTrue();
         assertThat(preferences.tutorialDue()).isTrue();
@@ -355,7 +330,7 @@ class TutorialStartupTest {
     @Test
     void aTutorialOpenedFromTheMenuAlreadyCountsAsSeenWhenTheStartComes() {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
 
         tutorialReady.get(view).run();
 
@@ -377,12 +352,12 @@ class TutorialStartupTest {
 
     @Test
     void closedBeforeItShowedItComesAtTheNextStart() {
-        aiWorking = true;
+        ai.setWorking(true);
         tutorialReady.get(newView()).run();
         views.forEach(EditorView::dispose);
         views.clear();
 
-        aiWorking = false;
+        ai.setWorking(false);
         newExtensions();
         EditorView next = newView();
         tutorialReady.get(next).run();
@@ -415,7 +390,7 @@ class TutorialStartupTest {
     @Test
     void showWhereBlinksThePagesTargetInTheWindowThatOwnsTheTutorial() {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
         TutorialPanel panel = TutorialFakes.shownIn(view);
         assertThat(panel.showWhereButton().isEnabled()).isTrue();
 
@@ -429,7 +404,7 @@ class TutorialStartupTest {
     @Test
     void unfoldingThePaletteTurnsShowWhereOnAgainOnceTheColumnIsLaidOutWithoutChangingThePage() throws Exception {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
         TutorialPanel panel = TutorialFakes.shownIn(view);
         view.leftColumn().addAbovePalette("Circuito", new JPanel()); // the accordion: the palette can fold
         JRootPane root = SwingUtilities.getRootPane(view);
@@ -449,7 +424,7 @@ class TutorialStartupTest {
     @Test
     void aHiddenPaletteDisablesShowWhereOnItsPageWithTheReasonAndNeverHidesTheButton() {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
         TutorialPanel panel = TutorialFakes.shownIn(view);
         view.leftColumn().addAbovePalette("Circuito", new JPanel()); // the accordion: the palette can fold
         view.leftColumn().setFolded(LeftColumn.Section.PALETTE, true);
@@ -469,7 +444,7 @@ class TutorialStartupTest {
     @Test
     void tryItOpensTheScenesCircuitNamedFromTheBundleAndTheTutorialStaysOpen() {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
         TutorialPanel panel = TutorialFakes.shownIn(view);
         panel.showPage(3);
 
@@ -485,7 +460,7 @@ class TutorialStartupTest {
     void tryItOnTheFirstPageOpensAnEmptyCircuit() {
         EditorView view = newView();
         UiTestSupport.place(view.openDocument(), StandardComponentTypes.SWITCH, 30, 30, java.util.Map.of());
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
 
         TutorialFakes.shownIn(view).tryButton().doClick(0);
 
@@ -498,7 +473,7 @@ class TutorialStartupTest {
     @Test
     void aSceneThatCannotBeReadMakesTryItDoNothing() {
         EditorView view = newView();
-        item(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tutorial").doClick(0);
         TutorialPanel panel = TutorialFakes.shownIn(view);
         scenesFail = true;
         panel.showPage(2);

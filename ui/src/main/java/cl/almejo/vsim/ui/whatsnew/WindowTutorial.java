@@ -100,7 +100,7 @@ final class WindowTutorial {
     }
 
     /** The tab the window shows now (the last one added when the window never said). */
-    EditorView activeView() {
+    private EditorView activeView() {
         return active;
     }
 
@@ -229,7 +229,7 @@ final class WindowTutorial {
     }
 
     /** «Muéstrame dónde» is on when the current page's target shows; else off, with the reason as its tooltip. */
-    void refreshShowWhere() {
+    private void refreshShowWhere() {
         if (panel == null || active == null) {
             return;
         }

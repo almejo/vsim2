@@ -116,7 +116,7 @@ final class StepBar extends JPanel {
     }
 
     /** {@code name} on one line when it fits {@code width}, else wrapped at its first space (two lines at most). */
-    static List<String> lines(String name, FontMetrics metrics, int width) {
+    private static List<String> lines(String name, FontMetrics metrics, int width) {
         int space = name.indexOf(' ');
         if (metrics.stringWidth(name) <= width || space < 0) {
             return List.of(name);

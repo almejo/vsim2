@@ -209,13 +209,10 @@ final class StartupNotices {
     void shown(Notice notice) {
         Objects.requireNonNull(notice, "notice");
         switch (notice) {
-            case TUTORIAL -> {
+            // never with the tip the same day (mockup: the bubbles win; the tutorial wins over both)
+            case TUTORIAL, NEWS_BUBBLES -> {
                 rememberRunningVersion(ReleaseVersion.parse(runningVersion));
                 preferences.setTipShownDay(today.get());
-            }
-            case NEWS_BUBBLES -> {
-                rememberRunningVersion(ReleaseVersion.parse(runningVersion));
-                preferences.setTipShownDay(today.get()); // never both the same day (mockup: the bubbles win)
             }
             case TIP_OF_THE_DAY -> preferences.setTipShownDay(today.get());
         }

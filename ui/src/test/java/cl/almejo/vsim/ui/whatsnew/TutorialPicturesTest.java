@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TutorialPicturesTest {
 
-    private static final Path RESOURCES = Path.of("src/main/resources", TutorialScenes.FOLDER);
+    private static final Path RESOURCES = Path.of("src/main/resources" + TutorialPages.RESOURCES);
 
     static Stream<String> pictureNames() {
         return TutorialPicturePainter.pictures().stream().map(TutorialPicturePainter.Picture::fileName);
@@ -130,7 +130,7 @@ class TutorialPicturesTest {
     }
 
     private static InputStream resource(String name) {
-        return TutorialPicturesTest.class.getResourceAsStream("/" + TutorialScenes.FOLDER + "/" + name);
+        return TutorialPicturesTest.class.getResourceAsStream(TutorialPages.RESOURCES + name);
     }
 
     private static String written(CircuitDocument document) {

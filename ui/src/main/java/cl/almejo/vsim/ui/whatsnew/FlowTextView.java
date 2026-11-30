@@ -17,8 +17,8 @@ import java.util.function.Supplier;
 
 /**
  * A text with its keys as keycaps, wrapped in a width, in the theme's colours read at paint time: the tip card's title
- * and text and the tutorial's page text. At least {@code minimumHeight} tall, so a window does not jump from page to
- * page.
+ * and text and the tutorial's page text. At least {@code minimumHeight} tall, so the buttons under it do not jump from
+ * page to page.
  */
 final class FlowTextView extends JComponent {
 

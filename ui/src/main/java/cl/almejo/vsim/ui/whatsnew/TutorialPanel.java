@@ -62,7 +62,15 @@ final class TutorialPanel extends VerticalScrollPanel {
     private static final int GAP = 8;
     private static final int SIDE_PADDING = 10;
     private static final float TITLE_GROWTH = 2f;
-    private static final String PRESS = "tutorial.press";
+    /** The default button's colours, read from the theme by FlatLaf. */
+    private static final String PRIMARY_STYLE = "background: $Button.default.background;"
+            + " foreground: $Button.default.foreground; borderColor: $Button.default.borderColor;"
+            + " hoverBackground: $Button.default.hoverBackground; pressedBackground: $Button.default.pressedBackground;"
+            + " focusedBorderColor: $Button.default.focusedBorderColor";
+    /** The names of the page's key actions (not bundle keys). */
+    private static final String PRESS = "press";
+    private static final String NEXT_PAGE = "nextPage";
+    private static final String PREVIOUS_PAGE = "previousPage";
 
     private final Supplier<EditorView> view;
     private final Handlers handlers;
@@ -76,14 +84,8 @@ final class TutorialPanel extends VerticalScrollPanel {
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));
     private final JButton backButton = new JButton(Messages.text("tutorial.back"));
     private final JButton primaryButton = new JButton();
-    /** The default button's colours, read from the theme by FlatLaf. */
-    private static final String PRIMARY_STYLE = "background: $Button.default.background;"
-            + " foreground: $Button.default.foreground; borderColor: $Button.default.borderColor;"
-            + " hoverBackground: $Button.default.hoverBackground; pressedBackground: $Button.default.pressedBackground;"
-            + " focusedBorderColor: $Button.default.focusedBorderColor";
     private final TutorialPager pager = new TutorialPager(TutorialPages.ALL.size());
     private IntConsumer pageShown = shownPage -> { };
-    private String titleText = "";
     /** The column width the titles' and texts' heights were last measured in (-1: measure at the next layout). */
     private int measuredWidth = -1;
 
@@ -105,7 +107,7 @@ final class TutorialPanel extends VerticalScrollPanel {
         showWhereButton.addActionListener(event -> handlers.showWhere().accept(pager.page()));
         tryButton.addActionListener(event -> handlers.tryIt().accept(pager.page()));
         skipButton.addActionListener(event -> handlers.close().run());
-        backButton.addActionListener(event -> showPage(pager.page() - 1));
+        backButton.addActionListener(event -> previousPage());
         primaryButton.addActionListener(event -> primary());
         add(steps, "growx, wmin 0");
         add(picture, "growx, wmin 0");
@@ -201,8 +203,8 @@ final class TutorialPanel extends VerticalScrollPanel {
      * take the space bar, and the editor's window has no default button).
      */
     private void bindKeys() {
-        bind(KeyEvent.VK_RIGHT, "tutorial.next", () -> showPage(pager.page() + 1));
-        bind(KeyEvent.VK_LEFT, "tutorial.previous", () -> showPage(pager.page() - 1));
+        bind(KeyEvent.VK_RIGHT, NEXT_PAGE, this::nextPage);
+        bind(KeyEvent.VK_LEFT, PREVIOUS_PAGE, this::previousPage);
         for (AbstractButton button : List.of(showWhereButton, tryButton, skipButton, backButton, primaryButton)) {
             button.getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), PRESS);
             button.getActionMap().put(PRESS, Actions.unnamed(() -> button.doClick(0)));
@@ -219,7 +221,19 @@ final class TutorialPanel extends VerticalScrollPanel {
         if (pager.primaryCloses()) {
             handlers.close().run();
         } else {
-            showPage(pager.page() + 1);
+            nextPage();
+        }
+    }
+
+    private void nextPage() {
+        if (pager.next()) {
+            render();
+        }
+    }
+
+    private void previousPage() {
+        if (pager.previous()) {
+            render();
         }
     }
 
@@ -249,7 +263,6 @@ final class TutorialPanel extends VerticalScrollPanel {
     private void render() {
         int page = pager.page();
         TutorialPage shown = TutorialPages.of(page);
-        titleText = Messages.text(shown.titleKey());
         title.show(textOf(shown.titleKey()));
         text.show(textOf(shown.textKey()));
         steps.setCurrent(page);
@@ -286,7 +299,7 @@ final class TutorialPanel extends VerticalScrollPanel {
     // --- what tests read ---
 
     String titleText() {
-        return titleText;
+        return Messages.text(TutorialPages.of(pager.page()).titleKey());
     }
 
     List<FlowText.Item> textItems() {

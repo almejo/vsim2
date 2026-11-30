@@ -19,8 +19,6 @@ import java.util.function.Supplier;
  */
 final class TutorialScenes {
 
-    /** The resource folder of the pictures and the scene files. */
-    static final String FOLDER = "tutorial";
     /** The circuit of page 2: the parts placed, no wires yet. */
     static final String PARTS_FILE = "step-2.vsim";
     /** The circuit of pages 3 to 5: wired, both switches off. */

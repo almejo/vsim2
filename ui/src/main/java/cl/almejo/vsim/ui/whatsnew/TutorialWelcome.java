@@ -69,7 +69,12 @@ final class TutorialWelcome extends JPanel {
         add(laterButton, "pushx, align right");
         add(startButton);
         applyTheInterfaceSize();
-        text.show(new FlowText(TipKeys.items(Messages.text(TEXT_KEY), view.get())));
+        text.show(bodyText());
+    }
+
+    /** The welcome's line, with the keys of the tab shown now. */
+    private FlowText bodyText() {
+        return new FlowText(TipKeys.items(Messages.text(TEXT_KEY), view.get()));
     }
 
     /** The column's width, the gaps and the text's height, measured again in the fonts of now. */
@@ -79,7 +84,7 @@ final class TutorialWelcome extends JPanel {
         layout.setLayoutConstraints("wrap 1, insets " + 4 * gap + ", gap 0 " + 2 * gap);
         layout.setColumnConstraints("[" + UIScale.scale(WIDTH) + "::]");
         layout.setComponentConstraints(neverButton, "split 3, gaptop " + 2 * gap);
-        text.setMinimumHeight(text.heightOf(new FlowText(TipKeys.items(Messages.text(TEXT_KEY), view.get()))));
+        text.setMinimumHeight(text.heightOf(bodyText()));
     }
 
     /** The look or the interface size changed: once every component has its new fonts, measure again. */
@@ -124,7 +129,7 @@ final class TutorialWelcome extends JPanel {
 
     /** The dialog's title. */
     String title() {
-        return Messages.text("tutorial.welcome.title");
+        return heading.getText();
     }
 
     /** «Empezar ›»: the dialog makes it its default button. */

@@ -46,12 +46,8 @@ final class TutorialPager {
         return page > 1;
     }
 
-    boolean isLast() {
-        return page == count;
-    }
-
     /** Whether the primary button closes the tutorial now («Empezar» on the last page) instead of going on. */
     boolean primaryCloses() {
-        return isLast();
+        return page == count;
     }
 }

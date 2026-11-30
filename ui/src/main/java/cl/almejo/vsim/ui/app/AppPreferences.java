@@ -229,7 +229,7 @@ public final class AppPreferences {
     }
 
     /**
-     * Whether the «Primeros pasos» window is still owed to the user: set on a first launch and cleared once it showed
+     * Whether the «Primeros pasos» welcome is still owed to the user: set on a first launch and cleared once it showed
      * (a start that opened files, or a window closed first, leaves it set for the next start); off for the users who
      * upgrade.
      */

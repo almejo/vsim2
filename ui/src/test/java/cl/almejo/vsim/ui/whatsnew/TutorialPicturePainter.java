@@ -86,8 +86,8 @@ import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
 final class TutorialPicturePainter {
 
     /** The window of the pictures: VSim's default 1280 pixels wide, with the tutorial's aspect (1280:784). */
-    static final int WINDOW_WIDTH = 1280;
-    static final int WINDOW_HEIGHT = 784;
+    static final int WINDOW_WIDTH = TutorialPictures.WIDTH;
+    static final int WINDOW_HEIGHT = TutorialPictures.HEIGHT;
     /** The crops of pages 2 and 3: 560 × 343 pixels of the canvas painted at {@link #CROP_SCALE}. */
     static final int CROP_WIDTH = 1120;
     static final int CROP_HEIGHT = 686;

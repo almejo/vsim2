@@ -1,10 +1,14 @@
 package cl.almejo.vsim.ui.whatsnew;
 
+import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.InspectorPanel;
+import cl.almejo.vsim.ui.window.MenuId;
 
 import javax.swing.AbstractButton;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.image.BufferedImage;
@@ -13,12 +17,63 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What the tutorial's tests put in place of its windows (the welcome dialog and the big picture never exist headless),
- * and how they find the tutorial in a view's right panel.
+ * What the tutorial's and the other startup features' tests put in place of the tutorial's windows (the welcome dialog
+ * and the big picture never exist headless) and of the AI, and how they find the tutorial in a view's right panel and
+ * their items in Ayuda.
  */
 final class TutorialFakes {
 
+    /** An AI that never works. */
+    static final WhatsNewExtension.AiActivity NO_AI = new FakeAi();
+
     private TutorialFakes() {
+    }
+
+    /** The AI's activity, set by the test; {@link #finish()} tells the listeners it stopped. */
+    static final class FakeAi implements WhatsNewExtension.AiActivity {
+
+        private final List<Runnable> listeners = new ArrayList<>();
+        private boolean working;
+
+        @Override
+        public boolean working() {
+            return working;
+        }
+
+        @Override
+        public Runnable addListener(Runnable listener) {
+            listeners.add(listener);
+            return () -> listeners.remove(listener);
+        }
+
+        /** Whether the AI works from now on; no listener hears it. */
+        void setWorking(boolean nowWorking) {
+            working = nowWorking;
+        }
+
+        /** The AI stops working, and its listeners hear it. */
+        void finish() {
+            working = false;
+            List.copyOf(listeners).forEach(Runnable::run);
+        }
+
+        /** Who listens now. */
+        List<Runnable> listeners() {
+            return listeners;
+        }
+    }
+
+    /** The item of {@code view}'s Ayuda whose text is the bundle's {@code textKey}. */
+    static JMenuItem helpItem(EditorView view, String textKey) {
+        JMenu help = view.menu(MenuId.HELP);
+        String text = Messages.text(textKey);
+        for (int index = 0; index < help.getItemCount(); index++) {
+            JMenuItem candidate = help.getItem(index);
+            if (candidate != null && text.equals(candidate.getText())) {
+                return candidate;
+            }
+        }
+        throw new AssertionError("no «" + text + "» in Ayuda: " + UiTestSupport.texts(help));
     }
 
     /** The welcome dialog: remembers its content instead of showing it. */

@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** How the window gets its pictures: only the shown language and theme are kept, and they shrink without aliasing. */
+/** How the tutorial gets its pictures: only the shown language and theme are kept, and they shrink without aliasing. */
 class TutorialPicturesLoadTest {
 
     private static final int BOX_WIDTH = 560;
@@ -26,7 +26,7 @@ class TutorialPicturesLoadTest {
     }
 
     /**
-     * The window shows the 1280 pixels wide pictures in a box of 560: in one bicubic step the small text of VSim's
+     * The panel shows the 1280 pixels wide pictures in a much smaller box: in one bicubic step the small text of VSim's
      * menus and its fine lines come out jagged; shrunk by halves first it stays close to an exact average of the
      * pixels it covers.
      */

@@ -31,8 +31,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JComponent;
-import javax.swing.JMenu;
-import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.JTextField;
@@ -62,7 +60,6 @@ class TipOfTheDayTest {
     private final AppPreferences preferences = AppPreferences.inMemory();
     private final Map<EditorView, Runnable> newsReady = new HashMap<>();
     private final Map<EditorView, Runnable> tipReady = new HashMap<>();
-    private final List<Runnable> aiListeners = new ArrayList<>();
     private final List<KeyEventDispatcher> dispatchers = new ArrayList<>();
     private final List<ManualFrameTicker> tickers = new ArrayList<>();
     private final AtomicLong clock = new AtomicLong(1_000);
@@ -72,7 +69,6 @@ class TipOfTheDayTest {
     private final List<OpenDocument> documents = new ArrayList<>();
     private final List<EditorView> openedByTrying = new ArrayList<>();
     private Optional<Component> focusOwner = Optional.empty();
-    private boolean aiWorking;
     private boolean newsInThisVersion = true;
     private boolean animations;
     private StartupNotices.TipRule tipRule = StartupNotices.TipRule.ONCE_PER_DAY;
@@ -81,18 +77,7 @@ class TipOfTheDayTest {
     private WhatsNewExtension whatsNew;
     private TipOfTheDayExtension tipOfTheDay;
 
-    private final WhatsNewExtension.AiActivity ai = new WhatsNewExtension.AiActivity() {
-        @Override
-        public boolean working() {
-            return aiWorking;
-        }
-
-        @Override
-        public Runnable addListener(Runnable listener) {
-            aiListeners.add(listener);
-            return () -> aiListeners.remove(listener);
-        }
-    };
+    private final TutorialFakes.FakeAi ai = new TutorialFakes.FakeAi();
 
     /** «Probarlo» opens the circuit in a new tab: a view of its own over a new document. */
     private final WindowCommands window = new WindowCommands() {
@@ -189,16 +174,6 @@ class TipOfTheDayTest {
         return view;
     }
 
-    private static JMenuItem tipItem(EditorView view) {
-        JMenu help = view.menu(MenuId.HELP);
-        for (int index = 0; index < help.getItemCount(); index++) {
-            JMenuItem item = help.getItem(index);
-            if (item != null && Messages.text("action.tipOfTheDay").equals(item.getText())) {
-                return item;
-            }
-        }
-        throw new AssertionError("no «Consejo del día» in Ayuda: " + UiTestSupport.texts(help));
-    }
 
     private static Optional<TipCard> card(EditorView view) {
         JRootPane root = javax.swing.SwingUtilities.getRootPane(view);
@@ -237,7 +212,7 @@ class TipOfTheDayTest {
         List<String> help = UiTestSupport.texts(view.menu(MenuId.HELP));
         int whatsNewIndex = help.indexOf(Messages.text("action.whatsNew"));
         assertThat(help.get(whatsNewIndex + 1)).isEqualTo(Messages.text("action.tipOfTheDay"));
-        assertThat(tipItem(view).getClientProperty(Actions.SEARCH_TERMS))
+        assertThat(TutorialFakes.helpItem(view, "action.tipOfTheDay").getClientProperty(Actions.SEARCH_TERMS))
                 .isEqualTo(Messages.text("tip.searchTerms"));
     }
 
@@ -246,7 +221,7 @@ class TipOfTheDayTest {
         preferences.setSeenTips(java.util.Set.of("look-inside"));
         EditorView view = newView();
 
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
         assertThat(openCard(view).title()).isEqualTo(Messages.text(TIDY_CIRCUIT));
         assertThat(preferences.seenTips()).containsExactlyInAnyOrder("look-inside", "tidy-circuit");
@@ -255,7 +230,7 @@ class TipOfTheDayTest {
     @Test
     void theArrowsWalkTheTipsAndWrapAroundAndNothingCountsThem() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         TipCard card = openCard(view);
 
         Tip last = tips.get(tips.size() - 1); // the tips are added at the end of the file: the last one changes
@@ -276,7 +251,7 @@ class TipOfTheDayTest {
                 "tip.splitView.text", List.of("nothing.png"), Optional.empty(), Optional.empty()));
         newExtensions();
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         TipCard card = openCard(view);
 
         assertThat(card.tryButton().isVisible()).isTrue();
@@ -290,7 +265,7 @@ class TipOfTheDayTest {
         tips = TipsFile.load().stream().filter(tip -> tip.id().equals("split-view")).toList();
         newExtensions();
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         assertThat(openCard(view).title()).isEqualTo(Messages.text(SPLIT_VIEW));
 
         openCard(view).tryButton().doClick(0);
@@ -303,7 +278,7 @@ class TipOfTheDayTest {
     @Test
     void mostrarAlIniciarIsThePreferenceBothWays() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         TipCard card = openCard(view);
         assertThat(card.showAtStartBox().isSelected()).isTrue();
 
@@ -392,13 +367,12 @@ class TipOfTheDayTest {
     @Test
     void theAiWorkingHoldsItBackUntilItStops() {
         preferences.setNewsShownVersion("0.8");
-        aiWorking = true;
+        ai.setWorking(true);
         EditorView view = newView();
 
         tipReady.get(view).run();
         assertThat(card(view)).isEmpty();
-        aiWorking = false;
-        List.copyOf(aiListeners).forEach(Runnable::run);
+        ai.finish();
 
         assertThat(card(view)).isPresent();
     }
@@ -424,7 +398,7 @@ class TipOfTheDayTest {
     @Test
     void aReboundShortcutShowsAtOnceInTheTextAndInTheBigKey() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         TipCard card = openCard(view);
         card.nextButton().doClick(0);
         assertThat(card.title()).isEqualTo(Messages.text(TIDY_CIRCUIT));
@@ -444,7 +418,7 @@ class TipOfTheDayTest {
     void anActionWithoutAKeyIsNamedByItsPlaceInTheMenus() {
         new KeyBindings(preferences).clear("edit.tidyWires");
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         TipCard card = openCard(view);
         card.nextButton().doClick(0);
 
@@ -456,7 +430,7 @@ class TipOfTheDayTest {
     @Test
     void theAltOfLookingInsideIsAFixedKey() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
         assertThat(openCard(view).textKeys()).contains(List.of(Messages.text("keyName.alt")));
         assertThat(openCard(view).pictureKey()).contains(List.of(Messages.text("keyName.alt")));
@@ -467,7 +441,7 @@ class TipOfTheDayTest {
     @Test
     void itDoesNotTakeTheFocusWhenItOpensAndClosingGivesItBackToTheCanvas() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         TipCard card = openCard(view);
         assertThat(focusRequests).isEmpty();
 
@@ -481,7 +455,7 @@ class TipOfTheDayTest {
     @Test
     void escapeClosesItOnlyWhileTheCardHasTheFocus() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         TipCard card = openCard(view);
         JTextField field = new JTextField();
         ((JComponent) view.canvasPanes()).add(field);
@@ -499,7 +473,7 @@ class TipOfTheDayTest {
     @Test
     void changingTheCircuitDoesNotCloseIt() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
         UiTestSupport.place(view.openDocument(), StandardComponentTypes.SWITCH, 2, 2, Map.of());
 
@@ -509,7 +483,7 @@ class TipOfTheDayTest {
     @Test
     void aPressOnTheCircuitAndTheFocusMovingAwayDoNotCloseIt() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
         UiTestSupport.press(view.canvas());
         focusOwner = Optional.of(view.canvas());
@@ -521,12 +495,12 @@ class TipOfTheDayTest {
     @Test
     void itFadesInWithAnimationsAndShowsWholeWithout() {
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         assertThat(openCard(view).opacity()).isEqualTo(1f);
         openCard(view).closeButton().doClick(0);
 
         animations = true;
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
         assertThat(openCard(view).opacity()).isZero();
         clock.addAndGet(10_000);
         tickers.get(tickers.size() - 1).advance(16);
@@ -542,7 +516,7 @@ class TipOfTheDayTest {
                 Optional.of(new Tip.Trial(Optional.of("tidy-circuit-before.vsim"), Optional.of("edit.selectAll")))));
         newExtensions();
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
         openCard(view).tryButton().doClick(0);
 
@@ -561,7 +535,7 @@ class TipOfTheDayTest {
                 Optional.of(new Tip.Trial(Optional.empty(), Optional.of("window.splitVertical")))));
         newExtensions();
         EditorView view = newView();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
         openCard(view).tryButton().doClick(0);
 
@@ -578,7 +552,7 @@ class TipOfTheDayTest {
         int preferenceListeners = preferences.listenerCount();
         EditorView view = newView();
         int withTheView = preferences.listenerCount();
-        tipItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
         view.dispose();
         views.remove(view);

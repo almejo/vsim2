@@ -13,7 +13,7 @@ class TutorialPagerTest {
     void startsOnTheFirstPageWhereThereIsNoGoingBack() {
         assertThat(pager.page()).isEqualTo(1);
         assertThat(pager.canGoBack()).isFalse();
-        assertThat(pager.isLast()).isFalse();
+        assertThat(pager.primaryCloses()).isFalse();
         assertThat(pager.previous()).isFalse();
         assertThat(pager.page()).isEqualTo(1);
     }
@@ -28,7 +28,7 @@ class TutorialPagerTest {
         assertThat(pager.page()).isEqualTo(2);
 
         pager.show(5);
-        assertThat(pager.isLast()).isTrue();
+        assertThat(pager.primaryCloses()).isTrue();
         assertThat(pager.next()).isFalse();
         assertThat(pager.page()).isEqualTo(5);
     }

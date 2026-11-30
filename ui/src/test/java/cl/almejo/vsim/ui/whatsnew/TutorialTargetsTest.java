@@ -24,7 +24,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
@@ -44,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TutorialTargetsTest {
 
-    private static final int BLINK_MILLISECONDS = 700;
+    private static final int BLINK_MILLISECONDS = TutorialTargets.BLINK_MILLISECONDS;
 
     @TempDir
     Path directory;
@@ -146,7 +145,7 @@ class TutorialTargetsTest {
 
         int risingEdges = 1;
         boolean lit = true;
-        for (int step = 0; step < 3 * BLINK_MILLISECONDS / 16 - 2; step++) {
+        for (int step = 0; step < TutorialTargets.BLINKS * BLINK_MILLISECONDS / 16 - 2; step++) {
             ticker.advance(16);
             boolean now = ring().map(TutorialRing::isLit).orElse(false);
             if (now && !lit) {
@@ -155,7 +154,7 @@ class TutorialTargetsTest {
             lit = now;
         }
 
-        assertThat(risingEdges).isEqualTo(3);
+        assertThat(risingEdges).isEqualTo(TutorialTargets.BLINKS);
         ticker.advance(2 * BLINK_MILLISECONDS);
         assertThat(ring()).isEmpty();
         assertThat(ticker.isRunning()).isFalse();
@@ -218,7 +217,7 @@ class TutorialTargetsTest {
         ticker.advance(BLINK_MILLISECONDS);
         targets.blink(page(4));
 
-        assertThat(root.getLayeredPane().getComponentsInLayer(JLayeredPane.PALETTE_LAYER + 60))
+        assertThat(root.getLayeredPane().getComponentsInLayer(TutorialTargets.LAYER))
                 .filteredOn(TutorialRing.class::isInstance).hasSize(1);
     }
 
