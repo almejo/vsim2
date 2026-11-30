@@ -3,17 +3,20 @@ package cl.almejo.vsim.ui.whatsnew;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.ComponentEvents;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 
 import javax.swing.JMenuItem;
+import java.awt.event.ComponentListener;
 import java.util.Objects;
 
 /**
  * Ayuda ▸ «Primeros pasos» of one editor view, which opens its window's {@link WindowTutorial}, and the welcome that
  * comes by itself when this view is the first one shown in a run whose start is the tutorial's
  * ({@link StartupNotices}), once the window is free of presentation mode and of the AI's work ({@link TourGate}). The
- * view tells its window's tutorial when it shows and when what it shows changes (folds, presentation mode).
+ * view tells its window's tutorial when it shows and when what it shows changes (folds, presentation mode, the
+ * window's size, the interface size).
  */
 final class TutorialFeatures {
 
@@ -35,6 +38,13 @@ final class TutorialFeatures {
         // the palette folds, presentation mode hides panels, another tab comes to the front: «Muéstrame dónde» follows
         teardown.add(view.leftColumn().addFoldListener(tutorial::refreshShowWhereNowAndAfterLayout));
         teardown.add(view.addFullScreenLayoutListener(tutorial::refreshShowWhereNowAndAfterLayout));
+        // the window or the interface size changes: the toolbar's buttons that fit are others now
+        ComponentListener resized = ComponentEvents.onResized(tutorial::refreshShowWhereNowAndAfterLayout);
+        view.addComponentListener(resized);
+        teardown.add(() -> view.removeComponentListener(resized));
+        Runnable zoomed = tutorial::refreshShowWhereNowAndAfterLayout;
+        view.services().appearance().addZoomListener(zoomed);
+        teardown.add(() -> view.services().appearance().removeZoomListener(zoomed));
         // a part placed or removed in this tab: «Pruébalo» on the first page depends on the circuit being empty
         Runnable refreshTry = tutorial::refreshTry;
         view.openDocument().addChangeListener(refreshTry);

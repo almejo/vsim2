@@ -65,6 +65,12 @@ final class HeadlessWindow implements WindowTabs.Host, WindowCommands {
         UiTestSupport.layOut(root);
     }
 
+    /** The window made {@code width} pixels wide (the user drags its edge), laid out again. */
+    void resize(int width) {
+        root.setSize(width, root.getHeight());
+        layOut();
+    }
+
     /** Closes every tab and the documents this window opened (the test's end). */
     void dispose() {
         tabs.disposeAll();

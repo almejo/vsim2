@@ -65,6 +65,9 @@ class TutorialInWindowTest {
     private final List<EditorView> truthTableAsked = new ArrayList<>();
     private WhatsNewExtension whatsNew;
     private TutorialExtension tutorial;
+    /** A window too narrow for the toolbar's simulation buttons, and one wide enough for them. */
+    private static final int NARROW = 420;
+    private static final int WIDE = 1200;
 
     @BeforeEach
     void spanishAndExtensions() {
@@ -363,6 +366,66 @@ class TutorialInWindowTest {
         assertThat(panel.showWhereButton().isEnabled()).as("the first tab shows its palette").isTrue();
     }
 
+    @Test
+    void wideningTheWindowTurnsShowWhereOn() throws Exception {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        TutorialPanel panel = UiTestSupport.onEditor(() -> {
+            window.resize(NARROW);
+            item(view).doClick(0);
+            tutorialOf(window).showPage(3);
+            return tutorialOf(window);
+        });
+        settle();
+        assertThat(panel.showWhereButton().isEnabled()).as("the simulation buttons do not fit").isFalse();
+
+        UiTestSupport.onEditor(() -> {
+            window.resize(WIDE);
+            return null;
+        });
+        settle();
+
+        assertThat(panel.showWhereButton().isEnabled()).as("the wider window shows them").isTrue();
+    }
+
+    @Test
+    void narrowingTheWindowTurnsShowWhereOff() throws Exception {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        TutorialPanel panel = UiTestSupport.onEditor(() -> {
+            item(view).doClick(0);
+            tutorialOf(window).showPage(3);
+            return tutorialOf(window);
+        });
+        settle();
+        assertThat(panel.showWhereButton().isEnabled()).isTrue();
+
+        UiTestSupport.onEditor(() -> {
+            window.resize(NARROW);
+            return null;
+        });
+        settle();
+
+        assertThat(panel.showWhereButton().isEnabled()).as("the simulation buttons do not fit").isFalse();
+        assertThat(panel.showWhereButton().getToolTipText()).isEqualTo(Messages.text("tutorial.where.toolbar"));
+    }
+
+    @Test
+    void anotherInterfaceSizeRefreshesShowWhere() throws Exception {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        TutorialPanel panel = UiTestSupport.onEditor(() -> {
+            item(view).doClick(0);
+            tutorialOf(window).showPage(3);
+            view.toolBar().setVisible(false); // what a larger interface does to buttons that no longer fit
+            view.services().appearance().setInterfaceZoom(150);
+            return tutorialOf(window);
+        });
+        settle();
+
+        assertThat(panel.showWhereButton().isEnabled()).isFalse();
+    }
+
     // --- «Pruébalo» reuses its tab ---
 
     private EditorView tryFromAnotherTab(HeadlessWindow window, TutorialPanel panel, int page) {
@@ -629,6 +692,12 @@ class TutorialInWindowTest {
             }
         }
         return Optional.empty();
+    }
+
+    /** Lets what the code queued on the Swing thread run: a resize's event, then the refresh it asks for. */
+    private static void settle() throws Exception {
+        UiTestSupport.onEditor(() -> null);
+        UiTestSupport.onEditor(() -> null);
     }
 
     /** The user placed a part: the tab is not untouched any more, so a new circuit does not replace it. */
