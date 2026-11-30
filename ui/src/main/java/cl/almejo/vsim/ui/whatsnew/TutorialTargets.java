@@ -65,21 +65,12 @@ final class TutorialTargets {
         this.animations = Objects.requireNonNull(animations, "animations");
     }
 
-    private static List<JComponent> shown(EditorView tab, String targetId) {
-        return NewsTargets.findAll(tab, targetId).stream()
-                .filter(target -> NewsTargets.isShown(tab, target)).toList();
-    }
-
     /** Why the page's target cannot be shown now (the text for the button's tooltip); empty when it can. */
     Optional<String> reasonWhyNot(TutorialPage page) {
         if (!shown(view.get(), page.targetId()).isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(Messages.text(switch (page.targetId()) {
-            case NewsTargets.PALETTE -> "tutorial.where.palette";
-            case NewsTargets.TOOLBAR_SIMULATION -> "tutorial.where.toolbar";
-            default -> "tutorial.where.missing";
-        }));
+        return Optional.of(Messages.text(page.hiddenReasonKey()));
     }
 
     /** Blinks the ring around the page's target; nothing when it is not on screen. Pressed again, it starts over. */
@@ -90,6 +81,15 @@ final class TutorialTargets {
     /** Blinks the ring around the parts the tab's canvas shows (what «Pruébalo» just loaded). */
     void blinkParts() {
         blinkTarget(NewsTargets.CANVAS);
+    }
+
+    boolean isBlinking() {
+        return ring != null;
+    }
+
+    /** The window closes or the tutorial does: the ring goes. */
+    void dispose() {
+        stop();
     }
 
     private void blinkTarget(String targetId) {
@@ -157,10 +157,6 @@ final class TutorialTargets {
         return parts;
     }
 
-    boolean isBlinking() {
-        return ring != null;
-    }
-
     private void stop() {
         ticker.stop();
         if (ring != null) {
@@ -172,8 +168,8 @@ final class TutorialTargets {
         blinkingIn = null;
     }
 
-    /** The window closes or the tutorial does: the ring goes. */
-    void dispose() {
-        stop();
+    private static List<JComponent> shown(EditorView tab, String targetId) {
+        return NewsTargets.findAll(tab, targetId).stream()
+                .filter(target -> NewsTargets.isShown(tab, target)).toList();
     }
 }

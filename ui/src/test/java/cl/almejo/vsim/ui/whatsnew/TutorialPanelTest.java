@@ -166,6 +166,10 @@ class TutorialPanelTest {
         pressOn(panel.primaryButton(), ENTER);
         assertThat(calls).containsExactly("where 2", "close");
         assertThat(panel.page()).isEqualTo(5);
+        panel.showPage(2);
+        pressOn(panel.skipButton(), ENTER);
+        assertThat(calls).as("«Saltar» ends it; it never goes to the next page").endsWith("close", "close");
+        assertThat(panel.page()).isEqualTo(2);
     }
 
     /** What Enter does while {@code button} has the focus. */

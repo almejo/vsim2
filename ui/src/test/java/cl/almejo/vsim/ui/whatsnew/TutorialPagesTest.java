@@ -45,6 +45,17 @@ class TutorialPagesTest {
     }
 
     @Test
+    void eachPageSaysWhyItsTargetCannotBeShownWithItsOwnReasonInBothBundles() {
+        assertThat(TutorialPages.ALL).extracting(TutorialPage::hiddenReasonKey).containsExactly(
+                "tutorial.where.palette", "tutorial.where.missing", "tutorial.where.toolbar", "tutorial.where.missing",
+                "tutorial.where.missing");
+        for (Locale locale : new Locale[] {Messages.SPANISH, Locale.ENGLISH}) {
+            TutorialPages.ALL.forEach(page -> assertThat(Messages.bundle(locale).getString(page.hiddenReasonKey()))
+                    .isNotBlank());
+        }
+    }
+
+    @Test
     void theKeepLearningPageNamesTheCommandPaletteByItsAction() {
         for (Locale locale : new Locale[] {Messages.SPANISH, Locale.ENGLISH}) {
             assertThat(Messages.bundle(locale).getString("tutorial.page5.text")).as(locale.toString())
