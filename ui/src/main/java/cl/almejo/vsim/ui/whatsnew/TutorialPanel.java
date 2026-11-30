@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.Accessibles;
 import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.panels.MouseClicks;
 import cl.almejo.vsim.ui.panels.VerticalScrollPanel;
@@ -9,6 +10,7 @@ import cl.almejo.vsim.ui.window.EditorView;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
+import javax.accessibility.AccessibleContext;
 import javax.swing.AbstractButton;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -330,22 +332,33 @@ final class TutorialPanel extends VerticalScrollPanel {
 
     /**
      * The page's picture, the column's width and the pictures' aspect, drawn scaled with a good interpolation; an
-     * empty box when there is none. A click shows it large. A label (with neither text nor icon) so screen readers
-     * read its name, «Imagen de la página n».
+     * empty box when there is none. A click, or Enter or the space bar while it has the focus (a focus ring shows
+     * it), shows it large; a screen reader reads it as a button named «Imagen de la página n».
      */
     private static final class PicturePane extends JLabel {
 
         private final IntFunction<Optional<BufferedImage>> pictures;
         private final IntSupplier width;
         private final ScaledPicture scaled = new ScaledPicture();
+        private final Runnable clicked;
         private int shownPage = 1;
 
         PicturePane(IntFunction<Optional<BufferedImage>> pictures, IntSupplier width, Runnable clicked) {
             this.pictures = pictures;
             this.width = width;
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            this.clicked = clicked;
             setToolTipText(Messages.text("tutorial.enlarge"));
             addMouseListener(MouseClicks.onLeftClick(clicked));
+            Accessibles.pressWithKeys(this, clicked);
+        }
+
+        @Override
+        public AccessibleContext getAccessibleContext() {
+            if (accessibleContext == null) {
+                accessibleContext = Accessibles.pushButton(this, clicked);
+            }
+            return accessibleContext;
         }
 
         void show(int page) {
@@ -376,6 +389,7 @@ final class TutorialPanel extends VerticalScrollPanel {
                 }
                 painter.setColor(TipPicture.borderColour());
                 painter.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
+                Accessibles.paintFocusRing(painter, this);
             } finally {
                 painter.dispose();
             }

@@ -1,13 +1,13 @@
 package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.Accessibles;
 import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.panels.MouseClicks;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 import com.formdev.flatlaf.util.UIScale;
 
 import javax.accessibility.AccessibleContext;
-import javax.accessibility.AccessibleRole;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import java.awt.BasicStroke;
@@ -31,7 +31,8 @@ import java.util.function.IntConsumer;
  * step wraps at its spaces, on two lines at most). The steps done and the current one are filled with the theme's
  * accent (the current one with a ring and a bold name), the steps to come are outlined in the muted colour. Colours
  * and fonts are read at paint time and every size scales with the interface; a click on a circle or on its name calls
- * {@code chosen} with its page, and each step is named for a screen reader «Paso n de N: nombre». The step count is
+ * {@code chosen} with its page, as do Enter and the space bar on a step that has the focus (a focus ring shows it);
+ * each step is a button for a screen reader, named «Paso n de N: nombre». The step count is
  * not repeated under the bar: the right panel's header says it («Primeros pasos · 2 de 5»).
  */
 final class StepBar extends JPanel {
@@ -136,18 +137,18 @@ final class StepBar extends JPanel {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             getAccessibleContext().setAccessibleName(described);
             setToolTipText(described);
-            addMouseListener(MouseClicks.onLeftClick(() -> click(page)));
+            addMouseListener(MouseClicks.onLeftClick(this::press));
+            Accessibles.pressWithKeys(this, this::press);
+        }
+
+        private void press() {
+            click(page);
         }
 
         @Override
         public AccessibleContext getAccessibleContext() {
             if (accessibleContext == null) {
-                accessibleContext = new AccessibleJComponent() {
-                    @Override
-                    public AccessibleRole getAccessibleRole() {
-                        return AccessibleRole.PUSH_BUTTON;
-                    }
-                };
+                accessibleContext = Accessibles.pushButton(this, this::press);
             }
             return accessibleContext;
         }
@@ -179,6 +180,7 @@ final class StepBar extends JPanel {
                 paintLines(painter, centreX);
                 paintCircle(painter, centreX);
                 paintName(painter, centreX);
+                Accessibles.paintFocusRing(painter, this);
             } finally {
                 painter.dispose();
             }

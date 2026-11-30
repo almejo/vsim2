@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterSupport;
+import cl.almejo.vsim.ui.panels.Accessibles;
 import cl.almejo.vsim.ui.panels.FocusEvents;
 
 import javax.accessibility.AccessibleContext;
@@ -100,12 +101,7 @@ final class MachineTestTableGrid extends JComponent {
     @Override
     public AccessibleContext getAccessibleContext() {
         if (accessibleContext == null) {
-            accessibleContext = new AccessibleJComponent() {
-                @Override
-                public AccessibleRole getAccessibleRole() {
-                    return AccessibleRole.TABLE;
-                }
-            };
+            accessibleContext = Accessibles.withRole(this, AccessibleRole.TABLE);
             accessibleContext.setAccessibleName(Messages.text("machine.test.table.name"));
         }
         return accessibleContext;

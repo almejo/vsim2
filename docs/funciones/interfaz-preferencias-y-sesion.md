@@ -339,7 +339,8 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   al final «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la última, que termina).
   Todo se ajusta al ancho del panel, y si la ventana es baja, el panel se desplaza hacia arriba y abajo. Con el
   teclado, mientras el foco está dentro de la página: → y ← cambian de página y Enter aprieta el botón que tiene el
-  foco; Esc no hace nada (en un panel terminaría la guía sin querer).
+  foco; Tab llega también a cada paso de la barra y a la imagen (con un contorno de foco), donde Enter o la barra
+  espaciadora saltan a ese paso o la muestran en grande, y los lectores de pantalla los leen como botones; Esc no hace nada (en un panel terminaría la guía sin querer).
 - «◎ Muéstrame dónde» hace parpadear tres veces un anillo naranja alrededor de lo que la página nombra (la Paleta,
   las piezas del lienzo, o el lienzo entero si está vacío, los cuatro botones de simulación, el menú Lógica o el menú
   Archivo) en la pestaña que muestra ahora la ventana; no mueve ni comprueba nada, y con «Animaciones» en «No» el

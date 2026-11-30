@@ -218,6 +218,51 @@ class TutorialPanelTest {
     }
 
     @Test
+    void aStepTakesTheFocusAndEnterOrSpaceOrAScreenReaderGoesToIt() throws Exception {
+        TutorialPanel panel = panel();
+        JComponent step = panel.steps().step(3);
+        assertThat(step.isFocusable()).isTrue();
+
+        pressFocused(step, ENTER);
+        assertThat(panel.page()).isEqualTo(3);
+        pressFocused(panel.steps().step(5), KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0));
+        assertThat(panel.page()).isEqualTo(5);
+
+        javax.accessibility.AccessibleContext read = panel.steps().step(2).getAccessibleContext();
+        assertThat(read.getAccessibleRole()).isEqualTo(javax.accessibility.AccessibleRole.PUSH_BUTTON);
+        assertThat(read.getAccessibleAction().getAccessibleActionCount()).isEqualTo(1);
+        onEditor(() -> read.getAccessibleAction().doAccessibleAction(0));
+        assertThat(panel.page()).isEqualTo(2);
+    }
+
+    @Test
+    void thePictureTakesTheFocusAndEnterOrAScreenReaderShowsItLarge() throws Exception {
+        TutorialPanel panel = panel();
+        panel.showPage(2);
+        JComponent picture = panel.pictureBox();
+        assertThat(picture.isFocusable()).isTrue();
+
+        pressFocused(picture, ENTER);
+        assertThat(calls).containsExactly("enlarge 2");
+
+        javax.accessibility.AccessibleContext read = picture.getAccessibleContext();
+        assertThat(read.getAccessibleRole()).isEqualTo(javax.accessibility.AccessibleRole.PUSH_BUTTON);
+        assertThat(read.getAccessibleName()).isEqualTo(Messages.format("tutorial.picture", 2));
+        onEditor(() -> read.getAccessibleAction().doAccessibleAction(0));
+        assertThat(calls).containsExactly("enlarge 2", "enlarge 2");
+    }
+
+    /** {@code stroke} on {@code component} while it has the focus, through its key binding. */
+    private static void pressFocused(JComponent component, KeyStroke stroke) throws Exception {
+        Object name = component.getInputMap(JComponent.WHEN_FOCUSED).get(stroke);
+        assertThat(name).as("a binding for " + stroke).isNotNull();
+        onEditor(() -> {
+            component.getActionMap().get(name).actionPerformed(new ActionEvent(component, 0, "key"));
+            return null;
+        });
+    }
+
+    @Test
     void aMouseClickOnAStepGoesToIt() throws Exception {
         TutorialPanel panel = panel();
         JComponent step = panel.steps().step(4);
