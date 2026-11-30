@@ -45,15 +45,18 @@ final class TutorialPanel extends VerticalScrollPanel {
 
     /**
      * What the buttons do: end the tutorial, point at the page's target, open the page's circuit, show the page's
-     * picture large.
+     * picture large; and who hears that a page shows (also the first) and that the look or the interface size changed.
      */
-    record Handlers(Runnable close, IntConsumer showWhere, IntConsumer tryIt, IntConsumer enlarge) {
+    record Handlers(Runnable close, IntConsumer showWhere, IntConsumer tryIt, IntConsumer enlarge,
+                    Runnable pageShown, Runnable lookChanged) {
 
         Handlers {
             Objects.requireNonNull(close, "close");
             Objects.requireNonNull(showWhere, "showWhere");
             Objects.requireNonNull(tryIt, "tryIt");
             Objects.requireNonNull(enlarge, "enlarge");
+            Objects.requireNonNull(pageShown, "pageShown");
+            Objects.requireNonNull(lookChanged, "lookChanged");
         }
     }
 
@@ -85,7 +88,6 @@ final class TutorialPanel extends VerticalScrollPanel {
     private final JButton backButton = new JButton(Messages.text("tutorial.back"));
     private final JButton primaryButton = new JButton();
     private final TutorialPager pager = new TutorialPager(TutorialPages.ALL.size());
-    private IntConsumer pageShown = shownPage -> { };
     /** The column width the titles' and texts' heights were last measured in (-1: measure at the next layout). */
     private int measuredWidth = -1;
 
@@ -178,6 +180,7 @@ final class TutorialPanel extends VerticalScrollPanel {
     public void updateUI() {
         super.updateUI();
         if (title != null) { // JPanel's constructor calls this before the fields exist
+            handlers.lookChanged().run();
             SwingUtilities.invokeLater(() -> {
                 applyTheInterfaceSize();
                 revalidate();
@@ -269,14 +272,9 @@ final class TutorialPanel extends VerticalScrollPanel {
         backButton.setEnabled(pager.canGoBack());
         primaryButton.setText(Messages.text(pager.primaryCloses() ? "tutorial.start" : "tutorial.next"));
         picture.show(page);
-        pageShown.accept(page);
+        handlers.pageShown().run();
         revalidate();
         repaint();
-    }
-
-    /** {@code listener} hears every page shown from now on (the tutorial refreshes what depends on the page). */
-    void whenPageShown(IntConsumer listener) {
-        this.pageShown = Objects.requireNonNull(listener, "listener");
     }
 
     /** Enables or disables «Muéstrame dónde»; {@code reason} (may be null) is its tooltip, why it is off. */

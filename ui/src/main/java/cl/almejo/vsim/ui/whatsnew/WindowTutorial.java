@@ -69,8 +69,12 @@ final class WindowTutorial {
         }
     }
 
-    /** The window brought {@code view}'s tab to the front: the tutorial and what it points at are there now. */
+    /**
+     * The window brought {@code view}'s tab to the front: the tutorial and what it points at are there now, and the
+     * big picture goes.
+     */
     void shows(EditorView view) {
+        bigPicture.close(); // over the tab the window showed before
         active = view;
         follow();
         refreshShowWhereNowAndAfterLayout();
@@ -155,13 +159,10 @@ final class WindowTutorial {
         active = tryIt.freshCircuit(active);
         pictures = seams.pictures().get();
         panel = new TutorialPanel(this::activeView,
-                new TutorialPanel.Handlers(this::end, this::showWhere, this::tryPage, this::enlarge), pictures);
+                new TutorialPanel.Handlers(this::end, this::showWhere, this::tryPage, this::enlarge, this::pageShown,
+                        bigPicture::close), pictures); // another look: the big picture is of the look before
         section = panel.inScrollPane();
         section.putClientProperty(KeyboardFocus.TARGET_PROPERTY, panel.primaryButton());
-        panel.whenPageShown(page -> {
-            refreshShowWhere();
-            showTheStep();
-        });
         InspectorPanel inspector = active.inspector();
         before = inspector.state();
         follow();
@@ -182,6 +183,13 @@ final class WindowTutorial {
         holder = active;
         holder.inspector().addTab(TutorialExtension.SECTION, Messages.text("action.tutorial"), TutorialExtension.ICON,
                 section, new InspectorPanel.Closing(Messages.text("tutorial.close"), this::end, before));
+        showTheStep();
+    }
+
+    /** Another page shows: the big picture of the page before goes, and what depends on the page follows. */
+    private void pageShown() {
+        bigPicture.close();
+        refreshShowWhere();
         showTheStep();
     }
 

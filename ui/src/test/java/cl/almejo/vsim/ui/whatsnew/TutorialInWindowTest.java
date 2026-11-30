@@ -315,6 +315,30 @@ class TutorialInWindowTest {
         assertThat(bigPictures.get(0).closed).as("it goes with the tutorial").isPositive();
     }
 
+    @Test
+    void theBigPictureGoesWhenThePageTheTabOrTheLookChanges() {
+        withPictures = true;
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        TutorialFakes.helpItem(first, "action.tutorial").doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        TutorialFakes.FakeBigPicture bigPicture = bigPictures.get(0);
+        int closedBefore = bigPicture.closed;
+
+        panel.enlarge();
+        panel.showPage(2);
+        assertThat(bigPicture.closed).as("another page").isEqualTo(closedBefore + 1);
+
+        panel.enlarge();
+        window.tabs().activate(first);
+        assertThat(bigPicture.closed).as("another tab").isEqualTo(closedBefore + 2);
+
+        panel.enlarge();
+        panel.updateUI(); // what a theme change does to every component
+        assertThat(bigPicture.closed).as("another look").isEqualTo(closedBefore + 3);
+    }
+
     // --- «Pruébalo» on a first launch: one untouched tab ---
 
     @Test

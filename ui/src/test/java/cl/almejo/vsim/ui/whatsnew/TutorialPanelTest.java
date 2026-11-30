@@ -75,7 +75,7 @@ class TutorialPanelTest {
     private TutorialPanel panel() throws Exception {
         return onEditor(() -> new TutorialPanel(() -> view, new TutorialPanel.Handlers(() -> calls.add("close"),
                 page -> calls.add("where " + page), page -> calls.add("try " + page),
-                page -> calls.add("enlarge " + page)), page -> Optional.empty()));
+                page -> calls.add("enlarge " + page), () -> { }, () -> { }), page -> Optional.empty()));
     }
 
     /** {@code panel} in the scroll pane the right panel holds, laid out {@code width} wide and 900 tall. */
