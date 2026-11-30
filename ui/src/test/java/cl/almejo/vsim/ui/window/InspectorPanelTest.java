@@ -212,4 +212,57 @@ class InspectorPanelTest {
         assertThat(InspectorState.initial()).isEqualTo(new InspectorState(true, "properties",
                 InspectorPanel.PREFERRED_WIDTH));
     }
+
+    // --- a section that comes and goes («Primeros pasos») ---
+
+    @Test
+    void aRemovedSectionLeavesTheStripAndThePanelFallsBackToTheFirstSection() {
+        inspector.addTab("guide", "Guía", InspectorPanel.NOTES_ICON, new JLabel("g"));
+        inspector.showTab("guide");
+        InspectorStrip strip = (InspectorStrip) inspector.strip();
+
+        inspector.removeTab("guide");
+
+        assertThat(strip.sectionIds()).containsExactly("properties", "problems", "notes", "memoryMap");
+        assertThat(inspector.tabCount()).isEqualTo(4);
+        assertThat(inspector.selectedTab()).contains("properties");
+        assertThat(inspector.headerTitle()).isEqualTo("Propiedades");
+        assertThatThrownBy(() -> inspector.removeTab("guide")).isInstanceOf(IllegalArgumentException.class);
+        inspector.addTab("guide", "Guía", InspectorPanel.NOTES_ICON, new JLabel("again"));
+        assertThat(strip.sectionIds()).endsWith("guide");
+    }
+
+    @Test
+    void aSectionMayShowAnotherHeaderTitleWhileItsStripTooltipKeepsItsName() {
+        inspector.addTab("guide", "Guía", InspectorPanel.NOTES_ICON, new JLabel("g"));
+        inspector.setHeaderTitle("guide", "Guía · 2 de 5");
+
+        inspector.showTab("guide");
+
+        assertThat(inspector.headerTitle()).isEqualTo("Guía · 2 de 5");
+        assertThat(((InspectorStrip) inspector.strip()).tooltip("guide")).isEqualTo("Guía");
+        inspector.setHeaderTitle("guide", "Guía · 3 de 5");
+        assertThat(inspector.headerTitle()).isEqualTo("Guía · 3 de 5");
+        inspector.showTab("notes");
+        assertThat(inspector.headerTitle()).isEqualTo("Notas");
+    }
+
+    @Test
+    void aSectionWithItsOwnClosingGetsTheHeadersCloseButtonWhileItShows() {
+        List<String> closed = new ArrayList<>();
+        inspector.addTab("guide", "Guía", InspectorPanel.NOTES_ICON, new JLabel("g"),
+                new InspectorPanel.Closing("Cerrar la guía", () -> closed.add("guide")));
+        inspector.showTab("guide");
+
+        assertThat(inspector.headerCloseTooltip()).isEqualTo("Cerrar la guía");
+        inspector.clickHeaderClose();
+
+        assertThat(closed).containsExactly("guide");
+        assertThat(inspector.isOpen()).as("the section's owner decides").isTrue();
+        inspector.showTab("notes");
+        assertThat(inspector.headerCloseTooltip()).isEqualTo(Messages.text("inspector.close"));
+        inspector.clickHeaderClose();
+        assertThat(inspector.isOpen()).isFalse();
+        assertThat(closed).containsExactly("guide");
+    }
 }

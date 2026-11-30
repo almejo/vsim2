@@ -88,6 +88,14 @@ final class InspectorStrip extends JPanel {
         revalidate();
     }
 
+    void removeSection(String id) {
+        SectionButton button = buttons.remove(id);
+        button.stopFollowing();
+        sectionButtons.remove(button);
+        revalidate();
+        repaint();
+    }
+
     void setBadge(String id, Optional<InspectorPanel.ShownBadge> badge) {
         SectionButton button = buttons.get(id);
         button.badge = badge;
@@ -264,6 +272,11 @@ final class InspectorStrip extends JPanel {
             setIcon(icon);
             getAccessibleContext().setAccessibleName(title);
             showTooltip();
+        }
+
+        void stopFollowing() {
+            shortcut.ifPresent(previous -> previous.removePropertyChangeListener(keyListener));
+            shortcut = Optional.empty();
         }
 
         void follow(Action action) {

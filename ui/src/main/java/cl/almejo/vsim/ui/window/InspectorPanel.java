@@ -81,12 +81,26 @@ public final class InspectorPanel extends JPanel {
         }
     }
 
+    /**
+     * What the header's close button does while a section shows that has its own: {@code action} instead of closing
+     * the panel, with {@code tooltip} as its tooltip and accessible name («Primeros pasos» ends the tutorial).
+     */
+    public record Closing(String tooltip, Runnable action) {
+        public Closing {
+            Objects.requireNonNull(tooltip, "tooltip");
+            Objects.requireNonNull(action, "action");
+        }
+    }
+
     private record Section(String id, String title, String iconName, JComponent content) { }
 
     private final KeyboardFocus focus;
     private final Runnable focusCanvas;
     private final Map<String, Section> sections = new LinkedHashMap<>();
     private final Map<String, ShownBadge> badges = new HashMap<>();
+    /** The header titles of the sections that show another one than their name («Primeros pasos · 2 de 5»). */
+    private final Map<String, String> headerTitles = new HashMap<>();
+    private final Map<String, Closing> closings = new HashMap<>();
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cards = new JPanel(cardLayout);
     private final Header header = new Header();
@@ -122,6 +136,39 @@ public final class InspectorPanel extends JPanel {
         sections.put(id, new Section(id, title, iconName, content));
         cards.add(content, id);
         strip.addSection(id, title, iconName);
+        refresh();
+    }
+
+    /**
+     * Like {@link #addTab(String, String, String, JComponent)}, with a header close button of its own while it shows:
+     * {@code closing} runs instead of closing the panel.
+     */
+    public void addTab(String id, String title, String iconName, JComponent content, Closing closing) {
+        Objects.requireNonNull(closing, "closing");
+        addTab(id, title, iconName, content);
+        closings.put(id, closing);
+        refresh();
+    }
+
+    /**
+     * Takes section {@code id} away, with its icon, badge, header title and closing; the panel shows the section the
+     * state names, or the first one. The state is not changed: a section that comes back is shown again as asked.
+     */
+    public void removeTab(String id) {
+        Section removed = section(id);
+        sections.remove(id);
+        badges.remove(id);
+        headerTitles.remove(id);
+        closings.remove(id);
+        cards.remove(removed.content());
+        strip.removeSection(id);
+        refresh();
+    }
+
+    /** The header shows {@code headerTitle} instead of the title of section {@code id}; the strip keeps the title. */
+    public void setHeaderTitle(String id, String headerTitle) {
+        section(id);
+        headerTitles.put(id, Objects.requireNonNull(headerTitle, "headerTitle"));
         refresh();
     }
 
@@ -275,6 +322,20 @@ public final class InspectorPanel extends JPanel {
         header.close.doClick();
     }
 
+    String headerCloseTooltip() {
+        return header.close.getToolTipText();
+    }
+
+    /** What the header's close button does now: the shown section's own closing, else closing the panel. */
+    private void closeFromTheHeader() {
+        Closing closing = selectedTab().map(closings::get).orElse(null);
+        if (closing == null) {
+            close();
+        } else {
+            closing.action().run();
+        }
+    }
+
     @Override
     public Dimension getMinimumSize() {
         return new Dimension(UIScale.scale(MINIMUM_WIDTH), 0);
@@ -380,17 +441,23 @@ public final class InspectorPanel extends JPanel {
             close.putClientProperty("JButton.buttonType", "toolBarButton");
             close.setIcon(Icons.get(CLOSE_ICON, ICON_SIZE));
             close.setFocusable(false);
-            close.setToolTipText(Messages.text("inspector.close"));
-            close.getAccessibleContext().setAccessibleName(Messages.text("inspector.close"));
-            close.addActionListener(event -> InspectorPanel.this.close());
+            close.addActionListener(event -> closeFromTheHeader());
             add(title, BorderLayout.CENTER);
             add(close, BorderLayout.EAST);
+            nameTheClose(Messages.text("inspector.close"));
             applyFont();
         }
 
         void show(Section section) {
-            title.setText(section.title());
+            title.setText(headerTitles.getOrDefault(section.id(), section.title()));
             title.setIcon(Icons.get(section.iconName(), ICON_SIZE));
+            Closing closing = closings.get(section.id());
+            nameTheClose(closing == null ? Messages.text("inspector.close") : closing.tooltip());
+        }
+
+        private void nameTheClose(String name) {
+            close.setToolTipText(name);
+            close.getAccessibleContext().setAccessibleName(name);
         }
 
         @Override
