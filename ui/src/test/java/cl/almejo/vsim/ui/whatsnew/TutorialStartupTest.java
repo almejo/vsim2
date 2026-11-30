@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.ui.OnTheSwingThread;
 import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
@@ -24,6 +25,7 @@ import cl.almejo.vsim.ui.window.WindowCommands;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.swing.JMenu;
 import javax.swing.JPanel;
@@ -47,6 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * right panel, and the welcome that comes by itself to a new user in the first window of a run (after the window
  * settles and while nothing holds it).
  */
+@ExtendWith(OnTheSwingThread.class)
 class TutorialStartupTest {
 
     private final AppPreferences preferences = AppPreferences.inMemory();
@@ -435,13 +438,11 @@ class TutorialStartupTest {
         UiTestSupport.layOut(root); // as the running app does while it stays folded
         assertThat(panel.showWhereButton().isEnabled()).isFalse();
 
-        UiTestSupport.onEditor(() -> {
-            view.leftColumn().setFolded(LeftColumn.Section.PALETTE, false); // Ver ▸ Paneles ▸ Paleta, same page
-            UiTestSupport.layOut(root); // Swing lays the column out on its next turn, before the tutorial looks again
-            return null;
-        });
+        view.leftColumn().setFolded(LeftColumn.Section.PALETTE, false); // Ver ▸ Paneles ▸ Paleta, same page
+        UiTestSupport.layOut(root); // Swing lays the column out on its next turn, before the tutorial looks again
+        UiTestSupport.settle();
 
-        UiTestSupport.waitUntil(() -> panel.showWhereButton().isEnabled()); // the hand test of 2026-11-30: it stayed off
+        assertThat(panel.showWhereButton().isEnabled()).as("the hand test of 2026-11-30: it stayed off").isTrue();
         assertThat(panel.showWhereButton().getToolTipText()).isNull();
     }
 

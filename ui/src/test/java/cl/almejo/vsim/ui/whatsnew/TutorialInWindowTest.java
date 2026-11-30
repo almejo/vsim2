@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.ui.OnTheSwingThread;
 import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.KeyboardFocus;
@@ -29,6 +30,7 @@ import cl.almejo.vsim.ui.window.MenuId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.swing.JComponent;
@@ -55,6 +57,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * shows now, and it goes with the window. Ending it gives the right panel back as it was.
  * Over the real tabs of a window and the application's rule of what a new circuit replaces ({@link HeadlessWindow}).
  */
+@ExtendWith(OnTheSwingThread.class)
 class TutorialInWindowTest {
 
     private final AppPreferences preferences = AppPreferences.inMemory();
@@ -407,8 +410,8 @@ class TutorialInWindowTest {
         touch(first);
         item(first).doClick(0);
         TutorialPanel panel = tutorialOf(window);
-        panel.tryButton().doClick(0);
-        EditorView second = window.tabs().activeView();
+        EditorView second = window.tabs().activeView(); // the fresh circuit the start opened
+        assertThat(second).isNotSameAs(first);
         second.leftColumn().addAbovePalette("Circuito", new JPanel());
         second.leftColumn().setFolded(LeftColumn.Section.PALETTE, true);
         window.layOut();
@@ -424,20 +427,15 @@ class TutorialInWindowTest {
     void wideningTheWindowTurnsShowWhereOn() throws Exception {
         HeadlessWindow window = newWindow();
         EditorView view = window.openUntouched();
-        TutorialPanel panel = UiTestSupport.onEditor(() -> {
-            window.resize(NARROW);
-            item(view).doClick(0);
-            tutorialOf(window).showPage(3);
-            return tutorialOf(window);
-        });
-        settle();
+        window.resize(NARROW);
+        item(view).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(3);
+        UiTestSupport.settle();
         assertThat(panel.showWhereButton().isEnabled()).as("the simulation buttons do not fit").isFalse();
 
-        UiTestSupport.onEditor(() -> {
-            window.resize(WIDE);
-            return null;
-        });
-        settle();
+        window.resize(WIDE);
+        UiTestSupport.settle();
 
         assertThat(panel.showWhereButton().isEnabled()).as("the wider window shows them").isTrue();
     }
@@ -446,19 +444,14 @@ class TutorialInWindowTest {
     void narrowingTheWindowTurnsShowWhereOff() throws Exception {
         HeadlessWindow window = newWindow();
         EditorView view = window.openUntouched();
-        TutorialPanel panel = UiTestSupport.onEditor(() -> {
-            item(view).doClick(0);
-            tutorialOf(window).showPage(3);
-            return tutorialOf(window);
-        });
-        settle();
+        item(view).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(3);
+        UiTestSupport.settle();
         assertThat(panel.showWhereButton().isEnabled()).isTrue();
 
-        UiTestSupport.onEditor(() -> {
-            window.resize(NARROW);
-            return null;
-        });
-        settle();
+        window.resize(NARROW);
+        UiTestSupport.settle();
 
         assertThat(panel.showWhereButton().isEnabled()).as("the simulation buttons do not fit").isFalse();
         assertThat(panel.showWhereButton().getToolTipText()).isEqualTo(Messages.text("tutorial.where.toolbar"));
@@ -468,14 +461,13 @@ class TutorialInWindowTest {
     void anotherInterfaceSizeRefreshesShowWhere() throws Exception {
         HeadlessWindow window = newWindow();
         EditorView view = window.openUntouched();
-        TutorialPanel panel = UiTestSupport.onEditor(() -> {
-            item(view).doClick(0);
-            tutorialOf(window).showPage(3);
-            view.toolBar().setVisible(false); // what a larger interface does to buttons that no longer fit
-            view.services().appearance().setInterfaceZoom(150);
-            return tutorialOf(window);
-        });
-        settle();
+        item(view).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(3);
+        UiTestSupport.settle();
+        view.toolBar().setVisible(false); // what a larger interface does to buttons that no longer fit
+        view.services().appearance().setInterfaceZoom(150);
+        UiTestSupport.settle();
 
         assertThat(panel.showWhereButton().isEnabled()).isFalse();
     }
@@ -550,7 +542,7 @@ class TutorialInWindowTest {
         TutorialPanel panel = tutorialOf(window);
 
         EditorView tried = tryFromAnotherTab(window, panel, 3);
-        SwingUtilities.invokeAndWait(() -> { });
+        UiTestSupport.settle();
 
         assertThat(ring(tried)).as("the ring around the parts that were loaded").isPresent();
         assertThat(ticker.isRunning()).isTrue();
@@ -605,10 +597,12 @@ class TutorialInWindowTest {
         touch(first);
         item(first).doClick(0);
         TutorialPanel panel = tutorialOf(window);
-        panel.tryButton().doClick(0);
+        EditorView fresh = window.tabs().activeView(); // the start opened it: «Pruébalo» is off on page 1 there
+        window.tabs().activate(first); // the tutorial follows the user back to the tab that opened it
+        assertThat(TutorialFakes.shownIn(first)).isSameAs(panel);
 
         window.tabs().closeGroup(first.openDocument());
-        assertThat(tutorialOf(window)).isSameAs(panel);
+        assertThat(TutorialFakes.shownIn(fresh)).as("it moved to the tab that remains").isSameAs(panel);
 
         EditorView last = window.tabs().activeView();
         window.tabs().closeGroup(window.tabs().activeDocument());
@@ -758,12 +752,6 @@ class TutorialInWindowTest {
             }
         }
         return Optional.empty();
-    }
-
-    /** Lets what the code queued on the Swing thread run: a resize's event, then the refresh it asks for. */
-    private static void settle() throws Exception {
-        UiTestSupport.onEditor(() -> null);
-        UiTestSupport.onEditor(() -> null);
     }
 
     /** The user placed a part: the tab is not untouched any more, so a new circuit does not replace it. */
