@@ -24,8 +24,8 @@ import java.util.Optional;
 /**
  * A circuit window without its frame (a frame cannot be built headless): the real {@link WindowTabs} in a root pane of
  * 1200 × 800, and the application's bookkeeping of which window holds which document ({@link DocumentWindows}).
- * {@link #showUntitled} does what {@code Application.openUntitled} does: the new tab, then the untouched documents of
- * the window it replaces ({@link DocumentWindows#closeReplaced}). When the window is left without tabs it records it
+ * {@link #showUntitled} takes the same step as {@code Application.openUntitled} ({@link DocumentWindows#openUntitled}):
+ * the new tab, then the untouched documents of the window it replaces. When the window is left without tabs it records it
  * ({@link #emptied}): in the application the window closes, and with the last one VSim quits.
  */
 final class HeadlessWindow implements WindowTabs.Host, WindowCommands {
@@ -91,11 +91,10 @@ final class HeadlessWindow implements WindowTabs.Host, WindowCommands {
 
     @Override
     public Optional<EditorView> showUntitled(CircuitDocument document, String windowName) {
-        OpenDocument shown = new OpenDocument(document, StandardComponentTypes.registry(), null, false);
-        opened.add(shown);
-        shown.showUntitledAs(windowName);
-        EditorView view = tabs.addTab(shown, Optional.empty());
-        windows.closeReplaced(this, List.of(shown), (window, replaced) -> window.tabs.closeGroup(replaced));
+        EditorView view = windows.openUntitled(this, document, windowName, StandardComponentTypes.registry(), shown -> {
+            opened.add(shown);
+            return tabs.addTab(shown, Optional.empty());
+        }, (window, replaced) -> window.tabs.closeGroup(replaced));
         layOut();
         return Optional.of(view);
     }

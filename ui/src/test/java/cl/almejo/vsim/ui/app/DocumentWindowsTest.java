@@ -51,6 +51,25 @@ class DocumentWindowsTest {
     }
 
     @Test
+    void anUntitledCircuitShowsUnderItsWindowNameAndReplacesTheUntouchedOnesButItself() {
+        OpenDocument untouched = newDocument();
+        windows.add(untouched, "one");
+        List<String> closed = new ArrayList<>();
+        CircuitDocument empty = new CircuitDocument();
+
+        OpenDocument shown = windows.openUntitled("one", empty, "Mi primer circuito", registry, document -> {
+            opened.add(document);
+            windows.add(document, "one");
+            return document;
+        }, (window, replaced) -> closed.add(window + " " + (replaced == untouched ? "untouched" : "itself")));
+
+        assertThat(shown.document()).isSameAs(empty);
+        assertThat(shown.displayName()).isEqualTo("Mi primer circuito");
+        assertThat(shown.path()).isEmpty();
+        assertThat(closed).containsExactly("one untouched");
+    }
+
+    @Test
     void groupsWindowsByDocumentInOpeningOrder() {
         OpenDocument first = newDocument();
         OpenDocument second = newDocument();

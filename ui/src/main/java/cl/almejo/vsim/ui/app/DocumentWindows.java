@@ -1,5 +1,7 @@
 package cl.almejo.vsim.ui.app;
 
+import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.WindowMenu;
 
@@ -126,6 +128,24 @@ public final class DocumentWindows<W> {
             }
             windowsOf(replaced).forEach(window -> closeGroup.accept(window, replaced));
         }
+    }
+
+    /**
+     * A new untitled circuit from {@code requester} (a new empty one, an import, a tip's or the tutorial's try): {@code
+     * document} opens with no file, shown under {@code windowName} until it is saved (blank: the circuit's own name),
+     * {@code show} puts it in a window, and then the untouched documents it replaces close ({@link #closeReplaced}),
+     * never the new one, although a new empty circuit is untouched too: closing it would empty the window, and on a
+     * first launch quit VSim.
+     *
+     * @return what {@code show} returned (the tab that shows it)
+     */
+    public <V> V openUntitled(W requester, CircuitDocument document, String windowName, ComponentTypeRegistry registry,
+                              Function<OpenDocument, V> show, BiConsumer<W, OpenDocument> closeGroup) {
+        OpenDocument opened = new OpenDocument(document, registry, null, false);
+        opened.showUntitledAs(windowName);
+        V shown = show.apply(opened);
+        closeReplaced(requester, List.of(opened), closeGroup);
+        return shown;
     }
 
     /** The first window holding the document backed by {@code file}, if that file is already open. */

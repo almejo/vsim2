@@ -715,13 +715,8 @@ public final class Application {
      * document is saved instead of the circuit's own name (an import shows its file's name); blank shows the circuit's.
      */
     public EditorView openUntitled(CircuitDocument document, String windowName, CircuitWindow requester) {
-        OpenDocument opened = new OpenDocument(document, registry, null, false);
-        opened.showUntitledAs(windowName);
-        EditorView view = showIn(Optional.ofNullable(requester), opened, Optional.empty());
-        // the new document is pristine too (a new empty circuit): closing it would empty the window, and on a first
-        // launch quit VSim (the tip's «Probarlo» and the tutorial's «Pruébalo»)
-        windows.closeReplaced(requester, List.of(opened), CircuitWindow::closeGroup);
-        return view;
+        return windows.openUntitled(requester, document, windowName, registry,
+                opened -> showIn(Optional.ofNullable(requester), opened, Optional.empty()), CircuitWindow::closeGroup);
     }
 
     /** Asks once per modified document; true when all windows were closed. The session is remembered first. */
