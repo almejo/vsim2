@@ -101,7 +101,10 @@ final class WindowTutorial {
         }
         panel = new TutorialPanel(this::activeView,
                 new TutorialPanel.Handlers(display::close, this::showWhere, this::tryIt), seams.pictures().get());
-        panel.whenPageShown(page -> refreshShowWhere());
+        panel.whenPageShown(page -> {
+            refreshShowWhere();
+            display.setTitle(panel.windowTitle());
+        });
         refreshShowWhere();
         display.open(panel);
     }

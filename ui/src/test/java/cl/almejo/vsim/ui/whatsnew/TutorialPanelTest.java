@@ -39,7 +39,7 @@ import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.onEditor;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The window's content: pages, dots, keys and buttons, headless, with injected pictures. */
+/** The window's content: pages, step bar, keys and buttons, headless, with injected pictures. */
 class TutorialPanelTest {
 
     private static final KeyStroke RIGHT = KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0);
@@ -171,42 +171,92 @@ class TutorialPanelTest {
     }
 
     @Test
-    void aDotClickShowsItsPageAndEachDotIsNamedByItsPage() throws Exception {
+    void aStepClickShowsItsPageAndEachStepIsNamedByItsPageAndShortName() throws Exception {
         TutorialPanel panel = panel();
-        PageDots dots = panel.dots();
-        dots.click(4);
+        StepBar steps = panel.steps();
+        steps.click(4);
         assertThat(panel.page()).isEqualTo(4);
-        assertThat(dots.current()).isEqualTo(4);
-        assertThat(dots.dot(3).getAccessibleContext().getAccessibleName()).isEqualTo("Página 3 de 5");
+        assertThat(steps.current()).isEqualTo(4);
+        assertThat(steps.step(3).getAccessibleContext().getAccessibleName()).isEqualTo("Paso 3 de 5: Simula");
     }
 
     @Test
-    void dotsPaintTheCurrentOneFilledWithTheAccentReadAtPaintTime() throws Exception {
+    void aMouseClickOnAStepGoesToIt() throws Exception {
         TutorialPanel panel = panel();
-        PageDots dots = panel.dots();
+        JComponent step = panel.steps().step(4);
+        onEditor(() -> {
+            step.setSize(step.getPreferredSize());
+            for (java.awt.event.MouseListener listener : step.getMouseListeners()) {
+                listener.mouseClicked(new java.awt.event.MouseEvent(step, java.awt.event.MouseEvent.MOUSE_CLICKED,
+                        0, 0, step.getWidth() / 2, step.getHeight() - 2, 1, false, java.awt.event.MouseEvent.BUTTON1));
+            }
+            return null;
+        });
+
+        assertThat(panel.page()).isEqualTo(4);
+    }
+
+    @Test
+    void theCaptionAndTheShortNamesFollowThePage() throws Exception {
+        TutorialPanel panel = panel();
+        assertThat(panel.steps().caption()).isEqualTo("Paso 1 de 5");
+        panel.showPage(4);
+        assertThat(panel.steps().caption()).isEqualTo("Paso 4 de 5");
+        assertThat(panel.windowTitle()).isEqualTo("Primeros pasos · 4 de 5");
+        assertThat(panel.steps().shortNames()).containsExactly("Piezas", "Cables", "Simula", "Tabla", "Sigue");
+    }
+
+    @Test
+    void theStepBarPaintsDoneAndCurrentStepsFilledWithTheAccentAndTheRestOutlinedReadAtPaintTime() throws Exception {
+        TutorialPanel panel = panel();
+        StepBar steps = panel.steps();
+        panel.showPage(3);
         Color original = UIManager.getColor("Component.accentColor");
         try {
             UIManager.put("Component.accentColor", RED);
-            assertThat(centreColour(dots, 1)).isEqualTo(RED);
-            assertThat(centreColour(dots, 2)).isNotEqualTo(RED);
+            assertThat(circleEdgeColour(steps, 1)).isEqualTo(RED);
+            assertThat(circleEdgeColour(steps, 3)).isEqualTo(RED);
+            assertThat(circleEdgeColour(steps, 4)).isNotEqualTo(RED);
             UIManager.put("Component.accentColor", BLUE);
-            assertThat(centreColour(dots, 1)).isEqualTo(BLUE);
-            dots.setCurrent(2);
-            assertThat(centreColour(dots, 2)).isEqualTo(BLUE);
-            assertThat(centreColour(dots, 1)).isNotEqualTo(BLUE);
+            assertThat(circleEdgeColour(steps, 2)).isEqualTo(BLUE);
+            panel.showPage(4);
+            assertThat(circleEdgeColour(steps, 4)).isEqualTo(BLUE);
+            panel.showPage(1);
+            assertThat(circleEdgeColour(steps, 2)).isNotEqualTo(BLUE);
         } finally {
             UIManager.put("Component.accentColor", original);
         }
     }
 
-    private static Color centreColour(PageDots dots, int index) throws Exception {
+    /** A pixel inside the circle of {@code index}, left of its number. */
+    private static Color circleEdgeColour(StepBar steps, int index) throws Exception {
         return onEditor(() -> {
-            JComponent dot = dots.dot(index);
-            dot.setSize(dot.getPreferredSize());
-            BufferedImage image = new BufferedImage(dot.getWidth(), dot.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            dot.paint(image.getGraphics());
-            return new Color(image.getRGB(dot.getWidth() / 2, dot.getHeight() / 2), true);
+            JComponent step = steps.step(index);
+            step.setSize(step.getPreferredSize());
+            BufferedImage image = new BufferedImage(step.getWidth(), step.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            step.paint(image.getGraphics());
+            return new Color(image.getRGB(step.getWidth() / 2 - steps.circleRadius() + 3,
+                    steps.circleCentreY()), true);
         });
+    }
+
+    @Test
+    void theStepBarGrowsWithTheUiScale() throws Exception {
+        int normal = panel().steps().getPreferredSize().height;
+        UiTestSupport.atDoubleUiScale(() -> assertThat(panel().steps().getPreferredSize().height)
+                .isGreaterThan(normal * 3 / 2));
+    }
+
+    @Test
+    void bothBundlesHaveTheStepBarKeys() {
+        List<String> keys = new ArrayList<>(List.of("tutorial.stepCaption", "tutorial.stepName",
+                "tutorial.windowTitle"));
+        for (int page = 1; page <= 5; page++) {
+            keys.add("tutorial.page" + page + ".short");
+        }
+        for (java.util.Locale language : List.of(Messages.SPANISH, java.util.Locale.ENGLISH)) {
+            assertThat(keys).allSatisfy(key -> assertThat(Messages.bundle(language).getString(key)).isNotBlank());
+        }
     }
 
     @Test

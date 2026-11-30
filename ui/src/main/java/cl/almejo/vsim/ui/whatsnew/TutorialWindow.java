@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.whatsnew;
 
-import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.panels.WindowEvents;
 
@@ -23,7 +22,7 @@ final class TutorialWindow implements TutorialDisplay {
     public void open(TutorialPanel panel) {
         close();
         Window owner = SwingUtilities.getWindowAncestor(panel.view());
-        JDialog shown = new JDialog(owner, Messages.text("tutorial.name"), Dialog.ModalityType.MODELESS);
+        JDialog shown = new JDialog(owner, panel.windowTitle(), Dialog.ModalityType.MODELESS);
         shown.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         shown.addWindowListener(WindowEvents.onClosing(panel::skip));
         shown.setContentPane(panel);
@@ -35,6 +34,13 @@ final class TutorialWindow implements TutorialDisplay {
         shown.addWindowListener(WindowEvents.onOpened(() -> panel.primaryButton().requestFocusInWindow()));
         dialog = shown;
         shown.setVisible(true);
+    }
+
+    @Override
+    public void setTitle(String title) {
+        if (dialog != null) {
+            dialog.setTitle(title);
+        }
     }
 
     @Override

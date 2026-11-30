@@ -6,6 +6,9 @@ interface TutorialDisplay {
     /** Shows {@code panel} in a window of its own, non-modal, over the editor's window. */
     void open(TutorialPanel panel);
 
+    /** Sets the title of the open window (nothing when there is none). */
+    void setTitle(String title);
+
     /** Brings the open window to the front, on the page it shows (nothing when there is none). */
     void toFront();
 

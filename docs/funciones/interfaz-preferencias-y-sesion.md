@@ -315,8 +315,11 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
 
 - Cinco páginas cortas, cada una con una imagen de VSim, un título y un texto: poner las piezas, conectarlas con
   cables, simular, mirar cómo se comporta el circuito (la tabla de verdad) y seguir aprendiendo (Ejemplos, la paleta de comandos y volver a esta guía). Los atajos del texto son los que
-  tienes ahora, no los de fábrica. Abajo, una fila de puntos dice en qué página vas (la actual, rellena; un clic en
-  cualquiera salta a ella), «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
+  tienes ahora, no los de fábrica. Bajo la imagen, una barra de cinco círculos numerados unidos por una línea dice en qué
+  paso vas, con el nombre corto de cada uno debajo (Piezas, Cables, Simula, Tabla, Sigue) y «Paso 3 de 5» más abajo:
+  los pasos ya vistos y el actual van rellenos con el color de acento (el actual, más grande, con un anillo y el nombre
+  en negrita) y los que faltan solo con el contorno; un clic en un círculo o en su nombre salta a ese paso. El título
+  de la ventana dice «Primeros pasos · 3 de 5» y cambia con la página. Abajo, «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
   última, que cierra). Con el teclado: → y ← cambian de página, Enter es el botón principal y Esc es «Saltar».
 - «◎ Muéstrame dónde» hace parpadear tres veces un anillo naranja alrededor de lo que la página nombra (la Paleta,
   las piezas del lienzo, o el lienzo entero si está vacío, los cuatro botones de simulación, el menú Lógica o el menú

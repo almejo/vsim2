@@ -30,7 +30,7 @@ import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
- * The content of the «Primeros pasos» window: the page's picture, the dots, the title and text (its {@code {…}} keys
+ * The content of the «Primeros pasos» window: the page's picture, the step bar, the title and text (its {@code {…}} keys
  * as the user's real keys), «◎ Muéstrame dónde» and «▸ Pruébalo con este circuito», then «Saltar» and
  * «‹ Anterior» / «Siguiente ›» («Empezar» on the last page). → and ← change page, Enter is the primary button and Esc
  * is «Saltar», while a button of the panel has the focus. It only calls its {@link Handlers}; pages pass as numbers
@@ -56,7 +56,7 @@ final class TutorialPanel extends JPanel {
     private final Supplier<EditorView> view;
     private final Handlers handlers;
     private final PicturePane picture;
-    private final PageDots dots;
+    private final StepBar steps;
     private final JLabel title = new JLabel() {
         @Override
         public Font getFont() {
@@ -82,7 +82,7 @@ final class TutorialPanel extends JPanel {
         this.view = Objects.requireNonNull(view, "view");
         this.handlers = Objects.requireNonNull(handlers, "handlers");
         this.picture = new PicturePane(Objects.requireNonNull(pictures, "pictures"));
-        this.dots = new PageDots(TutorialPages.ALL.size(), this::showPage);
+        this.steps = new StepBar(TutorialPages.ALL.size(), this::showPage);
         setLayout(new MigLayout());
         skipButton.putClientProperty("JButton.buttonType", "borderless");
         showWhereButton.addActionListener(event -> handlers.showWhere().accept(pager.page()));
@@ -91,7 +91,7 @@ final class TutorialPanel extends JPanel {
         backButton.addActionListener(event -> showPage(pager.page() - 1));
         primaryButton.addActionListener(event -> primary());
         add(picture);
-        add(dots, "growx");
+        add(steps, "growx");
         add(title);
         add(text);
         add(showWhereButton, "split 2");
@@ -185,6 +185,11 @@ final class TutorialPanel extends JPanel {
         return pager.page();
     }
 
+    /** The window's title: «Primeros pasos · n de N». */
+    String windowTitle() {
+        return Messages.format("tutorial.windowTitle", pager.page(), TutorialPages.ALL.size());
+    }
+
     /** Shows {@code requested} (from 1); a page that does not exist changes nothing. The keys are read again. */
     void showPage(int requested) {
         if (!pager.show(requested)) {
@@ -194,7 +199,7 @@ final class TutorialPanel extends JPanel {
         TutorialPage shown = TutorialPages.of(page);
         title.setText(Messages.text(shown.titleKey()));
         text.show(textOf(shown));
-        dots.setCurrent(page);
+        steps.setCurrent(page);
         backButton.setEnabled(pager.canGoBack());
         primaryButton.setText(Messages.text(pager.primaryCloses() ? "tutorial.start" : "tutorial.next"));
         picture.show(page);
@@ -245,8 +250,8 @@ final class TutorialPanel extends JPanel {
         return text.flow().items();
     }
 
-    PageDots dots() {
-        return dots;
+    StepBar steps() {
+        return steps;
     }
 
     JComponent pictureBox() {

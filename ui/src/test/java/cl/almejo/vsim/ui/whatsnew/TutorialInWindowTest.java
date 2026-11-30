@@ -64,6 +64,7 @@ class TutorialInWindowTest {
     private static final class FakeDisplay implements TutorialDisplay {
 
         private TutorialPanel panel;
+        private final List<String> titles = new ArrayList<>();
         private boolean open;
         private int broughtToFront;
 
@@ -71,6 +72,11 @@ class TutorialInWindowTest {
         public void open(TutorialPanel shown) {
             panel = shown;
             open = true;
+        }
+
+        @Override
+        public void setTitle(String title) {
+            titles.add(title);
         }
 
         @Override

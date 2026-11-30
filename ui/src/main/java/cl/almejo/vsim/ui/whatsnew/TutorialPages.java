@@ -24,6 +24,11 @@ final class TutorialPages {
         return ALL.get(number - 1);
     }
 
+    /** The bundle key of the short name of page {@code number}, the label under its circle in the step bar. */
+    static String shortKey(int number) {
+        return "tutorial.page" + number + ".short";
+    }
+
     private static TutorialPage page(int number, String targetId, Optional<String> scene,
                                     Optional<String> thenOpens) {
         return new TutorialPage("tutorial.page" + number + ".title", "tutorial.page" + number + ".text",

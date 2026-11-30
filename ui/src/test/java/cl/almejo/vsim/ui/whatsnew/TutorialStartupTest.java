@@ -68,12 +68,18 @@ class TutorialStartupTest {
     private static final class FakeDisplay implements TutorialDisplay {
 
         private TutorialPanel panel;
+        private final List<String> titles = new ArrayList<>();
         private boolean open;
 
         @Override
         public void open(TutorialPanel shown) {
             panel = shown;
             open = true;
+        }
+
+        @Override
+        public void setTitle(String title) {
+            titles.add(title);
         }
 
         @Override
@@ -227,6 +233,19 @@ class TutorialStartupTest {
         assertThat(onlyDisplay().isOpen()).isTrue();
         assertThat(onlyDisplay().panel.page()).isEqualTo(1);
         assertThat(preferences.tutorialDue()).isFalse(); // a menu opening is not the start's
+    }
+
+    @Test
+    void theWindowTitleFollowsThePage() {
+        EditorView view = newView();
+        item(view).doClick(0);
+        FakeDisplay display = onlyDisplay();
+
+        display.panel.showPage(4);
+        display.panel.showPage(2);
+
+        assertThat(display.titles).containsExactly("Primeros pasos · 4 de 5", "Primeros pasos · 2 de 5");
+        assertThat(display.panel.windowTitle()).isEqualTo("Primeros pasos · 2 de 5");
     }
 
     @Test
