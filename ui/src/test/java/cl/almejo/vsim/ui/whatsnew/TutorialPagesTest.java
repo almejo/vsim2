@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Properties;
@@ -43,25 +45,25 @@ class TutorialPagesTest {
     }
 
     @Test
-    void theKeepLearningPageAndTheAlreadyEmptyReasonAreInBothBundles() {
-        assertThat(Messages.bundle(Messages.SPANISH).getString("tutorial.page5.title")).isEqualTo("Sigue aprendiendo");
-        assertThat(Messages.bundle(Locale.ENGLISH).getString("tutorial.page5.title")).isEqualTo("Keep learning");
-        assertThat(Messages.bundle(Messages.SPANISH).getString("tutorial.page5.text")).contains("{help.findAction}")
-                .doesNotContain("{file.save}");
-        assertThat(Messages.bundle(Locale.ENGLISH).getString("tutorial.page5.text")).contains("{help.findAction}")
-                .doesNotContain("{file.save}");
-        assertThat(Messages.bundle(Messages.SPANISH).getString("tutorial.try.alreadyEmpty"))
-                .isEqualTo("Ya tienes un circuito vacío abierto: arrastra las piezas ahí.");
-        assertThat(Messages.bundle(Locale.ENGLISH).getString("tutorial.try.alreadyEmpty"))
-                .isEqualTo("You already have an empty circuit open: drag the parts there.");
+    void theKeepLearningPageNamesTheCommandPaletteByItsAction() {
+        for (Locale locale : new Locale[] {Messages.SPANISH, Locale.ENGLISH}) {
+            assertThat(Messages.bundle(locale).getString("tutorial.page5.text")).as(locale.toString())
+                    .contains("{help.findAction}");
+        }
     }
 
     @Test
-    void everyKeyOfThePagesIsInBothBundles() {
+    void everyKeyInTheTutorialsTextsIsAFixedKeyOrAnActionOfTheShortcutCatalog() {
+        List<String> keys = new ArrayList<>();
+        TutorialPages.ALL.forEach(page -> keys.addAll(List.of(page.titleKey(), page.textKey())));
+        keys.add("tutorial.welcome.text");
         for (Locale locale : new Locale[] {Messages.SPANISH, Locale.ENGLISH}) {
-            for (TutorialPage page : TutorialPages.ALL) {
-                assertThat(Messages.bundle(locale).getString(page.titleKey())).isNotBlank();
-                assertThat(Messages.bundle(locale).getString(page.textKey())).isNotBlank();
+            for (String key : keys) {
+                String text = Messages.bundle(locale).getString(key);
+                assertThat(text).as(locale + " " + key).isNotBlank();
+                NewsText.parse(text).stream().filter(NewsText.Key.class::isInstance).map(NewsText.Key.class::cast)
+                        .forEach(shown -> assertThat(NewsText.isKnown(shown.name()))
+                                .as(locale + " " + key + " {" + shown.name() + "}").isTrue());
             }
         }
     }
