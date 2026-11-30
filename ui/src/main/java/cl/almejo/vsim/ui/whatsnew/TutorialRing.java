@@ -9,6 +9,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 
@@ -21,6 +22,10 @@ final class TutorialRing extends JComponent {
 
     /** The orange of the rings, here and in the tutorial's pictures: a signal colour, the same in both themes. */
     static final Color ORANGE = new Color(0xE88A0C);
+    /** The dark brown edge on both sides of the orange: a signal colour too, the same on every canvas. */
+    static final Color EDGE = new Color(0x3A2000);
+    /** How wide each edge is, as a share of the orange's width. */
+    private static final float EDGE_SHARE = 0.5f;
     private static final int PADDING = 4;
     private static final int CORNER = 12;
     private static final int STROKE = 3;
@@ -53,6 +58,20 @@ final class TutorialRing extends JComponent {
         }).toList();
     }
 
+    /**
+     * Paints one ring along {@code shape}, {@code width} wide: the live ring's and the tutorial pictures' look. The
+     * orange alone is under 3:1 on light canvases (2.45 on LIGHT, 1.38 on CLASSIC), so a thin dark edge runs along both
+     * sides of it: the edge stands out on light canvases and the orange on dark ones (the user, 2026-11-30).
+     */
+    static void paintRing(Graphics2D painter, Shape shape, float width) {
+        painter.setColor(EDGE);
+        painter.setStroke(new BasicStroke(width + 2 * width * EDGE_SHARE));
+        painter.draw(shape);
+        painter.setColor(ORANGE);
+        painter.setStroke(new BasicStroke(width));
+        painter.draw(shape);
+    }
+
     @Override
     protected void paintComponent(Graphics graphics) {
         if (!lit) {
@@ -61,11 +80,10 @@ final class TutorialRing extends JComponent {
         Graphics2D painter = (Graphics2D) graphics.create();
         try {
             painter.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            painter.setColor(ORANGE);
-            painter.setStroke(new BasicStroke(UIScale.scale((float) STROKE)));
             float corner = UIScale.scale(CORNER);
             for (Rectangle ring : rings()) {
-                painter.draw(new RoundRectangle2D.Float(ring.x, ring.y, ring.width, ring.height, corner, corner));
+                paintRing(painter, new RoundRectangle2D.Float(ring.x, ring.y, ring.width, ring.height, corner, corner),
+                        UIScale.scale((float) STROKE));
             }
         } finally {
             painter.dispose();

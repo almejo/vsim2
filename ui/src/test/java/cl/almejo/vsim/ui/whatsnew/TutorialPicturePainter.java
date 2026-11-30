@@ -59,6 +59,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.Point2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -99,7 +100,7 @@ final class TutorialPicturePainter {
     /** Simulated time after which the circuit has settled (the AND has a delay of 1) and the LED shows Y. */
     private static final long SETTLING_TIME = 20;
 
-    /** The ring that points at the page's target, in the live ring's orange ({@link TutorialRing#ORANGE}). */
+    /** The ring that points at the page's target, in the live ring's look ({@link TutorialRing#paintRing}). */
     private static final float RING_WIDTH = 3f;
     private static final int RING_ARC = 12;
     /** Room between the ring and what it surrounds. */
@@ -526,10 +527,9 @@ final class TutorialPicturePainter {
     }
 
     private static void ring(Graphics2D graphics, Rectangle around) {
-        graphics.setColor(TutorialRing.ORANGE);
-        graphics.setStroke(new BasicStroke(RING_WIDTH));
-        graphics.drawRoundRect(around.x - RING_PADDING / 2, around.y - RING_PADDING / 2,
-                around.width + RING_PADDING, around.height + RING_PADDING, RING_ARC, RING_ARC);
+        TutorialRing.paintRing(graphics, new RoundRectangle2D.Float(around.x - RING_PADDING / 2f,
+                around.y - RING_PADDING / 2f, around.width + RING_PADDING, around.height + RING_PADDING, RING_ARC,
+                RING_ARC), RING_WIDTH);
     }
 
     private static Rectangle grow(Rectangle rectangle, int by) {
