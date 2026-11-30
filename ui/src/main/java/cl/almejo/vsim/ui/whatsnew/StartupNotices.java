@@ -74,6 +74,8 @@ final class StartupNotices {
     private final TipRule tipRule;
     private final Supplier<LocalDate> today;
     private final boolean firstLaunch;
+    /** {@link #tutorialSeen()} ran in this run. */
+    private boolean tutorialSeenThisRun;
     private final StartupHold hold;
     /** The window that asked first, and what it got; null until a window asks. */
     private Object claimingWindow;
@@ -146,6 +148,11 @@ final class StartupNotices {
 
     private Optional<Notice> decide() {
         Optional<ReleaseVersion> running = ReleaseVersion.parse(runningVersion);
+        if (tutorialSeenThisRun) {
+            // started from the menu before the start's turn: nothing else comes over it (a new user's bubbles neither)
+            rememberRunningVersion(running);
+            return Optional.empty();
+        }
         if (preferences.tutorialDue()) {
             return decideForNewUser(running);
         }
@@ -214,8 +221,12 @@ final class StartupNotices {
         }
     }
 
-    /** The user answered the tutorial's welcome with «Empezar» or «No volver a mostrar»: it is no longer owed. */
+    /**
+     * The user started the tutorial (the welcome's «Empezar», Ayuda ▸ «Primeros pasos») or answered «No volver a
+     * mostrar»: it is no longer owed, and a start that has not claimed yet shows nothing this run.
+     */
     void tutorialSeen() {
+        tutorialSeenThisRun = true;
         preferences.setTutorialDue(false);
     }
 }

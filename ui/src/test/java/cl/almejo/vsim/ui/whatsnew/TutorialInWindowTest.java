@@ -689,7 +689,18 @@ class TutorialInWindowTest {
     // --- the start ---
 
     @Test
-    void openFromTheMenuBeforeTheStartsTurnItCountsAsShown() {
+    void startingFromTheMenuCountsAsSeenForTheNextStarts() {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        assertThat(preferences.tutorialDue()).isTrue();
+
+        item(view).doClick(0);
+
+        assertThat(preferences.tutorialDue()).as("the welcome does not ask again").isFalse();
+    }
+
+    @Test
+    void openFromTheMenuBeforeTheStartsTurnLeavesTheStartNothingToShow() {
         HeadlessWindow window = newWindow();
         EditorView view = window.openUntouched();
         assertThat(preferences.tutorialDue()).isTrue();
@@ -701,7 +712,8 @@ class TutorialInWindowTest {
         tutorialReady.get(view).run();
 
         assertThat(welcomes.stream().filter(TutorialFakes.FakeWelcome::isOpen)).isEmpty();
-        assertThat(TutorialFakes.shownIn(view)).isSameAs(panel);
+        assertThat(TutorialFakes.tutorialIn(view)).contains(panel);
+        assertThat(view.inspector().selectedTab()).as("left where the user put it").contains(InspectorPanel.PROPERTIES);
         assertThat(preferences.tutorialDue()).isFalse();
     }
 

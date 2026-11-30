@@ -65,6 +65,16 @@ class StartupNoticesTest {
     }
 
     @Test
+    void aNewUserWhoStartsTheTutorialFromTheMenuBeforeTheStartsTurnGetsNothingElseThatRun() {
+        StartupNotices first = notices("0.8", true);
+
+        first.tutorialSeen(); // Ayuda ▸ «Primeros pasos» before the window settled
+
+        assertThat(first.claimForWindow()).as("no welcome, and no bubbles over the tutorial").isEmpty();
+        assertThat(preferences.newsShownVersion()).contains("0.8");
+    }
+
+    @Test
     void laterBringsTheWelcomeBackAtEveryLaunchWithNoLimitAndTheTipStaysAway() {
         for (int launch = 0; launch < 4; launch++) {
             StartupNotices notices = withTip(true);

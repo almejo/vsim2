@@ -50,7 +50,7 @@ final class TutorialFeatures {
         view.openDocument().addChangeListener(refreshTry);
         teardown.add(() -> view.openDocument().removeChangeListener(refreshTry));
         teardown.add(view.addTabShownListener(() -> tutorial.shows(view)));
-        JMenuItem item = new JMenuItem(Actions.of(Messages.text("action.tutorial"), tutorial::open));
+        JMenuItem item = new JMenuItem(Actions.of(Messages.text("action.tutorial"), this::openFromTheMenu));
         item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("tutorial.searchTerms"));
         HelpMenuItems.addAfter(view, item, "action.shortcutSheet");
         teardown.add(() -> view.menu(MenuId.HELP).remove(item));
@@ -60,6 +60,12 @@ final class TutorialFeatures {
                 gate.dispose();
             }
         });
+    }
+
+    /** Ayuda ▸ «Primeros pasos»: the tutorial opens and, as with the welcome's «Empezar ›», it is seen (no longer owed). */
+    private void openFromTheMenu() {
+        tutorial.open();
+        notices.tutorialSeen();
     }
 
     /** This view's window shows: the first one of the run asks whether the start is the tutorial's. */

@@ -371,7 +371,9 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   ibas. Al empezar (con este menú o con «Empezar ›» de la bienvenida) los Primeros pasos te dejan un circuito nuevo,
   vacío y llamado «Mi primer circuito», delante para que trabajes en él: si la pestaña de delante ya es un circuito
   vacío sin título, usa esa (le pone el nombre, sin marcarla como modificada); si no, abre una pestaña nueva y no toca
-  la tuya. Ese es el circuito que «Pruébalo» reutiliza mientras no lo cambies.
+  la tuya. Ese es el circuito que «Pruébalo» reutiliza mientras no lo cambies. Empezar desde este menú cuenta como
+  verlos, igual que «Empezar ›»: la bienvenida ya no vuelve a salir sola, y si aún no había salido en este inicio,
+  tampoco salen las burbujas encima.
 
 ## Qué hay de nuevo
 
