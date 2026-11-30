@@ -188,15 +188,15 @@ final class WindowTutorial {
 
     /**
      * The tutorial starts in a fresh circuit, as on a first launch: an empty, unmodified, untitled tab in front is
-     * reused (named from the bundle when it has no name yet); otherwise a new untitled tab opens, so the user's work is
+     * reused (its tab named from the bundle when the circuit has no name yet); otherwise a new untitled tab opens, so the user's work is
      * never touched. Either way it is the tab the next «Pruébalo» reuses while it stays unmodified.
      */
     private void useAFreshCircuit() {
         OpenDocument shown = active.openDocument();
         if (shown.isPristine()) {
             if (shown.document().name().isBlank()) {
-                // Not a user edit: the name is the tutorial's, and nothing is recorded in the history.
-                shown.document().setName(Messages.text("tutorial.circuitName"));
+                // the tab's name, as a new untitled window's: the document is not changed, nothing goes to the history
+                shown.showUntitledAs(Messages.text("tutorial.circuitName"));
                 active.windowCommands().refreshTitles();
             }
             triedIn = active;

@@ -653,6 +653,8 @@ class TutorialInWindowTest {
         assertThat(window.tabs().views()).containsExactly(untouched);
         assertThat(window.tabs().activeView()).isSameAs(untouched);
         assertThat(untouched.openDocument().displayName()).isEqualTo(Messages.text("tutorial.circuitName"));
+        assertThat(untouched.openDocument().document().name()).as("the tab is named, the document is not changed")
+                .isBlank();
         assertThat(untouched.openDocument().isModified()).isFalse();
         assertThat(untouched.openDocument().isPristine()).isTrue();
     }
