@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.whatsnew;
 
+import cl.almejo.vsim.ui.panels.DialogButtons;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.panels.WindowEvents;
 import cl.almejo.vsim.ui.window.EditorView;
@@ -30,11 +31,18 @@ final class WelcomeWindow implements WelcomeDisplay {
         ModalDialogs.closeOnEscape(shown.getRootPane(), welcome::later);
         shown.getRootPane().setDefaultButton(welcome.startButton());
         shown.pack();
-        welcome.whenSizeChanges(shown::pack);
         shown.setLocationRelativeTo(owner);
+        DialogButtons.fitToScreen(shown);
+        welcome.whenSizeChanges(() -> packInsideTheScreen(shown));
         shown.addWindowListener(WindowEvents.onOpened(() -> welcome.startButton().requestFocusInWindow()));
         dialog = shown;
         shown.setVisible(true);
+    }
+
+    /** Its new size (another wrap, interface size or look), never past the screen's usable area. */
+    private static void packInsideTheScreen(JDialog shown) {
+        shown.pack();
+        DialogButtons.fitToScreen(shown);
     }
 
     @Override
