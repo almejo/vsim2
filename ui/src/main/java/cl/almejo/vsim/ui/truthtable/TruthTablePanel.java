@@ -62,35 +62,30 @@ final class TruthTablePanel extends JPanel {
         banner.setVisible(false);
         add(banner, "hidemode 3");
         add(summary);
+        add(progressRow(controls));
+        prepareGrid(controls);
+        add(new JScrollPane(grid), "width 240:420:, height 160:360:");
+        tryHint.setVisible(false);
+        add(tryHint, "hidemode 3");
+        add(buttonRow(controls, exportTable, closeWindow));
+    }
+
+    /** The status of a computation and its «Cancelar», hidden until one runs. */
+    private JPanel progressRow(TruthTableDisplay.Controls controls) {
         JPanel progress = new JPanel(new MigLayout("insets 0", "[grow, fill][]"));
         progress.add(status);
         progress.add(cancel);
-        add(progress);
+        cancel.setVisible(false);
+        cancel.addActionListener(event -> controls.cancel());
+        return progress;
+    }
+
+    /** The table: monospaced, its columns fixed, and a double click on a row tries it when trying is allowed. */
+    private void prepareGrid(TruthTableDisplay.Controls controls) {
         grid.setFont(new Font(Font.MONOSPACED, Font.PLAIN, grid.getFont().getSize()));
         grid.setDefaultRenderer(String.class, new CellRenderer());
         grid.getTableHeader().setReorderingAllowed(false);
         grid.setFillsViewportHeight(true);
-        add(new JScrollPane(grid), "width 240:420:, height 160:360:");
-        tryHint.setVisible(false);
-        add(tryHint, "hidemode 3");
-        JPanel buttons = new JPanel(new MigLayout("insets 0", "[][][]push[][]"));
-        JButton recalculate = new JButton(Messages.text("truthTable.recalculate"));
-        buttons.add(copy);
-        buttons.add(export);
-        buttons.add(wizard, "hidemode 3");
-        buttons.add(recalculate);
-        buttons.add(close);
-        add(buttons);
-        copy.setEnabled(false);
-        export.setEnabled(false);
-        cancel.setVisible(false);
-        cancel.addActionListener(event -> controls.cancel());
-        copy.addActionListener(event -> copyTable());
-        export.addActionListener(event -> exportTable.run());
-        wizard.setVisible(false);
-        wizard.addActionListener(event -> controls.openInWizard());
-        recalculate.addActionListener(event -> controls.recalculate());
-        close.addActionListener(event -> closeWindow.run());
         grid.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
@@ -100,6 +95,26 @@ final class TruthTablePanel extends JPanel {
                 }
             }
         });
+    }
+
+    /** Copiar, Exportar and the wizard on the left; Recalcular and Cerrar on the right. */
+    private JPanel buttonRow(TruthTableDisplay.Controls controls, Runnable exportTable, Runnable closeWindow) {
+        JPanel buttons = new JPanel(new MigLayout("insets 0", "[][][]push[][]"));
+        JButton recalculate = new JButton(Messages.text("truthTable.recalculate"));
+        buttons.add(copy);
+        buttons.add(export);
+        buttons.add(wizard, "hidemode 3");
+        buttons.add(recalculate);
+        buttons.add(close);
+        copy.setEnabled(false);
+        export.setEnabled(false);
+        copy.addActionListener(event -> copyTable());
+        export.addActionListener(event -> exportTable.run());
+        wizard.setVisible(false);
+        wizard.addActionListener(event -> controls.openInWizard());
+        recalculate.addActionListener(event -> controls.recalculate());
+        close.addActionListener(event -> closeWindow.run());
+        return buttons;
     }
 
     /** «Cerrar»: the window's default button. */
