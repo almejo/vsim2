@@ -3,8 +3,8 @@ package cl.almejo.vsim.ui.whatsnew;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.panels.MouseClicks;
 
-import javax.swing.JComponent;
 import javax.swing.JDialog;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Dialog;
@@ -18,7 +18,7 @@ import java.awt.image.BufferedImage;
 /**
  * A tutorial page's picture shown large: a plain non-modal window with no title bar, centred over the editor's window,
  * at up to the picture's real size and never bigger than nine tenths of that window. A click on it or Esc closes it.
- * A thin shell, never created in tests (the tutorial talks to {@link BigPictureDisplay}).
+ * A thin shell whose window is never created in tests (the tutorial talks to {@link BigPictureDisplay}).
  */
 final class BigPictureWindow implements BigPictureDisplay {
 
@@ -64,8 +64,11 @@ final class BigPictureWindow implements BigPictureDisplay {
         }
     }
 
-    /** The picture drawn to the whole window, with the tutorial's border around it. */
-    private static final class Picture extends JComponent {
+    /**
+     * The picture drawn to the whole window, with the tutorial's border around it. A {@link JPanel}, not a bare
+     * {@code JComponent}: that one has no accessible context to carry the picture's name.
+     */
+    static final class Picture extends JPanel {
 
         private final BufferedImage image;
         private final ScaledPicture scaled = new ScaledPicture();
