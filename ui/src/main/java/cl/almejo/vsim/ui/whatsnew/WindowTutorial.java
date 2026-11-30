@@ -1,22 +1,12 @@
 package cl.almejo.vsim.ui.whatsnew;
 
-import cl.almejo.vsim.core.document.CircuitDocument;
-import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.ui.actions.KeyboardFocus;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.InspectorPanel;
 import cl.almejo.vsim.ui.window.InspectorState;
-import cl.almejo.vsim.ui.window.MenuId;
-import cl.almejo.vsim.ui.window.WindowCommands;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import javax.swing.JComponent;
-import javax.swing.JMenu;
-import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -33,20 +23,18 @@ import java.util.function.IntFunction;
  * «Empezar» on the last page, the header's ×) its icon goes and the right panel is given back as it was: open or
  * hidden, its section and its width. Before it starts by itself, a small welcome dialog asks ({@link WelcomeDisplay}).
  * It outlives the tab that opened it (also the untouched first tab that «Pruébalo» replaces) and goes with the
- * window's last tab. «Muéstrame dónde», the reason why it is off and «Pruébalo» work on the tab the window shows now.
+ * window's last tab. «Muéstrame dónde», the reason why it is off and «Pruébalo» work on the tab the window shows now;
+ * the tabs the tutorial starts in and tries in are {@link TutorialTryIt}'s.
  * In presentation mode it stays in the right panel, which hides behind the screen's edge with it. EDT only.
  */
 final class WindowTutorial {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(WindowTutorial.class);
-    /** The window name «Pruébalo» gives its tab: none, so the tab shows the circuit's own name. */
-    private static final String CIRCUIT_NAME = "";
 
     private final TutorialExtension.Seams seams;
     private final Runnable forget;
     private final WelcomeDisplay welcome;
     private final BigPictureDisplay bigPicture;
     private final TutorialTargets targets;
+    private final TutorialTryIt tryIt;
     private final List<EditorView> views = new ArrayList<>();
     private EditorView active;
     /** What the welcome's «Empezar ›» and «No volver a mostrar» tell (the user saw the tutorial). */
@@ -59,8 +47,6 @@ final class WindowTutorial {
     private EditorView holder;
     /** The right panel as it was before the tutorial: what ending gives back. */
     private InspectorState before;
-    /** The tab «Pruébalo» opened last: the next click loads its circuit there while the user left it alone. */
-    private EditorView triedIn;
 
     /**
      * @param forget what the extension does when the window's last tab goes: it forgets this window
@@ -72,6 +58,7 @@ final class WindowTutorial {
         this.bigPicture = seams.bigPictures().get();
         this.targets = new TutorialTargets(this::activeView, seams.tickers().get(), seams.clock(),
                 () -> seams.animations().test(activeView().services().preferences()));
+        this.tryIt = new TutorialTryIt(seams.scenes(), views::contains);
     }
 
     /** {@code view} is a tab of this window now; the first one is the one shown until the window says otherwise. */
@@ -109,9 +96,7 @@ final class WindowTutorial {
             follow();
             refreshShowWhere();
         }
-        if (triedIn == view) {
-            triedIn = null;
-        }
+        tryIt.forget(view);
     }
 
     /** The tab the window shows now (the last one added when the window never said). */
@@ -167,10 +152,10 @@ final class WindowTutorial {
 
     /** The tutorial on its first page, in the right panel of the tab shown, opened and widened for it. */
     private void start() {
-        useAFreshCircuit();
+        active = tryIt.freshCircuit(active);
         pictures = seams.pictures().get();
         panel = new TutorialPanel(this::activeView,
-                new TutorialPanel.Handlers(this::end, this::showWhere, this::tryIt, this::enlarge), pictures);
+                new TutorialPanel.Handlers(this::end, this::showWhere, this::tryPage, this::enlarge), pictures);
         section = panel.inScrollPane();
         section.putClientProperty(KeyboardFocus.TARGET_PROPERTY, panel.primaryButton());
         panel.whenPageShown(page -> {
@@ -184,30 +169,6 @@ final class WindowTutorial {
                 Math.max(before.width(), TutorialPanel.preferredPanelWidth())));
         inspector.showTab(TutorialExtension.SECTION);
         refreshShowWhere();
-    }
-
-    /**
-     * The tutorial starts in a fresh circuit, as on a first launch: an empty, unmodified, untitled tab in front is
-     * reused (its tab named from the bundle when the circuit has no name yet); otherwise a new untitled tab opens, so the user's work is
-     * never touched. Either way it is the tab the next «Pruébalo» reuses while it stays unmodified.
-     */
-    private void useAFreshCircuit() {
-        OpenDocument shown = active.openDocument();
-        if (shown.isPristine()) {
-            if (shown.document().name().isBlank()) {
-                // the tab's name, as a new untitled window's: the document is not changed, nothing goes to the history
-                shown.showUntitledAs(Messages.text("tutorial.circuitName"));
-                active.windowCommands().refreshTitles();
-            }
-            triedIn = active;
-            return;
-        }
-        CircuitDocument fresh = new CircuitDocument();
-        fresh.setName(Messages.text("tutorial.circuitName"));
-        active.windowCommands().showUntitled(fresh, CIRCUIT_NAME).ifPresent(opened -> {
-            triedIn = opened;
-            active = opened;
-        });
     }
 
     /** The section goes to the right panel of the tab shown now (nothing while there is no tutorial). */
@@ -296,52 +257,18 @@ final class WindowTutorial {
     }
 
     /**
-     * «Pruébalo con este circuito»: the page's scene (a new empty circuit on the first page) in the window's tutorial
-     * tab, named from the bundle, never saved; the tutorial stays open. The tab the last click opened is reused while
-     * it is still there and its user changed nothing (the circuit loads in a new tab, which takes its place, and the
-     * old one closes); otherwise a new tab opens and is the one remembered, so the user's work is never lost. The
-     * parts that loaded blink in the orange ring, and the page that says so opens its menu action there. A scene that
-     * cannot be read is logged and nothing opens.
+     * «Pruébalo con este circuito» ({@link TutorialTryIt}): the tutorial stays open and goes to the tab that shows the
+     * page's circuit, and the parts that loaded blink in the orange ring.
      */
-    private void tryIt(int page) {
-        if (active == null) {
-            return;
-        }
-        TutorialPage tried = TutorialPages.of(page);
-        CircuitDocument document;
-        try {
-            document = documentOf(tried);
-        } catch (CircuitFormatException exception) {
-            LOGGER.error("Could not open the circuit of the tutorial's page {}", page, exception);
-            return;
-        }
-        // Not a user edit: the document is not wrapped in an OpenDocument yet, so it has no history to record it.
-        document.setName(Messages.text("tutorial.circuitName"));
-        OpenDocument leftAlone = reusableTab();
-        WindowCommands window = active.windowCommands();
-        Optional<EditorView> opened = window.showUntitled(document, CIRCUIT_NAME);
-        opened.ifPresent(shown -> triedIn = shown);
-        if (leftAlone != null && opened.isPresent()) {
-            window.closeGroup(leftAlone); // a no-op when opening the new tab already replaced it (an empty circuit)
-        }
-        if (opened.isPresent()) {
-            showWhatLoaded(opened.get(), tried);
+    private void tryPage(int page) {
+        if (active != null) {
+            tryIt.tryIt(active, TutorialPages.of(page)).ifPresent(this::showWhatLoaded);
         }
     }
 
-    /** The document of the tab the last click opened, when it is still open and nothing was changed in it. */
-    private OpenDocument reusableTab() {
-        if (triedIn == null || !views.contains(triedIn)) {
-            return null;
-        }
-        OpenDocument shown = triedIn.openDocument();
-        return shown.isModified() || shown.path().isPresent() ? null : shown;
-    }
-
-    private void showWhatLoaded(EditorView shown, TutorialPage tried) {
+    private void showWhatLoaded(EditorView shown) {
         active = shown;
         follow();
-        tried.thenOpens().ifPresent(actionKey -> performMenuAction(shown, actionKey));
         refreshShowWhere();
         if (!shown.openDocument().document().isEmpty()) {
             // the new tab is laid out only after it shows
@@ -351,23 +278,5 @@ final class WindowTutorial {
                 }
             });
         }
-    }
-
-    /** Presses the Lógica menu's item whose text is the bundle's {@code actionKey} in {@code shown}'s menus. */
-    private static void performMenuAction(EditorView shown, String actionKey) {
-        String text = Messages.text(actionKey);
-        JMenu logic = shown.menu(MenuId.LOGIC);
-        for (int index = 0; index < logic.getMenuComponentCount(); index++) {
-            if (logic.getMenuComponent(index) instanceof JMenuItem item && text.equals(item.getText())) {
-                item.doClick(0);
-                return;
-            }
-        }
-        LOGGER.warn("No «{}» in the Lógica menu", text);
-    }
-
-    private CircuitDocument documentOf(TutorialPage page) throws CircuitFormatException {
-        Optional<String> scene = page.scene();
-        return scene.isPresent() ? seams.scenes().read(scene.get()) : new CircuitDocument();
     }
 }

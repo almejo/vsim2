@@ -13,7 +13,8 @@ final class TutorialPages {
             page(1, NewsTargets.PALETTE, Optional.empty(), Optional.empty()),
             page(2, NewsTargets.CANVAS, Optional.of("step-2.vsim"), Optional.empty()),
             page(3, NewsTargets.TOOLBAR_SIMULATION, Optional.of("step-3.vsim"), Optional.empty()),
-            page(4, NewsTargets.MENU_PREFIX + "logic", Optional.of("step-3.vsim"), Optional.of("action.truthTable")),
+            page(4, NewsTargets.MENU_PREFIX + "logic", Optional.of("step-3.vsim"),
+                    Optional.of("simulation.truthTable")),
             page(5, NewsTargets.MENU_PREFIX + "file", Optional.of("step-3.vsim"), Optional.empty()));
 
     private TutorialPages() {

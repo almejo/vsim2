@@ -35,9 +35,11 @@ class TutorialPagesTest {
     }
 
     @Test
-    void onlyThePageOfTheTruthTableOpensAMenuAction() {
+    void onlyThePageOfTheTruthTableOpensAnActionByItsShortcutId() {
         assertThat(TutorialPages.ALL).extracting(TutorialPage::thenOpens).containsExactly(Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.of("action.truthTable"), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.of("simulation.truthTable"), Optional.empty());
+        TutorialPages.ALL.forEach(page -> page.thenOpens().ifPresent(id ->
+                assertThat(cl.almejo.vsim.ui.shortcuts.ShortcutCatalog.find(id)).as(id).isPresent()));
     }
 
     @Test

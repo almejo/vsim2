@@ -121,12 +121,9 @@ class TutorialInWindowTest {
         RecordingKeyDispatchers keyHooks = new RecordingKeyDispatchers();
         ShortcutSheetExtension sheet = new ShortcutSheetExtension(new ShortcutSheetExtension.Seams(keyHooks,
                 ManualFrameTicker::new, () -> 0L, candidate -> false, Runnable::run));
-        EditorExtension truthTable = view -> {
-            JMenuItem entry = new JMenuItem(Actions.of(Messages.text("action.truthTable"),
-                    () -> truthTableAsked.add(view)));
-            view.menu(MenuId.LOGIC).add(entry);
-            return () -> view.menu(MenuId.LOGIC).remove(entry);
-        };
+        // known by its shortcut id, as the real one; its menu text does not matter
+        EditorExtension truthTable = view -> view.registerShortcutAction("simulation.truthTable",
+                Actions.of("Tabla", () -> truthTableAsked.add(view)));
         List<EditorExtension> extensions = List.of(sheet, truthTable, whatsNew, tutorial);
         EditorServices services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
                 preferences, new ComponentLibrary(), extensions);
