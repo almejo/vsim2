@@ -18,11 +18,15 @@ class TutorialPicturesLoadTest {
 
     @Test
     void onlyThePicturesOfTheShownLanguageAndThemeAreKept() {
-        assertThat(TutorialPictures.load("es", TutorialPictures.Theme.LIGHT, 1)).isPresent();
-        assertThat(TutorialPictures.load("es", TutorialPictures.Theme.LIGHT, 2)).isPresent();
-        assertThat(TutorialPictures.load("en", TutorialPictures.Theme.DARK, 1)).isPresent();
+        TutorialPictures pictures = new TutorialPictures();
+        assertThat(pictures.load("es", TutorialPictures.Theme.LIGHT, 1)).isPresent();
+        assertThat(pictures.load("es", TutorialPictures.Theme.LIGHT, 2)).isPresent();
+        assertThat(pictures.keptPictures()).isEqualTo(2);
 
-        assertThat(TutorialPictures.keptPictures()).isEqualTo(1);
+        assertThat(pictures.load("en", TutorialPictures.Theme.DARK, 1)).isPresent();
+
+        assertThat(pictures.keptPictures()).isEqualTo(1);
+        assertThat(new TutorialPictures().keptPictures()).as("each owner keeps its own").isZero();
     }
 
     /**
