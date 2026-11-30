@@ -313,50 +313,62 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
 
 ## Primeros pasos
 
-- Cuando salen solas (la primera vez que usas VSim) la ventana empieza por una pantalla de bienvenida, un mensaje
-  breve sin imagen: «Bienvenido a VSim» en letra grande y una línea que ofrece lo básico en 5 pasos cortos (unos 2
-  minutos), sin barra de pasos. «Empezar ›» (el botón principal, Enter) pasa al paso 1 en la misma ventana, que crece
-  al tamaño de los pasos, y desde ahí cerrarla o saltarla
-  cuenta como vista. «Más tarde» la cierra y la bienvenida vuelve sola en el inicio siguiente, sin límite; cerrar la
-  ventana con su X o con Esc es lo mismo que «Más tarde». «No volver a mostrar» (a la izquierda) la cierra para siempre.
-  Mientras la bienvenida sigue pendiente no salen las burbujas de novedades ni el consejo del día. Quien actualiza desde
-  una versión anterior nunca la recibe sola. Ayuda ▸ «Primeros pasos» y Ctrl+K abren directo en el paso 1, sin bienvenida.
+- Mientras duran, los Primeros pasos viven en el panel derecho, como una sección más con su propio ícono (una
+  banderita, «Primeros pasos») en la tira junto a Propiedades, Problemas y Notas: nunca tapan el circuito ni cambian de
+  forma. Al empezar, el panel se abre en esa sección (si estaba oculto, se muestra) y se ensancha para que quepan (unos
+  340 píxeles, o lo que ya tenía si era más ancho); si arrastras el divisor mientras duran, se respeta. Puedes pasar a
+  Propiedades u otra sección y volver con el ícono de los Primeros pasos. Al terminar («Saltar», «Empezar» en la última
+  página o la × del encabezado del panel), el ícono se va y el panel vuelve a como estaba: la sección que mostraba, su
+  ancho, y oculto si estaba oculto.
+- Cuando salen solos (la primera vez que usas VSim) empiezan por una pequeña ventana de bienvenida al centro, un
+  mensaje breve sin imagen: «Bienvenido a VSim» en letra grande y una línea que ofrece lo básico en 5 pasos cortos
+  (unos 2 minutos). «Empezar ›» (el botón principal, Enter) cierra la ventana y abre el paso 1 en el panel derecho; desde
+  ahí, terminarlos cuenta como vistos. «Más tarde» la cierra y la bienvenida vuelve sola en el inicio siguiente, sin
+  límite; cerrar la ventana con su X o con Esc es lo mismo que «Más tarde». «No volver a mostrar» (a la izquierda) la
+  cierra para siempre. Mientras la bienvenida sigue pendiente no salen las burbujas de novedades ni el consejo del día.
+  Quien actualiza desde una versión anterior nunca la recibe sola.
 - Cinco páginas cortas, cada una con una imagen de VSim, un título y un texto: poner las piezas, conectarlas con
-  cables, simular, mirar cómo se comporta el circuito (la tabla de verdad) y seguir aprendiendo (Ejemplos, la paleta de comandos y volver a esta guía). Los atajos del texto son los que
-  tienes ahora, no los de fábrica. Bajo la imagen, una barra de cinco círculos numerados unidos por una línea dice en qué
-  paso vas, con el nombre corto de cada uno debajo (Piezas, Cables, Simula, Tabla, Sigue) y «Paso 3 de 5» más abajo:
-  los pasos ya vistos y el actual van rellenos con el color de acento (el actual, más grande, con un anillo y el nombre
-  en negrita) y los que faltan solo con el contorno; un clic en un círculo o en su nombre salta a ese paso. El título
-  de la ventana dice «Primeros pasos · 3 de 5» y cambia con la página. Abajo, «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
-  última, que cierra). Con el teclado: → y ← cambian de página, Enter es el botón principal y Esc es «Saltar».
+  cables, simular, mirar cómo se comporta el circuito (la tabla de verdad) y seguir aprendiendo (Ejemplos, la paleta de
+  comandos y volver a esta guía). Los atajos del texto son los que tienes ahora, no los de fábrica. Arriba, una barra
+  de cinco círculos numerados unidos por una línea dice en qué paso vas, con el nombre corto de cada uno debajo (Piezas,
+  Cables, Simula, Tabla, Sigue): los pasos ya vistos y el actual van rellenos con el color de acento (el actual con un
+  anillo y el nombre en negrita) y los que faltan solo con el contorno; un clic en un círculo o en su nombre salta a
+  ese paso. El encabezado del panel dice «Primeros pasos · 3 de 5» y cambia con la página. Debajo de la barra, la
+  imagen al ancho del panel (un clic la muestra en grande sobre el editor, hasta su tamaño real y sin salirse de la
+  ventana; otro clic o Esc la cierran), el título, el texto, «◎ Muéstrame dónde», «▸ Pruébalo con este circuito», y
+  al final «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la última, que termina).
+  Todo se ajusta al ancho del panel, y si la ventana es baja, el panel se desplaza hacia arriba y abajo. Con el
+  teclado, mientras el foco está dentro de la página: → y ← cambian de página y Enter aprieta el botón que tiene el
+  foco; Esc no hace nada (en un panel terminaría la guía sin querer).
 - «◎ Muéstrame dónde» hace parpadear tres veces un anillo naranja alrededor de lo que la página nombra (la Paleta,
   las piezas del lienzo, o el lienzo entero si está vacío, los cuatro botones de simulación, el menú Lógica o el menú
-  Archivo) en la pestaña que muestra ahora la ventana de VSim de los Primeros pasos (si cambias de pestaña, el botón
-  mira la nueva); no mueve ni comprueba nada, y con «Animaciones» en «No» el anillo queda quieto el mismo rato en vez
-  de parpadear. Si lo que nombra no se ve (la Paleta oculta, los botones que no caben en una ventana angosta, el modo
-  presentación), el botón queda apagado, nunca escondido, y su globo explica por qué («La Paleta está oculta: Ver ▸
-  Paneles ▸ Paleta»).
+  Archivo) en la pestaña que muestra ahora la ventana; no mueve ni comprueba nada, y con «Animaciones» en «No» el
+  anillo queda quieto el mismo rato en vez de parpadear. Si lo que nombra no se ve (la Paleta oculta, los botones que
+  no caben en una ventana angosta, el modo presentación), el botón queda apagado, nunca escondido, y su globo explica
+  por qué («La Paleta está oculta: Ver ▸ Paneles ▸ Paleta»).
 - «▸ Pruébalo con este circuito» carga el circuito que la página muestra (la primera, uno vacío; la segunda, las piezas
   sin cables; las demás, el circuito ya conectado) con el nombre «Mi primer circuito», sin guardar, y hace parpadear
   las piezas cargadas con el anillo naranja (quieto con «Animaciones» en «No»). Usa una pestaña propia por ventana: en
   cada clic reemplaza el contenido de la que abrió antes, mientras siga abierta y no la hayas cambiado; si la cerraste
   o la tocaste, abre otra y esa es la que vuelve a usar, así tu trabajo nunca se pierde. En la primera página queda
   apagado (nunca escondido) si la pestaña que ves ya es un circuito vacío, y su globo lo explica. En la cuarta abre
-  además Lógica ▸ Tabla de verdad… de esa pestaña. Los Primeros pasos siguen abiertos para que sigas leyendo mientras
-  pruebas, también cuando la pestaña nueva reemplaza al circuito vacío sin tocar del primer inicio.
-- La ventana no bloquea nada (puedes seguir con el circuito mientras está abierta) y es de la ventana de VSim, no de
-  una pestaña: hay como mucho una por ventana, sigue abierta aunque cierres la pestaña desde donde la abriste y se
-  cierra con la ventana. Crece con el tamaño de la interfaz (también si lo cambias con ella abierta) y con el modo
-  presentación. Las imágenes son del tema claro u oscuro que usas y del idioma (español, o inglés en los demás).
-- Se abre sola una vez, a quien usa VSim por primera vez, antes que las burbujas de «Qué hay de nuevo» y que el
-  consejo del día (que ese día ya no sale); espera a que termine de abrirse la ventana y a que salgas del
+  además Lógica ▸ Tabla de verdad… de esa pestaña. Los Primeros pasos siguen en el panel derecho de la pestaña nueva
+  para que sigas leyendo mientras pruebas, también cuando reemplaza al circuito vacío sin tocar del primer inicio.
+- Son de la ventana de VSim, no de una pestaña: hay como mucho unos por ventana, en la misma página aunque cambies de
+  pestaña (pasan al panel derecho de la pestaña que ves), siguen aunque cierres la pestaña desde donde los abriste y
+  terminan con la ventana. Crecen con el tamaño de la interfaz (también si lo cambias con ellos abiertos). En el
+  [modo presentación](#modo-presentación) se esconden con el panel derecho tras el borde de la pantalla y vuelven al
+  salir. Las imágenes son del tema claro u oscuro que usas y del idioma (español, o inglés en los demás).
+- La bienvenida se abre sola una vez, a quien usa VSim por primera vez, antes que las burbujas de «Qué hay de nuevo» y
+  que el consejo del día (que ese día ya no sale); espera a que termine de abrirse la ventana y a que salgas del
   [modo presentación](#modo-presentación) o termine la IA, como ellos. Si abres VSim por primera vez con un archivo
   (desde la línea de comandos o con el sistema), no estorba: sale en el inicio siguiente. Si cierras VSim antes de
-  verla, vuelve a salir. Cerrarla o saltarla cuenta como vista: no hay casilla de «no mostrar más». Quien ya usaba VSim
-  no la recibe sola: la burbuja de «Qué hay de nuevo» de la 0.10 apunta a Ayuda.
+  verla, vuelve a salir. Quien ya usaba VSim no la recibe sola: la burbuja de «Qué hay de nuevo» de la 0.10 apunta a
+  Ayuda.
 - Ayuda ▸ «Primeros pasos» (justo después de «Atajos de teclado»; también en la
-  [paleta de comandos](edicion.md#paleta-de-comandos), con «tutorial», «empezar» o «guía») la abre cuando quieras, en
-  la primera página; si ya está abierta, la trae al frente en la página donde ibas.
+  [paleta de comandos](edicion.md#paleta-de-comandos), con «tutorial», «empezar» o «guía») los abre cuando quieras en
+  el panel derecho, en la primera página y sin bienvenida; si ya están, vuelve a mostrar su sección en la página donde
+  ibas.
 
 ## Qué hay de nuevo
 

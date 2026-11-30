@@ -19,6 +19,8 @@ import cl.almejo.vsim.ui.shortcuts.sheet.ShortcutSheetExtension;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
+import cl.almejo.vsim.ui.window.InspectorPanel;
+import cl.almejo.vsim.ui.window.InspectorState;
 import cl.almejo.vsim.ui.window.LeftColumn;
 import cl.almejo.vsim.ui.window.MenuId;
 import org.junit.jupiter.api.AfterEach;
@@ -43,8 +45,9 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * «Primeros pasos» belongs to the window, not to a tab: one per window, it outlives the tab that opened it (also the
- * untouched first tab that «Pruébalo» replaces), it points at what the window shows now, and it goes with the window.
+ * «Primeros pasos» belongs to the window, not to a tab: one per window, in the right panel of the tab shown now; it
+ * outlives the tab that opened it (also the untouched first tab that «Pruébalo» replaces), it points at what the window
+ * shows now, and it goes with the window. Ending it gives the right panel back as it was.
  * Over the real tabs of a window and the application's rule of what a new circuit replaces ({@link HeadlessWindow}).
  */
 class TutorialInWindowTest {
@@ -52,48 +55,16 @@ class TutorialInWindowTest {
     private final AppPreferences preferences = AppPreferences.inMemory();
     private final DocumentWindows<HeadlessWindow> windows = new DocumentWindows<>();
     private final Map<EditorView, Runnable> tutorialReady = new HashMap<>();
-    private final List<FakeDisplay> displays = new ArrayList<>();
+    private final List<TutorialFakes.FakeWelcome> welcomes = new ArrayList<>();
+    private final List<TutorialFakes.FakeBigPicture> bigPictures = new ArrayList<>();
+    /** The pictures the tutorial shows: one plain image per page when {@link #withPictures}. */
+    private boolean withPictures;
     private final List<HeadlessWindow> opened = new ArrayList<>();
     private final ManualFrameTicker ticker = new ManualFrameTicker();
     /** The views whose Lógica ▸ Tabla de verdad… was asked: the real feature is not installed in these tests. */
     private final List<EditorView> truthTableAsked = new ArrayList<>();
     private WhatsNewExtension whatsNew;
     private TutorialExtension tutorial;
-
-    /** What the window would do: remembers its panel and how often it was brought to the front. */
-    private static final class FakeDisplay implements TutorialDisplay {
-
-        private TutorialPanel panel;
-        private final List<String> titles = new ArrayList<>();
-        private boolean open;
-        private int broughtToFront;
-
-        @Override
-        public void open(TutorialPanel shown) {
-            panel = shown;
-            open = true;
-        }
-
-        @Override
-        public void setTitle(String title) {
-            titles.add(title);
-        }
-
-        @Override
-        public void toFront() {
-            broughtToFront++;
-        }
-
-        @Override
-        public void close() {
-            open = false;
-        }
-
-        @Override
-        public boolean isOpen() {
-            return open;
-        }
-    }
 
     @BeforeEach
     void spanishAndExtensions() {
@@ -118,10 +89,15 @@ class TutorialInWindowTest {
                     tutorialReady.put(view, ready);
                     return () -> tutorialReady.remove(view);
                 }, noAi, () -> {
-                    FakeDisplay display = new FakeDisplay();
-                    displays.add(display);
-                    return display;
-                }, () -> page -> Optional.<BufferedImage>empty(), TutorialCircuits::read, () -> ticker, ticker::now,
+                    TutorialFakes.FakeWelcome welcome = new TutorialFakes.FakeWelcome();
+                    welcomes.add(welcome);
+                    return welcome;
+                }, () -> {
+                    TutorialFakes.FakeBigPicture bigPicture = new TutorialFakes.FakeBigPicture();
+                    bigPictures.add(bigPicture);
+                    return bigPicture;
+                }, () -> page -> withPictures ? Optional.of(new BufferedImage(1280, 784, BufferedImage.TYPE_INT_RGB))
+                        : Optional.<BufferedImage>empty(), TutorialCircuits::read, () -> ticker, ticker::now,
                 candidate -> true));
     }
 
@@ -159,13 +135,150 @@ class TutorialInWindowTest {
         throw new AssertionError("no «Primeros pasos» in Ayuda: " + UiTestSupport.texts(help));
     }
 
-    private List<FakeDisplay> shown() {
-        return displays.stream().filter(FakeDisplay::isOpen).toList();
+    /** The tutorial the window shows now, in its active tab's right panel. */
+    private static TutorialPanel tutorialOf(HeadlessWindow window) {
+        return TutorialFakes.shownIn(window.tabs().activeView());
     }
 
-    private FakeDisplay onlyDisplay() {
-        assertThat(shown()).hasSize(1);
-        return shown().get(0);
+    // --- in the right panel ---
+
+    @Test
+    void theMenuOpensItInTheRightPanelAtStepOneWithItsIconAndHeader() {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+
+        item(view).doClick(0);
+
+        TutorialPanel panel = tutorialOf(window);
+        assertThat(panel.page()).isEqualTo(1);
+        assertThat(view.inspector().title(TutorialExtension.SECTION)).contains("Primeros pasos");
+        assertThat(view.inspector().state().width()).isGreaterThanOrEqualTo(TutorialPanel.preferredPanelWidth());
+        assertThat(welcomes.stream().filter(TutorialFakes.FakeWelcome::isOpen)).isEmpty();
+        panel.showPage(2);
+        assertThat(TutorialFakes.headerClose(view).isVisible()).isTrue();
+    }
+
+    @Test
+    void theMenuASecondTimeSelectsItAgainOnItsPage() {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        item(view).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(3);
+        view.inspector().showTab(InspectorPanel.PROPERTIES); // the user looks at Propiedades
+
+        item(view).doClick(0);
+
+        assertThat(tutorialOf(window)).isSameAs(panel);
+        assertThat(panel.page()).isEqualTo(3);
+        assertThat(TutorialFakes.findAll(view.inspector(), TutorialPanel.class)).hasSize(1);
+    }
+
+    @Test
+    void endingTakesItsIconAwayAndRestoresThePageAndTheWidthTheUserHad() {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        InspectorState before = new InspectorState(true, InspectorPanel.PROBLEMS,
+                com.formdev.flatlaf.util.UIScale.scale(200));
+        view.inspector().restore(before);
+        item(view).doClick(0);
+        assertThat(view.inspector().state().width()).isGreaterThan(before.width());
+
+        tutorialOf(window).skipButton().doClick(0);
+
+        assertThat(view.inspector().state()).isEqualTo(before);
+        assertThat(view.inspector().title(TutorialExtension.SECTION)).isEmpty();
+        assertThat(TutorialFakes.tutorialIn(view)).isEmpty();
+    }
+
+    @Test
+    void aHiddenRightPanelOpensForItAndIsHiddenAgainWhenItEnds() {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        InspectorState hidden = new InspectorState(false, InspectorPanel.NOTES,
+                com.formdev.flatlaf.util.UIScale.scale(300));
+        view.inspector().restore(hidden);
+
+        item(view).doClick(0);
+        assertThat(view.inspector().isOpen()).isTrue();
+        TutorialFakes.headerClose(view).doClick(0); // the header's ×: the tutorial ends
+
+        assertThat(view.inspector().state()).isEqualTo(hidden);
+        assertThat(view.inspector().isOpen()).isFalse();
+        assertThat(view.inspector().title(TutorialExtension.SECTION)).isEmpty();
+    }
+
+    @Test
+    void startOnTheLastPageEndsItToo() {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        item(view).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(5);
+
+        panel.primaryButton().doClick(0);
+
+        assertThat(view.inspector().selectedTab()).contains(InspectorPanel.PROPERTIES);
+        assertThat(TutorialFakes.tutorialIn(view)).isEmpty();
+    }
+
+    @Test
+    void switchingTabsKeepsItShownOnItsStep() {
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        item(first).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(2);
+        panel.tryButton().doClick(0);
+        EditorView second = window.tabs().activeView();
+        assertThat(second).isNotSameAs(first);
+        panel.showPage(4);
+
+        window.tabs().activate(first);
+        window.layOut();
+
+        assertThat(TutorialFakes.shownIn(first)).isSameAs(panel);
+        assertThat(panel.page()).isEqualTo(4);
+        assertThat(TutorialFakes.tutorialIn(second)).as("one page, in the tab shown").isEmpty();
+        assertThat(second.inspector().title(TutorialExtension.SECTION)).isEmpty();
+        window.tabs().activate(second);
+        assertThat(TutorialFakes.shownIn(second)).isSameAs(panel);
+    }
+
+    @Test
+    void tryItKeepsItShownInTheNewTab() {
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        item(first).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(3);
+
+        panel.tryButton().doClick(0);
+
+        EditorView tried = window.tabs().activeView();
+        assertThat(tried).isNotSameAs(first);
+        assertThat(TutorialFakes.shownIn(tried)).isSameAs(panel);
+        assertThat(panel.page()).isEqualTo(3);
+    }
+
+    @Test
+    void aClickOnThePictureShowsItLarge() {
+        withPictures = true;
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        item(view).doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(2);
+
+        panel.enlarge();
+
+        assertThat(bigPictures).hasSize(1);
+        assertThat(bigPictures.get(0).shown).containsExactly(Messages.format("tutorial.picture", 2));
+        assertThat(bigPictures.get(0).pictures.get(0).getWidth()).isEqualTo(1280);
+        panel.skipButton().doClick(0);
+        assertThat(bigPictures.get(0).closed).as("it goes with the tutorial").isPositive();
     }
 
     // --- «Pruébalo» on a first launch: one untouched tab ---
@@ -175,17 +288,16 @@ class TutorialInWindowTest {
         HeadlessWindow window = newWindow();
         EditorView untouched = window.openUntouched();
         item(untouched).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.showPage(3);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(3);
 
-        display.panel.tryButton().doClick(0);
+        panel.tryButton().doClick(0);
 
         assertThat(window.emptiedCount()).as("the window never closes (VSim would quit)").isZero();
         assertThat(window.tabs().views()).hasSize(1).doesNotContain(untouched);
         CircuitDocument tried = window.tabs().activeView().openDocument().document();
         assertThat(tried.name()).isEqualTo(Messages.text("tutorial.circuitName"));
-        assertThat(display.isOpen()).isTrue();
-        assertThat(shown()).hasSize(1);
+        assertThat(tutorialOf(window)).isSameAs(panel);
     }
 
     @Test
@@ -193,37 +305,19 @@ class TutorialInWindowTest {
         HeadlessWindow window = newWindow();
         EditorView untouched = window.openUntouched();
         item(untouched).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.showPage(2);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(2);
 
-        display.panel.tryButton().doClick(0);
+        panel.tryButton().doClick(0);
 
         assertThat(window.emptiedCount()).isZero();
         assertThat(window.tabs().views()).hasSize(1).doesNotContain(untouched);
         assertThat(window.tabs().activeView().openDocument().document().components()).isNotEmpty();
-        assertThat(display.isOpen()).isTrue();
-        assertThat(display.panel.page()).isEqualTo(2);
+        assertThat(tutorialOf(window)).isSameAs(panel);
+        assertThat(panel.page()).isEqualTo(2);
     }
 
     // --- one per window, about what the window shows now ---
-
-    @Test
-    void theMenuOfAnotherTabBringsTheSameTutorialToTheFrontOnItsPage() {
-        HeadlessWindow window = newWindow();
-        EditorView first = window.openUntouched();
-        item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.showPage(3);
-        display.panel.tryButton().doClick(0); // a second tab, «Mi primer circuito»
-        EditorView second = window.tabs().activeView();
-
-        item(second).doClick(0);
-
-        assertThat(displays).hasSize(1);
-        assertThat(display.isOpen()).isTrue();
-        assertThat(display.broughtToFront).isEqualTo(1);
-        assertThat(display.panel.page()).isEqualTo(3);
-    }
 
     @Test
     void showWhereFollowsTheTabTheWindowShowsNow() {
@@ -231,17 +325,17 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first); // «Pruébalo» keeps it
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.showPage(2);
-        display.panel.tryButton().doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(2);
+        panel.tryButton().doClick(0);
         EditorView second = window.tabs().activeView();
         assertThat(second).isNotSameAs(first);
         assertThat(window.tabs().views()).contains(first);
 
-        display.panel.showPage(1);
+        panel.showPage(1);
 
-        assertThat(display.panel.showWhereButton().isEnabled()).as("the palette of the tab shown now").isTrue();
-        display.panel.showWhereButton().doClick(0);
+        assertThat(panel.showWhereButton().isEnabled()).as("the palette of the tab shown now").isTrue();
+        panel.showWhereButton().doClick(0);
         Rectangle ring = ring(second).orElseThrow();
         JComponent palette = NewsTargets.findAll(second, NewsTargets.PALETTE).get(0);
         Rectangle paletteBounds = SwingUtilities.convertRectangle(palette, palette.getVisibleRect(),
@@ -255,25 +349,25 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first);
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.tryButton().doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.tryButton().doClick(0);
         EditorView second = window.tabs().activeView();
         second.leftColumn().addAbovePalette("Circuito", new JPanel());
         second.leftColumn().setFolded(LeftColumn.Section.PALETTE, true);
         window.layOut();
-        assertThat(display.panel.showWhereButton().isEnabled()).isFalse();
+        assertThat(panel.showWhereButton().isEnabled()).isFalse();
 
         window.tabs().activate(first);
         window.layOut();
 
-        assertThat(display.panel.showWhereButton().isEnabled()).as("the first tab shows its palette").isTrue();
+        assertThat(panel.showWhereButton().isEnabled()).as("the first tab shows its palette").isTrue();
     }
 
     // --- «Pruébalo» reuses its tab ---
 
-    private EditorView tryFromAnotherTab(HeadlessWindow window, FakeDisplay display, int page) {
-        display.panel.showPage(page);
-        display.panel.tryButton().doClick(0);
+    private EditorView tryFromAnotherTab(HeadlessWindow window, TutorialPanel panel, int page) {
+        panel.showPage(page);
+        panel.tryButton().doClick(0);
         return window.tabs().activeView();
     }
 
@@ -283,11 +377,11 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first);
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
+        TutorialPanel panel = tutorialOf(window);
 
-        EditorView firstTry = tryFromAnotherTab(window, display, 2);
+        EditorView firstTry = tryFromAnotherTab(window, panel, 2);
         int tabs = window.tabs().views().size();
-        EditorView secondTry = tryFromAnotherTab(window, display, 3);
+        EditorView secondTry = tryFromAnotherTab(window, panel, 3);
 
         assertThat(window.tabs().views()).hasSize(tabs);
         assertThat(window.tabs().views()).doesNotContain(firstTry);
@@ -303,12 +397,12 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first);
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        EditorView firstTry = tryFromAnotherTab(window, display, 2);
+        TutorialPanel panel = tutorialOf(window);
+        EditorView firstTry = tryFromAnotherTab(window, panel, 2);
         int tabs = window.tabs().views().size();
         UiTestSupport.place(firstTry.openDocument(), StandardComponentTypes.SWITCH, 30, 30, Map.of());
 
-        EditorView secondTry = tryFromAnotherTab(window, display, 2);
+        EditorView secondTry = tryFromAnotherTab(window, panel, 2);
 
         assertThat(window.tabs().views()).hasSize(tabs + 1).contains(firstTry, secondTry);
         assertThat(secondTry).isNotSameAs(firstTry);
@@ -320,12 +414,12 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first);
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        EditorView firstTry = tryFromAnotherTab(window, display, 2);
+        TutorialPanel panel = tutorialOf(window);
+        EditorView firstTry = tryFromAnotherTab(window, panel, 2);
         window.tabs().closeGroup(firstTry.openDocument());
         int tabs = window.tabs().views().size();
 
-        EditorView secondTry = tryFromAnotherTab(window, display, 2);
+        EditorView secondTry = tryFromAnotherTab(window, panel, 2);
 
         assertThat(window.tabs().views()).hasSize(tabs + 1).contains(secondTry).doesNotContain(firstTry);
     }
@@ -336,9 +430,9 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first);
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
+        TutorialPanel panel = tutorialOf(window);
 
-        EditorView tried = tryFromAnotherTab(window, display, 3);
+        EditorView tried = tryFromAnotherTab(window, panel, 3);
         SwingUtilities.invokeAndWait(() -> { });
 
         assertThat(ring(tried)).as("the ring around the parts that were loaded").isPresent();
@@ -354,18 +448,18 @@ class TutorialInWindowTest {
         HeadlessWindow window = newWindow();
         EditorView view = window.openUntouched();
         item(view).doClick(0);
-        FakeDisplay display = onlyDisplay();
+        TutorialPanel panel = tutorialOf(window);
 
-        assertThat(display.panel.tryButton().isEnabled()).isFalse();
-        assertThat(display.panel.tryButton().isVisible()).isTrue();
-        assertThat(display.panel.tryButton().getToolTipText()).isEqualTo(Messages.text("tutorial.try.alreadyEmpty"));
+        assertThat(panel.tryButton().isEnabled()).isFalse();
+        assertThat(panel.tryButton().isVisible()).isTrue();
+        assertThat(panel.tryButton().getToolTipText()).isEqualTo(Messages.text("tutorial.try.alreadyEmpty"));
 
         UiTestSupport.place(view.openDocument(), StandardComponentTypes.SWITCH, 30, 30, Map.of());
 
-        assertThat(display.panel.tryButton().isEnabled()).as("a part was placed").isTrue();
-        assertThat(display.panel.tryButton().getToolTipText()).isNull();
-        display.panel.showPage(2);
-        assertThat(display.panel.tryButton().isEnabled()).isTrue();
+        assertThat(panel.tryButton().isEnabled()).as("a part was placed").isTrue();
+        assertThat(panel.tryButton().getToolTipText()).isNull();
+        panel.showPage(2);
+        assertThat(panel.tryButton().isEnabled()).isTrue();
     }
 
     @Test
@@ -374,10 +468,10 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first);
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.showPage(4);
+        TutorialPanel panel = tutorialOf(window);
+        panel.showPage(4);
 
-        display.panel.tryButton().doClick(0);
+        panel.tryButton().doClick(0);
 
         EditorView tried = window.tabs().activeView();
         assertThat(tried).isNotSameAs(first);
@@ -393,15 +487,16 @@ class TutorialInWindowTest {
         EditorView first = window.openUntouched();
         touch(first);
         item(first).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.tryButton().doClick(0);
+        TutorialPanel panel = tutorialOf(window);
+        panel.tryButton().doClick(0);
 
         window.tabs().closeGroup(first.openDocument());
-        assertThat(display.isOpen()).isTrue();
+        assertThat(tutorialOf(window)).isSameAs(panel);
 
+        EditorView last = window.tabs().activeView();
         window.tabs().closeGroup(window.tabs().activeDocument());
         assertThat(window.emptiedCount()).isEqualTo(1);
-        assertThat(display.isOpen()).isFalse();
+        assertThat(TutorialFakes.tutorialIn(last)).isEmpty();
     }
 
     @Test
@@ -412,7 +507,7 @@ class TutorialInWindowTest {
         item(inFirst).doClick(0);
         item(inSecond).doClick(0);
 
-        assertThat(shown()).hasSize(2);
+        assertThat(TutorialFakes.shownIn(inFirst)).isNotSameAs(TutorialFakes.shownIn(inSecond));
     }
 
     // --- the start ---
@@ -424,10 +519,13 @@ class TutorialInWindowTest {
         assertThat(preferences.tutorialDue()).isTrue();
         item(view).doClick(0);
 
+        TutorialPanel panel = TutorialFakes.shownIn(view);
+        view.inspector().showTab(InspectorPanel.PROPERTIES);
+
         tutorialReady.get(view).run();
 
-        assertThat(displays).hasSize(1);
-        assertThat(onlyDisplay().broughtToFront).isEqualTo(1);
+        assertThat(welcomes.stream().filter(TutorialFakes.FakeWelcome::isOpen)).isEmpty();
+        assertThat(TutorialFakes.shownIn(view)).isSameAs(panel);
         assertThat(preferences.tutorialDue()).isFalse();
     }
 

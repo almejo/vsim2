@@ -43,8 +43,9 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * «Primeros pasos» in the application: Ayuda ▸ «Primeros pasos» right after «Atajos de teclado», and the window that
- * comes by itself to a new user in the first window of a run (after the window settles and while nothing holds it).
+ * «Primeros pasos» in the application: Ayuda ▸ «Primeros pasos» right after «Atajos de teclado», which opens it in the
+ * right panel, and the welcome that comes by itself to a new user in the first window of a run (after the window
+ * settles and while nothing holds it).
  */
 class TutorialStartupTest {
 
@@ -52,7 +53,7 @@ class TutorialStartupTest {
     private final Map<EditorView, Runnable> newsReady = new HashMap<>();
     private final Map<EditorView, Runnable> tutorialReady = new HashMap<>();
     private final List<Runnable> aiListeners = new ArrayList<>();
-    private final List<FakeDisplay> displays = new ArrayList<>();
+    private final List<TutorialFakes.FakeWelcome> welcomes = new ArrayList<>();
     private final List<EditorView> views = new ArrayList<>();
     private final List<OpenDocument> documents = new ArrayList<>();
     private final List<String> scenesRead = new ArrayList<>();
@@ -63,39 +64,6 @@ class TutorialStartupTest {
     private String running = "0.10";
     private WhatsNewExtension whatsNew;
     private TutorialExtension tutorial;
-
-    /** What the window would do: remembers its panel instead of showing anything. */
-    private static final class FakeDisplay implements TutorialDisplay {
-
-        private TutorialPanel panel;
-        private final List<String> titles = new ArrayList<>();
-        private boolean open;
-
-        @Override
-        public void open(TutorialPanel shown) {
-            panel = shown;
-            open = true;
-        }
-
-        @Override
-        public void setTitle(String title) {
-            titles.add(title);
-        }
-
-        @Override
-        public void toFront() {
-        }
-
-        @Override
-        public void close() {
-            open = false;
-        }
-
-        @Override
-        public boolean isOpen() {
-            return open;
-        }
-    }
 
     private final WhatsNewExtension.AiActivity ai = new WhatsNewExtension.AiActivity() {
         @Override
@@ -136,10 +104,10 @@ class TutorialStartupTest {
                     tutorialReady.put(view, ready);
                     return () -> tutorialReady.remove(view);
                 }, ai, () -> {
-                    FakeDisplay display = new FakeDisplay();
-                    displays.add(display);
-                    return display;
-                }, () -> page -> Optional.<BufferedImage>empty(), name -> {
+                    TutorialFakes.FakeWelcome welcome = new TutorialFakes.FakeWelcome();
+                    welcomes.add(welcome);
+                    return welcome;
+                }, TutorialFakes.FakeBigPicture::new, () -> page -> Optional.<BufferedImage>empty(), name -> {
                     scenesRead.add(name);
                     if (scenesFail) {
                         throw new CircuitFormatException(CircuitFormatException.Reason.READ_ERROR, name);
@@ -197,14 +165,19 @@ class TutorialStartupTest {
         throw new AssertionError("no «Primeros pasos» in Ayuda: " + UiTestSupport.texts(help));
     }
 
-    /** The tutorial windows showing now (the views here share one window: at most one). */
-    private List<FakeDisplay> shown() {
-        return displays.stream().filter(FakeDisplay::isOpen).toList();
+    /** The welcomes showing now (the views here share one window: at most one). */
+    private List<TutorialFakes.FakeWelcome> shown() {
+        return welcomes.stream().filter(TutorialFakes.FakeWelcome::isOpen).toList();
     }
 
-    private FakeDisplay onlyDisplay() {
+    private TutorialFakes.FakeWelcome onlyWelcome() {
         assertThat(shown()).hasSize(1);
         return shown().get(0);
+    }
+
+    /** Whether any of the views has the tutorial in its right panel. */
+    private boolean tutorialRunning() {
+        return views.stream().anyMatch(view -> TutorialFakes.tutorialIn(view).isPresent());
     }
 
     // --- Ayuda ▸ «Primeros pasos» ---
@@ -230,45 +203,49 @@ class TutorialStartupTest {
         item(view).doClick(0);
         item(view).doClick(0);
 
-        assertThat(onlyDisplay().isOpen()).isTrue();
-        assertThat(onlyDisplay().panel.onWelcome()).isFalse(); // from the menu it opens at step 1, no welcome
-        assertThat(onlyDisplay().panel.page()).isEqualTo(1);
+        assertThat(shown()).isEmpty(); // from the menu it opens at step 1, no welcome
+        assertThat(TutorialFakes.shownIn(view).page()).isEqualTo(1);
+        assertThat(TutorialFakes.findAll(view.inspector(), TutorialPanel.class)).hasSize(1);
         assertThat(preferences.tutorialDue()).isFalse(); // a menu opening is not the start's
     }
 
     @Test
-    void theWindowTitleFollowsThePage() {
+    void theRightPanelsHeaderFollowsThePage() {
         EditorView view = newView();
         item(view).doClick(0);
-        FakeDisplay display = onlyDisplay();
+        TutorialPanel panel = TutorialFakes.shownIn(view);
 
-        display.panel.showPage(4);
-        display.panel.showPage(2);
+        panel.showPage(4);
+        assertThat(headerTexts(view)).contains("Primeros pasos · 4 de 5");
+        panel.showPage(2);
 
-        assertThat(display.titles).containsExactly("Primeros pasos · 4 de 5", "Primeros pasos · 2 de 5");
-        assertThat(display.panel.windowTitle()).isEqualTo("Primeros pasos · 2 de 5");
+        assertThat(headerTexts(view)).contains("Primeros pasos · 2 de 5").doesNotContain("Primeros pasos · 4 de 5");
+    }
+
+    private static List<String> headerTexts(EditorView view) {
+        return TutorialFakes.findAll(view.inspector(), javax.swing.JLabel.class).stream()
+                .map(javax.swing.JLabel::getText).toList();
     }
 
     @Test
-    void skippingClosesTheWindow() {
+    void skippingEndsIt() {
         EditorView view = newView();
         item(view).doClick(0);
 
-        FakeDisplay display = onlyDisplay();
-        display.panel.skip();
+        TutorialFakes.shownIn(view).skipButton().doClick(0);
 
-        assertThat(display.isOpen()).isFalse();
+        assertThat(tutorialRunning()).isFalse();
     }
 
     @Test
-    void disposingTheViewClosesItsTutorial() {
+    void disposingTheViewClosesItsWelcome() {
         EditorView view = newView();
-        item(view).doClick(0);
-        FakeDisplay display = onlyDisplay();
+        tutorialReady.get(view).run();
+        TutorialFakes.FakeWelcome welcome = onlyWelcome();
 
         view.dispose();
 
-        assertThat(display.isOpen()).isFalse();
+        assertThat(welcome.isOpen()).isFalse();
     }
 
     // --- when it comes by itself ---
@@ -282,8 +259,8 @@ class TutorialStartupTest {
         tutorialReady.get(first).run();
         tutorialReady.get(second).run();
 
-        assertThat(onlyDisplay().isOpen()).isTrue();
-        assertThat(onlyDisplay().panel.onWelcome()).isTrue();
+        assertThat(onlyWelcome().isOpen()).isTrue();
+        assertThat(tutorialRunning()).as("only the welcome, before the user answers").isFalse();
         assertThat(preferences.tutorialDue()).isTrue();
         assertThat(preferences.newsShownVersion()).contains("0.10");
         assertThat(preferences.tipShownDay()).contains(LocalDate.of(2026, 11, 28));
@@ -301,70 +278,74 @@ class TutorialStartupTest {
         aiWorking = false;
         List.copyOf(aiListeners).forEach(Runnable::run);
 
-        assertThat(onlyDisplay().isOpen()).isTrue();
+        assertThat(onlyWelcome().isOpen()).isTrue();
         assertThat(preferences.tutorialDue()).isTrue();
     }
 
-    private FakeDisplay welcomeShown() {
+    private TutorialFakes.FakeWelcome welcomeShown() {
         tutorialReady.get(newView()).run();
-        return onlyDisplay();
+        return onlyWelcome();
     }
 
     @Test
-    void startGoesToStepOneInTheSameWindowAndTheWelcomeIsNeverOwedAgain() {
-        FakeDisplay display = welcomeShown();
+    void startClosesTheWelcomeOpensStepOneInTheRightPanelAndTheWelcomeIsNeverOwedAgain() {
+        TutorialFakes.FakeWelcome welcome = welcomeShown();
 
-        display.panel.primaryButton().doClick(0);
+        welcome.welcome.startButton().doClick(0);
 
-        assertThat(display.isOpen()).isTrue();
-        assertThat(display.panel.page()).isEqualTo(1);
-        assertThat(display.titles).containsExactly("Primeros pasos · 1 de 5");
+        assertThat(welcome.isOpen()).isFalse();
+        EditorView view = views.get(0);
+        assertThat(TutorialFakes.shownIn(view).page()).isEqualTo(1);
+        assertThat(view.inspector().selectedTab()).contains(TutorialExtension.SECTION);
         assertThat(preferences.tutorialDue()).isFalse();
     }
 
     @Test
     void laterClosesTheWindowAndTheWelcomeComesAtTheNextStart() {
-        FakeDisplay display = welcomeShown();
+        TutorialFakes.FakeWelcome welcome = welcomeShown();
 
-        display.panel.backButton().doClick(0);
+        welcome.welcome.laterButton().doClick(0);
 
-        assertThat(display.isOpen()).isFalse();
+        assertThat(welcome.isOpen()).isFalse();
+        assertThat(tutorialRunning()).isFalse();
         assertThat(preferences.tutorialDue()).isTrue();
         views.forEach(EditorView::dispose);
         views.clear();
         newExtensions();
         tutorialReady.get(newView()).run();
-        assertThat(onlyDisplay().panel.onWelcome()).isTrue();
+        assertThat(onlyWelcome().isOpen()).isTrue();
     }
 
     @Test
     void theCloseBoxOfTheWelcomeIsLater() {
-        FakeDisplay display = welcomeShown();
+        TutorialFakes.FakeWelcome welcome = welcomeShown();
 
-        display.panel.skip(); // the window's close box and Esc
+        welcome.welcome.later(); // the dialog's close box and Esc
 
-        assertThat(display.isOpen()).isFalse();
+        assertThat(welcome.isOpen()).isFalse();
+        assertThat(tutorialRunning()).isFalse();
         assertThat(preferences.tutorialDue()).isTrue();
     }
 
     @Test
     void neverAgainClosesItForGood() {
-        FakeDisplay display = welcomeShown();
+        TutorialFakes.FakeWelcome welcome = welcomeShown();
 
-        display.panel.skipButton().doClick(0);
+        welcome.welcome.neverButton().doClick(0);
 
-        assertThat(display.isOpen()).isFalse();
+        assertThat(welcome.isOpen()).isFalse();
+        assertThat(tutorialRunning()).isFalse();
         assertThat(preferences.tutorialDue()).isFalse();
     }
 
     @Test
     void closingAfterStartingKeepsItSeen() {
-        FakeDisplay display = welcomeShown();
-        display.panel.primaryButton().doClick(0);
+        TutorialFakes.FakeWelcome welcome = welcomeShown();
+        welcome.welcome.startButton().doClick(0);
 
-        display.panel.skip();
+        TutorialFakes.shownIn(views.get(0)).skipButton().doClick(0);
 
-        assertThat(display.isOpen()).isFalse();
+        assertThat(tutorialRunning()).isFalse();
         assertThat(preferences.tutorialDue()).isFalse();
     }
 
@@ -375,7 +356,8 @@ class TutorialStartupTest {
 
         tutorialReady.get(view).run();
 
-        assertThat(onlyDisplay().panel.onWelcome()).isFalse();
+        assertThat(shown()).isEmpty();
+        assertThat(TutorialFakes.shownIn(view).page()).isEqualTo(1);
         assertThat(preferences.tutorialDue()).isFalse();
     }
 
@@ -402,7 +384,7 @@ class TutorialStartupTest {
         EditorView next = newView();
         tutorialReady.get(next).run();
 
-        assertThat(onlyDisplay().isOpen()).isTrue();
+        assertThat(onlyWelcome().isOpen()).isTrue();
     }
 
     @Test
@@ -431,7 +413,7 @@ class TutorialStartupTest {
     void showWhereBlinksThePagesTargetInTheWindowThatOwnsTheTutorial() {
         EditorView view = newView();
         item(view).doClick(0);
-        TutorialPanel panel = onlyDisplay().panel;
+        TutorialPanel panel = TutorialFakes.shownIn(view);
         assertThat(panel.showWhereButton().isEnabled()).isTrue();
 
         panel.showWhereButton().doClick(0);
@@ -445,7 +427,7 @@ class TutorialStartupTest {
     void aHiddenPaletteDisablesShowWhereOnItsPageWithTheReasonAndNeverHidesTheButton() {
         EditorView view = newView();
         item(view).doClick(0);
-        TutorialPanel panel = onlyDisplay().panel;
+        TutorialPanel panel = TutorialFakes.shownIn(view);
         view.leftColumn().addAbovePalette("Circuito", new JPanel()); // the accordion: the palette can fold
         view.leftColumn().setFolded(LeftColumn.Section.PALETTE, true);
 
@@ -465,15 +447,15 @@ class TutorialStartupTest {
     void tryItOpensTheScenesCircuitNamedFromTheBundleAndTheTutorialStaysOpen() {
         EditorView view = newView();
         item(view).doClick(0);
-        FakeDisplay display = onlyDisplay();
-        display.panel.showPage(3);
+        TutorialPanel panel = TutorialFakes.shownIn(view);
+        panel.showPage(3);
 
-        display.panel.tryButton().doClick(0);
+        panel.tryButton().doClick(0);
 
         assertThat(scenesRead).containsExactly("step-3.vsim");
         assertThat(openedByTrying).hasSize(1);
         assertThat(openedByTrying.get(0).name()).isEqualTo(Messages.text("tutorial.circuitName"));
-        assertThat(display.isOpen()).isTrue();
+        assertThat(TutorialFakes.shownIn(view)).isSameAs(panel);
     }
 
     @Test
@@ -482,7 +464,7 @@ class TutorialStartupTest {
         UiTestSupport.place(view.openDocument(), StandardComponentTypes.SWITCH, 30, 30, java.util.Map.of());
         item(view).doClick(0);
 
-        onlyDisplay().panel.tryButton().doClick(0);
+        TutorialFakes.shownIn(view).tryButton().doClick(0);
 
         assertThat(scenesRead).isEmpty();
         assertThat(openedByTrying).hasSize(1);
@@ -494,14 +476,14 @@ class TutorialStartupTest {
     void aSceneThatCannotBeReadMakesTryItDoNothing() {
         EditorView view = newView();
         item(view).doClick(0);
-        FakeDisplay display = onlyDisplay();
+        TutorialPanel panel = TutorialFakes.shownIn(view);
         scenesFail = true;
-        display.panel.showPage(2);
+        panel.showPage(2);
 
-        display.panel.tryButton().doClick(0);
+        panel.tryButton().doClick(0);
 
         assertThat(scenesRead).containsExactly("step-2.vsim");
         assertThat(openedByTrying).isEmpty();
-        assertThat(display.isOpen()).isTrue();
+        assertThat(TutorialFakes.shownIn(view)).isSameAs(panel);
     }
 }

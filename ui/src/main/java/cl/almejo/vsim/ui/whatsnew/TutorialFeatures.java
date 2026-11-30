@@ -10,7 +10,7 @@ import javax.swing.JMenuItem;
 import java.util.Objects;
 
 /**
- * Ayuda ▸ «Primeros pasos» of one editor view, which opens its window's {@link WindowTutorial}, and the tutorial that
+ * Ayuda ▸ «Primeros pasos» of one editor view, which opens its window's {@link WindowTutorial}, and the welcome that
  * comes by itself when this view is the first one shown in a run whose start is the tutorial's
  * ({@link StartupNotices}), once the window is free of presentation mode and of the AI's work ({@link TourGate}). The
  * view tells its window's tutorial when it shows and when what it shows changes (folds, presentation mode).

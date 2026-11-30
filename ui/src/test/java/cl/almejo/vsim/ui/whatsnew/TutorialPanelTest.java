@@ -39,7 +39,7 @@ import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.onEditor;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The window's content: pages, step bar, keys and buttons, headless, with injected pictures. */
+/** The tutorial's page in the right panel: pages, step bar, keys and buttons, headless, with injected pictures. */
 class TutorialPanelTest {
 
     private static final KeyStroke RIGHT = KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0);
@@ -76,7 +76,24 @@ class TutorialPanelTest {
 
     private TutorialPanel panel() throws Exception {
         return onEditor(() -> new TutorialPanel(() -> view, new TutorialPanel.Handlers(() -> calls.add("close"),
-                page -> calls.add("where " + page), page -> calls.add("try " + page)), page -> Optional.empty(), false));
+                page -> calls.add("where " + page), page -> calls.add("try " + page),
+                page -> calls.add("enlarge " + page)), page -> Optional.empty()));
+    }
+
+    /** {@code panel} in the scroll pane the right panel holds, laid out {@code width} wide and 900 tall. */
+    private static void layOutAt(TutorialPanel panel, int width) throws Exception {
+        onEditor(() -> {
+            javax.swing.JScrollPane scroll = panel.inScrollPane();
+            scroll.setSize(width, 900);
+            for (int pass = 0; pass < 3; pass++) { // the text measures itself in the width it was given
+                scroll.validate();
+                UiTestSupport.layOut(scroll);
+                panel.revalidate();
+            }
+            scroll.validate();
+            UiTestSupport.layOut(scroll);
+            return null;
+        });
     }
 
     private static void press(TutorialPanel panel, KeyStroke stroke) {
@@ -126,25 +143,47 @@ class TutorialPanelTest {
     }
 
     @Test
-    void enterIsThePrimaryButtonAndOnTheLastPageItClosesWithStart() throws Exception {
+    void theArrowsWorkOnlyWithTheFocusInsideThePage() throws Exception {
         TutorialPanel panel = panel();
-        for (int step = 0; step < 4; step++) {
-            press(panel, ENTER);
+        for (KeyStroke arrow : List.of(RIGHT, LEFT)) {
+            assertThat(panel.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).get(arrow)).isNotNull();
+            assertThat(panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(arrow)).isNull();
         }
-        assertThat(panel.page()).isEqualTo(5);
-        assertThat(panel.primaryButton().getText()).isEqualTo("Empezar");
-        assertThat(calls).isEmpty();
-        press(panel, ENTER);
-        assertThat(calls).containsExactly("close");
-        assertThat(panel.page()).isEqualTo(5);
     }
 
     @Test
-    void escapeAndSkipCloseAndTheRightArrowDoesNotPassTheLastPage() throws Exception {
+    void enterOnAFocusedButtonPressesThatButtonAndOnTheLastPageTheStartCloses() throws Exception {
         TutorialPanel panel = panel();
-        press(panel, ESCAPE);
+        assertThat(panel.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).get(ENTER))
+                .as("Enter is no longer the panel's: it presses the focused button").isNull();
+        pressOn(panel.primaryButton(), ENTER);
+        pressOn(panel.primaryButton(), ENTER);
+        assertThat(panel.page()).isEqualTo(3);
+        pressOn(panel.backButton(), ENTER);
+        assertThat(panel.page()).isEqualTo(2);
+        pressOn(panel.showWhereButton(), ENTER);
+        assertThat(calls).containsExactly("where 2");
+        panel.showPage(5);
+        assertThat(panel.primaryButton().getText()).isEqualTo("Empezar");
+        pressOn(panel.primaryButton(), ENTER);
+        assertThat(calls).containsExactly("where 2", "close");
+        assertThat(panel.page()).isEqualTo(5);
+    }
+
+    /** What Enter does while {@code button} has the focus. */
+    private static void pressOn(javax.swing.AbstractButton button, KeyStroke stroke) {
+        Object name = button.getInputMap(JComponent.WHEN_FOCUSED).get(stroke);
+        assertThat(name).as("a binding for " + stroke + " on " + button.getText()).isNotNull();
+        button.getActionMap().get(name).actionPerformed(new ActionEvent(button, 0, "key"));
+    }
+
+    @Test
+    void escapeDoesNothingInThePanelSkipClosesAndTheRightArrowDoesNotPassTheLastPage() throws Exception {
+        TutorialPanel panel = panel();
+        assertThat(panel.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).get(ESCAPE)).isNull();
+        assertThat(panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(ESCAPE)).isNull();
         panel.skipButton().doClick();
-        assertThat(calls).containsExactly("close", "close");
+        assertThat(calls).containsExactly("close");
         panel.showPage(5);
         press(panel, RIGHT);
         assertThat(panel.page()).isEqualTo(5);
@@ -197,13 +236,63 @@ class TutorialPanelTest {
     }
 
     @Test
-    void theCaptionAndTheShortNamesFollowThePage() throws Exception {
+    void theHeaderCountsTheStepsAndNoLabelUnderTheBarSaysTheStepAgain() throws Exception {
         TutorialPanel panel = panel();
-        assertThat(panel.steps().caption()).isEqualTo("Paso 1 de 5");
+        assertThat(panel.headerTitle()).isEqualTo("Primeros pasos · 1 de 5");
         panel.showPage(4);
-        assertThat(panel.steps().caption()).isEqualTo("Paso 4 de 5");
-        assertThat(panel.windowTitle()).isEqualTo("Primeros pasos · 4 de 5");
+        assertThat(panel.headerTitle()).isEqualTo("Primeros pasos · 4 de 5");
         assertThat(panel.steps().shortNames()).containsExactly("Piezas", "Cables", "Simula", "Tabla", "Sigue");
+        assertThat(TutorialFakes.findAll(panel, javax.swing.JLabel.class)).extracting(javax.swing.JLabel::getText)
+                .noneMatch(text -> text != null && text.startsWith("Paso "));
+    }
+
+    @Test
+    void aClickOnThePictureAsksToSeeItLargeWithAHandAndATooltip() throws Exception {
+        TutorialPanel panel = panel();
+        panel.showPage(3);
+        JComponent picture = panel.pictureBox();
+        assertThat(picture.getCursor().getType()).isEqualTo(java.awt.Cursor.HAND_CURSOR);
+        assertThat(picture.getToolTipText()).isEqualTo("Clic para ver grande");
+
+        onEditor(() -> {
+            picture.setSize(picture.getPreferredSize());
+            for (java.awt.event.MouseListener listener : picture.getMouseListeners()) {
+                listener.mouseClicked(new java.awt.event.MouseEvent(picture, java.awt.event.MouseEvent.MOUSE_CLICKED,
+                        0, 0, 10, 10, 1, false, java.awt.event.MouseEvent.BUTTON1));
+            }
+            return null;
+        });
+
+        assertThat(calls).containsExactly("enlarge 3");
+    }
+
+    @Test
+    void inANarrowPanelTheStepBarComesFirstThePictureTakesTheWidthAndEverythingFits() throws Exception {
+        TutorialPanel panel = panel();
+        int width = com.formdev.flatlaf.util.UIScale.scale(320);
+        layOutAt(panel, width);
+
+        Dimension picture = panel.pictureBox().getSize();
+        assertThat(panel.steps().getY()).isLessThan(panel.pictureBox().getY());
+        assertThat(picture.width).isGreaterThan(width * 8 / 10).isLessThanOrEqualTo(width);
+        assertThat(picture.width * 784).isBetween(picture.height * 1280 - 1280, picture.height * 1280 + 1280);
+        assertThat(panel.steps().getPreferredSize().width).isLessThanOrEqualTo(width);
+        for (Component child : panel.getComponents()) {
+            assertThat(child.getX() + child.getWidth()).as(child.toString()).isLessThanOrEqualTo(width);
+        }
+        assertThat(panel.getWidth()).as("it never scrolls sideways").isEqualTo(width);
+    }
+
+    @Test
+    void theTextWrapsToThePanelsWidth() throws Exception {
+        TutorialPanel panel = panel();
+        layOutAt(panel, com.formdev.flatlaf.util.UIScale.scale(460));
+        int wide = textView(panel).getHeight();
+
+        layOutAt(panel, com.formdev.flatlaf.util.UIScale.scale(260));
+
+        assertThat(textView(panel).getHeight()).isGreaterThan(wide);
+        assertThat(textView(panel).getWidth()).isLessThanOrEqualTo(com.formdev.flatlaf.util.UIScale.scale(260));
     }
 
     @Test
@@ -248,162 +337,19 @@ class TutorialPanelTest {
     }
 
     @Test
-    void bothBundlesHaveTheStepBarAndWelcomeKeys() {
-        List<String> keys = new ArrayList<>(List.of("tutorial.stepCaption", "tutorial.stepName",
+    void bothBundlesHaveTheStepBarWelcomeAndPanelKeys() {
+        List<String> keys = new ArrayList<>(List.of("tutorial.stepName",
                 "tutorial.windowTitle", "tutorial.welcome.title", "tutorial.welcome.text", "tutorial.welcome.never",
-                "tutorial.welcome.later", "tutorial.welcome.start"));
+                "tutorial.welcome.later", "tutorial.welcome.start", "tutorial.enlarge", "tutorial.close",
+                "action.tutorial"));
         for (int page = 1; page <= 5; page++) {
             keys.add("tutorial.page" + page + ".short");
         }
         for (java.util.Locale language : List.of(Messages.SPANISH, java.util.Locale.ENGLISH)) {
             assertThat(keys).allSatisfy(key -> assertThat(Messages.bundle(language).getString(key)).isNotBlank());
+            assertThat(Messages.bundle(language).containsKey("tutorial.stepCaption")).as("gone with its label")
+                    .isFalse();
         }
-    }
-
-    // --- the welcome ---
-
-    private TutorialPanel welcomePanel() throws Exception {
-        return onEditor(() -> new TutorialPanel(() -> view, new TutorialPanel.Handlers(() -> calls.add("close"),
-                page -> calls.add("where " + page), page -> calls.add("try " + page), () -> calls.add("seen")),
-                page -> Optional.empty(), true));
-    }
-
-    @Test
-    void theWelcomeShowsItsTextAndButtonsAndNoStepBarNorStepActions() throws Exception {
-        TutorialPanel panel = welcomePanel();
-
-        assertThat(panel.onWelcome()).isTrue();
-        assertThat(panel.windowTitle()).isEqualTo("Bienvenido a VSim");
-        assertThat(panel.titleText()).isEqualTo("Bienvenido a VSim");
-        assertThat(panel.skipButton().getText()).isEqualTo("No volver a mostrar");
-        assertThat(panel.backButton().getText()).isEqualTo("Más tarde");
-        assertThat(panel.backButton().isEnabled()).isTrue();
-        assertThat(panel.primaryButton().getText()).isEqualTo("Empezar ›");
-        assertThat(panel.steps().isVisible()).isFalse();
-        assertThat(panel.showWhereButton().isVisible()).isFalse();
-        assertThat(panel.tryButton().isVisible()).isFalse();
-        assertThat(panel.pictureBox().isVisible()).isFalse();
-        assertThat(panel.textItems()).isNotEmpty();
-    }
-
-    @Test
-    void theWelcomeIsACompactMessageMuchShorterThanAStepPage() throws Exception {
-        TutorialPanel panel = welcomePanel();
-        int welcomeHeight = panel.getPreferredSize().height;
-        int welcomeWidth = panel.getPreferredSize().width;
-
-        panel.primaryButton().doClick(0);
-
-        assertThat(welcomeHeight).isLessThan(panel.getPreferredSize().height * 7 / 10);
-        assertThat(welcomeWidth).isLessThan(panel.getPreferredSize().width * 9 / 10);
-    }
-
-    @Test
-    void theWelcomeHeadingIsClearlyBiggerAndBoldAndItsTextALittleBiggerThanNormal() throws Exception {
-        TutorialPanel panel = welcomePanel();
-        float normal = onEditor(() -> new javax.swing.JLabel().getFont().getSize2D());
-
-        assertThat(panel.headingFont().getSize2D()).isGreaterThanOrEqualTo(normal * 1.5f);
-        assertThat(panel.headingFont().isBold()).isTrue();
-        assertThat(panel.bodyFont().getSize2D()).isGreaterThan(normal).isLessThan(panel.headingFont().getSize2D());
-    }
-
-    @Test
-    void theWelcomeScalesWithTheInterfaceSize() throws Exception {
-        int normal = welcomePanel().getPreferredSize().width;
-
-        UiTestSupport.atDoubleUiScale(() -> {
-            TutorialPanel scaled = welcomePanel();
-            assertThat(scaled.getPreferredSize().width).isGreaterThan(normal * 3 / 2);
-            // the heading follows the label font of the look installed now (how FlatLaf scales fonts is its own
-            // business, and a JVM that ran other looks before may not double them: compare within the same look)
-            float label = onEditor(() -> new javax.swing.JLabel().getFont().getSize2D());
-            assertThat(scaled.headingFont().getSize2D()).isGreaterThanOrEqualTo(label * 1.5f);
-        });
-    }
-
-    @Test
-    void startingTheTutorialAsksTheWindowToFitTheStepLayout() throws Exception {
-        TutorialPanel panel = welcomePanel();
-        int stepHeight = panel().getPreferredSize().height;
-        List<Integer> heightsWhenAsked = new ArrayList<>();
-        // the window packs right away: by then the picture, the step bar and the buttons must be back
-        panel.whenSizeChanges(() -> heightsWhenAsked.add(panel.getPreferredSize().height));
-
-        panel.primaryButton().doClick(0);
-
-        assertThat(heightsWhenAsked).isNotEmpty();
-        assertThat(heightsWhenAsked.getLast()).isEqualTo(stepHeight);
-    }
-
-    @Test
-    void startGoesToStepOneInTheSameWindowAndCountsAsSeen() throws Exception {
-        TutorialPanel panel = welcomePanel();
-
-        panel.primaryButton().doClick(0);
-
-        assertThat(panel.onWelcome()).isFalse();
-        assertThat(panel.page()).isEqualTo(1);
-        assertThat(panel.windowTitle()).isEqualTo("Primeros pasos · 1 de 5");
-        assertThat(panel.steps().isVisible()).isTrue();
-        assertThat(panel.pictureBox().isVisible()).isTrue();
-        assertThat(panel.showWhereButton().isVisible()).isTrue();
-        assertThat(panel.skipButton().getText()).isEqualTo("Saltar");
-        assertThat(panel.backButton().getText()).isEqualTo("‹ Anterior");
-        assertThat(panel.backButton().isEnabled()).isFalse();
-        assertThat(calls).containsExactly("seen");
-    }
-
-    @Test
-    void laterClosesWithoutCountingAsSeen() throws Exception {
-        TutorialPanel panel = welcomePanel();
-
-        panel.backButton().doClick(0);
-
-        assertThat(calls).containsExactly("close");
-    }
-
-    @Test
-    void neverAgainCountsAsSeenAndCloses() throws Exception {
-        TutorialPanel panel = welcomePanel();
-
-        panel.skipButton().doClick(0);
-
-        assertThat(calls).containsExactly("seen", "close");
-    }
-
-    @Test
-    void theCloseBoxAndEscOnTheWelcomeAreLater() throws Exception {
-        TutorialPanel panel = welcomePanel();
-
-        panel.skip(); // what the window's close box does
-        press(panel, ESCAPE);
-
-        assertThat(calls).containsExactly("close", "close");
-    }
-
-    @Test
-    void enterIsStartAndTheArrowsDoNothingOnTheWelcome() throws Exception {
-        TutorialPanel panel = welcomePanel();
-        press(panel, RIGHT);
-        press(panel, LEFT);
-        assertThat(panel.onWelcome()).isTrue();
-
-        press(panel, ENTER);
-
-        assertThat(panel.page()).isEqualTo(1);
-        assertThat(calls).containsExactly("seen");
-    }
-
-    @Test
-    void afterStartingClosingOrSkippingJustCloses() throws Exception {
-        TutorialPanel panel = welcomePanel();
-        panel.primaryButton().doClick(0);
-        calls.clear();
-
-        panel.skipButton().doClick(0);
-
-        assertThat(calls).containsExactly("close");
     }
 
     @Test
@@ -432,11 +378,9 @@ class TutorialPanelTest {
     }
 
     @Test
-    void anOpenPanelGrowsWhenTheInterfaceSizeChangesAndAsksItsWindowForRoom() throws Exception {
+    void anOpenPanelGrowsWhenTheInterfaceSizeChanges() throws Exception {
         TutorialPanel panel = panel();
         int normal = panel.getPreferredSize().width;
-        List<String> resized = new ArrayList<>();
-        panel.whenSizeChanges(() -> resized.add("resized"));
 
         UiTestSupport.atDoubleUiScale(() -> {
             onEditor(() -> {
@@ -446,32 +390,12 @@ class TutorialPanelTest {
             onEditor(() -> null); // what it left for later
             assertThat(panel.getPreferredSize().width).isGreaterThan(normal * 3 / 2);
         });
-        assertThat(resized).isNotEmpty();
     }
 
-    @Test
-    void aTextPaintedTallerThanMeasuredAsksTheWindowForRoom() throws Exception {
-        TutorialPanel panel = panel();
-        List<String> resized = new ArrayList<>();
-        panel.whenSizeChanges(() -> resized.add("resized"));
-        FlowTextView text = textView(panel);
-
-        onEditor(() -> {
-            text.setSize(text.getPreferredSize().width, 4); // a scaled screen wrapped a word otherwise
-            BufferedImage image = new BufferedImage(text.getWidth(), 4, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D graphics = image.createGraphics();
-            text.paint(graphics);
-            graphics.dispose();
-            return null;
-        });
-        onEditor(() -> null);
-
-        assertThat(resized).containsExactly("resized");
-    }
-
-    private static FlowTextView textView(Container container) {
-        for (Component child : container.getComponents()) {
-            if (child instanceof FlowTextView found) {
+    /** The page's text (the title is a flowing text too). */
+    private static FlowTextView textView(TutorialPanel panel) {
+        for (Component child : panel.getComponents()) {
+            if (child instanceof FlowTextView found && found.flow().items().equals(panel.textItems())) {
                 return found;
             }
         }

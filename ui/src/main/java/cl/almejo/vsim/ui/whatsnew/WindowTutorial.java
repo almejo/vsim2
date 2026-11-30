@@ -2,27 +2,39 @@ package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.io.CircuitFormatException;
+import cl.almejo.vsim.ui.actions.KeyboardFocus;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.window.EditorView;
+import cl.almejo.vsim.ui.window.InspectorPanel;
+import cl.almejo.vsim.ui.window.InspectorState;
 import cl.almejo.vsim.ui.window.MenuId;
 import cl.almejo.vsim.ui.window.WindowCommands;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.JComponent;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntFunction;
 
 /**
- * «Primeros pasos» of one editor window: at most one per window, shared by its tabs. It outlives the tab that opened
- * it (also the untouched first tab that «Pruébalo» replaces) and goes with the window's last tab. «Muéstrame dónde»,
- * the reason why it is off and «Pruébalo» work on the tab the window shows now. EDT only.
+ * «Primeros pasos» of one editor window: at most one per window, shared by its tabs. It lives in the right panel
+ * ({@link InspectorPanel}) as a section of its own, «Primeros pasos», while it lasts: one {@link TutorialPanel} that
+ * moves into the right panel of the tab the window shows (only that tab has its icon; the others are not on screen).
+ * It opens the right panel on it, widened to {@link TutorialPanel#preferredPanelWidth()}; when it ends («Saltar»,
+ * «Empezar» on the last page, the header's ×) its icon goes and the right panel is given back as it was: open or
+ * hidden, its section and its width. Before it starts by itself, a small welcome dialog asks ({@link WelcomeDisplay}).
+ * It outlives the tab that opened it (also the untouched first tab that «Pruébalo» replaces) and goes with the
+ * window's last tab. «Muéstrame dónde», the reason why it is off and «Pruébalo» work on the tab the window shows now.
+ * In presentation mode it stays in the right panel, which hides behind the screen's edge with it. EDT only.
  */
 final class WindowTutorial {
 
@@ -32,11 +44,21 @@ final class WindowTutorial {
 
     private final TutorialExtension.Seams seams;
     private final Runnable forget;
-    private final TutorialDisplay display;
+    private final WelcomeDisplay welcome;
+    private final BigPictureDisplay bigPicture;
     private final TutorialTargets targets;
     private final List<EditorView> views = new ArrayList<>();
     private EditorView active;
+    /** What the welcome's «Empezar ›» and «No volver a mostrar» tell (the user saw the tutorial). */
+    private Runnable welcomeSeen = () -> { };
+    /** The tutorial while it lasts, else null; with its scroll pane, the section's content. */
     private TutorialPanel panel;
+    private JComponent section;
+    private IntFunction<Optional<BufferedImage>> pictures;
+    /** The tab whose right panel holds the section now. */
+    private EditorView holder;
+    /** The right panel as it was before the tutorial: what ending gives back. */
+    private InspectorState before;
     /** The tab «Pruébalo» opened last: the next click loads its circuit there while the user left it alone. */
     private EditorView triedIn;
 
@@ -46,7 +68,8 @@ final class WindowTutorial {
     WindowTutorial(TutorialExtension.Seams seams, Runnable forget) {
         this.seams = Objects.requireNonNull(seams, "seams");
         this.forget = Objects.requireNonNull(forget, "forget");
-        this.display = seams.displays().get();
+        this.welcome = seams.welcomes().get();
+        this.bigPicture = seams.bigPictures().get();
         this.targets = new TutorialTargets(this::activeView, seams.tickers().get(), seams.clock(),
                 () -> seams.animations().test(activeView().services().preferences()));
     }
@@ -59,9 +82,10 @@ final class WindowTutorial {
         }
     }
 
-    /** The window brought {@code view}'s tab to the front: what the tutorial points at is there now. */
+    /** The window brought {@code view}'s tab to the front: the tutorial and what it points at are there now. */
     void shows(EditorView view) {
         active = view;
+        follow();
         refreshShowWhere();
         SwingUtilities.invokeLater(this::refreshShowWhere); // a new tab is laid out only after it shows
     }
@@ -69,15 +93,21 @@ final class WindowTutorial {
     /** {@code view}'s tab went; with the window's last one the tutorial closes and the window is forgotten. */
     void remove(EditorView view) {
         views.remove(view);
+        if (holder == view) {
+            view.inspector().removeTab(TutorialExtension.SECTION);
+            holder = null;
+        }
         if (active == view) {
             active = views.isEmpty() ? null : views.get(views.size() - 1);
         }
         if (views.isEmpty()) {
             targets.dispose();
-            display.close();
+            welcome.close();
+            bigPicture.close();
             panel = null;
             forget.run();
         } else {
+            follow();
             refreshShowWhere();
         }
         if (triedIn == view) {
@@ -90,44 +120,120 @@ final class WindowTutorial {
         return active;
     }
 
-    /** Opens the tutorial on its first page; when it is open already it comes to the front, on the page it shows. */
-    void open() {
-        open(false, () -> { });
-    }
-
     /**
-     * Opens the tutorial on its welcome (the start's way in); {@code seen} runs when the user starts or asks not to see
-     * it again. When the window is open already (from the menu) it comes to the front and counts as seen.
+     * Ayuda ▸ «Primeros pasos»: the tutorial in the right panel on its first page; when it is there already its page is
+     * selected again, on the step it shows. With the welcome showing it counts as «Empezar ›».
      */
-    void openWithWelcome(Runnable seen) {
-        open(true, seen);
-    }
-
-    private void open(boolean withWelcome, Runnable seen) {
+    void open() {
         if (active == null) {
             return;
         }
-        if (display.isOpen()) {
-            display.toFront();
-            if (withWelcome) {
-                seen.run();
-            }
+        if (panel != null) {
+            follow();
+            active.inspector().showTab(TutorialExtension.SECTION);
+        } else if (welcome.isOpen()) {
+            startFromTheWelcome();
+        } else {
+            start();
+        }
+    }
+
+    /**
+     * The start's way in: the welcome asks first; {@code seen} runs when the user starts or asks not to see it again.
+     * When the tutorial is in the right panel already (from the menu) its page is selected and it counts as seen.
+     */
+    void openWithWelcome(Runnable seen) {
+        if (active == null || welcome.isOpen()) {
             return;
         }
+        if (panel != null) {
+            open();
+            seen.run();
+            return;
+        }
+        welcomeSeen = Objects.requireNonNull(seen, "seen");
+        welcome.open(new TutorialWelcome(this::activeView, new TutorialWelcome.Handlers(this::startFromTheWelcome,
+                welcome::close, () -> {
+                    welcome.close();
+                    seen.run();
+                })), active);
+    }
+
+    /** «Empezar ›» on the welcome: it closes, the tutorial is seen, and it starts in the right panel. */
+    private void startFromTheWelcome() {
+        welcome.close();
+        welcomeSeen.run();
+        start();
+    }
+
+    /** The tutorial on its first page, in the right panel of the tab shown, opened and widened for it. */
+    private void start() {
+        pictures = seams.pictures().get();
         panel = new TutorialPanel(this::activeView,
-                new TutorialPanel.Handlers(display::close, this::showWhere, this::tryIt, seen),
-                seams.pictures().get(), withWelcome);
+                new TutorialPanel.Handlers(this::end, this::showWhere, this::tryIt, this::enlarge), pictures);
+        section = panel.inScrollPane();
+        section.putClientProperty(KeyboardFocus.TARGET_PROPERTY, panel.primaryButton());
         panel.whenPageShown(page -> {
             refreshShowWhere();
-            display.setTitle(panel.windowTitle());
+            showTheStep();
         });
+        InspectorPanel inspector = active.inspector();
+        before = inspector.state();
+        follow();
+        inspector.restore(new InspectorState(before.open(), before.selectedTab(),
+                Math.max(before.width(), TutorialPanel.preferredPanelWidth())));
+        inspector.showTab(TutorialExtension.SECTION);
         refreshShowWhere();
-        display.open(panel);
+    }
+
+    /** The section goes to the right panel of the tab shown now (nothing while there is no tutorial). */
+    private void follow() {
+        if (panel == null || active == null || holder == active) {
+            return;
+        }
+        if (holder != null) {
+            holder.inspector().removeTab(TutorialExtension.SECTION);
+        }
+        holder = active;
+        holder.inspector().addTab(TutorialExtension.SECTION, Messages.text("action.tutorial"), TutorialExtension.ICON,
+                section, new InspectorPanel.Closing(Messages.text("tutorial.close"), this::end));
+        showTheStep();
+    }
+
+    /** The right panel's header says the step: «Primeros pasos · 2 de 5». */
+    private void showTheStep() {
+        if (holder != null) {
+            holder.inspector().setHeaderTitle(TutorialExtension.SECTION, panel.headerTitle());
+        }
+    }
+
+    /**
+     * «Saltar», «Empezar» on the last page or the header's ×: the ring and the big picture go, the right panel is given
+     * back as it was before (open or hidden, its section, its width) and the section leaves it.
+     */
+    private void end() {
+        if (panel == null) {
+            return;
+        }
+        targets.dispose();
+        bigPicture.close();
+        InspectorPanel inspector = holder.inspector();
+        inspector.restore(before);
+        inspector.removeTab(TutorialExtension.SECTION);
+        panel = null;
+        section = null;
+        holder = null;
+    }
+
+    /** A click on the page's picture: the picture large, over the editor (nothing when the page has none). */
+    private void enlarge(int page) {
+        pictures.apply(page).ifPresent(picture -> bigPicture.show(picture, Messages.format("tutorial.picture", page),
+                active));
     }
 
     /** «Muéstrame dónde» is on when the current page's target shows; else off, with the reason as its tooltip. */
     void refreshShowWhere() {
-        if (panel == null || active == null || panel.onWelcome()) {
+        if (panel == null || active == null) {
             return;
         }
         Optional<String> reason = targets.reasonWhyNot(TutorialPages.of(panel.page()));
@@ -140,7 +246,7 @@ final class WindowTutorial {
      * on at every other time.
      */
     void refreshTry() {
-        if (panel == null || active == null || panel.onWelcome()) {
+        if (panel == null || active == null) {
             return;
         }
         boolean alreadyEmpty = TutorialPages.of(panel.page()).scene().isEmpty()
@@ -198,6 +304,7 @@ final class WindowTutorial {
 
     private void showWhatLoaded(EditorView shown, TutorialPage tried) {
         active = shown;
+        follow();
         tried.thenOpens().ifPresent(actionKey -> performMenuAction(shown, actionKey));
         refreshShowWhere();
         if (!shown.openDocument().document().isEmpty()) {

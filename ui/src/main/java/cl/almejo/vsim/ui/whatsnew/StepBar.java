@@ -9,11 +9,8 @@ import com.formdev.flatlaf.util.UIScale;
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import java.awt.BasicStroke;
-import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -29,11 +26,13 @@ import java.util.Objects;
 import java.util.function.IntConsumer;
 
 /**
- * The step bar under the tutorial's picture: one numbered circle per page joined by a line, the page's short name
- * under each circle and «Paso n de N» under the bar. The steps done and the current one are filled with the theme's
- * accent (the current one bigger, with a ring and a bold name), the steps to come are outlined in the muted colour.
- * Colours and fonts are read at paint time and every size scales with the interface; a click on a circle or on its
- * name calls {@code chosen} with its page, and each step is named for a screen reader «Paso n de N: nombre».
+ * The step bar at the top of the tutorial's page: one numbered circle per page joined by a line, and the page's short
+ * name under each circle, a little smaller than the label font so the bar fits the right panel (a name too wide for its
+ * step wraps at its spaces, on two lines at most). The steps done and the current one are filled with the theme's
+ * accent (the current one with a ring and a bold name), the steps to come are outlined in the muted colour. Colours
+ * and fonts are read at paint time and every size scales with the interface; a click on a circle or on its name calls
+ * {@code chosen} with its page, and each step is named for a screen reader «Paso n de N: nombre». The step count is
+ * not repeated under the bar: the right panel's header says it («Primeros pasos · 2 de 5»).
  */
 final class StepBar extends JPanel {
 
@@ -42,32 +41,28 @@ final class StepBar extends JPanel {
     private static final float RING_WIDTH = 2f;
     private static final float LINE_WIDTH = 2f;
     private static final int LABEL_GAP = 4;
-    private static final int MINIMUM_CELL = 56;
-    private static final int CELL_PADDING = 12;
+    private static final int MINIMUM_CELL = 40;
+    private static final int CELL_PADDING = 4;
     private static final float DIGIT_SHRINK = 1f;
+    /** The names under the circles, this much of the label font. */
+    private static final float NAME_SHRINK = 0.9f;
 
     private final List<Step> steps = new ArrayList<>();
     private final IntConsumer chosen;
-    private final JLabel caption = new JLabel("", SwingConstants.CENTER);
     private final int count;
     private int current = 1;
 
     /** A bar of {@code count} steps (page numbers from 1), on the first; a click on one calls {@code chosen}. */
     StepBar(int count, IntConsumer chosen) {
-        super(new BorderLayout());
+        super(new GridLayout(1, count));
         this.count = count;
         this.chosen = Objects.requireNonNull(chosen, "chosen");
         setOpaque(false);
-        JPanel row = new JPanel(new GridLayout(1, count));
-        row.setOpaque(false);
         for (int page = 1; page <= count; page++) {
             Step step = new Step(page);
             steps.add(step);
-            row.add(step);
+            add(step);
         }
-        add(row, BorderLayout.CENTER);
-        add(caption, BorderLayout.SOUTH);
-        showCaption();
     }
 
     int current() {
@@ -77,7 +72,6 @@ final class StepBar extends JPanel {
     /** Marks {@code page} as the current step: the ones before it are done, the ones after still to come. */
     void setCurrent(int page) {
         current = page;
-        showCaption();
         repaint();
     }
 
@@ -89,11 +83,6 @@ final class StepBar extends JPanel {
     /** What a click on the step of {@code page} does. */
     void click(int page) {
         chosen.accept(page);
-    }
-
-    /** «Paso n de N». */
-    String caption() {
-        return caption.getText();
     }
 
     /** The short names under the circles, in order. */
@@ -115,13 +104,24 @@ final class StepBar extends JPanel {
         return UIScale.scale(CIRCLE + 2 * (RING_GAP + (int) Math.ceil(RING_WIDTH)));
     }
 
-    private void showCaption() {
-        caption.setText(Messages.format("tutorial.stepCaption", current, count));
-    }
-
     private static Font labelFont(boolean bold) {
         Font font = CardLook.textFont();
         return bold ? font.deriveFont(Font.BOLD) : font;
+    }
+
+    /** The font of the names under the circles: the label font, a little smaller, bold for the current step. */
+    private static Font nameFont(boolean bold) {
+        Font font = labelFont(bold);
+        return font.deriveFont(font.getSize2D() * NAME_SHRINK);
+    }
+
+    /** {@code name} on one line when it fits {@code width}, else wrapped at its first space (two lines at most). */
+    static List<String> lines(String name, FontMetrics metrics, int width) {
+        int space = name.indexOf(' ');
+        if (metrics.stringWidth(name) <= width || space < 0) {
+            return List.of(name);
+        }
+        return List.of(name.substring(0, space), name.substring(space + 1));
     }
 
     private final class Step extends JComponent {
@@ -152,11 +152,20 @@ final class StepBar extends JPanel {
             return accessibleContext;
         }
 
+        /**
+         * As wide as the longest word of the name (a name with a space may wrap there), as tall as the circle and the
+         * name's lines when it wraps in that width.
+         */
         @Override
         public Dimension getPreferredSize() {
-            FontMetrics metrics = getFontMetrics(labelFont(true));
-            int width = Math.max(UIScale.scale(MINIMUM_CELL), metrics.stringWidth(name) + UIScale.scale(CELL_PADDING));
-            return new Dimension(width, circleCell() + UIScale.scale(LABEL_GAP) + metrics.getHeight());
+            FontMetrics metrics = getFontMetrics(nameFont(true));
+            int widestWord = 0;
+            for (String word : name.split(" ")) {
+                widestWord = Math.max(widestWord, metrics.stringWidth(word));
+            }
+            int width = Math.max(UIScale.scale(MINIMUM_CELL), widestWord + UIScale.scale(CELL_PADDING));
+            int lineCount = lines(name, metrics, width).size();
+            return new Dimension(width, circleCell() + UIScale.scale(LABEL_GAP) + lineCount * metrics.getHeight());
         }
 
         @Override
@@ -225,13 +234,15 @@ final class StepBar extends JPanel {
         }
 
         private void paintName(Graphics2D painter, int centreX) {
-            Font font = labelFont(page == current);
-            painter.setFont(font);
+            painter.setFont(nameFont(page == current));
             FontMetrics metrics = painter.getFontMetrics();
             painter.setColor(page <= current ? ThemeColors.ui("Label.foreground", Color.BLACK)
                     : TipPicture.mutedColour());
-            painter.drawString(name, centreX - metrics.stringWidth(name) / 2,
-                    circleCell() + UIScale.scale(LABEL_GAP) + metrics.getAscent());
+            int baseline = circleCell() + UIScale.scale(LABEL_GAP) + metrics.getAscent();
+            for (String line : lines(name, metrics, getWidth())) {
+                painter.drawString(line, centreX - metrics.stringWidth(line) / 2, baseline);
+                baseline += metrics.getHeight();
+            }
         }
     }
 }
