@@ -38,9 +38,6 @@ final class TutorialPictures {
         }
     }
 
-    /** The «page» number of the welcome's picture. */
-    static final int WELCOME = TutorialPager.WELCOME;
-
     /** The pictures' size at most: the window's picture box keeps this aspect. */
     static final int WIDTH = 1280;
     static final int HEIGHT = 784;
@@ -52,10 +49,9 @@ final class TutorialPictures {
     private TutorialPictures() {
     }
 
-    /** The file name of a picture, {@code es-light-1.png}; the welcome's is {@code es-light-welcome.png}. */
+    /** The file name of a picture, {@code es-light-1.png}. */
     static String fileName(String language, Theme theme, int page) {
-        String shown = page == WELCOME ? "welcome" : String.valueOf(page);
-        return language + "-" + theme.fileName() + "-" + shown + ".png";
+        return language + "-" + theme.fileName() + "-" + page + ".png";
     }
 
     /** The picture of {@code page} (from 1) in {@code language} and {@code theme}, if it exists. */

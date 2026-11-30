@@ -251,7 +251,7 @@ class TutorialPanelTest {
     void bothBundlesHaveTheStepBarAndWelcomeKeys() {
         List<String> keys = new ArrayList<>(List.of("tutorial.stepCaption", "tutorial.stepName",
                 "tutorial.windowTitle", "tutorial.welcome.title", "tutorial.welcome.text", "tutorial.welcome.never",
-                "tutorial.welcome.later", "tutorial.welcome.start", "tutorial.welcome.picture"));
+                "tutorial.welcome.later", "tutorial.welcome.start"));
         for (int page = 1; page <= 5; page++) {
             keys.add("tutorial.page" + page + ".short");
         }
@@ -282,8 +282,53 @@ class TutorialPanelTest {
         assertThat(panel.steps().isVisible()).isFalse();
         assertThat(panel.showWhereButton().isVisible()).isFalse();
         assertThat(panel.tryButton().isVisible()).isFalse();
-        assertThat(panel.pictureBox().getAccessibleContext().getAccessibleName()).isEqualTo("Imagen de bienvenida");
+        assertThat(panel.pictureBox().isVisible()).isFalse();
         assertThat(panel.textItems()).isNotEmpty();
+    }
+
+    @Test
+    void theWelcomeIsACompactMessageMuchShorterThanAStepPage() throws Exception {
+        TutorialPanel panel = welcomePanel();
+        int welcomeHeight = panel.getPreferredSize().height;
+        int welcomeWidth = panel.getPreferredSize().width;
+
+        panel.primaryButton().doClick(0);
+
+        assertThat(welcomeHeight).isLessThan(panel.getPreferredSize().height * 7 / 10);
+        assertThat(welcomeWidth).isLessThan(panel.getPreferredSize().width * 9 / 10);
+    }
+
+    @Test
+    void theWelcomeHeadingIsClearlyBiggerAndBoldAndItsTextALittleBiggerThanNormal() throws Exception {
+        TutorialPanel panel = welcomePanel();
+        float normal = onEditor(() -> new javax.swing.JLabel().getFont().getSize2D());
+
+        assertThat(panel.headingFont().getSize2D()).isGreaterThanOrEqualTo(normal * 1.5f);
+        assertThat(panel.headingFont().isBold()).isTrue();
+        assertThat(panel.bodyFont().getSize2D()).isGreaterThan(normal).isLessThan(panel.headingFont().getSize2D());
+    }
+
+    @Test
+    void theWelcomeScalesWithTheInterfaceSize() throws Exception {
+        int normal = welcomePanel().getPreferredSize().width;
+        float normalHeading = welcomePanel().headingFont().getSize2D();
+
+        UiTestSupport.atDoubleUiScale(() -> {
+            TutorialPanel scaled = welcomePanel();
+            assertThat(scaled.getPreferredSize().width).isGreaterThan(normal * 3 / 2);
+            assertThat(scaled.headingFont().getSize2D()).isGreaterThan(normalHeading * 3 / 2);
+        });
+    }
+
+    @Test
+    void startingTheTutorialAsksTheWindowToFitTheStepLayout() throws Exception {
+        TutorialPanel panel = welcomePanel();
+        List<String> resized = new ArrayList<>();
+        panel.whenSizeChanges(() -> resized.add("resized"));
+
+        panel.primaryButton().doClick(0);
+
+        assertThat(resized).isNotEmpty();
     }
 
     @Test
@@ -296,6 +341,7 @@ class TutorialPanelTest {
         assertThat(panel.page()).isEqualTo(1);
         assertThat(panel.windowTitle()).isEqualTo("Primeros pasos · 1 de 5");
         assertThat(panel.steps().isVisible()).isTrue();
+        assertThat(panel.pictureBox().isVisible()).isTrue();
         assertThat(panel.showWhereButton().isVisible()).isTrue();
         assertThat(panel.skipButton().getText()).isEqualTo("Saltar");
         assertThat(panel.backButton().getText()).isEqualTo("‹ Anterior");

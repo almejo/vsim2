@@ -313,9 +313,10 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
 
 ## Primeros pasos
 
-- Cuando salen solas (la primera vez que usas VSim) la ventana empieza por una pantalla de bienvenida, con la imagen de
-  la ventana de VSim, «Bienvenido a VSim» y una línea que ofrece lo básico en 5 pasos cortos (unos 2 minutos), sin barra
-  de pasos. «Empezar ›» (el botón principal, Enter) pasa al paso 1 en la misma ventana, y desde ahí cerrarla o saltarla
+- Cuando salen solas (la primera vez que usas VSim) la ventana empieza por una pantalla de bienvenida, un mensaje
+  breve sin imagen: «Bienvenido a VSim» en letra grande y una línea que ofrece lo básico en 5 pasos cortos (unos 2
+  minutos), sin barra de pasos. «Empezar ›» (el botón principal, Enter) pasa al paso 1 en la misma ventana, que crece
+  al tamaño de los pasos, y desde ahí cerrarla o saltarla
   cuenta como vista. «Más tarde» la cierra y la bienvenida vuelve sola en el inicio siguiente, sin límite; cerrar la
   ventana con su X o con Esc es lo mismo que «Más tarde». «No volver a mostrar» (a la izquierda) la cierra para siempre.
   Mientras la bienvenida sigue pendiente no salen las burbujas de novedades ni el consejo del día. Quien actualiza desde

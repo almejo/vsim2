@@ -30,8 +30,8 @@ import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
- * The content of the «Primeros pasos» window: the page's picture, the step bar, the title and text (its {@code {…}} keys
- * as the user's real keys), «◎ Muéstrame dónde» and «▸ Pruébalo con este circuito», then «Saltar» and
+ * The content of the «Primeros pasos» window (on the welcome, a compact message with no picture): the page's picture,
+ * the step bar, the title and text (its {@code {…}} keys as the user's real keys), «◎ Muéstrame dónde» and «▸ Pruébalo con este circuito», then «Saltar» and
  * «‹ Anterior» / «Siguiente ›» («Empezar» on the last page). → and ← change page, Enter is the primary button and Esc
  * is «Saltar», while a button of the panel has the focus. It only calls its {@link Handlers}; pages pass as numbers
  * from 1. Everything scales with the interface size. A panel of its own so it can be tested without a window.
@@ -61,6 +61,10 @@ final class TutorialPanel extends JPanel {
     private static final int PICTURE_WIDTH = 560;
     private static final int GAP = 8;
     private static final float TITLE_GROWTH = 2f;
+    /** The welcome is a compact message: a narrower column, a heading 1.6 times the label font, a text 1.1 times. */
+    private static final int WELCOME_WIDTH = 420;
+    private static final float WELCOME_HEADING = 1.6f;
+    private static final float WELCOME_BODY = 1.1f;
     private static final String WELCOME_TEXT = "tutorial.welcome.text";
 
     private final Supplier<EditorView> view;
@@ -70,11 +74,11 @@ final class TutorialPanel extends JPanel {
     private final JLabel title = new JLabel() {
         @Override
         public Font getFont() {
-            return CardLook.titleFont(TITLE_GROWTH); // read now: the interface size changes live
+            return headingFont(); // read now: the interface size changes live
         }
     };
-    private final FlowTextView text = new FlowTextView(CardLook::textFont,
-            () -> UIScale.scale(PICTURE_WIDTH), this::textHeightChanged);
+    private final FlowTextView text = new FlowTextView(this::bodyFont,
+            () -> UIScale.scale(columnWidth()), this::textHeightChanged);
     private final JButton showWhereButton = new JButton(Messages.text("tutorial.showWhere"));
     private final JButton tryButton = new JButton(Messages.text("tutorial.tryIt"));
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));
@@ -82,12 +86,13 @@ final class TutorialPanel extends JPanel {
     private final JButton primaryButton = new JButton();
     private final TutorialPager pager;
     private IntConsumer pageShown = shownPage -> { };
+    /** Whether the layout was last made for the welcome (null before the first time). */
+    private Boolean laidOutForWelcome;
     private Runnable sizeChanged = () -> { };
 
     /**
      * @param view     the tab the window shows now, whose keys the texts show
-     * @param pictures the picture of a page (from 1; the welcome's is {@link TutorialPager#WELCOME}), if there is one;
-     *                 read at every paint
+     * @param pictures the picture of a page (from 1), if there is one; read at every paint
      * @param welcome  whether it starts on the welcome (the tutorial that comes by itself) instead of on page 1
      */
     TutorialPanel(Supplier<EditorView> view, Handlers handlers, IntFunction<Optional<BufferedImage>> pictures,
@@ -124,15 +129,44 @@ final class TutorialPanel extends JPanel {
      * (the longest page's), measured again in the fonts of now.
      */
     private void applyTheInterfaceSize() {
-        int width = UIScale.scale(PICTURE_WIDTH);
+        boolean welcome = pager.onWelcome();
+        laidOutForWelcome = welcome;
+        int width = UIScale.scale(columnWidth());
         int gap = UIScale.scale(GAP);
         MigLayout layout = (MigLayout) getLayout();
-        layout.setLayoutConstraints("wrap 1, insets " + 2 * gap + ", gap 0 " + gap);
-        layout.setColumnConstraints("[" + width + "!]");
+        // hidemode 3: what is hidden (the picture and step bar of the welcome) takes no room
+        layout.setLayoutConstraints("wrap 1, hidemode 3, insets " + (welcome ? 4 : 2) * gap + ", gap 0 "
+                + (welcome ? 2 : 1) * gap);
+        layout.setColumnConstraints(welcome ? "[" + width + "::]" : "[" + width + "!]");
         layout.setComponentConstraints(picture, "w " + width + "!, h " + picture.getPreferredSize().height + "!");
-        layout.setComponentConstraints(text, "w " + width + "!");
-        layout.setComponentConstraints(skipButton, "split 3, gaptop " + gap);
-        text.setMinimumHeight(tallestText());
+        layout.setComponentConstraints(text, welcome ? "growx" : "w " + width + "!");
+        layout.setComponentConstraints(skipButton, "split 3, gaptop " + (welcome ? 2 : 1) * gap);
+        text.setMinimumHeight(welcome ? text.heightOf(textOf(WELCOME_TEXT)) : tallestText());
+    }
+
+    /** Whether the welcome is shown (a label asks for its font while the panel is still being built: no, then). */
+    private boolean welcomeShown() {
+        return pager != null && pager.onWelcome();
+    }
+
+    /** The column's width before scaling: the picture's on a step page, the compact message's on the welcome. */
+    private int columnWidth() {
+        return welcomeShown() ? WELCOME_WIDTH : PICTURE_WIDTH;
+    }
+
+    /** The heading font: the label font bold, 1.6 times on the welcome, else a card title's. Read at every use. */
+    Font headingFont() {
+        if (welcomeShown()) {
+            Font label = CardLook.textFont();
+            return label.deriveFont(Font.BOLD, label.getSize2D() * WELCOME_HEADING);
+        }
+        return CardLook.titleFont(TITLE_GROWTH);
+    }
+
+    /** The text's font: the label font, 1.1 times on the welcome. Read at every use. */
+    Font bodyFont() {
+        Font label = CardLook.textFont();
+        return welcomeShown() ? label.deriveFont(label.getSize2D() * WELCOME_BODY) : label;
     }
 
     /**
@@ -167,7 +201,7 @@ final class TutorialPanel extends JPanel {
         for (TutorialPage each : TutorialPages.ALL) {
             tallest = Math.max(tallest, text.heightOf(textOf(each.textKey())));
         }
-        return Math.max(tallest, text.heightOf(textOf(WELCOME_TEXT)));
+        return tallest;
     }
 
     private FlowText textOf(String key) {
@@ -254,6 +288,11 @@ final class TutorialPanel extends JPanel {
             text.show(textOf(shown.textKey()));
             steps.setCurrent(page);
         }
+        if (laidOutForWelcome == null || laidOutForWelcome != welcome) {
+            applyTheInterfaceSize(); // the welcome and the pages are not the same layout
+            sizeChanged.run(); // the window fits the new one
+        }
+        picture.setVisible(!welcome);
         steps.setVisible(!welcome);
         showWhereButton.setVisible(!welcome);
         tryButton.setVisible(!welcome);
@@ -261,7 +300,9 @@ final class TutorialPanel extends JPanel {
         backButton.setText(Messages.text(welcome ? "tutorial.welcome.later" : "tutorial.back"));
         backButton.setEnabled(welcome || pager.canGoBack());
         primaryButton.setText(Messages.text(primaryKey(welcome)));
-        picture.show(page);
+        if (!welcome) {
+            picture.show(page);
+        }
         pageShown.accept(page);
         revalidate();
         repaint();
@@ -358,8 +399,7 @@ final class TutorialPanel extends JPanel {
 
         void show(int page) {
             shownPage = page;
-            getAccessibleContext().setAccessibleName(page == TutorialPager.WELCOME
-                    ? Messages.text("tutorial.welcome.picture") : Messages.format("tutorial.picture", page));
+            getAccessibleContext().setAccessibleName(Messages.format("tutorial.picture", page));
             repaint();
         }
 
