@@ -255,12 +255,15 @@ class InspectorPanelTest {
         inspector.showTab("guide");
 
         assertThat(inspector.headerCloseTooltip()).isEqualTo("Cerrar la guía");
+        assertThat(inspector.headerCloseIconName()).as("a clear ×, not the hide-the-panel icon")
+                .isEqualTo(InspectorPanel.SECTION_CLOSE_ICON);
         inspector.clickHeaderClose();
 
         assertThat(closed).containsExactly("guide");
         assertThat(inspector.isOpen()).as("the section's owner decides").isTrue();
         inspector.showTab("notes");
         assertThat(inspector.headerCloseTooltip()).isEqualTo(Messages.text("inspector.close"));
+        assertThat(inspector.headerCloseIconName()).isEqualTo(InspectorPanel.CLOSE_ICON);
         inspector.clickHeaderClose();
         assertThat(inspector.isOpen()).isFalse();
         assertThat(closed).containsExactly("guide");

@@ -61,11 +61,13 @@ public final class InspectorPanel extends JPanel {
     public static final String NOTES_ICON = "sticky-note-tool";
     public static final String MEMORY_MAP_ICON = "inspector-memory-map";
     static final String CLOSE_ICON = "panel-close";
+    /** The header's close button while a section with its own closing shows: a plain ×, it ends that section. */
+    static final String SECTION_CLOSE_ICON = "find-close";
     static final String OPEN_ICON = "panel-open";
 
     /** Every icon the panel and its strip use, by file name under {@code icons/}. */
     public static List<String> iconNames() {
-        return List.of(PROPERTIES_ICON, PROBLEMS_ICON, NOTES_ICON, MEMORY_MAP_ICON, CLOSE_ICON, OPEN_ICON);
+        return List.of(PROPERTIES_ICON, PROBLEMS_ICON, NOTES_ICON, MEMORY_MAP_ICON, CLOSE_ICON, SECTION_CLOSE_ICON, OPEN_ICON);
     }
 
     /** How a badge reads: errors red, warnings amber, a plain count (the notes) grey. */
@@ -326,6 +328,10 @@ public final class InspectorPanel extends JPanel {
         return header.close.getToolTipText();
     }
 
+    String headerCloseIconName() {
+        return header.closeIconName;
+    }
+
     /** What the header's close button does now: the shown section's own closing, else closing the panel. */
     private void closeFromTheHeader() {
         Closing closing = selectedTab().map(closings::get).orElse(null);
@@ -434,12 +440,13 @@ public final class InspectorPanel extends JPanel {
 
         private final JLabel title = new JLabel();
         private final JButton close = new JButton();
+        private String closeIconName;
 
         Header() {
             super(new BorderLayout());
             title.setIconTextGap(UIScale.scale(ICON_GAP));
             close.putClientProperty("JButton.buttonType", "toolBarButton");
-            close.setIcon(Icons.get(CLOSE_ICON, ICON_SIZE));
+            showTheClose(CLOSE_ICON);
             close.setFocusable(false);
             close.addActionListener(event -> closeFromTheHeader());
             add(title, BorderLayout.CENTER);
@@ -453,6 +460,12 @@ public final class InspectorPanel extends JPanel {
             title.setIcon(Icons.get(section.iconName(), ICON_SIZE));
             Closing closing = closings.get(section.id());
             nameTheClose(closing == null ? Messages.text("inspector.close") : closing.tooltip());
+            showTheClose(closing == null ? CLOSE_ICON : SECTION_CLOSE_ICON);
+        }
+
+        private void showTheClose(String iconName) {
+            closeIconName = iconName;
+            close.setIcon(Icons.get(iconName, ICON_SIZE));
         }
 
         private void nameTheClose(String name) {
