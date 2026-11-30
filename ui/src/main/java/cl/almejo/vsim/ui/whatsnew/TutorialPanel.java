@@ -76,6 +76,11 @@ final class TutorialPanel extends VerticalScrollPanel {
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));
     private final JButton backButton = new JButton(Messages.text("tutorial.back"));
     private final JButton primaryButton = new JButton();
+    /** The default button's colours, read from the theme by FlatLaf. */
+    private static final String PRIMARY_STYLE = "background: $Button.default.background;"
+            + " foreground: $Button.default.foreground; borderColor: $Button.default.borderColor;"
+            + " hoverBackground: $Button.default.hoverBackground; pressedBackground: $Button.default.pressedBackground;"
+            + " focusedBorderColor: $Button.default.focusedBorderColor";
     private final TutorialPager pager = new TutorialPager(TutorialPages.ALL.size());
     private IntConsumer pageShown = shownPage -> { };
     private String titleText = "";
@@ -94,6 +99,9 @@ final class TutorialPanel extends VerticalScrollPanel {
                 this::enlarge);
         this.steps = new StepBar(TutorialPages.ALL.size(), this::showPage);
         skipButton.putClientProperty("JButton.buttonType", "borderless");
+        // «Siguiente ›» and «Empezar» look like a dialog's default button: the editor's window has none to give them
+        // that look; FlatLaf resolves the colours again whenever the theme changes
+        primaryButton.putClientProperty("FlatLaf.style", PRIMARY_STYLE);
         showWhereButton.addActionListener(event -> handlers.showWhere().accept(pager.page()));
         tryButton.addActionListener(event -> handlers.tryIt().accept(pager.page()));
         skipButton.addActionListener(event -> handlers.close().run());

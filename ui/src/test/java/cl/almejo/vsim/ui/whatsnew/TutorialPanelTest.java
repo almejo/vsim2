@@ -408,4 +408,35 @@ class TutorialPanelTest {
         UiTestSupport.atDoubleUiScale(() -> assertThat(panel().getPreferredSize().width)
                 .isGreaterThan(normal * 3 / 2));
     }
+    @Test
+    void thePrimaryButtonWearsTheDefaultButtonsColourOnEveryPageInEitherTheme() throws Exception {
+        javax.swing.LookAndFeel previous = javax.swing.UIManager.getLookAndFeel();
+        try {
+            TutorialPanel panel = panel();
+            for (javax.swing.LookAndFeel theme : List.of(new com.formdev.flatlaf.FlatLightLaf(),
+                    new com.formdev.flatlaf.FlatDarkLaf())) {
+                onEditor(() -> {
+                    javax.swing.UIManager.setLookAndFeel(theme);
+                    javax.swing.SwingUtilities.updateComponentTreeUI(panel); // the same panel, the theme changed
+                    return null;
+                });
+                Color defaultBackground = javax.swing.UIManager.getColor("Button.default.background");
+                for (int page = 1; page <= 5; page++) {
+                    int shown = page;
+                    onEditor(() -> {
+                        panel.showPage(shown);
+                        return null;
+                    });
+                    assertThat(panel.primaryButton().getBackground())
+                            .as("%s, page %d (the hand test of 2026-11-30)", theme.getName(), page)
+                            .isEqualTo(defaultBackground);
+                }
+            }
+        } finally {
+            onEditor(() -> {
+                javax.swing.UIManager.setLookAndFeel(previous);
+                return null;
+            });
+        }
+    }
 }
