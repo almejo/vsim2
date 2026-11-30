@@ -314,7 +314,7 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
 ## Primeros pasos
 
 - Cinco páginas cortas, cada una con una imagen de VSim, un título y un texto: poner las piezas, conectarlas con
-  cables, simular, mirar cómo se comporta el circuito (la tabla de verdad) y guardar. Los atajos del texto son los que
+  cables, simular, mirar cómo se comporta el circuito (la tabla de verdad) y seguir aprendiendo (Ejemplos, la paleta de comandos y volver a esta guía). Los atajos del texto son los que
   tienes ahora, no los de fábrica. Abajo, una fila de puntos dice en qué página vas (la actual, rellena; un clic en
   cualquiera salta a ella), «Saltar» a la izquierda y «‹ Anterior» / «Siguiente ›» a la derecha («Empezar» en la
   última, que cierra). Con el teclado: → y ← cambian de página, Enter es el botón principal y Esc es «Saltar».
@@ -325,10 +325,14 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   de parpadear. Si lo que nombra no se ve (la Paleta oculta, los botones que no caben en una ventana angosta, el modo
   presentación), el botón queda apagado, nunca escondido, y su globo explica por qué («La Paleta está oculta: Ver ▸
   Paneles ▸ Paleta»).
-- «▸ Pruébalo con este circuito» abre, en una pestaña nueva, el circuito que la página muestra (la primera, uno vacío;
-  la segunda, las piezas sin cables; las demás, el circuito ya conectado) con el nombre «Mi primer circuito», sin
-  guardar. Los Primeros pasos siguen abiertos para que sigas leyendo mientras pruebas, también cuando la pestaña nueva
-  reemplaza al circuito vacío sin tocar del primer inicio.
+- «▸ Pruébalo con este circuito» carga el circuito que la página muestra (la primera, uno vacío; la segunda, las piezas
+  sin cables; las demás, el circuito ya conectado) con el nombre «Mi primer circuito», sin guardar, y hace parpadear
+  las piezas cargadas con el anillo naranja (quieto con «Animaciones» en «No»). Usa una pestaña propia por ventana: en
+  cada clic reemplaza el contenido de la que abrió antes, mientras siga abierta y no la hayas cambiado; si la cerraste
+  o la tocaste, abre otra y esa es la que vuelve a usar, así tu trabajo nunca se pierde. En la primera página queda
+  apagado (nunca escondido) si la pestaña que ves ya es un circuito vacío, y su globo lo explica. En la cuarta abre
+  además Lógica ▸ Tabla de verdad… de esa pestaña. Los Primeros pasos siguen abiertos para que sigas leyendo mientras
+  pruebas, también cuando la pestaña nueva reemplaza al circuito vacío sin tocar del primer inicio.
 - La ventana no bloquea nada (puedes seguir con el circuito mientras está abierta) y es de la ventana de VSim, no de
   una pestaña: hay como mucho una por ventana, sigue abierta aunque cierres la pestaña desde donde la abriste y se
   cierra con la ventana. Crece con el tamaño de la interfaz (también si lo cambias con ella abierta) y con el modo

@@ -85,6 +85,11 @@ final class HeadlessWindow implements WindowTabs.Host, WindowCommands {
     }
 
     @Override
+    public boolean closeGroup(OpenDocument document) {
+        return tabs.closeGroup(document);
+    }
+
+    @Override
     public boolean isShown(EditorView view) {
         return tabs.isShown(view);
     }

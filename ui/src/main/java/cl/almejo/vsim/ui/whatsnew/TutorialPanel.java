@@ -214,6 +214,12 @@ final class TutorialPanel extends JPanel {
         showWhereButton.setToolTipText(reason);
     }
 
+    /** Enables or disables «Pruébalo»; {@code reason} (may be null) is its tooltip, why it is off. */
+    void setTryState(boolean enabled, String reason) {
+        tryButton.setEnabled(enabled);
+        tryButton.setToolTipText(reason);
+    }
+
     /** What the window does when its close box is pressed: the same as «Saltar». */
     void skip() {
         handlers.close().run();

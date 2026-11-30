@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.ui.UiTestSupport;
+import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.DocumentWindows;
 import cl.almejo.vsim.ui.app.RecordingKeyDispatchers;
@@ -54,6 +55,8 @@ class TutorialInWindowTest {
     private final List<FakeDisplay> displays = new ArrayList<>();
     private final List<HeadlessWindow> opened = new ArrayList<>();
     private final ManualFrameTicker ticker = new ManualFrameTicker();
+    /** The views whose Lógica ▸ Tabla de verdad… was asked: the real feature is not installed in these tests. */
+    private final List<EditorView> truthTableAsked = new ArrayList<>();
     private WhatsNewExtension whatsNew;
     private TutorialExtension tutorial;
 
@@ -125,7 +128,13 @@ class TutorialInWindowTest {
         RecordingKeyDispatchers keyHooks = new RecordingKeyDispatchers();
         ShortcutSheetExtension sheet = new ShortcutSheetExtension(new ShortcutSheetExtension.Seams(keyHooks,
                 ManualFrameTicker::new, () -> 0L, candidate -> false, Runnable::run));
-        List<EditorExtension> extensions = List.of(sheet, whatsNew, tutorial);
+        EditorExtension truthTable = view -> {
+            JMenuItem entry = new JMenuItem(Actions.of(Messages.text("action.truthTable"),
+                    () -> truthTableAsked.add(view)));
+            view.menu(MenuId.LOGIC).add(entry);
+            return () -> view.menu(MenuId.LOGIC).remove(entry);
+        };
+        List<EditorExtension> extensions = List.of(sheet, truthTable, whatsNew, tutorial);
         EditorServices services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
                 preferences, new ComponentLibrary(), extensions);
         HeadlessWindow window = new HeadlessWindow(windows, services, preferences);
@@ -156,18 +165,18 @@ class TutorialInWindowTest {
     // --- «Pruébalo» on a first launch: one untouched tab ---
 
     @Test
-    void tryingTheFirstPageReplacesTheUntouchedTabKeepsTheWindowAndTheTutorial() {
+    void tryingAPageReplacesTheUntouchedTabKeepsTheWindowAndTheTutorial() {
         HeadlessWindow window = newWindow();
         EditorView untouched = window.openUntouched();
         item(untouched).doClick(0);
         FakeDisplay display = onlyDisplay();
+        display.panel.showPage(3);
 
         display.panel.tryButton().doClick(0);
 
         assertThat(window.emptiedCount()).as("the window never closes (VSim would quit)").isZero();
         assertThat(window.tabs().views()).hasSize(1).doesNotContain(untouched);
         CircuitDocument tried = window.tabs().activeView().openDocument().document();
-        assertThat(tried.isEmpty()).isTrue();
         assertThat(tried.name()).isEqualTo(Messages.text("tutorial.circuitName"));
         assertThat(display.isOpen()).isTrue();
         assertThat(shown()).hasSize(1);
@@ -252,6 +261,122 @@ class TutorialInWindowTest {
         window.layOut();
 
         assertThat(display.panel.showWhereButton().isEnabled()).as("the first tab shows its palette").isTrue();
+    }
+
+    // --- «Pruébalo» reuses its tab ---
+
+    private EditorView tryFromAnotherTab(HeadlessWindow window, FakeDisplay display, int page) {
+        display.panel.showPage(page);
+        display.panel.tryButton().doClick(0);
+        return window.tabs().activeView();
+    }
+
+    @Test
+    void tryingTwiceLoadsTheSecondSceneInTheSameTab() {
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        item(first).doClick(0);
+        FakeDisplay display = onlyDisplay();
+
+        EditorView firstTry = tryFromAnotherTab(window, display, 2);
+        int tabs = window.tabs().views().size();
+        EditorView secondTry = tryFromAnotherTab(window, display, 3);
+
+        assertThat(window.tabs().views()).hasSize(tabs);
+        assertThat(window.tabs().views()).doesNotContain(firstTry);
+        assertThat(window.tabs().activeView()).isSameAs(secondTry);
+        assertThat(secondTry.openDocument().document().name()).isEqualTo(Messages.text("tutorial.circuitName"));
+        assertThat(secondTry.openDocument().isModified()).isFalse();
+        assertThat(window.emptiedCount()).isZero();
+    }
+
+    @Test
+    void anEditedTutorialTabIsKeptAndTheNextTryOpensAnotherOne() {
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        item(first).doClick(0);
+        FakeDisplay display = onlyDisplay();
+        EditorView firstTry = tryFromAnotherTab(window, display, 2);
+        int tabs = window.tabs().views().size();
+        UiTestSupport.place(firstTry.openDocument(), StandardComponentTypes.SWITCH, 30, 30, Map.of());
+
+        EditorView secondTry = tryFromAnotherTab(window, display, 2);
+
+        assertThat(window.tabs().views()).hasSize(tabs + 1).contains(firstTry, secondTry);
+        assertThat(secondTry).isNotSameAs(firstTry);
+    }
+
+    @Test
+    void aClosedTutorialTabMakesTheNextTryOpenANewOne() {
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        item(first).doClick(0);
+        FakeDisplay display = onlyDisplay();
+        EditorView firstTry = tryFromAnotherTab(window, display, 2);
+        window.tabs().closeGroup(firstTry.openDocument());
+        int tabs = window.tabs().views().size();
+
+        EditorView secondTry = tryFromAnotherTab(window, display, 2);
+
+        assertThat(window.tabs().views()).hasSize(tabs + 1).contains(secondTry).doesNotContain(firstTry);
+    }
+
+    @Test
+    void theLoadedPartsBlinkInTheRing() throws Exception {
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        item(first).doClick(0);
+        FakeDisplay display = onlyDisplay();
+
+        EditorView tried = tryFromAnotherTab(window, display, 3);
+        SwingUtilities.invokeAndWait(() -> { });
+
+        assertThat(ring(tried)).as("the ring around the parts that were loaded").isPresent();
+        assertThat(ticker.isRunning()).isTrue();
+        ticker.finish();
+        assertThat(ring(tried)).isEmpty();
+    }
+
+    // --- page 1 and page 4 ---
+
+    @Test
+    void pageOneTryIsOffWithItsReasonWhileTheActiveCircuitIsEmpty() {
+        HeadlessWindow window = newWindow();
+        EditorView view = window.openUntouched();
+        item(view).doClick(0);
+        FakeDisplay display = onlyDisplay();
+
+        assertThat(display.panel.tryButton().isEnabled()).isFalse();
+        assertThat(display.panel.tryButton().isVisible()).isTrue();
+        assertThat(display.panel.tryButton().getToolTipText()).isEqualTo(Messages.text("tutorial.try.alreadyEmpty"));
+
+        UiTestSupport.place(view.openDocument(), StandardComponentTypes.SWITCH, 30, 30, Map.of());
+
+        assertThat(display.panel.tryButton().isEnabled()).as("a part was placed").isTrue();
+        assertThat(display.panel.tryButton().getToolTipText()).isNull();
+        display.panel.showPage(2);
+        assertThat(display.panel.tryButton().isEnabled()).isTrue();
+    }
+
+    @Test
+    void pageFourTryLoadsTheSceneAndAsksTheNewTabForItsTruthTable() {
+        HeadlessWindow window = newWindow();
+        EditorView first = window.openUntouched();
+        touch(first);
+        item(first).doClick(0);
+        FakeDisplay display = onlyDisplay();
+        display.panel.showPage(4);
+
+        display.panel.tryButton().doClick(0);
+
+        EditorView tried = window.tabs().activeView();
+        assertThat(tried).isNotSameAs(first);
+        assertThat(tried.openDocument().document().components()).isNotEmpty();
+        assertThat(truthTableAsked).containsExactly(tried);
     }
 
     // --- it goes with the window ---

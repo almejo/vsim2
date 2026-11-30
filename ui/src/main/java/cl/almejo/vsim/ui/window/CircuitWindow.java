@@ -176,6 +176,7 @@ public final class CircuitWindow extends JFrame implements WindowCommands {
     }
 
     /** Closes {@code document}'s group here, asking to save only as spec §4.5 says; false when cancelled. */
+    @Override
     public boolean closeGroup(OpenDocument document) {
         return tabs.closeGroup(document);
     }

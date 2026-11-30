@@ -35,6 +35,10 @@ final class TutorialFeatures {
         // the palette folds, presentation mode hides panels, another tab comes to the front: «Muéstrame dónde» follows
         teardown.add(view.leftColumn().addFoldListener(tutorial::refreshShowWhere));
         teardown.add(view.addFullScreenLayoutListener(tutorial::refreshShowWhere));
+        // a part placed or removed in this tab: «Pruébalo» on the first page depends on the circuit being empty
+        Runnable refreshTry = tutorial::refreshTry;
+        view.openDocument().addChangeListener(refreshTry);
+        teardown.add(() -> view.openDocument().removeChangeListener(refreshTry));
         teardown.add(view.addTabShownListener(() -> tutorial.shows(view)));
         JMenuItem item = new JMenuItem(Actions.of(Messages.text("action.tutorial"), tutorial::open));
         item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("tutorial.searchTerms"));

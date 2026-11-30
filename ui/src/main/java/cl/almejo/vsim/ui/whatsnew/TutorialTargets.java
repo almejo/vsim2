@@ -65,14 +65,14 @@ final class TutorialTargets {
         this.animations = Objects.requireNonNull(animations, "animations");
     }
 
-    private static List<JComponent> shown(EditorView tab, TutorialPage page) {
-        return NewsTargets.findAll(tab, page.targetId()).stream()
+    private static List<JComponent> shown(EditorView tab, String targetId) {
+        return NewsTargets.findAll(tab, targetId).stream()
                 .filter(target -> NewsTargets.isShown(tab, target)).toList();
     }
 
     /** Why the page's target cannot be shown now (the text for the button's tooltip); empty when it can. */
     Optional<String> reasonWhyNot(TutorialPage page) {
-        if (!shown(view.get(), page).isEmpty()) {
+        if (!shown(view.get(), page.targetId()).isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(Messages.text(switch (page.targetId()) {
@@ -84,8 +84,17 @@ final class TutorialTargets {
 
     /** Blinks the ring around the page's target; nothing when it is not on screen. Pressed again, it starts over. */
     void blink(TutorialPage page) {
+        blinkTarget(page.targetId());
+    }
+
+    /** Blinks the ring around the parts the tab's canvas shows (what «Pruébalo» just loaded). */
+    void blinkParts() {
+        blinkTarget(NewsTargets.CANVAS);
+    }
+
+    private void blinkTarget(String targetId) {
         EditorView tab = view.get();
-        List<JComponent> targets = shown(tab, page);
+        List<JComponent> targets = shown(tab, targetId);
         JRootPane root = SwingUtilities.getRootPane(tab);
         stop();
         if (targets.isEmpty() || root == null) {

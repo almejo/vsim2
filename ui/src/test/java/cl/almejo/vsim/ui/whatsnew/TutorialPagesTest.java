@@ -35,6 +35,26 @@ class TutorialPagesTest {
     }
 
     @Test
+    void onlyThePageOfTheTruthTableOpensAMenuAction() {
+        assertThat(TutorialPages.ALL).extracting(TutorialPage::thenOpens).containsExactly(Optional.empty(),
+                Optional.empty(), Optional.empty(), Optional.of("action.truthTable"), Optional.empty());
+    }
+
+    @Test
+    void theKeepLearningPageAndTheAlreadyEmptyReasonAreInBothBundles() {
+        assertThat(Messages.bundle(Messages.SPANISH).getString("tutorial.page5.title")).isEqualTo("Sigue aprendiendo");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tutorial.page5.title")).isEqualTo("Keep learning");
+        assertThat(Messages.bundle(Messages.SPANISH).getString("tutorial.page5.text")).contains("{help.findAction}")
+                .doesNotContain("{file.save}");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tutorial.page5.text")).contains("{help.findAction}")
+                .doesNotContain("{file.save}");
+        assertThat(Messages.bundle(Messages.SPANISH).getString("tutorial.try.alreadyEmpty"))
+                .isEqualTo("Ya tienes un circuito vacío abierto: arrastra las piezas ahí.");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tutorial.try.alreadyEmpty"))
+                .isEqualTo("You already have an empty circuit open: drag the parts there.");
+    }
+
+    @Test
     void everyKeyOfThePagesIsInBothBundles() {
         for (Locale locale : new Locale[] {Messages.SPANISH, Locale.ENGLISH}) {
             for (TutorialPage page : TutorialPages.ALL) {

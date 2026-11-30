@@ -384,6 +384,7 @@ class TutorialStartupTest {
     @Test
     void tryItOnTheFirstPageOpensAnEmptyCircuit() {
         EditorView view = newView();
+        UiTestSupport.place(view.openDocument(), StandardComponentTypes.SWITCH, 30, 30, java.util.Map.of());
         item(view).doClick(0);
 
         onlyDisplay().panel.tryButton().doClick(0);

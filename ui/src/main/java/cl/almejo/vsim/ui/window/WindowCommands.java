@@ -57,6 +57,15 @@ public interface WindowCommands {
     }
 
     /**
+     * Closes {@code document}'s group of tabs in this window as the user would (it asks to save when this is its last
+     * holder); true when it is closed or is not here. The window's only group closes the window. Nothing happens
+     * outside a real window.
+     */
+    default boolean closeGroup(OpenDocument document) {
+        return true;
+    }
+
+    /**
      * «Circuito desde tabla de verdad» ▸ Crear (circuito nuevo): a new window with an untitled document named
      * {@code name} whose first undo step is {@code creation}, with {@code notice} in its status bar (none when empty).
      * Nothing happens outside a real window.
