@@ -102,9 +102,15 @@ final class StartupNotices {
         this.tipRule = Objects.requireNonNull(tipRule, "tipRule");
         this.today = Objects.requireNonNull(today, "today");
         this.firstLaunch = preferences.newsShownVersion().isEmpty();
+    }
+
+    /**
+     * The start of the run, right after the notices are made: on a first launch the tutorial is owed from now on, also
+     * when this run closes before it shows. Once decided it stays decided, also for a build whose version cannot be
+     * stored (each of its starts looks like a first launch).
+     */
+    void markTutorialOwedOnAFirstLaunch() {
         if (firstLaunch && !preferences.isTutorialDueStored()) {
-            // owed until it shows, also when this run closes first; once decided it stays decided, also for a build
-            // whose version cannot be stored (each of its starts looks like a first launch)
             preferences.setTutorialDue(true);
         }
     }

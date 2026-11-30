@@ -129,15 +129,18 @@ final class WindowTutorial {
     /**
      * The start's way in: the welcome asks first; {@code seen} runs when the user starts or asks not to see it again.
      * When the tutorial is in the right panel already (from the menu) its page is selected and it counts as seen.
+     *
+     * @return whether something showed: the welcome or the tutorial's page; false when the window has no tab yet or
+     *         the welcome shows already
      */
-    void openWithWelcome(Runnable seen) {
+    boolean openWithWelcome(Runnable seen) {
         if (active == null || welcome.isOpen()) {
-            return;
+            return false;
         }
         if (panel != null) {
             open();
             seen.run();
-            return;
+            return true;
         }
         welcomeSeen = Objects.requireNonNull(seen, "seen");
         welcome.open(new TutorialWelcome(this::activeView, new TutorialWelcome.Handlers(this::startFromTheWelcome,
@@ -145,6 +148,7 @@ final class WindowTutorial {
                     welcome.close();
                     seen.run();
                 })), active);
+        return true;
     }
 
     /** «Empezar ›» on the welcome: it closes, the tutorial is seen, and it starts in the right panel. */

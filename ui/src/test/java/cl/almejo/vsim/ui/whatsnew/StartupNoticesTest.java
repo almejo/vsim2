@@ -22,8 +22,25 @@ class StartupNoticesTest {
 
     private StartupNotices bubblesOnly(String running, boolean hasNews, StartupNotices.NewsRule rule) {
         preferences.setShowTipAtStart(false);
-        return new StartupNotices(preferences, running, version -> hasNews, rule, StartupNotices.TipRule.ONCE_PER_DAY,
-                () -> LocalDate.of(2026, 11, 10));
+        return started(new StartupNotices(preferences, running, version -> hasNews, rule,
+                StartupNotices.TipRule.ONCE_PER_DAY, () -> LocalDate.of(2026, 11, 10)));
+    }
+
+    /** What the application does right after making the notices of a run. */
+    private static StartupNotices started(StartupNotices notices) {
+        notices.markTutorialOwedOnAFirstLaunch();
+        return notices;
+    }
+
+    @Test
+    void makingTheNoticesWritesNothingTheStartMarksTheTutorialOwed() {
+        StartupNotices notices = new StartupNotices(preferences, "0.8", version -> true,
+                StartupNotices.NewsRule.ONCE_PER_VERSION, StartupNotices.TipRule.ONCE_PER_DAY, () -> today);
+        assertThat(preferences.isTutorialDueStored()).isFalse();
+
+        notices.markTutorialOwedOnAFirstLaunch();
+
+        assertThat(preferences.tutorialDue()).isTrue();
     }
 
     @Test
@@ -264,13 +281,13 @@ class StartupNoticesTest {
     private LocalDate today = LocalDate.of(2026, 11, 10);
 
     private StartupNotices withTip(boolean hasNews, StartupNotices.TipRule tipRule) {
-        return new StartupNotices(preferences, "0.8", version -> hasNews, StartupNotices.NewsRule.ONCE_PER_VERSION,
-                tipRule, () -> today);
+        return started(new StartupNotices(preferences, "0.8", version -> hasNews,
+                StartupNotices.NewsRule.ONCE_PER_VERSION, tipRule, () -> today));
     }
 
     private StartupNotices withHold(boolean hasNews, StartupHold hold) {
-        return new StartupNotices(preferences, "0.8", version -> hasNews, StartupNotices.NewsRule.ONCE_PER_VERSION,
-                StartupNotices.TipRule.ONCE_PER_DAY, () -> today, hold);
+        return started(new StartupNotices(preferences, "0.8", version -> hasNews,
+                StartupNotices.NewsRule.ONCE_PER_VERSION, StartupNotices.TipRule.ONCE_PER_DAY, () -> today, hold));
     }
 
     private StartupNotices withTip(boolean hasNews) {

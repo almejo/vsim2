@@ -74,11 +74,13 @@ final class TutorialFeatures {
 
     /**
      * The start's turn: the tutorial opens on its welcome (or, opened from the menu already, comes to the front and
-     * counts as seen); the welcome is owed until the user starts or asks not to see it again.
+     * counts as seen); the welcome is owed until the user starts or asks not to see it again. Only what showed counts
+     * as shown.
      */
     private void openByItself() {
-        tutorial.openWithWelcome(notices::tutorialSeen);
-        notices.shown(StartupNotices.Notice.TUTORIAL);
+        if (tutorial.openWithWelcome(notices::tutorialSeen)) {
+            notices.shown(StartupNotices.Notice.TUTORIAL);
+        }
     }
 
     void dispose() {

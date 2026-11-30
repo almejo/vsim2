@@ -69,6 +69,7 @@ class TutorialInWindowTest {
     /** The views whose Lógica ▸ Tabla de verdad… was asked: the real feature is not installed in these tests. */
     private final List<EditorView> truthTableAsked = new ArrayList<>();
     private WhatsNewExtension whatsNew;
+    private TutorialExtension.Seams seams;
     private TutorialExtension tutorial;
     /** A window too narrow for the toolbar's simulation buttons, and one wide enough for them. */
     private static final int NARROW = 420;
@@ -81,7 +82,7 @@ class TutorialInWindowTest {
                 version -> Optional.of(new NewsFile(version, List.of())), StartupNotices.NewsRule.ONCE_PER_VERSION,
                 (view, ready) -> () -> { }, TutorialFakes.NO_AI, (view, news, ended) -> () -> { },
                 StartupNotices.TipRule.ONCE_PER_DAY, () -> LocalDate.of(2026, 11, 28)));
-        tutorial = new TutorialExtension(whatsNew, new TutorialExtension.Seams(
+        seams = new TutorialExtension.Seams(
                 (view, ready) -> {
                     tutorialReady.put(view, ready);
                     return () -> tutorialReady.remove(view);
@@ -96,7 +97,8 @@ class TutorialInWindowTest {
                 }, () -> page -> withPictures ? Optional.of(new BufferedImage(TutorialPictures.WIDTH,
                         TutorialPictures.HEIGHT, BufferedImage.TYPE_INT_RGB))
                         : Optional.<BufferedImage>empty(), TutorialCircuits::read, () -> ticker, ticker::now,
-                candidate -> true));
+                candidate -> true);
+        tutorial = new TutorialExtension(whatsNew, seams);
     }
 
     @AfterEach
@@ -715,6 +717,14 @@ class TutorialInWindowTest {
     }
 
     // --- the start ---
+
+    @Test
+    void aWindowWithoutTabsOpensNoWelcomeAndSaysSo() {
+        WindowTutorial empty = new WindowTutorial(seams, () -> { });
+
+        assertThat(empty.openWithWelcome(() -> { })).isFalse();
+        assertThat(welcomes.stream().filter(TutorialFakes.FakeWelcome::isOpen)).isEmpty();
+    }
 
     @Test
     void startingFromTheMenuCountsAsSeenForTheNextStarts() {
