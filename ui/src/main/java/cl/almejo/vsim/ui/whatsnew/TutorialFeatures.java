@@ -33,8 +33,8 @@ final class TutorialFeatures {
         tutorial.add(view);
         teardown.add(() -> tutorial.remove(view));
         // the palette folds, presentation mode hides panels, another tab comes to the front: «Muéstrame dónde» follows
-        teardown.add(view.leftColumn().addFoldListener(tutorial::refreshShowWhere));
-        teardown.add(view.addFullScreenLayoutListener(tutorial::refreshShowWhere));
+        teardown.add(view.leftColumn().addFoldListener(tutorial::refreshShowWhereNowAndAfterLayout));
+        teardown.add(view.addFullScreenLayoutListener(tutorial::refreshShowWhereNowAndAfterLayout));
         // a part placed or removed in this tab: «Pruébalo» on the first page depends on the circuit being empty
         Runnable refreshTry = tutorial::refreshTry;
         view.openDocument().addChangeListener(refreshTry);

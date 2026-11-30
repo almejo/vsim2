@@ -86,8 +86,7 @@ final class WindowTutorial {
     void shows(EditorView view) {
         active = view;
         follow();
-        refreshShowWhere();
-        SwingUtilities.invokeLater(this::refreshShowWhere); // a new tab is laid out only after it shows
+        refreshShowWhereNowAndAfterLayout();
     }
 
     /** {@code view}'s tab went; with the window's last one the tutorial closes and the window is forgotten. */
@@ -254,6 +253,15 @@ final class WindowTutorial {
     private void enlarge(int page) {
         pictures.apply(page).ifPresent(picture -> bigPicture.show(picture, Messages.format("tutorial.picture", page),
                 active));
+    }
+
+    /**
+     * {@link #refreshShowWhere()} now and once more on Swing's next turn, after the layout that a new tab, an unfolded
+     * palette or presentation mode asked for: until then what just appeared still has no room and reads as hidden.
+     */
+    void refreshShowWhereNowAndAfterLayout() {
+        refreshShowWhere();
+        SwingUtilities.invokeLater(this::refreshShowWhere);
     }
 
     /** «Muéstrame dónde» is on when the current page's target shows; else off, with the reason as its tooltip. */

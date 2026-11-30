@@ -424,6 +424,28 @@ class TutorialStartupTest {
     }
 
     @Test
+    void unfoldingThePaletteTurnsShowWhereOnAgainOnceTheColumnIsLaidOutWithoutChangingThePage() throws Exception {
+        EditorView view = newView();
+        item(view).doClick(0);
+        TutorialPanel panel = TutorialFakes.shownIn(view);
+        view.leftColumn().addAbovePalette("Circuito", new JPanel()); // the accordion: the palette can fold
+        JRootPane root = SwingUtilities.getRootPane(view);
+        UiTestSupport.layOut(root);
+        view.leftColumn().setFolded(LeftColumn.Section.PALETTE, true);
+        UiTestSupport.layOut(root); // as the running app does while it stays folded
+        assertThat(panel.showWhereButton().isEnabled()).isFalse();
+
+        UiTestSupport.onEditor(() -> {
+            view.leftColumn().setFolded(LeftColumn.Section.PALETTE, false); // Ver ▸ Paneles ▸ Paleta, same page
+            UiTestSupport.layOut(root); // Swing lays the column out on its next turn, before the tutorial looks again
+            return null;
+        });
+
+        UiTestSupport.waitUntil(() -> panel.showWhereButton().isEnabled()); // the hand test of 2026-11-30: it stayed off
+        assertThat(panel.showWhereButton().getToolTipText()).isNull();
+    }
+
+    @Test
     void aHiddenPaletteDisablesShowWhereOnItsPageWithTheReasonAndNeverHidesTheButton() {
         EditorView view = newView();
         item(view).doClick(0);
