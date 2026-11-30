@@ -288,9 +288,9 @@ final class TutorialPanel extends JPanel {
             text.show(textOf(shown.textKey()));
             steps.setCurrent(page);
         }
-        if (laidOutForWelcome == null || laidOutForWelcome != welcome) {
+        boolean layoutChanged = laidOutForWelcome == null || laidOutForWelcome != welcome;
+        if (layoutChanged) {
             applyTheInterfaceSize(); // the welcome and the pages are not the same layout
-            sizeChanged.run(); // the window fits the new one
         }
         picture.setVisible(!welcome);
         steps.setVisible(!welcome);
@@ -306,6 +306,9 @@ final class TutorialPanel extends JPanel {
         pageShown.accept(page);
         revalidate();
         repaint();
+        if (layoutChanged) {
+            sizeChanged.run(); // the window fits the new layout, once what it shows is visible again
+        }
     }
 
     private String primaryKey(boolean welcome) {

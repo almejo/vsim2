@@ -323,12 +323,15 @@ class TutorialPanelTest {
     @Test
     void startingTheTutorialAsksTheWindowToFitTheStepLayout() throws Exception {
         TutorialPanel panel = welcomePanel();
-        List<String> resized = new ArrayList<>();
-        panel.whenSizeChanges(() -> resized.add("resized"));
+        int stepHeight = panel().getPreferredSize().height;
+        List<Integer> heightsWhenAsked = new ArrayList<>();
+        // the window packs right away: by then the picture, the step bar and the buttons must be back
+        panel.whenSizeChanges(() -> heightsWhenAsked.add(panel.getPreferredSize().height));
 
         panel.primaryButton().doClick(0);
 
-        assertThat(resized).isNotEmpty();
+        assertThat(heightsWhenAsked).isNotEmpty();
+        assertThat(heightsWhenAsked.getLast()).isEqualTo(stepHeight);
     }
 
     @Test
