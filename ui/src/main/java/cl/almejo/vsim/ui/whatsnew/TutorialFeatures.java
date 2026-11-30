@@ -61,9 +61,12 @@ final class TutorialFeatures {
         gate.windowReady();
     }
 
-    /** The start's turn: the tutorial opens (or, opened from the menu already, comes to the front); it was seen. */
+    /**
+     * The start's turn: the tutorial opens on its welcome (or, opened from the menu already, comes to the front and
+     * counts as seen); the welcome is owed until the user starts or asks not to see it again.
+     */
     private void openByItself() {
-        tutorial.open();
+        tutorial.openWithWelcome(notices::tutorialSeen);
         notices.shown(StartupNotices.Notice.TUTORIAL);
     }
 

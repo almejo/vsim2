@@ -92,15 +92,31 @@ final class WindowTutorial {
 
     /** Opens the tutorial on its first page; when it is open already it comes to the front, on the page it shows. */
     void open() {
+        open(false, () -> { });
+    }
+
+    /**
+     * Opens the tutorial on its welcome (the start's way in); {@code seen} runs when the user starts or asks not to see
+     * it again. When the window is open already (from the menu) it comes to the front and counts as seen.
+     */
+    void openWithWelcome(Runnable seen) {
+        open(true, seen);
+    }
+
+    private void open(boolean withWelcome, Runnable seen) {
         if (active == null) {
             return;
         }
         if (display.isOpen()) {
             display.toFront();
+            if (withWelcome) {
+                seen.run();
+            }
             return;
         }
         panel = new TutorialPanel(this::activeView,
-                new TutorialPanel.Handlers(display::close, this::showWhere, this::tryIt), seams.pictures().get());
+                new TutorialPanel.Handlers(display::close, this::showWhere, this::tryIt, seen),
+                seams.pictures().get(), withWelcome);
         panel.whenPageShown(page -> {
             refreshShowWhere();
             display.setTitle(panel.windowTitle());
@@ -111,7 +127,7 @@ final class WindowTutorial {
 
     /** «Muéstrame dónde» is on when the current page's target shows; else off, with the reason as its tooltip. */
     void refreshShowWhere() {
-        if (panel == null || active == null) {
+        if (panel == null || active == null || panel.onWelcome()) {
             return;
         }
         Optional<String> reason = targets.reasonWhyNot(TutorialPages.of(panel.page()));
@@ -124,7 +140,7 @@ final class WindowTutorial {
      * on at every other time.
      */
     void refreshTry() {
-        if (panel == null || active == null) {
+        if (panel == null || active == null || panel.onWelcome()) {
             return;
         }
         boolean alreadyEmpty = TutorialPages.of(panel.page()).scene().isEmpty()

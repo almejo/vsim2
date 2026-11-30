@@ -231,6 +231,7 @@ class TutorialStartupTest {
         item(view).doClick(0);
 
         assertThat(onlyDisplay().isOpen()).isTrue();
+        assertThat(onlyDisplay().panel.onWelcome()).isFalse(); // from the menu it opens at step 1, no welcome
         assertThat(onlyDisplay().panel.page()).isEqualTo(1);
         assertThat(preferences.tutorialDue()).isFalse(); // a menu opening is not the start's
     }
@@ -273,7 +274,7 @@ class TutorialStartupTest {
     // --- when it comes by itself ---
 
     @Test
-    void aNewUsersFirstWindowShowsItWhenItSettlesAndItIsSeenFromThen() {
+    void aNewUsersFirstWindowShowsTheWelcomeWhenItSettlesAndItIsStillOwedUntilTheUserAnswers() {
         EditorView first = newView();
         EditorView second = newView();
         assertThat(shown()).isEmpty();
@@ -282,7 +283,8 @@ class TutorialStartupTest {
         tutorialReady.get(second).run();
 
         assertThat(onlyDisplay().isOpen()).isTrue();
-        assertThat(preferences.tutorialDue()).isFalse();
+        assertThat(onlyDisplay().panel.onWelcome()).isTrue();
+        assertThat(preferences.tutorialDue()).isTrue();
         assertThat(preferences.newsShownVersion()).contains("0.10");
         assertThat(preferences.tipShownDay()).contains(LocalDate.of(2026, 11, 28));
     }
@@ -300,6 +302,80 @@ class TutorialStartupTest {
         List.copyOf(aiListeners).forEach(Runnable::run);
 
         assertThat(onlyDisplay().isOpen()).isTrue();
+        assertThat(preferences.tutorialDue()).isTrue();
+    }
+
+    private FakeDisplay welcomeShown() {
+        tutorialReady.get(newView()).run();
+        return onlyDisplay();
+    }
+
+    @Test
+    void startGoesToStepOneInTheSameWindowAndTheWelcomeIsNeverOwedAgain() {
+        FakeDisplay display = welcomeShown();
+
+        display.panel.primaryButton().doClick(0);
+
+        assertThat(display.isOpen()).isTrue();
+        assertThat(display.panel.page()).isEqualTo(1);
+        assertThat(display.titles).containsExactly("Primeros pasos · 1 de 5");
+        assertThat(preferences.tutorialDue()).isFalse();
+    }
+
+    @Test
+    void laterClosesTheWindowAndTheWelcomeComesAtTheNextStart() {
+        FakeDisplay display = welcomeShown();
+
+        display.panel.backButton().doClick(0);
+
+        assertThat(display.isOpen()).isFalse();
+        assertThat(preferences.tutorialDue()).isTrue();
+        views.forEach(EditorView::dispose);
+        views.clear();
+        newExtensions();
+        tutorialReady.get(newView()).run();
+        assertThat(onlyDisplay().panel.onWelcome()).isTrue();
+    }
+
+    @Test
+    void theCloseBoxOfTheWelcomeIsLater() {
+        FakeDisplay display = welcomeShown();
+
+        display.panel.skip(); // the window's close box and Esc
+
+        assertThat(display.isOpen()).isFalse();
+        assertThat(preferences.tutorialDue()).isTrue();
+    }
+
+    @Test
+    void neverAgainClosesItForGood() {
+        FakeDisplay display = welcomeShown();
+
+        display.panel.skipButton().doClick(0);
+
+        assertThat(display.isOpen()).isFalse();
+        assertThat(preferences.tutorialDue()).isFalse();
+    }
+
+    @Test
+    void closingAfterStartingKeepsItSeen() {
+        FakeDisplay display = welcomeShown();
+        display.panel.primaryButton().doClick(0);
+
+        display.panel.skip();
+
+        assertThat(display.isOpen()).isFalse();
+        assertThat(preferences.tutorialDue()).isFalse();
+    }
+
+    @Test
+    void aTutorialOpenedFromTheMenuAlreadyCountsAsSeenWhenTheStartComes() {
+        EditorView view = newView();
+        item(view).doClick(0);
+
+        tutorialReady.get(view).run();
+
+        assertThat(onlyDisplay().panel.onWelcome()).isFalse();
         assertThat(preferences.tutorialDue()).isFalse();
     }
 

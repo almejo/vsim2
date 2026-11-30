@@ -2,9 +2,14 @@ package cl.almejo.vsim.ui.whatsnew;
 
 /**
  * Which page of «Primeros pasos» shows, as a number from 1, and where it may go: one page at a time, never past the
- * first or the last; «Siguiente ›» goes on and, on the last page («Empezar»), closes. No Swing: the panel shows it.
+ * first or the last; «Siguiente ›» goes on and, on the last page («Empezar»), closes. When the tutorial comes by itself
+ * it starts on the welcome (page {@link #WELCOME}, before page 1), which no page change leaves: only {@link #start()}
+ * does. No Swing: the panel shows it.
  */
 final class TutorialPager {
+
+    /** The number of the welcome, before the first page. */
+    static final int WELCOME = 0;
 
     private final int count;
     private int page = 1;
@@ -17,14 +22,33 @@ final class TutorialPager {
         this.count = count;
     }
 
-    /** The page shown, from 1. */
+    /** A pager over {@code count} pages that starts on the welcome. */
+    static TutorialPager withWelcome(int count) {
+        TutorialPager pager = new TutorialPager(count);
+        pager.page = WELCOME;
+        return pager;
+    }
+
+    /** Whether the welcome is shown now. */
+    boolean onWelcome() {
+        return page == WELCOME;
+    }
+
+    /** «Empezar» on the welcome: goes to the first page (nothing when it is not on the welcome). */
+    void start() {
+        if (onWelcome()) {
+            page = 1;
+        }
+    }
+
+    /** The page shown, from 1 ({@link #WELCOME} on the welcome). */
     int page() {
         return page;
     }
 
     /** Goes to {@code requested} (from 1); false, and nothing changes, when there is no such page. */
     boolean show(int requested) {
-        if (requested < 1 || requested > count) {
+        if (onWelcome() || requested < 1 || requested > count) {
             return false;
         }
         page = requested;

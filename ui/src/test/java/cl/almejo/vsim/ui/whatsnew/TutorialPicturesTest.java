@@ -71,12 +71,13 @@ class TutorialPicturesTest {
     }
 
     @Test
-    void thereAreFivePagesInTwoLanguagesAndTwoThemesAtMostOfTheWindowsSize() {
-        assertThat(TutorialPicturePainter.pictures()).hasSize(20).allSatisfy(picture -> {
+    void thereAreFivePagesAndAWelcomeInTwoLanguagesAndTwoThemesAtMostOfTheWindowsSize() {
+        assertThat(TutorialPicturePainter.pictures()).hasSize(24).allSatisfy(picture -> {
             assertThat(picture.width()).isLessThanOrEqualTo(TutorialPicturePainter.WINDOW_WIDTH);
             assertThat(picture.height()).isLessThanOrEqualTo(TutorialPicturePainter.WINDOW_HEIGHT);
         });
-        assertThat(pictureNames()).contains("es-light-1.png", "en-dark-5.png");
+        assertThat(pictureNames()).contains("es-light-1.png", "en-dark-5.png", "es-light-welcome.png",
+                "en-dark-welcome.png");
     }
 
     @ParameterizedTest

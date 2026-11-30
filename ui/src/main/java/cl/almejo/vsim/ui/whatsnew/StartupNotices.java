@@ -13,8 +13,9 @@ import java.util.function.Supplier;
  * user or this release's «Qué hay de nuevo» bubbles or, when neither is due, the tip of the day. Never two on the
  * same start: the tutorial wins over the bubbles and the tip, the bubbles over the tip (the user, 2026-11-09); the tip
  * never shows on a first launch ({@link #isFirstLaunch}) and at most once a calendar day. A first launch makes the
- * tutorial due ({@link AppPreferences#tutorialDue}) until it shows; a start that opened files leaves it for the
- * next one, and the bubbles of that version never come to the new user.
+ * tutorial due ({@link AppPreferences#tutorialDue}) until the user answers its welcome: «Empezar» or «No volver a
+ * mostrar» ({@link #tutorialSeen()}); closing it («Más tarde», its close box or Esc) brings it back at every launch;
+ * a start that opened files leaves it for the next one, and the bubbles of that version never come to the new user.
  */
 final class StartupNotices {
 
@@ -194,14 +195,14 @@ final class StartupNotices {
     }
 
     /**
-     * {@code notice} was shown: after the tutorial it is no longer owed and this version's bubbles never come to its
-     * new user; after the bubbles they never come again; after either, the tip not again today.
+     * {@code notice} was shown: after the tutorial's welcome this version's bubbles never come to its new user (it
+     * stays owed until {@link #tutorialSeen()}); after the bubbles they never come again; after either, the tip not
+     * again today.
      */
     void shown(Notice notice) {
         Objects.requireNonNull(notice, "notice");
         switch (notice) {
             case TUTORIAL -> {
-                preferences.setTutorialDue(false);
                 rememberRunningVersion(ReleaseVersion.parse(runningVersion));
                 preferences.setTipShownDay(today.get());
             }
@@ -211,5 +212,10 @@ final class StartupNotices {
             }
             case TIP_OF_THE_DAY -> preferences.setTipShownDay(today.get());
         }
+    }
+
+    /** The user answered the tutorial's welcome with «Empezar» or «No volver a mostrar»: it is no longer owed. */
+    void tutorialSeen() {
+        preferences.setTutorialDue(false);
     }
 }

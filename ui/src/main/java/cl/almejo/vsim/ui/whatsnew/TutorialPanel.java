@@ -38,13 +38,22 @@ import java.util.function.Supplier;
  */
 final class TutorialPanel extends JPanel {
 
-    /** What the buttons do: close the tutorial, point at the page's target, open the page's circuit. */
-    record Handlers(Runnable close, IntConsumer showWhere, IntConsumer tryIt) {
+    /**
+     * What the buttons do: close the tutorial, point at the page's target, open the page's circuit, and tell that the
+     * user has seen the tutorial (on «Empezar» and «No volver a mostrar» of the welcome).
+     */
+    record Handlers(Runnable close, IntConsumer showWhere, IntConsumer tryIt, Runnable seen) {
 
         Handlers {
             Objects.requireNonNull(close, "close");
             Objects.requireNonNull(showWhere, "showWhere");
             Objects.requireNonNull(tryIt, "tryIt");
+            Objects.requireNonNull(seen, "seen");
+        }
+
+        /** Handlers of a tutorial with no welcome: there is nothing to tell about it. */
+        Handlers(Runnable close, IntConsumer showWhere, IntConsumer tryIt) {
+            this(close, showWhere, tryIt, () -> { });
         }
     }
 
@@ -52,6 +61,7 @@ final class TutorialPanel extends JPanel {
     private static final int PICTURE_WIDTH = 560;
     private static final int GAP = 8;
     private static final float TITLE_GROWTH = 2f;
+    private static final String WELCOME_TEXT = "tutorial.welcome.text";
 
     private final Supplier<EditorView> view;
     private final Handlers handlers;
@@ -70,15 +80,20 @@ final class TutorialPanel extends JPanel {
     private final JButton skipButton = new JButton(Messages.text("tutorial.skip"));
     private final JButton backButton = new JButton(Messages.text("tutorial.back"));
     private final JButton primaryButton = new JButton();
-    private final TutorialPager pager = new TutorialPager(TutorialPages.ALL.size());
+    private final TutorialPager pager;
     private IntConsumer pageShown = shownPage -> { };
     private Runnable sizeChanged = () -> { };
 
     /**
      * @param view     the tab the window shows now, whose keys the texts show
-     * @param pictures the picture of a page (from 1), if there is one; read at every paint
+     * @param pictures the picture of a page (from 1; the welcome's is {@link TutorialPager#WELCOME}), if there is one;
+     *                 read at every paint
+     * @param welcome  whether it starts on the welcome (the tutorial that comes by itself) instead of on page 1
      */
-    TutorialPanel(Supplier<EditorView> view, Handlers handlers, IntFunction<Optional<BufferedImage>> pictures) {
+    TutorialPanel(Supplier<EditorView> view, Handlers handlers, IntFunction<Optional<BufferedImage>> pictures,
+                  boolean welcome) {
+        this.pager = welcome ? TutorialPager.withWelcome(TutorialPages.ALL.size())
+                : new TutorialPager(TutorialPages.ALL.size());
         this.view = Objects.requireNonNull(view, "view");
         this.handlers = Objects.requireNonNull(handlers, "handlers");
         this.picture = new PicturePane(Objects.requireNonNull(pictures, "pictures"));
@@ -87,8 +102,8 @@ final class TutorialPanel extends JPanel {
         skipButton.putClientProperty("JButton.buttonType", "borderless");
         showWhereButton.addActionListener(event -> handlers.showWhere().accept(pager.page()));
         tryButton.addActionListener(event -> handlers.tryIt().accept(pager.page()));
-        skipButton.addActionListener(event -> handlers.close().run());
-        backButton.addActionListener(event -> showPage(pager.page() - 1));
+        skipButton.addActionListener(event -> skipOrNeverAgain());
+        backButton.addActionListener(event -> backOrLater());
         primaryButton.addActionListener(event -> primary());
         add(picture);
         add(steps, "growx");
@@ -101,7 +116,7 @@ final class TutorialPanel extends JPanel {
         add(primaryButton);
         applyTheInterfaceSize();
         bindKeys();
-        showPage(1);
+        render();
     }
 
     /**
@@ -150,13 +165,13 @@ final class TutorialPanel extends JPanel {
     private int tallestText() {
         int tallest = 0;
         for (TutorialPage each : TutorialPages.ALL) {
-            tallest = Math.max(tallest, text.heightOf(textOf(each)));
+            tallest = Math.max(tallest, text.heightOf(textOf(each.textKey())));
         }
-        return tallest;
+        return Math.max(tallest, text.heightOf(textOf(WELCOME_TEXT)));
     }
 
-    private FlowText textOf(TutorialPage each) {
-        return new FlowText(TipKeys.items(Messages.text(each.textKey()), view.get()));
+    private FlowText textOf(String key) {
+        return new FlowText(TipKeys.items(Messages.text(key), view.get()));
     }
 
     private void bindKeys() {
@@ -171,41 +186,92 @@ final class TutorialPanel extends JPanel {
         getActionMap().put(name, Actions.unnamed(action));
     }
 
-    /** «Siguiente ›»: the next page; «Empezar» on the last one closes. */
+    /** «Saltar» closes; «No volver a mostrar» on the welcome also says the tutorial was seen, then closes. */
+    private void skipOrNeverAgain() {
+        if (pager.onWelcome()) {
+            handlers.seen().run();
+        }
+        handlers.close().run();
+    }
+
+    /** «‹ Anterior» goes back a page; «Más tarde» on the welcome closes, the tutorial not seen. */
+    private void backOrLater() {
+        if (pager.onWelcome()) {
+            handlers.close().run();
+        } else {
+            showPage(pager.page() - 1);
+        }
+    }
+
+    /** «Siguiente ›»: the next page; «Empezar» on the last one closes; «Empezar ›» on the welcome starts. */
     private void primary() {
-        if (pager.primaryCloses()) {
+        if (pager.onWelcome()) {
+            pager.start();
+            handlers.seen().run();
+            render();
+        } else if (pager.primaryCloses()) {
             handlers.close().run();
         } else {
             showPage(pager.page() + 1);
         }
     }
 
-    /** The page now shown, from 1. */
+    /** The page now shown, from 1 ({@link TutorialPager#WELCOME} on the welcome). */
     int page() {
         return pager.page();
     }
 
-    /** The window's title: «Primeros pasos · n de N». */
+    /** Whether the welcome is shown. */
+    boolean onWelcome() {
+        return pager.onWelcome();
+    }
+
+    /** The window's title: «Bienvenido a VSim» on the welcome, else «Primeros pasos · n de N». */
     String windowTitle() {
+        if (pager.onWelcome()) {
+            return Messages.text("tutorial.welcome.title");
+        }
         return Messages.format("tutorial.windowTitle", pager.page(), TutorialPages.ALL.size());
     }
 
-    /** Shows {@code requested} (from 1); a page that does not exist changes nothing. The keys are read again. */
+    /** Shows {@code requested} (from 1); a page that does not exist, or any while the welcome shows, changes nothing. */
     void showPage(int requested) {
-        if (!pager.show(requested)) {
-            return;
+        if (pager.show(requested)) {
+            render();
         }
+    }
+
+    /** Shows what the pager is on: the welcome or a page, with the keys read again. */
+    private void render() {
+        boolean welcome = pager.onWelcome();
         int page = pager.page();
-        TutorialPage shown = TutorialPages.of(page);
-        title.setText(Messages.text(shown.titleKey()));
-        text.show(textOf(shown));
-        steps.setCurrent(page);
-        backButton.setEnabled(pager.canGoBack());
-        primaryButton.setText(Messages.text(pager.primaryCloses() ? "tutorial.start" : "tutorial.next"));
+        if (welcome) {
+            title.setText(Messages.text("tutorial.welcome.title"));
+            text.show(textOf(WELCOME_TEXT));
+        } else {
+            TutorialPage shown = TutorialPages.of(page);
+            title.setText(Messages.text(shown.titleKey()));
+            text.show(textOf(shown.textKey()));
+            steps.setCurrent(page);
+        }
+        steps.setVisible(!welcome);
+        showWhereButton.setVisible(!welcome);
+        tryButton.setVisible(!welcome);
+        skipButton.setText(Messages.text(welcome ? "tutorial.welcome.never" : "tutorial.skip"));
+        backButton.setText(Messages.text(welcome ? "tutorial.welcome.later" : "tutorial.back"));
+        backButton.setEnabled(welcome || pager.canGoBack());
+        primaryButton.setText(Messages.text(primaryKey(welcome)));
         picture.show(page);
         pageShown.accept(page);
         revalidate();
         repaint();
+    }
+
+    private String primaryKey(boolean welcome) {
+        if (welcome) {
+            return "tutorial.welcome.start";
+        }
+        return pager.primaryCloses() ? "tutorial.start" : "tutorial.next";
     }
 
     /** {@code listener} hears every page shown from now on (the window refreshes what depends on the page). */
@@ -292,7 +358,8 @@ final class TutorialPanel extends JPanel {
 
         void show(int page) {
             shownPage = page;
-            getAccessibleContext().setAccessibleName(Messages.format("tutorial.picture", page));
+            getAccessibleContext().setAccessibleName(page == TutorialPager.WELCOME
+                    ? Messages.text("tutorial.welcome.picture") : Messages.format("tutorial.picture", page));
             repaint();
         }
 

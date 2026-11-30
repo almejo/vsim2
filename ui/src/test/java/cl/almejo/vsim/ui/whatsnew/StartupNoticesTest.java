@@ -51,11 +51,39 @@ class StartupNoticesTest {
 
         first.shown(StartupNotices.Notice.TUTORIAL);
 
-        assertThat(preferences.tutorialDue()).isFalse();
+        // the welcome was only shown: it is still owed until «Empezar» or «No volver a mostrar»
+        assertThat(preferences.tutorialDue()).isTrue();
         assertThat(preferences.newsShownVersion()).contains("0.8"); // that version's bubbles never come to a new user
         StartupNotices next = notices("0.8", true);
         assertThat(next.isFirstLaunch()).isFalse();
-        assertThat(next.claimForWindow()).isEmpty();
+        assertThat(next.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+        next.shown(StartupNotices.Notice.TUTORIAL);
+        next.tutorialSeen(); // «Empezar» or «No volver a mostrar»
+
+        assertThat(preferences.tutorialDue()).isFalse();
+        assertThat(notices("0.8", true).claimForWindow()).isEmpty();
+    }
+
+    @Test
+    void laterBringsTheWelcomeBackAtEveryLaunchWithNoLimitAndTheTipStaysAway() {
+        for (int launch = 0; launch < 4; launch++) {
+            StartupNotices notices = withTip(true);
+            assertThat(notices.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
+            notices.shown(StartupNotices.Notice.TUTORIAL); // shown, then «Más tarde» or the close box: nothing else
+            assertThat(preferences.tutorialDue()).isTrue();
+        }
+    }
+
+    @Test
+    void startingOrNeverAgainStopsTheWelcomeForGood() {
+        StartupNotices first = notices("0.8", true);
+        first.claimForWindow();
+        first.shown(StartupNotices.Notice.TUTORIAL);
+
+        first.tutorialSeen();
+
+        assertThat(preferences.tutorialDue()).isFalse();
+        assertThat(notices("0.8", true).claimForWindow()).isEmpty();
     }
 
     @Test
@@ -64,6 +92,7 @@ class StartupNoticesTest {
         assertThat(first.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
 
         first.shown(StartupNotices.Notice.TUTORIAL);
+        first.tutorialSeen();
 
         // no version could be stored, so every start looks like a first launch: the tutorial is still not owed again
         assertThat(notices("desarrollo", true).claimForWindow()).isEmpty();
@@ -84,6 +113,7 @@ class StartupNoticesTest {
         StartupNotices first = withTip(false);
         first.claimForWindow();
         first.shown(StartupNotices.Notice.TUTORIAL);
+        first.tutorialSeen();
 
         assertThat(preferences.tipShownDay()).contains(today);
         assertThat(withTip(false).claimForWindow()).isEmpty();
@@ -145,6 +175,7 @@ class StartupNoticesTest {
         StartupNotices first = bubblesOnly("0.8", true, StartupNotices.NewsRule.EVERY_LAUNCH);
         assertThat(first.claimForWindow()).contains(StartupNotices.Notice.TUTORIAL);
         first.shown(StartupNotices.Notice.TUTORIAL);
+        first.tutorialSeen();
 
         assertThat(bubblesOnly("0.8", true, StartupNotices.NewsRule.EVERY_LAUNCH).claimForWindow())
                 .contains(StartupNotices.Notice.NEWS_BUBBLES);

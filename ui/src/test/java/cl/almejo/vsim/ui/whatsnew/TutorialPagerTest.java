@@ -50,4 +50,28 @@ class TutorialPagerTest {
         pager.show(5);
         assertThat(pager.primaryCloses()).isTrue();
     }
+
+    @Test
+    void aPagerWithAWelcomeStartsOnItAndOnlyStartLeavesIt() {
+        TutorialPager withWelcome = TutorialPager.withWelcome(5);
+
+        assertThat(withWelcome.onWelcome()).isTrue();
+        assertThat(withWelcome.page()).isEqualTo(TutorialPager.WELCOME);
+        assertThat(withWelcome.next()).isFalse();
+        assertThat(withWelcome.show(3)).isFalse();
+        assertThat(withWelcome.canGoBack()).isFalse();
+        assertThat(withWelcome.primaryCloses()).isFalse();
+
+        withWelcome.start();
+
+        assertThat(withWelcome.onWelcome()).isFalse();
+        assertThat(withWelcome.page()).isEqualTo(1);
+        assertThat(withWelcome.next()).isTrue();
+    }
+
+    @Test
+    void aPagerWithoutAWelcomeNeverShowsOne() {
+        assertThat(pager.onWelcome()).isFalse();
+        assertThat(pager.page()).isEqualTo(1);
+    }
 }

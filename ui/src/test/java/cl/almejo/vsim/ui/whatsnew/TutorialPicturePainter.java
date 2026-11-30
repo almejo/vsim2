@@ -117,7 +117,7 @@ final class TutorialPicturePainter {
     private static final Color SHADOW = new Color(0, 0, 0, 60);
     private static final int TABLE_CURRENT_ROW = 3;
 
-    /** A picture: its language ({@code es} or {@code en}), theme and page (1 to 5). */
+    /** A picture: its language ({@code es} or {@code en}), theme and page (1 to 5, or 0 for the welcome's). */
     record Picture(String language, boolean dark, int page) {
 
         /** The resource name, {@code es-light-1.png}. */
@@ -152,7 +152,7 @@ final class TutorialPicturePainter {
     private TutorialPicturePainter() {
     }
 
-    /** Every picture: Spanish then English, light then dark, pages 1 to 5. */
+    /** Every picture: Spanish then English, light then dark, pages 1 to 5; then the four of the welcome. */
     static List<Picture> pictures() {
         List<Picture> pictures = new ArrayList<>();
         for (String language : LANGUAGES) {
@@ -160,6 +160,11 @@ final class TutorialPicturePainter {
                 for (int page = 1; page <= PAGES; page++) {
                     pictures.add(new Picture(language, dark, page));
                 }
+            }
+        }
+        for (String language : LANGUAGES) {
+            for (boolean dark : List.of(false, true)) {
+                pictures.add(new Picture(language, dark, TutorialPictures.WELCOME));
             }
         }
         return pictures;
@@ -204,7 +209,10 @@ final class TutorialPicturePainter {
         }
     }
 
-    /** The circuit of the page, named from the bundle: page 1 unwired, page 2 wired and off, then A = B = 1. */
+    /**
+     * The circuit of the page, named from the bundle: page 1 unwired, page 2 wired and off, then A = B = 1 (the
+     * welcome's too).
+     */
     private static CircuitDocument circuitOf(int page) {
         String name = Messages.text("tutorial.circuitName");
         return switch (page) {
@@ -315,6 +323,7 @@ final class TutorialPicturePainter {
             try {
                 graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 switch (picture.page()) {
+                    case TutorialPictures.WELCOME -> { } // the whole window, no ring
                     case 1 -> {
                         ring(graphics, paletteEntry(StandardComponentTypes.AND));
                         ring(graphics, grow(partsBounds(), PARTS_PADDING));

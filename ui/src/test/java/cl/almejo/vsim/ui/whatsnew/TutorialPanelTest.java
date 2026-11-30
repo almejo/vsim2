@@ -76,7 +76,7 @@ class TutorialPanelTest {
 
     private TutorialPanel panel() throws Exception {
         return onEditor(() -> new TutorialPanel(() -> view, new TutorialPanel.Handlers(() -> calls.add("close"),
-                page -> calls.add("where " + page), page -> calls.add("try " + page)), page -> Optional.empty()));
+                page -> calls.add("where " + page), page -> calls.add("try " + page)), page -> Optional.empty(), false));
     }
 
     private static void press(TutorialPanel panel, KeyStroke stroke) {
@@ -248,15 +248,111 @@ class TutorialPanelTest {
     }
 
     @Test
-    void bothBundlesHaveTheStepBarKeys() {
+    void bothBundlesHaveTheStepBarAndWelcomeKeys() {
         List<String> keys = new ArrayList<>(List.of("tutorial.stepCaption", "tutorial.stepName",
-                "tutorial.windowTitle"));
+                "tutorial.windowTitle", "tutorial.welcome.title", "tutorial.welcome.text", "tutorial.welcome.never",
+                "tutorial.welcome.later", "tutorial.welcome.start", "tutorial.welcome.picture"));
         for (int page = 1; page <= 5; page++) {
             keys.add("tutorial.page" + page + ".short");
         }
         for (java.util.Locale language : List.of(Messages.SPANISH, java.util.Locale.ENGLISH)) {
             assertThat(keys).allSatisfy(key -> assertThat(Messages.bundle(language).getString(key)).isNotBlank());
         }
+    }
+
+    // --- the welcome ---
+
+    private TutorialPanel welcomePanel() throws Exception {
+        return onEditor(() -> new TutorialPanel(() -> view, new TutorialPanel.Handlers(() -> calls.add("close"),
+                page -> calls.add("where " + page), page -> calls.add("try " + page), () -> calls.add("seen")),
+                page -> Optional.empty(), true));
+    }
+
+    @Test
+    void theWelcomeShowsItsTextAndButtonsAndNoStepBarNorStepActions() throws Exception {
+        TutorialPanel panel = welcomePanel();
+
+        assertThat(panel.onWelcome()).isTrue();
+        assertThat(panel.windowTitle()).isEqualTo("Bienvenido a VSim");
+        assertThat(panel.titleText()).isEqualTo("Bienvenido a VSim");
+        assertThat(panel.skipButton().getText()).isEqualTo("No volver a mostrar");
+        assertThat(panel.backButton().getText()).isEqualTo("Más tarde");
+        assertThat(panel.backButton().isEnabled()).isTrue();
+        assertThat(panel.primaryButton().getText()).isEqualTo("Empezar ›");
+        assertThat(panel.steps().isVisible()).isFalse();
+        assertThat(panel.showWhereButton().isVisible()).isFalse();
+        assertThat(panel.tryButton().isVisible()).isFalse();
+        assertThat(panel.pictureBox().getAccessibleContext().getAccessibleName()).isEqualTo("Imagen de bienvenida");
+        assertThat(panel.textItems()).isNotEmpty();
+    }
+
+    @Test
+    void startGoesToStepOneInTheSameWindowAndCountsAsSeen() throws Exception {
+        TutorialPanel panel = welcomePanel();
+
+        panel.primaryButton().doClick(0);
+
+        assertThat(panel.onWelcome()).isFalse();
+        assertThat(panel.page()).isEqualTo(1);
+        assertThat(panel.windowTitle()).isEqualTo("Primeros pasos · 1 de 5");
+        assertThat(panel.steps().isVisible()).isTrue();
+        assertThat(panel.showWhereButton().isVisible()).isTrue();
+        assertThat(panel.skipButton().getText()).isEqualTo("Saltar");
+        assertThat(panel.backButton().getText()).isEqualTo("‹ Anterior");
+        assertThat(panel.backButton().isEnabled()).isFalse();
+        assertThat(calls).containsExactly("seen");
+    }
+
+    @Test
+    void laterClosesWithoutCountingAsSeen() throws Exception {
+        TutorialPanel panel = welcomePanel();
+
+        panel.backButton().doClick(0);
+
+        assertThat(calls).containsExactly("close");
+    }
+
+    @Test
+    void neverAgainCountsAsSeenAndCloses() throws Exception {
+        TutorialPanel panel = welcomePanel();
+
+        panel.skipButton().doClick(0);
+
+        assertThat(calls).containsExactly("seen", "close");
+    }
+
+    @Test
+    void theCloseBoxAndEscOnTheWelcomeAreLater() throws Exception {
+        TutorialPanel panel = welcomePanel();
+
+        panel.skip(); // what the window's close box does
+        press(panel, ESCAPE);
+
+        assertThat(calls).containsExactly("close", "close");
+    }
+
+    @Test
+    void enterIsStartAndTheArrowsDoNothingOnTheWelcome() throws Exception {
+        TutorialPanel panel = welcomePanel();
+        press(panel, RIGHT);
+        press(panel, LEFT);
+        assertThat(panel.onWelcome()).isTrue();
+
+        press(panel, ENTER);
+
+        assertThat(panel.page()).isEqualTo(1);
+        assertThat(calls).containsExactly("seen");
+    }
+
+    @Test
+    void afterStartingClosingOrSkippingJustCloses() throws Exception {
+        TutorialPanel panel = welcomePanel();
+        panel.primaryButton().doClick(0);
+        calls.clear();
+
+        panel.skipButton().doClick(0);
+
+        assertThat(calls).containsExactly("close");
     }
 
     @Test
