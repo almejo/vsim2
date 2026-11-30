@@ -22,7 +22,8 @@ final class HelpMenuItems {
         String afterText = Messages.text(afterKey);
         int index = 0;
         for (int candidate = 0; candidate < help.getMenuComponentCount(); candidate++) {
-            if (help.getMenuComponent(candidate) instanceof JMenuItem existing && afterText.equals(existing.getText())) {
+            if (help.getMenuComponent(candidate) instanceof JMenuItem existing
+                    && afterText.equals(existing.getText())) {
                 index = candidate + 1;
                 break;
             }

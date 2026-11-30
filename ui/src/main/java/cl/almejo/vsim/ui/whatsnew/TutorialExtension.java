@@ -71,9 +71,9 @@ public final class TutorialExtension implements EditorExtension {
 
     /** The real thing: the window settling after it shows, the application's AI server, the tutorial's dialogs. */
     public TutorialExtension(WhatsNewExtension whatsNew, AiServerService aiServer) {
-        this(whatsNew, new Seams(new SettledWindow(), WhatsNewExtension.AiActivity.of(aiServer), WelcomeWindow::new, BigPictureWindow::new,
-                TutorialPictures::ofInstalledLook, TutorialCircuits::read, () -> FrameTicker.swing(FRAME_MILLISECONDS),
-                System::currentTimeMillis, Animations::enabled));
+        this(whatsNew, new Seams(new SettledWindow(), WhatsNewExtension.AiActivity.of(aiServer), WelcomeWindow::new,
+                BigPictureWindow::new, TutorialPictures::ofInstalledLook, TutorialCircuits::read,
+                () -> FrameTicker.swing(FRAME_MILLISECONDS), System::currentTimeMillis, Animations::enabled));
     }
 
     TutorialExtension(WhatsNewExtension whatsNew, Seams seams) {

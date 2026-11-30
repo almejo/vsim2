@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.actions.KeyboardFocus;
 import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
+import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 import com.formdev.flatlaf.util.UIScale;
 
@@ -62,12 +63,13 @@ public final class InspectorPanel extends JPanel {
     public static final String MEMORY_MAP_ICON = "inspector-memory-map";
     static final String CLOSE_ICON = "panel-close";
     /** The header's close button while a section with its own closing shows: a plain ×, it ends that section. */
-    static final String SECTION_CLOSE_ICON = "find-close";
+    static final String SECTION_CLOSE_ICON = CardLook.CLOSE_ICON;
     static final String OPEN_ICON = "panel-open";
 
     /** Every icon the panel and its strip use, by file name under {@code icons/}. */
     public static List<String> iconNames() {
-        return List.of(PROPERTIES_ICON, PROBLEMS_ICON, NOTES_ICON, MEMORY_MAP_ICON, CLOSE_ICON, SECTION_CLOSE_ICON, OPEN_ICON);
+        return List.of(PROPERTIES_ICON, PROBLEMS_ICON, NOTES_ICON, MEMORY_MAP_ICON, CLOSE_ICON, SECTION_CLOSE_ICON,
+                OPEN_ICON);
     }
 
     /** How a badge reads: errors red, warnings amber, a plain count (the notes) grey. */
@@ -86,8 +88,8 @@ public final class InspectorPanel extends JPanel {
     /**
      * A section that ends by itself and only borrows the panel while it lasts («Primeros pasos»): the header's close
      * button runs {@code action} instead of closing the panel, with {@code tooltip} as its tooltip and accessible name;
-     * {@code lasting} is the panel as it was before the section took it, what a saved session keeps while the section is
-     * there ({@link #lastingState()}).
+     * {@code lasting} is the panel as it was before the section took it, what a saved session keeps while the section
+     * is there ({@link #lastingState()}).
      */
     public record Closing(String tooltip, Runnable action, InspectorState lasting) {
         public Closing {

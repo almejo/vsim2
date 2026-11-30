@@ -10,8 +10,8 @@ import java.awt.image.BufferedImage;
 interface BigPictureDisplay {
 
     /**
-     * Shows {@code picture} at up to its real size, fitted to the window of {@code over}; {@code name} is its name for a
-     * screen reader. A picture already shown gives way to this one.
+     * Shows {@code picture} at up to its real size, fitted to the window of {@code over}; {@code name} is its name for
+     * a screen reader. A picture already shown gives way to this one.
      */
     void show(BufferedImage picture, String name, Component over);
 

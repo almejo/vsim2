@@ -322,11 +322,7 @@ final class BubbleTour {
     }
 
     private boolean isShown(int index) {
-        return target(index).filter(this::isShown).isPresent();
-    }
-
-    private boolean isShown(JComponent target) {
-        return NewsTargets.isShown(view, target);
+        return target(index).filter(candidate -> NewsTargets.isShown(view, candidate)).isPresent();
     }
 
     private List<Integer> shownIndices() {

@@ -25,7 +25,6 @@ final class TutorialFeatures {
     private final StartupNotices notices;
     private final WindowTutorial tutorial;
     private final Teardown teardown = new Teardown();
-    private TourGate gate;
     private boolean disposed;
 
     TutorialFeatures(EditorView view, TutorialExtension.Seams seams, StartupNotices notices, WindowTutorial tutorial) {
@@ -55,14 +54,9 @@ final class TutorialFeatures {
         HelpMenuItems.addAfter(view, item, "action.shortcutSheet");
         teardown.add(() -> view.menu(MenuId.HELP).remove(item));
         teardown.add(seams.readiness().whenReady(view, () -> notices.whenStartIsFree(this::windowReady)));
-        teardown.add(() -> {
-            if (gate != null) {
-                gate.dispose();
-            }
-        });
     }
 
-    /** Ayuda ▸ «Primeros pasos»: the tutorial opens and, as with the welcome's «Empezar ›», it is seen (no longer owed). */
+    /** Ayuda ▸ «Primeros pasos»: the tutorial opens and, as with the welcome's «Empezar ›», it is no longer owed. */
     private void openFromTheMenu() {
         tutorial.open();
         notices.tutorialSeen();
@@ -73,7 +67,8 @@ final class TutorialFeatures {
         if (disposed || notices.claimForWindow(view).filter(StartupNotices.Notice.TUTORIAL::equals).isEmpty()) {
             return;
         }
-        gate = new TourGate(new ViewConditions(view, seams.ai()), this::openByItself);
+        TourGate gate = new TourGate(new ViewConditions(view, seams.ai()), this::openByItself);
+        teardown.add(gate::dispose); // a step added after the teardown was built runs with it
         gate.windowReady();
     }
 

@@ -159,8 +159,8 @@ public interface WindowCommands {
     }
 
     /**
-     * Whether {@code view}'s tab is the one this window shows now: after {@link #showPlace} it is not when the tab shown
-     * before kept the front (a draft's «Seguir probando», hito 4 of the machines), and the caller must not act on the
+     * Whether {@code view}'s tab is the one this window shows now: after {@link #showPlace} it is not when the tab
+     * shown before kept the front (a draft's «Seguir probando», hito 4 of the machines), and the caller must not act on the
      * hidden tab. True outside a real window, where the caller works on what it has.
      */
     default boolean isShown(EditorView view) {
