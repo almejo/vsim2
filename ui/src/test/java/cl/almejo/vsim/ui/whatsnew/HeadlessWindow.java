@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.window.panes.SplitLayoutStore;
 import javax.swing.JMenuBar;
 import javax.swing.JRootPane;
 import java.awt.Point;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +49,15 @@ final class HeadlessWindow implements WindowTabs.Host, WindowCommands {
         OpenDocument document = OpenDocument.createEmpty(StandardComponentTypes.registry());
         opened.add(document);
         EditorView view = tabs.addTab(document, Optional.empty());
+        layOut();
+        return view;
+    }
+
+    /** A tab on the user's saved circuit at {@code file} (a session keeps it). */
+    EditorView openSaved(Path file) {
+        OpenDocument saved = new OpenDocument(new CircuitDocument(), StandardComponentTypes.registry(), file, false);
+        opened.add(saved);
+        EditorView view = tabs.addTab(saved, Optional.empty());
         layOut();
         return view;
     }

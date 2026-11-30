@@ -220,7 +220,7 @@ final class WindowTutorial {
         }
         holder = active;
         holder.inspector().addTab(TutorialExtension.SECTION, Messages.text("action.tutorial"), TutorialExtension.ICON,
-                section, new InspectorPanel.Closing(Messages.text("tutorial.close"), this::end));
+                section, new InspectorPanel.Closing(Messages.text("tutorial.close"), this::end, before));
         showTheStep();
     }
 

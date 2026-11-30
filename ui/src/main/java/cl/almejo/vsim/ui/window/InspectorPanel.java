@@ -84,13 +84,16 @@ public final class InspectorPanel extends JPanel {
     }
 
     /**
-     * What the header's close button does while a section shows that has its own: {@code action} instead of closing
-     * the panel, with {@code tooltip} as its tooltip and accessible name («Primeros pasos» ends the tutorial).
+     * A section that ends by itself and only borrows the panel while it lasts («Primeros pasos»): the header's close
+     * button runs {@code action} instead of closing the panel, with {@code tooltip} as its tooltip and accessible name;
+     * {@code lasting} is the panel as it was before the section took it, what a saved session keeps while the section is
+     * there ({@link #lastingState()}).
      */
-    public record Closing(String tooltip, Runnable action) {
+    public record Closing(String tooltip, Runnable action, InspectorState lasting) {
         public Closing {
             Objects.requireNonNull(tooltip, "tooltip");
             Objects.requireNonNull(action, "action");
+            Objects.requireNonNull(lasting, "lasting");
         }
     }
 
@@ -274,6 +277,14 @@ public final class InspectorPanel extends JPanel {
     /** Open or closed, the section and the width; a section restored before it was added is kept as asked. */
     public InspectorState state() {
         return state;
+    }
+
+    /**
+     * The panel as a saved session keeps it while a section that only borrows it is here (its {@link Closing#lasting});
+     * empty when there is none, and the panel lasts as {@link #state()} says.
+     */
+    public Optional<InspectorState> lastingState() {
+        return closings.values().stream().findFirst().map(Closing::lasting);
     }
 
     /** Takes {@code restored} as it is (a session, another tab of the window); moves no focus. */

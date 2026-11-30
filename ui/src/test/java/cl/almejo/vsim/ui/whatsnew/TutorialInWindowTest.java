@@ -15,6 +15,8 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.session.WindowSession;
+import cl.almejo.vsim.ui.session.WindowState;
 import cl.almejo.vsim.ui.shortcuts.sheet.ShortcutSheetExtension;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorServices;
@@ -26,6 +28,7 @@ import cl.almejo.vsim.ui.window.MenuId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import javax.swing.JComponent;
 import javax.swing.JMenu;
@@ -35,6 +38,7 @@ import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -192,6 +196,22 @@ class TutorialInWindowTest {
         assertThat(view.inspector().state()).isEqualTo(before);
         assertThat(view.inspector().title(TutorialExtension.SECTION)).isEmpty();
         assertThat(TutorialFakes.tutorialIn(view)).isEmpty();
+    }
+
+    @Test
+    void aSessionSavedWhileItShowsKeepsTheRightPanelAsItWasBefore(@TempDir Path folder) {
+        HeadlessWindow window = newWindow();
+        EditorView saved = window.openSaved(folder.resolve("mine.vsim"));
+        InspectorState before = new InspectorState(false, InspectorPanel.NOTES,
+                com.formdev.flatlaf.util.UIScale.scale(200));
+        saved.inspector().restore(before);
+        item(saved).doClick(0);
+        assertThat(window.tabs().activeView().inspector().isOpen()).isTrue();
+
+        WindowSession session = window.tabs().session(WindowState.of(new Rectangle(0, 0, 1200, 800), false,
+                saved.canvas().viewState())).orElseThrow();
+
+        assertThat(session.inspector()).contains(before);
     }
 
     @Test

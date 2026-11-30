@@ -248,10 +248,23 @@ class InspectorPanelTest {
     }
 
     @Test
+    void aSectionWithItsOwnClosingLastsAsThePanelItBorrowed() {
+        InspectorState borrowed = new InspectorState(false, InspectorPanel.NOTES, 250);
+        assertThat(inspector.lastingState()).isEmpty();
+        inspector.addTab("guide", "Guía", InspectorPanel.NOTES_ICON, new JLabel("g"),
+                new InspectorPanel.Closing("Cerrar la guía", () -> { }, borrowed));
+        inspector.showTab("guide");
+
+        assertThat(inspector.lastingState()).contains(borrowed);
+        inspector.removeTab("guide");
+        assertThat(inspector.lastingState()).isEmpty();
+    }
+
+    @Test
     void aSectionWithItsOwnClosingGetsTheHeadersCloseButtonWhileItShows() {
         List<String> closed = new ArrayList<>();
         inspector.addTab("guide", "Guía", InspectorPanel.NOTES_ICON, new JLabel("g"),
-                new InspectorPanel.Closing("Cerrar la guía", () -> closed.add("guide")));
+                new InspectorPanel.Closing("Cerrar la guía", () -> closed.add("guide"), InspectorState.initial()));
         inspector.showTab("guide");
 
         assertThat(inspector.headerCloseTooltip()).isEqualTo("Cerrar la guía");
