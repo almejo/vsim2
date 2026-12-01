@@ -1,12 +1,13 @@
 package cl.almejo.vsim.ui.machine;
 
-import cl.almejo.vsim.core.machine.MachineNote;
-import cl.almejo.vsim.core.machine.MachineText;
 import cl.almejo.vsim.core.machine.StateMachine;
 
 import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Where the things of a machine's diagram are drawn, in diagram units: the circle of a state, the path of an arrow,
@@ -28,40 +29,25 @@ final class MachineElementBounds {
     static Optional<Rectangle2D> of(StateMachine machine, Set<String> stateIds, Set<String> transitionIds,
                                     Set<String> noteIds, Set<String> textIds) {
         MachineDiagramGeometry geometry = MachineDiagramGeometry.of(machine);
-        Rectangle2D result = null;
-        for (String stateId : stateIds) {
-            if (machine.state(stateId).isPresent()) {
-                result = union(result, geometry.circle(stateId).getBounds2D());
-            }
-        }
-        for (String transitionId : transitionIds) {
-            if (machine.transition(transitionId).isPresent()) {
-                result = union(result, geometry.arrow(transitionId).path().getBounds2D());
-            }
-        }
-        for (MachineNote note : machine.notes()) {
-            if (noteIds.contains(note.id())) {
-                result = union(result, MachineNotePainting.paperOf(note));
-            }
-        }
-        for (MachineText text : machine.texts()) {
-            if (textIds.contains(text.id())) {
-                result = union(result, MachineTextPainting.box(text));
-            }
-        }
-        return Optional.ofNullable(result);
+        List<Rectangle2D> boxes = new ArrayList<>();
+        stateIds.stream().filter(stateId -> machine.state(stateId).isPresent())
+                .forEach(stateId -> boxes.add(geometry.circle(stateId).getBounds2D()));
+        transitionIds.stream().filter(transitionId -> machine.transition(transitionId).isPresent())
+                .forEach(transitionId -> boxes.add(geometry.arrow(transitionId).path().getBounds2D()));
+        machine.notes().stream().filter(note -> noteIds.contains(note.id()))
+                .forEach(note -> boxes.add(MachineNotePainting.paperOf(note)));
+        machine.texts().stream().filter(text -> textIds.contains(text.id()))
+                .forEach(text -> boxes.add(MachineTextPainting.box(text)));
+        return union(boxes.stream());
     }
 
     /** What {@code machine} covers: its states and arrows, its notes and its texts; empty when it has none. */
     static Optional<Rectangle2D> ofDiagram(StateMachine machine) {
-        Optional<Rectangle2D> diagram = MachineDiagramGeometry.of(machine).bounds();
-        Optional<Rectangle2D> beside = MachineNotePainting.bounds(machine).map(notes ->
-                MachineTextPainting.bounds(machine).map(notes::createUnion).orElse(notes))
-                .or(() -> MachineTextPainting.bounds(machine));
-        return diagram.map(found -> beside.map(found::createUnion).orElse(found)).or(() -> beside);
+        return union(Stream.of(MachineDiagramGeometry.of(machine).bounds(), MachineNotePainting.bounds(machine),
+                MachineTextPainting.bounds(machine)).flatMap(Optional::stream));
     }
 
-    private static Rectangle2D union(Rectangle2D sofar, Rectangle2D more) {
-        return sofar == null ? more : sofar.createUnion(more);
+    private static Optional<Rectangle2D> union(Stream<Rectangle2D> boxes) {
+        return boxes.reduce(Rectangle2D::createUnion);
     }
 }
