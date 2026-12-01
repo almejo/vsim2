@@ -63,6 +63,9 @@ final class InferenceCircuit {
     /** Parts with a state of their own that the walk cannot set (a machine part is checked apart). */
     private static final Set<String> STATEFUL_TYPES = Set.of(StandardComponentTypes.REGISTER,
             StandardComponentTypes.COUNTER, StandardComponentTypes.RAM);
+    private static final Set<String> CLOCK_PINS = Set.of(FlipFlopKind.CLOCK_PIN);
+    /** A flip-flop's asynchronous pins, its RST when an input drives them. */
+    private static final Set<String> ASYNCHRONOUS_PINS = Set.of(SequentialTypes.CLEAR_PIN, SequentialTypes.PRESET_PIN);
     /** Top to bottom, then left to right: the order of the truth table's columns and of a component's pins. */
     private static final Comparator<GridPoint> TOP_TO_BOTTOM = Comparator.comparingInt(GridPoint::y)
             .thenComparingInt(GridPoint::x);
@@ -207,19 +210,18 @@ final class InferenceCircuit {
         flat.components().stream()
                 .filter(component -> component.type().id().equals(StandardComponentTypes.CLOCK))
                 .forEach(clock -> netOf(clock, 0).ifPresent(clockNets::add));
-        if (gated || clockNets.stream().anyMatch(this::isReadByLogic)) {
+        if (gated || clockNets.stream().anyMatch(net -> isReadByLogic(net, CLOCK_PINS))) {
             obstacles.add(InferenceObstacle.of(Kind.CLOCK_THROUGH_LOGIC));
         }
     }
 
-    /** Whether a part that drives something reads {@code netId}, other than at a flip-flop's clock pin. */
-    private boolean isReadByLogic(String netId) {
+    /** Whether a part that drives something reads {@code netId}, other than at a flip-flop's {@code allowed} pins. */
+    private boolean isReadByLogic(String netId, Set<String> allowed) {
         for (FlatPinRef pin : netsById.get(netId).pins()) {
             FlatComponent component = componentsById.get(pin.componentId());
             PinSpec spec = component.type().pin(pin.pinIndex());
-            boolean flipFlopClock = FlipFlopKind.of(component.type().id()).isPresent()
-                    && spec.name().equals(FlipFlopKind.CLOCK_PIN);
-            if (spec.isInput() && !flipFlopClock && drivesSomething(component)) {
+            boolean allowedPin = FlipFlopKind.of(component.type().id()).isPresent() && allowed.contains(spec.name());
+            if (spec.isInput() && !allowedPin && drivesSomething(component)) {
                 return true;
             }
         }
@@ -267,6 +269,31 @@ final class InferenceCircuit {
         } else if (someCleared && !notCleared.isEmpty()) {
             obstacles.add(InferenceObstacle.of(Kind.RESET_NOT_TO_FIRST_STATE, notCleared.getFirst().name()));
         }
+        checkResetReadByLogic();
+    }
+
+    /**
+     * A reset input that also enters the gates or a flip-flop's data pin is refused ({@link Kind#RESET_ALSO_LOGIC}):
+     * the walk takes it out of the inputs, so the logic would be read with whatever value it has now.
+     */
+    private void checkResetReadByLogic() {
+        for (StateBit bit : stateBits) {
+            ComponentType type = bit.flipFlop().type();
+            for (int pinIndex = 0; pinIndex < type.pinCount(); pinIndex++) {
+                Optional<String> net = ASYNCHRONOUS_PINS.contains(type.pin(pinIndex).name())
+                        ? netOf(bit.flipFlop(), pinIndex) : Optional.empty();
+                if (net.isPresent() && isDrivenByResetInput(net.get())
+                        && isReadByLogic(net.get(), ASYNCHRONOUS_PINS)) {
+                    obstacles.add(InferenceObstacle.of(Kind.RESET_ALSO_LOGIC, bit.name()));
+                    return;
+                }
+            }
+        }
+    }
+
+    private boolean isDrivenByResetInput(String netId) {
+        return drivers(netId).stream().anyMatch(pin -> resetSources.contains(pin.componentId())
+                && !StandardComponentTypes.CONSTANT.equals(typeIdOf(pin)));
     }
 
     /** Whether the pin {@code pinName} of {@code bit}'s flip-flop is driven by a switch, a button or an input pin. */
