@@ -17,7 +17,9 @@ import cl.almejo.vsim.core.machine.convert.MachineConversion;
 import cl.almejo.vsim.core.machine.convert.ReadEquation;
 import cl.almejo.vsim.core.machine.convert.StateCodes;
 import cl.almejo.vsim.core.machine.convert.StateEncoding;
+import cl.almejo.vsim.core.machine.convert.TermStates;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.karnaugh.ColoredExpression;
 import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
 import cl.almejo.vsim.ui.problems.MachineProblemText;
 
@@ -26,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The words of «Convertir a circuito» (the mockup of 2026-11-24): what each step says about the machine, its codes,
@@ -229,31 +232,59 @@ public final class ConversionTexts {
         return parts.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", parts));
     }
 
-    /** The minimized equations, each term in words: for a table too big for a map. */
-    static List<EquationText> minimizedEquations(Minimization minimization) {
-        List<EquationText> texts = new ArrayList<>();
+    /** The minimized equations as cards: each term with its Karnaugh colour, in state words; for a table too big for a map. */
+    static List<EquationCard> minimizedCards(ConversionPlan plan, StateMachine machine, Minimization minimization) {
+        List<EquationCard> cards = new ArrayList<>();
         List<String> names = minimization.spec().inputNames();
+        boolean sumOfProducts = minimization.form() == Minimization.Form.SUM_OF_PRODUCTS;
         for (int output = 0; output < minimization.outputs().size(); output++) {
-            List<String> words = new ArrayList<>();
-            for (Term term : minimization.outputs().get(output).terms()) {
-                words.add(Messages.format("machine.convert.term.minimized", TermText.product(term, names),
-                        values(term, names)));
+            List<Term> terms = minimization.outputs().get(output).terms();
+            List<EquationCard.Line> lines = new ArrayList<>();
+            boolean constant = terms.isEmpty() || terms.getFirst().mask() == 0;
+            for (int index = 0; !constant && index < terms.size(); index++) {
+                Term term = terms.get(index);
+                TermStates states = TermStates.of(term, names, plan.codes(), machine);
+                String bits = String.join(LIST_SEPARATOR, Stream.concat(states.bitLiterals().stream(),
+                        states.inputLiterals().stream()).toList());
+                lines.add(new EquationCard.Line(index, sumOfProducts ? TermText.product(term, names)
+                        : TermText.sum(term, names), Messages.format(sumOfProducts ? "machine.convert.term.one"
+                        : "machine.convert.term.zero", where(states)), bits));
             }
-            texts.add(new EquationText(minimization.spec().outputNames().get(output), words,
-                    TermText.typedExpression(minimization, output)));
+            List<ColoredExpression.Run> runs = ColoredExpression.runsOf(minimization, output, term -> term);
+            cards.add(new EquationCard(minimization.spec().outputNames().get(output), new ColoredExpression(runs),
+                    lines));
         }
-        return texts;
+        return cards;
     }
 
-    /** «Q1 = 0, Q0 = 1, x = 1»: the variables the term keeps and their values. */
-    private static String values(Term term, List<String> names) {
-        List<String> parts = new ArrayList<>();
-        for (int input = 0; input < names.size(); input++) {
-            if (term.uses(input, names.size())) {
-                parts.add(names.get(input) + " = " + (term.valueOf(input, names.size()) ? 1 : 0));
-            }
+    /** «en Rojo o Verde con N = 1», «en cualquier estado con P = 0». */
+    private static String where(TermStates states) {
+        String inState;
+        if (states.anyState()) {
+            inState = Messages.text("machine.convert.term.inStates.any");
+        } else if (states.stateNames().isEmpty()) {
+            inState = Messages.text("machine.convert.term.inStates.none");
+        } else {
+            inState = Messages.format("machine.convert.term.inStates.some", orList(states.stateNames()));
         }
-        return parts.isEmpty() ? Messages.text("machine.convert.term.always") : String.join(LIST_SEPARATOR, parts);
+        return states.inputLiterals().isEmpty() ? inState : Messages.format("machine.convert.term.withInputs",
+                inState, String.join(LIST_SEPARATOR, states.inputLiterals()));
+    }
+
+    /** «Rojo», «Rojo o Verde», «Rojo, Verde o Amarillo». */
+    private static String orList(List<String> names) {
+        if (names.size() == 1) {
+            return names.getFirst();
+        }
+        return Messages.format("machine.convert.term.statesOr", String.join(LIST_SEPARATOR,
+                names.subList(0, names.size() - 1)), names.getLast());
+    }
+
+    /** The equations read from the arrows as cards: the words as plain lines, the equation uncoloured. */
+    static List<EquationCard> readCards(ConversionPlan plan, StateMachine machine) {
+        return readEquations(plan, machine).stream().map(equation -> new EquationCard(equation.title(),
+                new ColoredExpression(List.of(new ColoredExpression.Run(equation.equation(), -1))),
+                equation.words().stream().map(EquationCard.Line::plain).toList())).toList();
     }
 
     // --- step 5 ---

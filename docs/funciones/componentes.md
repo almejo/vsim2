@@ -442,8 +442,10 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    flip-flops JK o T, además la J y la K (o la T) de cada bit. Los códigos que no son de ningún estado se ven como «no
    se usa» con X («no importa»).
 4. **Mapas**: con binario o Gray, si caben (hasta 4 variables), los mapas de Karnaugh de cada bit del próximo estado y
-   de cada salida, con sus grupos explicados como en «Circuito desde tabla de verdad»; si no caben, las ecuaciones de
-   la tabla minimizada con cada término en palabras. Con un flip-flop por estado no hace falta Karnaugh: cada ecuación
+   de cada salida, con sus grupos explicados como en «Circuito desde tabla de verdad»; si no caben, una tarjeta por ecuación
+   (D2, D1, R…) con la ecuación grande, cada término de su color como en Karnaugh, y debajo una línea por término con
+   su cuadrito de color y lo que dice con nombres de estado («Vale 1 en Rojo con N = 1», «en Verde o Verde parpadeo»,
+   «en cualquier estado»; los códigos sin estado no se nombran), con los bits («Q2 = 0, N = 1») al pasar el puntero. Con un flip-flop por estado no hace falta Karnaugh: cada ecuación
    se lee de las flechas que llegan al estado («Llegan a S1: desde S0 con x.»), y se explica por qué la del estado
    inicial va negada.
 5. **Crear**: el nombre del componente nuevo («Detector 11 · circuito»), los flip-flops (D, JK o T), las compuertas

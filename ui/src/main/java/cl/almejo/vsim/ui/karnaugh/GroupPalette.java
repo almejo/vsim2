@@ -7,7 +7,7 @@ import java.awt.Color;
  * (deeper) and one for dark themes (brighter), like the frame tints. The fill is the same hue, translucent, so cells
  * and overlapping groups stay readable; the group being explained gets a stronger fill.
  */
-final class GroupPalette {
+public final class GroupPalette {
 
     private static final int[] LIGHT = {0x1E78E6, 0xE07000, 0x2EA043, 0x8347AD, 0x0096A0, 0xE5484D, 0xA88400,
         0xD6409F};
@@ -20,12 +20,12 @@ final class GroupPalette {
     private GroupPalette() {
     }
 
-    static int size() {
+    public static int size() {
         return LIGHT.length;
     }
 
     /** The outline and text colour of group colour {@code index} (wraps around the palette). */
-    static Color color(int index, boolean dark) {
+    public static Color color(int index, boolean dark) {
         int[] palette = dark ? DARK : LIGHT;
         return new Color(palette[Math.floorMod(index, palette.length)]);
     }
