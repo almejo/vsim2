@@ -45,6 +45,11 @@ public final class PanLimits {
                 keepOneSideInSight(content.getMinY(), content.getMaxY(), viewHeight));
     }
 
+    /** Whether {@code content} (on screen) is larger than the view on some side: there is something to pan. */
+    public static boolean canPan(Rectangle2D content, double viewWidth, double viewHeight) {
+        return content.getWidth() > viewWidth || content.getHeight() > viewHeight;
+    }
+
     /** Pans {@code viewport} so that {@code document} fills its view ({@link #toFill}). */
     public static void keepFilling(Viewport viewport, Rectangle2D document, double viewWidth, double viewHeight,
                                    double margin) {

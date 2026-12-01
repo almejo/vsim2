@@ -10,6 +10,7 @@ import com.formdev.flatlaf.util.UIScale;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.KeyStroke;
+import java.awt.Cursor;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
@@ -182,6 +183,19 @@ class MachineDiagramViewerTest {
 
         viewer.dispatchEvent(wheel(viewer, 0, 300));
         assertThat(onScreen(viewer).getCenterY()).isCloseTo(120, within(0.001));
+    }
+
+    @Test
+    void theMoveCursorShowsOnlyWhileThereIsSomethingToPan() {
+        MachineDiagramViewer viewer = viewer(MachineFixtures.detector());
+        assertThat(viewer.getCursor().getType()).isEqualTo(Cursor.DEFAULT_CURSOR);
+
+        viewer.dispatchEvent(ctrlWheel(viewer, 210, 120, -5));
+        assertThat(viewer.getCursor().getType()).isEqualTo(Cursor.MOVE_CURSOR);
+
+        viewer.dispatchEvent(new MouseEvent(viewer, MouseEvent.MOUSE_CLICKED, 0, 0, 50, 50, 2, false,
+                MouseEvent.BUTTON1));
+        assertThat(viewer.getCursor().getType()).isEqualTo(Cursor.DEFAULT_CURSOR);
     }
 
     @Test

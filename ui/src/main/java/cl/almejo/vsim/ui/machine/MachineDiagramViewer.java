@@ -13,6 +13,7 @@ import javax.swing.AbstractAction;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -41,7 +42,8 @@ import java.util.function.Supplier;
  * The colours are the scheme's of each paint.
  *
  * <p>The diagram never leaves the view ({@link PanLimits#toFill}): one that fits stays in the middle and cannot be
- * dragged away; a larger one keeps covering the view, its edges coming in no further than {@link #PAN_MARGIN}.
+ * dragged away; a larger one keeps covering the view, its edges coming in no further than {@link #PAN_MARGIN}. While
+ * there is something to pan the pointer is the move cursor, as the toolbar's hand on the circuit.
  */
 public class MachineDiagramViewer extends JComponent {
 
@@ -79,7 +81,7 @@ public class MachineDiagramViewer extends JComponent {
         setOpaque(true);
         setFocusable(true);
         setToolTipText(Messages.text("machine.viewer.hint"));
-        viewport.addChangeListener(this::repaint);
+        viewport.addChangeListener(this::viewChanged);
         MouseAdapter mouse = new Mouse();
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
@@ -101,7 +103,7 @@ public class MachineDiagramViewer extends JComponent {
         diagramBounds = MachineElementBounds.ofDiagram(newMachine);
         moved = false;
         open();
-        repaint();
+        viewChanged();
     }
 
     /** The view's zoom and pan: diagram units to screen pixels. */
@@ -167,6 +169,18 @@ public class MachineDiagramViewer extends JComponent {
         }
     }
 
+    /** The view moved: it repaints, and the pointer says whether there is something to pan. */
+    private void viewChanged() {
+        setCursor(Cursor.getPredefinedCursor(canPan() ? Cursor.MOVE_CURSOR : Cursor.DEFAULT_CURSOR));
+        repaint();
+    }
+
+    /** Whether the diagram is larger than the view on some side, so a drag or the wheel moves it. */
+    private boolean canPan() {
+        return diagramBounds.filter(bounds -> PanLimits.canPan(PanLimits.onScreen(viewport, bounds), getWidth(),
+                getHeight())).isPresent();
+    }
+
     @Override
     public void setBounds(int x, int y, int width, int height) {
         boolean resized = width != getWidth() || height != getHeight();
@@ -179,6 +193,7 @@ public class MachineDiagramViewer extends JComponent {
         } else {
             open();
         }
+        viewChanged();
     }
 
     private void bindKeys() {

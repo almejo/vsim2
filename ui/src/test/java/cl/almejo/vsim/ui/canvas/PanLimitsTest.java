@@ -51,6 +51,13 @@ class PanLimitsTest {
     }
 
     @Test
+    void thereIsSomethingToPanOnlyWhenTheDrawingIsLargerThanTheViewOnOneSide() {
+        assertThat(PanLimits.canPan(new Rectangle2D.Double(0, 0, 400, 300), VIEW_WIDTH, VIEW_HEIGHT)).isFalse();
+        assertThat(PanLimits.canPan(new Rectangle2D.Double(0, 0, 401, 10), VIEW_WIDTH, VIEW_HEIGHT)).isTrue();
+        assertThat(PanLimits.canPan(new Rectangle2D.Double(0, 0, 10, 301), VIEW_WIDTH, VIEW_HEIGHT)).isTrue();
+    }
+
+    @Test
     void anEditingViewMayLeaveRoomBesideTheDrawingButNeverLoseIt() {
         // a large drawing pushed far to the left: a quarter of the view's width of it comes back
         assertThat(inSight(-5000, 0, 1000, 200).getX()).isCloseTo(5000 - 1000 + VIEW_WIDTH / 4, within(1e-9));
