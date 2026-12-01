@@ -13,6 +13,7 @@ import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.i18n.QuotedNames;
 import cl.almejo.vsim.ui.window.InstanceNames;
 
 import java.util.ArrayList;
@@ -75,7 +76,7 @@ public final class MachineProblemText {
                     finding.transitionIds().size());
             case NONDETERMINISTIC -> nondeterministic(finding, machine, prefix);
             case READS_OUTPUT_OR_RESERVED -> arrowWords(machine, finding, prefix + "readsOutputOrReserved",
-                    String.join(LIST_SEPARATOR, finding.names()));
+                    QuotedNames.list(finding.names()));
             case TOO_MANY_NAMES -> tooManyNames(finding, machine, prefix);
             case TOO_MANY_STATES -> Messages.format(prefix + "overStates", machine.states().size(),
                     MachineLimits.MAXIMUM_STATES);
@@ -94,7 +95,7 @@ public final class MachineProblemText {
             case UNUSED_INPUT -> Messages.format(prefix + "unusedInput", firstName(finding));
             case MOORE_MEALY_CLASH -> mooreMealyClash(finding, machine, prefix);
             case INPUT_UNDEFINED_AT_EDGE -> Messages.format(prefix + "inputUndefined",
-                    String.join(LIST_SEPARATOR, finding.names()));
+                    QuotedNames.list(finding.names()));
             case CLOCK_UNDEFINED -> Messages.format(prefix + "clockUndefined", MachineLimits.CLOCK);
         };
     }

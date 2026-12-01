@@ -189,7 +189,7 @@ class MachinePropertiesOrderTest {
         });
         assertThat(mode.inspectorRows().problemTips()).hasSize(count).allSatisfy(tip ->
                 assertThat(tip.length()).isGreaterThan(30));
-        assertThat(mode.inspectorRows().problemLines()).anyMatch(line -> line.contains("A: falta qué pasa con x = 0"));
+        assertThat(mode.inspectorRows().problemLines()).anyMatch(line -> line.contains("«A»: falta qué pasa con x = 0"));
     }
 
     /**

@@ -14,6 +14,7 @@ import cl.almejo.vsim.core.machine.MachinePinUses;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.i18n.QuotedNames;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.window.InstanceNames;
 import net.miginfocom.swing.MigLayout;
@@ -227,7 +228,7 @@ final class MachinePinRows extends JPanel {
     /**
      * «Los cables de x, y quedaron sueltos (…)»; empty when no wire came loose. The words agree with the wires, not
      * the names (hito 3 review, M5): two copies wired on {@code x} read «Los cables de x quedaron sueltos», and only
-     * one wire reads «El cable de x quedó suelto».
+     * one wire reads «El cable de «x» quedó suelto».
      */
     static Optional<String> looseWiresNotice(List<RemovedPinWire> loose) {
         if (loose.isEmpty()) {
@@ -235,6 +236,6 @@ final class MachinePinRows extends JPanel {
         }
         List<String> names = loose.stream().map(RemovedPinWire::pinName).distinct().toList();
         return Optional.of(Messages.format(loose.size() == 1 ? "machine.pins.loose.one" : "machine.pins.loose.many",
-                String.join(", ", names)));
+                QuotedNames.list(names)));
     }
 }

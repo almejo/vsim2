@@ -91,7 +91,7 @@ class MachineTestComparisonRowsTest {
         assertThat(model.verdict(0)).contains(MachineTestRun.Verdict.NOTHING_EXPECTED);
         assertThat(model.verdict(1)).contains(MachineTestRun.Verdict.FAIL);
         assertThat(model.verdict(2)).contains(MachineTestRun.Verdict.NOTHING_EXPECTED);
-        assertThat(model.summary()).isEqualTo("Prueba «Prueba 1»: 0 ✓, 1 ✗ · en el flanco 2 el circuito dio Z = 1");
+        assertThat(model.summary()).isEqualTo("Prueba «Prueba 1»: 0 ✓, 1 ✗ · en el flanco 2 el circuito dio «Z» = 1");
         assertThat(model.tabTitle(0)).isEqualTo("Prueba 1 ✗");
         assertThat(model.tooltip(verdictRow, 1)).hasValueSatisfying(text -> assertThat(text).contains("circuito"));
     }

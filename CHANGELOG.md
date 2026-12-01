@@ -45,6 +45,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - Máquinas de estado: «Probar…» de la barra de arriba dice en su ayuda por qué está apagado («Ya estás probando»), como los demás botones.
 - Máquinas de estado: dos o más flechas de un estado a sí mismo puestas del mismo lado (arriba, a la derecha, abajo o a la izquierda) ya no quedan una sobre otra: se abren en abanico alrededor de ese lado, con sus condiciones separadas. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
 - Máquinas de estado: la condición de cada flecha se dibuja sobre una placa del color del fondo y por encima de todas las flechas, así una flecha que pasa por detrás de una condición larga no cruza sus letras. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
+- Máquinas de estado: los avisos y textos que nombran un estado, un pin o una máquina (los problemas, «Convertir a circuito…», «¿Qué máquina es?», el cambio Moore ⇄ Mealy, el modo prueba) ponen el nombre entre comillas, para que se note que es un nombre: «El estado «Falla» no se alcanza desde el inicio.».
 
 ### Arreglado
 

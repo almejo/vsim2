@@ -48,7 +48,7 @@ class ConversionAssistantTest {
         assertThat(assistant.step()).isEqualTo(ConversionAssistant.Step.DIAGRAM);
         assertThat(assistant.diagramStep().texts()).contains("Entradas: x",
                 "Salidas: Z (Moore: dependen solo del estado)", "Reloj: CLK, flanco de bajada",
-                "RST vuelve a S0 al tiro, sin esperar el reloj.");
+                "RST vuelve a «S0» al tiro, sin esperar el reloj.");
     }
 
     @Test
@@ -107,10 +107,10 @@ class ConversionAssistantTest {
         assistant.model().chooseEncoding(StateEncoding.ONE_HOT);
 
         assertThat(assistant.mapsStep().showsMaps()).isFalse();
-        assertThat(assistant.mapsStep().texts()).contains("DS1", "Llegan a S1: desde S0 con x.", "DS1 = QS0'·x",
-                "Z vale 1: en S2.", "Z = QS2");
+        assertThat(assistant.mapsStep().texts()).contains("DS1", "Llegan a «S1»: desde «S0» con x.", "DS1 = QS0'·x",
+                "«Z» vale 1: en «S2».", "Z = QS2");
         assertThat(assistant.mapsStep().texts()).anyMatch(text -> text.startsWith(
-                "El flip-flop de S0 guarda el negado, para que el circuito parta en S0 al encender"));
+                "El flip-flop de «S0» guarda el negado, para que el circuito parta en «S0» al encender"));
     }
 
     @Test

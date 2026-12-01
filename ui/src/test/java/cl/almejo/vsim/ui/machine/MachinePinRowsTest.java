@@ -192,10 +192,10 @@ class MachinePinRowsTest {
 
         type(inputs.nameField("x").orElseThrow(), "Z");
         assertThat(machine().inputNames()).containsExactly("x");
-        assertThat(inputs.problemText()).contains("Ya hay una salida Z");
+        assertThat(inputs.problemText()).contains("Ya hay una salida «Z»");
 
         type(inputs.nameField("x").orElseThrow(), "CLK");
-        assertThat(inputs.problemText()).contains("CLK es de todas las máquinas");
+        assertThat(inputs.problemText()).contains("«CLK» es de todas las máquinas");
 
         type(inputs.nameField("x").orElseThrow(), "2x");
         assertThat(inputs.problemText())
@@ -238,7 +238,7 @@ class MachinePinRowsTest {
         assertThat(inputs.usesText("x")).isEqualTo("en 4 flechas");
         assertThat(inputs.removeButton("b")).isPresent();
         assertThat(inputs.removeButton("x")).as("a used pin cannot be removed").isEmpty();
-        assertThat(inputs.usesLink("x").orElseThrow().getToolTipText()).contains("x se usa en 4 flechas")
+        assertThat(inputs.usesLink("x").orElseThrow().getToolTipText()).contains("«x» se usa en 4 flechas")
                 .as("a tooltip, with the term of the list and no word that only fits a plural")
                 .doesNotEndWith(".").contains("«en ninguna flecha»").doesNotContain("verlas", "sin usar");
         assertThat(inputs.counterText()).isEqualTo("2 de 16");
@@ -381,7 +381,7 @@ class MachinePinRowsTest {
         assertThat(inputs.busText()).isEqualTo("in[1:0]");
         assertThat(inputs.firstColumn()).startsWith("0", "1");
         assertThat(view.statusBar().text())
-                .contains("Los cables de x, y quedaron sueltos (Deshacer los vuelve a conectar)");
+                .contains("Los cables de «x», «y» quedaron sueltos (Deshacer los vuelve a conectar)");
 
         perform(view.actions().undo());
 
@@ -415,9 +415,9 @@ class MachinePinRowsTest {
         RemovedPinWire second = new RemovedPinWire(Optional.empty(), new ElementId("c2"), "x", new GridPoint(0, 12));
 
         assertThat(MachinePinRows.looseWiresNotice(List.of(first)))
-                .contains("El cable de x quedó suelto (Deshacer lo vuelve a conectar)");
+                .contains("El cable de «x» quedó suelto (Deshacer lo vuelve a conectar)");
         assertThat(MachinePinRows.looseWiresNotice(List.of(first, second))).as("two copies wired on x")
-                .contains("Los cables de x quedaron sueltos (Deshacer los vuelve a conectar)");
+                .contains("Los cables de «x» quedaron sueltos (Deshacer los vuelve a conectar)");
     }
 
     @Test
@@ -432,7 +432,7 @@ class MachinePinRowsTest {
 
         assertThat(document.document().component(piece.id()).orElseThrow().appearance())
                 .as("one-unit stubs cannot be pulled back: RST would touch y's").isPresent();
-        assertThat(view.statusBar().text()).contains("Los cables de x, y quedaron sueltos")
+        assertThat(view.statusBar().text()).contains("Los cables de «x», «y» quedaron sueltos")
                 .contains("el pin in quedó en otro lugar (su lugar estaba ocupado)");
     }
 

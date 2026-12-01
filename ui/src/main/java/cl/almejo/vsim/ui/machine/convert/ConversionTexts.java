@@ -19,6 +19,7 @@ import cl.almejo.vsim.core.machine.convert.StateCodes;
 import cl.almejo.vsim.core.machine.convert.StateEncoding;
 import cl.almejo.vsim.core.machine.convert.TermStates;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.i18n.QuotedNames;
 import cl.almejo.vsim.ui.karnaugh.ColoredExpression;
 import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
 import cl.almejo.vsim.ui.problems.MachineProblemText;
@@ -274,10 +275,10 @@ public final class ConversionTexts {
     /** «Rojo», «Rojo o Verde», «Rojo, Verde o Amarillo». */
     private static String orList(List<String> names) {
         if (names.size() == 1) {
-            return names.getFirst();
+            return QuotedNames.of(names.getFirst());
         }
-        return Messages.format("machine.convert.term.statesOr", String.join(LIST_SEPARATOR,
-                names.subList(0, names.size() - 1)), names.getLast());
+        return Messages.format("machine.convert.term.statesOr", QuotedNames.list(
+                names.subList(0, names.size() - 1)), QuotedNames.of(names.getLast()));
     }
 
     /** The equations read from the arrows as cards: the words as plain lines, the equation uncoloured. */

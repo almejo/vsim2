@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.machine.MachineKindChange.StateSplit;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.i18n.QuotedNames;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,13 +42,14 @@ final class MachineKindChangeText {
         List<String> lines = new ArrayList<>();
         for (StateMerge merge : preview.merges()) {
             lines.add(Messages.format("machine.kindChange.merge",
-                    String.join(", ", merge.mergedStateIds().stream()
+                    QuotedNames.list(merge.mergedStateIds().stream()
                             .map(id -> nameOf(preview.original(), id)).toList()),
-                    nameOf(preview.original(), merge.keptStateId())));
+                    QuotedNames.of(nameOf(preview.original(), merge.keptStateId()))));
         }
         for (StateSplit split : preview.splits()) {
-            lines.add(Messages.format("machine.kindChange.split", nameOf(preview.original(), split.originalStateId()),
-                    String.join(", ", split.stateIds().stream().map(id -> nameOf(preview.result(), id)).toList())));
+            lines.add(Messages.format("machine.kindChange.split",
+                    QuotedNames.of(nameOf(preview.original(), split.originalStateId())),
+                    QuotedNames.list(split.stateIds().stream().map(id -> nameOf(preview.result(), id)).toList())));
         }
         if (preview.merges().isEmpty() && preview.splits().isEmpty()) {
             lines.add(Messages.text(byDirection(direction, "machine.kindChange.noMerges", "machine.kindChange.noSplits")));
@@ -59,7 +61,7 @@ final class MachineKindChangeText {
         }
         if (!preview.shiftedOutputs().isEmpty()) {
             lines.add(Messages.format(byDirection(direction, "machine.kindChange.shifted.toMealy",
-                    "machine.kindChange.shifted.toMoore"), String.join(", ", preview.shiftedOutputs())));
+                    "machine.kindChange.shifted.toMoore"), QuotedNames.list(preview.shiftedOutputs())));
         }
         if (!preview.initialStateOutputs().isEmpty()) {
             lines.add(Messages.format("machine.kindChange.initialOutputs",

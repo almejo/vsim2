@@ -60,6 +60,6 @@ class MachineProblemShortTextTest {
         MachineFinding stays = new MachineFinding(MachineFinding.Kind.STAYS_FOR_SOME_INPUT, List.of("a"), List.of(),
                 List.of(), Map.of("x", false), -1);
 
-        assertThat(MachineProblemText.shortSentence(stays, machine())).isEqualTo("A: falta qué pasa con x = 0");
+        assertThat(MachineProblemText.shortSentence(stays, machine())).isEqualTo("«A»: falta qué pasa con x = 0");
     }
 }

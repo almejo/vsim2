@@ -539,6 +539,7 @@ En la pestaña de una máquina, lo que tiene mal se ve en el mismo diagrama, y s
 - **Mostrar un problema** (con F8, «Ver» o un clic en la lista Problemas): elige los estados o flechas de los que habla y los pone al medio de la vista; mientras siguen elegidos, los brillos de los demás problemas se apagan a un cuarto, así que ese se distingue aunque brillen varios. Con Animaciones encendidas, además parpadean con un anillo ancho de su color (rojo o amarillo), y si la pestaña recién se abre, el parpadeo espera a que se vea. Un problema que no es de un estado ni de una flecha (como «Ningún estado es inicial» o «CLK sin 0 ni 1») tiene su «Ver» apagado, y su ayuda dice por qué. Elegir otra cosa devuelve los demás brillos. Un clic en la fila de la lista Problemas del circuito hace lo mismo: abre la máquina y deja resaltado el problema de esa fila, no todos a la vez.
 - **Al corregirlo**, el brillo se va en el acto, sin esperar a la simulación.
 - **En el circuito**, la pieza de una máquina que tiene algún error brilla en rojo con el triángulo de advertencia; los avisos no la marcan.
+- **Los nombres, entre comillas**: toda frase de una máquina que nombra un estado, un pin, una máquina o una flecha (los problemas, «Convertir a circuito…», «¿Qué máquina es?», el cambio Moore ⇄ Mealy, el modo prueba) pone el nombre entre comillas («El estado «Falla» no se alcanza desde el inicio.»; en inglés, “Falla”), para que se note que es un nombre y no una palabra de la frase.
 
 ## Terminal y teclado
 

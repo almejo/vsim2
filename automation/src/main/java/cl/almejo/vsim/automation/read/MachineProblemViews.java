@@ -42,9 +42,10 @@ public final class MachineProblemViews {
 
     /** What {@code finding} says about {@code machine}, in English, naming its states, arrows and pins. */
     public static String sentence(MachineFinding finding, StateMachine machine) {
-        String states = String.join(", ", finding.stateIds().stream().map(id -> stateName(machine, id)).toList());
+        String states = String.join(", ",
+                finding.stateIds().stream().map(id -> quoted(stateName(machine, id))).toList());
         String arrows = String.join(", ", finding.transitionIds().stream().map(id -> arrow(machine, id)).toList());
-        String names = String.join(", ", finding.names());
+        String names = String.join(", ", finding.names().stream().map(MachineProblemViews::quoted).toList());
         return switch (finding.kind()) {
             case NO_STATES -> "it has no states";
             case NO_INITIAL_STATE -> "no state is marked as initial, so it holds no state and drives 0";
@@ -79,14 +80,19 @@ public final class MachineProblemViews {
                 + ": all are kept, but no more can be added";
     }
 
+    /** A name the user gave between quotes, so the sentence shows it is a name. */
+    private static String quoted(String name) {
+        return "\"" + name + "\"";
+    }
+
     private static String stateName(StateMachine machine, String stateId) {
         return machine.state(stateId).map(MachineState::name).orElse(stateId);
     }
 
     private static String arrow(StateMachine machine, String transitionId) {
         return machine.transition(transitionId)
-                .map(transition -> "the arrow " + stateName(machine, transition.fromId()) + " -> "
-                        + stateName(machine, transition.toId()) + " \"" + transition.condition() + "\"")
+                .map(transition -> "the arrow " + quoted(stateName(machine, transition.fromId())) + " -> "
+                        + quoted(stateName(machine, transition.toId())) + " \"" + transition.condition() + "\"")
                 .orElse(transitionId);
     }
 
