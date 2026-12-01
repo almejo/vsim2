@@ -1,4 +1,4 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.io.CircuitFormatException;
@@ -12,7 +12,7 @@ import java.util.concurrent.Executor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class LogisimImportJobTest {
+class ImportJobTest {
 
     /** A delayer the test fires by hand: nothing waits for real time. */
     private static final class FakeDelayer implements Delayer {
@@ -54,8 +54,8 @@ class LogisimImportJobTest {
     private final ManualExecutor eventThread = new ManualExecutor();
     private Runnable cancelFromDialog;
 
-    private LogisimImportJob job(LogisimImportJob.Loader loader) {
-        return new LogisimImportJob(worker, eventThread, delayer, loader, new LogisimImportJob.Progress() {
+    private ImportJob<ImportResult> job(ImportJob.Loader<ImportResult> loader) {
+        return new ImportJob<>(worker, eventThread, delayer, loader, new ImportJob.Progress() {
             @Override
             public void show(Runnable cancel) {
                 cancelFromDialog = cancel;
@@ -66,7 +66,7 @@ class LogisimImportJobTest {
             public void hide() {
                 events.add("hide");
             }
-        }, new LogisimImportJob.Outcome() {
+        }, new ImportJob.Outcome<>() {
             @Override
             public void imported(Path file, ImportResult result) {
                 events.add("imported " + file.getFileName());

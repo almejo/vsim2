@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.ImportDialogs;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -44,11 +45,11 @@ final class LogisimExportFeatures extends FileExportFeatures {
     private static final ComponentTypeRegistry BASE_REGISTRY = StandardComponentTypes.registry();
 
     private final LogisimExportExtension.Chooser chooser;
-    private final LogisimImportDialogs dialogs;
+    private final ImportDialogs dialogs;
     private final Executor worker;
     private final Executor eventThread;
 
-    LogisimExportFeatures(EditorView view, LogisimExportExtension.Chooser chooser, LogisimImportDialogs dialogs,
+    LogisimExportFeatures(EditorView view, LogisimExportExtension.Chooser chooser, ImportDialogs dialogs,
                           Executor worker, Executor eventThread) {
         // After «PDF…», else after «Imagen…» in Archivo ▸ Exportar, else last.
         super(view, LogisimExportTexts.ACTION, LogisimExportTexts.MENU_ITEM, ExportIcons.EXPORT_LOGISIM, SHORTCUT_ID,

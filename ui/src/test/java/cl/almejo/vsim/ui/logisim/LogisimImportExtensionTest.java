@@ -1,5 +1,7 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.ImportDialogs;
+import cl.almejo.vsim.ui.importreport.ImportJob;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -114,7 +116,7 @@ class LogisimImportExtensionTest {
         }
     };
 
-    private final LogisimImportDialogs dialogs = new LogisimImportDialogs() {
+    private final ImportDialogs dialogs = new ImportDialogs() {
         @Override
         public void problem(Component parent, String title, String message, String details) {
             problems.add(message);
@@ -130,8 +132,8 @@ class LogisimImportExtensionTest {
         }
 
         @Override
-        public LogisimImportJob.Progress progress(Component parent) {
-            return new LogisimImportJob.Progress() {
+        public ImportJob.Progress progress(Component parent) {
+            return new ImportJob.Progress() {
                 @Override public void show(Runnable cancel) { }
                 @Override public void hide() { }
             };

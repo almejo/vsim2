@@ -1,5 +1,7 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.ImportDialogs;
+import cl.almejo.vsim.ui.importreport.SwingImportDialogs;
 import cl.almejo.vsim.ui.app.DaemonThreads;
 import cl.almejo.vsim.ui.app.FileDialogs;
 import cl.almejo.vsim.ui.app.FileNames;
@@ -30,18 +32,18 @@ public final class LogisimExportExtension implements EditorExtension {
     }
 
     private final Chooser chooser;
-    private final LogisimImportDialogs dialogs;
+    private final ImportDialogs dialogs;
     private final Executor worker;
     private final Executor eventThread;
 
     /** The real thing: a save dialog, the import's dialogs, a worker thread of its own. */
     public LogisimExportExtension() {
-        this(LogisimExportExtension::chooseFile, new SwingLogisimImportDialogs(),
+        this(LogisimExportExtension::chooseFile, new SwingImportDialogs(LogisimImportTexts.PROGRESS_TEXT),
                 DaemonThreads.single("logisim-export"), SwingUtilities::invokeLater);
     }
 
     /** {@code worker} converts and writes, {@code eventThread} tells the user. */
-    LogisimExportExtension(Chooser chooser, LogisimImportDialogs dialogs, Executor worker, Executor eventThread) {
+    LogisimExportExtension(Chooser chooser, ImportDialogs dialogs, Executor worker, Executor eventThread) {
         this.chooser = chooser;
         this.dialogs = dialogs;
         this.worker = worker;

@@ -1,10 +1,10 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import javax.swing.Timer;
 
 /** Runs something on the event thread after a while; the test fires it by hand instead of waiting. */
 @FunctionalInterface
-interface Delayer {
+public interface Delayer {
 
     /** Runs {@code action} once, {@code milliseconds} from now, unless the returned handle is run first. */
     Runnable after(long milliseconds, Runnable action);
