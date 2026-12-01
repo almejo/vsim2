@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashSet;
 import java.util.List;
@@ -43,7 +44,8 @@ class VerilogLayoutTest {
      */
     private static final double MOST_AREA_RATIO = 16.0;
 
-    private static final ComponentTypeRegistry REGISTRY = StandardComponentTypes.registry();
+    /** The same for a circuit of pins and one machine: measured 3.2 to 4.1 (2026-12-01). */
+    private static final double MOST_AREA_RATIO_WITH_MACHINES = 6.0;
 
     static Stream<Arguments> everyFixture() {
         return VerilogTestImports.FIXTURES.stream()
@@ -53,11 +55,13 @@ class VerilogLayoutTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyFixture")
     void noPartsOverlap(String name, VerilogLevel level) {
-        List<Component> components = document(name, level).components();
+        CircuitDocument document = document(name, level);
+        ComponentTypeRegistry registry = registryFor(document);
+        List<Component> components = document.components();
         for (int first = 0; first < components.size(); first++) {
             for (int second = first + 1; second < components.size(); second++) {
-                Bounds firstBox = bounds(components.get(first));
-                Bounds secondBox = bounds(components.get(second));
+                Bounds firstBox = bounds(registry, components.get(first));
+                Bounds secondBox = bounds(registry, components.get(second));
                 assertThat(sharesArea(firstBox, secondBox))
                         .as("%s and %s", components.get(first), components.get(second)).isFalse();
             }
@@ -68,19 +72,20 @@ class VerilogLayoutTest {
     @MethodSource("everyFixture")
     void inputsLeftOfOutputs(String name, VerilogLevel level) {
         CircuitDocument document = document(name, level);
+        ComponentTypeRegistry registry = registryFor(document);
         int rightmostInput = ofType(document, StandardComponentTypes.INPUT_PIN).stream()
-                .mapToInt(component -> bounds(component).maximumX()).max().orElseThrow();
+                .mapToInt(component -> bounds(registry, component).maximumX()).max().orElseThrow();
         List<Component> parts = document.components();
         for (Component part : parts) {
             if (!part.typeId().equals(StandardComponentTypes.INPUT_PIN)) {
-                assertThat(bounds(part).x()).as("%s right of the inputs", part).isGreaterThan(rightmostInput);
+                assertThat(bounds(registry, part).x()).as("%s right of the inputs", part).isGreaterThan(rightmostInput);
             }
         }
         int leftmostOutput = ofType(document, StandardComponentTypes.OUTPUT_PIN).stream()
-                .mapToInt(component -> bounds(component).x()).min().orElseThrow();
+                .mapToInt(component -> bounds(registry, component).x()).min().orElseThrow();
         for (Component part : parts) {
             if (!part.typeId().equals(StandardComponentTypes.OUTPUT_PIN)) {
-                assertThat(bounds(part).maximumX()).as("%s left of the outputs", part).isLessThan(leftmostOutput);
+                assertThat(bounds(registry, part).maximumX()).as("%s left of the outputs", part).isLessThan(leftmostOutput);
             }
         }
     }
@@ -121,6 +126,17 @@ class VerilogLayoutTest {
                 .isLessThanOrEqualTo(MOST_AREA_RATIO);
     }
 
+    /** A machine is one box among the parts: with it the circuit is still as compact, and needs no tunnel. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"detector-101", "detector-101-sv", "semaforo",
+            "paquete-sv", "maquina-sincrona", "maquina-reset-bajo"})
+    void layoutStaysCompactWithMachines(String name) {
+        Imported imported = VerilogTestImports.imported(name, VerilogLevel.BLOCKS);
+        assertThat(imported.result().document().definitions()).hasSize(1);
+        assertThat(imported.statistics().areaRatio()).isLessThanOrEqualTo(MOST_AREA_RATIO_WITH_MACHINES);
+        assertThat(imported.statistics().tunnels()).isZero();
+    }
+
     /** The drawn circuit joins exactly what the glue meant: each signal one net, no two signals in one net. */
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyFixture")
@@ -134,10 +150,11 @@ class VerilogLayoutTest {
     @MethodSource("everyFixture")
     void noWireCrossesABody(String name, VerilogLevel level) {
         CircuitDocument document = document(name, level);
+        ComponentTypeRegistry registry = registryFor(document);
         for (Wire wire : document.wires()) {
             for (Component part : document.components()) {
-                Bounds box = bounds(part);
-                Set<GridPoint> pins = new HashSet<>(REGISTRY.typeOf(part).forComponent(part).pinLocations(part));
+                Bounds box = bounds(registry, part);
+                Set<GridPoint> pins = new HashSet<>(registry.typeOf(part).forComponent(part).pinLocations(part));
                 for (GridPoint point : points(wire)) {
                     boolean inside = point.x() >= box.x() && point.x() <= box.maximumX()
                             && point.y() >= box.y() && point.y() <= box.maximumY();
@@ -184,7 +201,7 @@ class VerilogLayoutTest {
 
     private static void assertJoinsExactly(Imported imported) {
         CircuitDocument document = imported.result().document();
-        Netlist netlist = new NetlistCompiler(REGISTRY).compile(document);
+        Netlist netlist = new NetlistCompiler(registryFor(document)).compile(document);
         Set<Net> used = new HashSet<>();
         for (Set<PinRef> intended : imported.intendedNets()) {
             Set<Net> nets = intended.stream().map(pin -> netlist.netForPin(pin).orElseThrow(
@@ -215,8 +232,13 @@ class VerilogLayoutTest {
                 .map(YosysPort::name).toList();
     }
 
-    private static Bounds bounds(Component component) {
-        ComponentType type = REGISTRY.typeOf(component);
+    /** The registry that also knows the machines the import put in {@code document}. */
+    private static ComponentTypeRegistry registryFor(CircuitDocument document) {
+        return VerilogTestImports.registryFor(document);
+    }
+
+    private static Bounds bounds(ComponentTypeRegistry registry, Component component) {
+        ComponentType type = registry.typeOf(component);
         return type.bounds(component);
     }
 

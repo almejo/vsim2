@@ -48,9 +48,15 @@ public final class FsmMachines {
     /** Too many inputs to simplify the conditions. Arguments: the machine, its inputs, the limit. */
     public static final String CONDITIONS_NOT_MINIMISED = "verilogImport.note.machineConditionsNotMinimised";
 
+    /**
+     * The machine is over VSim's limits (states, inputs, outputs), so it stays a text on the canvas; the user is told
+     * to make the JSON without machine extraction. Arguments: the machine's register, the limits.
+     */
+    public static final String TOO_BIG = "verilogImport.note.machineTooBig";
+
     /** Every note key of the machines, for the bundles' check. */
     public static final List<String> MESSAGE_KEYS =
-            List.of(STATE_NAMES_NUMBERED, RESERVED_NAME_RENAMED, CONDITIONS_NOT_MINIMISED);
+            List.of(STATE_NAMES_NUMBERED, RESERVED_NAME_RENAMED, CONDITIONS_NOT_MINIMISED, TOO_BIG);
 
     /** Diagram units between neighbouring states' centres: a state is 40 wide, a loop or label fits between. */
     private static final double NEIGHBOUR_DISTANCE = 260;

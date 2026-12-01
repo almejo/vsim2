@@ -13,6 +13,7 @@ import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.io.placement.GridOccupancy;
 import cl.almejo.vsim.core.io.placement.WireRouter;
 import cl.almejo.vsim.core.netlist.PinRef;
@@ -206,7 +207,8 @@ final class VerilogLayout {
             case StandardComponentTypes.REGISTER, StandardComponentTypes.FLIP_FLOP_DATA ->
                     LayeredPlacement.Role.SEQUENTIAL;
             case StandardComponentTypes.CONSTANT -> LayeredPlacement.Role.CONSTANT;
-            default -> LayeredPlacement.Role.OTHER;
+            default -> part.typeId().startsWith(SubcircuitTypes.PREFIX) ? LayeredPlacement.Role.SEQUENTIAL
+                    : LayeredPlacement.Role.OTHER;
         };
     }
 

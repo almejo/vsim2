@@ -3,10 +3,13 @@ package cl.almejo.vsim.core.io.verilog;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.importing.ImportResult;
+import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.InterfacePins;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -54,12 +57,14 @@ public final class VerilogImporter {
     public static ImportResult importModule(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
                                             List<String> sourceTexts, UnaryOperator<String> untranslatedText) {
         Objects.requireNonNull(sourceTexts, "sourceTexts");
-        return imported(netlist, top, registry, untranslatedText, VerilogLayout.TunnelRule.DEFAULT).result();
+        return imported(netlist, top, registry, sourceTexts, untranslatedText, VerilogLayout.TunnelRule.DEFAULT)
+                .result();
     }
 
     /** The import with what the tests check besides ({@link Imported}), with a given tunnel rule. */
     static Imported imported(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
-                             UnaryOperator<String> untranslatedText, VerilogLayout.TunnelRule tunnelRule) {
+                             List<String> sourceTexts, UnaryOperator<String> untranslatedText,
+                             VerilogLayout.TunnelRule tunnelRule) {
         Objects.requireNonNull(netlist, "netlist");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(untranslatedText, "untranslatedText");
@@ -67,7 +72,7 @@ public final class VerilogImporter {
         if (module == null) {
             throw new IllegalArgumentException("no module " + top + " in the netlist");
         }
-        return new Run(module, registry, untranslatedText, tunnelRule).run();
+        return new Run(module, registry, sourceTexts, untranslatedText, tunnelRule).run();
     }
 
     /** A cell left out and the text standing for it. */
@@ -77,7 +82,8 @@ public final class VerilogImporter {
     /** One import. */
     private static final class Run {
         private final YosysModule module;
-        private final ComponentTypeRegistry registry;
+        private ComponentTypeRegistry registry;
+        private final List<String> sourceTexts;
         private final UnaryOperator<String> untranslatedText;
         private final VerilogLayout.TunnelRule tunnelRule;
         private final VerilogNames names;
@@ -86,10 +92,11 @@ public final class VerilogImporter {
         private final List<LeftOut> leftOut = new ArrayList<>();
         private final List<ImportNote> notes = new ArrayList<>();
 
-        Run(YosysModule module, ComponentTypeRegistry registry, UnaryOperator<String> untranslatedText,
-            VerilogLayout.TunnelRule tunnelRule) {
+        Run(YosysModule module, ComponentTypeRegistry registry, List<String> sourceTexts,
+            UnaryOperator<String> untranslatedText, VerilogLayout.TunnelRule tunnelRule) {
             this.module = module;
             this.registry = registry;
+            this.sourceTexts = List.copyOf(sourceTexts);
             this.untranslatedText = untranslatedText;
             this.tunnelRule = tunnelRule;
             this.names = new VerilogNames(module);
@@ -97,7 +104,7 @@ public final class VerilogImporter {
 
         Imported run() {
             addPorts();
-            VerilogPartMapper mapper = new VerilogPartMapper(module, names);
+            VerilogPartMapper mapper = new VerilogPartMapper(module, names, sourceTexts);
             for (YosysCell cell : module.cells().values()) {
                 CellMapping mapping = mapper.map(cell);
                 if (mapping.unsupported()) {
@@ -108,6 +115,7 @@ public final class VerilogImporter {
                     aliases.putAll(mapping.aliases());
                 }
             }
+            registry = withMachines(mapper.machines());
             List<VerilogPart> resolved = parts.stream().map(part -> part.withBitsResolved(this::resolve)).toList();
             BusGlue.Glued glued = new BusGlue(registry, names, module.name()).glue(resolved, quietBits());
             notes.addAll(glued.notes());
@@ -116,6 +124,7 @@ public final class VerilogImporter {
             VerilogLayout.Result layout = new VerilogLayout(registry, names, module.name(), tunnelRule)
                     .layOut(glued.parts(), glued.signals(), placeholders);
             notes.addAll(layout.notes());
+            mapper.machines().forEach(layout.document()::putDefinition);
             for (int index = 0; index < leftOut.size(); index++) {
                 Optional<ElementId> text = Optional.of(layout.placeholderIds().get(index));
                 leftOut.get(index).notes().forEach(note -> notes.add(note.withElement(text)));
@@ -123,6 +132,16 @@ public final class VerilogImporter {
             List<ImportNote> sorted = notes.stream().sorted(Comparator.comparing(ImportNote::kind)).toList();
             return new Imported(new ImportResult(layout.document(), sorted), layout.intendedNets(),
                     layout.statistics());
+        }
+
+        /** The registry that also knows the machine instances: they are types of a document's definitions. */
+        private ComponentTypeRegistry withMachines(List<ComponentDefinition> machines) {
+            if (machines.isEmpty()) {
+                return registry;
+            }
+            CircuitDocument definitions = new CircuitDocument();
+            machines.forEach(definitions::putDefinition);
+            return registry.extendedWith(SubcircuitTypes.resolverFor(definitions));
         }
 
         /** Inputs first, then outputs, each in the module's order, labelled with the port's name. */

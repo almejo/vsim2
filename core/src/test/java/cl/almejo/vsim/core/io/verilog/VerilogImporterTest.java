@@ -83,23 +83,6 @@ class VerilogImporterTest {
         }
     }
 
-    /** Until machines are imported, a {@code $fsm} cell is a note and a text where it would be. */
-    @Test
-    void unsupportedCellIsANoteAndAText() {
-        ImportResult result = VerilogImporter.importModule(
-                VerilogTestImports.netlist("detector-101", VerilogLevel.BLOCKS), "detector_101",
-                StandardComponentTypes.registry(), List.of(), type -> "No se pudo traducir: " + type);
-        ImportNote note = theNote(result, VerilogNotes.UNSUPPORTED_CELL);
-        assertThat(note.kind()).isEqualTo(ImportNote.Kind.UNSUPPORTED);
-        assertThat(note.arguments()).containsExactly("$fsm");
-        assertThat(note.where()).hasValueSatisfying(where -> assertThat(where).startsWith("detector-101.v:"));
-        assertThat(note.element()).isEqualTo(Optional.of(result.document().labels().getFirst().id()));
-        assertThat(result.document().labels()).extracting(TextLabel::text)
-                .containsExactly("No se pudo traducir: $fsm");
-        assertThat(inputPinLabels(result.document())).containsExactlyInAnyOrder("clk", "reset", "x");
-        assertThat(outputPinLabels(result.document())).containsExactly("z");
-    }
-
     @ParameterizedTest
     @EnumSource(VerilogLevel.class)
     void registerEdgeIsRising(VerilogLevel level) {

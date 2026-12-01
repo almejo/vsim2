@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.io.verilog.VerilogImporter;
 import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.core.io.verilog.YosysNetlist;
 import cl.almejo.vsim.core.io.verilog.YosysNetlistReader;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.simulation.CircuitFlattener;
@@ -18,6 +19,7 @@ import cl.almejo.vsim.ui.paint.PainterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,6 +40,14 @@ class VerilogPicturesTest {
     /** Events run before the picture, so the wires show settled values (a clocked circuit has none to run). */
     private static final int SETTLING_STEPS = 10_000;
 
+    /** The Verilog source of fixture JSON {@code json} ({@code name.level.json}): {@code name.v} or {@code name.sv}. */
+    private static String sourceOf(Path json) throws IOException {
+        String name = json.getFileName().toString();
+        String base = name.substring(0, name.indexOf('.'));
+        Path source = FIXTURES.resolve(base + ".v");
+        return Files.readString(Files.exists(source) ? source : FIXTURES.resolve(base + ".sv"));
+    }
+
     @Test
     @EnabledIfEnvironmentVariable(named = "VSIM_VERILOG_PICTURES", matches = ".+")
     void drawEveryFixture() throws Exception {
@@ -45,7 +55,8 @@ class VerilogPicturesTest {
         Files.createDirectories(folder);
         List<Path> netlists;
         try (var files = Files.list(FIXTURES)) {
-            netlists = files.filter(path -> path.toString().endsWith(".json")).sorted().toList();
+            netlists = files.filter(path -> path.toString().endsWith(".json")
+                    && !path.toString().contains("read-verilog")).sorted().toList();
         }
         for (Path json : netlists) {
             YosysNetlist netlist;
@@ -53,9 +64,10 @@ class VerilogPicturesTest {
                 netlist = YosysNetlistReader.read(stream);
             }
             String top = netlist.topModule().orElseThrow();
-            ComponentTypeRegistry registry = StandardComponentTypes.registry();
-            CircuitDocument document = VerilogImporter.importModule(netlist, top, registry, List.of(),
-                    type -> "No se pudo traducir: " + type).document();
+            CircuitDocument document = VerilogImporter.importModule(netlist, top, StandardComponentTypes.registry(),
+                    List.of(sourceOf(json)), type -> "No se pudo traducir: " + type).document();
+            ComponentTypeRegistry registry = StandardComponentTypes.registry()
+                    .extendedWith(SubcircuitTypes.resolverFor(document));
             Netlist compiled = new NetlistCompiler(registry).compile(document);
             SimulationEngine engine = new SimulationEngine();
             engine.update(new CircuitFlattener(registry).flatten(document, compiled));

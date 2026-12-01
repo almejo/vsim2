@@ -4,6 +4,9 @@ import cl.almejo.vsim.core.component.standard.ArithmeticTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.machine.MachineLimits;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,6 +38,8 @@ final class VerilogPartMapper {
     private static final int MOST_GATE_INPUTS = 8;
     /** A VSim mux has at most 8 inputs, a demultiplexer 8 outputs: 3 select bits. */
     private static final int MOST_SELECT_BITS = 3;
+    /** Ids of the machine definitions: {@code fsm1}, {@code fsm2}… */
+    private static final String MACHINE_ID_PREFIX = "fsm";
     private static final YosysBit ZERO = new YosysBit.Constant('0');
     /** The mux's «Entradas» (2, 4 or 8, as text). */
     private static final String MUX_INPUTS = "inputs";
@@ -48,17 +53,25 @@ final class VerilogPartMapper {
 
     private final YosysModule module;
     private final VerilogNames names;
+    private final List<String> sourceTexts;
+    private final List<ComponentDefinition> machines = new ArrayList<>();
     private int nextFreshNet;
 
-    VerilogPartMapper(YosysModule module, VerilogNames names) {
+    VerilogPartMapper(YosysModule module, VerilogNames names, List<String> sourceTexts) {
         this.module = module;
         this.names = names;
+        this.sourceTexts = List.copyOf(sourceTexts);
         this.nextFreshNet = highestNet(module) + 1;
     }
 
     /** What {@code cell} becomes; no parts and no aliases (with a note) when VSim has no part for it. */
     CellMapping map(YosysCell cell) {
         return new Rule(cell).apply();
+    }
+
+    /** The machine definitions made so far for {@code $fsm} cells, to go into the document. */
+    List<ComponentDefinition> machines() {
+        return List.copyOf(machines);
     }
 
     private static int highestNet(YosysModule module) {
@@ -130,8 +143,38 @@ final class VerilogPartMapper {
                 case "$sshr" -> shift(signed("A") ? ArithmeticTypes.ARITHMETIC_RIGHT : ArithmeticTypes.LOGICAL_RIGHT);
                 case "$dff", "$dffe", "$adff", "$adffe" -> wordRegister();
                 case "$dlatch" -> wordLatch();
+                case "$fsm" -> machine();
                 default -> gateLevelSequential();
             };
+        }
+
+        // --- state machines ---
+
+        /**
+         * A {@code $fsm} cell as one instance of a machine definition ({@link FsmMachines}); over VSim's limits it is
+         * left out with a note saying how to get the circuit without machine extraction. An active-low reset goes
+         * through a NOT, since the machine's {@code RST} is active high.
+         */
+        private boolean machine() {
+            String definitionId = MACHINE_ID_PREFIX + (machines.size() + 1);
+            String registerName = StateNames.registerName(cell);
+            String name = registerName.isBlank() ? definitionId : registerName;
+            Optional<FsmImport> built = FsmMachines.build(cell, module, definitionId, name, sourceTexts);
+            if (built.isEmpty()) {
+                note(ImportNote.Kind.UNSUPPORTED, FsmMachines.TOO_BIG, name,
+                        String.valueOf(MachineLimits.MAXIMUM_STATES), String.valueOf(MachineLimits.MAXIMUM_INPUTS),
+                        String.valueOf(MachineLimits.MAXIMUM_OUTPUTS));
+                return true;
+            }
+            FsmImport imported = built.get();
+            Map<String, List<YosysBit>> pins = new HashMap<>(imported.pinBits());
+            if (imported.resetActiveLow() && pins.containsKey(MachineLimits.RESET)) {
+                pins.put(MachineLimits.RESET, activeHigh(pins.get(MachineLimits.RESET), false));
+            }
+            machines.add(imported.definition());
+            notes.addAll(imported.notes());
+            parts.add(new VerilogPart(SubcircuitTypes.typeIdOf(definitionId), Map.of(), pins, name));
+            return true;
         }
 
         // --- gates ---

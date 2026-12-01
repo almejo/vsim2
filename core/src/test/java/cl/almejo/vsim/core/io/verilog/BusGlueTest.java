@@ -52,7 +52,7 @@ class BusGlueTest {
             parts.add(new VerilogPart(typeId, Map.of("width", port.bits().size()), Map.of("pin", port.bits()),
                     port.name()));
         }
-        VerilogPartMapper mapper = new VerilogPartMapper(module, names);
+        VerilogPartMapper mapper = new VerilogPartMapper(module, names, List.of());
         module.cells().values().forEach(cell -> parts.addAll(mapper.map(cell).parts()));
         return new BusGlue(StandardComponentTypes.registry(), names, module.name()).glue(parts, Set.of());
     }
