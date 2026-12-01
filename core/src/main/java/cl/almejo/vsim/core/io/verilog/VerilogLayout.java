@@ -181,7 +181,8 @@ final class VerilogLayout {
     private List<Node> nodes(List<VerilogPart> parts, List<Placeholder> placeholders) {
         List<Node> nodes = new ArrayList<>();
         for (VerilogPart part : parts) {
-            ComponentType type = registry.require(part.typeId());
+            String typeId = part.typeId();
+            ComponentType type = registry.require(typeId);
             Component sample = type.newComponent(new ElementId("sample"), GridPoint.ORIGIN, Rotation.R0,
                     part.parameters(), part.label());
             Bounds box = registry.typeOf(sample).bounds(sample);
@@ -445,7 +446,8 @@ final class VerilogLayout {
                 GridPoint position = new GridPoint(left[node], top[node]);
                 if (current.part().isPresent()) {
                     VerilogPart part = current.part().get();
-                    Component component = registry.require(part.typeId()).newComponent(document.newComponentId(),
+                    String typeId = part.typeId();
+                    Component component = registry.require(typeId).newComponent(document.newComponentId(),
                             position, Rotation.R0, part.parameters(), part.label());
                     document.add(component);
                     ids.add(component.id());
@@ -691,7 +693,8 @@ final class VerilogLayout {
          */
         private void placeTunnel(TunnelKind kind, Map<String, Object> parameters, GridPoint pin, int net,
                                  boolean joinsTheNet) {
-            ComponentType type = registry.require(kind.typeId());
+            String typeId = kind.typeId();
+            ComponentType type = registry.require(typeId);
             List<Spot> spots = spotsAround(type, parameters, pin);
             for (Spot spot : spots) {
                 if (spot.distance() == 0 || !isEmpty(boxOf(type, parameters, spot))) {

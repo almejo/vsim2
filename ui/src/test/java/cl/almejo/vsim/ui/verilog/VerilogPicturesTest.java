@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class VerilogPicturesTest {
 
-    private static final Path FIXTURES = Path.of("../core/src/test/resources/fixtures/verilog");
+    private static final Path FIXTURES = Path.of("../core/src/test/resources/verilog");
     private static final int SCALE = 2;
     /** Events run before the picture, so the wires show settled values (a clocked circuit has none to run). */
     private static final int SETTLING_STEPS = 10_000;

@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class VerilogImportExtensionTest {
 
-    private static final Path FIXTURES = Path.of("../core/src/test/resources/fixtures/verilog");
+    private static final Path FIXTURES = Path.of("../core/src/test/resources/verilog");
 
     @TempDir
     Path folder;

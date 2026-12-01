@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class VerilogFixturesTest {
 
-    static final Path FIXTURES = Path.of("src/test/resources/fixtures/verilog");
+    static final Path FIXTURES = Path.of("src/test/resources/verilog");
     private static final Path EXAMPLES = Path.of("../examples/verilog");
 
     /** Fixture name (file name without {@code .v}) to its top module. The error fixture has no JSON. */
