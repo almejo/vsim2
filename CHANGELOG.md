@@ -35,7 +35,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
   sin guardarla; dice el estado de cada columna, las salidas y qué esperado no salió) sin cambiar nada ni entrar al
   modo prueba, y convierte una máquina a circuito con las mismas opciones del asistente «Convertir a circuito…»
   (código de estados, flip-flops D, JK o T, compuertas): un componente con los pines de la máquina y una pieza suya,
-  en un Ctrl+Z.
+  en un Ctrl+Z, y dice que VSim revisó que el circuito hace lo mismo que la máquina.
 
 ### Cambiado
 

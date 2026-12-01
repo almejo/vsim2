@@ -102,6 +102,7 @@ import cl.almejo.vsim.core.logic.TruthTableSpec;
 import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.core.machine.convert.ConversionCheck;
 import cl.almejo.vsim.core.machine.convert.ConversionOptions;
 import cl.almejo.vsim.core.machine.convert.ConversionPlan;
 import cl.almejo.vsim.core.machine.convert.MachineConversion;
@@ -1107,6 +1108,24 @@ final class EditPlanner {
         components.add(new CreatedComponent(operationIndex, operation.alias().map(EditPlanner::bare),
                 converted.id(), name, pinNames(converted, PinDirection.INPUT),
                 pinNames(converted, PinDirection.OUTPUT), Optional.of(piece.id().value())));
+        warnings.add(at() + checkSentence(MachineConversion.verify(machine, bundle, registry)));
+    }
+
+    /**
+     * What step 5's check found, for the AI to tell the student: that VSim simulated the circuit beside the machine
+     * and they agree, or where they differ (a VSim bug, said and never hidden).
+     */
+    private static String checkSentence(ConversionCheck check) {
+        if (check.passed()) {
+            return "VSim checked it: the circuit does what the machine does in its " + check.statesChecked()
+                    + " states with " + (check.exhaustive() ? "every input" : "a sample of the inputs")
+                    + ", on the machine's clock edge, after RST and from power-on";
+        }
+        return check.mismatch().map(mismatch -> "VSim checked it and it DIFFERS from the machine (please report it): "
+                + "in state " + mismatch.stateId() + " with " + mismatch.inputs() + " output " + mismatch.output()
+                + " should be " + (mismatch.expected() ? 1 : 0) + " and is " + mismatch.actual()
+                + (mismatch.fromPowerOn() ? ", from power-on without RST" : ""))
+                .orElse("VSim could not check it against the machine (please report it)");
     }
 
     /** Refuses a machine with errors (a state with two «otherwise», arrows that hold at once…), naming them. */
