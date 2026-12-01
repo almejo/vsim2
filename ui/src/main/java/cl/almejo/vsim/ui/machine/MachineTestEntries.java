@@ -4,16 +4,14 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.ContextMenuContributor;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.tools.EnterableInstances;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuSlot;
-import cl.almejo.vsim.ui.window.MenuSlots;
 
 import javax.swing.Action;
 import javax.swing.JMenuItem;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -29,7 +27,7 @@ final class MachineTestEntries {
 
     private final EditorView view;
     private final Action action;
-    private final List<Runnable> removals = new ArrayList<>();
+    private final Teardown teardown = new Teardown();
 
     private MachineTestEntries(EditorView view) {
         this.view = view;
@@ -45,28 +43,22 @@ final class MachineTestEntries {
      */
     static MachineTestEntries install(EditorView view) {
         MachineTestEntries entries = new MachineTestEntries(view);
-        JMenuItem item = new JMenuItem(entries.action);
-        item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.testMachine.searchTerms"));
-        Runnable shortcutRemover = view.registerShortcutAction(SHORTCUT_ID, entries.action);
-        entries.removals.add(shortcutRemover);
-        entries.removals.add(MenuSlots.add(view, MenuSlot.TEST_MACHINE, item));
-        entries.removals.add(view.addContextMenuContributor(entries.pieceContributor()));
+        MachineLogicItem.put(view, entries.teardown, entries.action, SHORTCUT_ID, MenuSlot.TEST_MACHINE,
+                "action.testMachine.searchTerms");
+        entries.teardown.add(view.addContextMenuContributor(entries.pieceContributor()));
         entries.refresh();
         return entries;
     }
 
     /** The item follows this tab's machine mode from now on (call once it is installed). */
     void followMachineMode() {
-        MachineMode.of(view).ifPresent(mode -> removals.add(mode.addTestModeListener(this::refresh)));
+        MachineMode.of(view).ifPresent(mode -> teardown.add(mode.addTestModeListener(this::refresh)));
         refresh();
     }
 
     /** Takes everything back. */
     void uninstall() {
-        for (int index = removals.size() - 1; index >= 0; index--) {
-            removals.get(index).run();
-        }
-        removals.clear();
+        teardown.run();
     }
 
     /** Lógica ▸ «Probar la máquina…». */

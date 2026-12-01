@@ -22,16 +22,15 @@ import cl.almejo.vsim.core.machine.infer.InferenceResult;
 import cl.almejo.vsim.core.machine.infer.MachineInference;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuSlot;
-import cl.almejo.vsim.ui.window.MenuSlots;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.Action;
-import javax.swing.JMenuItem;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -69,7 +68,7 @@ final class MachineInferenceEntry {
     private final Screen screen;
     private final Background background;
     private final Action action;
-    private final List<Runnable> removals = new ArrayList<>();
+    private final Teardown teardown = new Teardown();
     private boolean reading;
 
     private MachineInferenceEntry(EditorView view, Screen screen, Background background) {
@@ -86,10 +85,8 @@ final class MachineInferenceEntry {
     static MachineInferenceEntry install(EditorView view, Screen screen, Background background) {
         MachineInferenceEntry entry = new MachineInferenceEntry(Objects.requireNonNull(view, "view"),
                 Objects.requireNonNull(screen, "screen"), Objects.requireNonNull(background, "background"));
-        JMenuItem item = new JMenuItem(entry.action);
-        item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.inferMachine.searchTerms"));
-        entry.removals.add(view.registerShortcutAction(SHORTCUT_ID, entry.action));
-        entry.removals.add(MenuSlots.add(view, MenuSlot.INFER_MACHINE, item));
+        MachineLogicItem.put(view, entry.teardown, entry.action, SHORTCUT_ID, MenuSlot.INFER_MACHINE,
+                "action.inferMachine.searchTerms");
         return entry;
     }
 
@@ -100,10 +97,7 @@ final class MachineInferenceEntry {
 
     /** Takes everything back. */
     void uninstall() {
-        for (int index = removals.size() - 1; index >= 0; index--) {
-            removals.get(index).run();
-        }
-        removals.clear();
+        teardown.run();
     }
 
     /** Starts reading what is chosen; a second click while one reading runs does nothing. */

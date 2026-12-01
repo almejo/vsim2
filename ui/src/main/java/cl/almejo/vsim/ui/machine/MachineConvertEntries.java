@@ -18,6 +18,7 @@ import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.ContextMenuContributor;
 import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.machine.convert.ConversionAssistant;
@@ -26,7 +27,6 @@ import cl.almejo.vsim.ui.machine.convert.ConversionTexts;
 import cl.almejo.vsim.ui.panels.PopupMouseListener;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuSlot;
-import cl.almejo.vsim.ui.window.MenuSlots;
 import cl.almejo.vsim.ui.window.PlaceBar;
 
 import javax.swing.Action;
@@ -68,7 +68,7 @@ final class MachineConvertEntries {
 
     private final EditorView view;
     private final Action action;
-    private final List<Runnable> removals = new ArrayList<>();
+    private final Teardown teardown = new Teardown();
     private ConversionAssistant.Opener opener = ConversionAssistant.Opener.dialog();
     private Background background = Background.application();
 
@@ -84,18 +84,16 @@ final class MachineConvertEntries {
      */
     static MachineConvertEntries install(EditorView view) {
         MachineConvertEntries entries = new MachineConvertEntries(view);
-        JMenuItem item = new JMenuItem(entries.action);
-        item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.convertMachine.searchTerms"));
-        entries.removals.add(view.registerShortcutAction(SHORTCUT_ID, entries.action));
-        entries.removals.add(MenuSlots.add(view, MenuSlot.CONVERT_MACHINE, item));
-        entries.removals.add(view.addContextMenuContributor(entries.pieceContributor()));
+        MachineLogicItem.put(view, entries.teardown, entries.action, SHORTCUT_ID, MenuSlot.CONVERT_MACHINE,
+                "action.convertMachine.searchTerms");
+        entries.teardown.add(view.addContextMenuContributor(entries.pieceContributor()));
         Runnable refresh = entries::refresh;
         view.selection().addListener(refresh);
         view.openDocument().addChangeListener(refresh);
-        entries.removals.add(() -> view.openDocument().removeChangeListener(refresh));
-        entries.removals.add(() -> view.selection().removeListener(refresh));
+        entries.teardown.add(() -> view.openDocument().removeChangeListener(refresh));
+        entries.teardown.add(() -> view.selection().removeListener(refresh));
         view.putClientProperty(MachineConvertEntries.class, entries);
-        entries.removals.add(() -> view.putClientProperty(MachineConvertEntries.class, null));
+        entries.teardown.add(() -> view.putClientProperty(MachineConvertEntries.class, null));
         entries.refresh();
         return entries;
     }
@@ -113,24 +111,21 @@ final class MachineConvertEntries {
     }
 
     private void followMachineMode(MachineMode mode) {
-        removals.add(mode.addTestModeListener(this::refresh));
-        removals.add(mode.palette().addAction(action));
-        PlaceBar.of(view).ifPresent(bar -> removals.add(bar.showMachineAction(action)));
+        teardown.add(mode.addTestModeListener(this::refresh));
+        teardown.add(mode.palette().addAction(action));
+        PlaceBar.of(view).ifPresent(bar -> teardown.add(bar.showMachineAction(action)));
         followBackgroundClicks(mode.canvas());
     }
 
     private void followBackgroundClicks(MachineCanvas canvas) {
         PopupMouseListener listener = new PopupMouseListener(this::backgroundPopup);
         canvas.addMouseListener(listener);
-        removals.add(() -> canvas.removeMouseListener(listener));
+        teardown.add(() -> canvas.removeMouseListener(listener));
     }
 
     /** Takes everything back. */
     void uninstall() {
-        for (int index = removals.size() - 1; index >= 0; index--) {
-            removals.get(index).run();
-        }
-        removals.clear();
+        teardown.run();
     }
 
     /** Lógica ▸ «Convertir a circuito…», the one action of every entry. */
