@@ -1,0 +1,193 @@
+{
+  "creator": "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)",
+  "modules": {
+    "maquina_rara": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "maquina-rara.v:3.1-21.10"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "reset": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "go": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "fase": {
+          "direction": "output",
+          "bits": [ 5, 6 ]
+        },
+        "listo": {
+          "direction": "output",
+          "bits": [ 7 ]
+        }
+      },
+      "cells": {
+        "$abc$126$blif$126$0": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {
+          },
+          "attributes": {
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 5 ],
+            "Y": [ 8 ]
+          }
+        },
+        "$abc$126$blif$126$1": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {
+          },
+          "attributes": {
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 5 ],
+            "B": [ 6 ],
+            "Y": [ 7 ]
+          }
+        },
+        "$abc$126$blif$126$2": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {
+          },
+          "attributes": {
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 5 ],
+            "B": [ 6 ],
+            "Y": [ 9 ]
+          }
+        },
+        "$auto$ff.cc:337:slice$85": {
+          "hide_name": 1,
+          "type": "$_SDFFE_PP0P_",
+          "parameters": {
+          },
+          "attributes": {
+            "src": "maquina-rara.v:12.5-17.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "E": "input",
+            "Q": "output",
+            "R": "input"
+          },
+          "connections": {
+            "C": [ 2 ],
+            "D": [ 8 ],
+            "E": [ 4 ],
+            "Q": [ 5 ],
+            "R": [ 3 ]
+          }
+        },
+        "$auto$ff.cc:337:slice$86": {
+          "hide_name": 1,
+          "type": "$_SDFFE_PP0P_",
+          "parameters": {
+          },
+          "attributes": {
+            "src": "maquina-rara.v:12.5-17.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "E": "input",
+            "Q": "output",
+            "R": "input"
+          },
+          "connections": {
+            "C": [ 2 ],
+            "D": [ 9 ],
+            "E": [ 4 ],
+            "Q": [ 6 ],
+            "R": [ 3 ]
+          }
+        }
+      },
+      "netnames": {
+        "$auto$alumacc.cc:578:replace_alu$12.P": {
+          "hide_name": 1,
+          "bits": [ 8, 6 ],
+          "attributes": {
+            "force_downto": "00000000000000000000000000000001",
+            "src": "maquina-rara.v:16.23-16.36|/share/techmap.v:287.21-287.22"
+          }
+        },
+        "$auto$alumacc.cc:578:replace_alu$12.Y": {
+          "hide_name": 1,
+          "bits": [ 8, 9 ],
+          "attributes": {
+            "force_downto": "00000000000000000000000000000001",
+            "src": "maquina-rara.v:16.23-16.36|/share/techmap.v:270.26-270.27"
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "src": "maquina-rara.v:4.18-4.21"
+          }
+        },
+        "estado": {
+          "hide_name": 0,
+          "bits": [ 5, 6 ],
+          "attributes": {
+            "src": "maquina-rara.v:10.15-10.21"
+          }
+        },
+        "fase": {
+          "hide_name": 0,
+          "bits": [ 5, 6 ],
+          "attributes": {
+            "src": "maquina-rara.v:7.18-7.22"
+          }
+        },
+        "go": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "src": "maquina-rara.v:6.18-6.20"
+          }
+        },
+        "listo": {
+          "hide_name": 0,
+          "bits": [ 7 ],
+          "attributes": {
+            "src": "maquina-rara.v:8.18-8.23"
+          }
+        },
+        "reset": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "src": "maquina-rara.v:5.18-5.23"
+          }
+        }
+      }
+    }
+  }
+}
