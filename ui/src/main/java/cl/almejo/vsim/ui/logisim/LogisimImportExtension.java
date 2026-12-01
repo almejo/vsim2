@@ -1,5 +1,9 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.Delayer;
+import cl.almejo.vsim.ui.importreport.ImportDialogs;
+import cl.almejo.vsim.ui.importreport.ImportJob;
+import cl.almejo.vsim.ui.importreport.SwingImportDialogs;
 import cl.almejo.vsim.ui.app.DaemonThreads;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -36,7 +40,7 @@ import java.util.function.Supplier;
 
 /**
  * Archivo ▸ Importar ▸ «Circuito de Logisim (.circ) (beta)…»: asks for a file, reads and converts it off the event thread
- * ({@link LogisimImportJob}, with a progress dialog only when it is slow) and opens the result as a new unsaved
+ * ({@link ImportJob}, with a progress dialog only when it is slow) and opens the result as a new unsaved
  * document named after the file. When the import left notes, the report lists them after the document opens; a file
  * that is not a Logisim project gets a dialog with its own reason.
  */
@@ -56,7 +60,7 @@ public final class LogisimImportExtension implements EditorExtension {
     private final Consumer<Path> chosen;
     private final Chooser chooser;
     private final Function<Component, Optional<WindowCommands>> windowOf;
-    private final LogisimImportDialogs dialogs;
+    private final ImportDialogs dialogs;
     private final Executor worker;
     private final Executor eventThread;
     private final Delayer delayer;
@@ -64,12 +68,12 @@ public final class LogisimImportExtension implements EditorExtension {
     /** The real thing; the chooser starts in {@code startDirectory} and tells {@code chosen} which file it took. */
     public LogisimImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen) {
         this(startDirectory, chosen, LogisimImportExtension::chooseFile, LogisimImportExtension::windowCommandsOf,
-                new SwingLogisimImportDialogs(), DaemonThreads.single("logisim-import"),
+                new SwingImportDialogs(LogisimImportTexts.PROGRESS_TEXT), DaemonThreads.single("logisim-import"),
                 SwingUtilities::invokeLater, Delayer.swing());
     }
 
     LogisimImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen, Chooser chooser,
-                           Function<Component, Optional<WindowCommands>> windowOf, LogisimImportDialogs dialogs,
+                           Function<Component, Optional<WindowCommands>> windowOf, ImportDialogs dialogs,
                            Executor worker, Executor eventThread, Delayer delayer) {
         this.startDirectory = startDirectory;
         this.chosen = chosen;
@@ -92,7 +96,7 @@ public final class LogisimImportExtension implements EditorExtension {
     }
 
     private void importFile(Path file, EditorView view) {
-        LogisimImportJob.Outcome outcome = new LogisimImportJob.Outcome() {
+        ImportJob.Outcome<ImportResult> outcome = new ImportJob.Outcome<>() {
             @Override
             public void imported(Path imported, ImportResult result) {
                 open(imported, result, view);
@@ -103,7 +107,7 @@ public final class LogisimImportExtension implements EditorExtension {
                 tell(failed, problem, view);
             }
         };
-        new LogisimImportJob(worker, eventThread, delayer, LogisimImportExtension::load, dialogs.progress(view),
+        new ImportJob<>(worker, eventThread, delayer, LogisimImportExtension::load, dialogs.progress(view),
                 outcome).start(file);
     }
 

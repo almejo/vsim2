@@ -1,11 +1,8 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.ui.app.FileProblemDialog;
 import cl.almejo.vsim.ui.app.SwingFileProblemDialog;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.importreport.ImportReport;
-import cl.almejo.vsim.ui.importreport.ImportReportPanel;
-import cl.almejo.vsim.ui.importreport.ReportHost;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.panels.WindowEvents;
 
@@ -24,12 +21,18 @@ import java.awt.FlowLayout;
 import java.awt.Window;
 
 /** The real dialogs: the file problem as everywhere else, a scrollable resizable report, a small progress window. */
-final class SwingLogisimImportDialogs implements LogisimImportDialogs {
+public final class SwingImportDialogs implements ImportDialogs {
 
     private static final Dimension REPORT_SIZE = new Dimension(760, 520);
     private static final Dimension MINIMUM_REPORT_SIZE = new Dimension(360, 240);
 
     private final FileProblemDialog problemDialog = new SwingFileProblemDialog();
+    private final String progressTextKey;
+
+    /** {@code progressTextKey} is the bundle key of the line the progress window shows (it names the format). */
+    public SwingImportDialogs(String progressTextKey) {
+        this.progressTextKey = progressTextKey;
+    }
 
     @Override
     public void problem(Component parent, String title, String message, String details) {
@@ -42,7 +45,7 @@ final class SwingLogisimImportDialogs implements LogisimImportDialogs {
         JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.MODELESS);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         dialog.setResizable(true);
-        JButton close = new JButton(Messages.text(LogisimImportTexts.CLOSE));
+        JButton close = new JButton(Messages.text(ImportReportTexts.CLOSE));
         close.addActionListener(action -> dialog.dispose());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         buttons.setBorder(BorderFactory.createEmptyBorder(0, 12, 10, 12));
@@ -59,24 +62,24 @@ final class SwingLogisimImportDialogs implements LogisimImportDialogs {
     }
 
     @Override
-    public LogisimImportJob.Progress progress(Component parent) {
-        return new LogisimImportJob.Progress() {
+    public ImportJob.Progress progress(Component parent) {
+        return new ImportJob.Progress() {
             private JDialog dialog;
 
             @Override
             public void show(Runnable cancel) {
                 dialog = new JDialog(SwingUtilities.getWindowAncestor(parent),
-                        Messages.text(LogisimImportTexts.PROGRESS_TITLE));
+                        Messages.text(ImportReportTexts.PROGRESS_TITLE));
                 dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
                 JProgressBar bar = new JProgressBar();
                 bar.setIndeterminate(true);
-                JButton cancelButton = new JButton(Messages.text(LogisimImportTexts.PROGRESS_CANCEL));
+                JButton cancelButton = new JButton(Messages.text(ImportReportTexts.PROGRESS_CANCEL));
                 cancelButton.addActionListener(action -> cancel.run());
                 JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
                 buttons.add(cancelButton);
                 JPanel content = new JPanel(new BorderLayout(0, 10));
                 content.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-                content.add(new JLabel(Messages.text(LogisimImportTexts.PROGRESS_TEXT)), BorderLayout.NORTH);
+                content.add(new JLabel(Messages.text(progressTextKey)), BorderLayout.NORTH);
                 content.add(bar, BorderLayout.CENTER);
                 content.add(buttons, BorderLayout.SOUTH);
                 dialog.setContentPane(content);

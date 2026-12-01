@@ -34,6 +34,7 @@ import cl.almejo.vsim.ui.appearance.AppearanceExtension;
 import cl.almejo.vsim.ui.examples.ExamplesFeature;
 import cl.almejo.vsim.ui.logisim.LogisimExportExtension;
 import cl.almejo.vsim.ui.logisim.LogisimImportExtension;
+import cl.almejo.vsim.ui.verilog.VerilogImportExtension;
 import cl.almejo.vsim.ui.capture.CaptureButtonExtension;
 import cl.almejo.vsim.ui.capture.WindowExportExtension;
 import cl.almejo.vsim.ui.export.ExportImageExtension;
@@ -371,7 +372,8 @@ public final class Application {
         editorExtensions.add(new PreferencesFeature(ai.server()));
         editorExtensions.add(new RecentFilesFeature());
         editorExtensions.add(new ExamplesFeature());
-        editorExtensions.add(new LogisimImportExtension(startDirectory, chosen)); // the last item of Importar
+        editorExtensions.add(new LogisimImportExtension(startDirectory, chosen));
+        editorExtensions.add(new VerilogImportExtension(startDirectory, chosen)); // the last item of Importar
         editorExtensions.add(new ShortcutEchoExtension()); // after every menu item and button, before the strokes
         editorExtensions.add(new ShortcutsExtension());
         // a machine's tab: last, so it sees every menu item, button and shortcut it disables

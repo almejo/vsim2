@@ -1,38 +1,38 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.io.CircuitFormatException;
-import cl.almejo.vsim.core.io.importing.ImportResult;
 
 import java.nio.file.Path;
 import java.util.concurrent.Executor;
 
 /**
- * One import of a Logisim file: the reading and converting run on {@code worker} (never the event thread), and the
- * progress dialog shows only when that takes more than {@link #PROGRESS_DELAY_MILLISECONDS}. Everything but the loading
- * itself runs on the event thread ({@code eventThread} is where the worker's answer is brought back to), so the state
- * here needs no locks.
+ * One import of a file, whose loaded result is a {@code T} (an {@code ImportResult}, or what a later step needs):
+ * the reading and converting run on {@code worker} (never the event thread), and the progress dialog shows only
+ * when that takes more than {@link #PROGRESS_DELAY_MILLISECONDS}. Everything but the loading itself runs on the
+ * event thread ({@code eventThread} is where the worker's answer is brought back to), so the state here needs no
+ * locks.
  */
-final class LogisimImportJob {
+public final class ImportJob<T> {
 
     /** A quick import must not flash a dialog: it shows after this long. */
-    static final long PROGRESS_DELAY_MILLISECONDS = 2000;
+    public static final long PROGRESS_DELAY_MILLISECONDS = 2000;
 
     /** Reads and converts {@code file}; runs on the worker. */
     @FunctionalInterface
-    interface Loader {
-        ImportResult load(Path file) throws CircuitFormatException;
+    public interface Loader<T> {
+        T load(Path file) throws CircuitFormatException;
     }
 
     /** The progress dialog; {@code show} gets what the dialog's «Cancelar» runs. Both run on the event thread. */
-    interface Progress {
+    public interface Progress {
         void show(Runnable cancel);
 
         void hide();
     }
 
     /** What the import ends in, on the event thread; nothing is told once the user cancelled. */
-    interface Outcome {
-        void imported(Path file, ImportResult result);
+    public interface Outcome<T> {
+        void imported(Path file, T result);
 
         /** {@code problem} is a {@link CircuitFormatException} for a file that is not what it should be. */
         void failed(Path file, Exception problem);
@@ -41,15 +41,15 @@ final class LogisimImportJob {
     private final Executor worker;
     private final Executor eventThread;
     private final Delayer delayer;
-    private final Loader loader;
+    private final Loader<T> loader;
     private final Progress progress;
-    private final Outcome outcome;
+    private final Outcome<T> outcome;
     private boolean finished;
     private boolean progressShown;
     private Runnable stopTimer = () -> { };
 
-    LogisimImportJob(Executor worker, Executor eventThread, Delayer delayer, Loader loader, Progress progress,
-                     Outcome outcome) {
+    public ImportJob(Executor worker, Executor eventThread, Delayer delayer, Loader<T> loader,
+                     Progress progress, Outcome<T> outcome) {
         this.worker = worker;
         this.eventThread = eventThread;
         this.delayer = delayer;
@@ -59,7 +59,7 @@ final class LogisimImportJob {
     }
 
     /** Starts the import of {@code file}; called on the event thread. */
-    void start(Path file) {
+    public void start(Path file) {
         stopTimer = delayer.after(PROGRESS_DELAY_MILLISECONDS, this::showProgressUnlessFinished);
         worker.execute(() -> loadInTheBackground(file));
     }
@@ -74,7 +74,7 @@ final class LogisimImportJob {
     /** Runs on the worker; every outcome goes back to the event thread. */
     private void loadInTheBackground(Path file) {
         try {
-            ImportResult result = loader.load(file);
+            T result = loader.load(file);
             eventThread.execute(() -> end(() -> outcome.imported(file, result)));
         } catch (CircuitFormatException | RuntimeException problem) {
             eventThread.execute(() -> end(() -> outcome.failed(file, problem)));

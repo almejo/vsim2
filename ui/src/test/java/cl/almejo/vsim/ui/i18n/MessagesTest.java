@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.logic.ImportProblem;
 import cl.almejo.vsim.ui.logisim.LogisimExportTexts;
 import cl.almejo.vsim.ui.importreport.ImportReportTexts;
 import cl.almejo.vsim.ui.logisim.LogisimImportTexts;
+import cl.almejo.vsim.ui.verilog.VerilogImportTexts;
 import cl.almejo.vsim.core.search.SearchProblem;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,11 @@ class MessagesTest {
     @Test
     void everyVerilogImportNoteHasAMessage() {
         assertThat(missing(VerilogNotes.MESSAGE_KEYS)).isEmpty();
+    }
+
+    @Test
+    void everyVerilogImportScreenTextHasAMessage() {
+        assertThat(missing(VerilogImportTexts.MESSAGE_KEYS)).isEmpty();
     }
 
     @Test

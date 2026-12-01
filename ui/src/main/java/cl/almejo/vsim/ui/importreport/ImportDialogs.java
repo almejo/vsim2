@@ -1,12 +1,10 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
-import cl.almejo.vsim.ui.importreport.ImportReport;
-import cl.almejo.vsim.ui.importreport.ReportHost;
 
 import java.awt.Component;
 
 /** The seam through which the import talks to the user; tests record instead of showing dialogs. */
-interface LogisimImportDialogs {
+public interface ImportDialogs {
 
     /** Why a file could not be imported: {@code message} in plain words, {@code details} technical (may be empty). */
     void problem(Component parent, String title, String message, String details);
@@ -19,5 +17,5 @@ interface LogisimImportDialogs {
     void report(Component parent, String title, String summary, ImportReport report, ReportHost host);
 
     /** The «Importando…» dialog, shown only when the import is slow. */
-    LogisimImportJob.Progress progress(Component parent);
+    ImportJob.Progress progress(Component parent);
 }

@@ -1,5 +1,7 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.ImportDialogs;
+import cl.almejo.vsim.ui.importreport.ImportJob;
 import cl.almejo.vsim.core.command.AddElementsCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
@@ -51,7 +53,7 @@ class LogisimExportExtensionTest {
     private Optional<Path> choice = Optional.empty();
     private String suggestedName;
 
-    private final LogisimImportDialogs dialogs = new LogisimImportDialogs() {
+    private final ImportDialogs dialogs = new ImportDialogs() {
         @Override
         public void problem(java.awt.Component parent, String title, String message, String details) {
             problems.add(message);
@@ -66,7 +68,7 @@ class LogisimExportExtensionTest {
         }
 
         @Override
-        public LogisimImportJob.Progress progress(java.awt.Component parent) {
+        public ImportJob.Progress progress(java.awt.Component parent) {
             throw new AssertionError("the export shows no progress");
         }
     };
