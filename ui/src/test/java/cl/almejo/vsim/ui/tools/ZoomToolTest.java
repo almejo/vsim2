@@ -218,9 +218,9 @@ class ZoomToolTest {
     @Test
     void theLabelStaysInsideThePaneWhenTheBandReachesItsCorner() {
         Dimension pane = new Dimension(800, 600);
-        Rectangle2D label = ZoomTool.labelBounds(new Rectangle2D.Double(600, 450, 200, 150), 60, 20, pane);
+        Rectangle2D label = ZoomPress.labelBounds(new Rectangle2D.Double(600, 450, 200, 150), 60, 20, pane);
         assertThat(new Rectangle2D.Double(0, 0, 800, 600).contains(label)).isTrue();
-        Rectangle2D free = ZoomTool.labelBounds(new Rectangle2D.Double(100, 100, 200, 150), 60, 20, pane);
+        Rectangle2D free = ZoomPress.labelBounds(new Rectangle2D.Double(100, 100, 200, 150), 60, 20, pane);
         assertThat(free.getMinX()).isGreaterThan(300);
         assertThat(free.getMinY()).isGreaterThan(250);
     }
