@@ -49,9 +49,6 @@ import java.util.Optional;
  */
 final class ConvertedCircuit {
 
-    private static final String CLOCK_PIN = "clock";
-    private static final String OUTPUT_PIN = "q";
-
     /** The interface pins are 2 x 2, one every 4 rows so a label above each fits. */
     private static final int PIN_SIZE = 2;
     private static final int PIN_PITCH = 4;
@@ -242,7 +239,7 @@ final class ConvertedCircuit {
      * {@link StateCodes#storesComplement}). {@code PRE} stays unconnected, which is 0.
      */
     private static List<Map.Entry<Integer, ControlNet>> controlNets(ComponentType type) {
-        return List.of(Map.entry(type.pinIndexOf(CLOCK_PIN).orElseThrow(), ControlNet.CLOCK),
+        return List.of(Map.entry(type.pinIndexOf(SequentialTypes.CLOCK_PIN).orElseThrow(), ControlNet.CLOCK),
                 Map.entry(type.pinIndexOf(SequentialTypes.CLEAR_PIN).orElseThrow(), ControlNet.RESET));
     }
 
@@ -558,7 +555,7 @@ final class ConvertedCircuit {
 
         private GridPoint outputPoint(Slot slot) {
             ComponentType type = registry.typeOf(slot.part());
-            return type.pinLocation(slot.part(), type.pinIndexOf(OUTPUT_PIN).orElseThrow());
+            return type.pinLocation(slot.part(), type.pinIndexOf(SequentialTypes.OUTPUT_PIN).orElseThrow());
         }
 
         private int outputRow(Slot slot) {

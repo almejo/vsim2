@@ -98,9 +98,7 @@ public final class TruthTableScope {
         }
         Map<String, String> outputNets = new HashMap<>();
         for (Column output : outputs) {
-            outputNets.put(output.componentId(), netlist.netForPin(new PinRef(new ElementId(output.componentId()), 0))
-                    .map(net -> net.id().value())
-                    .orElse("p:" + output.componentId() + "#0"));
+            outputNets.put(output.componentId(), netlist.netIdOf(new PinRef(new ElementId(output.componentId()), 0)));
         }
         if (instance.isPresent()) {
             return new Preparation.Ready(evaluated, inputs, outputs, circuit, outputNets,

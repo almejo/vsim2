@@ -321,10 +321,10 @@ public sealed interface EditOperation {
     /**
      * Lógica ▸ «Convertir a circuito…» on the circuit's machine {@code machine}: a new user component {@code name}
      * with exactly the machine's pins, built with the state code and flip-flops asked for and the gates of
-     * {@code gates} (one flip-flop per state always uses AND / OR / NOT), and one piece of it with its origin at
-     * ({@code x}, {@code y}), unconnected. {@code alias} names the component and the piece, as {@link CreateMachine}'s
-     * does. Refused while the machine has errors or the user tests it, and for a state code its size does not allow
-     * (binary and Gray: state bits plus input bits at most 10).
+     * {@code gates} (with one flip-flop per state too; it starts in the initial state), and one piece of it with its
+     * origin at ({@code x}, {@code y}), unconnected. {@code alias} names the component and the piece, as
+     * {@link CreateMachine}'s does. Refused while the machine has errors or the user tests it, and for a state code
+     * its size does not allow (binary and Gray: state bits plus input bits at most 10).
      */
     record ConvertMachine(Optional<String> alias, String machine, String name, int x, int y,
                           StateEncoding encoding, FlipFlopKind flipFlops, GeneratorOptions gates)

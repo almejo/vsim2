@@ -35,6 +35,16 @@ class NetlistCompilerTest {
     }
 
     @Test
+    void theNetIdOfAPinIsItsNetsOrThePrivateNetTheEngineGivesAPinWithoutOne() {
+        ElementId first = buffer(0, 0);
+        ElementId second = buffer(10, 0);
+        wireId(document, 2, 1, 10, 1);
+        Netlist netlist = compiler.compile(document);
+        assertThat(netlist.netIdOf(new PinRef(first, 1))).isEqualTo(netOf(first, 1, netlist).id().value());
+        assertThat(Netlist.EMPTY.netIdOf(new PinRef(second, 1))).isEqualTo("p:" + second.value() + "#1");
+    }
+
+    @Test
     void wireConnectsPinsAtItsEndpoints() {
         ElementId first = buffer(0, 0);
         ElementId second = buffer(10, 0);

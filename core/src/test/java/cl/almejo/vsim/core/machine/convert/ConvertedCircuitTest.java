@@ -107,6 +107,37 @@ class ConvertedCircuitTest {
     }
 
     @Test
+    void aCircuitBuiltForTheOtherClockEdgeFailsTheCheck() {
+        StateMachine falling = ConversionMachines.detector();
+        StateMachine rising = falling.withEdge(StateMachine.EDGE_RISING);
+        for (StateEncoding encoding : StateEncoding.values()) {
+            ConversionOptions options = ConversionOptions.DEFAULTS.withEncoding(encoding);
+
+            assertThat(MachineConversion.verify(rising, build(falling, options), REGISTRY).passed())
+                    .as("a falling-edge circuit checked as a rising-edge machine, " + encoding).isFalse();
+            assertThat(MachineConversion.verify(falling, build(rising, options), REGISTRY).passed())
+                    .as("a rising-edge circuit checked as a falling-edge machine, " + encoding).isFalse();
+        }
+    }
+
+    @Test
+    void aCircuitThatReadsAnInputNoConditionReadsFailsTheCheck() {
+        StateMachine withUnusedInput = ConversionMachines.detector().withPinNames(List.of("x", "y"), List.of("Z"));
+        List<MachineTransition> arrows = new ArrayList<>(withUnusedInput.withTransition("t1",
+                arrow -> new MachineTransition(arrow.id(), arrow.fromId(), arrow.toId(), "x·y'", arrow.outputs()))
+                .transitions());
+        arrows.add(new MachineTransition("t9", "s0", "s2", "x·y", List.of()));
+        StateMachine readingIt = withUnusedInput.withTransitions(arrows);
+
+        ConversionCheck check = MachineConversion.verify(withUnusedInput, build(readingIt, ConversionOptions.DEFAULTS),
+                REGISTRY);
+
+        assertThat(check.passed()).as("%s", check).isFalse();
+        assertThat(MachineConversion.verify(withUnusedInput, build(withUnusedInput, ConversionOptions.DEFAULTS),
+                REGISTRY).passed()).isTrue();
+    }
+
+    @Test
     void aComponentWithOtherPinsCannotBeChecked() {
         DefinitionBundle detectorCircuit = build(ConversionMachines.detector(), ConversionOptions.DEFAULTS);
 
