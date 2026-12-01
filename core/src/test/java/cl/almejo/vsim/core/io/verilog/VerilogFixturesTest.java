@@ -14,7 +14,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The Verilog fixtures: each example of {@code examples/verilog} (copied here) plus the extra sources, and the JSON
- * Yosys wrote for them at each level. Regenerate the JSON after changing a source or {@link YosysScripts}, from the
+ * Yosys wrote for them at each level. {@code detector-101-sv.read-verilog.json} is the SystemVerilog detector read by
+ * {@code read_verilog -sv} instead of slang (same script otherwise), the shape whose {@code $fsm} cell carries the
+ * {@code enum_value_*} attributes. Regenerate the JSON after changing a source or {@link YosysScripts}, from the
  * repository root: {@code VSIM_WRITE_VERILOG_FIXTURES=1 ./gradlew :core:test --tests
  * '*VerilogFixturesTest.writeTheFixtures'} (needs {@code yosys} or {@code yowasp-yosys} on the PATH).
  */
@@ -24,16 +26,18 @@ class VerilogFixturesTest {
     private static final Path EXAMPLES = Path.of("../examples/verilog");
 
     /** Fixture name (file name without {@code .v}) to its top module. The error fixture has no JSON. */
-    static final Map<String, String> TOP_MODULES = Map.of(
-            "mux2", "mux2",
-            "sumador-restador", "sumador_restador",
-            "contador", "contador",
-            "semaforo", "semaforo",
-            "detector-101", "detector_101",
-            "detector-101-sv", "detector_101_sv",
-            "paquete-sv", "paquete_sv",
-            "buses", "buses",
-            "maquina-rara", "maquina_rara");
+    static final Map<String, String> TOP_MODULES = Map.ofEntries(
+            Map.entry("mux2", "mux2"),
+            Map.entry("sumador-restador", "sumador_restador"),
+            Map.entry("contador", "contador"),
+            Map.entry("semaforo", "semaforo"),
+            Map.entry("detector-101", "detector_101"),
+            Map.entry("detector-101-sv", "detector_101_sv"),
+            Map.entry("paquete-sv", "paquete_sv"),
+            Map.entry("buses", "buses"),
+            Map.entry("maquina-rara", "maquina_rara"),
+            Map.entry("maquina-sincrona", "maquina_sincrona"),
+            Map.entry("maquina-reset-bajo", "maquina_reset_bajo"));
 
     private static final List<String> EXAMPLE_NAMES =
             List.of("mux2", "sumador-restador", "contador", "semaforo", "detector-101",
