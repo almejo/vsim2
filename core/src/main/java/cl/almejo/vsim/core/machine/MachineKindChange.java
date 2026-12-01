@@ -48,6 +48,17 @@ public final class MachineKindChange {
     private MachineKindChange() {
     }
 
+    /** Which way a change goes: «⇄ Pasar a Mealy» or «⇄ Pasar a Moore». */
+    public enum Direction {
+        TO_MEALY,
+        TO_MOORE;
+
+        /** What changing {@code machine} this way would do ({@link #toMealy} or {@link #toMoore}). */
+        public KindChangePreview preview(StateMachine machine) {
+            return this == TO_MEALY ? toMealy(machine) : toMoore(machine);
+        }
+    }
+
     /** States of the original machine ({@code mergedStateIds}) that became {@code keptStateId}, which keeps its id. */
     public record StateMerge(String keptStateId, List<String> mergedStateIds) {
 
@@ -73,13 +84,15 @@ public final class MachineKindChange {
      * What the preview shows before Aceptar: the machine before and after; the merged and split states; the outputs
      * whose timing moves by one edge ({@code shiftedOutputs}, in pin order: earlier toward Mealy, later toward
      * Moore); the initial state's outputs at 1 that a Mealy machine cannot show before the first edge (toward Mealy
-     * only); and the «otherwise» arrows added so a state that stayed for some input still does the same.
+     * only); and the «otherwise» arrows added so a state that stayed for some input still does the same. The
+     * {@code direction} is the way it was asked, also when nothing changes.
      */
-    public record KindChangePreview(StateMachine original, StateMachine result, List<StateMerge> merges,
-                                    List<StateSplit> splits, List<String> shiftedOutputs,
+    public record KindChangePreview(Direction direction, StateMachine original, StateMachine result,
+                                    List<StateMerge> merges, List<StateSplit> splits, List<String> shiftedOutputs,
                                     List<OutputAssignment> initialStateOutputs, List<String> addedTransitionIds) {
 
         public KindChangePreview {
+            Objects.requireNonNull(direction, "direction");
             Objects.requireNonNull(original, "original");
             Objects.requireNonNull(result, "result");
             merges = List.copyOf(merges);
@@ -100,7 +113,7 @@ public final class MachineKindChange {
         Objects.requireNonNull(machine, "machine");
         MachineKind kind = MachineKind.of(machine);
         if (!kind.moore()) {
-            return unchanged(machine);
+            return unchanged(Direction.TO_MEALY, machine);
         }
         List<String> shifted = kind.outputsInStates().stream()
                 .filter(output -> !kind.outputsOnArrows().contains(output)).toList();
@@ -116,7 +129,7 @@ public final class MachineKindChange {
         StateMachine result = merged(moved, merges);
         // a loop added to a state that then merged into another went with it
         List<String> kept = added.stream().filter(id -> result.transition(id).isPresent()).toList();
-        return new KindChangePreview(machine, result, merges, List.of(), shifted,
+        return new KindChangePreview(Direction.TO_MEALY, machine, result, merges, List.of(), shifted,
                 initialOutputsAtOne(machine, shifted), kept);
     }
 
@@ -193,7 +206,7 @@ public final class MachineKindChange {
         Objects.requireNonNull(machine, "machine");
         MachineKind kind = MachineKind.of(machine);
         if (!kind.mealy()) {
-            return unchanged(machine);
+            return unchanged(Direction.TO_MOORE, machine);
         }
         return new MooreSplitter(machine, kind.outputsOnArrows()).preview();
     }
@@ -228,7 +241,8 @@ public final class MachineKindChange {
                 }
             });
             StateMachine result = machine.withStates(states).withTransitions(transitions);
-            return new KindChangePreview(machine, result, List.of(), splits, shifted, List.of(), added);
+            return new KindChangePreview(Direction.TO_MOORE, machine, result, List.of(), splits, shifted, List.of(),
+                    added);
         }
 
         /**
@@ -362,8 +376,9 @@ public final class MachineKindChange {
         }
     }
 
-    private static KindChangePreview unchanged(StateMachine machine) {
-        return new KindChangePreview(machine, machine, List.of(), List.of(), List.of(), List.of(), List.of());
+    private static KindChangePreview unchanged(Direction direction, StateMachine machine) {
+        return new KindChangePreview(direction, machine, machine, List.of(), List.of(), List.of(), List.of(),
+                List.of());
     }
 
     /**

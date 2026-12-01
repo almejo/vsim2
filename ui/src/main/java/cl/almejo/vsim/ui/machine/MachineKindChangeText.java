@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.machine.MachineKindChange.Direction;
 import cl.almejo.vsim.core.machine.MachineKindChange.KindChangePreview;
 import cl.almejo.vsim.core.machine.MachineKindChange.StateMerge;
 import cl.almejo.vsim.core.machine.MachineKindChange.StateSplit;
@@ -22,12 +23,21 @@ final class MachineKindChangeText {
     }
 
     /** The sentence about when the output comes, which the user reads before accepting. */
-    static String timing(boolean toMealy) {
-        return Messages.text(toMealy ? "machine.kindChange.timing.toMealy" : "machine.kindChange.timing.toMoore");
+    static String timing(Direction direction) {
+        return Messages.text(byDirection(direction, "machine.kindChange.timing.toMealy",
+                "machine.kindChange.timing.toMoore"));
+    }
+
+    private static String byDirection(Direction direction, String toMealyKey, String toMooreKey) {
+        return switch (direction) {
+            case TO_MEALY -> toMealyKey;
+            case TO_MOORE -> toMooreKey;
+        };
     }
 
     /** The lines of the preview, in the order the user reads them; never empty. */
-    static List<String> lines(KindChangePreview preview, boolean toMealy) {
+    static List<String> lines(KindChangePreview preview) {
+        Direction direction = preview.direction();
         List<String> lines = new ArrayList<>();
         for (StateMerge merge : preview.merges()) {
             lines.add(Messages.format("machine.kindChange.merge",
@@ -40,7 +50,7 @@ final class MachineKindChangeText {
                     String.join(", ", split.stateIds().stream().map(id -> nameOf(preview.result(), id)).toList())));
         }
         if (preview.merges().isEmpty() && preview.splits().isEmpty()) {
-            lines.add(Messages.text(toMealy ? "machine.kindChange.noMerges" : "machine.kindChange.noSplits"));
+            lines.add(Messages.text(byDirection(direction, "machine.kindChange.noMerges", "machine.kindChange.noSplits")));
         }
         for (String transitionId : preview.addedTransitionIds()) {
             preview.result().transition(transitionId).ifPresent(transition -> lines.add(Messages.format(
@@ -48,8 +58,8 @@ final class MachineKindChangeText {
                     nameOf(preview.result(), transition.toId()))));
         }
         if (!preview.shiftedOutputs().isEmpty()) {
-            lines.add(Messages.format(toMealy ? "machine.kindChange.shifted.toMealy"
-                    : "machine.kindChange.shifted.toMoore", String.join(", ", preview.shiftedOutputs())));
+            lines.add(Messages.format(byDirection(direction, "machine.kindChange.shifted.toMealy",
+                    "machine.kindChange.shifted.toMoore"), String.join(", ", preview.shiftedOutputs())));
         }
         if (!preview.initialStateOutputs().isEmpty()) {
             lines.add(Messages.format("machine.kindChange.initialOutputs",

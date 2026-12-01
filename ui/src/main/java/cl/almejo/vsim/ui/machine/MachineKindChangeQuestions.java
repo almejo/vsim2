@@ -16,19 +16,21 @@ import java.util.function.Supplier;
 interface MachineKindChangeQuestions {
 
     /** Asks whether to accept {@code preview}; true for Aceptar, false for Cancelar or a closed dialog. */
-    boolean accept(Component parent, KindChangePreview preview, boolean toMealy);
+    boolean accept(Component parent, KindChangePreview preview);
 
     /** Swing's dialog over {@code parent}, its colours read from {@code scheme} when the miniatures paint. */
     static MachineKindChangeQuestions dialog(Supplier<ColorScheme> scheme) {
-        return (parent, preview, toMealy) -> showDialog(parent, preview, toMealy, scheme);
+        return (parent, preview) -> showDialog(parent, preview, scheme);
     }
 
-    private static boolean showDialog(Component parent, KindChangePreview preview, boolean toMealy,
-                                      Supplier<ColorScheme> scheme) {
+    private static boolean showDialog(Component parent, KindChangePreview preview, Supplier<ColorScheme> scheme) {
         String accept = Messages.text("machine.kindChange.accept");
         String[] options = {accept, Messages.text("dialog.cancel")};
-        int chosen = JOptionPane.showOptionDialog(parent, MachineKindChangePanel.of(preview, toMealy, scheme),
-                Messages.text(toMealy ? "machine.kindChange.title.toMealy" : "machine.kindChange.title.toMoore"),
+        int chosen = JOptionPane.showOptionDialog(parent, MachineKindChangePanel.of(preview, scheme),
+                Messages.text(switch (preview.direction()) {
+                    case TO_MEALY -> "machine.kindChange.title.toMealy";
+                    case TO_MOORE -> "machine.kindChange.title.toMoore";
+                }),
                 JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, accept);
         return chosen == 0;
     }

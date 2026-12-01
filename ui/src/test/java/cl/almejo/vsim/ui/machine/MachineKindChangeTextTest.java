@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.machine.MachineKindChange;
+import cl.almejo.vsim.core.machine.MachineKindChange.Direction;
 import cl.almejo.vsim.core.machine.MachineKindChange.KindChangePreview;
 import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateMachine;
@@ -24,10 +25,10 @@ class MachineKindChangeTextTest {
     void towardMealyTheDetectorsS2JoinsS1AndTheOutputComesAnEdgeEarlier() {
         KindChangePreview preview = MachineKindChange.toMealy(MachineFixtures.detector());
 
-        assertThat(MachineKindChangeText.lines(preview, true))
+        assertThat(MachineKindChangeText.lines(preview))
                 .anyMatch(line -> line.contains("S2") && line.contains("S1") && line.contains("se junta"))
                 .anyMatch(line -> line.contains("Z") && line.contains("un flanco antes"));
-        assertThat(MachineKindChangeText.timing(true)).contains("sin esperar el flanco");
+        assertThat(MachineKindChangeText.timing(Direction.TO_MEALY)).contains("sin esperar el flanco");
     }
 
     @Test
@@ -39,7 +40,7 @@ class MachineKindChangeTextTest {
         KindChangePreview preview = MachineKindChange.toMealy(staying
                 .withState("s0", state -> state.withOutputs(List.of(new OutputAssignment("Z", true)))));
 
-        assertThat(MachineKindChangeText.lines(preview, true))
+        assertThat(MachineKindChangeText.lines(preview))
                 .anyMatch(line -> line.contains("S0") && line.contains("Z=1") && line.contains("primer flanco"))
                 .anyMatch(line -> line.contains("flecha") && line.contains("de lo contrario"));
     }
@@ -49,10 +50,10 @@ class MachineKindChangeTextTest {
         KindChangePreview mealy = MachineKindChange.toMealy(MachineFixtures.detector());
         KindChangePreview back = MachineKindChange.toMoore(mealy.result());
 
-        assertThat(MachineKindChangeText.lines(back, false))
+        assertThat(MachineKindChangeText.lines(back))
                 .anyMatch(line -> line.contains("S1") && line.contains("se separa"))
                 .anyMatch(line -> line.contains("Z") && line.contains("un flanco después"));
-        assertThat(MachineKindChangeText.timing(false)).contains("un flanco después");
+        assertThat(MachineKindChangeText.timing(Direction.TO_MOORE)).contains("un flanco después");
     }
 
     @Test
@@ -60,6 +61,6 @@ class MachineKindChangeTextTest {
         KindChangePreview preview = MachineKindChange.toMoore(MachineFixtures.detector());
 
         assertThat(preview.changes()).isFalse();
-        assertThat(MachineKindChangeText.lines(preview, false)).isNotEmpty();
+        assertThat(MachineKindChangeText.lines(preview)).isNotEmpty();
     }
 }

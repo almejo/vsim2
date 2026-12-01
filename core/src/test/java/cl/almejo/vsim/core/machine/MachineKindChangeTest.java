@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.machine;
 
 import cl.almejo.vsim.core.document.StickyColor;
+import cl.almejo.vsim.core.machine.MachineKindChange.Direction;
 import cl.almejo.vsim.core.machine.MachineKindChange.KindChangePreview;
 import cl.almejo.vsim.core.machine.MachineKindChange.StateMerge;
 import cl.almejo.vsim.core.machine.MachineKindChange.StateSplit;
@@ -64,6 +65,17 @@ class MachineKindChangeTest {
         assertThat(MachineKind.of(mealy).mealy()).isTrue();
         assertThat(MachineKind.of(mealy).moore()).isFalse();
         assertEquivalent(detector, preview, Direction.TO_MEALY);
+    }
+
+    @Test
+    void eachDirectionMakesItsPreviewAndThePreviewSaysWhichItWas() {
+        StateMachine detector = MachineExamples.twoOnesDetector();
+
+        assertThat(Direction.TO_MEALY.preview(detector)).isEqualTo(MachineKindChange.toMealy(detector));
+        assertThat(Direction.TO_MOORE.preview(detector)).isEqualTo(MachineKindChange.toMoore(detector));
+        assertThat(MachineKindChange.toMealy(detector).direction()).isEqualTo(Direction.TO_MEALY);
+        assertThat(MachineKindChange.toMoore(detector).direction()).as("also when nothing changes")
+                .isEqualTo(Direction.TO_MOORE);
     }
 
     @Test
@@ -290,8 +302,6 @@ class MachineKindChangeTest {
         }
         return outputs;
     }
-
-    private enum Direction { TO_MEALY, TO_MOORE }
 
     /**
      * Runs {@code original} and the preview's result from their initial state on every input sequence. Toward Mealy

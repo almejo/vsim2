@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.machine.MachineKind;
+import cl.almejo.vsim.core.machine.MachineKindChange.Direction;
 import cl.almejo.vsim.core.machine.MachineKindChange.KindChangePreview;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.app.AppPreferences;
@@ -51,7 +52,7 @@ class MachineKindChangeRowsTest {
         view.doLayout();
         mode = MachineMode.of(view).orElseThrow();
         rows = new MachineKindChangeRows(mode.canvas(), notices::add, Background.inline());
-        rows.askWith((parent, preview, toMealy) -> {
+        rows.askWith((parent, preview) -> {
             shown.add(preview);
             return answer;
         });
@@ -114,7 +115,7 @@ class MachineKindChangeRowsTest {
         assertThat(mode.inspectorRows().kindChange().orElseThrow().toMealyButton().isEnabled()).isFalse();
 
         rows.testingChanged(true);
-        rows.request(true);
+        rows.request(Direction.TO_MEALY);
 
         assertThat(shown).isEmpty();
         assertThat(notices).hasSize(1);
@@ -133,7 +134,7 @@ class MachineKindChangeRowsTest {
 
             rows.refresh();
             assertThat(rows.toMealyButton().isEnabled()).isFalse();
-            rows.request(true);
+            rows.request(Direction.TO_MEALY);
 
             assertThat(shown).isEmpty();
             assertThat(notices).singleElement().asString().contains("prueba");
@@ -146,11 +147,11 @@ class MachineKindChangeRowsTest {
 
     @Test
     void ifTheMachineChangedWhileThePreviewWasOpenNothingIsOverwritten() {
-        rows.askWith((parent, preview, toMealy) -> {
+        rows.askWith((parent, preview) -> {
             mode.canvas().edit(machine -> machine.withInitialStateId(Optional.of("s1")));
             return true;
         });
-        rows.request(true);
+        rows.request(Direction.TO_MEALY);
 
         assertThat(MachineKind.of(circuitsMachine()).moore()).isTrue();
         assertThat(notices).hasSize(1);

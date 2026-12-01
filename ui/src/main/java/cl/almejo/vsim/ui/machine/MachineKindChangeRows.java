@@ -1,7 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.machine.MachineKind;
-import cl.almejo.vsim.core.machine.MachineKindChange;
+import cl.almejo.vsim.core.machine.MachineKindChange.Direction;
 import cl.almejo.vsim.core.machine.MachineKindChange.KindChangePreview;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -51,8 +51,8 @@ final class MachineKindChangeRows extends JPanel {
         setOpaque(false);
         toMealy.setName(TO_MEALY_NAME);
         toMoore.setName(TO_MOORE_NAME);
-        toMealy.addActionListener(event -> request(true));
-        toMoore.addActionListener(event -> request(false));
+        toMealy.addActionListener(event -> request(Direction.TO_MEALY));
+        toMoore.addActionListener(event -> request(Direction.TO_MOORE));
         add(toMealy, "growx");
         add(toMoore, "growx");
         refresh();
@@ -100,10 +100,10 @@ final class MachineKindChangeRows extends JPanel {
     }
 
     /**
-     * Starts the change toward Mealy ({@code toMealy}) or Moore: computes the preview, asks, applies. Says why when it
+     * Starts the change {@code direction}, toward Mealy or Moore: computes the preview, asks, applies. Says why when it
      * is refused (the test mode); nothing when one is running already.
      */
-    void request(boolean toMealyKind) {
+    void request(Direction direction) {
         if (tested()) {
             notices.accept(Messages.text(REFUSED_TESTING));
             return;
@@ -115,12 +115,11 @@ final class MachineKindChangeRows extends JPanel {
         busy = true;
         refresh();
         StateMachine original = machine.get();
-        background.run(() -> toMealyKind ? MachineKindChange.toMealy(original) : MachineKindChange.toMoore(original),
-                preview -> previewed(preview, toMealyKind), this::failed);
+        background.run(() -> direction.preview(original), this::previewed, this::failed);
     }
 
     /** On the EDT: the preview is ready. */
-    private void previewed(KindChangePreview preview, boolean toMealyKind) {
+    private void previewed(KindChangePreview preview) {
         busy = false;
         refresh();
         if (tested()) {
@@ -128,11 +127,13 @@ final class MachineKindChangeRows extends JPanel {
             return;
         }
         if (!preview.changes()) {
-            notices.accept(Messages.text(toMealyKind ? "machine.kindChange.nothing.toMealy"
-                    : "machine.kindChange.nothing.toMoore"));
+            notices.accept(Messages.text(switch (preview.direction()) {
+                case TO_MEALY -> "machine.kindChange.nothing.toMealy";
+                case TO_MOORE -> "machine.kindChange.nothing.toMoore";
+            }));
             return;
         }
-        if (questions.accept(this, preview, toMealyKind)) {
+        if (questions.accept(this, preview)) {
             apply(preview);
         }
     }

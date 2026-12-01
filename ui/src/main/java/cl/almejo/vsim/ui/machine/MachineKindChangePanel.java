@@ -22,16 +22,16 @@ final class MachineKindChangePanel {
     private MachineKindChangePanel() {
     }
 
-    static JPanel of(KindChangePreview preview, boolean toMealy, Supplier<ColorScheme> scheme) {
+    static JPanel of(KindChangePreview preview, Supplier<ColorScheme> scheme) {
         JPanel panel = new JPanel(new MigLayout("wrap 2, insets 0", "[grow, fill][grow, fill]"));
         panel.add(caption("machine.kindChange.before", preview.original()));
         panel.add(caption("machine.kindChange.after", preview.result()));
         panel.add(new MachineMiniature(preview.original(), scheme));
         panel.add(new MachineMiniature(preview.result(), scheme));
-        for (String line : MachineKindChangeText.lines(preview, toMealy)) {
+        for (String line : MachineKindChangeText.lines(preview)) {
             panel.add(new MachineInspectorRows.Hint(line, false), "span 2, growx, wmin 0");
         }
-        MachineInspectorRows.Hint timing = new MachineInspectorRows.Hint(MachineKindChangeText.timing(toMealy), true);
+        MachineInspectorRows.Hint timing = new MachineInspectorRows.Hint(MachineKindChangeText.timing(preview.direction()), true);
         timing.setName(TIMING_NAME);
         panel.add(timing, "span 2, growx, wmin 0, gaptop 8lp");
         return panel;
