@@ -125,6 +125,18 @@ class MachineTestAndConvertTest {
     }
 
     @Test
+    void oneFlipFlopPerStateWithNandGatesIsBuiltWithNandsAndNoStaleWarning() {
+        EditReceipt receipt = service.edit(request(new ConvertMachine(Optional.of("c"), "Detector",
+                "Detector · NAND", 40, 10, StateEncoding.ONE_HOT, FlipFlopKind.D,
+                new GeneratorOptions(GeneratorOptions.GateStyle.NAND_ONLY, GeneratorOptions.DEFAULTS.form(), true))));
+
+        assertThat(receipt.warnings()).noneMatch(warning -> warning.contains("RST")
+                || warning.contains("AND / OR / NOT"));
+        assertThat(definitionNamed("Detector · NAND").body().components()).extracting(component -> component.typeId())
+                .doesNotContain(StandardComponentTypes.OR);
+    }
+
+    @Test
     void aMachineTheUserIsTestingIsNotConverted() {
         circuit.startTesting(definitionNamed("Detector").id());
 

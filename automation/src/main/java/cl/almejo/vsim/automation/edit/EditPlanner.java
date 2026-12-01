@@ -105,7 +105,6 @@ import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.convert.ConversionOptions;
 import cl.almejo.vsim.core.machine.convert.ConversionPlan;
 import cl.almejo.vsim.core.machine.convert.MachineConversion;
-import cl.almejo.vsim.core.machine.convert.StateEncoding;
 import cl.almejo.vsim.automation.read.MachineProblemViews;
 import cl.almejo.vsim.automation.machine.MachineReferences;
 import cl.almejo.vsim.core.library.TestParts;
@@ -1108,10 +1107,6 @@ final class EditPlanner {
         components.add(new CreatedComponent(operationIndex, operation.alias().map(EditPlanner::bare),
                 converted.id(), name, pinNames(converted, PinDirection.INPUT),
                 pinNames(converted, PinDirection.OUTPUT), Optional.of(piece.id().value())));
-        if (operation.encoding() == StateEncoding.ONE_HOT) {
-            warnings.add(at() + "with one flip-flop per state the circuit starts in no state: pulse RST once "
-                    + "after starting the simulation; its gates are always AND / OR / NOT");
-        }
     }
 
     /** Refuses a machine with errors (a state with two «otherwise», arrows that hold at once…), naming them. */
