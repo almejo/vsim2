@@ -1,0 +1,267 @@
+package cl.almejo.vsim.ui.machine;
+
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.ui.canvas.Viewport;
+import cl.almejo.vsim.ui.canvas.WheelNavigation;
+import cl.almejo.vsim.ui.export.ContentPicture;
+import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.ColorScheme;
+
+import javax.swing.AbstractAction;
+import javax.swing.JComponent;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+/**
+ * A machine's diagram, read-only, drawn as the machine tab draws it (the picture the image export takes) and moved
+ * like the tab: the same {@link Viewport} and {@link WheelNavigation} (Ctrl+wheel zooms around the pointer, the wheel
+ * and a touchpad pan, the middle button drags), plus a left drag to pan, a double click to see everything and the
+ * keys «+», «−» and «0». Nothing can be edited. It is the one component behind the conversion steps, the
+ * «¿Qué máquina es?» preview and the Moore ⇄ Mealy miniatures, so a diagram too big for its room is never shrunk
+ * into letters nobody reads.
+ *
+ * <p>It opens showing the whole diagram, never past its own size; but never below {@link #READABLE_FLOOR}: a diagram
+ * that would need less opens at the floor, centred on its initial state, and the double click then shows all of it.
+ * The colours are the scheme's of each paint.
+ */
+public class MachineDiagramViewer extends JComponent {
+
+    private static final long serialVersionUID = 1L;
+    /**
+     * The least zoom a diagram opens at: a state's name (19 px at 100 %) is still about 12 px, the size of the
+     * interface text. Below it only an explicit «ver todo» goes.
+     */
+    static final double READABLE_FLOOR = 0.65;
+    /** The part of the room a shown diagram fills, as the machine tab's «Zoom para ver todo». */
+    private static final double FIT_SHARE = 0.9;
+    private static final int HINT_PADDING = 6;
+    private static final String ZOOM_IN = "zoomIn";
+    private static final String ZOOM_OUT = "zoomOut";
+    private static final String FIT_ALL = "fitAll";
+
+    private final transient Viewport viewport = new Viewport();
+    private final transient Supplier<ColorScheme> scheme;
+    private transient StateMachine machine;
+    private transient MachineDiagramGeometry geometry;
+    private transient Optional<ContentPicture> picture = Optional.empty();
+    /** Where a drag started, while one pans the view; null otherwise. */
+    private transient Point2D panFrom;
+    /** Whether the user moved the view: a resize then leaves it alone instead of opening again. */
+    private boolean moved;
+
+    @SuppressWarnings("this-escape")
+    public MachineDiagramViewer(Supplier<ColorScheme> scheme, StateMachine machine) {
+        this.scheme = Objects.requireNonNull(scheme, "scheme");
+        setOpaque(true);
+        setFocusable(true);
+        setToolTipText(Messages.text("machine.viewer.hint"));
+        viewport.addChangeListener(this::repaint);
+        MouseAdapter mouse = new Mouse();
+        addMouseListener(mouse);
+        addMouseMotionListener(mouse);
+        addMouseWheelListener(mouse);
+        bindKeys();
+        show(machine);
+    }
+
+    /** The machine drawn now. */
+    final StateMachine machine() {
+        return machine;
+    }
+
+    /** Draws {@code newMachine} from now on, opening on it as if it had just been shown. */
+    final void show(StateMachine newMachine) {
+        machine = Objects.requireNonNull(newMachine, "newMachine");
+        geometry = MachineDiagramGeometry.of(newMachine);
+        picture = MachineDiagramPicture.of(newMachine);
+        moved = false;
+        open();
+        repaint();
+    }
+
+    /** The view's zoom and pan: diagram units to screen pixels. */
+    final Viewport viewport() {
+        return viewport;
+    }
+
+    final MachineDiagramGeometry geometry() {
+        return geometry;
+    }
+
+    /** Shows all the diagram, as large as the room lets it (never less than the viewport's smallest zoom). */
+    final void fitAll() {
+        diagramBounds().ifPresent(bounds -> showCentred(bounds.getCenterX(), bounds.getCenterY(), fitZoom(bounds)));
+    }
+
+    /** Over the diagram, in its coordinates, after it is drawn (the dashed states of the preview); nothing here. */
+    protected void paintOver(Graphics2D canvas, ColorScheme colours) {
+        // a subclass draws its marks here
+    }
+
+    private Optional<Rectangle2D> diagramBounds() {
+        return MachineElementBounds.ofDiagram(machine);
+    }
+
+    private double fitZoom(Rectangle2D bounds) {
+        return Viewport.clampZoom(Math.min(getWidth() * FIT_SHARE / Math.max(bounds.getWidth(), 1),
+                getHeight() * FIT_SHARE / Math.max(bounds.getHeight(), 1)));
+    }
+
+    private void showCentred(double centreX, double centreY, double zoom) {
+        viewport.showAt(zoom, centreX / GridPoint.PIXELS_PER_UNIT, centreY / GridPoint.PIXELS_PER_UNIT, getWidth(),
+                getHeight());
+    }
+
+    /** The opening view: all of it when that is readable, else the floor around the initial state. */
+    private void open() {
+        Optional<Rectangle2D> bounds = diagramBounds();
+        if (bounds.isEmpty() || getWidth() <= 0 || getHeight() <= 0) {
+            return;
+        }
+        double fit = fitZoom(bounds.get());
+        if (fit >= READABLE_FLOOR) {
+            showCentred(bounds.get().getCenterX(), bounds.get().getCenterY(), Math.min(1.0, fit));
+            return;
+        }
+        Point2D centre = machine.initialStateId().map(geometry::centre)
+                .orElseGet(() -> new Point2D.Double(bounds.get().getCenterX(), bounds.get().getCenterY()));
+        showCentred(centre.getX(), centre.getY(), READABLE_FLOOR);
+    }
+
+    @Override
+    public void setBounds(int x, int y, int width, int height) {
+        boolean resized = width != getWidth() || height != getHeight();
+        super.setBounds(x, y, width, height);
+        if (resized && !moved) {
+            open();
+        }
+    }
+
+    private void bindKeys() {
+        bind(ZOOM_IN, () -> viewport.zoomIn(getWidth() / 2.0, getHeight() / 2.0), KeyStroke.getKeyStroke('+'),
+                KeyStroke.getKeyStroke('='), KeyStroke.getKeyStroke(KeyEvent.VK_ADD, 0));
+        bind(ZOOM_OUT, () -> viewport.zoomOut(getWidth() / 2.0, getHeight() / 2.0), KeyStroke.getKeyStroke('-'),
+                KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, 0));
+        bind(FIT_ALL, this::fitAll, KeyStroke.getKeyStroke('0'), KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0, 0));
+    }
+
+    private void bind(String name, Runnable action, KeyStroke... keys) {
+        for (KeyStroke key : keys) {
+            getInputMap(WHEN_FOCUSED).put(key, name);
+        }
+        getActionMap().put(name, new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                moved = true;
+                action.run();
+            }
+        });
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        ColorScheme colours = scheme.get();
+        Graphics2D canvas = (Graphics2D) graphics.create();
+        try {
+            canvas.setColor(MachineColors.background(colours));
+            canvas.fillRect(0, 0, getWidth(), getHeight());
+            canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D diagram = (Graphics2D) canvas.create();
+            try {
+                diagram.transform(viewport.documentTransform());
+                picture.ifPresent(shown -> shown.paint(diagram, colours, false));
+                paintOver(diagram, colours);
+            } finally {
+                diagram.dispose();
+            }
+            paintHint(canvas, colours);
+        } finally {
+            canvas.dispose();
+        }
+    }
+
+    /** The hint line in a corner, when the room is wide enough for it (the tooltip says it always). */
+    private void paintHint(Graphics2D canvas, ColorScheme colours) {
+        String hint = Messages.text("machine.viewer.hint");
+        FontMetrics metrics = canvas.getFontMetrics(getFont());
+        int width = metrics.stringWidth(hint) + 2 * HINT_PADDING;
+        if (width > getWidth() - 2 * HINT_PADDING || getHeight() < 3 * metrics.getHeight()) {
+            return;
+        }
+        canvas.setFont(getFont());
+        int top = getHeight() - metrics.getHeight() - HINT_PADDING;
+        canvas.setColor(MachineColors.background(colours));
+        canvas.fillRect(0, top, width, metrics.getHeight() + HINT_PADDING);
+        canvas.setColor(MachineColors.muted(colours));
+        canvas.drawString(hint, HINT_PADDING, top + metrics.getAscent());
+    }
+
+    @Override
+    public Dimension getMinimumSize() {
+        return new Dimension(1, 1);
+    }
+
+    /** Wheel, drag and double click, the machine tab's way. */
+    private final class Mouse extends MouseAdapter {
+
+        @Override
+        public void mouseWheelMoved(MouseWheelEvent event) {
+            moved = true;
+            WheelNavigation.wheel(viewport, event);
+        }
+
+        @Override
+        public void mousePressed(MouseEvent event) {
+            if (WheelNavigation.isExtraButton(event)) {
+                moved = true;
+                WheelNavigation.scrollSideways(viewport, event.getButton());
+                return;
+            }
+            requestFocusInWindow();
+            if (SwingUtilities.isLeftMouseButton(event) || SwingUtilities.isMiddleMouseButton(event)) {
+                panFrom = event.getPoint();
+            }
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent event) {
+            if (panFrom != null) {
+                moved = true;
+                viewport.panBy(event.getX() - panFrom.getX(), event.getY() - panFrom.getY());
+                panFrom = event.getPoint();
+            }
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent event) {
+            panFrom = null;
+        }
+
+        @Override
+        public void mouseClicked(MouseEvent event) {
+            if (SwingUtilities.isLeftMouseButton(event) && event.getClickCount() == 2) {
+                moved = true;
+                fitAll();
+            }
+        }
+    }
+}

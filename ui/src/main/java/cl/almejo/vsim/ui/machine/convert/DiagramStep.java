@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
+import cl.almejo.vsim.ui.machine.MachineDiagramViewer;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import net.miginfocom.swing.MigLayout;
@@ -35,7 +36,7 @@ final class DiagramStep extends JPanel {
                     "wmin 100"));
             texts.addAll(warnings);
         }
-        add(new MachineDiagramView(machine, scheme));
+        add(new MachineDiagramViewer(scheme, machine));
         add(side, "aligny top");
     }
 
