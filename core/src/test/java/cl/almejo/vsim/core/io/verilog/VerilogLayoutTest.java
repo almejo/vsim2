@@ -1,0 +1,235 @@
+package cl.almejo.vsim.core.io.verilog;
+
+import cl.almejo.vsim.core.bundled.ExampleSimulation;
+import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.Wire;
+import cl.almejo.vsim.core.geometry.Bounds;
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.netlist.Net;
+import cl.almejo.vsim.core.netlist.Netlist;
+import cl.almejo.vsim.core.netlist.NetlistCompiler;
+import cl.almejo.vsim.core.netlist.PinRef;
+import cl.almejo.vsim.core.tunnel.TunnelKind;
+import cl.almejo.vsim.core.tunnel.Tunnels;
+import cl.almejo.vsim.core.value.Value;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** How an imported module looks: every fixture at both levels. */
+class VerilogLayoutTest {
+
+    /**
+     * The box around the parts, labels, texts and wires is at most this many times the area of the parts and texts
+     * themselves. Measured on the fixtures (2026-12-01): 5.0 to 11.6 at the «Bloques» level, 6.6 to 15.5 at
+     * «Compuertas básicas» (the 4-bit adder-subtractor in gates, 36 parts); the small ones are mostly label room
+     * around 2 × 2 pins. LogisimCL leaves fixed margins (250 px each side, 150 between pins and cells) however
+     * small the circuit (research note 2026-12-01, §1).
+     */
+    private static final double MOST_AREA_RATIO = 16.0;
+
+    private static final ComponentTypeRegistry REGISTRY = StandardComponentTypes.registry();
+
+    static Stream<Arguments> everyFixture() {
+        return VerilogTestImports.FIXTURES.stream()
+                .flatMap(name -> Stream.of(VerilogLevel.values()).map(level -> Arguments.of(name, level)));
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void noPartsOverlap(String name, VerilogLevel level) {
+        List<Component> components = document(name, level).components();
+        for (int first = 0; first < components.size(); first++) {
+            for (int second = first + 1; second < components.size(); second++) {
+                Bounds firstBox = bounds(components.get(first));
+                Bounds secondBox = bounds(components.get(second));
+                assertThat(sharesArea(firstBox, secondBox))
+                        .as("%s and %s", components.get(first), components.get(second)).isFalse();
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void inputsLeftOfOutputs(String name, VerilogLevel level) {
+        CircuitDocument document = document(name, level);
+        int rightmostInput = ofType(document, StandardComponentTypes.INPUT_PIN).stream()
+                .mapToInt(component -> bounds(component).maximumX()).max().orElseThrow();
+        List<Component> parts = document.components();
+        for (Component part : parts) {
+            if (!part.typeId().equals(StandardComponentTypes.INPUT_PIN)) {
+                assertThat(bounds(part).x()).as("%s right of the inputs", part).isGreaterThan(rightmostInput);
+            }
+        }
+        int leftmostOutput = ofType(document, StandardComponentTypes.OUTPUT_PIN).stream()
+                .mapToInt(component -> bounds(component).x()).min().orElseThrow();
+        for (Component part : parts) {
+            if (!part.typeId().equals(StandardComponentTypes.OUTPUT_PIN)) {
+                assertThat(bounds(part).maximumX()).as("%s left of the outputs", part).isLessThan(leftmostOutput);
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void everyWireIsOrthogonal(String name, VerilogLevel level) {
+        assertThat(document(name, level).wires()).allSatisfy(wire -> assertThat(
+                wire.start().x() == wire.end().x() || wire.start().y() == wire.end().y()).as("%s", wire).isTrue());
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void labelsAreThePortNames(String name, VerilogLevel level) {
+        YosysNetlist netlist = VerilogTestImports.netlist(name, level);
+        YosysModule module = netlist.modules().get(netlist.topModule().orElseThrow());
+        CircuitDocument document = document(name, level);
+        assertThat(VerilogImporterTest.inputPinLabels(document)).containsExactlyInAnyOrderElementsOf(
+                portNames(module, PortDirection.INPUT));
+        assertThat(VerilogImporterTest.outputPinLabels(document)).containsExactlyInAnyOrderElementsOf(
+                portNames(module, PortDirection.OUTPUT));
+        assertThat(document.name()).isEqualTo(module.name());
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void noFixtureNeedsATunnel(String name, VerilogLevel level) {
+        Imported imported = VerilogTestImports.imported(name, level);
+        assertThat(imported.result().document().components())
+                .noneMatch(component -> Tunnels.isTunnel(component.typeId()));
+        assertThat(imported.statistics().tunnels()).isZero();
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void layoutIsCompact(String name, VerilogLevel level) {
+        assertThat(VerilogTestImports.imported(name, level).statistics().areaRatio())
+                .isLessThanOrEqualTo(MOST_AREA_RATIO);
+    }
+
+    /** The drawn circuit joins exactly what the glue meant: each signal one net, no two signals in one net. */
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void everyNetJoinsExactlyItsPins(String name, VerilogLevel level) {
+        Imported imported = VerilogTestImports.imported(name, level);
+        assertJoinsExactly(imported);
+    }
+
+    /** No wire runs over a part's body: it would hide what the part is and look joined to its pins. */
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyFixture")
+    void noWireCrossesABody(String name, VerilogLevel level) {
+        CircuitDocument document = document(name, level);
+        for (Wire wire : document.wires()) {
+            for (Component part : document.components()) {
+                Bounds box = bounds(part);
+                Set<GridPoint> pins = new HashSet<>(REGISTRY.typeOf(part).forComponent(part).pinLocations(part));
+                for (GridPoint point : points(wire)) {
+                    boolean inside = point.x() >= box.x() && point.x() <= box.maximumX()
+                            && point.y() >= box.y() && point.y() <= box.maximumY();
+                    assertThat(inside && !pins.contains(point)).as("%s over %s at %s", wire, part, point).isFalse();
+                }
+            }
+        }
+    }
+
+    /**
+     * With a rule that turns every wire into a tunnel, the tunnels carry the Verilog names (a port, a register, a
+     * slice), entrance and exits read the same, and the circuit still counts.
+     */
+    @Test
+    void tunnelsCarryTheVerilogName() {
+        Imported imported = VerilogTestImports.imported(VerilogTestImports.netlist("contador", VerilogLevel.BLOCKS),
+                new VerilogLayout.TunnelRule(0, 0));
+        CircuitDocument document = imported.result().document();
+        List<Component> tunnels = document.components().stream()
+                .filter(component -> Tunnels.isTunnel(component.typeId())).toList();
+        assertThat(tunnels).isNotEmpty();
+        Set<String> names = tunnels.stream().map(Tunnels::nameOf).collect(Collectors.toSet());
+        assertThat(names).contains("valor", "clk").allSatisfy(tunnelName -> assertThat(tunnelName)
+                .matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?"));
+        for (String tunnelName : names) {
+            assertThat(tunnels).filteredOn(tunnel -> Tunnels.nameOf(tunnel).equals(tunnelName))
+                    .filteredOn(tunnel -> Tunnels.kindOf(tunnel).orElseThrow() == TunnelKind.ENTRANCE)
+                    .as("one entrance for %s", tunnelName).hasSize(1);
+        }
+        assertThat(imported.statistics().tunnels()).isEqualTo(names.size());
+        assertThat(imported.result().notes()).filteredOn(note -> note.messageKey().equals(VerilogNotes.TUNNEL))
+                .isNotEmpty().allSatisfy(note -> assertThat(note.kind()).isEqualTo(ImportNote.Kind.APPROXIMATED));
+        assertJoinsExactly(imported);
+        ExampleSimulation simulation = VerilogImporterTest.simulation(document);
+        VerilogImporterTest.set(simulation, Map.of("clk", Value.ZERO, "reset", Value.ZERO, "en", Value.ONE));
+        for (int tick = 1; tick <= 3; tick++) {
+            VerilogImporterTest.set(simulation, Map.of("clk", Value.ONE));
+            VerilogImporterTest.set(simulation, Map.of("clk", Value.ZERO));
+        }
+        assertThat(VerilogImporterTest.output(simulation, "cuenta")).isEqualTo(3);
+    }
+
+    // --- helpers ---
+
+    private static void assertJoinsExactly(Imported imported) {
+        CircuitDocument document = imported.result().document();
+        Netlist netlist = new NetlistCompiler(REGISTRY).compile(document);
+        Set<Net> used = new HashSet<>();
+        for (Set<PinRef> intended : imported.intendedNets()) {
+            Set<Net> nets = intended.stream().map(pin -> netlist.netForPin(pin).orElseThrow(
+                    () -> new AssertionError("no net for " + pin))).collect(Collectors.toSet());
+            assertThat(nets).as("one net for %s", intended).hasSize(1);
+            Net net = nets.iterator().next();
+            assertThat(used.add(net)).as("%s joined to another signal", intended).isTrue();
+            assertThat(net.pins()).as("only its pins").filteredOn(pin -> !isTunnel(document, pin))
+                    .containsExactlyInAnyOrderElementsOf(intended);
+        }
+    }
+
+    private static boolean isTunnel(CircuitDocument document, PinRef pin) {
+        return document.component(pin.componentId()).map(component -> Tunnels.isTunnel(component.typeId()))
+                .orElse(false);
+    }
+
+    private static CircuitDocument document(String name, VerilogLevel level) {
+        return VerilogTestImports.imported(name, level).result().document();
+    }
+
+    private static List<Component> ofType(CircuitDocument document, String typeId) {
+        return document.components().stream().filter(component -> component.typeId().equals(typeId)).toList();
+    }
+
+    private static List<String> portNames(YosysModule module, PortDirection direction) {
+        return module.ports().values().stream().filter(port -> port.direction() == direction)
+                .map(YosysPort::name).toList();
+    }
+
+    private static Bounds bounds(Component component) {
+        ComponentType type = REGISTRY.typeOf(component);
+        return type.bounds(component);
+    }
+
+    private static boolean sharesArea(Bounds first, Bounds second) {
+        return first.x() < second.maximumX() && second.x() < first.maximumX()
+                && first.y() < second.maximumY() && second.y() < first.maximumY();
+    }
+
+    private static List<GridPoint> points(Wire wire) {
+        int steps = Math.abs(wire.end().x() - wire.start().x()) + Math.abs(wire.end().y() - wire.start().y());
+        int stepX = Integer.signum(wire.end().x() - wire.start().x());
+        int stepY = Integer.signum(wire.end().y() - wire.start().y());
+        return java.util.stream.IntStream.rangeClosed(0, steps)
+                .mapToObj(step -> wire.start().translate(step * stepX, step * stepY)).toList();
+    }
+}
