@@ -275,6 +275,14 @@ final class MachineTestTableModel {
         return comparison.flatMap(reading -> reading.value(column, pinId));
     }
 
+    /**
+     * Whether the compared run went over its budget before {@code column} (a component that never rests, like one with
+     * a clock inside): its «?» there is not a wrong value, the run had no time for it.
+     */
+    private boolean ranOutOfTime(int column) {
+        return comparison.filter(reading -> reading.ranOutOfTime(column)).isPresent();
+    }
+
     /** Whether the compared component gave other than the machine for the output {@code pinId} in {@code column}. */
     boolean comparedDiffers(int column, String pinId) {
         if (comparison.isEmpty()) {
@@ -427,8 +435,11 @@ final class MachineTestTableModel {
         return counts;
     }
 
-    /** « · en el flanco 2 el circuito dio Z = 1», or that it gave neither 0 nor 1. */
+    /** « · en el flanco 2 el circuito dio Z = 1», that it gave neither 0 nor 1, or that the run had no time for it. */
     private String comparedFailure(int column, String pinId) {
+        if (ranOutOfTime(column)) {
+            return Messages.format("machine.test.summary.comparedOutOfTime", column + 1);
+        }
         return compared(column, pinId)
                 .map(value -> Messages.format("machine.test.summary.comparedFailure", column + 1, pinName(pinId),
                         bit(value)))
@@ -501,6 +512,9 @@ final class MachineTestTableModel {
     private String comparedText(int column, String pinId) {
         if (!comparedDiffers(column, pinId)) {
             return Messages.text("machine.test.cell.comparedTip");
+        }
+        if (ranOutOfTime(column)) {
+            return Messages.text("machine.test.cell.comparedOutOfTime");
         }
         int machineValue = bit(columnResult(column).orElseThrow().outputs().get(pinId));
         return compared(column, pinId)

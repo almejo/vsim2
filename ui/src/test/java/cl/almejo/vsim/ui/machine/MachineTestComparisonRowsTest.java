@@ -97,6 +97,18 @@ class MachineTestComparisonRowsTest {
     }
 
     @Test
+    void aColumnTheRunHadNoTimeForSaysWhyInItsTooltipAndTheSummary() {
+        // the component never rests: the run went over its budget before column 2
+        MachineTestTableModel model = MachineTestTableModel.of(machine, 0, 0, Optional.of(
+                new ComponentComparison.Reading(List.of(Map.of("Z", false), Map.of(), Map.of()),
+                        java.util.OptionalInt.of(1))));
+        int row = kinds(model).indexOf(MachineTestTableModel.Kind.COMPARED);
+
+        assertThat(model.tooltip(row, 1)).contains(Messages.text("machine.test.cell.comparedOutOfTime"));
+        assertThat(model.summary()).endsWith(Messages.format("machine.test.summary.comparedOutOfTime", 2));
+    }
+
+    @Test
     void withoutARedColumnTheVerdictsAreTheMachines() {
         MachineTestTableModel model = MachineTestTableModel.of(machine, 0, 0,
                 reading(List.of(Map.of("Z", false), Map.of("Z", false), Map.of("Z", true))));
