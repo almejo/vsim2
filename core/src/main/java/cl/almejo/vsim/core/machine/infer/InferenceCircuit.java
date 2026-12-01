@@ -103,6 +103,8 @@ final class InferenceCircuit {
     private final Set<String> resetSources = new LinkedHashSet<>();
     private final List<InferenceObstacle> obstacles = new ArrayList<>();
     private Optional<String> clockNet = Optional.empty();
+    /** The net the clock input is on: {@link #clockNet}, or the one before the clock's NOT. */
+    private Optional<String> clockSourceNet = Optional.empty();
     private List<Signal> inputs = List.of();
     private List<Signal> outputs = List.of();
 
@@ -205,23 +207,58 @@ final class InferenceCircuit {
             return;
         }
         clockNet = Optional.of(nets.iterator().next());
-        boolean gated = drivers(clockNet.get()).stream().anyMatch(pin -> !CLOCK_SOURCES.contains(typeIdOf(pin)));
+        Optional<FlatComponent> inverter = clockInverter(clockNet.get());
+        String ignored = inverter.map(FlatComponent::id).orElse("");
+        clockSourceNet = inverter.flatMap(part -> netOf(part, 0)).or(() -> clockNet);
+        boolean gated = drivers(clockSourceNet.get()).stream()
+                .anyMatch(pin -> !CLOCK_SOURCES.contains(typeIdOf(pin)));
         Set<String> clockNets = new LinkedHashSet<>(nets);
+        clockNets.add(clockSourceNet.get());
         flat.components().stream()
                 .filter(component -> component.type().id().equals(StandardComponentTypes.CLOCK))
                 .forEach(clock -> netOf(clock, 0).ifPresent(clockNets::add));
-        if (gated || clockNets.stream().anyMatch(net -> isReadByLogic(net, CLOCK_PINS))) {
+        if (gated || clockNets.stream().anyMatch(net -> isReadByLogic(net, CLOCK_PINS, ignored))) {
             obstacles.add(InferenceObstacle.of(Kind.CLOCK_THROUGH_LOGIC));
         }
     }
 
-    /** Whether a part that drives something reads {@code netId}, other than at a flip-flop's {@code allowed} pins. */
+    /**
+     * The one NOT between the clock and the flip-flops, when that is all there is (how VSim converts a machine on the
+     * rising edge, its flip-flops reacting to the falling one): the machine is then read as a rising-edge one.
+     */
+    private Optional<FlatComponent> clockInverter(String netId) {
+        List<FlatPinRef> drivers = drivers(netId);
+        if (drivers.size() != 1) {
+            return Optional.empty();
+        }
+        FlatComponent driver = componentsById.get(drivers.getFirst().componentId());
+        boolean inverts = driver.type().id().equals(StandardComponentTypes.BUFFER)
+                && Boolean.TRUE.equals(driver.parameters().get(StandardComponentTypes.NEGATE));
+        Optional<String> input = inverts ? netOf(driver, 0) : Optional.empty();
+        boolean fromSource = input.isPresent() && !drivers(input.get()).isEmpty()
+                && drivers(input.get()).stream().allMatch(pin -> CLOCK_SOURCES.contains(typeIdOf(pin)));
+        return fromSource ? Optional.of(driver) : Optional.empty();
+    }
+
+    /** Whether the flip-flops' clock comes through one NOT ({@link #clockInverter}): a rising-edge machine. */
+    boolean risingEdge() {
+        return clockSourceNet.isPresent() && !clockSourceNet.equals(clockNet);
+    }
+
     private boolean isReadByLogic(String netId, Set<String> allowed) {
+        return isReadByLogic(netId, allowed, "");
+    }
+
+    /**
+     * Whether a part that drives something reads {@code netId}, other than at a flip-flop's {@code allowed} pins and
+     * other than part {@code ignoredId}.
+     */
+    private boolean isReadByLogic(String netId, Set<String> allowed, String ignoredId) {
         for (FlatPinRef pin : netsById.get(netId).pins()) {
             FlatComponent component = componentsById.get(pin.componentId());
             PinSpec spec = component.type().pin(pin.pinIndex());
             boolean allowedPin = FlipFlopKind.of(component.type().id()).isPresent() && allowed.contains(spec.name());
-            if (spec.isInput() && !allowedPin && drivesSomething(component)) {
+            if (spec.isInput() && !allowedPin && !component.id().equals(ignoredId) && drivesSomething(component)) {
                 return true;
             }
         }
@@ -355,7 +392,8 @@ final class InferenceCircuit {
     }
 
     private boolean isOnClock(FlatComponent component) {
-        return clockNet.isPresent() && clockNet.equals(netOf(component, 0));
+        Optional<String> net = netOf(component, 0);
+        return net.isPresent() && (net.equals(clockNet) || net.equals(clockSourceNet));
     }
 
     private List<FlatComponent> topLevelOfTypes(Set<String> typeIds) {
