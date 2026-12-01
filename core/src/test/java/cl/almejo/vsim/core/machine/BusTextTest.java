@@ -26,6 +26,13 @@ class BusTextTest {
     }
 
     @Test
+    void itReadsNumbersLikeAConstantOrABusInputPinDoes() {
+        assertThat(BusText.parse("0b1010_0101", 8)).isEqualTo(OptionalLong.of(0xA5));
+        assertThat(BusText.parse("0x_F_F", 8)).isEqualTo(OptionalLong.of(0xFF));
+        assertThat(BusText.parse("0o17", 8)).isEqualTo(OptionalLong.of(15));
+    }
+
+    @Test
     void aValueThatDoesNotFitOrIsNotANumberIsRefused() {
         assertThat(BusText.parse("0x1F", 4)).isEmpty();
         assertThat(BusText.parse("16", 4)).isEmpty();
