@@ -108,6 +108,21 @@ class ComponentComparisonTest {
     }
 
     @Test
+    void aRunOverItsBudgetSaysFromWhichColumnItRanOutOfTime() {
+        ComponentComparison comparison = comparisonWith(definition("copia", detector));
+        MachineTest test = withInputs(INPUTS);
+
+        ComponentComparison.Reading reading = comparison.run(test, 30);
+
+        assertThat(reading.overBudgetFrom()).isPresent();
+        int stopped = reading.overBudgetFrom().getAsInt();
+        assertThat(stopped).isLessThan(INPUTS.length());
+        assertThat(reading.ranOutOfTime(stopped)).isTrue();
+        assertThat(reading.value(stopped, "Z")).isEmpty();
+        assertThat(comparisonWith(definition("copia", detector)).run(test).overBudgetFrom()).isEmpty();
+    }
+
+    @Test
     void aBusSideIsReadBitByBit() {
         StateMachine bus = detector.withBus(true, true);
         ComponentComparison comparison = comparisonFor(bus, definition("copia", bus));

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -42,12 +43,20 @@ public final class ComponentComparison {
 
     /**
      * What the component gave: per column, per output pin id of the machine, 1 or 0 (an output pin without a value
-     * in a column is absent: not driven, in conflict, or the run went over its budget).
+     * in a column is absent: not driven, in conflict, or the run went over its budget). {@code overBudgetFrom} is the
+     * first column the run had no time for, when it went over its {@link #EVENT_BUDGET} (a component that never
+     * rests, like one with a clock inside): from there on no column has a value, and that is the reason.
      */
-    public record Reading(List<Map<String, Boolean>> byColumn) {
+    public record Reading(List<Map<String, Boolean>> byColumn, OptionalInt overBudgetFrom) {
 
         public Reading {
             byColumn = byColumn.stream().map(Map::copyOf).toList();
+            Objects.requireNonNull(overBudgetFrom, "overBudgetFrom");
+        }
+
+        /** A reading of a run that stayed within its budget. */
+        public Reading(List<Map<String, Boolean>> byColumn) {
+            this(byColumn, OptionalInt.empty());
         }
 
         public int columns() {
@@ -57,6 +66,11 @@ public final class ComponentComparison {
         /** The value of the machine's output {@code pinId} on the component in {@code column}, when it had one. */
         public Optional<Boolean> value(int column, String pinId) {
             return column < byColumn.size() ? Optional.ofNullable(byColumn.get(column).get(pinId)) : Optional.empty();
+        }
+
+        /** Whether {@code column} has no value because the run went over its budget before it. */
+        public boolean ranOutOfTime(int column) {
+            return overBudgetFrom.isPresent() && column >= overBudgetFrom.getAsInt();
         }
     }
 
@@ -102,14 +116,20 @@ public final class ComponentComparison {
      * edge. Not on the EDT.
      */
     public Reading run(MachineTest test) {
+        return run(test, EVENT_BUDGET);
+    }
+
+    /** {@link #run(MachineTest)} with {@code budget} events at most. */
+    Reading run(MachineTest test, long budget) {
         Objects.requireNonNull(test, "test");
         MachineBlackBox.Run run = box.start();
         List<Map<String, Boolean>> readings = new ArrayList<>();
-        run.engine().runWithEventBudget(EVENT_BUDGET, () -> runColumns(run, test, readings));
+        boolean exceeded = run.engine().runWithEventBudget(budget, () -> runColumns(run, test, readings)).exceeded();
+        OptionalInt overBudgetFrom = exceeded ? OptionalInt.of(readings.size()) : OptionalInt.empty();
         while (readings.size() < test.columns().size()) {
             readings.add(Map.of()); // the budget ran out: no value for the columns left
         }
-        return new Reading(readings);
+        return new Reading(readings, overBudgetFrom);
     }
 
     /**
