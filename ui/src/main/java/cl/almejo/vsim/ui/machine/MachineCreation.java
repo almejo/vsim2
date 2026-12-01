@@ -75,7 +75,7 @@ public final class MachineCreation {
 
     /** The next machine of the circuit {@code place} belongs to, its id also clear of {@code libraryIds}. */
     static ComponentDefinition nextDefinition(OpenDocument place, Set<String> libraryIds) {
-        return nextDefinition(MachineNaming.circuitOf(place).document(), libraryIds, RANDOM);
+        return nextDefinition(place.circuit().document(), libraryIds, RANDOM);
     }
 
     /** A new machine id that none of {@code takenIds} is (a duplicate gets one too, {@link MachineDuplication}). */
@@ -112,7 +112,7 @@ public final class MachineCreation {
      */
     public static CreateMachineCommand create(OpenDocument openDocument, GridPoint origin, Set<String> libraryIds) {
         Objects.requireNonNull(libraryIds, "libraryIds");
-        CircuitDocument circuit = openDocument.parent().orElse(openDocument).document();
+        CircuitDocument circuit = openDocument.circuit().document();
         CreateMachineCommand command = new CreateMachineCommand(nextDefinition(circuit, libraryIds, RANDOM), origin);
         openDocument.execute(command);
         return command;

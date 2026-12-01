@@ -116,7 +116,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
     static Optional<MachineTestMode> start(EditorView view, MachineCanvas canvas, MachineDiagramFrame frame,
                                            MachineTestQuestions questions, Runnable ended) {
         return canvas.standardSource().machine().map(real -> started(view, canvas, frame,
-                new Carried(MachineTestUnderWay.begin(MachineTestsUnderWay.circuitOf(canvas.place()),
+                new Carried(MachineTestUnderWay.begin(canvas.place().circuit(),
                         canvas.definitionId(), new MachineDraft(real)), 0, 0), questions, ended));
     }
 
@@ -128,7 +128,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
                                                StateMachine recovered, MachineTestQuestions questions,
                                                Runnable ended) {
         return canvas.standardSource().machine().map(real -> started(view, canvas, frame, new Carried(
-                MachineTestUnderWay.begin(MachineTestsUnderWay.circuitOf(canvas.place()), canvas.definitionId(),
+                MachineTestUnderWay.begin(canvas.place().circuit(), canvas.definitionId(),
                         recoveredDraft(real, recovered)), 0, 0), questions, ended));
     }
 
@@ -725,7 +725,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
      * and how it stands; asking for its run when it is there.
      */
     private MachineTestComparison comparisonOf(MachineTest chosen) {
-        OpenDocument circuit = MachineTestsUnderWay.circuitOf(canvas.place());
+        OpenDocument circuit = canvas.place().circuit();
         List<MachineTestComparison.Choice> choices = circuit.document().definitions().stream()
                 .filter(definition -> !definition.id().equals(canvas.definitionId())
                         && ComponentComparison.matches(shown, definition))

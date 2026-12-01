@@ -985,7 +985,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
 
     /** The circuit the machine lives in (the place's document). */
     private OpenDocument circuit() {
-        return openDocument.parent().orElse(openDocument);
+        return openDocument.circuit();
     }
 
     private Optional<Rectangle2D> diagramBounds() {

@@ -137,7 +137,7 @@ public final class LibraryPalette {
     public void refresh() {
         Set<String> libraryIds = service.library().ids();
         // inside a component tab the circuit's components are offered, not only those its body already uses
-        CircuitDocument document = circuitOf(view.openDocument()).document();
+        CircuitDocument document = view.openDocument().circuit().document();
         List<DefinitionBundle> own = new ArrayList<>();
         for (ComponentDefinition definition : document.usedDefinitions().stream().sorted(BY_NAME).toList()) {
             if (libraryIds.contains(definition.id())) {
@@ -152,10 +152,6 @@ public final class LibraryPalette {
         }
         view.palette().setUserComponents(service.library().entries(), own);
         disableWhatCannotGoInside();
-    }
-
-    private static OpenDocument circuitOf(OpenDocument place) {
-        return place.parent().orElse(place);
     }
 
     /**
@@ -174,7 +170,7 @@ public final class LibraryPalette {
     }
 
     private void collectReasonsInside(OpenDocument place, String definitionId, Map<String, String> reasons) {
-        CircuitDocument circuit = circuitOf(place).document();
+        CircuitDocument circuit = place.circuit().document();
         for (PaletteEntry entry : view.palette().entries()) {
             entry.userComponent().flatMap(component -> reasonInside(component.bundle(), definitionId, circuit))
                     .ifPresent(reason -> reasons.put(entry.id(), reason));
@@ -244,7 +240,7 @@ public final class LibraryPalette {
             return;
         }
         Optional<String> definitionId = SubcircuitTypes.definitionIdOf(piece.typeId());
-        CircuitDocument circuit = circuitOf(view.openDocument()).document();
+        CircuitDocument circuit = view.openDocument().circuit().document();
         Optional<ComponentDefinition> definition = definitionId.flatMap(circuit::definition);
         if (definition.isEmpty()) {
             return;

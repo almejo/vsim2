@@ -202,7 +202,7 @@ public final class CircuitTree extends JPanel {
     }
 
     private OpenDocument circuit() {
-        return place.parent().orElse(place);
+        return place.circuit();
     }
 
     private WindowCommands window() {

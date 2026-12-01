@@ -40,7 +40,7 @@ public final class MachineTestsUnderWay {
 
     /** The test of {@code definitionId} in the circuit {@code place} belongs to, while it runs. */
     static Optional<MachineTestUnderWay> underWay(OpenDocument place, String definitionId) {
-        return of(circuitOf(place), definitionId).filter(test -> !test.isOver());
+        return of(place.circuit(), definitionId).filter(test -> !test.isOver());
     }
 
     /** The tests of {@code circuit}'s machines now, by definition id. */
@@ -53,7 +53,7 @@ public final class MachineTestsUnderWay {
      * place inside a component): the AI leaves them alone until the test ends (hito 7).
      */
     public static Set<String> machinesUnderTest(OpenDocument place) {
-        return Set.copyOf(UNDER_WAY.getOrDefault(circuitOf(place), Map.of()).keySet());
+        return Set.copyOf(UNDER_WAY.getOrDefault(place.circuit(), Map.of()).keySet());
     }
 
     /** A test of {@code circuit} began, ended or changed its draft. */
@@ -82,10 +82,5 @@ public final class MachineTestsUnderWay {
         if (tests != null && tests.remove(definitionId, test) && tests.isEmpty()) {
             UNDER_WAY.remove(circuit);
         }
-    }
-
-    /** The circuit {@code place} belongs to: its parent for a body place, itself for a circuit. */
-    static OpenDocument circuitOf(OpenDocument place) {
-        return place.parent().orElse(place);
     }
 }

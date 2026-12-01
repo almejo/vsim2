@@ -203,7 +203,7 @@ public final class PlaceBar extends JPanel {
             return; // called by the superclass constructor
         }
         Color panel = UIManager.getColor("Panel.background");
-        Color group = GroupColors.colorOf(place.parent().orElse(place));
+        Color group = GroupColors.colorOf(place.circuit());
         if (panel != null) {
             setBackground(mix(panel, group, TINT));
         }

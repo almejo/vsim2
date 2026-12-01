@@ -152,7 +152,7 @@ final class EditHostSupport {
         /** What the user does from the memory editor for a piece's contents: executed on the circuit itself. */
         @Override
         public void executeOnCircuit(Command command) {
-            openDocument.parent().orElse(openDocument).execute(command);
+            openDocument.circuit().execute(command);
         }
 
         /** The machines being tested in the circuit («Modo prueba»): the AI does not touch them. */

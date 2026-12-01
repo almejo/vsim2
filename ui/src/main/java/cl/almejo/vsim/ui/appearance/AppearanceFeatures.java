@@ -299,7 +299,7 @@ final class AppearanceFeatures {
      * edits the body (a definition's shape changed there would never reach the circuit).
      */
     private OpenDocument circuit() {
-        return view.openDocument().parent().orElse(view.openDocument());
+        return view.openDocument().circuit();
     }
 
     private JMenuItem item(String key, Runnable action) {

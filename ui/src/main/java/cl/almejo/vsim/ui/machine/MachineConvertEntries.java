@@ -168,7 +168,7 @@ final class MachineConvertEntries {
     Optional<Target> target() {
         Optional<MachineMode> mode = MachineMode.of(view);
         if (mode.isPresent()) {
-            OpenDocument circuit = MachineNaming.circuitOf(view.openDocument());
+            OpenDocument circuit = view.openDocument().circuit();
             String definitionId = mode.get().canvas().definitionId();
             return circuit.document().definition(definitionId).filter(ComponentDefinition::isMachine)
                     .map(machine -> new Target(circuit, machine, firstPiece(circuit, definitionId)));
@@ -202,7 +202,7 @@ final class MachineConvertEntries {
     }
 
     ConversionAssistant assistant(Target target) {
-        OpenDocument circuit = MachineNaming.circuitOf(target.place());
+        OpenDocument circuit = target.place().circuit();
         Set<String> takenIds = new HashSet<>(view.services().library().ids());
         List<String> takenNames = new ArrayList<>();
         circuit.document().definitions().forEach(definition -> {

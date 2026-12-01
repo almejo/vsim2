@@ -164,7 +164,7 @@ final class MachinePinRows extends JPanel {
      */
     private void edit(UnaryOperator<StateMachine> change) {
         OpenDocument place = canvas.place();
-        OpenDocument circuit = place.parent().orElse(place);
+        OpenDocument circuit = place.circuit();
         Optional<Command> before = circuit.history().undoCommand();
         if (!canvas.edit(change)) {
             return;

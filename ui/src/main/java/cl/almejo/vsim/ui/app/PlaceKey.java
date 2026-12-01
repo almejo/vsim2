@@ -24,7 +24,7 @@ public record PlaceKey(OpenDocument document, Optional<String> definitionId, Opt
 
     /** The part {@code component} as {@code place} (the circuit, or a component tab's place) shows it now. */
     public static PlaceKey of(OpenDocument place, ElementId component) {
-        return new PlaceKey(place.parent().orElse(place), place.definitionId(), place.contextPath(), component);
+        return new PlaceKey(place.circuit(), place.definitionId(), place.contextPath(), component);
     }
 
     /**

@@ -653,7 +653,7 @@ public final class TemplateActions {
      * edits the body and follows the document (a definition changed there would never reach the circuit).
      */
     private OpenDocument circuit() {
-        return openDocument.parent().orElse(openDocument);
+        return openDocument.circuit();
     }
 
     private Optional<String> definitionIdOf(Component instance) {

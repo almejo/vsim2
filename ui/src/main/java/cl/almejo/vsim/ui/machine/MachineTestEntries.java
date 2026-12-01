@@ -91,7 +91,7 @@ final class MachineTestEntries {
     private void testPiece(Component piece) {
         OpenDocument place = view.openDocument();
         EnterableInstances.definitionOf(place, piece).ifPresent(definitionId -> view.windowCommands()
-                .showPlace(place.parent().orElse(place), Optional.of(definitionId),
+                .showPlace(place.circuit(), Optional.of(definitionId),
                         EnterableInstances.contextOf(place, piece))
                 .filter(view.windowCommands()::isShown) // not when the shown tab kept the front
                 .flatMap(MachineMode::of)

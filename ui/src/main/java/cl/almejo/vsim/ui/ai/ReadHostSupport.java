@@ -93,7 +93,7 @@ final class ReadHostSupport {
     /** The region picture painted, still to encode; the export one in the scheme of the circuit's first window. */
     AiPictures.Painted paintRegion(OpenDocument document, Optional<Bounds> region, boolean asOnScreen) {
         // a place inside a component has no window of its own: the circuit's one gives the scheme
-        Optional<ShownWindow> window = windowsOf.apply(document.parent().orElse(document)).stream().findFirst();
+        Optional<ShownWindow> window = windowsOf.apply(document.circuit()).stream().findFirst();
         if (asOnScreen && document.isBody()) {
             throw new AutomationException(AutomationError.INVALID_REFERENCE,
                     "A place inside a component is pictured as the export paints it, not as on screen; ask for the "

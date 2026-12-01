@@ -124,7 +124,7 @@ public final class ProblemsController {
 
     public ProblemsController(EditorView view) {
         this.openDocument = view.openDocument();
-        this.circuit = openDocument.parent().orElse(openDocument);
+        this.circuit = openDocument.circuit();
         this.view = view;
         this.connectionPoints = new ConnectionPoints(openDocument.registry());
         this.statusBar = view.statusBar();

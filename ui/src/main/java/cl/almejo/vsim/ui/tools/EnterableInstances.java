@@ -19,7 +19,7 @@ public final class EnterableInstances {
 
     /** The definition {@code component} is an instance of, when the circuit of {@code place} has it; else empty. */
     public static Optional<String> definitionOf(OpenDocument place, Component component) {
-        OpenDocument circuit = place.parent().orElse(place);
+        OpenDocument circuit = place.circuit();
         return SubcircuitTypes.definitionIdOf(component.typeId())
                 .filter(definitionId -> circuit.document().definition(definitionId).isPresent());
     }

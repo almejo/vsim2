@@ -1072,7 +1072,7 @@ public final class MemoryEditorDialog {
 
     /** The place that edits the circuit itself: this one, or the document of a component tab. */
     private OpenDocument circuitPlace() {
-        return document.parent().orElse(document);
+        return document.circuit();
     }
 
     /** The circuit whose pieces keep their own contents. */

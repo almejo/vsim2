@@ -131,7 +131,7 @@ final class MachineDuplicationActions {
 
     private static void placeDuplicate(EditorView view, DefinitionBundle bundle) {
         ComponentDefinition copy = MachineDuplication.copyOf(bundle.root(),
-                MachineNaming.circuitOf(view.openDocument()).document(), view.services().library());
+                view.openDocument().circuit().document(), view.services().library());
         DefinitionBundle duplicate = new DefinitionBundle(copy, bundle.dependencies());
         view.setToolOnEveryPane(() -> new PlaceDefinitionTool(duplicate));
         view.canvas().requestFocusInWindow();

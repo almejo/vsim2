@@ -89,7 +89,7 @@ final class MachineWaveStrip {
         if (copy.isEmpty()) {
             return;
         }
-        OpenDocument circuit = place.parent().orElse(place);
+        OpenDocument circuit = place.circuit();
         ProbeActions.AddResult result = new ProbeActions(circuit).addMachineStatesAndOutputs(new ElementId(copy.get()));
         if (result.capReached()) {
             view.showNotice(Messages.format("waveform.capReached", ProbeActions.MAXIMUM_CHANNELS));

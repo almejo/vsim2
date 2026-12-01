@@ -54,7 +54,7 @@ final class MagnifierHover {
      * state machine, whose body is only the pins generated from its diagram.
      */
     static boolean canLookInside(OpenDocument place, Component component) {
-        OpenDocument circuit = place.parent().orElse(place);
+        OpenDocument circuit = place.circuit();
         return EnterableInstances.definitionOf(place, component)
                 .flatMap(definitionId -> circuit.document().definition(definitionId))
                 .filter(definition -> !definition.isMachine())

@@ -910,7 +910,7 @@ public final class EditorView extends JPanel implements CanvasHost {
     }
 
     private void enterDefinition(String definitionId, Component instance) {
-        OpenDocument circuit = openDocument.parent().orElse(openDocument);
+        OpenDocument circuit = openDocument.circuit();
         Optional<ViewState> from = Animations.viewMoves(services.preferences())
                 ? enteringStart(circuit, definitionId, instance) : Optional.empty();
         windowCommands.enter(circuit, definitionId, EnterableInstances.contextOf(openDocument, instance), from);

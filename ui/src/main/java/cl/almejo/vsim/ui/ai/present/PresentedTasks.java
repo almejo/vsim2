@@ -49,7 +49,7 @@ final class PresentedTasks {
     /** The id of the circuit {@code view} shows a place of (the circuit itself, or one of its components). */
     DocumentId circuitOf(EditorView view) {
         OpenDocument shown = view.openDocument();
-        return ids.apply(shown.parent().orElse(shown));
+        return ids.apply(shown.circuit());
     }
 
     /** The task {@code info} of its circuit: the one shown already, or a new one that replaces the circuit's last. */

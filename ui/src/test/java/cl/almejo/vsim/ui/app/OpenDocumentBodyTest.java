@@ -98,6 +98,8 @@ class OpenDocumentBodyTest {
         assertThat(body.document().components()).containsExactlyElementsOf(block().body().components());
         assertThat(body.isBody()).isTrue();
         assertThat(body.parent()).containsSame(openDocument);
+        assertThat(body.circuit()).as("the circuit a place belongs to").isSameAs(openDocument);
+        assertThat(openDocument.circuit()).isSameAs(openDocument);
         assertThat(body.definitionId()).contains(BLOCK);
         assertThat(body.contextPath()).contains(FIRST.value());
         assertThat(body.history()).isSameAs(openDocument.history());

@@ -329,7 +329,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** Every place {@code definitionId} is used in the document, parents first (the contexts a body tab offers). */
     public List<InstancePaths.InstanceUse> instancePaths(String definitionId) {
-        return InstancePaths.usesOf(main().document, definitionId);
+        return InstancePaths.usesOf(circuit().document, definitionId);
     }
 
     /**
@@ -463,8 +463,11 @@ public final class OpenDocument implements AutoCloseable {
         return refusalListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
-    /** The document itself; for a body place, its document. */
-    private OpenDocument main() {
+    /**
+     * The circuit this place belongs to: the document itself, or a body place's document (whose definitions, history
+     * and file it edits).
+     */
+    public OpenDocument circuit() {
         return body == null ? this : body.parent;
     }
 
@@ -617,12 +620,12 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     public Optional<Path> path() {
-        return Optional.ofNullable(main().path);
+        return Optional.ofNullable(circuit().path);
     }
 
     /** True for the file this document was opened from (also a VSim 1 import) or last saved to, in any spelling. */
     public boolean isBackedBy(Path file) {
-        OpenDocument main = main();
+        OpenDocument main = circuit();
         if (main.backingFile == null) {
             return false;
         }
@@ -640,12 +643,12 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     public boolean isImportedFromVsim1() {
-        return main().importedFromVsim1;
+        return circuit().importedFromVsim1;
     }
 
     /** True when Save must ask for a file: never saved, or imported from VSim 1 (never overwrite the old file). */
     public boolean needsSaveAs() {
-        return main().path == null;
+        return circuit().path == null;
     }
 
     /**
@@ -727,7 +730,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** Stable id of this document's recovery copy (M6-B); it never changes while the document is open. */
     public UUID recoveryId() {
-        return main().recoveryId;
+        return circuit().recoveryId;
     }
 
     /**
@@ -735,7 +738,7 @@ public final class OpenDocument implements AutoCloseable {
      * modified document when this moved since its last copy, so every change made through {@link #execute} counts.
      */
     public long changeCount() {
-        return main().changeCount;
+        return circuit().changeCount;
     }
 
     /**
@@ -745,7 +748,7 @@ public final class OpenDocument implements AutoCloseable {
      * for a switch's value set by a click ({@link SetSwitchValueCommand}), an input like before.
      */
     public long contentVersion() {
-        return main().contentVersion;
+        return circuit().contentVersion;
     }
 
     public Netlist netlist() {
@@ -1195,7 +1198,7 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void pressButton(ElementId componentId) {
         if (!showsNoValues()) {
-            main().pressButtonAt(flatId(componentId));
+            circuit().pressButtonAt(flatId(componentId));
         }
     }
 
@@ -1207,7 +1210,7 @@ public final class OpenDocument implements AutoCloseable {
     /** Push button {@code componentId} is let go: it drives 0 again. Nothing happens for one that is not held. */
     public void releaseButton(ElementId componentId) {
         if (!showsNoValues()) {
-            main().releaseButtonAt(flatId(componentId));
+            circuit().releaseButtonAt(flatId(componentId));
         }
     }
 
@@ -1249,7 +1252,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** Lets go every push button still held (the simulation pauses or restarts), so none stays stuck at 1. */
     public void releaseButtons() {
-        OpenDocument main = main();
+        OpenDocument main = circuit();
         List.copyOf(main.heldButtons).forEach(main::releaseButtonAt);
     }
 
@@ -1289,11 +1292,11 @@ public final class OpenDocument implements AutoCloseable {
 
     /** Told after the circuit's speed changes by a choice, an undo or a redo (the speed selector follows it). */
     public void addSpeedListener(Runnable listener) {
-        main().speedListeners.add(listener);
+        circuit().speedListeners.add(listener);
     }
 
     public void removeSpeedListener(Runnable listener) {
-        main().speedListeners.remove(listener);
+        circuit().speedListeners.remove(listener);
     }
 
     /** The history moved (an edit, an undo or a redo): the speed, the change count and the content version follow. */
@@ -1339,7 +1342,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** Session option, off by default and not saved: pause the simulation when a new short circuit appears. */
     public boolean pauseOnShortCircuit() {
-        return main().pauseOnShortCircuit;
+        return circuit().pauseOnShortCircuit;
     }
 
     public void setPauseOnShortCircuit(boolean enabled) {
@@ -1525,7 +1528,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** «Paso a paso» (M6.1-B): a session mode of the document, shared by all its views; off when opened. */
     public boolean stepMode() {
-        return main().stepMode;
+        return circuit().stepMode;
     }
 
     /**
@@ -1549,16 +1552,16 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     public void addStepModeListener(Runnable listener) {
-        main().stepModeListeners.add(listener);
+        circuit().stepModeListeners.add(listener);
     }
 
     public void removeStepModeListener(Runnable listener) {
-        main().stepModeListeners.remove(listener);
+        circuit().stepModeListeners.remove(listener);
     }
 
     /** For tests: views must remove the step-mode listeners they add when disposed. */
     public int stepModeListenerCount() {
-        return main().stepModeListeners.size();
+        return circuit().stepModeListeners.size();
     }
 
     /** «Avanzar al próximo evento» (M6.1-B): ignored while the simulation runs. */
@@ -1576,7 +1579,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** True when the circuit has a clock, also inside a user component; follows every edit (M6.1-B). */
     public boolean hasClock() {
-        return main().hasClock;
+        return circuit().hasClock;
     }
 
     /**

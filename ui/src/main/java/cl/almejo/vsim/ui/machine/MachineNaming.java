@@ -27,14 +27,9 @@ final class MachineNaming {
     private MachineNaming() {
     }
 
-    /** The circuit {@code place} belongs to: itself, or the document of a component's tab. */
-    static OpenDocument circuitOf(OpenDocument place) {
-        return place.parent().orElse(place);
-    }
-
     /** The name of the machine {@code definitionId} in {@code place}'s circuit; empty when there is none. */
     static Optional<String> nameOf(OpenDocument place, String definitionId) {
-        return circuitOf(place).document().definition(definitionId).map(ComponentDefinition::name);
+        return place.circuit().document().definition(definitionId).map(ComponentDefinition::name);
     }
 
     /**
@@ -46,7 +41,7 @@ final class MachineNaming {
             return Optional.empty();
         }
         List<String> others = new ArrayList<>();
-        circuitOf(place).document().definitions().stream()
+        place.circuit().document().definitions().stream()
                 .filter(definition -> !definition.id().equals(definitionId))
                 .forEach(definition -> others.add(definition.name()));
         library.entries().entries().stream()
@@ -66,7 +61,7 @@ final class MachineNaming {
                 || nameOf(place, definitionId).filter(text.strip()::equals).isPresent()) {
             return false;
         }
-        circuitOf(place).execute(new RenameEverywhereCommand(definitionId, text.strip(), library.entries()::find,
+        place.circuit().execute(new RenameEverywhereCommand(definitionId, text.strip(), library.entries()::find,
                 library.save()));
         return true;
     }

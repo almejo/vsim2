@@ -202,6 +202,6 @@ final class MachineStripChannels implements WaveformChannels {
     }
 
     private OpenDocument circuit() {
-        return place.parent().orElse(place);
+        return place.circuit();
     }
 }

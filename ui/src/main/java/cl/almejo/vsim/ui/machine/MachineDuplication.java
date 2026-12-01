@@ -72,7 +72,7 @@ final class MachineDuplication {
         ComponentDefinition original = SubcircuitTypes.definitionOf(place.registry().typeOf(piece))
                 .filter(ComponentDefinition::isMachine)
                 .orElseThrow(() -> new IllegalArgumentException(piece.id() + " is not a machine's piece"));
-        CircuitDocument circuit = MachineNaming.circuitOf(place).document();
+        CircuitDocument circuit = place.circuit().document();
         ComponentDefinition copy = copyOf(original, circuit, library);
         return new CreateMachineCommand(copy, spotRightOf(place.document(), place.registry(),
                 ElementBounds.of(piece, place.registry()), copy.size()));

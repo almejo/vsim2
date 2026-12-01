@@ -61,7 +61,7 @@ public final class MachineProblemNavigation {
             here.get().reveal(problem);
             return true;
         }
-        OpenDocument circuit = from.openDocument().parent().orElse(from.openDocument());
+        OpenDocument circuit = from.openDocument().circuit();
         Optional<String> copy = problem.instancePath()
                 .or(() -> MachineCopies.firstPathOf(circuit.document(), problem.definitionId()));
         Optional<EditorView> shown = from.windowCommands().showPlace(circuit, Optional.of(problem.definitionId()),

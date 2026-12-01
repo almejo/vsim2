@@ -59,7 +59,7 @@ final class UndoInItsPlace implements EditorActions.StepRunner {
             direction.accept(history);
             return;
         }
-        OpenDocument circuit = here.parent().orElse(here);
+        OpenDocument circuit = here.circuit();
         Optional<EditorView> there = view.windowCommands().showPlaceOfStep(circuit, definitionId,
                 inside.flatMap(EditInsideCommand::contextPath));
         if (there.isEmpty()) {
