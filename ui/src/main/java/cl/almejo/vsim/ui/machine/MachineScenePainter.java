@@ -10,6 +10,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * A machine's diagram as every view of it draws it: the board, the notes and the free texts under the arrows and the
@@ -45,6 +46,11 @@ final class MachineScenePainter {
         static Scene readOnly(StateMachine machine, MachineDiagramGeometry geometry, MachineGlows glows, double zoom) {
             return new Scene(machine, geometry, new MachineDiagramPainter.Marks(Optional.empty(),
                     new MachineSelection(), glows), zoom, NoteControls.NONE);
+        }
+
+        /** This scene with the states {@code stateIds} outlined dashed. */
+        Scene withDashedStates(Set<String> stateIds) {
+            return new Scene(machine, geometry, marks.withDashedStates(stateIds), zoom, noteControls);
         }
     }
 

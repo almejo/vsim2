@@ -27,6 +27,7 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -120,9 +121,12 @@ public class MachineDiagramViewer extends JComponent {
         diagramBounds.ifPresent(bounds -> showCentred(bounds.getCenterX(), bounds.getCenterY(), fitZoom(bounds)));
     }
 
-    /** Over the diagram, in its coordinates, after it is drawn (the dashed states of the preview); nothing here. */
-    protected void paintOver(Graphics2D canvas, ColorScheme colours) {
-        // a subclass draws its marks here
+    /**
+     * The states drawn with a dashed outline (the unreachable ones of the «¿Qué máquina es?» preview); none here. The
+     * shared painter draws them, so the viewer never draws a part of the diagram itself.
+     */
+    Set<String> dashedStateIds() {
+        return Set.of();
     }
 
     private double fitZoom(Rectangle2D bounds) {
@@ -229,8 +233,7 @@ public class MachineDiagramViewer extends JComponent {
             try {
                 diagram.transform(viewport.documentTransform());
                 MachineScenePainter.paint(diagram, MachineScenePainter.Scene.readOnly(machine, geometry, glows,
-                        viewport.zoom()), colours);
-                paintOver(diagram, colours);
+                        viewport.zoom()).withDashedStates(dashedStateIds()), colours);
             } finally {
                 diagram.dispose();
             }

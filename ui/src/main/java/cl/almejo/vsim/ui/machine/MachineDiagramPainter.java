@@ -29,6 +29,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Draws a machine's diagram in diagram units (the caller has applied the view's zoom and pan): the arrows with their
@@ -45,6 +46,11 @@ final class MachineDiagramPainter {
     private static final float NEXT_ARROW_WIDTH = 3.2f;
     private static final float STATE_WIDTH = 2f;
     private static final float ACTIVE_STATE_WIDTH = 3.5f;
+    /** A dashed state's outline (an unreachable state «¿Qué máquina es?» shows): a little wider, so the dashes read. */
+    private static final float DASHED_STATE_WIDTH = 2.6f;
+    private static final float[] STATE_DASHES = {7f, 5f};
+    /** Java's default limit for mitred corners; a circle has none, but the dashed stroke's constructor needs one. */
+    private static final float DASH_MITER_LIMIT = 10f;
     private static final float BAND_WIDTH = 1f;
     private static final int REMOVING_BAND_ALPHA = 24;
     private static final double HEAD_LENGTH = 11;
@@ -97,10 +103,20 @@ final class MachineDiagramPainter {
 
     /**
      * What to light and mark on top of the model; {@code revealed} is the problem being shown (from Problemas, «Ver»,
-     * F8): while it is, the other problems' glows fade.
+     * F8): while it is, the other problems' glows fade. The states {@code dashedStateIds} have a dashed outline (the
+     * unreachable states «¿Qué máquina es?» shows when asked).
      */
     record Marks(Optional<ActiveMachineState> active, MachineSelection selection, MachineGlows glows,
-                 Optional<MachineFinding> revealed, double antsPhase) {
+                 Optional<MachineFinding> revealed, double antsPhase, Set<String> dashedStateIds) {
+
+        Marks {
+            dashedStateIds = Set.copyOf(dashedStateIds);
+        }
+
+        Marks(Optional<ActiveMachineState> active, MachineSelection selection, MachineGlows glows,
+              Optional<MachineFinding> revealed, double antsPhase) {
+            this(active, selection, glows, revealed, antsPhase, Set.of());
+        }
 
         Marks(Optional<ActiveMachineState> active, MachineSelection selection, MachineGlows glows) {
             this(active, selection, glows, Optional.empty(), 0);
@@ -108,6 +124,11 @@ final class MachineDiagramPainter {
 
         Marks(Optional<ActiveMachineState> active, MachineSelection selection) {
             this(active, selection, MachineGlows.NONE);
+        }
+
+        /** These marks with the states {@code stateIds} dashed. */
+        Marks withDashedStates(Set<String> stateIds) {
+            return new Marks(active, selection, glows, revealed, antsPhase, stateIds);
         }
 
         /** Whether the glow of the state {@code stateId} fades now: another problem is being shown. */
@@ -268,14 +289,10 @@ final class MachineDiagramPainter {
             graphics.setColor(MachineColors.muted(scheme));
             graphics.fill(dot);
         });
-        Optional<String> activeState = marks.active().map(ActiveMachineState::stateId);
         for (MachineState state : drawingOrder(machine, marks)) {
-            boolean faded = marks.fadesState(state.id());
             marks.glows().ofState(state.id()).ifPresent(glow -> paintHalo(graphics, state.id(), geometry, glow,
-                    faded, scheme));
-            paintState(graphics, state, geometry, activeState.filter(state.id()::equals).isPresent(),
-                    marks.selection().containsState(state.id()),
-                    marks.glows().ofState(state.id()).filter(glow -> !faded), marks.antsPhase(), scheme);
+                    marks.fadesState(state.id()), scheme));
+            paintState(graphics, state, geometry, marks, scheme);
         }
         paintArrowBadges(graphics, machine, geometry, marks, scheme);
     }
@@ -470,22 +487,31 @@ final class MachineDiagramPainter {
 
     /**
      * A state: its circle, filled with the colour the user gave it (hito 3), its outline in the problem colour when it
-     * glows (like a problem arrow, so a warning reads as gold and not only as a faint halo), its name and its Moore
-     * outputs where the geometry puts them, in a colour that reads on its inside.
+     * glows (like a problem arrow, so a warning reads as gold and not only as a faint halo), dashed when
+     * {@code marks} say so, its name and its Moore outputs where the geometry puts them, in a colour that reads on its
+     * inside.
      */
     private static void paintState(Graphics2D graphics, MachineState state, MachineDiagramGeometry geometry,
-                                   boolean active, boolean selected, Optional<MachineGlows.Glow> glow,
-                                   double antsPhase, ColorScheme scheme) {
+                                   Marks marks, ColorScheme scheme) {
+        boolean active = marks.active().map(ActiveMachineState::stateId).filter(state.id()::equals).isPresent();
+        boolean selected = marks.selection().containsState(state.id());
+        Optional<MachineGlows.Glow> glow = marks.glows().ofState(state.id())
+                .filter(found -> !marks.fadesState(state.id()));
+        double antsPhase = marks.antsPhase();
         graphics.setColor(MachineColors.stateFill(scheme, state, active));
         graphics.fill(geometry.circle(state.id()));
         float width = active ? ACTIVE_STATE_WIDTH : STATE_WIDTH;
-        Color outline = glow.map(found -> glowColour(found, scheme))
-                .orElseGet(() -> MachineColors.stateOutline(scheme));
         if (selected && !active) {
             MarchingAnts.draw(graphics, geometry.circle(state.id()), MachineColors.selection(scheme), width,
                     antsPhase);
+        } else if (!active && marks.dashedStateIds().contains(state.id())) {
+            graphics.setColor(glow.map(found -> glowColour(found, scheme)).orElseGet(() -> MachineColors.muted(scheme)));
+            graphics.setStroke(new BasicStroke(DASHED_STATE_WIDTH, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
+                    DASH_MITER_LIMIT, STATE_DASHES, 0f));
+            graphics.draw(geometry.circle(state.id()));
         } else {
-            graphics.setColor(active ? MachineColors.active(scheme) : outline);
+            graphics.setColor(active ? MachineColors.active(scheme) : glow.map(found -> glowColour(found, scheme))
+                    .orElseGet(() -> MachineColors.stateOutline(scheme)));
             graphics.setStroke(new BasicStroke(width));
             graphics.draw(geometry.circle(state.id()));
         }
