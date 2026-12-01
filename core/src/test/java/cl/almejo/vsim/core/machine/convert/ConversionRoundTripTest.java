@@ -40,17 +40,15 @@ class ConversionRoundTripTest {
         if (machine.outputNames().isEmpty()) {
             return Set.of(InferenceObstacle.Kind.NO_OUTPUTS);
         }
-        Set<InferenceObstacle.Kind> reasons = new HashSet<>();
-        if (ConvertedCircuit.needsClockInverter(machine)) {
-            // the converter inverts CLK for a rising-edge machine; the reading will not follow a clock through a gate
-            reasons.add(InferenceObstacle.Kind.CLOCK_THROUGH_LOGIC);
-        }
-        return reasons;
+        // a rising-edge machine's circuit has one NOT on CLK, which the reading follows: it is read back too
+        return Set.of();
     }
 
     private static List<StateMachine> machines() throws CircuitFormatException {
         List<StateMachine> machines = new ArrayList<>(List.of(ConversionMachines.detector(),
-                ConversionMachines.counter(), ConversionMachines.mealy(), ConversionMachines.initialNotFirst()));
+                ConversionMachines.detector().withEdge(StateMachine.EDGE_RISING), ConversionMachines.counter(),
+                ConversionMachines.mealy(), ConversionMachines.mealy().withEdge(StateMachine.EDGE_FALLING),
+                ConversionMachines.initialNotFirst()));
         for (String id : BundledExamples.stateMachineIds()) {
             BundledExamples.open(id, REGISTRY).definitions().stream()
                     .flatMap(definition -> definition.machine().stream()).forEach(machines::add);
@@ -64,7 +62,8 @@ class ConversionRoundTripTest {
         for (StateMachine machine : machines()) {
             for (StateEncoding encoding : StateEncoding.values()) {
                 for (FlipFlopKind kind : FlipFlopKind.values()) {
-                    String label = machine.states().size() + " states, " + encoding + ", " + kind;
+                    String label = machine.states().size() + " states, " + machine.edge() + ", " + encoding + ", "
+                            + kind;
                     ConversionOptions options = ConversionOptions.DEFAULTS.withEncoding(encoding).withFlipFlops(kind);
                     DefinitionBundle bundle = MachineConversion.build(machine,
                             MachineConversion.plan(machine, options), "round-trip", "Round trip", REGISTRY);
@@ -76,6 +75,7 @@ class ConversionRoundTripTest {
                     if (reasons.isEmpty()) {
                         assertThat(result).as(label).isInstanceOf(InferenceResult.Inferred.class);
                         StateMachine inferred = ((InferenceResult.Inferred) result).machine().machine();
+                        assertThat(inferred.edge()).as(label).isEqualTo(machine.edge());
                         assertThat(differences(machine, inferred)).as(label).isEmpty();
                         read++;
                     } else {
