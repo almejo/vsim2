@@ -109,7 +109,23 @@ final class CutCircuit {
         return PREFIX + "nq" + index;
     }
 
+    /**
+     * The flip-flops and clocks out, a state bit (and a NOT for a used Q̅) in each flip-flop's place, the nets cut,
+     * and a net of its own for a state bit whose Q went nowhere but whose Q̅ did.
+     */
     private void build() {
+        Set<String> removed = keepAllButFlipFlopsAndClocks();
+        Map<FlatPinRef, FlatPinRef> replaced = new HashMap<>();
+        Map<String, Integer> inverters = new HashMap<>();
+        addStateBits(replaced, inverters);
+        for (FlatNet net : circuit.flat().nets()) {
+            nets.add(cutNet(net, removed, replaced, inverters));
+        }
+        addLoneStateBitNets(inverters);
+    }
+
+    /** Adds every part but the flip-flops and the clocks; the ids of those left out. */
+    private Set<String> keepAllButFlipFlopsAndClocks() {
         Set<String> removed = new HashSet<>();
         for (FlatComponent component : circuit.flat().components()) {
             String typeId = component.type().id();
@@ -119,8 +135,14 @@ final class CutCircuit {
                 components.add(component);
             }
         }
-        Map<FlatPinRef, FlatPinRef> replaced = new HashMap<>();
-        Map<String, Integer> inverters = new HashMap<>();
+        return removed;
+    }
+
+    /**
+     * Per flip-flop, the input pin of its state bit in place of Q and, when its Q̅ is used, a NOT in place of Q̅:
+     * {@code replaced} maps the flip-flop's pins to theirs, {@code inverters} its id to the bit's index.
+     */
+    private void addStateBits(Map<FlatPinRef, FlatPinRef> replaced, Map<String, Integer> inverters) {
         List<StateBit> bits = circuit.stateBits();
         for (int index = 0; index < bits.size(); index++) {
             StateBit bit = bits.get(index);
@@ -136,10 +158,11 @@ final class CutCircuit {
                 inverters.put(bit.flipFlop().id(), index);
             }
         }
-        for (FlatNet net : circuit.flat().nets()) {
-            nets.add(cutNet(net, removed, replaced, inverters));
-        }
-        for (StateBit bit : bits) {
+    }
+
+    /** A net joining a state bit to its NOT when the flip-flop's Q was on no net (only Q̅ was used). */
+    private void addLoneStateBitNets(Map<String, Integer> inverters) {
+        for (StateBit bit : circuit.stateBits()) {
             Integer index = inverters.get(bit.flipFlop().id());
             if (index != null && circuit.netOf(bit.flipFlop(), bit.pin(SequentialTypes.OUTPUT_PIN)).isEmpty()) {
                 nets.add(new FlatNet(PREFIX + "qnet" + index,
