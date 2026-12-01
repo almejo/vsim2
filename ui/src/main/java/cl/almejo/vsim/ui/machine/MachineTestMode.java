@@ -742,8 +742,8 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
             comparisonRuns.forget();
             return new MachineTestComparison(choices, chosenId, state, Optional.empty());
         }
-        return new MachineTestComparison(choices, chosenId, state, comparisonRuns.reading(circuit.registry(),
-                circuit.document(), shown, definition.orElseThrow(), chosen));
+        comparisonRuns.ask(circuit.registry(), circuit.document(), shown, definition.orElseThrow(), chosen);
+        return new MachineTestComparison(choices, chosenId, state, comparisonRuns.reading());
     }
 
     /** A small run ended: the table shows what the component gave. */

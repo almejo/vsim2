@@ -151,7 +151,7 @@ class TipsFileTest {
     }
 
     @Test
-    void stateMachinesHaveATipThatOpensTheSemaforoCircuit() {
+    void stateMachinesHaveATipThatOpensTheirOwnCircuit() {
         Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("state-machines"))
                 .findFirst().orElseThrow();
 
@@ -159,6 +159,20 @@ class TipsFileTest {
         assertThat(tip.pictures()).containsExactly("state-machine.vsim");
         assertThat(tip.trial()).isPresent();
         assertThat(tip.trial().orElseThrow().circuit()).contains("state-machine.vsim");
+    }
+
+    @Test
+    void stateMachinesHaveFourMoreTipsAndTheConversionOneShowsTheMachineBeforeAndAfter() {
+        List<Tip> tips = TipsFile.load();
+        List<String> ids = tips.stream().map(Tip::id).toList();
+
+        assertThat(ids).containsSubsequence("state-machines", "state-machine-arrows", "state-machine-test",
+                "state-machine-waveforms", "state-machine-convert");
+        Tip convert = tips.stream().filter(candidate -> candidate.id().equals("state-machine-convert"))
+                .findFirst().orElseThrow();
+        assertThat(convert.kind()).isEqualTo(TipKind.BEFORE_AFTER);
+        assertThat(convert.pictures()).containsExactly("state-machine.vsim", "state-machine-converted.vsim");
+        assertThat(convert.trial()).isPresent();
     }
 
     @Test

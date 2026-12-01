@@ -1,0 +1,834 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.9",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Detector 11",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "subcircuit:detector-11",
+    "x" : 30,
+    "y" : 10,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : { }
+  }, {
+    "id" : "c2",
+    "type" : "subcircuit:detector-11-circuito",
+    "x" : 30,
+    "y" : 26,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : { }
+  }, {
+    "id" : "c3",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 5,
+    "rotation" : 0,
+    "label" : "x",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c4",
+    "type" : "tunnel-in",
+    "x" : 12,
+    "y" : 5,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "color" : 0,
+      "name" : "x"
+    }
+  }, {
+    "id" : "c6",
+    "type" : "tunnel-out",
+    "x" : 22,
+    "y" : 11,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "name" : "x"
+    }
+  }, {
+    "id" : "c8",
+    "type" : "tunnel-out",
+    "x" : 22,
+    "y" : 27,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "name" : "x"
+    }
+  }, {
+    "id" : "c10",
+    "type" : "switch",
+    "x" : 4,
+    "y" : 11,
+    "rotation" : 0,
+    "label" : "Reiniciar",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c11",
+    "type" : "tunnel-in",
+    "x" : 12,
+    "y" : 11,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "color" : 1,
+      "name" : "RST"
+    }
+  }, {
+    "id" : "c13",
+    "type" : "tunnel-out",
+    "x" : 20,
+    "y" : 13,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "name" : "RST"
+    }
+  }, {
+    "id" : "c15",
+    "type" : "tunnel-out",
+    "x" : 20,
+    "y" : 29,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "name" : "RST"
+    }
+  }, {
+    "id" : "c17",
+    "type" : "clock",
+    "x" : 6,
+    "y" : 16,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c18",
+    "type" : "tunnel-in",
+    "x" : 12,
+    "y" : 17,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "color" : 2,
+      "name" : "CLK"
+    }
+  }, {
+    "id" : "c20",
+    "type" : "tunnel-out",
+    "x" : 20,
+    "y" : 15,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "name" : "CLK"
+    }
+  }, {
+    "id" : "c22",
+    "type" : "tunnel-out",
+    "x" : 20,
+    "y" : 31,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "name" : "CLK"
+    }
+  }, {
+    "id" : "c24",
+    "type" : "led",
+    "x" : 53,
+    "y" : 9,
+    "rotation" : 0,
+    "label" : "Z",
+    "parameters" : {
+      "color" : "green"
+    }
+  }, {
+    "id" : "c26",
+    "type" : "led",
+    "x" : 53,
+    "y" : 25,
+    "rotation" : 0,
+    "label" : "Z del circuito",
+    "parameters" : {
+      "color" : "green"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w5",
+    "x1" : 8,
+    "y1" : 6,
+    "x2" : 12,
+    "y2" : 6
+  }, {
+    "id" : "w7",
+    "x1" : 28,
+    "y1" : 12,
+    "x2" : 30,
+    "y2" : 12
+  }, {
+    "id" : "w9",
+    "x1" : 28,
+    "y1" : 28,
+    "x2" : 30,
+    "y2" : 28
+  }, {
+    "id" : "w12",
+    "x1" : 8,
+    "y1" : 12,
+    "x2" : 12,
+    "y2" : 12
+  }, {
+    "id" : "w14",
+    "x1" : 28,
+    "y1" : 14,
+    "x2" : 30,
+    "y2" : 14
+  }, {
+    "id" : "w16",
+    "x1" : 28,
+    "y1" : 30,
+    "x2" : 30,
+    "y2" : 30
+  }, {
+    "id" : "w19",
+    "x1" : 8,
+    "y1" : 18,
+    "x2" : 12,
+    "y2" : 18
+  }, {
+    "id" : "w21",
+    "x1" : 28,
+    "y1" : 16,
+    "x2" : 30,
+    "y2" : 16
+  }, {
+    "id" : "w23",
+    "x1" : 28,
+    "y1" : 32,
+    "x2" : 30,
+    "y2" : 32
+  }, {
+    "id" : "w25",
+    "x1" : 42,
+    "y1" : 12,
+    "x2" : 54,
+    "y2" : 12
+  }, {
+    "id" : "w27",
+    "x1" : 42,
+    "y1" : 28,
+    "x2" : 54,
+    "y2" : 28
+  } ],
+  "labels" : [ {
+    "id" : "l28",
+    "x" : 2,
+    "y" : 0,
+    "text" : "Detector 11"
+  }, {
+    "id" : "l29",
+    "x" : 2,
+    "y" : 40,
+    "text" : "Prueba: pon x en 1 dos bajadas seguidas del reloj: Z y «Z del circuito» se encienden juntas"
+  } ],
+  "definitions" : [ {
+    "id" : "detector-11",
+    "name" : "Detector 11",
+    "description" : "",
+    "width" : 12,
+    "height" : 8,
+    "pinout" : [ {
+      "name" : "x",
+      "x" : 0,
+      "y" : 2,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-x"
+    }, {
+      "name" : "RST",
+      "x" : 0,
+      "y" : 4,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-reset"
+    }, {
+      "name" : "CLK",
+      "x" : 0,
+      "y" : 6,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-clock"
+    }, {
+      "name" : "Z",
+      "x" : 12,
+      "y" : 2,
+      "direction" : "OUTPUT",
+      "width" : 1,
+      "source" : "machine-output-Z"
+    } ],
+    "components" : [ {
+      "id" : "machine-input-x",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 0,
+      "rotation" : 0,
+      "label" : "x",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-reset",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 4,
+      "rotation" : 0,
+      "label" : "RST",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-clock",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 8,
+      "rotation" : 0,
+      "label" : "CLK",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-output-Z",
+      "type" : "output-pin",
+      "x" : 10,
+      "y" : 0,
+      "rotation" : 0,
+      "label" : "Z",
+      "parameters" : {
+        "width" : 1
+      }
+    } ],
+    "wires" : [ ],
+    "labels" : [ ],
+    "revision" : 1,
+    "machine" : {
+      "states" : [ {
+        "id" : "s0",
+        "name" : "S0",
+        "x" : 0.0,
+        "y" : 100.0,
+        "outputs" : [ {
+          "output" : "Z",
+          "value" : 0
+        } ]
+      }, {
+        "id" : "s1",
+        "name" : "S1",
+        "x" : 180.0,
+        "y" : 100.0,
+        "outputs" : [ {
+          "output" : "Z",
+          "value" : 0
+        } ]
+      }, {
+        "id" : "s2",
+        "name" : "S2",
+        "x" : 360.0,
+        "y" : 100.0,
+        "outputs" : [ {
+          "output" : "Z",
+          "value" : 1
+        } ]
+      } ],
+      "transitions" : [ {
+        "id" : "t1",
+        "from" : "s0",
+        "to" : "s0",
+        "condition" : "x'",
+        "loopSide" : "top"
+      }, {
+        "id" : "t2",
+        "from" : "s0",
+        "to" : "s1",
+        "condition" : "x"
+      }, {
+        "id" : "t3",
+        "from" : "s1",
+        "to" : "s2",
+        "condition" : "x"
+      }, {
+        "id" : "t4",
+        "from" : "s1",
+        "to" : "s0",
+        "condition" : ""
+      }, {
+        "id" : "t5",
+        "from" : "s2",
+        "to" : "s2",
+        "condition" : "x",
+        "loopSide" : "top"
+      }, {
+        "id" : "t6",
+        "from" : "s2",
+        "to" : "s0",
+        "condition" : "x'"
+      } ],
+      "initialState" : "s0",
+      "inputs" : [ "x" ],
+      "outputs" : [ "Z" ],
+      "edge" : "falling",
+      "tests" : [ {
+        "id" : "p1",
+        "name" : "Compara con el circuito",
+        "columns" : 8,
+        "inputs" : {
+          "x" : "11101100"
+        },
+        "expected" : {
+          "Z" : "00110010"
+        },
+        "compareWith" : "detector-11-circuito"
+      } ],
+      "notes" : [ {
+        "id" : "n1",
+        "x" : 130.0,
+        "y" : 260.0,
+        "width" : 250.0,
+        "height" : 100.0,
+        "color" : "yellow",
+        "text" : "S0: nada útil todavía. S1: llegó un 1. S2: llegaron dos 1 seguidos y Z se enciende mientras x siga en 1."
+      } ]
+    }
+  }, {
+    "id" : "detector-11-circuito",
+    "name" : "Detector 11 · circuito",
+    "description" : "",
+    "width" : 12,
+    "height" : 8,
+    "pinout" : [ {
+      "name" : "x",
+      "x" : 0,
+      "y" : 2,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-x"
+    }, {
+      "name" : "RST",
+      "x" : 0,
+      "y" : 4,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-reset"
+    }, {
+      "name" : "CLK",
+      "x" : 0,
+      "y" : 6,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-clock"
+    }, {
+      "name" : "Z",
+      "x" : 12,
+      "y" : 2,
+      "direction" : "OUTPUT",
+      "width" : 1,
+      "source" : "machine-output-Z"
+    } ],
+    "components" : [ {
+      "id" : "machine-reset",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 1,
+      "rotation" : 0,
+      "label" : "RST",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-clock",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 5,
+      "rotation" : 0,
+      "label" : "CLK",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "flip-flop-0",
+      "type" : "flip-flop-data",
+      "x" : 12,
+      "y" : 11,
+      "rotation" : 0,
+      "label" : "Q1",
+      "parameters" : {
+        "clearAndPreset" : true,
+        "delay" : 1,
+        "showInverted" : false
+      },
+      "labelOffset" : {
+        "x" : -2,
+        "y" : -1
+      }
+    }, {
+      "id" : "flip-flop-1",
+      "type" : "flip-flop-data",
+      "x" : 12,
+      "y" : 21,
+      "rotation" : 0,
+      "label" : "Q0",
+      "parameters" : {
+        "clearAndPreset" : true,
+        "delay" : 1,
+        "showInverted" : false
+      },
+      "labelOffset" : {
+        "x" : -2,
+        "y" : -1
+      }
+    }, {
+      "id" : "machine-input-x",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 30,
+      "rotation" : 0,
+      "label" : "x",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "logic-c20",
+      "type" : "and",
+      "x" : 39,
+      "y" : 20,
+      "rotation" : 0,
+      "label" : "",
+      "parameters" : {
+        "delay" : 1,
+        "inputs" : 2,
+        "negate" : false,
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-output-Z",
+      "type" : "output-pin",
+      "x" : 59,
+      "y" : 31,
+      "rotation" : 0,
+      "label" : "Z",
+      "parameters" : {
+        "width" : 1
+      }
+    } ],
+    "wires" : [ {
+      "id" : "wire-0",
+      "x1" : 16,
+      "y1" : 13,
+      "x2" : 18,
+      "y2" : 13
+    }, {
+      "id" : "wire-1",
+      "x1" : 18,
+      "y1" : 13,
+      "x2" : 18,
+      "y2" : 21
+    }, {
+      "id" : "wire-2",
+      "x1" : 18,
+      "y1" : 21,
+      "x2" : 26,
+      "y2" : 21
+    }, {
+      "id" : "wire-3",
+      "x1" : 16,
+      "y1" : 23,
+      "x2" : 19,
+      "y2" : 23
+    }, {
+      "id" : "wire-4",
+      "x1" : 19,
+      "y1" : 23,
+      "x2" : 19,
+      "y2" : 26
+    }, {
+      "id" : "wire-5",
+      "x1" : 19,
+      "y1" : 26,
+      "x2" : 26,
+      "y2" : 26
+    }, {
+      "id" : "wire-6",
+      "x1" : 2,
+      "y1" : 31,
+      "x2" : 26,
+      "y2" : 31
+    }, {
+      "id" : "logic-w4",
+      "x1" : 26,
+      "y1" : 21,
+      "x2" : 35,
+      "y2" : 21
+    }, {
+      "id" : "logic-w5",
+      "x1" : 26,
+      "y1" : 26,
+      "x2" : 36,
+      "y2" : 26
+    }, {
+      "id" : "logic-w6",
+      "x1" : 26,
+      "y1" : 31,
+      "x2" : 37,
+      "y2" : 31
+    }, {
+      "id" : "logic-w11",
+      "x1" : 35,
+      "y1" : 21,
+      "x2" : 35,
+      "y2" : 28
+    }, {
+      "id" : "logic-w12",
+      "x1" : 35,
+      "y1" : 28,
+      "x2" : 46,
+      "y2" : 28
+    }, {
+      "id" : "logic-w14",
+      "x1" : 36,
+      "y1" : 20,
+      "x2" : 36,
+      "y2" : 26
+    }, {
+      "id" : "logic-w15",
+      "x1" : 36,
+      "y1" : 20,
+      "x2" : 39,
+      "y2" : 20
+    }, {
+      "id" : "logic-w17",
+      "x1" : 37,
+      "y1" : 24,
+      "x2" : 37,
+      "y2" : 31
+    }, {
+      "id" : "logic-w18",
+      "x1" : 37,
+      "y1" : 24,
+      "x2" : 39,
+      "y2" : 24
+    }, {
+      "id" : "logic-w19",
+      "x1" : 37,
+      "y1" : 26,
+      "x2" : 45,
+      "y2" : 26
+    }, {
+      "id" : "logic-w24",
+      "x1" : 45,
+      "y1" : 26,
+      "x2" : 45,
+      "y2" : 27
+    }, {
+      "id" : "logic-w25",
+      "x1" : 45,
+      "y1" : 27,
+      "x2" : 49,
+      "y2" : 27
+    }, {
+      "id" : "logic-w27",
+      "x1" : 46,
+      "y1" : 28,
+      "x2" : 46,
+      "y2" : 32
+    }, {
+      "id" : "logic-w28",
+      "x1" : 46,
+      "y1" : 32,
+      "x2" : 49,
+      "y2" : 32
+    }, {
+      "id" : "logic-w29",
+      "x1" : 43,
+      "y1" : 22,
+      "x2" : 49,
+      "y2" : 22
+    }, {
+      "id" : "wire-7",
+      "x1" : 49,
+      "y1" : 32,
+      "x2" : 59,
+      "y2" : 32
+    }, {
+      "id" : "wire-8",
+      "x1" : 49,
+      "y1" : 22,
+      "x2" : 55,
+      "y2" : 22
+    }, {
+      "id" : "wire-9",
+      "x1" : 55,
+      "y1" : 22,
+      "x2" : 55,
+      "y2" : 37
+    }, {
+      "id" : "wire-10",
+      "x1" : 4,
+      "y1" : 37,
+      "x2" : 55,
+      "y2" : 37
+    }, {
+      "id" : "wire-11",
+      "x1" : 4,
+      "y1" : 13,
+      "x2" : 4,
+      "y2" : 37
+    }, {
+      "id" : "wire-12",
+      "x1" : 4,
+      "y1" : 13,
+      "x2" : 12,
+      "y2" : 13
+    }, {
+      "id" : "wire-13",
+      "x1" : 49,
+      "y1" : 27,
+      "x2" : 56,
+      "y2" : 27
+    }, {
+      "id" : "wire-14",
+      "x1" : 56,
+      "y1" : 27,
+      "x2" : 56,
+      "y2" : 38
+    }, {
+      "id" : "wire-15",
+      "x1" : 5,
+      "y1" : 38,
+      "x2" : 56,
+      "y2" : 38
+    }, {
+      "id" : "wire-16",
+      "x1" : 5,
+      "y1" : 23,
+      "x2" : 5,
+      "y2" : 38
+    }, {
+      "id" : "wire-17",
+      "x1" : 5,
+      "y1" : 23,
+      "x2" : 12,
+      "y2" : 23
+    }, {
+      "id" : "wire-18",
+      "x1" : 7,
+      "y1" : 16,
+      "x2" : 14,
+      "y2" : 16
+    }, {
+      "id" : "wire-19",
+      "x1" : 14,
+      "y1" : 15,
+      "x2" : 14,
+      "y2" : 16
+    }, {
+      "id" : "wire-20",
+      "x1" : 7,
+      "y1" : 26,
+      "x2" : 14,
+      "y2" : 26
+    }, {
+      "id" : "wire-21",
+      "x1" : 14,
+      "y1" : 25,
+      "x2" : 14,
+      "y2" : 26
+    }, {
+      "id" : "wire-22",
+      "x1" : 2,
+      "y1" : 6,
+      "x2" : 7,
+      "y2" : 6
+    }, {
+      "id" : "wire-23",
+      "x1" : 7,
+      "y1" : 6,
+      "x2" : 7,
+      "y2" : 26
+    }, {
+      "id" : "wire-24",
+      "x1" : 8,
+      "y1" : 17,
+      "x2" : 13,
+      "y2" : 17
+    }, {
+      "id" : "wire-25",
+      "x1" : 13,
+      "y1" : 15,
+      "x2" : 13,
+      "y2" : 17
+    }, {
+      "id" : "wire-26",
+      "x1" : 8,
+      "y1" : 27,
+      "x2" : 13,
+      "y2" : 27
+    }, {
+      "id" : "wire-27",
+      "x1" : 13,
+      "y1" : 25,
+      "x2" : 13,
+      "y2" : 27
+    }, {
+      "id" : "wire-28",
+      "x1" : 2,
+      "y1" : 2,
+      "x2" : 8,
+      "y2" : 2
+    }, {
+      "id" : "wire-29",
+      "x1" : 8,
+      "y1" : 2,
+      "x2" : 8,
+      "y2" : 27
+    } ],
+    "labels" : [ ],
+    "frames" : [ {
+      "id" : "frame",
+      "x" : -2,
+      "y" : -5,
+      "width" : 65,
+      "height" : 45,
+      "title" : "Detector 11",
+      "tint" : "NONE",
+      "locked" : true
+    } ],
+    "revision" : 1
+  } ],
+  "stickyNotes" : [ {
+    "id" : "s30",
+    "x" : 2,
+    "y" : 43,
+    "width" : 66,
+    "height" : 13,
+    "color" : "YELLOW",
+    "kind" : "text",
+    "text" : "Qué probar\n1. Arriba está la máquina de Moore; abajo, el circuito de flip-flops y compuertas que sale de «Lógica ▸ Convertir a circuito…» (Gray, flip-flops D).\n2. Cambia x y mira el reloj: las dos luces Z se encienden y se apagan juntas, siempre.\n3. Doble clic en la máquina, «Probar…» y la prueba «Compara con el circuito»: corre el circuito al lado de la máquina y todas las columnas coinciden."
+  } ]
+}

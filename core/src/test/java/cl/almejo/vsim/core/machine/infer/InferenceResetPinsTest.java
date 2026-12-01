@@ -101,6 +101,25 @@ class InferenceResetPinsTest {
     }
 
     @Test
+    void aResetInputThatAlsoFeedsTheGatesIsRefusedNamingAFlipFlopItClears() {
+        InferenceCircuits circuits = new InferenceCircuits();
+        circuits.clock();
+        circuits.switchOn("reset");
+        flipFlop(circuits, "Q1", 0, "D1", "reset", null);
+        flipFlop(circuits, "Q0", 1, "D0", "reset", null);
+        circuits.gate(StandardComponentTypes.XOR, "Q1", "Q0", "D1");
+        circuits.gate(StandardComponentTypes.XOR, "Q0n", "reset", "D0");
+        circuits.led("A", "Q1");
+        circuits.led("B", "Q0");
+
+        InferenceResult result = infer(circuits);
+
+        assertThat(result).isInstanceOfSatisfying(InferenceResult.Refused.class, refused -> assertThat(refused
+                .obstacles().stream().map(obstacle -> obstacle.kind().name() + " " + obstacle.arguments()))
+                .containsExactly("RESET_ALSO_LOGIC [Q1]"));
+    }
+
+    @Test
     void unconnectedClearAndPresetPinsChangeNothing() {
         InferenceResult result = infer(counter(null, null, null, null));
 

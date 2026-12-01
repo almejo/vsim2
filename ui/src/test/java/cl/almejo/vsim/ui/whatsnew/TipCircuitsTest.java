@@ -103,18 +103,39 @@ class TipCircuitsTest {
         assertThat(drawn.x() + drawn.width()).isGreaterThanOrEqualTo(note.position().x() + note.width());
     }
 
-    /** Like the other tips, the state machine picture shows neutral names, not Spanish words, in any language. */
+    /**
+     * Like the other tips, the state machine picture shows neutral names, not Spanish words, in any language; and it
+     * is a machine of its own, not the «Semáforo» example.
+     */
     @Test
     void theStateMachineTipShowsNeutralNamesAndNoTitle() throws Exception {
         CircuitDocument circuit = TipCircuit.read("state-machine.vsim");
 
         assertThat(circuit.labels()).isEmpty();
+        assertThat(circuit.stickyNotes()).isEmpty();
         assertThat(circuit.components()).extracting(Component::label)
-                .containsExactlyInAnyOrder("", "RST", "CLK", "R", "A", "V");
+                .containsExactlyInAnyOrder("", "RST", "CLK", "B", "L");
         ComponentDefinition machine = circuit.definitions().get(0);
         assertThat(machine.name()).isEqualTo("FSM");
         assertThat(machine.machine().orElseThrow().states()).extracting(MachineState::name)
-                .containsExactlyInAnyOrder("R", "V", "A");
+                .containsExactlyInAnyOrder("OFF", "ON");
+        assertThat(machine.machine().orElseThrow().tests()).isEmpty();
+    }
+
+    /** «Pasa tu máquina a flip-flops y compuertas»: the same circuit with the machine part now the converted one. */
+    @Test
+    void theConvertedPictureIsTheSameCircuitWithTheMachinesCircuitInItsPlace() throws Exception {
+        CircuitDocument before = TipCircuit.read("state-machine.vsim");
+        CircuitDocument after = TipCircuit.read("state-machine-converted.vsim");
+
+        ComponentDefinition machine = before.definitions().get(0);
+        ComponentDefinition converted = after.definitions().get(0);
+        assertThat(converted.machine()).isEmpty();
+        assertThat(converted.pinout()).isEqualTo(machine.pinout());
+        assertThat(converted.body().components()).anySatisfy(part -> assertThat(part.typeId())
+                .isEqualTo(StandardComponentTypes.FLIP_FLOP_DATA));
+        assertThat(after.components()).extracting(Component::label)
+                .containsExactlyInAnyOrder(before.components().stream().map(Component::label).toArray(String[]::new));
     }
 
     @Test

@@ -120,7 +120,7 @@ class ExamplesFeatureTest {
         assertThat(examples.getMenuComponent(examples.getMenuComponentCount() - 1)).isInstanceOf(JMenu.class);
         JMenu machines = (JMenu) examples.getMenuComponent(examples.getMenuComponentCount() - 1);
         assertThat(machines.getText()).isEqualTo("Máquinas de estado");
-        assertThat(texts(machines)).containsExactly("Semáforo", "Detector de secuencia");
+        assertThat(texts(machines)).containsExactly("Semáforo", "Detector de secuencia", "Detector 11");
         assertThat(item(machines, "Semáforo").getToolTipText()).isNotBlank();
         assertThat(item(machines, "Semáforo").getClientProperty(Actions.SEARCH_TERMS)).isEqualTo("semaforo");
         assertThat(texts(examples)).as("no machine example outside the submenu").doesNotContain("Semáforo",

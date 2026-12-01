@@ -68,7 +68,8 @@ public final class MachineInference {
         }
         StateWalk.Walked walked = (StateWalk.Walked) outcome;
         int bits = circuit.stateBits().size();
-        StateMachine machine = MachineAssembly.assemble(walked, bits, inputNames, outputNames);
+        StateMachine assembled = MachineAssembly.assemble(walked, bits, inputNames, outputNames);
+        StateMachine machine = circuit.risingEdge() ? assembled.withEdge(StateMachine.EDGE_RISING) : assembled;
         return new InferenceResult.Inferred(new InferredMachine(machine,
                 MachineAssembly.unreachableStateIds(walked, bits), defaultInputs, defaultOutputs,
                 circuit.stateBits().stream().map(InferenceCircuit.StateBit::name).toList()));

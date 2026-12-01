@@ -35,6 +35,11 @@ public record InferenceObstacle(Kind kind, List<String> arguments) {
          * input, or its CLR on none while the others' are on one.
          */
         RESET_NOT_TO_FIRST_STATE("machine.infer.resetNotToFirstState"),
+        /**
+         * The input on the CLR or PRE of flip-flop {0} also enters the gates (or a flip-flop's data pin): it cannot be
+         * the machine's RST and one of its inputs at once.
+         */
+        RESET_ALSO_LOGIC("machine.infer.resetAlsoLogic"),
         /** No LED, output pin or wire leaving the selection: the machine would show nothing. */
         NO_OUTPUTS("machine.infer.noOutputs"),
         /** {0} inputs, more than the {1} a condition is minimized over. */

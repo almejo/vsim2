@@ -97,7 +97,7 @@ final class MachineTools {
                         .property("encoding", Schema.enumeration("State code (GRAY by default); BINARY and GRAY "
                                 + "need state bits + input bits ≤ 10", names(StateEncoding.values())))
                         .property("flipFlops", Schema.enumeration("D by default", names(FlipFlopKind.values())))
-                        .property("gates", Schema.enumeration("AND_OR_NOT by default (ONE_HOT: always)",
+                        .property("gates", Schema.enumeration("AND_OR_NOT by default",
                                 names(GeneratorOptions.GateStyle.values())))
                         .property("form", Schema.enumeration("", names(Minimization.Form.values())))
                         .required("machine", "name", "x", "y").build());

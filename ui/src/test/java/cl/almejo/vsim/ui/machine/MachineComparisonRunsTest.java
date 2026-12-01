@@ -32,7 +32,21 @@ class MachineComparisonRunsTest {
 
     private Optional<cl.almejo.vsim.core.machine.ComponentComparison.Reading> ask(MachineTest asked) {
         circuit.putDefinition(copy);
-        return runs.reading(StandardComponentTypes.registry(), circuit, machine, copy, asked);
+        runs.ask(StandardComponentTypes.registry(), circuit, machine, copy, asked);
+        return runs.reading();
+    }
+
+    @Test
+    void readingIsOnlyAQuestionItNeverStartsARun() {
+        assertThat(runs.reading()).isEmpty();
+        assertThat(worker).isEmpty();
+
+        ask(test);
+        runEverything();
+        runs.reading();
+
+        assertThat(worker).isEmpty();
+        assertThat(runs.reading()).isPresent();
     }
 
     private void runEverything() {
@@ -87,11 +101,11 @@ class MachineComparisonRunsTest {
             return Optional.empty();
         });
         circuit.putDefinition(copy);
-        runs.reading(live, circuit, machine, copy, test);
+        runs.ask(live, circuit, machine, copy, test);
 
         runEverything();
 
         assertThat(liveLookups).as("the document's resolver is EDT-only").hasValue(0);
-        assertThat(runs.reading(live, circuit, machine, copy, test)).isPresent();
+        assertThat(runs.reading()).isPresent();
     }
 }

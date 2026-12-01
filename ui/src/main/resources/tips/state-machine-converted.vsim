@@ -1,0 +1,519 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.9",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Máquinas de estado",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "subcircuit:fsm-circuit",
+    "x" : 30,
+    "y" : 10,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : { }
+  }, {
+    "id" : "c2",
+    "type" : "switch",
+    "x" : 14,
+    "y" : 5,
+    "rotation" : 0,
+    "label" : "B",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c6",
+    "type" : "switch",
+    "x" : 14,
+    "y" : 13,
+    "rotation" : 0,
+    "label" : "RST",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c8",
+    "type" : "clock",
+    "x" : 16,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "CLK",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c12",
+    "type" : "led",
+    "x" : 53,
+    "y" : 9,
+    "rotation" : 0,
+    "label" : "L",
+    "parameters" : {
+      "color" : "green"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w3",
+    "x1" : 18,
+    "y1" : 6,
+    "x2" : 24,
+    "y2" : 6
+  }, {
+    "id" : "w4",
+    "x1" : 24,
+    "y1" : 6,
+    "x2" : 24,
+    "y2" : 12
+  }, {
+    "id" : "w5",
+    "x1" : 24,
+    "y1" : 12,
+    "x2" : 30,
+    "y2" : 12
+  }, {
+    "id" : "w7",
+    "x1" : 18,
+    "y1" : 14,
+    "x2" : 30,
+    "y2" : 14
+  }, {
+    "id" : "w9",
+    "x1" : 18,
+    "y1" : 22,
+    "x2" : 26,
+    "y2" : 22
+  }, {
+    "id" : "w10",
+    "x1" : 26,
+    "y1" : 16,
+    "x2" : 26,
+    "y2" : 22
+  }, {
+    "id" : "w11",
+    "x1" : 26,
+    "y1" : 16,
+    "x2" : 30,
+    "y2" : 16
+  }, {
+    "id" : "w13",
+    "x1" : 42,
+    "y1" : 12,
+    "x2" : 54,
+    "y2" : 12
+  } ],
+  "labels" : [ ],
+  "definitions" : [ {
+    "id" : "fsm-circuit",
+    "name" : "FSM · circuit",
+    "description" : "",
+    "width" : 12,
+    "height" : 8,
+    "pinout" : [ {
+      "name" : "B",
+      "x" : 0,
+      "y" : 2,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-B"
+    }, {
+      "name" : "RST",
+      "x" : 0,
+      "y" : 4,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-reset"
+    }, {
+      "name" : "CLK",
+      "x" : 0,
+      "y" : 6,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-clock"
+    }, {
+      "name" : "L",
+      "x" : 12,
+      "y" : 2,
+      "direction" : "OUTPUT",
+      "width" : 1,
+      "source" : "machine-output-L"
+    } ],
+    "components" : [ {
+      "id" : "machine-reset",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 1,
+      "rotation" : 0,
+      "label" : "RST",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-clock",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 5,
+      "rotation" : 0,
+      "label" : "CLK",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "flip-flop-0",
+      "type" : "flip-flop-data",
+      "x" : 11,
+      "y" : 11,
+      "rotation" : 0,
+      "label" : "Q0",
+      "parameters" : {
+        "clearAndPreset" : true,
+        "delay" : 1,
+        "showInverted" : false
+      },
+      "labelOffset" : {
+        "x" : -2,
+        "y" : -1
+      }
+    }, {
+      "id" : "machine-input-B",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 20,
+      "rotation" : 0,
+      "label" : "B",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "logic-c12",
+      "type" : "buffer",
+      "x" : 29,
+      "y" : 15,
+      "rotation" : 0,
+      "label" : "",
+      "parameters" : {
+        "delay" : 1,
+        "negate" : true,
+        "width" : 1
+      }
+    }, {
+      "id" : "logic-c14",
+      "type" : "buffer",
+      "x" : 29,
+      "y" : 23,
+      "rotation" : 0,
+      "label" : "",
+      "parameters" : {
+        "delay" : 1,
+        "negate" : true,
+        "width" : 1
+      }
+    }, {
+      "id" : "logic-c28",
+      "type" : "and",
+      "x" : 40,
+      "y" : 12,
+      "rotation" : 0,
+      "label" : "",
+      "parameters" : {
+        "delay" : 1,
+        "inputs" : 2,
+        "negate" : false,
+        "width" : 1
+      }
+    }, {
+      "id" : "logic-c29",
+      "type" : "and",
+      "x" : 40,
+      "y" : 18,
+      "rotation" : 0,
+      "label" : "",
+      "parameters" : {
+        "delay" : 1,
+        "inputs" : 2,
+        "negate" : false,
+        "width" : 1
+      }
+    }, {
+      "id" : "logic-c38",
+      "type" : "or",
+      "x" : 49,
+      "y" : 15,
+      "rotation" : 0,
+      "label" : "",
+      "parameters" : {
+        "delay" : 1,
+        "inputs" : 2,
+        "negate" : false,
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-output-L",
+      "type" : "output-pin",
+      "x" : 67,
+      "y" : 23,
+      "rotation" : 0,
+      "label" : "L",
+      "parameters" : {
+        "width" : 1
+      }
+    } ],
+    "wires" : [ {
+      "id" : "wire-0",
+      "x1" : 15,
+      "y1" : 13,
+      "x2" : 23,
+      "y2" : 13
+    }, {
+      "id" : "wire-1",
+      "x1" : 2,
+      "y1" : 21,
+      "x2" : 23,
+      "y2" : 21
+    }, {
+      "id" : "logic-w3",
+      "x1" : 23,
+      "y1" : 13,
+      "x2" : 35,
+      "y2" : 13
+    }, {
+      "id" : "logic-w4",
+      "x1" : 26,
+      "y1" : 13,
+      "x2" : 26,
+      "y2" : 17
+    }, {
+      "id" : "logic-w6",
+      "x1" : 26,
+      "y1" : 17,
+      "x2" : 29,
+      "y2" : 17
+    }, {
+      "id" : "logic-w7",
+      "x1" : 23,
+      "y1" : 21,
+      "x2" : 37,
+      "y2" : 21
+    }, {
+      "id" : "logic-w8",
+      "x1" : 27,
+      "y1" : 21,
+      "x2" : 27,
+      "y2" : 25
+    }, {
+      "id" : "logic-w10",
+      "x1" : 27,
+      "y1" : 25,
+      "x2" : 29,
+      "y2" : 25
+    }, {
+      "id" : "logic-w16",
+      "x1" : 35,
+      "y1" : 13,
+      "x2" : 35,
+      "y2" : 24
+    }, {
+      "id" : "logic-w17",
+      "x1" : 35,
+      "y1" : 18,
+      "x2" : 40,
+      "y2" : 18
+    }, {
+      "id" : "logic-w18",
+      "x1" : 35,
+      "y1" : 24,
+      "x2" : 58,
+      "y2" : 24
+    }, {
+      "id" : "logic-w19",
+      "x1" : 33,
+      "y1" : 17,
+      "x2" : 36,
+      "y2" : 17
+    }, {
+      "id" : "logic-w20",
+      "x1" : 36,
+      "y1" : 12,
+      "x2" : 36,
+      "y2" : 17
+    }, {
+      "id" : "logic-w21",
+      "x1" : 36,
+      "y1" : 12,
+      "x2" : 40,
+      "y2" : 12
+    }, {
+      "id" : "logic-w23",
+      "x1" : 37,
+      "y1" : 16,
+      "x2" : 37,
+      "y2" : 21
+    }, {
+      "id" : "logic-w24",
+      "x1" : 37,
+      "y1" : 16,
+      "x2" : 40,
+      "y2" : 16
+    }, {
+      "id" : "logic-w25",
+      "x1" : 33,
+      "y1" : 25,
+      "x2" : 38,
+      "y2" : 25
+    }, {
+      "id" : "logic-w26",
+      "x1" : 38,
+      "y1" : 22,
+      "x2" : 38,
+      "y2" : 25
+    }, {
+      "id" : "logic-w27",
+      "x1" : 38,
+      "y1" : 22,
+      "x2" : 40,
+      "y2" : 22
+    }, {
+      "id" : "logic-w31",
+      "x1" : 44,
+      "y1" : 14,
+      "x2" : 46,
+      "y2" : 14
+    }, {
+      "id" : "logic-w32",
+      "x1" : 46,
+      "y1" : 14,
+      "x2" : 46,
+      "y2" : 15
+    }, {
+      "id" : "logic-w33",
+      "x1" : 46,
+      "y1" : 15,
+      "x2" : 49,
+      "y2" : 15
+    }, {
+      "id" : "logic-w34",
+      "x1" : 44,
+      "y1" : 20,
+      "x2" : 47,
+      "y2" : 20
+    }, {
+      "id" : "logic-w35",
+      "x1" : 47,
+      "y1" : 19,
+      "x2" : 47,
+      "y2" : 20
+    }, {
+      "id" : "logic-w36",
+      "x1" : 47,
+      "y1" : 19,
+      "x2" : 49,
+      "y2" : 19
+    }, {
+      "id" : "logic-w40",
+      "x1" : 53,
+      "y1" : 17,
+      "x2" : 58,
+      "y2" : 17
+    }, {
+      "id" : "wire-2",
+      "x1" : 58,
+      "y1" : 24,
+      "x2" : 67,
+      "y2" : 24
+    }, {
+      "id" : "wire-3",
+      "x1" : 58,
+      "y1" : 17,
+      "x2" : 64,
+      "y2" : 17
+    }, {
+      "id" : "wire-4",
+      "x1" : 64,
+      "y1" : 17,
+      "x2" : 64,
+      "y2" : 31
+    }, {
+      "id" : "wire-5",
+      "x1" : 4,
+      "y1" : 31,
+      "x2" : 64,
+      "y2" : 31
+    }, {
+      "id" : "wire-6",
+      "x1" : 4,
+      "y1" : 13,
+      "x2" : 4,
+      "y2" : 31
+    }, {
+      "id" : "wire-7",
+      "x1" : 4,
+      "y1" : 13,
+      "x2" : 11,
+      "y2" : 13
+    }, {
+      "id" : "wire-8",
+      "x1" : 6,
+      "y1" : 16,
+      "x2" : 13,
+      "y2" : 16
+    }, {
+      "id" : "wire-9",
+      "x1" : 13,
+      "y1" : 15,
+      "x2" : 13,
+      "y2" : 16
+    }, {
+      "id" : "wire-10",
+      "x1" : 2,
+      "y1" : 6,
+      "x2" : 6,
+      "y2" : 6
+    }, {
+      "id" : "wire-11",
+      "x1" : 6,
+      "y1" : 6,
+      "x2" : 6,
+      "y2" : 16
+    }, {
+      "id" : "wire-12",
+      "x1" : 7,
+      "y1" : 17,
+      "x2" : 12,
+      "y2" : 17
+    }, {
+      "id" : "wire-13",
+      "x1" : 12,
+      "y1" : 15,
+      "x2" : 12,
+      "y2" : 17
+    }, {
+      "id" : "wire-14",
+      "x1" : 2,
+      "y1" : 2,
+      "x2" : 7,
+      "y2" : 2
+    }, {
+      "id" : "wire-15",
+      "x1" : 7,
+      "y1" : 2,
+      "x2" : 7,
+      "y2" : 17
+    } ],
+    "labels" : [ ],
+    "frames" : [ {
+      "id" : "frame",
+      "x" : -2,
+      "y" : -5,
+      "width" : 73,
+      "height" : 38,
+      "title" : "FSM",
+      "tint" : "NONE",
+      "locked" : true
+    } ],
+    "revision" : 1
+  } ]
+}

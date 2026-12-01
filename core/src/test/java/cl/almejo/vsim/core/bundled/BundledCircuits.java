@@ -47,6 +47,7 @@ public final class BundledCircuits {
         builders.put("marquee", MatrixExamples::marquee);
         builders.put("semaforo", StateMachineExamples::semaforo);
         builders.put("detector-de-secuencia", StateMachineExamples::sequenceDetector);
+        builders.put("detector-11", StateMachineExamples::detector11);
         return builders;
     }
 

@@ -189,11 +189,12 @@ public final class MachineConversion {
 
     /**
      * Whether {@code bundle}'s component does what {@code machine} does (step 5's check): simulated from a
-     * {@code RST} pulse over every reachable state with every combination of the inputs its conditions read, outputs
-     * compared before and after each clock edge, and a {@code RST} pulse from every other reachable state. Works for
-     * any component with the machine's pins (not a machine itself: its body is only its pins). A machine with more
-     * than 16 384 state × input combinations is checked on a fixed sample
-     * ({@link ConversionCheck#exhaustive()} false). {@code registry} must know the standard types.
+     * {@code RST} pulse over every reachable state with every combination of the inputs its conditions read (the
+     * others all 0 and all 1), outputs compared before and after the machine's own clock edge and after the clock
+     * goes back, and a {@code RST} pulse from every other reachable state. Works for any component with the machine's
+     * pins, run as a black box ({@code MachineBlackBox}); it only reads its arguments. A machine with more than
+     * 16 384 state × input combinations is checked on a fixed sample ({@link ConversionCheck#exhaustive()} false).
+     * {@code registry} must know the standard types.
      */
     public static ConversionCheck verify(StateMachine machine, DefinitionBundle bundle,
                                          ComponentTypeRegistry registry) {

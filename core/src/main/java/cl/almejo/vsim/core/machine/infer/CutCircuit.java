@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.machine.infer;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.standard.FlipFlopType;
 import cl.almejo.vsim.core.component.standard.SequentialTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
@@ -34,7 +35,7 @@ import java.util.Set;
  * the flip-flops cut they drive nothing, and a ticking clock would keep every row busy.
  * <p>
  * Columns: the state bits first, most significant first, then the inputs; out, the data pins of each flip-flop in
- * code order ({@link FlipFlopKind#dataPins()} order), then the outputs. A row of the table is therefore
+ * code order ({@link FlipFlopType#dataPins()} order), then the outputs. A row of the table is therefore
  * {@code code × inputs}, like the rows {@link StateWalk} reads.
  */
 final class CutCircuit {
@@ -108,7 +109,23 @@ final class CutCircuit {
         return PREFIX + "nq" + index;
     }
 
+    /**
+     * The flip-flops and clocks out, a state bit (and a NOT for a used Q̅) in each flip-flop's place, the nets cut,
+     * and a net of its own for a state bit whose Q went nowhere but whose Q̅ did.
+     */
     private void build() {
+        Set<String> removed = keepAllButFlipFlopsAndClocks();
+        Map<FlatPinRef, FlatPinRef> replaced = new HashMap<>();
+        Map<String, Integer> inverters = new HashMap<>();
+        addStateBits(replaced, inverters);
+        for (FlatNet net : circuit.flat().nets()) {
+            nets.add(cutNet(net, removed, replaced, inverters));
+        }
+        addLoneStateBitNets(inverters);
+    }
+
+    /** Adds every part but the flip-flops and the clocks; the ids of those left out. */
+    private Set<String> keepAllButFlipFlopsAndClocks() {
         Set<String> removed = new HashSet<>();
         for (FlatComponent component : circuit.flat().components()) {
             String typeId = component.type().id();
@@ -118,13 +135,19 @@ final class CutCircuit {
                 components.add(component);
             }
         }
-        Map<FlatPinRef, FlatPinRef> replaced = new HashMap<>();
-        Map<String, Integer> inverters = new HashMap<>();
+        return removed;
+    }
+
+    /**
+     * Per flip-flop, the input pin of its state bit in place of Q and, when its Q̅ is used, a NOT in place of Q̅:
+     * {@code replaced} maps the flip-flop's pins to theirs, {@code inverters} its id to the bit's index.
+     */
+    private void addStateBits(Map<FlatPinRef, FlatPinRef> replaced, Map<String, Integer> inverters) {
         List<StateBit> bits = circuit.stateBits();
         for (int index = 0; index < bits.size(); index++) {
             StateBit bit = bits.get(index);
             components.add(part(stateId(index), InterfacePins.INPUT_PIN, Map.of()));
-            replaced.put(new FlatPinRef(bit.flipFlop().id(), bit.pin(FlipFlopKind.OUTPUT_PIN)),
+            replaced.put(new FlatPinRef(bit.flipFlop().id(), bit.pin(SequentialTypes.OUTPUT_PIN)),
                     new FlatPinRef(stateId(index), 0));
             OptionalInt inverted = bit.optionalPin(SequentialTypes.NOT_OUTPUT_PIN);
             if (inverted.isPresent() && circuit.netOf(bit.flipFlop(), inverted.getAsInt()).isPresent()) {
@@ -135,12 +158,13 @@ final class CutCircuit {
                 inverters.put(bit.flipFlop().id(), index);
             }
         }
-        for (FlatNet net : circuit.flat().nets()) {
-            nets.add(cutNet(net, removed, replaced, inverters));
-        }
-        for (StateBit bit : bits) {
+    }
+
+    /** A net joining a state bit to its NOT when the flip-flop's Q was on no net (only Q̅ was used). */
+    private void addLoneStateBitNets(Map<String, Integer> inverters) {
+        for (StateBit bit : circuit.stateBits()) {
             Integer index = inverters.get(bit.flipFlop().id());
-            if (index != null && circuit.netOf(bit.flipFlop(), bit.pin(FlipFlopKind.OUTPUT_PIN)).isEmpty()) {
+            if (index != null && circuit.netOf(bit.flipFlop(), bit.pin(SequentialTypes.OUTPUT_PIN)).isEmpty()) {
                 nets.add(new FlatNet(PREFIX + "qnet" + index,
                         List.of(new FlatPinRef(stateId(index), 0), new FlatPinRef(inverterId(index), 0)), 1, false));
             }

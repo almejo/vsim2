@@ -2,10 +2,11 @@ package cl.almejo.vsim.core.bundled;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
-import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachineKind;
+import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.MachineTestRun;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.value.Value;
@@ -28,6 +29,7 @@ class StateMachineExamplesTest {
     void bothExamplesAreWiredAndExplainedCleanly() {
         ExampleChecks.assertExample(StateMachineExamples.semaforo());
         ExampleChecks.assertExample(StateMachineExamples.sequenceDetector());
+        ExampleChecks.assertExample(StateMachineExamples.detector11());
     }
 
     @Test
@@ -97,6 +99,46 @@ class StateMachineExamplesTest {
     }
 
     @Test
+    void detector11IsMooreAndItsConvertedCircuitLightsZWheneverTheMachineDoes() {
+        MachineKind kind = MachineKind.of(machineOf(StateMachineExamples.detector11().document()));
+        assertThat(kind.moore()).isTrue();
+        ExampleSimulation simulation = new ExampleSimulation(StateMachineExamples.detector11(), Map.of());
+        int[] bits = {1, 1, 1, 0, 1, 1, 0, 0};
+        List<Integer> machineZ = new ArrayList<>();
+        List<Integer> circuitZ = new ArrayList<>();
+        for (int edge = 0; edge < bits.length; edge++) {
+            long edgeTime = FIRST_FALLING_EDGE + PERIOD * edge;
+            simulation.runUntil(edgeTime - 600);
+            simulation.setSwitch("x", bits[edge]);
+            simulation.runUntil(edgeTime - 100);
+            machineZ.add(simulation.led("Z").equals(Value.ONE) ? 1 : 0);
+            circuitZ.add(simulation.led("Z del circuito").equals(Value.ONE) ? 1 : 0);
+        }
+
+        assertThat(machineZ).isEqualTo(List.of(0, 0, 1, 1, 0, 0, 1, 0));
+        assertThat(circuitZ).isEqualTo(machineZ);
+    }
+
+    @Test
+    void detector11sSavedTestRunsItsConvertedCircuitBesideTheMachineAndTheyAgree() {
+        CircuitDocument document = StateMachineExamples.detector11().document();
+        StateMachine machine = machineOf(document);
+        MachineTest test = machine.tests().get(0);
+        ComponentDefinition circuit = document.definition(test.compareWith().orElseThrow()).orElseThrow();
+
+        assertThat(ComponentComparison.matches(machine, circuit)).isTrue();
+        ComponentComparison comparison = ComponentComparison.prepare(StandardComponentTypes.registry(), document,
+                machine, circuit).orElseThrow();
+        ComponentComparison.Reading reading = comparison.run(test);
+        MachineTestRun.TestResult result = MachineTestRun.run(machine, test);
+
+        for (int column = 0; column < test.columns().size(); column++) {
+            assertThat(reading.value(column, "Z")).as("column %s", column)
+                    .contains(result.columns().get(column).outputs().get("Z"));
+        }
+    }
+
+    @Test
     void theCommittedFilesOpenWithTheirMachinesAndEveryTestPassing() throws Exception {
         for (String id : BundledExamples.stateMachineIds()) {
             CircuitDocument document = BundledExamples.open(id, StandardComponentTypes.registry());
@@ -109,7 +151,8 @@ class StateMachineExamplesTest {
     }
 
     private static List<CircuitBuilder> both() {
-        return List.of(StateMachineExamples.semaforo(), StateMachineExamples.sequenceDetector());
+        return List.of(StateMachineExamples.semaforo(), StateMachineExamples.sequenceDetector(),
+                StateMachineExamples.detector11());
     }
 
     private static String lights(ExampleSimulation simulation) {
@@ -124,10 +167,7 @@ class StateMachineExamplesTest {
     }
 
     private static StateMachine machineOf(CircuitDocument document) {
-        Component piece = document.components().stream()
-                .filter(component -> SubcircuitTypes.definitionIdOf(component.typeId()).isPresent())
-                .findFirst().orElseThrow();
-        return document.definition(SubcircuitTypes.definitionIdOf(piece.typeId()).orElseThrow())
-                .orElseThrow().machine().orElseThrow();
+        return document.definitions().stream().flatMap(definition -> definition.machine().stream()).findFirst()
+                .orElseThrow();
     }
 }

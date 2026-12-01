@@ -30,6 +30,10 @@ public final class SequentialTypes {
     /** Every flip-flop type, the D flip-flop first. */
     public static final List<String> FLIP_FLOPS = List.of(StandardComponentTypes.FLIP_FLOP_DATA, FLIP_FLOP_JK,
             FLIP_FLOP_T, FLIP_FLOP_SR);
+    /** The name of every flip-flop's clock pin. */
+    public static final String CLOCK_PIN = "clock";
+    /** The name of every flip-flop's Q pin. */
+    public static final String OUTPUT_PIN = "q";
     /** The name of every flip-flop's Q̅ pin. */
     public static final String NOT_OUTPUT_PIN = "nQ";
     /** The name of the asynchronous clear pin of a flip-flop with «CLR y PRE». */
@@ -38,7 +42,7 @@ public final class SequentialTypes {
     public static final String PRESET_PIN = "pre";
 
     private static final GridSize FLIP_FLOP_SIZE = new GridSize(4, 4);
-    private static final PinSpec CLOCK = PinSpec.input("clock", 2, 4);
+    private static final PinSpec CLOCK = PinSpec.input(CLOCK_PIN, 2, 4);
 
     private SequentialTypes() {
     }
@@ -47,8 +51,8 @@ public final class SequentialTypes {
     static void register(ComponentTypeRegistry registry) {
         registry.register(flipFlop(FLIP_FLOP_JK, twoInputPins("j", "k"),
                 FlipFlopJkBehavior::new));
-        registry.register(flipFlop(FLIP_FLOP_T, List.of(PinSpec.input("t", 0, 2), CLOCK, PinSpec.output("q", 4, 2),
-                PinSpec.output(NOT_OUTPUT_PIN, 4, 3)),
+        registry.register(flipFlop(FLIP_FLOP_T, List.of(PinSpec.input("t", 0, 2), CLOCK,
+                PinSpec.output(OUTPUT_PIN, 4, 2), PinSpec.output(NOT_OUTPUT_PIN, 4, 3)),
                 FlipFlopTBehavior::new));
         registry.register(flipFlop(FLIP_FLOP_SR, twoInputPins("s", "r"),
                 FlipFlopSrBehavior::new));
@@ -79,7 +83,7 @@ public final class SequentialTypes {
     }
 
     private static List<PinSpec> twoInputPins(String first, String second) {
-        return List.of(PinSpec.input(first, 0, 1), PinSpec.input(second, 0, 3), CLOCK, PinSpec.output("q", 4, 1),
+        return List.of(PinSpec.input(first, 0, 1), PinSpec.input(second, 0, 3), CLOCK, PinSpec.output(OUTPUT_PIN, 4, 1),
                 PinSpec.output(NOT_OUTPUT_PIN, 4, 3));
     }
 

@@ -60,16 +60,15 @@ final class MachineComparisonRuns {
     }
 
     /**
-     * What {@code compared} gave on {@code test} beside {@code machine}, once its run finished; empty until then (the
-     * run is started now, and {@code changed} runs when it ends).
+     * Asks for what {@code compared} gives on {@code test} beside {@code machine}: a run starts now unless the same was
+     * asked last, and {@code changed} runs when it ends; {@link #reading()} has it then.
      */
-    Optional<ComponentComparison.Reading> reading(ComponentTypeRegistry registry, CircuitDocument circuit,
-                                                  StateMachine machine, ComponentDefinition compared,
-                                                  MachineTest test) {
+    void ask(ComponentTypeRegistry registry, CircuitDocument circuit, StateMachine machine,
+             ComponentDefinition compared, MachineTest test) {
         Key asked = new Key(compared, machine.inputs(), machine.outputs(), machine.inputsAsBus(),
                 machine.outputsAsBus(), machine.edge(), test);
         if (asked.equals(key)) {
-            return reading;
+            return;
         }
         key = asked;
         reading = Optional.empty();
@@ -77,6 +76,10 @@ final class MachineComparisonRuns {
         circuit.definitions().forEach(snapshot::putDefinition);
         ComponentTypeRegistry snapshotTypes = SubcircuitTypes.registryOver(registry, snapshot);
         worker.execute(() -> finish(asked, run(snapshotTypes, snapshot, machine, compared, test)));
+    }
+
+    /** What the last {@link #ask} gave, once its run finished; empty until then. Starts nothing. */
+    Optional<ComponentComparison.Reading> reading() {
         return reading;
     }
 

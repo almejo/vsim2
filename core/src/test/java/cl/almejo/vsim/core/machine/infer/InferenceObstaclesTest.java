@@ -99,6 +99,21 @@ class InferenceObstaclesTest {
     }
 
     @Test
+    void aClockThroughOneNotWhoseSourceAlsoFeedsTheGatesIsRefused() {
+        InferenceCircuits circuits = new InferenceCircuits();
+        circuits.join("raw", circuits.place(StandardComponentTypes.CLOCK, 0, ""), 0);
+        Component inverter = circuits.place(StandardComponentTypes.BUFFER, 1, "",
+                Map.of(StandardComponentTypes.NEGATE, true));
+        circuits.join("raw", inverter, 0);
+        circuits.join("CLK", inverter, 1);
+        circuits.dataFlipFlop("Q", 0, "D");
+        circuits.gate(StandardComponentTypes.XOR, "Qn", "raw", "D");
+        circuits.led("Z", "Q");
+
+        assertThat(obstacles(circuits)).containsExactly(Kind.CLOCK_THROUGH_LOGIC);
+    }
+
+    @Test
     void aMachineNeedsSomethingToShow() {
         InferenceCircuits circuits = new InferenceCircuits();
         circuits.clock();
