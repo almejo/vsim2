@@ -193,8 +193,7 @@ final class MachineConvertEntries {
         if (MachineMode.of(view).filter(MachineMode::isTesting).isPresent()) {
             return true;
         }
-        return MachineTestsUnderWay.of(MachineTestsUnderWay.circuitOf(target.place()), target.machine().id())
-                .filter(test -> !test.isOver()).isPresent();
+        return MachineTestsUnderWay.isTested(target.place(), target.machine().id());
     }
 
     /** Opens the assistant on the target. */

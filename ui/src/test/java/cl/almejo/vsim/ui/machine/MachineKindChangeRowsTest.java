@@ -123,6 +123,28 @@ class MachineKindChangeRowsTest {
     }
 
     @Test
+    void whileAnotherViewTestsTheMachineARequestIsRefusedWithAReason() {
+        StateMachine before = circuitsMachine();
+        OpenDocument otherPlace = document.openBody(MachineFixtures.DEFINITION_ID,
+                Optional.of(MachineFixtures.copies(document).getFirst()));
+        EditorView other = new EditorView(otherPlace, view.services(), NO_WINDOW);
+        try {
+            MachineMode.of(other).orElseThrow().startTest();
+
+            rows.refresh();
+            assertThat(rows.toMealyButton().isEnabled()).isFalse();
+            rows.request(true);
+
+            assertThat(shown).isEmpty();
+            assertThat(notices).singleElement().asString().contains("prueba");
+            assertThat(circuitsMachine()).isEqualTo(before);
+        } finally {
+            other.dispose();
+            otherPlace.close();
+        }
+    }
+
+    @Test
     void ifTheMachineChangedWhileThePreviewWasOpenNothingIsOverwritten() {
         rows.askWith((parent, preview, toMealy) -> {
             mode.canvas().edit(machine -> machine.withInitialStateId(Optional.of("s1")));

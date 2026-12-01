@@ -19,8 +19,9 @@ import java.util.function.Consumer;
 /**
  * «⇄ Pasar a Mealy» and «⇄ Pasar a Moore» under «Tipo» in the machine's properties (spec §1, flow E): the one that
  * applies to the machine, both when it is mixed. A click computes the change off the EDT (a machine with many inputs
- * can take seconds), shows what it would do in a preview dialog and, on Aceptar, makes it one undo step. Refused in the
- * test mode (the buttons are disabled and a request says why): the draft is not the circuit's machine.
+ * can take seconds), shows what it would do in a preview dialog and, on Aceptar, makes it one undo step. Refused while
+ * the machine is tested, in this view or another (the buttons are disabled and a request says why): the draft is not
+ * the circuit's machine.
  */
 final class MachineKindChangeRows extends JPanel {
 
@@ -29,6 +30,7 @@ final class MachineKindChangeRows extends JPanel {
     /** The buttons' component names (tests find them by them). */
     static final String TO_MEALY_NAME = "machine.kindChange.toMealy";
     static final String TO_MOORE_NAME = "machine.kindChange.toMoore";
+    private static final String REFUSED_TESTING = "machine.kindChange.refusedTesting";
 
     private final transient MachineCanvas canvas;
     private final transient Consumer<String> notices;
@@ -81,7 +83,7 @@ final class MachineKindChangeRows extends JPanel {
         boolean noOutputs = !kind.hasOutputs();
         toMealy.setVisible(kind.moore() || noOutputs);
         toMoore.setVisible(kind.mealy());
-        boolean free = !testing && !busy;
+        boolean free = !tested() && !busy;
         toMealy.setEnabled(free && !noOutputs);
         toMoore.setEnabled(free);
         toMealy.setToolTipText(tooltip(noOutputs ? "machine.kind.none" : "machine.kindChange.toMealy.tooltip"));
@@ -89,7 +91,12 @@ final class MachineKindChangeRows extends JPanel {
     }
 
     private String tooltip(String key) {
-        return Messages.text(testing ? "machine.kindChange.refusedTesting" : key);
+        return Messages.text(tested() ? REFUSED_TESTING : key);
+    }
+
+    /** Whether the machine is tested here (told by {@link #testingChanged}) or in another view. */
+    private boolean tested() {
+        return testing || MachineTestsUnderWay.isTested(canvas.place(), canvas.definitionId());
     }
 
     /**
@@ -97,8 +104,8 @@ final class MachineKindChangeRows extends JPanel {
      * is refused (the test mode); nothing when one is running already.
      */
     void request(boolean toMealyKind) {
-        if (testing) {
-            notices.accept(Messages.text("machine.kindChange.refusedTesting"));
+        if (tested()) {
+            notices.accept(Messages.text(REFUSED_TESTING));
             return;
         }
         Optional<StateMachine> machine = canvas.machine();
@@ -116,8 +123,8 @@ final class MachineKindChangeRows extends JPanel {
     private void previewed(KindChangePreview preview, boolean toMealyKind) {
         busy = false;
         refresh();
-        if (testing) {
-            notices.accept(Messages.text("machine.kindChange.refusedTesting"));
+        if (tested()) {
+            notices.accept(Messages.text(REFUSED_TESTING));
             return;
         }
         if (!preview.changes()) {
@@ -132,10 +139,11 @@ final class MachineKindChangeRows extends JPanel {
 
     /** One undo step; nothing when the machine is no longer the one the preview was made for. */
     private void apply(KindChangePreview preview) {
-        boolean changed = !testing && canvas.edit(current ->
+        boolean refused = tested();
+        boolean changed = !refused && canvas.edit(current ->
                 current.equals(preview.original()) ? preview.result() : current);
         if (!changed) {
-            notices.accept(Messages.text(testing ? "machine.kindChange.refusedTesting" : "machine.kindChange.stale"));
+            notices.accept(Messages.text(refused ? REFUSED_TESTING : "machine.kindChange.stale"));
         }
         refresh();
     }

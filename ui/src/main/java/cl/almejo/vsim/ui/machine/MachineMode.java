@@ -214,8 +214,7 @@ public final class MachineMode {
     }
 
     private Optional<MachineTestUnderWay> testUnderWay() {
-        return MachineTestsUnderWay.of(MachineTestsUnderWay.circuitOf(canvas.place()), canvas.definitionId())
-                .filter(test -> !test.isOver());
+        return MachineTestsUnderWay.underWay(canvas.place(), canvas.definitionId());
     }
 
     /** Joins {@code test}, starting on the chosen test and column of the first view that tests it. */

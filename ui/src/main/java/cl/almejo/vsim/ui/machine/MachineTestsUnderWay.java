@@ -30,6 +30,19 @@ public final class MachineTestsUnderWay {
         return Optional.ofNullable(UNDER_WAY.get(circuit)).map(tests -> tests.get(definitionId));
     }
 
+    /**
+     * Whether the machine {@code definitionId} of the circuit {@code place} belongs to is being tested now, in any
+     * view: then its draft, not the circuit's machine, is what the user sees, and edits of the machine wait.
+     */
+    static boolean isTested(OpenDocument place, String definitionId) {
+        return underWay(place, definitionId).isPresent();
+    }
+
+    /** The test of {@code definitionId} in the circuit {@code place} belongs to, while it runs. */
+    static Optional<MachineTestUnderWay> underWay(OpenDocument place, String definitionId) {
+        return of(circuitOf(place), definitionId).filter(test -> !test.isOver());
+    }
+
     /** The tests of {@code circuit}'s machines now, by definition id. */
     static Map<String, MachineTestUnderWay> of(OpenDocument circuit) {
         return Map.copyOf(UNDER_WAY.getOrDefault(circuit, Map.of()));
