@@ -220,11 +220,11 @@ final class MachineConvertEntries {
             return;
         }
         if (place == view.openDocument()) {
-            MachinePlacing.arm(view, definition, "machine.place.cancelled.convert");
+            MachinePlacing.arm(view, definition, MachinePlacing.Kind.CONVERT);
             return;
         }
         view.windowCommands().showPlace(place, Optional.empty(), Optional.empty())
-                .ifPresent(shown -> MachinePlacing.arm(shown, definition, "machine.place.cancelled.convert"));
+                .ifPresent(shown -> MachinePlacing.arm(shown, definition, MachinePlacing.Kind.CONVERT));
     }
 
     /** «Convertir a circuito…» on the right-click menu of a machine's piece. */

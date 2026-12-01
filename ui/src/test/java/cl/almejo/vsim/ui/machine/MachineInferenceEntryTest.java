@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.Action;
 import javax.swing.JMenuItem;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -217,11 +216,14 @@ class MachineInferenceEntryTest {
             assertThat(tool.bundle().root().isMachine()).isTrue();
             assertThat(tool.bundle().root().machine().orElseThrow().outputNames()).containsExactly("Alto", "B");
         });
-        assertThat(view.statusBar().text()).contains("Esc");
+        assertThat(view.canvas().gesturePhrase()).contains("Esc");
 
         try (TestToolContext context = new TestToolContext(openDocument)) {
             ((PlaceDefinitionTool) view.canvas().tool()).mousePressed(context, TestToolContext.at(80, 60));
+            assertThat(context.entered).as("its tab opens, as when the machine was put by itself").isNotNull();
+            assertThat(context.entered.typeId()).isEqualTo(openDocument.document().components().getLast().typeId());
         }
+        assertThat(openDocument.history().undoDescription()).contains("command.inferMachine");
 
         assertThat(openDocument.document().definitions()).hasSize(1);
         assertThat(openDocument.document().components()).hasSize(partsBefore + 1);
@@ -240,11 +242,9 @@ class MachineInferenceEntryTest {
         ask();
         screen.create.run();
 
-        try (TestToolContext context = new TestToolContext(openDocument)) {
-            view.canvas().tool().keyPressed(context, KeyEvent.VK_ESCAPE, false);
-            assertThat(context.notices).singleElement().asString().contains("No se creó")
-                    .contains("¿Qué máquina es?");
-        }
+        view.useDefaultToolOnEveryPane();
+
+        assertThat(view.statusBar().text()).contains("No se creó").contains("¿Qué máquina es?");
 
         assertThat(openDocument.document().definitions()).isEmpty();
     }

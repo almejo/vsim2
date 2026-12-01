@@ -48,30 +48,50 @@ class PlaceDefinitionToolTest {
         }
     }
 
+    private static PlaceDefinitionTool.Extras extras(boolean enterPlaced) {
+        return PlaceDefinitionTool.Extras.of("command.convertMachine", "Click to place", "Nothing was added",
+                enterPlaced);
+    }
+
     @Test
-    void escapeAndRightClickSayWhatWasNotAddedWhenTheToolHasAMessageForIt() {
+    void whileActiveItSaysWhatToDoAndEndingWithoutPlacingSaysNothingWasAdded() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
-            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, "Nothing was added");
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras(false));
             context.setTool(tool);
 
-            assertThat(tool.keyPressed(context, KeyEvent.VK_ESCAPE, false)).isTrue();
-            context.setTool(tool);
-            tool.mousePressed(context, TestToolContext.event(0, 0, CanvasMouseEvent.SECONDARY, 1, false));
+            assertThat(tool.gesturePhrase(context)).isEqualTo("Click to place");
+            tool.deactivated(context);
 
-            assertThat(context.notices).containsExactly("Nothing was added", "Nothing was added");
+            assertThat(context.notices).containsExactly("Nothing was added");
             assertThat(context.openDocument().document().definitions()).isEmpty();
         }
     }
 
     @Test
-    void placingSaysNothingOfCancelling() {
+    void placingKeepsItsOwnUndoLabelAndNeverSaysItWasCancelledNotEvenInOtherPanesTools() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
-            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, "Nothing was added");
-            context.setTool(tool);
+            PlaceDefinitionTool.Extras extras = extras(false);
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras);
+            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras);
 
             tool.mousePressed(context, TestToolContext.at(10, 10));
+            tool.deactivated(context);
+            otherPane.deactivated(context);
 
             assertThat(context.notices).isEmpty();
+            assertThat(context.openDocument().history().undoDescription()).contains("command.convertMachine");
+            assertThat(context.entered).isNull();
+        }
+    }
+
+    @Test
+    void theNewPiecesTabOpensAfterPlacingWhenAsked() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            new PlaceDefinitionTool(doubleInverter, extras(true))
+                    .mousePressed(context, TestToolContext.at(10, 10));
+
+            assertThat(context.entered).isNotNull();
+            assertThat(context.entered.typeId()).isEqualTo("subcircuit:double-inverter");
         }
     }
 

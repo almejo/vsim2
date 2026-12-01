@@ -23,6 +23,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
+import cl.almejo.vsim.ui.window.WindowCommands;
 import cl.almejo.vsim.ui.window.MenuId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,7 +32,6 @@ import javax.swing.AbstractButton;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
-import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -106,7 +106,7 @@ class MachineConvertEntriesTest {
                 assertThat(tool.bundle().root().name()).isEqualTo("Detector 11 · circuito");
                 assertThat(tool.bundle().root().id()).startsWith("circuito-");
             });
-            assertThat(circuitView.statusBar().text()).contains("«Detector 11 · circuito»").contains("Esc");
+            assertThat(circuitView.canvas().gesturePhrase()).contains("«Detector 11 · circuito»").contains("Esc");
             assertThat(entries.reason()).isEmpty();
 
             try (TestToolContext context = new TestToolContext(fixture.document)) {
@@ -127,8 +127,60 @@ class MachineConvertEntriesTest {
         }
     }
 
+    /** A window whose «show the circuit» brings to the front the editor of the circuit it is given. */
+    private static final class ShowingWindow implements WindowCommands {
+        private EditorView circuitView;
+        private int shown;
+
+        @Override public void newDocument() { }
+        @Override public void open() { }
+        @Override public void save() { }
+        @Override public void saveAs() { }
+        @Override public void closeWindow() { }
+        @Override public void exit() { }
+
+        @Override
+        public Optional<EditorView> showPlace(OpenDocument document, Optional<String> definitionId,
+                                              Optional<String> contextPath) {
+            shown++;
+            return Optional.ofNullable(circuitView);
+        }
+    }
+
     @Test
-    void escapeSaysNothingWasAddedAndLeavesTheCircuitAlone() {
+    void fromTheMachinesTabCreatingShowsTheCircuitsEditorAndArmsPlacingThere() {
+        ShowingWindow window = new ShowingWindow();
+        try (MachineViewFixture fixture = new MachineViewFixture(directory, extensions -> extensions, window)) {
+            window.circuitView = new EditorView(fixture.document, fixture.view.services(), window);
+            entriesOf(fixture.view);
+            int definitions = fixture.document.document().definitions().size();
+
+            logicItem(fixture.view).doClick();
+            opened.getFirst().show(ConversionAssistant.Step.CREATE);
+            opened.getFirst().create();
+
+            assertThat(window.shown).as("the circuit's tab was brought to the front").isEqualTo(1);
+            assertThat(window.circuitView.canvas().tool()).isInstanceOfSatisfying(PlaceDefinitionTool.class,
+                    tool -> assertThat(tool.bundle().root().name()).isEqualTo("Detector 11 · circuito"));
+            assertThat(window.circuitView.canvas().gesturePhrase()).contains("Detector 11 · circuito")
+                    .contains("Esc");
+            assertThat(fixture.view.canvas().tool()).as("not in the machine's own tab")
+                    .isNotInstanceOf(PlaceDefinitionTool.class);
+            assertThat(fixture.document.document().definitions()).hasSize(definitions);
+
+            try (TestToolContext context = new TestToolContext(fixture.document)) {
+                ((PlaceDefinitionTool) window.circuitView.canvas().tool())
+                        .mousePressed(context, TestToolContext.at(70, 90));
+            }
+
+            assertThat(fixture.document.document().definitions()).hasSize(definitions + 1);
+            assertThat(fixture.document.history().undoDescription()).contains("command.convertMachine");
+            window.circuitView.dispose();
+        }
+    }
+
+    @Test
+    void endingWithoutPlacingSaysNothingWasAddedAndLeavesTheCircuitAlone() {
         try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
             EditorView circuitView = circuitViewOf(fixture);
             entriesOf(circuitView);
@@ -139,12 +191,10 @@ class MachineConvertEntriesTest {
             opened.getFirst().show(ConversionAssistant.Step.CREATE);
             opened.getFirst().create();
 
-            try (TestToolContext context = new TestToolContext(fixture.document)) {
-                circuitView.canvas().tool().keyPressed(context, KeyEvent.VK_ESCAPE, false);
-                assertThat(context.notices).singleElement().asString()
-                        .contains("No se agregó «Detector 11 · circuito»").contains("vuelve a convertir");
-            }
+            circuitView.useDefaultToolOnEveryPane(); // Esc, a right click or another tool all end here
 
+            assertThat(circuitView.statusBar().text()).contains("No se agregó «Detector 11 · circuito»")
+                    .contains("vuelve a convertir");
             assertThat(fixture.document.document().definitions()).hasSize(definitions);
             circuitView.dispose();
         }

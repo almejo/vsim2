@@ -101,7 +101,7 @@ final class MachineDuplicationActions {
 
     private static void arm(EditorView view, ComponentDefinition original) {
         MachinePlacing.arm(view, MachineDuplication.copyOf(original, view.openDocument().circuit().document(),
-                view.services().library()), "machine.place.cancelled.duplicate");
+                view.services().library()), MachinePlacing.Kind.DUPLICATE);
     }
 
     private static ContextMenuContributor pieceContributor(EditorView view) {

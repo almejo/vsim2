@@ -20,6 +20,7 @@ import cl.almejo.vsim.ui.tools.ToolContext;
 import java.awt.Graphics2D;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Places an instance of a user definition where the user clicks: the definitions it needs and the instance are one
@@ -33,7 +34,7 @@ public final class PlaceDefinitionTool extends PlacingTool {
     private final DefinitionBundle bundle;
     private final ComponentType type;
     private final CircuitFragment definitions;
-    private final String cancelNotice;
+    private final Extras extras;
     private Rotation rotation = Rotation.R0;
     private GridPoint hover;
 
@@ -42,11 +43,25 @@ public final class PlaceDefinitionTool extends PlacingTool {
     }
 
     /**
-     * As above, saying {@code cancelNotice} in the status line when Esc or a right click leaves without placing: for
-     * a definition made on the spot (a converted or duplicated machine) that exists only if it is placed.
+     * What a definition made on the spot (a converted, duplicated or inferred machine) adds to placing: it exists
+     * only if it is placed, so the tool says what to do while it is active and what was not added if it ends without
+     * placing. One value is shared by the tool of every pane.
+     *
+     * @param undoLabel   the message key of the undo step
+     * @param hint        what the status bar says while the tool is active
+     * @param cancelled   what the status line says when the tool ends (Esc, a right click, another tool) before placing
+     * @param enterPlaced whether the new piece's own tab opens once it is placed
      */
-    public PlaceDefinitionTool(DefinitionBundle bundle, String cancelNotice) {
-        this.cancelNotice = cancelNotice;
+    public record Extras(String undoLabel, String hint, String cancelled, boolean enterPlaced,
+                         AtomicBoolean settled) {
+
+        public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced) {
+            return new Extras(undoLabel, hint, cancelled, enterPlaced, new AtomicBoolean());
+        }
+    }
+
+    public PlaceDefinitionTool(DefinitionBundle bundle, Extras extras) {
+        this.extras = extras;
         this.bundle = bundle;
         this.type = SubcircuitTypes.typeOf(bundle.root());
         this.definitions = new CircuitFragment(List.of(), List.of(), List.of(), bundle.all());
@@ -67,32 +82,28 @@ public final class PlaceDefinitionTool extends PlacingTool {
         OpenDocument openDocument = context.openDocument();
         Component instance = type.newComponent(openDocument.document().newComponentId(), event.snapped(), rotation,
                 Map.of(), "");
-        openDocument.execute(new CompositeCommand("command.add", List.of(
+        if (extras != null) {
+            extras.settled().set(true);
+        }
+        openDocument.execute(new CompositeCommand(extras == null ? "command.add" : extras.undoLabel(), List.of(
                 new PutDefinitionsCommand(bundle.all()), new AddElementsCommand(List.of(instance)))));
         context.selection().select(instance.id());
+        if (extras != null && extras.enterPlaced()) {
+            context.enterComponent(instance);
+        }
         context.componentPlaced(type.id());
         context.repaint();
     }
 
     @Override
-    public void mousePressed(ToolContext context, CanvasMouseEvent event) {
-        if (event.button() == CanvasMouseEvent.SECONDARY) {
-            sayCancelled(context);
-        }
-        super.mousePressed(context, event);
+    public String gesturePhrase(ToolContext context) {
+        return extras == null ? "" : extras.hint();
     }
 
     @Override
-    public boolean keyPressed(ToolContext context, int keyCode, boolean shiftDown) {
-        if (keyCode == java.awt.event.KeyEvent.VK_ESCAPE) {
-            sayCancelled(context);
-        }
-        return super.keyPressed(context, keyCode, shiftDown);
-    }
-
-    private void sayCancelled(ToolContext context) {
-        if (cancelNotice != null) {
-            context.showNotice(cancelNotice);
+    public void deactivated(ToolContext context) {
+        if (extras != null && extras.settled().compareAndSet(false, true)) {
+            context.showNotice(extras.cancelled());
         }
     }
 

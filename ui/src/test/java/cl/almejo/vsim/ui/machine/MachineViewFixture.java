@@ -15,6 +15,7 @@ import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
+import cl.almejo.vsim.ui.window.WindowCommands;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -44,6 +45,11 @@ final class MachineViewFixture implements AutoCloseable {
 
     /** As above, {@code adapt} giving the extensions to install from the application's (a test swaps its fakes in). */
     MachineViewFixture(Path directory, UnaryOperator<List<EditorExtension>> adapt) {
+        this(directory, adapt, NO_WINDOW);
+    }
+
+    /** As above, the tab living in a window that is {@code window} (a test gives it the tabs it brings to the front). */
+    MachineViewFixture(Path directory, UnaryOperator<List<EditorExtension>> adapt, WindowCommands window) {
         Messages.initialize(Messages.SPANISH);
         ComponentTypeRegistry registry = StandardComponentTypes.registry();
         preferences.setLibraryDirectory(Optional.of(directory.resolve("library")));
@@ -59,7 +65,7 @@ final class MachineViewFixture implements AutoCloseable {
         document = MachineFixtures.circuitWithGeneratedMachines(2);
         place = document.openBody(MachineFixtures.DEFINITION_ID,
                 Optional.of(MachineFixtures.copies(document).get(1)));
-        view = new EditorView(place, services, NO_WINDOW);
+        view = new EditorView(place, services, window);
         view.setSize(1200, 800);
         view.doLayout();
         mode = MachineMode.of(view).orElseThrow();

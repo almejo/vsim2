@@ -163,7 +163,7 @@ final class MachineInferenceEntry {
         ComponentDefinition definition = MachineDefinitions.edited(
                 MachineCreation.nextDefinition(place, view.services().library().ids()), model.machine());
         if (!(model.replaceSelection() && !read.isEmpty())) {
-            MachinePlacing.arm(view, definition, "machine.place.cancelled.infer");
+            MachinePlacing.arm(view, definition, MachinePlacing.Kind.INFER);
             return;
         }
         CreateMachineCommand creation = new CreateMachineCommand(definition,

@@ -38,7 +38,6 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
-import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.nio.file.Path;
 import java.util.List;
@@ -165,7 +164,8 @@ class MachineDuplicationTest {
         assertThat(armedTool().bundle().root().name()).isEqualTo("Semáforo 2");
         assertThat(copies()).as("the definition comes with the piece").isEmpty();
         assertThat(document.document().components()).hasSize(pieces);
-        assertThat(view.statusBar().text()).contains("«Semáforo 2»").contains("Esc");
+        assertThat(view.canvas().gesturePhrase()).as("the hint stays while the tool is active")
+                .contains("«Semáforo 2»").contains("Esc");
 
         PlaceDefinitionTool tool = armedTool();
         try (TestToolContext context = new TestToolContext(document)) {
@@ -175,6 +175,7 @@ class MachineDuplicationTest {
         Component piece = pieceOf(copies().get(0));
         assertThat(piece.position()).isEqualTo(new GridPoint(60, 80));
         assertThat(document.document().components()).hasSize(pieces + 1);
+        assertThat(document.history().undoDescription()).contains("command.duplicateMachine");
     }
 
     @Test
@@ -182,12 +183,9 @@ class MachineDuplicationTest {
         int pieces = document.document().components().size();
         armDuplicate();
 
-        try (TestToolContext context = new TestToolContext(document)) {
-            armedTool().keyPressed(context, KeyEvent.VK_ESCAPE, false);
-            assertThat(context.notices).singleElement().asString()
-                    .contains("No se duplicó «Semáforo 2»").contains("vuelve a duplicar");
-        }
+        view.useDefaultToolOnEveryPane(); // what Esc, a right click or choosing another tool end in
 
+        assertThat(view.statusBar().text()).contains("No se duplicó «Semáforo 2»").contains("vuelve a duplicar");
         assertThat(copies()).isEmpty();
         assertThat(document.document().components()).hasSize(pieces);
     }
