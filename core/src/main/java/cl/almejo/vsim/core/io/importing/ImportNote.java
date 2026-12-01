@@ -1,4 +1,4 @@
-package cl.almejo.vsim.core.io.logisim;
+package cl.almejo.vsim.core.io.importing;
 
 import cl.almejo.vsim.core.document.ElementId;
 
@@ -7,18 +7,18 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Something of a Logisim file the import could not take as it is, or of a VSim circuit the export could not: the
- * report shows it to the user. {@code circuit} is the circuit it is in ({@code ""} for the whole project),
- * {@code where} the Logisim point of the component (import only; empty when it is about no component), {@code element}
- * the VSim element the user can be taken to (below), {@code messageKey} one of {@link LogisimNotes} with its
- * {@code arguments}.
+ * Something of an imported file the import could not take as it is (or, for Logisim, of a VSim circuit the export
+ * could not): the report shows it to the user. {@code circuit} is the circuit (or module) it is in ({@code ""} for the
+ * whole project), {@code where} the position in the source file, already formatted by the importer, for instance
+ * {@code "Logisim (120, 80)"} (empty when it is about no position), {@code element} the VSim element the user can be
+ * taken to (below), {@code messageKey} a message key of the importer with its {@code arguments}.
  * <p>
  * {@code element} is in the main document — the one the import made, or the one exported: the part itself when the
  * note is about a part of the main circuit; when it is inside a custom component's body (VSim cannot open a body yet),
  * the first instance of the main circuit that holds that component, directly or inside others; empty for a note about
  * the whole project, or about a circuit no instance of the main circuit holds.
  */
-public record ImportNote(Kind kind, String circuit, Optional<LogisimPoint> where, Optional<ElementId> element,
+public record ImportNote(Kind kind, String circuit, Optional<String> where, Optional<ElementId> element,
                          String messageKey, List<String> arguments) {
 
     /** How serious a note is. */
@@ -28,7 +28,7 @@ public record ImportNote(Kind kind, String circuit, Optional<LogisimPoint> where
          * connection that could not be made, an input that means something else. Listed first.
          */
         DIFFERENT,
-        /** Left out: VSim (or Logisim, on export) has no equivalent (a part, a library, a shape). */
+        /** Left out: VSim (or the other program, on export) has no equivalent (a part, a library, a shape). */
         UNSUPPORTED,
         /** Imported, but it behaves or looks somewhat differently (a delay, an edge, an option VSim lacks). */
         APPROXIMATED,
@@ -45,8 +45,8 @@ public record ImportNote(Kind kind, String circuit, Optional<LogisimPoint> where
         arguments = List.copyOf(arguments);
     }
 
-    /** A note about the component at {@code where} of {@code circuit}. */
-    public static ImportNote at(Kind kind, String circuit, LogisimPoint where, String messageKey,
+    /** A note about what is at {@code where} (a source position, formatted) of {@code circuit}. */
+    public static ImportNote at(Kind kind, String circuit, String where, String messageKey,
                                 String... arguments) {
         return new ImportNote(kind, circuit, Optional.of(where), Optional.empty(), messageKey, List.of(arguments));
     }

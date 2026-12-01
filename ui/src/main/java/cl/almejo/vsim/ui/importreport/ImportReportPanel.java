@@ -1,4 +1,4 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -27,11 +27,11 @@ import java.util.Map;
  * a part of the document is a link-like button that goes to the part ({@link ReportHost#goTo}); the others are plain
  * text. The text wraps to the window's width, so the window can be resized freely.
  */
-final class ImportReportPanel extends JPanel {
+public final class ImportReportPanel extends JPanel {
 
     private final List<JButton> placeButtons = new ArrayList<>();
 
-    ImportReportPanel(String summary, ImportReport report, ReportHost host) {
+    public ImportReportPanel(String summary, ImportReport report, ReportHost host) {
         super(new BorderLayout(0, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 12, 6, 12));
         add(text(summary), BorderLayout.NORTH);
@@ -42,7 +42,7 @@ final class ImportReportPanel extends JPanel {
     }
 
     /** The buttons that go to a part, in the order they are listed. */
-    List<JButton> placeButtons() {
+    public List<JButton> placeButtons() {
         return List.copyOf(placeButtons);
     }
 
@@ -94,7 +94,7 @@ final class ImportReportPanel extends JPanel {
         }
         ElementId element = place.element().get();
         JButton button = new JButton(place.text());
-        button.setToolTipText(Messages.text(LogisimImportTexts.PLACE_TOOLTIP));
+        button.setToolTipText(Messages.text(ImportReportTexts.PLACE_TOOLTIP));
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);

@@ -1,7 +1,7 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.io.logisim.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.logisim.LogisimNotes;
 import cl.almejo.vsim.core.io.logisim.LogisimPoint;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -83,7 +83,7 @@ class ImportReportPanelTest {
     @Test
     void aPlaceWithoutAPartIsPlainTextAndTheExplanationShowsOnce() {
         ImportReport report = ImportReport.of(List.of(noDelay("c1"), noDelay("c2"),
-                ImportNote.at(ImportNote.Kind.UNSUPPORTED, "alu", new LogisimPoint(1200, 80),
+                ImportNote.at(ImportNote.Kind.UNSUPPORTED, "alu", new LogisimPoint(1200, 80).describe(),
                         LogisimNotes.UNSUPPORTED_PART, "Random")), host::describe);
         ImportReportPanel panel = new ImportReportPanel("resumen", report, host);
 

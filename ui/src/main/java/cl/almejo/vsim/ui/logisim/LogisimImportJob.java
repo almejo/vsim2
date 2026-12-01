@@ -1,7 +1,7 @@
 package cl.almejo.vsim.ui.logisim;
 
 import cl.almejo.vsim.core.io.CircuitFormatException;
-import cl.almejo.vsim.core.io.logisim.ImportResult;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 
 import java.nio.file.Path;
 import java.util.concurrent.Executor;

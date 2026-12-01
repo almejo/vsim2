@@ -2,7 +2,7 @@ package cl.almejo.vsim.ui.logisim;
 
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.io.CircuitFormatException;
-import cl.almejo.vsim.core.io.logisim.ImportResult;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;

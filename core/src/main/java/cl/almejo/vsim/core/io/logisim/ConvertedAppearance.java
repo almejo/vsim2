@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.appearance.SymbolDrawing;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 
 import java.util.List;
 import java.util.Objects;

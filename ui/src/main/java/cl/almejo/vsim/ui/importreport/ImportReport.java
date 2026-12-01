@@ -1,7 +1,7 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.io.logisim.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ import java.util.function.Function;
  * (same message key and same text) is explained once, followed by the list of {@link Place}s it applies to. A place
  * that is a part of the document can be clicked to go there.
  */
-record ImportReport(List<CircuitGroup> circuits) {
+public record ImportReport(List<CircuitGroup> circuits) {
 
     /** The kinds in the order they are listed. */
     private static final List<ImportNote.Kind> ORDER = List.of(ImportNote.Kind.DIFFERENT, ImportNote.Kind.UNSUPPORTED,
@@ -29,15 +29,15 @@ record ImportReport(List<CircuitGroup> circuits) {
      * custom component (all its notes lead to the same instance, so the lines do not repeat it): the instance in the
      * main circuit that holds it, named by its path; empty for the main circuit and the whole project.
      */
-    record CircuitGroup(String title, Optional<Place> place, List<KindGroup> kinds) {
-        CircuitGroup {
+    public record CircuitGroup(String title, Optional<Place> place, List<KindGroup> kinds) {
+        public CircuitGroup {
             kinds = List.copyOf(kinds);
         }
     }
 
     /** One kind's entries inside a circuit; {@code title} says which kind and how many notes. */
-    record KindGroup(String title, List<Entry> entries) {
-        KindGroup {
+    public record KindGroup(String title, List<Entry> entries) {
+        public KindGroup {
             entries = List.copyOf(entries);
         }
     }
@@ -46,17 +46,17 @@ record ImportReport(List<CircuitGroup> circuits) {
      * One thing to say, once. {@code count} is the number of notes it stands for; {@code places} says where each
      * applies (empty when the notes point nowhere, and then the explanation carries the count).
      */
-    record Entry(String explanation, int count, List<Place> places) {
-        Entry {
+    public record Entry(String explanation, int count, List<Place> places) {
+        public Entry {
             places = List.copyOf(places);
         }
     }
 
     /** Where a note applies: {@code element} is the part of the document to go to (empty: plain text). */
-    record Place(String text, Optional<ElementId> element) {
+    public record Place(String text, Optional<ElementId> element) {
     }
 
-    ImportReport {
+    public ImportReport {
         circuits = List.copyOf(circuits);
     }
 
@@ -64,7 +64,7 @@ record ImportReport(List<CircuitGroup> circuits) {
      * {@code describer} names the part an element id stands for in the document ({@code NOT «U1» (12, 40)}). Every
      * place is a line of its own.
      */
-    static ImportReport of(List<ImportNote> notes, Function<ElementId, String> describer) {
+    public static ImportReport of(List<ImportNote> notes, Function<ElementId, String> describer) {
         return build(notes, describer, null, null);
     }
 
@@ -74,7 +74,7 @@ record ImportReport(List<CircuitGroup> circuits) {
      * circuit's heading and named by its path ({@link ReportHost#describeInside}); the main circuit's lines keep their
      * own links.
      */
-    static ImportReport of(List<ImportNote> notes, ReportHost host, String mainCircuit) {
+    public static ImportReport of(List<ImportNote> notes, ReportHost host, String mainCircuit) {
         return build(notes, host::describe, host, mainCircuit);
     }
 
@@ -106,8 +106,8 @@ record ImportReport(List<CircuitGroup> circuits) {
             }
         }
         if (!kinds.isEmpty()) {
-            circuits.add(new CircuitGroup(circuit.isEmpty() ? Messages.text(LogisimImportTexts.CIRCUIT_PROJECT)
-                    : Messages.format(LogisimImportTexts.CIRCUIT_NAMED, circuit), heading, kinds));
+            circuits.add(new CircuitGroup(circuit.isEmpty() ? Messages.text(ImportReportTexts.CIRCUIT_PROJECT)
+                    : Messages.format(ImportReportTexts.CIRCUIT_NAMED, circuit), heading, kinds));
         }
     }
 
@@ -120,11 +120,11 @@ record ImportReport(List<CircuitGroup> circuits) {
         return Optional.of(new Place(host.describeInside(elements.getFirst(), circuit), Optional.of(elements.getFirst())));
     }
 
-    boolean isEmpty() {
+    public boolean isEmpty() {
         return circuits.isEmpty();
     }
 
-    int noteCount() {
+    public int noteCount() {
         return circuits.stream().flatMap(circuit -> circuit.kinds().stream()).flatMap(kind -> kind.entries().stream())
                 .mapToInt(Entry::count).sum();
     }
@@ -144,7 +144,7 @@ record ImportReport(List<CircuitGroup> circuits) {
         for (Draft draft : drafts.values()) {
             int count = draft.count()[0];
             String explanation = draft.places().isEmpty() && count > 1
-                    ? Messages.format(LogisimImportTexts.REPEATED, draft.explanation(), count) : draft.explanation();
+                    ? Messages.format(ImportReportTexts.REPEATED, draft.explanation(), count) : draft.explanation();
             entries.add(new Entry(explanation, count, draft.places()));
         }
         return entries;
@@ -154,16 +154,16 @@ record ImportReport(List<CircuitGroup> circuits) {
         if (note.element().isPresent()) {
             return Optional.of(new Place(describer.apply(note.element().get()), note.element()));
         }
-        return note.where().map(point -> new Place(Messages.format(LogisimImportTexts.PLACE_LOGISIM_POINT,
-                String.valueOf(point.x()), String.valueOf(point.y())), Optional.empty()));
+        return note.where().map(source -> new Place(Messages.format(ImportReportTexts.PLACE_SOURCE, source),
+                Optional.empty()));
     }
 
     private static String titleKey(ImportNote.Kind kind) {
         return switch (kind) {
-            case DIFFERENT -> LogisimImportTexts.KIND_DIFFERENT;
-            case APPROXIMATED -> LogisimImportTexts.KIND_APPROXIMATED;
-            case UNSUPPORTED -> LogisimImportTexts.KIND_UNSUPPORTED;
-            case INVALID -> LogisimImportTexts.KIND_INVALID;
+            case DIFFERENT -> ImportReportTexts.KIND_DIFFERENT;
+            case APPROXIMATED -> ImportReportTexts.KIND_APPROXIMATED;
+            case UNSUPPORTED -> ImportReportTexts.KIND_UNSUPPORTED;
+            case INVALID -> ImportReportTexts.KIND_INVALID;
         };
     }
 }

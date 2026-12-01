@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
+import cl.almejo.vsim.core.io.importing.ImportNote;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

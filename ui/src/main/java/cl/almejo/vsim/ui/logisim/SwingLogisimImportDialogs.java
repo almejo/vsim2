@@ -3,6 +3,9 @@ package cl.almejo.vsim.ui.logisim;
 import cl.almejo.vsim.ui.app.FileProblemDialog;
 import cl.almejo.vsim.ui.app.SwingFileProblemDialog;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.importreport.ImportReport;
+import cl.almejo.vsim.ui.importreport.ImportReportPanel;
+import cl.almejo.vsim.ui.importreport.ReportHost;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.panels.WindowEvents;
 

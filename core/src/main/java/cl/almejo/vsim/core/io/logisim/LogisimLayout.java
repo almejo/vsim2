@@ -12,6 +12,10 @@ import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.io.placement.GridOccupancy;
+import cl.almejo.vsim.core.io.placement.PartPlacement;
+import cl.almejo.vsim.core.io.placement.WireRouter;
 import cl.almejo.vsim.core.netlist.PinRef;
 import cl.almejo.vsim.core.tunnel.TunnelKind;
 import cl.almejo.vsim.core.tunnel.Tunnels;
@@ -218,7 +222,7 @@ public final class LogisimLayout {
                 addPath(corners.get(), net);
             } else {
                 unrouted++;
-                notes.add(ImportNote.at(ImportNote.Kind.DIFFERENT, analysis.circuit().name(), junction.location(),
+                notes.add(LogisimNotes.at(ImportNote.Kind.DIFFERENT, analysis.circuit().name(), junction.location(),
                         LogisimNotes.UNROUTED_PIN, junction.name(), "bus"));
             }
         }
@@ -420,7 +424,7 @@ public final class LogisimLayout {
                 addPath(corners.get(), net);
             } else {
                 unrouted++;
-                notes.add(ImportNote.at(ImportNote.Kind.DIFFERENT, analysis.circuit().name(), component.location(),
+                notes.add(LogisimNotes.at(ImportNote.Kind.DIFFERENT, analysis.circuit().name(), component.location(),
                         LogisimNotes.UNROUTED_PIN, component.name(), pin.name()));
             }
         }
@@ -439,7 +443,7 @@ public final class LogisimLayout {
             if (free.isPresent()) {
                 return new Spot(free.get().position(), rotations.get(free.get().choice()));
             }
-            notes.add(ImportNote.at(ImportNote.Kind.APPROXIMATED, analysis.circuit().name(), component.location(),
+            notes.add(LogisimNotes.at(ImportNote.Kind.APPROXIMATED, analysis.circuit().name(), component.location(),
                     LogisimNotes.CROWDED_PART, component.name()));
             Rotation own = request.rotation();
             return new Spot(placement.apart(choice(component, request, own)), own);

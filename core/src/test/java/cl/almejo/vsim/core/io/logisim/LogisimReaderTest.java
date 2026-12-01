@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.io.CircuitFormatException;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -229,7 +230,7 @@ class LogisimReaderTest {
         assertThat(project.notes()).anySatisfy(note -> {
             assertThat(note.kind()).isEqualTo(ImportNote.Kind.INVALID);
             assertThat(note.circuit()).isEqualTo("top");
-            assertThat(note.where()).contains(new LogisimPoint(800, 100));
+            assertThat(note.where()).contains(new LogisimPoint(800, 100).describe());
             assertThat(note.messageKey()).isEqualTo(LogisimNotes.MISSING_LIBRARY);
             assertThat(note.arguments()).containsExactly("Ghost", "9");
         });

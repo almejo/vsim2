@@ -6,6 +6,8 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.io.CircuitFragment;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionIds;
 import cl.almejo.vsim.core.library.DefinitionPin;
@@ -83,7 +85,7 @@ public final class LogisimImporter {
         /** Each defined circuit's definition id, by the circuit's name. */
         private final Map<String, String> definitionIds = new HashMap<>();
         /** The main circuit's placed parts by their Logisim location. */
-        private Map<LogisimPoint, ElementId> mainParts = Map.of();
+        private Map<String, ElementId> mainParts = Map.of();
 
         Run(LogisimProject project, ComponentTypeRegistry baseRegistry, LayoutObserver observer) {
             this.project = project;
@@ -128,12 +130,12 @@ public final class LogisimImporter {
         }
 
         /** The placed part at each Logisim location of {@code circuit}; the first in file order when several are. */
-        private static Map<LogisimPoint, ElementId> placedByPoint(LogisimCircuit circuit, LaidOutCircuit laidOut) {
-            Map<LogisimPoint, ElementId> placed = new HashMap<>();
+        private static Map<String, ElementId> placedByPoint(LogisimCircuit circuit, LaidOutCircuit laidOut) {
+            Map<String, ElementId> placed = new HashMap<>();
             for (LogisimComponent component : circuit.components()) {
                 ElementId id = laidOut.parts().get(component);
                 if (id != null) {
-                    placed.putIfAbsent(component.location(), id);
+                    placed.putIfAbsent(component.location().describe(), id);
                 }
             }
             return placed;
@@ -167,7 +169,7 @@ public final class LogisimImporter {
             for (LogisimComponent component : circuit.components()) {
                 if (component.isSubcircuit() && !parts.containsKey(component.name())
                         && noted.add(component.name())) {
-                    notes.add(ImportNote.at(ImportNote.Kind.INVALID, circuit.name(), component.location(),
+                    notes.add(LogisimNotes.at(ImportNote.Kind.INVALID, circuit.name(), component.location(),
                             LogisimNotes.MISSING_CIRCUIT, component.name()));
                 }
             }

@@ -1,7 +1,7 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.io.logisim.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.logisim.LogisimNotes;
 import cl.almejo.vsim.core.io.logisim.LogisimPoint;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -96,7 +96,7 @@ class ImportReportTest {
     void aNoteWithoutAnElementHasNoClickablePlaceAndOneWithOnlyALogisimPointShowsIt() {
         ImportReport report = report(
                 ImportNote.about(ImportNote.Kind.INVALID, "alu", LogisimNotes.DRAWING_TOO_BIG, "3"),
-                ImportNote.at(ImportNote.Kind.UNSUPPORTED, "alu", new LogisimPoint(1200, 80),
+                ImportNote.at(ImportNote.Kind.UNSUPPORTED, "alu", new LogisimPoint(1200, 80).describe(),
                         LogisimNotes.UNSUPPORTED_PART, "Random"));
 
         ImportReport.KindGroup unsupported = report.circuits().get(0).kinds().get(0);

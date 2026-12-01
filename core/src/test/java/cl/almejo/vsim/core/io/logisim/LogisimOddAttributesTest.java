@@ -4,6 +4,8 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.io.CircuitFormatException;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;

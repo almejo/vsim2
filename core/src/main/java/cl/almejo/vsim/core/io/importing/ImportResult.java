@@ -1,4 +1,4 @@
-package cl.almejo.vsim.core.io.logisim;
+package cl.almejo.vsim.core.io.importing;
 
 import cl.almejo.vsim.core.document.CircuitDocument;
 
@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A Logisim project imported by {@link LogisimImporter}: the main circuit as a document holding a custom component
+ * A Logisim project imported by the importer: the main circuit as a document holding a custom component
  * definition for each of the project's other circuits, and every note of the way (sorted by circuit, then kind).
  */
 public record ImportResult(CircuitDocument document, List<ImportNote> notes) {

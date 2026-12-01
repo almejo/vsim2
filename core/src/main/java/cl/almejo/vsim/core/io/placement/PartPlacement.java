@@ -1,4 +1,4 @@
-package cl.almejo.vsim.core.io.logisim;
+package cl.almejo.vsim.core.io.placement;
 
 import cl.almejo.vsim.core.geometry.GridPoint;
 
@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  * come nearest them, plus the choice's penalty, without any end touching another net. Spots further away are tried
  * when the near ones are taken; with none free the caller puts the part {@link #apart}.
  */
-final class PartPlacement {
+public final class PartPlacement {
 
     /** How far (in units, each way) from the estimate a part is tried when its ends there would touch other nets. */
     private static final int SEARCH_RADIUS = 4;
@@ -25,23 +25,23 @@ final class PartPlacement {
     private static final int APART_GAP = 3;
 
     /** One end of the part: its offset from the part's position, its net and, when it must meet one, its target. */
-    record End(GridPoint offset, int net, Optional<GridPoint> target) {
+    public record End(GridPoint offset, int net, Optional<GridPoint> target) {
     }
 
     /** One way to place the part: its ends, where its search starts and what choosing it costs on top. */
-    record Choice(List<End> ends, GridPoint estimate, int penalty) {
-        Choice {
+    public record Choice(List<End> ends, GridPoint estimate, int penalty) {
+        public Choice {
             ends = List.copyOf(ends);
         }
     }
 
     /** Where the part goes, and which of the choices (its index in the list searched). */
-    record Spot(GridPoint position, int choice) {
+    public record Spot(GridPoint position, int choice) {
     }
 
     private final GridOccupancy occupancy;
 
-    PartPlacement(GridOccupancy occupancy) {
+    public PartPlacement(GridOccupancy occupancy) {
         this.occupancy = occupancy;
     }
 
@@ -49,7 +49,7 @@ final class PartPlacement {
      * The position that puts the ends nearest their targets: on each axis the median of (target − offset). With no
      * end to meet, {@code fallback}'s position.
      */
-    static GridPoint estimate(List<End> ends, Supplier<GridPoint> fallback) {
+    public static GridPoint estimate(List<End> ends, Supplier<GridPoint> fallback) {
         List<Integer> xs = new ArrayList<>();
         List<Integer> ys = new ArrayList<>();
         for (End end : ends) {
@@ -68,12 +68,12 @@ final class PartPlacement {
      * The cheapest free spot near its choice's estimate, the near ones first; the earlier choice wins on equal cost,
      * and the spot nearest the estimate (a part with no end to meet stays put). Empty when none is free.
      */
-    Optional<Spot> bestFree(List<Choice> choices) {
+    public Optional<Spot> bestFree(List<Choice> choices) {
         return bestFree(choices, SEARCH_RADIUS).or(() -> bestFree(choices, LARGEST_SEARCH_RADIUS));
     }
 
     /** Below everything drawn so far, under {@code choice}'s estimate: nothing there to touch. */
-    GridPoint apart(Choice choice) {
+    public GridPoint apart(Choice choice) {
         int highestEnd = choice.ends().stream().mapToInt(end -> end.offset().y()).min().orElse(0);
         GridPoint position = new GridPoint(choice.estimate().x(), occupancy.bottom() + APART_GAP - highestEnd);
         while (!isFree(position, choice.ends())) {

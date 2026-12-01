@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.geometry.UnionFind;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -74,7 +75,7 @@ public final class LogisimNets {
                     circuit.name(), exception);
         }
         leftOut.add(index);
-        notes.add(ImportNote.at(ImportNote.Kind.INVALID, circuit.name(), component.location(),
+        notes.add(LogisimNotes.at(ImportNote.Kind.INVALID, circuit.name(), component.location(),
                 LogisimNotes.INVALID_PART, component.name()));
         return List.of();
     }
@@ -199,7 +200,7 @@ public final class LogisimNets {
             }
         }
         if (bothSides) {
-            notes.add(ImportNote.at(ImportNote.Kind.APPROXIMATED, circuit.name(), components.get(splitter).location(),
+            notes.add(LogisimNotes.at(ImportNote.Kind.APPROXIMATED, circuit.name(), components.get(splitter).location(),
                     LogisimNotes.SPLITTER_BOTH_SIDES));
             return SplitterDirection.JOIN;
         }
@@ -212,7 +213,7 @@ public final class LogisimNets {
         for (int index = 0; index < components.size(); index++) {
             for (LogisimEnd end : ends.get(index)) {
                 if (!end.inVsim() && connected.contains(drawn.find(end.point()))) {
-                    notes.add(ImportNote.at(ImportNote.Kind.UNSUPPORTED, circuit.name(),
+                    notes.add(LogisimNotes.at(ImportNote.Kind.UNSUPPORTED, circuit.name(),
                             components.get(index).location(), LogisimNotes.MISSING_PIN,
                             components.get(index).name(), end.name()));
                 }

@@ -1,4 +1,4 @@
-package cl.almejo.vsim.core.io.logisim;
+package cl.almejo.vsim.core.io.placement;
 
 import cl.almejo.vsim.core.geometry.GridPoint;
 import org.junit.jupiter.api.Test;

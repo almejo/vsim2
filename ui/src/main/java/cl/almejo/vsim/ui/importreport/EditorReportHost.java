@@ -1,4 +1,4 @@
-package cl.almejo.vsim.ui.logisim;
+package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
@@ -18,12 +18,12 @@ import java.util.Optional;
  * takes the active pane there, as the find bar and the problems list do. With no editor ({@code view} empty: the
  * document found no window) parts are named by their id and there is nowhere to go.
  */
-final class EditorReportHost implements ReportHost {
+public final class EditorReportHost implements ReportHost {
 
     private final Optional<EditorView> view;
     private final AppPreferences preferences;
 
-    EditorReportHost(Optional<EditorView> view, AppPreferences preferences) {
+    public EditorReportHost(Optional<EditorView> view, AppPreferences preferences) {
         this.view = view;
         this.preferences = preferences;
     }
@@ -52,14 +52,14 @@ final class EditorReportHost implements ReportHost {
                 boolean path = !inside.isBlank() && !inside.equals(name);
                 if (path) {
                     yield component.label().isBlank()
-                            ? Messages.format(LogisimImportTexts.PART_INSIDE, name, inside, x, y)
-                            : Messages.format(LogisimImportTexts.PART_LABELED_INSIDE, name, component.label(), inside,
+                            ? Messages.format(ImportReportTexts.PART_INSIDE, name, inside, x, y)
+                            : Messages.format(ImportReportTexts.PART_LABELED_INSIDE, name, component.label(), inside,
                             x, y);
                 }
-                yield component.label().isBlank() ? Messages.format(LogisimImportTexts.PART, name, x, y)
-                        : Messages.format(LogisimImportTexts.PART_LABELED, name, component.label(), x, y);
+                yield component.label().isBlank() ? Messages.format(ImportReportTexts.PART, name, x, y)
+                        : Messages.format(ImportReportTexts.PART_LABELED, name, component.label(), x, y);
             }
-            case TextLabel text -> Messages.format(LogisimImportTexts.PART_TEXT, text.text());
+            case TextLabel text -> Messages.format(ImportReportTexts.PART_TEXT, text.text());
             default -> element.value();
         };
     }

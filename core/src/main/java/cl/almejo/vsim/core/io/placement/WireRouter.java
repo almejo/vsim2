@@ -1,4 +1,4 @@
-package cl.almejo.vsim.core.io.logisim;
+package cl.almejo.vsim.core.io.placement;
 
 import cl.almejo.vsim.core.geometry.GridPoint;
 
@@ -17,7 +17,7 @@ import java.util.function.Predicate;
  * the cheapest path in grid steps, each bend costing {@link #BEND_COST} more, that may cross other wires only at a
  * right angle and goes straight through a crossing. The result is the path's corners, from the start to the goal.
  */
-final class WireRouter {
+public final class WireRouter {
 
     /** A bend costs as much as this many steps, so the wire takes few of them (an L where it can). */
     private static final int BEND_COST = 3;
@@ -30,7 +30,7 @@ final class WireRouter {
 
     private final GridOccupancy occupancy;
 
-    WireRouter(GridOccupancy occupancy) {
+    public WireRouter(GridOccupancy occupancy) {
         this.occupancy = occupancy;
     }
 
@@ -45,7 +45,7 @@ final class WireRouter {
      * The corners of a wire of {@code net} from {@code start} to the first point {@code goal} accepts (that no other
      * net's wire crosses), or empty when there is none nearby.
      */
-    Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal) {
+    public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal) {
         Map<State, Integer> costs = new HashMap<>();
         Map<State, State> previous = new HashMap<>();
         PriorityQueue<Step> pending = new PriorityQueue<>(Comparator.comparingInt(Step::cost));

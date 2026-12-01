@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.logic.ExpressionProblem;
 import cl.almejo.vsim.core.io.logisim.LogisimNotes;
 import cl.almejo.vsim.core.logic.ImportProblem;
 import cl.almejo.vsim.ui.logisim.LogisimExportTexts;
+import cl.almejo.vsim.ui.importreport.ImportReportTexts;
 import cl.almejo.vsim.ui.logisim.LogisimImportTexts;
 import cl.almejo.vsim.core.search.SearchProblem;
 import org.junit.jupiter.api.AfterEach;
@@ -123,6 +124,7 @@ class MessagesTest {
     @Test
     void everyLogisimImportScreenTextHasAMessage() {
         assertThat(missing(LogisimImportTexts.MESSAGE_KEYS)).isEmpty();
+        assertThat(missing(ImportReportTexts.MESSAGE_KEYS)).isEmpty();
     }
 
     @Test

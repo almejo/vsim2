@@ -1,5 +1,8 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.ImportReport;
+import cl.almejo.vsim.ui.importreport.ReportHost;
+
 import java.awt.Component;
 
 /** The seam through which the import talks to the user; tests record instead of showing dialogs. */

@@ -1,4 +1,4 @@
-package cl.almejo.vsim.core.io.logisim;
+package cl.almejo.vsim.core.io.placement;
 
 import cl.almejo.vsim.core.geometry.GridPoint;
 
@@ -17,7 +17,7 @@ import java.util.Set;
  * also knows which points are already joined to the rest of their net ({@link #anchor}), the only places a new wire
  * may end.
  */
-final class GridOccupancy {
+public final class GridOccupancy {
 
     /** Which way a wire covers a point. */
     private static final int HORIZONTAL = 1;
@@ -33,13 +33,13 @@ final class GridOccupancy {
     private int maximumY = Integer.MIN_VALUE;
 
     /** A pin or a wire end of {@code net} at {@code point}. */
-    void addPoint(GridPoint point, int net) {
+    public void addPoint(GridPoint point, int net) {
         pointNets.computeIfAbsent(point, key -> new HashSet<>()).add(net);
         grow(point);
     }
 
     /** A straight wire of {@code net}; its ends become points of interest. */
-    void addWire(GridPoint from, GridPoint to, int net) {
+    public void addWire(GridPoint from, GridPoint to, int net) {
         int way = from.y() == to.y() ? HORIZONTAL : VERTICAL;
         for (GridPoint point : pointsOf(from, to)) {
             coverage.computeIfAbsent(point, key -> new HashMap<>()).merge(net, way, (first, second) -> first | second);
@@ -52,33 +52,33 @@ final class GridOccupancy {
      * Marks {@code point} as joined to the rest of {@code net}: Logisim's own wires and ends are, and so is every pin
      * and added wire once joined to them. A pin placed but not yet joined is of its net without being anchored.
      */
-    void anchor(GridPoint point, int net) {
+    public void anchor(GridPoint point, int net) {
         anchored.computeIfAbsent(point, key -> new HashSet<>()).add(net);
     }
 
     /** Every point of a straight wire, anchored to {@code net}. */
-    void anchorWire(GridPoint from, GridPoint to, int net) {
+    public void anchorWire(GridPoint from, GridPoint to, int net) {
         pointsOf(from, to).forEach(point -> anchor(point, net));
     }
 
     /** A straight wire of {@code net} already joined to the rest of it: {@link #addWire} and {@link #anchorWire}. */
-    void addAnchoredWire(GridPoint from, GridPoint to, int net) {
+    public void addAnchoredWire(GridPoint from, GridPoint to, int net) {
         addWire(from, to, net);
         anchorWire(from, to, net);
     }
 
     /** Whether {@code point} is joined to the rest of {@code net} ({@link #anchor}). */
-    boolean isAnchored(GridPoint point, int net) {
+    public boolean isAnchored(GridPoint point, int net) {
         return anchored.getOrDefault(point, Set.of()).contains(net);
     }
 
     /** Whether a pin or a wire end of {@code net} may go at {@code point} without touching another net. */
-    boolean admitsPoint(GridPoint point, int net) {
+    public boolean admitsPoint(GridPoint point, int net) {
         return !hasOtherPoint(point, net) && !isCrossing(point, net);
     }
 
     /** Whether a wire of {@code net} going {@code horizontal}ly may pass over {@code point}. */
-    boolean admitsPassage(GridPoint point, int net, boolean horizontal) {
+    public boolean admitsPassage(GridPoint point, int net, boolean horizontal) {
         if (hasOtherPoint(point, net)) {
             return false;
         }
@@ -88,18 +88,18 @@ final class GridOccupancy {
     }
 
     /** Whether another net's wire passes over {@code point}. */
-    boolean isCrossing(GridPoint point, int net) {
+    public boolean isCrossing(GridPoint point, int net) {
         return coverage.getOrDefault(point, Map.of()).keySet().stream().anyMatch(other -> other != net);
     }
 
     /** Whether {@code point} lies within the drawn area grown by {@code margin} on each side. */
-    boolean isNear(GridPoint point, int margin) {
+    public boolean isNear(GridPoint point, int margin) {
         return point.x() >= minimumX - margin && point.x() <= maximumX + margin
                 && point.y() >= minimumY - margin && point.y() <= maximumY + margin;
     }
 
     /** The lowest row anything drawn reaches (the largest y), or 0 when nothing is drawn yet. */
-    int bottom() {
+    public int bottom() {
         return maximumY == Integer.MIN_VALUE ? 0 : maximumY;
     }
 
