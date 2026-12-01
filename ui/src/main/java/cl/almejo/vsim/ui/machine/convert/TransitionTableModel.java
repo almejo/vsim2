@@ -10,6 +10,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import javax.swing.table.AbstractTableModel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Step 3's table: per row the state, its code bit by bit, the inputs, the next state and its code ({@code Q1⁺}), with
@@ -21,23 +22,63 @@ final class TransitionTableModel extends AbstractTableModel {
     private static final String NEXT_MARK = "⁺";
     private static final String DONT_CARE = "X";
     private static final String NOTHING = "—";
+    private static final int GROUP_STATE = 0;
+    private static final int GROUP_INPUTS = 1;
+    private static final int GROUP_NEXT = 2;
 
     private final transient StateMachine machine;
     private final transient TransitionTable table;
     private final List<String> columns = new ArrayList<>();
+    private final List<Integer> groups = new ArrayList<>();
+    private final List<Integer> bands = new ArrayList<>();
+    private final List<Integer> nameColumns = new ArrayList<>();
 
     TransitionTableModel(StateMachine machine, TransitionTable table) {
         this.machine = machine;
         this.table = table;
-        columns.add(Messages.text("machine.convert.table.state"));
-        columns.addAll(table.codes().bitNames());
-        columns.addAll(table.inputBitNames());
-        columns.add(Messages.text("machine.convert.table.next"));
-        table.codes().bitNames().forEach(bit -> columns.add(bit + NEXT_MARK));
+        nameColumns.add(columns.size());
+        add(Messages.text("machine.convert.table.state"), GROUP_STATE);
+        table.codes().bitNames().forEach(bit -> add(bit, GROUP_STATE));
+        table.inputBitNames().forEach(name -> add(name, GROUP_INPUTS));
+        nameColumns.add(columns.size());
+        add(Messages.text("machine.convert.table.next"), GROUP_NEXT);
+        table.codes().bitNames().forEach(bit -> add(bit + NEXT_MARK, GROUP_NEXT));
+        int outputGroup = GROUP_NEXT + 1;
         if (showsExcitation()) {
-            columns.addAll(table.excitationNames());
+            table.excitationNames().forEach(name -> add(name, GROUP_NEXT + 1));
+            outputGroup++;
         }
-        columns.addAll(table.outputBitNames());
+        int lastGroup = outputGroup;
+        table.outputBitNames().forEach(name -> add(name, lastGroup));
+        Optional<String> previous = Optional.of("");
+        int band = -1;
+        for (TransitionRow row : table.rows()) {
+            if (band < 0 || !previous.equals(row.stateId())) {
+                band++;
+            }
+            previous = row.stateId();
+            bands.add(band % 2);
+        }
+    }
+
+    private void add(String name, int group) {
+        columns.add(name);
+        groups.add(group);
+    }
+
+    /** The shade (0 or 1) of {@code row}: rows of one state share it, the next state takes the other. */
+    int bandOf(int row) {
+        return bands.get(row);
+    }
+
+    /** The group of {@code column}: state and code, inputs, next state and code, excitation, outputs. */
+    int groupOf(int column) {
+        return groups.get(column);
+    }
+
+    /** Whether {@code column} lists state names, the ones that need room. */
+    boolean isStateName(int column) {
+        return nameColumns.contains(column);
     }
 
     /** With D the excitation is the next code, already shown. */
