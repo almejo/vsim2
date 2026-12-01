@@ -442,7 +442,10 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    apagada con el motivo y se toma un flip-flop por estado, que sirve para cualquier máquina.
 3. **Tabla de transición**: una fila por código y combinación de entradas, con el próximo estado y su código; con
    flip-flops JK o T, además la J y la K (o la T) de cada bit. Los códigos que no son de ningún estado se ven como «no
-   se usa» con X («no importa»).
+   se usa» con X («no importa»). Para leerla mejor, las filas de un mismo estado comparten fondo (los estados
+   seguidos alternan entre dos tonos), una línea vertical separa estado, entradas, próximo estado, excitación (J y K, o
+   T) y salidas, la fila bajo el puntero se marca, la que se elige con un clic queda marcada (con ↑ y ↓ se mueve) y los
+   nombres de los estados salen enteros.
 4. **Mapas**: con binario o Gray, si caben (hasta 4 variables), los mapas de Karnaugh de cada bit del próximo estado y
    de cada salida, con sus grupos explicados como en «Circuito desde tabla de verdad»; si no caben, las ecuaciones de
    la tabla minimizada con cada término en palabras. Con un flip-flop por estado no hace falta Karnaugh: cada ecuación
