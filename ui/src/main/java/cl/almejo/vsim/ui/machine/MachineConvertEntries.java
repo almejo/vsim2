@@ -1,13 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
-import cl.almejo.vsim.core.command.CreateComponentCommand;
-import cl.almejo.vsim.core.component.ComponentTypeRegistry;
-import cl.almejo.vsim.core.component.ElementBounds;
-import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionNames;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
@@ -47,16 +40,13 @@ import java.util.Set;
  * one machine piece chosen in a circuit; it is off with its reason elsewhere, while the machine is tested (its draft
  * is not the machine) and while the machine has errors.
  * <p>
- * The new component goes into the circuit, with one piece next to the machine's piece (in a machine's tab, the
- * machine's first piece in the circuit, or right of everything when it has none), chosen; definition and piece in
- * one undo step ({@link CreateComponentCommand}).
+ * The new component is not put anywhere: the editor is left placing it ({@link MachinePlacing}), in the circuit
+ * of the machine, and the definition and the piece it makes are one undo step.
  */
 final class MachineConvertEntries {
 
     /** The shortcut catalog's id of Lógica ▸ «Convertir a circuito…». */
     static final String SHORTCUT_ID = "tools.convertMachine";
-    /** Grid units left free right of the circuit when the piece goes right of everything. */
-    private static final int GAP = 4;
 
     /** The machine to convert and where its circuit goes. */
     record Target(OpenDocument place, ComponentDefinition machine, Optional<Component> piece) {
@@ -216,8 +206,10 @@ final class MachineConvertEntries {
     }
 
     /**
-     * Puts {@code definition} and one piece of it next to the machine's piece, chosen; one undo step. Nothing, with a
-     * notice, when the machine is no longer the one the assistant converted (the AI may edit it while it is open).
+     * Leaves the circuit's editor placing {@code definition}, as if the user had chosen it in the palette: the piece
+     * goes where they click, with the usual snapping, and the definition comes with it in the same undo step.
+     * Nothing, with a notice, when the machine is no longer the one the assistant converted (the AI may edit it while
+     * it is open).
      */
     void create(Target target, ComponentDefinition definition) {
         OpenDocument place = target.place();
@@ -227,31 +219,12 @@ final class MachineConvertEntries {
             view.showNotice(Messages.text("machine.convert.stale"));
             return;
         }
-        ComponentTypeRegistry registry = place.registry();
-        GridPoint spot = target.piece()
-                .map(piece -> MachineDuplication.spotRightOf(place.document(), registry,
-                        ElementBounds.of(piece, registry), definition.size()))
-                .orElseGet(() -> rightOfEverything(place.document(), registry));
-        CreateComponentCommand command = new CreateComponentCommand(definition, spot, "command.convertMachine");
-        place.execute(command);
-        command.instanceId().ifPresent(piece -> select(place, piece));
-    }
-
-    private void select(OpenDocument place, ElementId piece) {
         if (place == view.openDocument()) {
-            view.selection().select(piece);
+            MachinePlacing.arm(view, definition, "machine.place.cancelled.convert");
             return;
         }
         view.windowCommands().showPlace(place, Optional.empty(), Optional.empty())
-                .ifPresent(shown -> shown.selection().select(piece));
-    }
-
-    private static GridPoint rightOfEverything(CircuitDocument document, ComponentTypeRegistry registry) {
-        List<Bounds> boxes = document.components().stream()
-                .map(component -> ElementBounds.of(component, registry)).toList();
-        int right = boxes.stream().mapToInt(Bounds::maximumX).max().orElse(0);
-        int top = boxes.stream().mapToInt(Bounds::y).min().orElse(0);
-        return new GridPoint(right + GAP, top);
+                .ifPresent(shown -> MachinePlacing.arm(shown, definition, "machine.place.cancelled.convert"));
     }
 
     /** «Convertir a circuito…» on the right-click menu of a machine's piece. */

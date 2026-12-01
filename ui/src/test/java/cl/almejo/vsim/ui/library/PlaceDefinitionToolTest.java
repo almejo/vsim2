@@ -49,6 +49,33 @@ class PlaceDefinitionToolTest {
     }
 
     @Test
+    void escapeAndRightClickSayWhatWasNotAddedWhenTheToolHasAMessageForIt() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, "Nothing was added");
+            context.setTool(tool);
+
+            assertThat(tool.keyPressed(context, KeyEvent.VK_ESCAPE, false)).isTrue();
+            context.setTool(tool);
+            tool.mousePressed(context, TestToolContext.event(0, 0, CanvasMouseEvent.SECONDARY, 1, false));
+
+            assertThat(context.notices).containsExactly("Nothing was added", "Nothing was added");
+            assertThat(context.openDocument().document().definitions()).isEmpty();
+        }
+    }
+
+    @Test
+    void placingSaysNothingOfCancelling() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, "Nothing was added");
+            context.setTool(tool);
+
+            tool.mousePressed(context, TestToolContext.at(10, 10));
+
+            assertThat(context.notices).isEmpty();
+        }
+    }
+
+    @Test
     void shiftKeepsPlacingAndRKeysRotate() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
             PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter);

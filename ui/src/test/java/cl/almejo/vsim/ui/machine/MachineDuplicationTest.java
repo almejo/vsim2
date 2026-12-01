@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.Bounds;
+import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -25,6 +26,7 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.panels.PalettePanel;
+import cl.almejo.vsim.ui.tools.TestToolContext;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
+import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.nio.file.Path;
 import java.util.List;
@@ -106,8 +109,26 @@ class MachineDuplicationTest {
                 .findFirst().orElseThrow();
     }
 
+    /** «Duplicar como otra máquina» on the original's right-click menu, then a click where the user wants the piece. */
     private void duplicate() {
-        document.execute(MachineDuplication.duplicate(document, original(), library));
+        armDuplicate();
+        clickWhereYouWant(60, 80);
+    }
+
+    private void armDuplicate() {
+        view.selection().select(original().id());
+        item(view.contextMenu(Optional.of(original()), new Point2D.Double()), Messages.text("machine.duplicate"))
+                .orElseThrow().doClick();
+    }
+
+    private PlaceDefinitionTool armedTool() {
+        return (PlaceDefinitionTool) view.canvas().tool();
+    }
+
+    private void clickWhereYouWant(int x, int y) {
+        try (TestToolContext context = new TestToolContext(document)) {
+            armedTool().mousePressed(context, TestToolContext.at(x, y));
+        }
     }
 
     @Test
@@ -136,17 +157,39 @@ class MachineDuplicationTest {
     }
 
     @Test
-    void theNewPieceStandsToTheRightOfTheOriginalOverlappingNothing() {
-        Component blocker = UiTestSupport.place(document, StandardComponentTypes.SWITCH,
-                boundsOf(original()).maximumX() + 3, original().position().y(), Map.of());
+    void duplicatingAddsNothingUntilTheClickAndPlacesTheOnePieceWhereTheUserClicks() {
+        int pieces = document.document().components().size();
 
-        duplicate();
+        armDuplicate();
+
+        assertThat(armedTool().bundle().root().name()).isEqualTo("Semáforo 2");
+        assertThat(copies()).as("the definition comes with the piece").isEmpty();
+        assertThat(document.document().components()).hasSize(pieces);
+        assertThat(view.statusBar().text()).contains("«Semáforo 2»").contains("Esc");
+
+        PlaceDefinitionTool tool = armedTool();
+        try (TestToolContext context = new TestToolContext(document)) {
+            tool.mousePressed(context, TestToolContext.at(60, 80));
+        }
 
         Component piece = pieceOf(copies().get(0));
-        assertThat(piece.position().y()).isEqualTo(original().position().y());
-        assertThat(piece.position().x()).isGreaterThan(boundsOf(original()).maximumX());
-        assertThat(boundsOf(piece).intersects(boundsOf(original()))).isFalse();
-        assertThat(boundsOf(piece).intersects(boundsOf(blocker))).isFalse();
+        assertThat(piece.position()).isEqualTo(new GridPoint(60, 80));
+        assertThat(document.document().components()).hasSize(pieces + 1);
+    }
+
+    @Test
+    void escapeLeavesTheCircuitAsItWasAndSaysNothingWasDuplicated() {
+        int pieces = document.document().components().size();
+        armDuplicate();
+
+        try (TestToolContext context = new TestToolContext(document)) {
+            armedTool().keyPressed(context, KeyEvent.VK_ESCAPE, false);
+            assertThat(context.notices).singleElement().asString()
+                    .contains("No se duplicó «Semáforo 2»").contains("vuelve a duplicar");
+        }
+
+        assertThat(copies()).isEmpty();
+        assertThat(document.document().components()).hasSize(pieces);
     }
 
     @Test
@@ -178,14 +221,11 @@ class MachineDuplicationTest {
     }
 
     @Test
-    void theRightClickMenuOfAMachinePieceDuplicatesItAndSelectsTheCopy() {
-        view.selection().select(original().id());
-
-        item(view.contextMenu(Optional.of(original()), new Point2D.Double()), Messages.text("machine.duplicate"))
-                .orElseThrow().doClick();
+    void theRightClickMenuOfAMachinePieceArmsPlacingItsDuplicate() {
+        armDuplicate();
+        clickWhereYouWant(60, 80);
 
         assertThat(copies()).hasSize(1);
-        assertThat(view.selection().ids()).containsExactly(pieceOf(copies().get(0)).id());
     }
 
     @Test
@@ -208,9 +248,9 @@ class MachineDuplicationTest {
         view.selection().select(original().id());
         assertThat(entry.isEnabled()).isTrue();
         entry.doClick();
+        clickWhereYouWant(60, 80);
 
         assertThat(copies()).hasSize(1);
-        assertThat(view.selection().ids()).containsExactly(pieceOf(copies().get(0)).id());
     }
 
     @Test

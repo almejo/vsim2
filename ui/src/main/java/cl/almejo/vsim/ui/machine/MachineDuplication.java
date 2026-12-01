@@ -1,19 +1,9 @@
 package cl.almejo.vsim.ui.machine;
 
-import cl.almejo.vsim.core.command.CreateMachineCommand;
-import cl.almejo.vsim.core.component.ComponentTypeRegistry;
-import cl.almejo.vsim.core.component.ElementBounds;
 import cl.almejo.vsim.core.document.CircuitDocument;
-import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.GridSize;
-import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.DefinitionNames;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
-import cl.almejo.vsim.ui.app.OpenDocument;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -28,11 +18,6 @@ import java.util.Set;
  * revision starts again, as a new component's.
  */
 final class MachineDuplication {
-
-    /** Grid units left free between the original piece and its duplicate, and the step tried to the right. */
-    private static final int GAP = 2;
-    /** How many steps to the right are tried before the duplicate is put at the first one anyway. */
-    private static final int MAXIMUM_STEPS = 500;
 
     private MachineDuplication() {
     }
@@ -59,49 +44,5 @@ final class MachineDuplication {
         return new ComponentDefinition(MachineCreation.freeId(takenIds),
                 DefinitionNames.unique(original.name(), takenNames), original.description(), original.size(),
                 original.pinout(), original.body(), original.appearance(), 1, original.machine());
-    }
-
-    /**
-     * The command that puts a duplicate of {@code piece}'s machine in {@code place}'s circuit and its piece at the
-     * first free spot to the right of {@code piece}, in one undo step (not executed; its
-     * {@link CreateMachineCommand#instanceId()} is the new piece once it is).
-     *
-     * @throws IllegalArgumentException when {@code piece} is not a machine's piece
-     */
-    static CreateMachineCommand duplicate(OpenDocument place, Component piece, ComponentLibrary library) {
-        ComponentDefinition original = SubcircuitTypes.definitionOf(place.registry().typeOf(piece))
-                .filter(ComponentDefinition::isMachine)
-                .orElseThrow(() -> new IllegalArgumentException(piece.id() + " is not a machine's piece"));
-        CircuitDocument circuit = place.circuit().document();
-        ComponentDefinition copy = copyOf(original, circuit, library);
-        return new CreateMachineCommand(copy, spotRightOf(place.document(), place.registry(),
-                ElementBounds.of(piece, place.registry()), copy.size()));
-    }
-
-    /**
-     * The top-left, at {@code original}'s height, of the first spot to its right where a piece of {@code size}
-     * overlaps no part and keeps {@link #GAP} from them.
-     */
-    static GridPoint spotRightOf(CircuitDocument document, ComponentTypeRegistry registry, Bounds original,
-                                 GridSize size) {
-        List<Bounds> taken = document.components().stream()
-                .map(component -> ElementBounds.of(component, registry)).toList();
-        int y = original.y();
-        GridPoint first = new GridPoint(original.maximumX() + GAP, y);
-        for (int step = 0; step < MAXIMUM_STEPS; step++) {
-            GridPoint candidate = first.translate(step * GAP, 0);
-            Bounds around = grown(Bounds.rotated(candidate, size, Rotation.R0));
-            if (taken.stream().noneMatch(around::intersects)) {
-                return candidate;
-            }
-        }
-        return first;
-    }
-
-    /** {@code bounds} with {@link #GAP} - 1 more on every side: touching parts are left one unit apart. */
-    private static Bounds grown(Bounds bounds) {
-        int margin = GAP - 1;
-        return new Bounds(bounds.x() - margin, bounds.y() - margin, bounds.width() + 2 * margin,
-                bounds.height() + 2 * margin);
     }
 }

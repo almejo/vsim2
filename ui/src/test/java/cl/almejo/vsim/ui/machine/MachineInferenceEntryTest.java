@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.command.PutDefinitionsCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
@@ -17,6 +18,8 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.window.EditorServices;
+import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
+import cl.almejo.vsim.ui.tools.TestToolContext;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 import cl.almejo.vsim.ui.window.WindowCommands;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.Action;
 import javax.swing.JMenuItem;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -199,7 +203,7 @@ class MachineInferenceEntryTest {
     }
 
     @Test
-    void creatingLeavesTheCircuitAndAddsTheMachineInOneUndoStepAndEntersItsTab() {
+    void creatingLeavesTheCircuitAloneAndArmsPlacingTheMachineWhereTheUserClicks() {
         InferenceFixtures.twoBitCounter(openDocument);
         int partsBefore = openDocument.document().components().size();
         ask();
@@ -207,13 +211,21 @@ class MachineInferenceEntryTest {
 
         screen.create.run();
 
-        assertThat(openDocument.document().definitions()).singleElement().satisfies(definition -> {
-            assertThat(definition.isMachine()).isTrue();
-            assertThat(definition.machine().orElseThrow().outputNames()).containsExactly("Alto", "B");
+        assertThat(openDocument.document().definitions()).isEmpty();
+        assertThat(openDocument.document().components()).hasSize(partsBefore);
+        assertThat(view.canvas().tool()).isInstanceOfSatisfying(PlaceDefinitionTool.class, tool -> {
+            assertThat(tool.bundle().root().isMachine()).isTrue();
+            assertThat(tool.bundle().root().machine().orElseThrow().outputNames()).containsExactly("Alto", "B");
         });
+        assertThat(view.statusBar().text()).contains("Esc");
+
+        try (TestToolContext context = new TestToolContext(openDocument)) {
+            ((PlaceDefinitionTool) view.canvas().tool()).mousePressed(context, TestToolContext.at(80, 60));
+        }
+
+        assertThat(openDocument.document().definitions()).hasSize(1);
         assertThat(openDocument.document().components()).hasSize(partsBefore + 1);
-        assertThat(window.entered).singleElement()
-                .isEqualTo(openDocument.document().definitions().iterator().next().id());
+        assertThat(openDocument.document().components().getLast().position()).isEqualTo(new GridPoint(80, 60));
 
         openDocument.history().undo();
 
@@ -223,16 +235,30 @@ class MachineInferenceEntryTest {
     }
 
     @Test
-    void theMachineIsPlacedWhereItTouchesNothing() {
+    void escapeSaysTheMachineWasNotCreatedAndLeavesTheCircuitAlone() {
         InferenceFixtures.twoBitCounter(openDocument);
         ask();
+        screen.create.run();
+
+        try (TestToolContext context = new TestToolContext(openDocument)) {
+            view.canvas().tool().keyPressed(context, KeyEvent.VK_ESCAPE, false);
+            assertThat(context.notices).singleElement().asString().contains("No se creó")
+                    .contains("¿Qué máquina es?");
+        }
+
+        assertThat(openDocument.document().definitions()).isEmpty();
+    }
+
+    @Test
+    void replacingTheSelectionStillEntersTheNewMachinesTab() {
+        InferenceFixtures.twoBitCounter(openDocument);
+        ask();
+        screen.offers.getFirst().setReplaceSelection(true);
 
         screen.create.run();
 
-        ComponentDefinition definition = openDocument.document().definitions().iterator().next();
-        cl.almejo.vsim.core.document.Component piece = openDocument.document().components().stream()
-                .filter(component -> component.typeId().contains(definition.id())).findFirst().orElseThrow();
-        assertThat(view.selection().ids()).containsExactly(piece.id());
+        assertThat(window.entered).singleElement()
+                .isEqualTo(openDocument.document().definitions().iterator().next().id());
     }
 
     @Test

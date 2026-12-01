@@ -1,17 +1,14 @@
 package cl.almejo.vsim.ui.machine;
 
-import cl.almejo.vsim.core.command.CreateMachineCommand;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.library.ComponentDefinition;
-import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.ContextMenuContributor;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.Selection;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
 import cl.almejo.vsim.ui.library.TemplateActions;
 import cl.almejo.vsim.ui.panels.PalettePanel;
 import cl.almejo.vsim.ui.window.EditorView;
@@ -94,12 +91,17 @@ final class MachineDuplicationActions {
                 .filter(ComponentDefinition::isMachine).isPresent();
     }
 
-    /** The duplicate of {@code piece}'s machine next to it, chosen; one undo step. */
+    /** Arms placing a duplicate of {@code piece}'s machine, as choosing it in the palette does. */
     private static void duplicate(EditorView view, Component piece) {
-        CreateMachineCommand command = MachineDuplication.duplicate(view.openDocument(), piece,
-                view.services().library());
-        view.openDocument().execute(command);
-        command.instanceId().ifPresent(view.selection()::select);
+        ComponentDefinition original = SubcircuitTypes.definitionOf(view.openDocument().registry().typeOf(piece))
+                .filter(ComponentDefinition::isMachine)
+                .orElseThrow(() -> new IllegalArgumentException(piece.id() + " is not a machine's piece"));
+        arm(view, original);
+    }
+
+    private static void arm(EditorView view, ComponentDefinition original) {
+        MachinePlacing.arm(view, MachineDuplication.copyOf(original, view.openDocument().circuit().document(),
+                view.services().library()), "machine.place.cancelled.duplicate");
     }
 
     private static ContextMenuContributor pieceContributor(EditorView view) {
@@ -126,14 +128,6 @@ final class MachineDuplicationActions {
     static BiConsumer<Optional<PalettePanel.UserComponent>, JPopupMenu> paletteContributor(EditorView view) {
         return (entry, menu) -> entry.filter(component -> component.bundle().root().isMachine())
                 .ifPresent(component -> menu.add(new JMenuItem(Actions.of(Messages.text("machine.duplicate"),
-                        () -> placeDuplicate(view, component.bundle())))));
-    }
-
-    private static void placeDuplicate(EditorView view, DefinitionBundle bundle) {
-        ComponentDefinition copy = MachineDuplication.copyOf(bundle.root(),
-                view.openDocument().circuit().document(), view.services().library());
-        DefinitionBundle duplicate = new DefinitionBundle(copy, bundle.dependencies());
-        view.setToolOnEveryPane(() -> new PlaceDefinitionTool(duplicate));
-        view.canvas().requestFocusInWindow();
+                        () -> arm(view, component.bundle().root())))));
     }
 }

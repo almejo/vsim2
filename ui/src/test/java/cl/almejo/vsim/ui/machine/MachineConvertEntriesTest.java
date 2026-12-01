@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
@@ -14,7 +15,9 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.library.LibraryService;
 import cl.almejo.vsim.ui.library.TemplatesExtension;
+import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
 import cl.almejo.vsim.ui.machine.convert.ConversionAssistant;
+import cl.almejo.vsim.ui.tools.TestToolContext;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
@@ -28,6 +31,7 @@ import javax.swing.AbstractButton;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
+import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -75,31 +79,74 @@ class MachineConvertEntriesTest {
         }
     }
 
+    /** The editor of the circuit the machine tab belongs to, as the window would bring it to the front. */
+    private static EditorView circuitViewOf(MachineViewFixture fixture) {
+        EditorView circuitView = new EditorView(fixture.document, fixture.view.services(), NO_WINDOW);
+        return circuitView;
+    }
+
     @Test
-    void creatingPutsTheComponentAndAPieceNextToTheMachineAndOneUndoTakesBothAway() {
+    void creatingAddsNothingYetAndArmsPlacingTheCircuitWhereTheUserClicks() {
         try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
-            MachineConvertEntries entries = entriesOf(fixture.view);
+            EditorView circuitView = circuitViewOf(fixture);
+            MachineConvertEntries entries = entriesOf(circuitView);
+            circuitView.selection().select(
+                    new ElementId(MachineFixtures.copies(fixture.document).getFirst()));
             int definitions = fixture.document.document().definitions().size();
             int parts = fixture.document.document().components().size();
 
-            logicItem(fixture.view).doClick();
+            logicItem(circuitView).doClick();
             ConversionAssistant assistant = opened.getFirst();
             assistant.show(ConversionAssistant.Step.CREATE);
             assistant.create();
 
-            assertThat(fixture.document.document().definitions()).hasSize(definitions + 1);
-            ComponentDefinition circuit = fixture.document.document().definitions().getLast();
-            assertThat(circuit.name()).isEqualTo("Detector 11 · circuito");
-            assertThat(circuit.id()).startsWith("circuito-");
-            assertThat(fixture.document.document().components()).hasSize(parts + 1);
-            assertThat(fixture.document.document().components().getLast().typeId())
-                    .isEqualTo(SubcircuitTypes.typeIdOf(circuit.id()));
+            assertThat(fixture.document.document().definitions()).hasSize(definitions);
+            assertThat(fixture.document.document().components()).hasSize(parts);
+            assertThat(circuitView.canvas().tool()).isInstanceOfSatisfying(PlaceDefinitionTool.class, tool -> {
+                assertThat(tool.bundle().root().name()).isEqualTo("Detector 11 · circuito");
+                assertThat(tool.bundle().root().id()).startsWith("circuito-");
+            });
+            assertThat(circuitView.statusBar().text()).contains("«Detector 11 · circuito»").contains("Esc");
             assertThat(entries.reason()).isEmpty();
+
+            try (TestToolContext context = new TestToolContext(fixture.document)) {
+                ((PlaceDefinitionTool) circuitView.canvas().tool())
+                        .mousePressed(context, TestToolContext.at(70, 90));
+            }
+
+            assertThat(fixture.document.document().definitions()).hasSize(definitions + 1);
+            assertThat(fixture.document.document().components()).hasSize(parts + 1);
+            assertThat(fixture.document.document().components().getLast().position())
+                    .isEqualTo(new GridPoint(70, 90));
 
             fixture.document.history().undo();
 
             assertThat(fixture.document.document().definitions()).hasSize(definitions);
             assertThat(fixture.document.document().components()).hasSize(parts);
+            circuitView.dispose();
+        }
+    }
+
+    @Test
+    void escapeSaysNothingWasAddedAndLeavesTheCircuitAlone() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            EditorView circuitView = circuitViewOf(fixture);
+            entriesOf(circuitView);
+            circuitView.selection().select(
+                    new ElementId(MachineFixtures.copies(fixture.document).getFirst()));
+            int definitions = fixture.document.document().definitions().size();
+            logicItem(circuitView).doClick();
+            opened.getFirst().show(ConversionAssistant.Step.CREATE);
+            opened.getFirst().create();
+
+            try (TestToolContext context = new TestToolContext(fixture.document)) {
+                circuitView.canvas().tool().keyPressed(context, KeyEvent.VK_ESCAPE, false);
+                assertThat(context.notices).singleElement().asString()
+                        .contains("No se agregó «Detector 11 · circuito»").contains("vuelve a convertir");
+            }
+
+            assertThat(fixture.document.document().definitions()).hasSize(definitions);
+            circuitView.dispose();
         }
     }
 

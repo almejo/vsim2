@@ -33,10 +33,20 @@ public final class PlaceDefinitionTool extends PlacingTool {
     private final DefinitionBundle bundle;
     private final ComponentType type;
     private final CircuitFragment definitions;
+    private final String cancelNotice;
     private Rotation rotation = Rotation.R0;
     private GridPoint hover;
 
     public PlaceDefinitionTool(DefinitionBundle bundle) {
+        this(bundle, null);
+    }
+
+    /**
+     * As above, saying {@code cancelNotice} in the status line when Esc or a right click leaves without placing: for
+     * a definition made on the spot (a converted or duplicated machine) that exists only if it is placed.
+     */
+    public PlaceDefinitionTool(DefinitionBundle bundle, String cancelNotice) {
+        this.cancelNotice = cancelNotice;
         this.bundle = bundle;
         this.type = SubcircuitTypes.typeOf(bundle.root());
         this.definitions = new CircuitFragment(List.of(), List.of(), List.of(), bundle.all());
@@ -62,6 +72,28 @@ public final class PlaceDefinitionTool extends PlacingTool {
         context.selection().select(instance.id());
         context.componentPlaced(type.id());
         context.repaint();
+    }
+
+    @Override
+    public void mousePressed(ToolContext context, CanvasMouseEvent event) {
+        if (event.button() == CanvasMouseEvent.SECONDARY) {
+            sayCancelled(context);
+        }
+        super.mousePressed(context, event);
+    }
+
+    @Override
+    public boolean keyPressed(ToolContext context, int keyCode, boolean shiftDown) {
+        if (keyCode == java.awt.event.KeyEvent.VK_ESCAPE) {
+            sayCancelled(context);
+        }
+        return super.keyPressed(context, keyCode, shiftDown);
+    }
+
+    private void sayCancelled(ToolContext context) {
+        if (cancelNotice != null) {
+            context.showNotice(cancelNotice);
+        }
     }
 
     @Override

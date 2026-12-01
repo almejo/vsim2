@@ -1,16 +1,12 @@
 package cl.almejo.vsim.ui.machine;
 
-import cl.almejo.vsim.core.command.Command;
 import cl.almejo.vsim.core.command.CompositeCommand;
 import cl.almejo.vsim.core.command.CreateMachineCommand;
 import cl.almejo.vsim.core.command.RemoveElementsCommand;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
-import cl.almejo.vsim.core.component.ElementBounds;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.geometry.Bounds;
-import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBuilder;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
@@ -154,7 +150,11 @@ final class MachineInferenceEntry {
                 ? Optional.of(typeId.substring(StateMachineTypes.PREFIX.length())) : Optional.empty();
     }
 
-    /** «Crear la máquina»: one undo step; the machine is chosen and its tab opened. */
+    /**
+     * «Crear la máquina»: replacing the selection is one undo step that takes the parts out and puts the machine
+     * where they were, and its tab opens; otherwise the editor is left placing it, as if the user had chosen it in the
+     * palette (the machine joins the circuit with the click, in one undo step).
+     */
     private void create(MachineInferenceModel model, Set<ElementId> selection) {
         OpenDocument place = view.openDocument();
         CircuitDocument document = place.document();
@@ -162,15 +162,14 @@ final class MachineInferenceEntry {
         Set<ElementId> read = stillThere(document, selection);
         ComponentDefinition definition = MachineDefinitions.edited(
                 MachineCreation.nextDefinition(place, view.services().library().ids()), model.machine());
-        boolean replace = model.replaceSelection() && !read.isEmpty();
-        GridPoint origin = replace ? DefinitionBuilder.origin(document, read, registry)
-                : spotBeside(document, registry, read, definition);
-        CreateMachineCommand creation = new CreateMachineCommand(definition, origin);
-        Command command = replace
-                ? new CompositeCommand("command.inferMachine", List.of(new RemoveElementsCommand(read, registry),
-                creation))
-                : creation;
-        place.execute(command);
+        if (!(model.replaceSelection() && !read.isEmpty())) {
+            MachinePlacing.arm(view, definition, "machine.place.cancelled.infer");
+            return;
+        }
+        CreateMachineCommand creation = new CreateMachineCommand(definition,
+                DefinitionBuilder.origin(document, read, registry));
+        place.execute(new CompositeCommand("command.inferMachine", List.of(new RemoveElementsCommand(read, registry),
+                creation)));
         creation.instanceId().ifPresent(id -> {
             view.selection().select(id);
             document.component(id).ifPresent(view::enterComponent);
@@ -186,14 +185,5 @@ final class MachineInferenceEntry {
             }
         }
         return ids;
-    }
-
-    private static GridPoint spotBeside(CircuitDocument document, ComponentTypeRegistry registry,
-                                        Set<ElementId> read, ComponentDefinition definition) {
-        List<DocumentElement> elements = read.stream().flatMap(id -> document.element(id).stream()).toList();
-        return ElementBounds.union(elements, registry)
-                .map((Bounds bounds) -> MachineDuplication.spotRightOf(document, registry, bounds,
-                        definition.size()))
-                .orElse(GridPoint.ORIGIN);
     }
 }
