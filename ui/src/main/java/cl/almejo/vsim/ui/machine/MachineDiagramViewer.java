@@ -1,10 +1,10 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
-import cl.almejo.vsim.ui.export.ContentPicture;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 
@@ -16,7 +16,6 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -29,8 +28,8 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * A machine's diagram, read-only, drawn as the machine tab draws it (the picture the image export takes) and moved
- * like the tab: the same {@link Viewport} and {@link WheelNavigation} (Ctrl+wheel zooms around the pointer, the wheel
+ * A machine's diagram, read-only, drawn exactly as the machine tab draws it ({@link MachineScenePainter}: the same
+ * colours, problems' glows, labels, notes and fonts, without the editing chrome) and moved like the tab: the same {@link Viewport} and {@link WheelNavigation} (Ctrl+wheel zooms around the pointer, the wheel
  * and a touchpad pan, the middle button drags), plus a left drag to pan, a double click to see everything and the
  * keys «+», «−» and «0». Nothing can be edited. It is the one component behind the conversion steps, the
  * «¿Qué máquina es?» preview and the Moore ⇄ Mealy miniatures, so a diagram too big for its room is never shrunk
@@ -59,7 +58,8 @@ public class MachineDiagramViewer extends JComponent {
     private final transient Supplier<ColorScheme> scheme;
     private transient StateMachine machine;
     private transient MachineDiagramGeometry geometry;
-    private transient Optional<ContentPicture> picture = Optional.empty();
+    /** The machine's problems, which glow as on its tab (the machine never changes once shown). */
+    private transient MachineGlows glows = MachineGlows.NONE;
     /** Where a drag started, while one pans the view; null otherwise. */
     private transient Point2D panFrom;
     /** Whether the user moved the view: a resize then leaves it alone instead of opening again. */
@@ -89,7 +89,7 @@ public class MachineDiagramViewer extends JComponent {
     final void show(StateMachine newMachine) {
         machine = Objects.requireNonNull(newMachine, "newMachine");
         geometry = MachineDiagramGeometry.of(newMachine);
-        picture = MachineDiagramPicture.of(newMachine);
+        glows = MachineGlows.of(MachineChecks.check(newMachine));
         moved = false;
         open();
         repaint();
@@ -181,14 +181,12 @@ public class MachineDiagramViewer extends JComponent {
         ColorScheme colours = scheme.get();
         Graphics2D canvas = (Graphics2D) graphics.create();
         try {
-            canvas.setColor(MachineColors.background(colours));
-            canvas.fillRect(0, 0, getWidth(), getHeight());
-            canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            MachineScenePainter.paintBoard(canvas, getWidth(), getHeight(), colours);
             Graphics2D diagram = (Graphics2D) canvas.create();
             try {
                 diagram.transform(viewport.documentTransform());
-                picture.ifPresent(shown -> shown.paint(diagram, colours, false));
+                MachineScenePainter.paint(diagram, MachineScenePainter.Scene.readOnly(machine, geometry, glows,
+                        viewport.zoom()), colours);
                 paintOver(diagram, colours);
             } finally {
                 diagram.dispose();

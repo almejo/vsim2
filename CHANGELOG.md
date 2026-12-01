@@ -46,9 +46,11 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - Máquinas de estado: dos o más flechas de un estado a sí mismo puestas del mismo lado (arriba, a la derecha, abajo o a la izquierda) ya no quedan una sobre otra: se abren en abanico alrededor de ese lado, con sus condiciones separadas. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
 - Máquinas de estado: la condición de cada flecha se dibuja sobre una placa del color del fondo y por encima de todas las flechas, así una flecha que pasa por detrás de una condición larga no cruza sus letras. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
 - Máquinas de estado: los avisos y textos que nombran un estado, un pin o una máquina (los problemas, «Convertir a circuito…», «¿Qué máquina es?», el cambio Moore ⇄ Mealy, el modo prueba) ponen el nombre entre comillas, para que se note que es un nombre: «El estado «Falla» no se alcanza desde el inicio.».
+- Máquinas de estado: el diagrama de solo lectura (los pasos de «Convertir a circuito…», «¿Qué máquina es?» y las miniaturas de «⇄ Pasar a Mealy» / «⇄ Pasar a Moore») se dibuja igual que en la pestaña de la máquina, con los mismos colores y letras y los problemas en rojo o amarillo con su «!» (antes se dibujaba como la imagen exportada, sin ellos). Ver [Convertir a circuito](docs/funciones/componentes.md#convertir-a-circuito).
 
 ### Arreglado
 
+- Máquinas de estado: la imagen, el PDF y la impresión de un diagrama ya no muestran la ✕ y el «–» de las notas, que solo sirven en la pestaña.
 - Máquinas de estado, modo prueba: el resumen de una prueba con un ✗ vuelve a tener su espacio antes de « · en el flanco…» (decía «1 ✗· en el flanco 2…»).
 - Máquinas de estado, ejemplos: la nota del diagrama de «Semáforo» y de «Detector de secuencia» ahora se lee en inglés cuando la interfaz está en inglés (antes siempre estaba en español). Ver [Ejemplos](docs/funciones/ejemplos.md).
 - Máquinas de estado: una flecha entre dos estados ya no guarda el lado de una vuelta que tuvo antes: ese lado solo existe en las flechas de un estado a sí mismo.

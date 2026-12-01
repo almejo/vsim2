@@ -2,8 +2,6 @@ package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.machine.MachineNote;
-import cl.almejo.vsim.core.machine.MachineText;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.export.CircuitImage;
 import cl.almejo.vsim.ui.export.ContentPicture;
@@ -12,15 +10,15 @@ import cl.almejo.vsim.ui.paint.MonochromeGraphics;
 import cl.almejo.vsim.ui.paint.MonochromeScheme;
 
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.geom.Rectangle2D;
 import java.util.Optional;
 
 /**
  * A machine's diagram frozen as the image export, the PDF and the printer paint it: its states with their names and
  * Moore outputs, its arrows with their conditions and Mealy outputs, its notes and its texts, as the canvas draws
- * them but without the editing chrome (no selection, no problems' glows, no active state, no type chips). The machine
- * is an immutable value, so the picture never changes after it is taken.
+ * them ({@link MachineScenePainter}) but without the editing chrome (no selection, no problems' glows, no active
+ * state, no type chips, no buttons on the notes). The machine is an immutable value, so the picture never changes
+ * after it is taken.
  */
 public final class MachineDiagramPicture implements ContentPicture {
 
@@ -58,16 +56,9 @@ public final class MachineDiagramPicture implements ContentPicture {
         Graphics2D target = monochrome ? new MonochromeGraphics(child) : child;
         try {
             ColorScheme colours = monochrome ? MonochromeScheme.of(scheme) : scheme;
-            target.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            target.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            for (MachineNote note : machine.notes()) {
-                MachineNotePainting.paint(target, note, colours, 1.0, false);
-            }
-            for (MachineText text : machine.texts()) {
-                MachineTextPainting.paint(target, text, colours);
-            }
-            MachineDiagramPainter.paint(target, machine, MachineDiagramGeometry.of(machine),
-                    new MachineDiagramPainter.Marks(Optional.empty(), new MachineSelection()), colours);
+            MachineScenePainter.smooth(target);
+            MachineScenePainter.paint(target, MachineScenePainter.Scene.readOnly(machine,
+                    MachineDiagramGeometry.of(machine), MachineGlows.NONE, 1.0), colours);
         } finally {
             target.dispose();
         }
