@@ -8,8 +8,6 @@ import cl.almejo.vsim.core.machine.DiagramPoint;
 import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.MachineFinding;
 import cl.almejo.vsim.core.machine.MachineKind;
-import cl.almejo.vsim.core.machine.MachineNote;
-import cl.almejo.vsim.core.machine.MachineText;
 import cl.almejo.vsim.core.machine.MachineTransition;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.simulation.MachineProblem;
@@ -19,6 +17,7 @@ import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.canvas.MarchingAnts;
+import cl.almejo.vsim.ui.canvas.PanLimits;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
 import cl.almejo.vsim.ui.canvas.ZoomCursors;
@@ -37,7 +36,6 @@ import java.awt.Cursor;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
@@ -921,21 +919,16 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
         Graphics2D canvas = (Graphics2D) screen.create();
         try {
             ColorScheme colours = scheme.get();
-            canvas.setColor(MachineColors.background(colours));
-            canvas.fillRect(0, 0, getWidth(), getHeight());
+            MachineScenePainter.paintBoard(canvas, getWidth(), getHeight(), colours);
             Optional<StateMachine> machine = shownMachine();
             if (machine.isEmpty()) {
                 return;
             }
-            canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             canvas.transform(shown.documentTransform());
             MachineDiagramGeometry geometry = MachineDiagramGeometry.of(machine.get());
-            paintNotes(canvas, machine.get(), colours, shown.zoom());
-            paintTexts(canvas, machine.get(), colours);
-            MachineDiagramPainter.paint(canvas, machine.get(), geometry,
-                    new MachineDiagramPainter.Marks(activeState, selection, glows(), revealed(),
-                            marchingAnts.phase()), colours);
+            MachineScenePainter.paint(canvas, new MachineScenePainter.Scene(machine.get(), geometry,
+                    new MachineDiagramPainter.Marks(activeState, selection, glows(), revealed(), marchingAnts.phase()),
+                    shown.zoom(), MachineScenePainter.NoteControls.editing(gestures.closeHoveredNote())), colours);
             findMarks.ifPresent(marks -> marks.paint(canvas, machine.get(), colours));
             MachineDiagramPainter.paintOverlay(canvas, geometry, gestures.overlay(), marchingAnts.phase(), colours);
             boolean lit = isFlashLit();
@@ -950,30 +943,6 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
             }
         } finally {
             canvas.dispose();
-        }
-    }
-
-    /**
-     * The notes, under the states and arrows (they are reminders beside the diagram, never over a state), each one
-     * ringed while it is selected, with its ✕ at full strength while the pointer is on it.
-     */
-    private void paintNotes(Graphics2D canvas, StateMachine machine, ColorScheme colours, double zoom) {
-        for (MachineNote note : machine.notes()) {
-            MachineNotePainting.paint(canvas, note, colours, zoom,
-                    gestures.closeHoveredNote().filter(note.id()::equals).isPresent());
-            if (selection.containsNote(note.id())) {
-                MachineNotePainting.paintSelection(canvas, note, colours, marchingAnts.phase());
-            }
-        }
-    }
-
-    /** The free texts, under the states and arrows like the notes, each one in marching ants while it is selected. */
-    private void paintTexts(Graphics2D canvas, StateMachine machine, ColorScheme colours) {
-        for (MachineText text : machine.texts()) {
-            MachineTextPainting.paint(canvas, text, colours);
-            if (selection.containsText(text.id())) {
-                MachineTextPainting.paintSelection(canvas, text, colours, marchingAnts.phase());
-            }
         }
     }
 
@@ -1008,6 +977,16 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
     private void showCentred(Rectangle2D bounds, double zoom) {
         viewport.showAt(zoom, bounds.getCenterX() / GridPoint.PIXELS_PER_UNIT,
                 bounds.getCenterY() / GridPoint.PIXELS_PER_UNIT, getWidth(), getHeight());
+    }
+
+    /**
+     * After the user panned or zoomed: the diagram is brought back if it left the view ({@link PanLimits#toKeepInSight}:
+     * a quarter of the view of it stays, or all of a small one), yet room beside it to draw new states is left.
+     */
+    private void keepDiagramInSight() {
+        if (getWidth() > 0 && getHeight() > 0) {
+            diagramBounds().ifPresent(bounds -> PanLimits.keepInSight(viewport, bounds, getWidth(), getHeight()));
+        }
     }
 
     /** The machine or the context changed: a selected thing that left is forgotten, and the diagram repaints. */
@@ -1079,12 +1058,14 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
         @Override
         public void mouseWheelMoved(MouseWheelEvent event) {
             WheelNavigation.wheel(viewport, event); // the viewport's change repaints
+            keepDiagramInSight();
         }
 
         @Override
         public void mousePressed(MouseEvent event) {
             if (WheelNavigation.isExtraButton(event)) { // a touchpad's sideways swipe (Linux): never a click
                 WheelNavigation.scrollSideways(viewport, event.getButton());
+                keepDiagramInSight();
                 return;
             }
             requestFocusInWindow();
@@ -1101,6 +1082,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
             if (panFrom != null) {
                 viewport.panBy(event.getX() - panFrom.getX(), event.getY() - panFrom.getY());
                 panFrom = event.getPoint();
+                keepDiagramInSight();
             }
         }
 

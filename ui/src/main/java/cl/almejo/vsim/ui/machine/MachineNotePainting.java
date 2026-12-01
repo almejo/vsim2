@@ -38,7 +38,6 @@ final class MachineNotePainting {
     static final double RESIZE_CORNER_PIXELS = StickyNoteLayout.RESIZE_SIZE;
     private static final float SELECTION_WIDTH = 2f;
     private static final double SELECTION_MARGIN = 3;
-    private static final PaintPolicy POLICY = PaintPolicy.CANVAS;
 
     private MachineNotePainting() {
     }
@@ -55,13 +54,15 @@ final class MachineNotePainting {
 
     /**
      * Paints {@code note} in diagram units at {@code zoom} (the graphics already carries the view's transform), with
-     * the circuit note's ✕ and «–»; {@code closeHovered} draws the ✕ at full strength (the pointer is on it).
+     * the circuit note's ✕ and «–» where {@code policy} paints them; {@code closeHovered} draws the ✕ at full strength
+     * (the pointer is on it).
      */
-    static void paint(Graphics2D graphics, MachineNote note, ColorScheme scheme, double zoom, boolean closeHovered) {
+    static void paint(Graphics2D graphics, MachineNote note, ColorScheme scheme, double zoom, PaintPolicy policy,
+                      boolean closeHovered) {
         Graphics2D moved = (Graphics2D) graphics.create();
         try {
             moved.translate(note.position().x(), note.position().y());
-            StickyNotePainter.paint(moved, asStickyNote(note), scheme, zoom * UNIT, POLICY, closeHovered);
+            StickyNotePainter.paint(moved, asStickyNote(note), scheme, zoom * UNIT, policy, closeHovered);
         } finally {
             moved.dispose();
         }
