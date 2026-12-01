@@ -29,9 +29,41 @@
         }
       },
       "cells": {
+        "$abc$31$blif$31$0": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {
+          },
+          "attributes": {
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 6 ],
+            "Y": [ 7 ]
+          }
+        },
+        "$abc$31$blif$31$1": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {
+          },
+          "attributes": {
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 8 ],
+            "Y": [ 4 ]
+          }
+        },
         "$auto$ff.cc:337:slice$22": {
           "hide_name": 1,
-          "type": "$_DFF_PP1_",
+          "type": "$_DFF_PP0_",
           "parameters": {
           },
           "attributes": {
@@ -44,8 +76,8 @@
           },
           "connections": {
             "C": [ 2 ],
-            "D": [ 6 ],
-            "Q": [ 4 ],
+            "D": [ 7 ],
+            "Q": [ 8 ],
             "R": [ 3 ]
           }
         },
@@ -91,6 +123,18 @@
         }
       },
       "netnames": {
+        "$abc$31$auto$ff.cc:792:flip_bits$27": {
+          "hide_name": 1,
+          "bits": [ 8 ],
+          "attributes": {
+          }
+        },
+        "$abc$31$auto$rtlil.cc:3435:NotGate$29": {
+          "hide_name": 1,
+          "bits": [ 7 ],
+          "attributes": {
+          }
+        },
         "amarillo": {
           "hide_name": 0,
           "bits": [ 5 ],

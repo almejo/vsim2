@@ -2,6 +2,8 @@ package cl.almejo.vsim.core.io.verilog;
 
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -105,16 +107,17 @@ class YosysNetlistReaderTest {
     }
 
     @Test
-    void semaforoIsAMachineAndMaquinaRaraIsNot()throws Exception {
+    void semaforoIsAMachineAndMaquinaRaraIsNot() throws Exception {
         assertThat(types(only(fixture("semaforo", VerilogLevel.BLOCKS)))).containsExactly("$fsm");
         assertThat(types(only(fixture("maquina-rara", VerilogLevel.BLOCKS)))).doesNotContain("$fsm");
     }
 
-    @Test
-    void gateLevelHasOnlyBasicGates() throws Exception {
-        YosysModule module = only(fixture("sumador-restador", VerilogLevel.BASIC_GATES));
-        assertThat(types(module)).isNotEmpty().allMatch(type -> Set.of("$_AND_", "$_OR_", "$_XOR_", "$_NOT_")
-                .contains(type) || type.startsWith("$_DFF_"));
+    @ParameterizedTest
+    @ValueSource(strings = {"sumador-restador", "contador", "semaforo", "maquina-rara", "paquete-sv"})
+    void gateLevelHasOnlyBasicGatesAndTwoFlipFlops(String name) throws Exception {
+        YosysModule module = only(fixture(name, VerilogLevel.BASIC_GATES));
+        assertThat(types(module)).isNotEmpty().allMatch(type -> Set.of("$_AND_", "$_OR_", "$_XOR_", "$_NOT_",
+                "$_DFF_P_", "$_DFF_PP0_").contains(type));
     }
 
     @Test

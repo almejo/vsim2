@@ -25,7 +25,7 @@
         }
       },
       "cells": {
-        "$abc$4$blif$4$0": {
+        "$abc$5$blif$5$0": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {
@@ -41,7 +41,7 @@
             "Y": [ 6 ]
           }
         },
-        "$abc$4$blif$4$1": {
+        "$abc$5$blif$5$1": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {
@@ -59,7 +59,7 @@
             "Y": [ 7 ]
           }
         },
-        "$abc$4$blif$4$2": {
+        "$abc$5$blif$5$2": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {
@@ -77,7 +77,7 @@
             "Y": [ 8 ]
           }
         },
-        "$abc$4$blif$4$3": {
+        "$abc$5$blif$5$3": {
           "hide_name": 1,
           "type": "$_OR_",
           "parameters": {
@@ -97,19 +97,19 @@
         }
       },
       "netnames": {
-        "$abc$4$new_n5": {
+        "$abc$5$new_n5": {
           "hide_name": 1,
           "bits": [ 6 ],
           "attributes": {
           }
         },
-        "$abc$4$new_n6": {
+        "$abc$5$new_n6": {
           "hide_name": 1,
           "bits": [ 7 ],
           "attributes": {
           }
         },
-        "$abc$4$new_n7": {
+        "$abc$5$new_n7": {
           "hide_name": 1,
           "bits": [ 8 ],
           "attributes": {

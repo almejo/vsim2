@@ -29,7 +29,7 @@
         }
       },
       "cells": {
-        "$abc$13$blif$13$0": {
+        "$abc$14$blif$14$0": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {
@@ -45,7 +45,7 @@
             "Y": [ 12 ]
           }
         },
-        "$abc$13$blif$13$1": {
+        "$abc$14$blif$14$1": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {
@@ -61,7 +61,7 @@
             "Y": [ 11 ]
           }
         },
-        "$abc$13$blif$13$2": {
+        "$abc$14$blif$14$2": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {

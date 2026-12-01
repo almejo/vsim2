@@ -32,7 +32,11 @@ public final class YosysScripts {
             // output has no machine found).
             case BLOCKS -> common + "opt -nosdff -nodffe; fsm -expand -norecode -nomap; opt -nosdff -nodffe; "
                     + "pmuxtree; wreduce; opt_clean; write_json out.json";
-            case BASIC_GATES -> common + "synth -flatten -top " + top + "; abc -g AND,OR,XOR; opt_clean; "
+            // dfflegalize leaves only plain D flip-flops and ones with an asynchronous reset to 0 (VSim's register
+            // CLR): enables and synchronous resets become gates, a reset to 1 an inverted flip-flop; abc runs again
+            // to map the gates it added.
+            case BASIC_GATES -> common + "synth -flatten -top " + top + "; abc -g AND,OR,XOR; "
+                    + "dfflegalize -cell $_DFF_P_ 01 -cell $_DFF_PP0_ 01; abc -g AND,OR,XOR; opt_clean; "
                     + "write_json out.json";
         };
     }
