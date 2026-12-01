@@ -330,7 +330,7 @@
         "id" : "s0",
         "name" : "S0",
         "x" : 0.0,
-        "y" : 100.0,
+        "y" : 0.0,
         "outputs" : [ {
           "output" : "Z",
           "value" : 0
@@ -338,8 +338,8 @@
       }, {
         "id" : "s1",
         "name" : "S1",
-        "x" : 180.0,
-        "y" : 100.0,
+        "x" : 260.0,
+        "y" : 0.0,
         "outputs" : [ {
           "output" : "Z",
           "value" : 0
@@ -347,8 +347,8 @@
       }, {
         "id" : "s2",
         "name" : "S2",
-        "x" : 360.0,
-        "y" : 100.0,
+        "x" : 130.0,
+        "y" : 200.0,
         "outputs" : [ {
           "output" : "Z",
           "value" : 1
@@ -380,7 +380,7 @@
         "from" : "s2",
         "to" : "s2",
         "condition" : "x",
-        "loopSide" : "top"
+        "loopSide" : "bottom"
       }, {
         "id" : "t6",
         "from" : "s2",
@@ -405,8 +405,8 @@
       } ],
       "notes" : [ {
         "id" : "n1",
-        "x" : 130.0,
-        "y" : 260.0,
+        "x" : 360.0,
+        "y" : 70.0,
         "width" : 250.0,
         "height" : 100.0,
         "color" : "yellow",

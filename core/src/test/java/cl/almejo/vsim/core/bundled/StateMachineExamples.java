@@ -245,21 +245,21 @@ public final class StateMachineExamples {
 
     private static StateMachine detector11Machine(String circuitId) {
         List<MachineState> states = List.of(
-                new MachineState("s0", "S0", new DiagramPoint(0, 100), List.of(new OutputAssignment("Z", false))),
-                new MachineState("s1", "S1", new DiagramPoint(180, 100), List.of(new OutputAssignment("Z", false))),
-                new MachineState("s2", "S2", new DiagramPoint(360, 100), List.of(new OutputAssignment("Z", true))));
+                new MachineState("s0", "S0", new DiagramPoint(0, 0), List.of(new OutputAssignment("Z", false))),
+                new MachineState("s1", "S1", new DiagramPoint(260, 0), List.of(new OutputAssignment("Z", false))),
+                new MachineState("s2", "S2", new DiagramPoint(130, 200), List.of(new OutputAssignment("Z", true))));
         List<MachineTransition> transitions = List.of(
                 new MachineTransition("t1", "s0", "s0", "x'", List.of(), Optional.of(LoopSide.TOP)),
                 new MachineTransition("t2", "s0", "s1", "x", List.of()),
                 new MachineTransition("t3", "s1", "s2", "x", List.of()),
                 new MachineTransition("t4", "s1", "s0", "", List.of()),
-                new MachineTransition("t5", "s2", "s2", "x", List.of(), Optional.of(LoopSide.TOP)),
+                new MachineTransition("t5", "s2", "s2", "x", List.of(), Optional.of(LoopSide.BOTTOM)),
                 new MachineTransition("t6", "s2", "s0", "x'", List.of()));
         int[] inputs = {1, 1, 1, 0, 1, 1, 0, 0};
         int[] expectedZ = {0, 0, 1, 1, 0, 0, 1, 0};
         MachineTest comparing = machineTest("p1", "Compara con el circuito", inputs, expectedZ)
                 .withCompareWith(Optional.of(circuitId));
-        MachineNote note = new MachineNote("n1", new DiagramPoint(130, 260), 250, 100, StickyColor.YELLOW,
+        MachineNote note = new MachineNote("n1", new DiagramPoint(360, 70), 250, 100, StickyColor.YELLOW,
                 "S0: nada útil todavía. S1: llegó un 1. S2: llegaron dos 1 seguidos y Z se enciende "
                         + "mientras x siga en 1.");
         return new StateMachine(states, transitions, Optional.of("s0"), List.of("x"), List.of("Z"), false, false,
