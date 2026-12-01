@@ -17,6 +17,7 @@ import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.canvas.MarchingAnts;
+import cl.almejo.vsim.ui.canvas.PanLimits;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
 import cl.almejo.vsim.ui.canvas.ZoomCursors;
@@ -978,6 +979,16 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
                 bounds.getCenterY() / GridPoint.PIXELS_PER_UNIT, getWidth(), getHeight());
     }
 
+    /**
+     * After the user panned or zoomed: the diagram is brought back if it left the view ({@link PanLimits#toKeepInSight}:
+     * a quarter of the view of it stays, or all of a small one), yet room beside it to draw new states is left.
+     */
+    private void keepDiagramInSight() {
+        if (getWidth() > 0 && getHeight() > 0) {
+            diagramBounds().ifPresent(bounds -> PanLimits.keepInSight(viewport, bounds, getWidth(), getHeight()));
+        }
+    }
+
     /** The machine or the context changed: a selected thing that left is forgotten, and the diagram repaints. */
     private void placeChanged() {
         machine().ifPresent(selection::retainExisting);
@@ -1047,13 +1058,15 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
         @Override
         public void mouseWheelMoved(MouseWheelEvent event) {
             WheelNavigation.wheel(viewport, event); // the viewport's change repaints
+            keepDiagramInSight();
         }
 
         @Override
         public void mousePressed(MouseEvent event) {
             if (WheelNavigation.isExtraButton(event)) { // a touchpad's sideways swipe (Linux): never a click
                 WheelNavigation.scrollSideways(viewport, event.getButton());
-                    return;
+                keepDiagramInSight();
+                return;
             }
             requestFocusInWindow();
             if (SwingUtilities.isMiddleMouseButton(event) || (isPanning() && SwingUtilities.isLeftMouseButton(event))) {
@@ -1069,7 +1082,8 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
             if (panFrom != null) {
                 viewport.panBy(event.getX() - panFrom.getX(), event.getY() - panFrom.getY());
                 panFrom = event.getPoint();
-                }
+                keepDiagramInSight();
+            }
         }
 
         @Override

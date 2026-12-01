@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.StateMachine;
+import cl.almejo.vsim.ui.canvas.PanLimits;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -38,6 +39,9 @@ import java.util.function.Supplier;
  * <p>It opens showing the whole diagram, never past its own size; but never below {@link #READABLE_FLOOR}: a diagram
  * that would need less opens at the floor, centred on its initial state, and the double click then shows all of it.
  * The colours are the scheme's of each paint.
+ *
+ * <p>The diagram never leaves the view ({@link PanLimits#toFill}): one that fits stays in the middle and cannot be
+ * dragged away; a larger one keeps covering the view, its edges coming in no further than {@link #PAN_MARGIN}.
  */
 public class MachineDiagramViewer extends JComponent {
 
@@ -47,6 +51,8 @@ public class MachineDiagramViewer extends JComponent {
      * interface text. Below it only an explicit «ver todo» goes.
      */
     static final double READABLE_FLOOR = 0.65;
+    /** How far in (screen pixels) the edge of a diagram larger than the view may come when it is panned. */
+    static final double PAN_MARGIN = 24;
     /** The part of the room a shown diagram fills, as the machine tab's «Zoom para ver todo». */
     private static final double FIT_SHARE = 0.9;
     private static final int HINT_PADDING = 6;
@@ -60,6 +66,8 @@ public class MachineDiagramViewer extends JComponent {
     private transient MachineDiagramGeometry geometry;
     /** The machine's problems, which glow as on its tab (the machine never changes once shown). */
     private transient MachineGlows glows = MachineGlows.NONE;
+    /** Where the diagram is, in diagram units; empty when it has nothing to draw. */
+    private transient Optional<Rectangle2D> diagramBounds = Optional.empty();
     /** Where a drag started, while one pans the view; null otherwise. */
     private transient Point2D panFrom;
     /** Whether the user moved the view: a resize then leaves it alone instead of opening again. */
@@ -90,6 +98,7 @@ public class MachineDiagramViewer extends JComponent {
         machine = Objects.requireNonNull(newMachine, "newMachine");
         geometry = MachineDiagramGeometry.of(newMachine);
         glows = MachineGlows.of(MachineChecks.check(newMachine));
+        diagramBounds = MachineElementBounds.ofDiagram(newMachine);
         moved = false;
         open();
         repaint();
@@ -106,16 +115,12 @@ public class MachineDiagramViewer extends JComponent {
 
     /** Shows all the diagram, as large as the room lets it (never less than the viewport's smallest zoom). */
     final void fitAll() {
-        diagramBounds().ifPresent(bounds -> showCentred(bounds.getCenterX(), bounds.getCenterY(), fitZoom(bounds)));
+        diagramBounds.ifPresent(bounds -> showCentred(bounds.getCenterX(), bounds.getCenterY(), fitZoom(bounds)));
     }
 
     /** Over the diagram, in its coordinates, after it is drawn (the dashed states of the preview); nothing here. */
     protected void paintOver(Graphics2D canvas, ColorScheme colours) {
         // a subclass draws its marks here
-    }
-
-    private Optional<Rectangle2D> diagramBounds() {
-        return MachineElementBounds.ofDiagram(machine);
     }
 
     private double fitZoom(Rectangle2D bounds) {
@@ -128,27 +133,50 @@ public class MachineDiagramViewer extends JComponent {
                 getHeight());
     }
 
-    /** The opening view: all of it when that is readable, else the floor around the initial state. */
+    /**
+     * The opening view: all of it when that is readable, else the floor around the initial state (as near the middle
+     * as the diagram's limits let it: an initial state at the edge leaves no empty room beside the diagram).
+     */
     private void open() {
-        Optional<Rectangle2D> bounds = diagramBounds();
-        if (bounds.isEmpty() || getWidth() <= 0 || getHeight() <= 0) {
+        if (diagramBounds.isEmpty() || getWidth() <= 0 || getHeight() <= 0) {
             return;
         }
-        double fit = fitZoom(bounds.get());
+        Rectangle2D bounds = diagramBounds.get();
+        double fit = fitZoom(bounds);
         if (fit >= READABLE_FLOOR) {
-            showCentred(bounds.get().getCenterX(), bounds.get().getCenterY(), Math.min(1.0, fit));
+            showCentred(bounds.getCenterX(), bounds.getCenterY(), Math.min(1.0, fit));
             return;
         }
         Point2D centre = machine.initialStateId().map(geometry::centre)
-                .orElseGet(() -> new Point2D.Double(bounds.get().getCenterX(), bounds.get().getCenterY()));
+                .orElseGet(() -> new Point2D.Double(bounds.getCenterX(), bounds.getCenterY()));
         showCentred(centre.getX(), centre.getY(), READABLE_FLOOR);
+        keepInView();
+    }
+
+    /** The user moved the view: from now on a resize leaves it, and the diagram is brought back if it left. */
+    private void navigated() {
+        moved = true;
+        keepInView();
+    }
+
+    /** Pans the diagram back where it may be ({@link PanLimits#toFill}). */
+    private void keepInView() {
+        if (getWidth() > 0 && getHeight() > 0) {
+            diagramBounds.ifPresent(bounds -> PanLimits.keepFilling(viewport, bounds, getWidth(), getHeight(),
+                    PAN_MARGIN));
+        }
     }
 
     @Override
     public void setBounds(int x, int y, int width, int height) {
         boolean resized = width != getWidth() || height != getHeight();
         super.setBounds(x, y, width, height);
-        if (resized && !moved) {
+        if (!resized) {
+            return;
+        }
+        if (moved) {
+            keepInView();
+        } else {
             open();
         }
     }
@@ -170,8 +198,8 @@ public class MachineDiagramViewer extends JComponent {
 
             @Override
             public void actionPerformed(ActionEvent event) {
-                moved = true;
                 action.run();
+                navigated();
             }
         });
     }
@@ -223,15 +251,15 @@ public class MachineDiagramViewer extends JComponent {
 
         @Override
         public void mouseWheelMoved(MouseWheelEvent event) {
-            moved = true;
             WheelNavigation.wheel(viewport, event);
+            navigated();
         }
 
         @Override
         public void mousePressed(MouseEvent event) {
             if (WheelNavigation.isExtraButton(event)) {
-                moved = true;
                 WheelNavigation.scrollSideways(viewport, event.getButton());
+                navigated();
                 return;
             }
             requestFocusInWindow();
@@ -243,9 +271,9 @@ public class MachineDiagramViewer extends JComponent {
         @Override
         public void mouseDragged(MouseEvent event) {
             if (panFrom != null) {
-                moved = true;
                 viewport.panBy(event.getX() - panFrom.getX(), event.getY() - panFrom.getY());
                 panFrom = event.getPoint();
+                navigated();
             }
         }
 
@@ -257,8 +285,8 @@ public class MachineDiagramViewer extends JComponent {
         @Override
         public void mouseClicked(MouseEvent event) {
             if (SwingUtilities.isLeftMouseButton(event) && event.getClickCount() == 2) {
-                moved = true;
                 fitAll();
+                navigated();
             }
         }
     }

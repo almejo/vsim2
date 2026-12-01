@@ -15,6 +15,7 @@ import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +30,38 @@ class MachineDiagramViewerTest {
         List<MachineState> states = new ArrayList<>(detector.states());
         states.add(new MachineState("far", "Falla", new DiagramPoint(x, 0), List.of()));
         return detector.withStates(states);
+    }
+
+    /** States far on every side of the initial one: the view can centre on it without leaving empty room. */
+    private static StateMachine machineAroundTheInitialState() {
+        StateMachine detector = MachineFixtures.detector();
+        List<MachineState> states = new ArrayList<>(detector.states());
+        states.add(new MachineState("west", "Oeste", new DiagramPoint(-1000, 0), List.of()));
+        states.add(new MachineState("east", "Este", new DiagramPoint(1000, 0), List.of()));
+        states.add(new MachineState("north", "Norte", new DiagramPoint(0, -1000), List.of()));
+        states.add(new MachineState("south", "Sur", new DiagramPoint(0, 1000), List.of()));
+        return detector.withStates(states);
+    }
+
+    /** Where the whole diagram of {@code viewer} is on its screen. */
+    private static Rectangle2D onScreen(MachineDiagramViewer viewer) {
+        return viewer.viewport().documentTransform()
+                .createTransformedShape(MachineElementBounds.ofDiagram(viewer.machine()).orElseThrow())
+                .getBounds2D();
+    }
+
+    private static void leftDrag(MachineDiagramViewer viewer, int fromX, int fromY, int toX, int toY) {
+        viewer.dispatchEvent(new MouseEvent(viewer, MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON1_DOWN_MASK, fromX,
+                fromY, 1, false, MouseEvent.BUTTON1));
+        viewer.dispatchEvent(new MouseEvent(viewer, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON1_DOWN_MASK, toX,
+                toY, 0, false, MouseEvent.BUTTON1));
+        viewer.dispatchEvent(new MouseEvent(viewer, MouseEvent.MOUSE_RELEASED, 0, 0, toX, toY, 1, false,
+                MouseEvent.BUTTON1));
+    }
+
+    private static MouseWheelEvent wheel(MachineDiagramViewer viewer, int modifiers, double rotation) {
+        return new MouseWheelEvent(viewer, MouseEvent.MOUSE_WHEEL, 0, modifiers, 100, 100, 100, 100, 0, false,
+                MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, (int) Math.signum(rotation), rotation);
     }
 
     private static MachineDiagramViewer viewer(StateMachine machine) {
@@ -58,7 +91,7 @@ class MachineDiagramViewerTest {
 
     @Test
     void aDiagramThatWouldShrinkBelowTheReadableFloorOpensAtTheFloorOnTheInitialState() {
-        StateMachine machine = machineWithStateAt(1000);
+        StateMachine machine = machineAroundTheInitialState();
         MachineDiagramViewer viewer = viewer(machine);
 
         assertThat(viewer.viewport().zoom()).isEqualTo(MachineDiagramViewer.READABLE_FLOOR);
@@ -71,7 +104,7 @@ class MachineDiagramViewerTest {
 
     @Test
     void theWheelWithCtrlZoomsAroundThePointer() {
-        MachineDiagramViewer viewer = viewer(machineWithStateAt(1000));
+        MachineDiagramViewer viewer = viewer(machineAroundTheInitialState());
         Point2D before = viewer.viewport().screenToGrid(100, 100);
 
         viewer.dispatchEvent(ctrlWheel(viewer, 100, 100, -3));
@@ -96,21 +129,59 @@ class MachineDiagramViewerTest {
 
     @Test
     void aLeftDragPansAndNothingCanBeEdited() {
-        StateMachine machine = machineWithStateAt(1000);
+        StateMachine machine = machineAroundTheInitialState();
         MachineDiagramViewer viewer = viewer(machine);
         Point2D before = viewer.viewport().gridToScreen(0, 0);
 
-        viewer.dispatchEvent(new MouseEvent(viewer, MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON1_DOWN_MASK, 200,
-                100, 1, false, MouseEvent.BUTTON1));
-        viewer.dispatchEvent(new MouseEvent(viewer, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON1_DOWN_MASK, 230,
-                90, 0, false, MouseEvent.BUTTON1));
-        viewer.dispatchEvent(new MouseEvent(viewer, MouseEvent.MOUSE_RELEASED, 0, 0, 230, 90, 1, false,
-                MouseEvent.BUTTON1));
+        leftDrag(viewer, 200, 100, 230, 90);
 
         Point2D after = viewer.viewport().gridToScreen(0, 0);
         assertThat(after.getX() - before.getX()).isCloseTo(30, within(0.001));
         assertThat(after.getY() - before.getY()).isCloseTo(-10, within(0.001));
         assertThat(viewer.machine()).isSameAs(machine);
+    }
+
+    @Test
+    void anInitialStateAtTheDiagramsEdgeOpensWithNoEmptyRoomBesideTheDiagram() {
+        MachineDiagramViewer viewer = viewer(machineWithStateAt(1000));
+
+        assertThat(viewer.viewport().zoom()).isEqualTo(MachineDiagramViewer.READABLE_FLOOR);
+        assertThat(onScreen(viewer).getMinX()).isCloseTo(MachineDiagramViewer.PAN_MARGIN, within(0.001));
+    }
+
+    @Test
+    void aDragCannotTakeTheDiagramOutOfTheView() {
+        MachineDiagramViewer viewer = viewer(machineWithStateAt(1000));
+
+        leftDrag(viewer, 200, 120, 5200, 120);
+        assertThat(onScreen(viewer).getMinX()).isCloseTo(MachineDiagramViewer.PAN_MARGIN, within(0.001));
+
+        leftDrag(viewer, 200, 120, -5000, 120);
+        assertThat(onScreen(viewer).getMaxX()).isCloseTo(420 - MachineDiagramViewer.PAN_MARGIN, within(0.001));
+    }
+
+    @Test
+    void aDiagramThatFitsCannotBeMovedAndStaysInTheMiddle() {
+        MachineDiagramViewer viewer = viewer(MachineFixtures.detector());
+        Point2D before = viewer.viewport().gridToScreen(0, 0);
+
+        leftDrag(viewer, 200, 120, 400, 220);
+        viewer.dispatchEvent(wheel(viewer, 0, 30));
+
+        assertThat(viewer.viewport().gridToScreen(0, 0).distance(before)).isLessThan(0.001);
+        assertThat(onScreen(viewer).getCenterX()).isCloseTo(210, within(0.001));
+        assertThat(onScreen(viewer).getCenterY()).isCloseTo(120, within(0.001));
+    }
+
+    @Test
+    void theWheelCannotScrollTheDiagramAway() {
+        MachineDiagramViewer viewer = viewer(machineWithStateAt(1000));
+
+        viewer.dispatchEvent(wheel(viewer, InputEvent.SHIFT_DOWN_MASK, 300));
+        assertThat(onScreen(viewer).getMaxX()).isCloseTo(420 - MachineDiagramViewer.PAN_MARGIN, within(0.001));
+
+        viewer.dispatchEvent(wheel(viewer, 0, 300));
+        assertThat(onScreen(viewer).getCenterY()).isCloseTo(120, within(0.001));
     }
 
     @Test
