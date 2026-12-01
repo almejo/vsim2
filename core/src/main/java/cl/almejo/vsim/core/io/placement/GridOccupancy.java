@@ -104,7 +104,7 @@ public final class GridOccupancy {
     }
 
     /** The grid points of a straight wire, both ends included. */
-    private static List<GridPoint> pointsOf(GridPoint from, GridPoint to) {
+    public static List<GridPoint> pointsOf(GridPoint from, GridPoint to) {
         int steps = Math.abs(to.x() - from.x()) + Math.abs(to.y() - from.y());
         int stepX = Integer.signum(to.x() - from.x());
         int stepY = Integer.signum(to.y() - from.y());

@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.library.ExampleDefinitions;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.logic.ExpressionProblem;
 import cl.almejo.vsim.core.io.logisim.LogisimNotes;
+import cl.almejo.vsim.core.io.verilog.VerilogNotes;
 import cl.almejo.vsim.core.logic.ImportProblem;
 import cl.almejo.vsim.ui.logisim.LogisimExportTexts;
 import cl.almejo.vsim.ui.importreport.ImportReportTexts;
@@ -119,6 +120,11 @@ class MessagesTest {
     @Test
     void everyLogisimImportNoteHasAMessage() {
         assertThat(missing(LogisimNotes.MESSAGE_KEYS)).isEmpty();
+    }
+
+    @Test
+    void everyVerilogImportNoteHasAMessage() {
+        assertThat(missing(VerilogNotes.MESSAGE_KEYS)).isEmpty();
     }
 
     @Test

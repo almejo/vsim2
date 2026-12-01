@@ -1,0 +1,580 @@
+package cl.almejo.vsim.core.io.verilog;
+
+import cl.almejo.vsim.core.component.standard.ArithmeticTypes;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.component.standard.StandardParameters;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * One rule per Yosys cell type: which VSim parts a cell becomes and which module bits each of their pins carries
+ * ({@link CellMapping}). Widths follow Yosys: the operands of a word-level cell are extended (with zeros, or the sign
+ * when signed) or cut to the width the part works at, so the glue only has to bring each bit where it goes. Cells that
+ * only copy bits ({@code $pos}, a one-bit reduction) become {@code aliases} instead of parts. Sequential parts get
+ * their edge from {@code CLK_POLARITY}: VSim's own default is the falling edge.
+ *
+ * <p>The D flip-flop is never used: VSim's acts on the falling edge only, so every flip-flop is a one-bit Registro,
+ * which has the edge as a parameter and the asynchronous clear Yosys's reset-to-0 flip-flops need.
+ *
+ * <p>Built for one module: parts made of several VSim parts join them with bits of their own, numbered after the
+ * module's highest net.
+ */
+final class VerilogPartMapper {
+
+    /** VSim's blocks and gates are at most 32 bits wide. */
+    private static final int WIDEST = 32;
+    /** A VSim gate has at most this many inputs; wider reductions are trees of gates. */
+    private static final int MOST_GATE_INPUTS = 8;
+    /** A VSim mux has at most 8 inputs, a demultiplexer 8 outputs: 3 select bits. */
+    private static final int MOST_SELECT_BITS = 3;
+    private static final YosysBit ZERO = new YosysBit.Constant('0');
+    /** The mux's «Entradas» (2, 4 or 8, as text). */
+    private static final String MUX_INPUTS = "inputs";
+    /** The demultiplexer's «Salidas» (2, 4 or 8, as text). */
+    private static final String DEMUX_OUTPUTS = "outputs";
+    private static final String DEMUX = "demux";
+    private static final Pattern GATE_FLIP_FLOP = Pattern.compile("\\$_DFF_([NP])_");
+    private static final Pattern GATE_FLIP_FLOP_WITH_RESET = Pattern.compile("\\$_DFF_([NP])([NP])([01])_");
+    private static final Pattern GATE_FLIP_FLOP_WITH_ENABLE = Pattern.compile("\\$_DFFE_([NP])([NP])_");
+    private static final Pattern GATE_LATCH = Pattern.compile("\\$_DLATCH_([NP])_");
+
+    private final YosysModule module;
+    private final VerilogNames names;
+    private int nextFreshNet;
+
+    VerilogPartMapper(YosysModule module, VerilogNames names) {
+        this.module = module;
+        this.names = names;
+        this.nextFreshNet = highestNet(module) + 1;
+    }
+
+    /** What {@code cell} becomes; no parts and no aliases (with a note) when VSim has no part for it. */
+    CellMapping map(YosysCell cell) {
+        return new Rule(cell).apply();
+    }
+
+    private static int highestNet(YosysModule module) {
+        Stream<List<YosysBit>> lists = Stream.of(
+                module.ports().values().stream().map(YosysPort::bits),
+                module.cells().values().stream().flatMap(cell -> cell.connections().values().stream()),
+                module.netNames().values().stream().map(YosysNet::bits)).flatMap(stream -> stream);
+        return lists.flatMap(List::stream).filter(YosysBit.Net.class::isInstance)
+                .mapToInt(bit -> ((YosysBit.Net) bit).number()).max().orElse(0);
+    }
+
+    /** The mapping of one cell, built up as its parts are made. */
+    private final class Rule {
+        private final YosysCell cell;
+        private final List<VerilogPart> parts = new ArrayList<>();
+        private final Map<YosysBit.Net, YosysBit> aliases = new HashMap<>();
+        private final List<ImportNote> notes = new ArrayList<>();
+
+        Rule(YosysCell cell) {
+            this.cell = cell;
+        }
+
+        CellMapping apply() {
+            if (!mapped()) {
+                parts.clear();
+                aliases.clear();
+                note(ImportNote.Kind.UNSUPPORTED, VerilogNotes.UNSUPPORTED_CELL, cell.type());
+            }
+            return new CellMapping(parts, aliases, notes);
+        }
+
+        /** Whether a rule took the cell; false leaves it out. */
+        private boolean mapped() {
+            return switch (cell.type()) {
+                case "$not", "$_NOT_" -> unary(StandardComponentTypes.BUFFER, true);
+                case "$pos", "$buf", "$_BUF_" -> copy();
+                case "$and", "$_AND_" -> bitwise(StandardComponentTypes.AND, false);
+                case "$or", "$_OR_" -> bitwise(StandardComponentTypes.OR, false);
+                case "$xor", "$_XOR_" -> bitwise(StandardComponentTypes.XOR, false);
+                case "$xnor", "$_XNOR_" -> bitwise(StandardComponentTypes.XOR, true);
+                case "$_NAND_" -> bitwise(StandardComponentTypes.AND, true);
+                case "$_NOR_" -> bitwise(StandardComponentTypes.OR, true);
+                case "$_ANDNOT_" -> gateWithNegatedB(StandardComponentTypes.AND);
+                case "$_ORNOT_" -> gateWithNegatedB(StandardComponentTypes.OR);
+                case "$_MUX_" -> mux(1);
+                case "$mux" -> mux(width("WIDTH"));
+                case "$bmux" -> bigMux();
+                case "$demux" -> demux();
+                case "$tribuf", "$_TBUF_" -> triState();
+                case "$reduce_and" -> reduction(StandardComponentTypes.AND, false);
+                case "$reduce_or", "$reduce_bool" -> reduction(StandardComponentTypes.OR, false);
+                case "$reduce_xor" -> reduction(StandardComponentTypes.XOR, false);
+                case "$reduce_xnor" -> reduction(StandardComponentTypes.XOR, true);
+                case "$logic_not" -> reduction(StandardComponentTypes.OR, true);
+                case "$logic_and" -> logic(StandardComponentTypes.AND);
+                case "$logic_or" -> logic(StandardComponentTypes.OR);
+                case "$eq", "$eqx" -> comparison("A=B", false);
+                case "$ne", "$nex" -> comparison("A=B", true);
+                case "$lt" -> comparison("A<B", false);
+                case "$gt" -> comparison("A>B", false);
+                case "$le" -> comparison("A>B", true);
+                case "$ge" -> comparison("A<B", true);
+                case "$add" -> arithmetic(StandardComponentTypes.ADDER, "S");
+                case "$sub" -> arithmetic(ArithmeticTypes.SUBTRACTOR, "D");
+                case "$mul" -> arithmetic(ArithmeticTypes.MULTIPLIER, "P");
+                case "$neg" -> unary(ArithmeticTypes.NEGATOR, false);
+                case "$shl", "$sshl" -> shift(ArithmeticTypes.LOGICAL_LEFT);
+                case "$shr" -> shift(ArithmeticTypes.LOGICAL_RIGHT);
+                case "$sshr" -> shift(signed("A") ? ArithmeticTypes.ARITHMETIC_RIGHT : ArithmeticTypes.LOGICAL_RIGHT);
+                case "$dff", "$dffe", "$adff", "$adffe" -> wordRegister();
+                case "$dlatch" -> wordLatch();
+                default -> gateLevelSequential();
+            };
+        }
+
+        // --- gates ---
+
+        /** A one-input part ({@code A} → {@code Y}) of the result's width: the NOT, the negator. */
+        private boolean unary(String typeId, boolean negate) {
+            int width = outputWidth();
+            if (tooWide(width)) {
+                return true;
+            }
+            Map<String, Object> parameters = typeId.equals(StandardComponentTypes.BUFFER)
+                    ? gateParameters(width, negate) : blockParameters(width);
+            parts.add(new VerilogPart(typeId, parameters, Map.of(inputPin(typeId), operand("A", width),
+                    outputPin(typeId), output()), ""));
+            return true;
+        }
+
+        /** {@code $pos}, a buffer: the result's bits are the operand's. */
+        private boolean copy() {
+            List<YosysBit> operand = operand("A", outputWidth());
+            List<YosysBit> result = output();
+            for (int bit = 0; bit < result.size(); bit++) {
+                alias(result.get(bit), operand.get(bit));
+            }
+            return true;
+        }
+
+        private boolean bitwise(String typeId, boolean negate) {
+            int width = outputWidth();
+            if (tooWide(width)) {
+                return true;
+            }
+            gate(typeId, negate, List.of(operand("A", width), operand("B", width)), output());
+            return true;
+        }
+
+        /** {@code A op ~B} ({@code $_ANDNOT_}, {@code $_ORNOT_}): a NOT in front of B. */
+        private boolean gateWithNegatedB(String typeId) {
+            List<YosysBit> negatedB = fresh(1);
+            gate(StandardComponentTypes.BUFFER, true, List.of(operand("B", 1)), negatedB);
+            gate(typeId, false, List.of(operand("A", 1), negatedB), output());
+            return true;
+        }
+
+        /** A gate of {@code inputs.size()} inputs (one: the buffer) as wide as each input. */
+        private void gate(String typeId, boolean negate, List<List<YosysBit>> inputs, List<YosysBit> result) {
+            int width = result.size();
+            Map<String, Object> parameters = new HashMap<>(gateParameters(width, negate));
+            Map<String, List<YosysBit>> pins = new HashMap<>();
+            if (typeId.equals(StandardComponentTypes.BUFFER)) {
+                pins.put("in", inputs.getFirst());
+            } else {
+                parameters.put(StandardComponentTypes.GATE_INPUTS, inputs.size());
+                for (int index = 0; index < inputs.size(); index++) {
+                    pins.put("in" + index, inputs.get(index));
+                }
+            }
+            pins.put("out", result);
+            parts.add(new VerilogPart(typeId, parameters, pins, ""));
+        }
+
+        /** A reduction of A to one bit (negated for {@code $logic_not}); the result's other bits are 0. */
+        private boolean reduction(String typeId, boolean negate) {
+            List<YosysBit> result = output();
+            YosysBit reduced = reduce(typeId, negate, bits("A"), Optional.of(result.getFirst()));
+            if (!reduced.equals(result.getFirst())) {
+                alias(result.getFirst(), reduced);
+            }
+            zeroAbove(result, 1);
+            return true;
+        }
+
+        /** {@code $logic_and}, {@code $logic_or}: each operand reduced to «not zero», then the gate. */
+        private boolean logic(String typeId) {
+            List<YosysBit> result = output();
+            YosysBit first = reduce(StandardComponentTypes.OR, false, bits("A"), Optional.empty());
+            YosysBit second = reduce(StandardComponentTypes.OR, false, bits("B"), Optional.empty());
+            gate(typeId, false, List.of(List.of(first), List.of(second)), List.of(result.getFirst()));
+            zeroAbove(result, 1);
+            return true;
+        }
+
+        /**
+         * The bit that is {@code bits} reduced by {@code typeId}, negated if asked: the bit itself for one bit (a NOT
+         * when negated), a gate up to {@value #MOST_GATE_INPUTS} inputs, a tree of gates above. The last gate drives
+         * {@code into} when present, else a fresh bit.
+         */
+        private YosysBit reduce(String typeId, boolean negate, List<YosysBit> bits, Optional<YosysBit> into) {
+            if (bits.size() == 1 && !negate) {
+                return bits.getFirst();
+            }
+            List<YosysBit> level = bits;
+            while (level.size() > MOST_GATE_INPUTS) {
+                List<YosysBit> next = new ArrayList<>();
+                for (int first = 0; first < level.size(); first += MOST_GATE_INPUTS) {
+                    List<YosysBit> chunk = level.subList(first, Math.min(level.size(), first + MOST_GATE_INPUTS));
+                    next.add(chunk.size() == 1 ? chunk.getFirst() : reduceOnce(typeId, false, chunk,
+                            fresh(1).getFirst()));
+                }
+                level = next;
+            }
+            return reduceOnce(typeId, negate, level, into.orElseGet(() -> fresh(1).getFirst()));
+        }
+
+        private YosysBit reduceOnce(String typeId, boolean negate, List<YosysBit> bits, YosysBit into) {
+            if (bits.size() == 1) {
+                gate(StandardComponentTypes.BUFFER, negate, List.of(bits), List.of(into));
+            } else {
+                gate(typeId, negate, bits.stream().map(List::of).toList(), List.of(into));
+            }
+            return into;
+        }
+
+        // --- multiplexers ---
+
+        /** {@code Y = S ? B : A}: A on D0, B on D1. */
+        private boolean mux(int width) {
+            if (tooWide(width)) {
+                return true;
+            }
+            parts.add(new VerilogPart(StandardComponentTypes.MUX, muxParameters(width, 2),
+                    Map.of("D0", operand("A", width), "D1", operand("B", width), "S", bits("S"), "Y", output()), ""));
+            return true;
+        }
+
+        /** {@code $bmux}: A holds the 2^s words, S picks one. */
+        private boolean bigMux() {
+            int width = width("WIDTH");
+            int selectBits = width("S_WIDTH");
+            if (selectBits > MOST_SELECT_BITS) {
+                return false;
+            }
+            if (tooWide(width)) {
+                return true;
+            }
+            int inputs = 1 << selectBits;
+            Map<String, List<YosysBit>> pins = new HashMap<>();
+            List<YosysBit> words = bits("A");
+            for (int input = 0; input < inputs; input++) {
+                pins.put("D" + input, words.subList(input * width, (input + 1) * width));
+            }
+            pins.put("S", bits("S"));
+            pins.put("Y", output());
+            parts.add(new VerilogPart(StandardComponentTypes.MUX, muxParameters(width, inputs), pins, ""));
+            return true;
+        }
+
+        /** {@code $demux}: A goes to the word of Y that S picks, the others are 0. */
+        private boolean demux() {
+            int width = width("WIDTH");
+            int selectBits = width("S_WIDTH");
+            if (selectBits > MOST_SELECT_BITS) {
+                return false;
+            }
+            if (tooWide(width)) {
+                return true;
+            }
+            int outputs = 1 << selectBits;
+            Map<String, List<YosysBit>> pins = new HashMap<>();
+            pins.put("D", bits("A"));
+            pins.put("S", bits("S"));
+            List<YosysBit> words = output();
+            for (int output = 0; output < outputs; output++) {
+                pins.put("Y" + output, words.subList(output * width, (output + 1) * width));
+            }
+            Map<String, Object> parameters = Map.of(StandardComponentTypes.WIDTH, width, DEMUX_OUTPUTS,
+                    String.valueOf(outputs));
+            parts.add(new VerilogPart(DEMUX, parameters, pins, ""));
+            return true;
+        }
+
+        private boolean triState() {
+            int width = cell.type().equals("$tribuf") ? width("WIDTH") : 1;
+            if (tooWide(width)) {
+                return true;
+            }
+            parts.add(new VerilogPart(StandardComponentTypes.TRI_STATE, gateParameters(width, false),
+                    Map.of("in", bits("A"), "enable", bits("EN"), "out", output()), ""));
+            return true;
+        }
+
+        // --- arithmetic ---
+
+        /**
+         * A comparator's {@code result} pin into Y's first bit (through a NOT when {@code negate}: {@code $ne} is not
+         * {@code A=B}, {@code $le} not {@code A>B}); Y's other bits are 0.
+         */
+        private boolean comparison(String result, boolean negate) {
+            int width = Math.max(width("A_WIDTH"), width("B_WIDTH"));
+            if (tooWide(width)) {
+                return true;
+            }
+            boolean signed = signed("A") && signed("B");
+            List<YosysBit> output = output();
+            List<YosysBit> compared = negate ? fresh(1) : List.of(output.getFirst());
+            Map<String, Object> parameters = new HashMap<>(blockParameters(width));
+            parameters.put(StandardComponentTypes.SIGNEDNESS, signed ? StandardComponentTypes.SIGNEDNESS_SIGNED
+                    : StandardComponentTypes.SIGNEDNESS_UNSIGNED);
+            parts.add(new VerilogPart(StandardComponentTypes.COMPARATOR, parameters,
+                    Map.of("A", operand("A", width), "B", operand("B", width), result, compared), ""));
+            if (negate) {
+                gate(StandardComponentTypes.BUFFER, true, List.of(compared), List.of(output.getFirst()));
+            }
+            zeroAbove(output, 1);
+            return true;
+        }
+
+        /** A two-operand block at the result's width (the low bits of a sum do not depend on the operands' high). */
+        private boolean arithmetic(String typeId, String resultPin) {
+            int width = outputWidth();
+            if (tooWide(width)) {
+                return true;
+            }
+            Map<String, Object> parameters = new HashMap<>(blockParameters(width));
+            if (typeId.equals(ArithmeticTypes.MULTIPLIER) && signed("A") && signed("B")) {
+                parameters.put(StandardComponentTypes.SIGNEDNESS, StandardComponentTypes.SIGNEDNESS_SIGNED);
+            }
+            parts.add(new VerilogPart(typeId, parameters,
+                    Map.of("A", operand("A", width), "B", operand("B", width), resultPin, output()), ""));
+            return true;
+        }
+
+        /**
+         * The shifter at the result's width: S takes the amount's low bits. An amount with more bits that are not
+         * constant 0, or a signed one, may shift otherwise than Yosys says: noted.
+         */
+        private boolean shift(String shiftType) {
+            int width = outputWidth();
+            if (tooWide(width)) {
+                return true;
+            }
+            int selectBits = Math.max(1, Integer.SIZE - Integer.numberOfLeadingZeros(width - 1));
+            List<YosysBit> amount = bits("B");
+            List<YosysBit> select = extended(amount, selectBits, false);
+            boolean highBitsMatter = amount.stream().skip(selectBits).anyMatch(bit -> !bit.equals(ZERO));
+            if (highBitsMatter || signed("B")) {
+                note(ImportNote.Kind.DIFFERENT, VerilogNotes.SHIFT_AMOUNT, names.nameOf(output()));
+            }
+            Map<String, Object> parameters = new HashMap<>(blockParameters(width));
+            parameters.put(ArithmeticTypes.SHIFT_TYPE, shiftType);
+            parts.add(new VerilogPart(ArithmeticTypes.SHIFTER, parameters,
+                    Map.of("A", operand("A", width), "S", select, "Y", output()), ""));
+            return true;
+        }
+
+        // --- registers ---
+
+        /** {@code $dff}, {@code $dffe}, {@code $adff}, {@code $adffe}: a Registro of WIDTH bits. */
+        private boolean wordRegister() {
+            int width = width("WIDTH");
+            if (tooWide(width)) {
+                return true;
+            }
+            Optional<Boolean> enable = cell.connections().containsKey("EN")
+                    ? Optional.of(polarity("EN_POLARITY")) : Optional.empty();
+            Optional<Boolean> reset = cell.connections().containsKey("ARST")
+                    ? Optional.of(polarity("ARST_POLARITY")) : Optional.empty();
+            String resetValue = reset.isPresent() ? cell.parameterBits("ARST_VALUE") : "";
+            register(width, edge(polarity("CLK_POLARITY")), bits("CLK"), bits("D"),
+                    new Control(bits("EN"), enable), new Control(bits("ARST"), reset), resetValue);
+            return true;
+        }
+
+        /** {@code $dlatch}: a Registro open while EN is at its level. */
+        private boolean wordLatch() {
+            int width = width("WIDTH");
+            if (tooWide(width)) {
+                return true;
+            }
+            String level = polarity("EN_POLARITY") ? StandardComponentTypes.TRIGGER_HIGH
+                    : StandardComponentTypes.TRIGGER_LOW;
+            register(width, level, bits("EN"), bits("D"), Control.NONE, Control.NONE, "");
+            return true;
+        }
+
+        /** The gate level's flip-flops ({@code $_DFF_P_}, {@code $_DFF_PP0_}, {@code $_DFFE_PP_}) and latches. */
+        private boolean gateLevelSequential() {
+            Matcher plain = GATE_FLIP_FLOP.matcher(cell.type());
+            Matcher withReset = GATE_FLIP_FLOP_WITH_RESET.matcher(cell.type());
+            Matcher withEnable = GATE_FLIP_FLOP_WITH_ENABLE.matcher(cell.type());
+            Matcher latch = GATE_LATCH.matcher(cell.type());
+            if (plain.matches()) {
+                register(1, edge(isPositive(plain.group(1))), bits("C"), bits("D"), Control.NONE, Control.NONE, "");
+            } else if (withReset.matches()) {
+                register(1, edge(isPositive(withReset.group(1))), bits("C"), bits("D"), Control.NONE,
+                        new Control(bits("R"), Optional.of(isPositive(withReset.group(2)))), withReset.group(3));
+            } else if (withEnable.matches()) {
+                register(1, edge(isPositive(withEnable.group(1))), bits("C"), bits("D"),
+                        new Control(bits("E"), Optional.of(isPositive(withEnable.group(2)))), Control.NONE, "");
+            } else if (latch.matches()) {
+                register(1, isPositive(latch.group(1)) ? StandardComponentTypes.TRIGGER_HIGH
+                        : StandardComponentTypes.TRIGGER_LOW, bits("E"), bits("D"), Control.NONE, Control.NONE, "");
+            } else {
+                return false;
+            }
+            return true;
+        }
+
+        /**
+         * A Registro labelled with its Verilog name. The enable goes to EN and an asynchronous reset to 0 to CLR, each
+         * through a NOT when active low; a reset to another value has no VSim part: the register keeps no reset and
+         * that is noted.
+         */
+        private void register(int width, String trigger, List<YosysBit> clock, List<YosysBit> data,
+                              Control enable, Control reset, String resetValue) {
+            List<YosysBit> stored = bits("Q");
+            Map<String, List<YosysBit>> pins = new HashMap<>();
+            pins.put("D", data);
+            pins.put("CLK", clock);
+            pins.put("Q", stored);
+            enable.activeHigh().ifPresent(high -> pins.put("EN", activeHigh(enable.bits(), high)));
+            if (reset.activeHigh().isPresent()) {
+                if (resetValue.chars().allMatch(digit -> digit == '0')) {
+                    pins.put("CLR", activeHigh(reset.bits(), reset.activeHigh().get()));
+                } else {
+                    note(ImportNote.Kind.DIFFERENT, VerilogNotes.RESET_VALUE, names.nameOf(stored),
+                            String.valueOf(Long.parseLong(resetValue.replaceAll("[^01]", "0"), 2)));
+                }
+            }
+            Map<String, Object> parameters = new HashMap<>(blockParameters(width));
+            parameters.put(StandardComponentTypes.TRIGGER, trigger);
+            parts.add(new VerilogPart(StandardComponentTypes.REGISTER, parameters, pins, names.nameOf(stored)));
+        }
+
+        /** {@code bits} as an active-high signal: itself, or through a NOT. */
+        private List<YosysBit> activeHigh(List<YosysBit> bits, boolean high) {
+            if (high) {
+                return bits;
+            }
+            List<YosysBit> negated = fresh(1);
+            gate(StandardComponentTypes.BUFFER, true, List.of(bits), negated);
+            return negated;
+        }
+
+        // --- bits and parameters ---
+
+        private List<YosysBit> bits(String port) {
+            return cell.connections().getOrDefault(port, List.of());
+        }
+
+        private List<YosysBit> output() {
+            return bits("Y");
+        }
+
+        private int outputWidth() {
+            return output().size();
+        }
+
+        /** Operand {@code port} at {@code width} bits: cut, or extended with its sign when signed, else zeros. */
+        private List<YosysBit> operand(String port, int width) {
+            return extended(bits(port), width, signed(port));
+        }
+
+        private boolean signed(String port) {
+            String parameter = port + "_SIGNED";
+            return cell.parameters().containsKey(parameter) && cell.parameterNumber(parameter) != 0;
+        }
+
+        private boolean polarity(String parameter) {
+            return !cell.parameters().containsKey(parameter) || cell.parameterNumber(parameter) != 0;
+        }
+
+        private int width(String parameter) {
+            return (int) cell.parameterNumber(parameter);
+        }
+
+        private boolean tooWide(int width) {
+            if (width <= WIDEST) {
+                return false;
+            }
+            note(ImportNote.Kind.UNSUPPORTED, VerilogNotes.TOO_WIDE, cell.type(), String.valueOf(width));
+            parts.clear();
+            aliases.clear();
+            return true;
+        }
+
+        /** Bits {@code from} and above of {@code result} are constant 0. */
+        private void zeroAbove(List<YosysBit> result, int from) {
+            for (int bit = from; bit < result.size(); bit++) {
+                alias(result.get(bit), ZERO);
+            }
+        }
+
+        private void alias(YosysBit copy, YosysBit original) {
+            if (copy instanceof YosysBit.Net net) {
+                aliases.put(net, original);
+            }
+        }
+
+        private List<YosysBit> fresh(int count) {
+            List<YosysBit> bits = new ArrayList<>();
+            for (int bit = 0; bit < count; bit++) {
+                bits.add(new YosysBit.Net(nextFreshNet++));
+            }
+            return bits;
+        }
+
+        private void note(ImportNote.Kind kind, String key, String... arguments) {
+            notes.add(VerilogNotes.note(kind, module.name(), Optional.ofNullable(cell.attributes().get("src")),
+                    key, arguments));
+        }
+    }
+
+    /** An enable or a reset: its bits and whether it is active high; no {@code activeHigh} when the cell has none. */
+    private record Control(List<YosysBit> bits, Optional<Boolean> activeHigh) {
+        static final Control NONE = new Control(List.of(), Optional.empty());
+    }
+
+    /** {@code bits} cut or extended to {@code width}: with copies of the top bit when {@code signed}, else zeros. */
+    static List<YosysBit> extended(List<YosysBit> bits, int width, boolean signed) {
+        List<YosysBit> result = new ArrayList<>(bits.subList(0, Math.min(width, bits.size())));
+        YosysBit filler = signed && !bits.isEmpty() ? bits.getLast() : ZERO;
+        while (result.size() < width) {
+            result.add(filler);
+        }
+        return result;
+    }
+
+    private static boolean isPositive(String letter) {
+        return letter.equals("P");
+    }
+
+    private static String edge(boolean positive) {
+        return positive ? StandardParameters.RISING : StandardParameters.FALLING;
+    }
+
+    private static Map<String, Object> gateParameters(int width, boolean negate) {
+        return Map.of(StandardComponentTypes.WIDTH, width, StandardComponentTypes.NEGATE, negate);
+    }
+
+    private static Map<String, Object> blockParameters(int width) {
+        return Map.of(StandardComponentTypes.WIDTH, width);
+    }
+
+    private static Map<String, Object> muxParameters(int width, int inputs) {
+        return Map.of(StandardComponentTypes.WIDTH, width, MUX_INPUTS, String.valueOf(inputs));
+    }
+
+    private static String inputPin(String typeId) {
+        return typeId.equals(StandardComponentTypes.BUFFER) ? "in" : "A";
+    }
+
+    private static String outputPin(String typeId) {
+        return typeId.equals(StandardComponentTypes.BUFFER) ? "out" : "Y";
+    }
+}
