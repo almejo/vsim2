@@ -90,11 +90,6 @@ final class MachineTextPainting {
 
     /** The box of every text of {@code machine} together; empty without texts. */
     static Optional<Rectangle2D> bounds(StateMachine machine) {
-        Rectangle2D union = null;
-        for (MachineText text : machine.texts()) {
-            Rectangle2D box = box(text);
-            union = union == null ? box : union.createUnion(box);
-        }
-        return Optional.ofNullable(union);
+        return MachineElementBounds.union(machine.texts().stream().map(MachineTextPainting::box));
     }
 }

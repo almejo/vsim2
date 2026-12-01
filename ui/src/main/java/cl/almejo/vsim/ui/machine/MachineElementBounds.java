@@ -47,7 +47,8 @@ final class MachineElementBounds {
                 MachineTextPainting.bounds(machine)).flatMap(Optional::stream));
     }
 
-    private static Optional<Rectangle2D> union(Stream<Rectangle2D> boxes) {
+    /** The union of {@code boxes}; empty when there is none. */
+    static Optional<Rectangle2D> union(Stream<Rectangle2D> boxes) {
         return boxes.reduce(Rectangle2D::createUnion);
     }
 }

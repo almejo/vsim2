@@ -395,7 +395,6 @@ final class MachineDiagramGeometry {
 
     /** What the diagram covers (states, arrows, the initial mark); empty for a machine without states. */
     Optional<Rectangle2D> bounds() {
-        Rectangle2D union = null;
         List<Shape> shapes = new ArrayList<>();
         centres.keySet().forEach(stateId -> {
             shapes.add(circle(stateId));
@@ -404,11 +403,7 @@ final class MachineDiagramGeometry {
         arrows.values().forEach(arrow -> shapes.add(arrow.path()));
         initialMark.ifPresent(shapes::add);
         initialDot().ifPresent(shapes::add);
-        for (Shape shape : shapes) {
-            Rectangle2D shapeBounds = shape.getBounds2D();
-            union = union == null ? shapeBounds : union.createUnion(shapeBounds);
-        }
-        return Optional.ofNullable(union);
+        return MachineElementBounds.union(shapes.stream().map(Shape::getBounds2D));
     }
 
     private void placeArrows(StateMachine machine) {

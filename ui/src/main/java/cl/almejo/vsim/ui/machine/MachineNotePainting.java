@@ -145,12 +145,7 @@ final class MachineNotePainting {
 
     /** The paper of every note of {@code machine} together; empty without notes. */
     static Optional<Rectangle2D> bounds(StateMachine machine) {
-        Rectangle2D union = null;
-        for (MachineNote note : machine.notes()) {
-            Rectangle2D paper = paperOf(note);
-            union = union == null ? paper : union.createUnion(paper);
-        }
-        return Optional.ofNullable(union);
+        return MachineElementBounds.union(machine.notes().stream().map(MachineNotePainting::paperOf));
     }
 
     /** {@code length} diagram units in whole note units (at least one). */
