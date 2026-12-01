@@ -451,7 +451,7 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
 
     @Override
     public void paintMagnified(Graphics2D screen, Point2D centre, double factor) {
-        paintScene(screen, viewport.magnifiedAround(centre, factor), false);
+        paintScene(screen, viewport.magnifiedAround(centre, factor));
     }
 
     @Override
@@ -897,7 +897,9 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D screen = (Graphics2D) graphics;
-        paintScene(screen, viewport, true);
+        paintScene(screen, viewport);
+        // the type chips are screen chrome (no zoom, no pan): not in the Lupa's magnified scene
+        shownMachine().ifPresent(machine -> MachineKindChips.paint(screen, MachineKind.of(machine), scheme.get()));
         Graphics2D chrome = (Graphics2D) screen.create();
         try {
             zoomGesture.paint(chrome, scheme.get(), marchingAnts.phase());
@@ -909,14 +911,19 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
         }
     }
 
-    /** The diagram as {@code shown} frames it; the type chips (screen chrome, no zoom, no pan) only with {@code chips}. */
-    private void paintScene(Graphics2D screen, Viewport shown, boolean chips) {
+    /** The machine being drawn: a gesture's preview while one is under way, else the machine. */
+    private Optional<StateMachine> shownMachine() {
+        return gestures.preview().or(this::machine);
+    }
+
+    /** The diagram as {@code shown} frames it. */
+    private void paintScene(Graphics2D screen, Viewport shown) {
         Graphics2D canvas = (Graphics2D) screen.create();
         try {
             ColorScheme colours = scheme.get();
             canvas.setColor(MachineColors.background(colours));
             canvas.fillRect(0, 0, getWidth(), getHeight());
-            Optional<StateMachine> machine = gestures.preview().or(this::machine);
+            Optional<StateMachine> machine = shownMachine();
             if (machine.isEmpty()) {
                 return;
             }
@@ -940,9 +947,6 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
                 revealedElements.ifPresent(elements -> MachineDiagramPainter.paintFlash(canvas, machine.get(),
                         geometry, elements.stateIds(), elements.transitionIds(), MachineColors.selection(colours),
                         colours));
-            }
-            if (chips) {
-                MachineKindChips.paint(screen, MachineKind.of(machine.get()), colours);
             }
         } finally {
             canvas.dispose();
