@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.machine.convert.MachineConversion;
 import cl.almejo.vsim.core.machine.convert.StateEncoding;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
+import cl.almejo.vsim.ui.machine.MachineDiagramViewer;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import net.miginfocom.swing.MigLayout;
 
@@ -50,7 +51,7 @@ final class CodesStep extends JPanel {
         }
         add(row);
         JPanel below = new JPanel(new MigLayout("insets 0, fill", "[grow, fill][360!, fill]", "[grow, fill]"));
-        below.add(new MachineDiagramView(model.machine(), scheme));
+        below.add(new MachineDiagramViewer(scheme, model.machine()));
         below.add(why, "aligny top, wmin 100");
         add(below);
         refresh();

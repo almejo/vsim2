@@ -12,6 +12,7 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
+import javax.swing.JSeparator;
 import javax.swing.JTextArea;
 import javax.swing.JScrollPane;
 import java.awt.BorderLayout;
@@ -34,6 +35,7 @@ final class MapsStep extends JPanel {
     private final ConversionAssistantModel model;
     private final BooleanSupplier animations;
     private final List<String> texts = new ArrayList<>();
+    private final List<EquationCard> cards = new ArrayList<>();
     private ConversionPlan shown;
 
     MapsStep(ConversionAssistantModel model, BooleanSupplier animations) {
@@ -51,6 +53,7 @@ final class MapsStep extends JPanel {
         shown = plan.get();
         removeAll();
         texts.clear();
+        cards.clear();
         Optional<Minimization> minimization = shown.minimization();
         if (minimization.isPresent() && shown.mapFits()) {
             JPanel maps = new JPanel(new BorderLayout());
@@ -60,22 +63,27 @@ final class MapsStep extends JPanel {
             add(maps, BorderLayout.CENTER);
         } else if (minimization.isPresent()) {
             add(equations(Messages.format("machine.convert.maps.noMap", shown.table().variableCount(),
-                    KarnaughLayout.MAXIMUM_INPUTS), ConversionTexts.minimizedEquations(minimization.get())));
+                    KarnaughLayout.MAXIMUM_INPUTS),
+                    ConversionTexts.minimizedCards(shown, model.machine(), minimization.get())));
         } else {
             add(equations(Messages.text("machine.convert.maps.oneHot"),
-                    ConversionTexts.readEquations(shown, model.machine())));
+                    ConversionTexts.readCards(shown, model.machine())));
         }
         revalidate();
         repaint();
     }
 
-    private JScrollPane equations(String introduction, List<ConversionTexts.EquationText> equations) {
+    private JScrollPane equations(String introduction, List<EquationCard> equations) {
         JPanel list = new VerticalScrollPanel(new MigLayout("insets 12, fillx, wrap 1", "[grow, fill]"), false);
         list.add(paragraph(introduction, Font.PLAIN), "wmin 100");
-        for (ConversionTexts.EquationText equation : equations) {
-            list.add(paragraph(equation.title(), Font.BOLD), "wmin 100, gaptop 10");
-            equation.words().forEach(words -> list.add(paragraph(words, Font.PLAIN), "wmin 100"));
-            list.add(paragraph(equation.equation(), Font.BOLD), "wmin 100, gapleft 12");
+        cards.clear();
+        for (EquationCard card : equations) {
+            list.add(new JSeparator(), "gaptop 6, gapbottom 2");
+            list.add(card, "wmin 100");
+            cards.add(card);
+            texts.add(card.title());
+            card.lines().forEach(line -> texts.add(line.explanation()));
+            texts.add(card.equation().text());
         }
         JScrollPane scroll = new JScrollPane(list);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -93,6 +101,11 @@ final class MapsStep extends JPanel {
     /** Every text the step shows now, in order (tests; the maps' own texts are the Karnaugh assistant's). */
     List<String> texts() {
         return List.copyOf(texts);
+    }
+
+    /** The equation cards the step shows, without a map (tests). */
+    List<EquationCard> equationCards() {
+        return List.copyOf(cards);
     }
 
     /** Whether the step shows the Karnaugh maps (tests). */

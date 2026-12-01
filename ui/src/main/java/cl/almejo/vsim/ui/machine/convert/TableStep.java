@@ -8,7 +8,6 @@ import net.miginfocom.swing.MigLayout;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import java.util.Optional;
 
 /**
@@ -20,15 +19,13 @@ final class TableStep extends JPanel {
 
     private final ConversionAssistantModel model;
     private final JTextArea help = Paragraphs.of("");
-    private final JTable table = new JTable();
+    private final TransitionGrid table = new TransitionGrid();
     private final JTextArea note = Paragraphs.of("");
     private ConversionPlan shown;
 
     TableStep(ConversionAssistantModel model) {
         super(new MigLayout("insets 12, fill, wrap 1", "[grow, fill]", "[][grow, fill][]"));
         this.model = model;
-        table.setEnabled(false);
-        table.getTableHeader().setReorderingAllowed(false);
         add(help, "wmin 100");
         add(new JScrollPane(table));
         add(note, "wmin 100");
@@ -42,12 +39,12 @@ final class TableStep extends JPanel {
         }
         shown = plan.get();
         help.setText(ConversionTexts.tableHelp(shown.options().flipFlops()));
-        table.setModel(new TransitionTableModel(model.machine(), shown.table()));
+        table.show(new TransitionTableModel(model.machine(), shown.table()));
         note.setText(shown.table().listed() ? ConversionTexts.tableNote(shown.codes(), model.machine())
                 : Messages.format("machine.convert.table.tooBig", shown.table().rowCount()));
     }
 
-    JTable table() {
+    TransitionGrid table() {
         return table;
     }
 

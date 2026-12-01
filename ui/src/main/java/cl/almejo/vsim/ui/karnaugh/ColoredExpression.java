@@ -1,5 +1,10 @@
 package cl.almejo.vsim.ui.karnaugh;
 
+import cl.almejo.vsim.core.logic.Minimization;
+import cl.almejo.vsim.core.logic.Term;
+import cl.almejo.vsim.core.logic.TermText;
+import cl.almejo.vsim.core.logic.TruthTableSpec;
+
 import javax.swing.JComponent;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -7,16 +12,18 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 
 /**
  * One minimized expression, «F = B'C + BD», with each term painted in its group's colour (read at paint time, so a
  * theme change recolours it) and the rest in the theme's text colour.
  */
-final class ColoredExpression extends JComponent {
+public final class ColoredExpression extends JComponent {
 
     /** A piece of the text: a term with its palette colour, or plain text ({@code colorIndex} -1). */
-    record Run(String text, int colorIndex) {
+    public record Run(String text, int colorIndex) {
     }
 
     private static final float SIZE_FACTOR = 1.5f;
@@ -24,15 +31,57 @@ final class ColoredExpression extends JComponent {
 
     private final List<Run> runs;
 
-    ColoredExpression(List<Run> runs) {
+    public ColoredExpression(List<Run> runs) {
         this.runs = List.copyOf(runs);
     }
 
-    List<Run> runs() {
+    /**
+     * The runs of output {@code output} of {@code minimization}: «F = » plain, then each term in the palette colour
+     * {@code colorOfTerm} gives for its index; constants and the joining signs plain. The Karnaugh assistant's
+     * expression and the machine conversion's equations share it.
+     */
+    public static List<Run> runsOf(Minimization minimization, int output, IntUnaryOperator colorOfTerm) {
+        TruthTableSpec spec = minimization.spec();
+        List<Term> terms = minimization.outputs().get(output).terms();
+        boolean sumOfProducts = minimization.form() == Minimization.Form.SUM_OF_PRODUCTS;
+        List<Run> runs = new ArrayList<>();
+        String outputName = spec.outputNames().get(output);
+        if (terms.isEmpty() || terms.getFirst().mask() == 0) {
+            runs.add(new Run(TermText.expression(minimization, output), -1));
+            return runs;
+        }
+        runs.add(new Run(outputName + " = ", -1));
+        for (int index = 0; index < terms.size(); index++) {
+            Term term = terms.get(index);
+            String text;
+            if (sumOfProducts) {
+                if (index > 0) {
+                    runs.add(new Run(" + ", -1));
+                }
+                text = TermText.product(term, spec.inputNames());
+            } else if (terms.size() == 1) {
+                // A product of one sum goes without parentheses, as TermText.expression writes it.
+                text = TermText.expression(outputName, minimization.form(), terms, spec.inputNames())
+                        .substring(outputName.length() + 3);
+            } else {
+                if (index > 0) {
+                    String separator = TermText.sumSeparator(terms.get(index - 1), term, spec.inputNames());
+                    if (!separator.isEmpty()) {
+                        runs.add(new Run(separator, -1));
+                    }
+                }
+                text = TermText.sum(term, spec.inputNames());
+            }
+            runs.add(new Run(text, colorOfTerm.applyAsInt(index)));
+        }
         return runs;
     }
 
-    String text() {
+    public List<Run> runs() {
+        return runs;
+    }
+
+    public String text() {
         StringBuilder text = new StringBuilder();
         runs.forEach(run -> text.append(run.text()));
         return text.toString();

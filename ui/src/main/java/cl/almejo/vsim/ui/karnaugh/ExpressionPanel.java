@@ -1,9 +1,6 @@
 package cl.almejo.vsim.ui.karnaugh;
 
 import cl.almejo.vsim.core.logic.Minimization;
-import cl.almejo.vsim.core.logic.Term;
-import cl.almejo.vsim.core.logic.TermText;
-import cl.almejo.vsim.core.logic.TruthTableSpec;
 import cl.almejo.vsim.ui.i18n.Messages;
 import net.miginfocom.swing.MigLayout;
 
@@ -97,44 +94,11 @@ final class ExpressionPanel extends JPanel implements WizardStep {
 
     /** «F = » plain, then each term in its group's colour; constants and the joining signs plain. */
     private List<ColoredExpression.Run> runs(Minimization minimization, int output) {
-        TruthTableSpec spec = minimization.spec();
-        List<Term> terms = minimization.outputs().get(output).terms();
-        boolean sumOfProducts = minimization.form() == Minimization.Form.SUM_OF_PRODUCTS;
-        List<ColoredExpression.Run> runs = new ArrayList<>();
-        String outputName = spec.outputNames().get(output);
         if (model.waitingForGroups(output)) {
-            runs.add(new ColoredExpression.Run(Messages.format("karnaugh.practice.noGroups", outputName), -1));
-            return runs;
+            String outputName = minimization.spec().outputNames().get(output);
+            return List.of(new ColoredExpression.Run(Messages.format("karnaugh.practice.noGroups", outputName), -1));
         }
-        if (terms.isEmpty() || terms.getFirst().mask() == 0) {
-            runs.add(new ColoredExpression.Run(TermText.expression(minimization, output), -1));
-            return runs;
-        }
-        runs.add(new ColoredExpression.Run(outputName + " = ", -1));
-        for (int index = 0; index < terms.size(); index++) {
-            Term term = terms.get(index);
-            String text;
-            if (sumOfProducts) {
-                if (index > 0) {
-                    runs.add(new ColoredExpression.Run(" + ", -1));
-                }
-                text = TermText.product(term, spec.inputNames());
-            } else if (terms.size() == 1) {
-                // A product of one sum goes without parentheses, as TermText.expression writes it.
-                text = TermText.expression(outputName, minimization.form(), terms, spec.inputNames())
-                        .substring(outputName.length() + 3);
-            } else {
-                if (index > 0) {
-                    String separator = TermText.sumSeparator(terms.get(index - 1), term, spec.inputNames());
-                    if (!separator.isEmpty()) {
-                        runs.add(new ColoredExpression.Run(separator, -1));
-                    }
-                }
-                text = TermText.sum(term, spec.inputNames());
-            }
-            runs.add(new ColoredExpression.Run(text, model.colorIndex(minimization, output, index)));
-        }
-        return runs;
+        return ColoredExpression.runsOf(minimization, output, term -> model.colorIndex(minimization, output, term));
     }
 
     List<String> expressionTexts() {
