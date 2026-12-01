@@ -220,9 +220,18 @@ final class MachineConvertEntries {
                 () -> view.services().appearance().scheme(), () -> Animations.enabled(view.services().preferences()));
     }
 
-    /** Puts {@code definition} and one piece of it next to the machine's piece, chosen; one undo step. */
+    /**
+     * Puts {@code definition} and one piece of it next to the machine's piece, chosen; one undo step. Nothing, with a
+     * notice, when the machine is no longer the one the assistant converted (the AI may edit it while it is open).
+     */
     void create(Target target, ComponentDefinition definition) {
         OpenDocument place = target.place();
+        boolean same = place.circuit().document().definition(target.machine().id())
+                .flatMap(ComponentDefinition::machine).filter(target.stateMachine()::equals).isPresent();
+        if (!same) {
+            view.showNotice(Messages.text("machine.convert.stale"));
+            return;
+        }
         ComponentTypeRegistry registry = place.registry();
         GridPoint spot = target.piece()
                 .map(piece -> MachineDuplication.spotRightOf(place.document(), registry,

@@ -118,6 +118,26 @@ class MachineConvertEntriesTest {
     }
 
     @Test
+    void aMachineChangedWhileTheAssistantWasOpenIsNotConvertedFromItsOldDiagram() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            entriesOf(fixture.view);
+            logicItem(fixture.view).doClick();
+            ConversionAssistant assistant = opened.getFirst();
+            int definitions = fixture.document.document().definitions().size();
+            StateMachine changed = fixture.document.document().definition(MachineFixtures.DEFINITION_ID)
+                    .flatMap(ComponentDefinition::machine).orElseThrow().withInitialStateId(Optional.of("s1"));
+            // as the AI would, while the assistant is open
+            fixture.document.execute(new EditMachineCommand(MachineFixtures.DEFINITION_ID, changed));
+
+            assistant.show(ConversionAssistant.Step.CREATE);
+            assistant.create();
+
+            assertThat(fixture.document.document().definitions()).hasSize(definitions);
+            assertThat(fixture.view.statusBar().text()).contains(Messages.text("machine.convert.stale"));
+        }
+    }
+
+    @Test
     void whileTheMachineIsTestedItIsOffWithItsReason() {
         try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
             entriesOf(fixture.view);
