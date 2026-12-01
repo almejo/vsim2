@@ -126,4 +126,24 @@ class MachineInferenceModelTest {
         assertThat(model.replaceSelection()).isTrue();
         assertThat(List.copyOf(model.unreachableStateIds())).isEmpty();
     }
+
+    @Test
+    void statesTheResetNeverReachesAreLeftOutUntilTheUserAsksForThem() {
+        InferredMachine counter = new InferredMachine(model.machine(), Set.of("s11"), List.of(), List.of("A", "B"),
+                List.of("Q1", "Q0"));
+        MachineInferenceModel withUnreachable = new MachineInferenceModel(counter);
+
+        assertThat(withUnreachable.showsUnreachable()).isFalse();
+        assertThat(withUnreachable.machine().states()).extracting(MachineState::id)
+                .containsExactly("s00", "s01", "s10");
+        assertThat(withUnreachable.machine().transitions())
+                .noneMatch(transition -> transition.fromId().equals("s11") || transition.toId().equals("s11"));
+        withUnreachable.setStateName("s11", " ");
+        assertThat(withUnreachable.problem()).as("a hidden state's name never blocks").isEmpty();
+
+        withUnreachable.setShowUnreachable(true);
+
+        assertThat(withUnreachable.machine().states()).hasSize(4);
+        assertThat(withUnreachable.problem()).isPresent();
+    }
 }

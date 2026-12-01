@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.machine;
 
-import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.panels.DialogButtons;
@@ -18,13 +17,15 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /**
  * What the «¿Qué máquina es?» dialog shows (spec §1, hito 6): the inferred diagram with the unreachable states dashed,
  * the names of the inputs and outputs to change, the states to name (each with the flip-flop values it stands for),
- * «Darles nombre», the «Reemplazar la selección por la pieza» box (off), and «Crear la máquina» / «Cancelar». A name
+ * «Darles nombre», «Mostrar estados inalcanzables» (off: the states the reset never reaches are left out of the
+ * diagram, the names and the machine created), the «Reemplazar la selección por la pieza» box (off), and «Crear la máquina» / «Cancelar». A name
  * that cannot be used says why and keeps «Crear la máquina» off; everything is the {@link MachineInferenceModel}'s.
  */
 final class MachineInferencePanel extends JPanel {
@@ -56,9 +57,11 @@ final class MachineInferencePanel extends JPanel {
     private final JButton cancelButton = new JButton(Messages.text("machine.infer.cancel"));
     private final JButton giveNamesButton = new JButton(Messages.text("machine.infer.giveNames"));
     private final JCheckBox replaceBox = new JCheckBox(Messages.text("machine.infer.replace"));
+    private final JCheckBox unreachableBox = new JCheckBox(Messages.text("machine.infer.showUnreachable"));
     private final List<JTextField> inputFields = new ArrayList<>();
     private final List<JTextField> outputFields = new ArrayList<>();
     private final List<JTextField> stateFields = new ArrayList<>();
+    private final List<List<JComponent>> stateRows = new ArrayList<>();
     private final List<String> stateIds;
 
     MachineInferencePanel(MachineInferenceModel model, Supplier<ColorScheme> scheme, Runnable create,
@@ -67,7 +70,7 @@ final class MachineInferencePanel extends JPanel {
         this.model = Objects.requireNonNull(model, "model");
         this.problemLabel = new ProblemLabel(scheme);
         this.preview = new MachineInferencePreview(scheme, model.machine(), model.unreachableStateIds());
-        this.stateIds = model.machine().states().stream().map(MachineState::id).toList();
+        this.stateIds = model.everyStateId();
         preview.getAccessibleContext().setAccessibleName(Messages.text("machine.infer.preview.accessible"));
         add(new JLabel(summary()), "span 2");
         add(preview, "grow, push");
@@ -80,12 +83,15 @@ final class MachineInferencePanel extends JPanel {
         giveNamesButton.addActionListener(event -> giveNames());
         replaceBox.setToolTipText(Messages.text("machine.infer.replace.tooltip"));
         replaceBox.addActionListener(event -> model.setReplaceSelection(replaceBox.isSelected()));
+        unreachableBox.setToolTipText(Messages.text("machine.infer.showUnreachable.tooltip"));
+        unreachableBox.setEnabled(!model.unreachableStateIds().isEmpty());
+        unreachableBox.addActionListener(event -> showUnreachable());
         refresh();
     }
 
     private String summary() {
         int unreachable = model.unreachableStateIds().size();
-        int states = model.machine().states().size();
+        int states = stateIds.size();
         int flipFlops = Integer.numberOfTrailingZeros(states);
         return unreachable == 0 ? Messages.format("machine.infer.summary", flipFlops, states)
                 : Messages.format("machine.infer.summary.unreachable", flipFlops, states, unreachable);
@@ -102,6 +108,7 @@ final class MachineInferencePanel extends JPanel {
         addPinRows(side, model.outputDefaults(), outputFields, model::outputName, model::setOutputName);
         side.add(sectionTitle("machine.infer.states"), "span 2, gaptop 8lp");
         side.add(statesPane(), "span 2, growx");
+        side.add(unreachableBox, "span 2, gaptop 4lp");
         side.add(giveNamesButton, "span 2, gaptop 4lp");
         side.add(replaceBox, "span 2, gaptop 8lp");
         return side;
@@ -130,7 +137,7 @@ final class MachineInferencePanel extends JPanel {
     }
 
     private JComponent statesPane() {
-        JPanel rows = new JPanel(new MigLayout("insets 0, wrap 3", "[grow, fill][][]"));
+        JPanel rows = new JPanel(new MigLayout("insets 0, wrap 3, hidemode 3", "[grow, fill][][]"));
         for (String stateId : stateIds) {
             JTextField field = new JTextField(model.stateName(stateId), NAME_COLUMNS);
             field.getAccessibleContext().setAccessibleName(Messages.format("machine.infer.stateAccessible",
@@ -141,9 +148,12 @@ final class MachineInferencePanel extends JPanel {
             });
             stateFields.add(field);
             rows.add(field);
-            rows.add(new JLabel(model.codeOf(stateId)));
-            rows.add(new JLabel(model.unreachableStateIds().contains(stateId)
-                    ? Messages.text("machine.infer.unreachable") : ""));
+            JLabel code = new JLabel(model.codeOf(stateId));
+            JLabel unreachable = new JLabel(model.unreachableStateIds().contains(stateId)
+                    ? Messages.text("machine.infer.unreachable") : "");
+            rows.add(code);
+            rows.add(unreachable);
+            stateRows.add(List.of(field, code, unreachable));
         }
         JScrollPane pane = new JScrollPane(rows);
         pane.setBorder(null);
@@ -151,6 +161,12 @@ final class MachineInferencePanel extends JPanel {
         pane.setPreferredSize(new java.awt.Dimension(pane.getPreferredSize().width,
                 Math.min(stateFields.size(), STATE_ROWS_SHOWN) * rowHeight + 4));
         return pane;
+    }
+
+    /** «Mostrar estados inalcanzables»: their rows and dashed circles come and go, and so does what is created. */
+    private void showUnreachable() {
+        model.setShowUnreachable(unreachableBox.isSelected());
+        refresh();
     }
 
     private void giveNames() {
@@ -163,7 +179,12 @@ final class MachineInferencePanel extends JPanel {
 
     /** The diagram, the problem sentence and «Crear la máquina» follow the model. */
     private void refresh() {
-        preview.show(model.machine(), model.unreachableStateIds());
+        for (int index = 0; index < stateIds.size(); index++) {
+            boolean shown = model.shows(stateIds.get(index));
+            stateRows.get(index).forEach(part -> part.setVisible(shown));
+        }
+        revalidate();
+        preview.show(model.machine(), model.showsUnreachable() ? model.unreachableStateIds() : Set.of());
         problemLabel.setText(model.problem().orElse(" "));
         createButton.setEnabled(model.problem().isEmpty());
     }
@@ -178,6 +199,10 @@ final class MachineInferencePanel extends JPanel {
 
     JButton giveNamesButton() {
         return giveNamesButton;
+    }
+
+    JCheckBox unreachableBox() {
+        return unreachableBox;
     }
 
     JCheckBox replaceBox() {

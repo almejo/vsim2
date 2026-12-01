@@ -22,8 +22,10 @@ import java.util.Set;
 
 /**
  * What the «¿Qué máquina es?» dialog edits before «Crear la máquina»: the names of the inputs and outputs (keyed by the
- * default ones the inference gave), the names of the states, and the «Reemplazar la selección por la pieza» option. The
- * machine to create is always the inferred one with the names that can be applied; the first name that cannot is
+ * default ones the inference gave), the names of the states, «Mostrar estados inalcanzables» (off) and the «Reemplazar
+ * la selección por la pieza» option. The machine to create is the inferred one with the names that can be applied,
+ * without the states neither the reset nor the power-on reach unless the user shows them (a one-hot circuit read back
+ * would otherwise bring every code that is not one-hot); the first name that cannot be applied is
  * {@link #problem() the problem} that blocks creating, said in words, and the last good name stays in the machine.
  */
 final class MachineInferenceModel {
@@ -33,6 +35,7 @@ final class MachineInferenceModel {
     private final Map<String, String> outputTexts = new HashMap<>();
     private final Map<String, String> stateTexts = new HashMap<>();
     private boolean replaceSelection;
+    private boolean showUnreachable;
     private Optional<Computed> computed = Optional.empty();
 
     /** The machine with the names applied, and what stopped the first name that could not be. */
@@ -124,6 +127,11 @@ final class MachineInferenceModel {
         return computed().problem();
     }
 
+    /** Every state the inference found, shown or not, in the machine's order. */
+    List<String> everyStateId() {
+        return inferred.machine().states().stream().map(MachineState::id).toList();
+    }
+
     /** The states no arrow leads to from the initial one: drawn dashed. */
     Set<String> unreachableStateIds() {
         return inferred.unreachableStateIds();
@@ -133,6 +141,21 @@ final class MachineInferenceModel {
     String codeOf(String stateId) {
         String code = stateId.substring(1);
         return String.join(" ", inferred.stateBitNames()) + " = " + code;
+    }
+
+    /** Whether the states the reset never reaches are shown, and created. */
+    boolean showsUnreachable() {
+        return showUnreachable;
+    }
+
+    void setShowUnreachable(boolean show) {
+        showUnreachable = show;
+        computed = Optional.empty();
+    }
+
+    /** Whether {@code stateId} is in the machine as it would be created now. */
+    boolean shows(String stateId) {
+        return showUnreachable || !inferred.unreachableStateIds().contains(stateId);
     }
 
     boolean replaceSelection() {
@@ -151,10 +174,11 @@ final class MachineInferenceModel {
     }
 
     private Computed compute() {
-        StateMachine machine = inferred.machine();
+        StateMachine machine = showUnreachable ? inferred.machine()
+                : MachineEdits.without(inferred.machine(), inferred.unreachableStateIds(), Set.of());
         List<String> problems = new ArrayList<>();
         Set<String> taken = new HashSet<>();
-        for (MachineState state : inferred.machine().states()) {
+        for (MachineState state : machine.states()) {
             String wanted = stateTexts.getOrDefault(state.id(), state.name()).strip();
             Optional<String> key = wanted.isEmpty() ? Optional.of("machine.stateName.blank")
                     : taken.contains(wanted) ? Optional.of("machine.stateName.taken") : Optional.empty();

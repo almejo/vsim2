@@ -48,14 +48,34 @@ class MachineInferencePanelTest {
     }
 
     @Test
-    void itShowsOneFieldForEachOutputAndStateAndDashesTheUnreachableOnes() {
+    void itShowsOneFieldForEachOutputAndReachedStateAndHidesTheUnreachableOnes() {
         assertThat(panel.outputFields()).extracting(field -> field.getText()).containsExactly("A", "B");
         assertThat(panel.inputFields()).isEmpty();
-        assertThat(panel.stateFields()).extracting(field -> field.getText()).containsExactly("S00", "S01", "S10",
-                "S11");
-        assertThat(panel.preview().dashedStateIds()).containsExactly("s11");
+        assertThat(visibleStateNames()).containsExactly("S00", "S01", "S10");
+        assertThat(panel.preview().dashedStateIds()).isEmpty();
+        assertThat(panel.unreachableBox().getText()).isEqualTo("Mostrar estados inalcanzables");
+        assertThat(panel.unreachableBox().isSelected()).isFalse();
+        assertThat(panel.unreachableBox().isEnabled()).isTrue();
         assertThat(panel.createButton().isEnabled()).isTrue();
         assertThat(panel.replaceBox().isSelected()).isFalse();
+    }
+
+    @Test
+    void showingTheUnreachableStatesDashesThemAndCreatesThemToo() {
+        panel.unreachableBox().doClick(0);
+
+        assertThat(visibleStateNames()).containsExactly("S00", "S01", "S10", "S11");
+        assertThat(panel.preview().dashedStateIds()).containsExactly("s11");
+        assertThat(model.machine().states()).hasSize(4);
+
+        panel.unreachableBox().doClick(0);
+
+        assertThat(model.machine().states()).hasSize(3);
+    }
+
+    private List<String> visibleStateNames() {
+        return panel.stateFields().stream().filter(java.awt.Component::isVisible).map(field -> field.getText())
+                .toList();
     }
 
     @Test
@@ -84,6 +104,7 @@ class MachineInferencePanelTest {
 
     @Test
     void giveNamesFillsTheStateFieldsAndTheModel() {
+        panel.unreachableBox().doClick(0);
         panel.giveNamesButton().doClick(0);
 
         assertThat(panel.stateFields()).extracting(field -> field.getText()).containsExactly("S0", "S1", "S2", "S3");
