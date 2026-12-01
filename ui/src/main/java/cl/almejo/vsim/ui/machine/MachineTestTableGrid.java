@@ -264,7 +264,6 @@ final class MachineTestTableGrid extends JComponent {
         requestFocusInWindow();
     }
 
-    /** Opens the column menu of a column header or cell for a popup trigger; true when it was one. */
     /**
      * The mouse of the cells and of the edge header: a press goes to {@code press} (which shows the column's menu when
      * it is the platform's trigger), a release shows the menu when that is the trigger.
@@ -284,6 +283,7 @@ final class MachineTestTableGrid extends JComponent {
         }
     }
 
+    /** Opens the column menu of a column header or cell for a popup trigger; true when it was one. */
     private boolean popupIfTrigger(MouseEvent event, JComponent source, OptionalInt column) {
         if (!event.isPopupTrigger() || column.isEmpty()) {
             return false;
