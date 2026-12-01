@@ -78,6 +78,27 @@ public final class KarnaughModel {
                 || spec.outputCount() > MAXIMUM_OUTPUTS) {
             throw new IllegalArgumentException("the wizard takes 2..4 inputs and 1..4 outputs");
         }
+        replace(spec);
+        changed();
+    }
+
+    /**
+     * Shows another assistant's {@code shown} as it is, read-only: its table (2..{@link
+     * KarnaughLayout#MAXIMUM_SPLIT_INPUTS} inputs, 5 drawn as two maps; 1..4 outputs) and its terms, not minimized
+     * again. Its form must be the options' form.
+     */
+    void show(Minimization shown) {
+        TruthTableSpec spec = shown.spec();
+        if (spec.inputCount() < MINIMUM_INPUTS || spec.inputCount() > KarnaughLayout.MAXIMUM_SPLIT_INPUTS
+                || spec.outputCount() > MAXIMUM_OUTPUTS || shown.form() != options.form()) {
+            throw new IllegalArgumentException("the maps show 2..5 inputs and 1..4 outputs, in the options' form");
+        }
+        replace(spec);
+        changed();
+        minimization = shown;
+    }
+
+    private void replace(TruthTableSpec spec) {
         title = spec.title();
         inputNames.clear();
         inputNames.addAll(spec.inputNames());
@@ -88,7 +109,6 @@ public final class KarnaughModel {
             values.add(new ArrayList<>(column));
         }
         selectedOutput = 0;
-        changed();
     }
 
     public String title() {

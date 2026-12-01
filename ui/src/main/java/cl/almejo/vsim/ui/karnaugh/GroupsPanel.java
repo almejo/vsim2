@@ -24,6 +24,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
@@ -418,8 +419,7 @@ final class GroupsPanel extends JPanel implements WizardStep {
                 graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 int top = (getHeight() - SWATCH) / 2;
                 if (explained) {
-                    graphics2D.setColor(GroupPalette.fill(colorIndex, dark, false));
-                    graphics2D.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                    GroupPalette.paintBand(graphics2D, colorIndex, new Rectangle(0, 0, getWidth(), getHeight()));
                 }
                 graphics2D.setColor(GroupPalette.fill(colorIndex, dark, true));
                 graphics2D.fillRoundRect(4, top, SWATCH, SWATCH, 6, 6);

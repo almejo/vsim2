@@ -446,13 +446,16 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    seguidos alternan entre dos tonos), una línea vertical separa estado, entradas, próximo estado, excitación (J y K, o
    T) y salidas, la fila bajo el puntero se marca, la que se elige con un clic queda marcada (con ↑ y ↓ se mueve) y los
    nombres de los estados salen enteros.
-4. **Ecuaciones**: con binario o Gray, si caben (hasta 4 variables), los mapas de Karnaugh de cada bit del próximo estado y
-   de cada salida, con sus grupos explicados como en «Circuito desde tabla de verdad»; si no caben, una tarjeta por ecuación
-   (D2, D1, R…) con la ecuación grande, cada término de su color como en Karnaugh, y debajo una línea por término con
-   su cuadrito de color y lo que dice con nombres de estado («Vale 1 en Rojo con N = 1», «en Verde o Verde parpadeo»,
-   «en cualquier estado»; los códigos sin estado no se nombran), con los bits («Q2 = 0, N = 1») al pasar el puntero. Con un flip-flop por estado no hace falta Karnaugh: cada ecuación
-   se lee de las flechas que llegan al estado («Llegan a S1: desde S0 con x.»), y se explica por qué la del estado
-   inicial va negada.
+4. **Ecuaciones**: una tarjeta por cada bit del próximo estado (o cada J y K, o T) y por cada salida, siempre con la
+   misma forma: arriba su mapa de Karnaugh con los grupos (con binario o Gray, si cabe: hasta 4 variables), luego la
+   ecuación grande con cada término del color de su grupo, y debajo una línea por término con su cuadrito de color y
+   lo que dice con nombres de estado («Vale 1 en «Rojo» con N = 1», «en «Verde» o «Verde parpadeo»», «en cualquier
+   estado»; los códigos sin estado no se nombran), con los bits («Q2 = 0, N = 1») al pasar el puntero. El color une
+   las tres cosas: al pasar el puntero por un grupo del mapa, un término de la ecuación o una línea se marcan los
+   otros dos, y un clic lo deja fijo; «¿Por qué?» muestra el álgebra del grupo, como en «Circuito desde tabla de
+   verdad». Si el mapa no cabe, la tarjeta va sin mapa y arriba se dice por qué. Con un flip-flop por estado no hace
+   falta Karnaugh: cada ecuación se lee de las flechas que llegan al estado («Llegan a S1: desde S0 con x.»), y se
+   explica por qué la del estado inicial va negada.
 5. **Crear**: el nombre del componente nuevo («Detector 11 · circuito»), los flip-flops (D, JK o T), las compuertas
    (AND / OR / NOT, Solo NAND o Solo NOR, también con un flip-flop por estado), lo que se va a crear y la revisión de
    VSim: «✓ El circuito hace lo mismo que la máquina», probado en cada estado con cada entrada (las que ninguna

@@ -4,7 +4,6 @@ import cl.almejo.vsim.core.logic.KarnaughLayout;
 import cl.almejo.vsim.core.logic.Minimization;
 import cl.almejo.vsim.core.machine.convert.ConversionPlan;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
 import cl.almejo.vsim.ui.panels.VerticalScrollPanel;
 import com.formdev.flatlaf.util.UIScale;
@@ -23,9 +22,10 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 /**
- * Step 4 «Ecuaciones»: with binary or Gray and a map that fits (decision 4 of hitos 5–7), the Karnaugh assistant's maps of
- * every next-state bit and output with their groups explained ({@link KarnaughMaps}); above, the minimized equations
- * with each term in words; with one flip-flop per state, the equations read from the arrows, each arrow in words.
+ * Step 4 «Ecuaciones»: one {@link EquationCard} per next-state bit (or flip-flop input) and per output, always in the
+ * same shape. With binary or Gray, each card has its Karnaugh map when the table fits one, then the minimized equation
+ * with each term in its group's colour, then each term in state words; with one flip-flop per state, the equations
+ * read from the arrows, each arrow in words.
  */
 final class EquationsStep extends JPanel {
 
@@ -55,16 +55,12 @@ final class EquationsStep extends JPanel {
         texts.clear();
         cards.clear();
         Optional<Minimization> minimization = shown.minimization();
-        if (minimization.isPresent() && shown.mapFits()) {
-            JPanel maps = new JPanel(new BorderLayout());
-            maps.add(paragraph(Messages.text("machine.convert.equations.help"), Font.PLAIN), BorderLayout.NORTH);
-            maps.add(KarnaughMaps.of(minimization.get().spec(), minimization.get().form(), animations),
-                    BorderLayout.CENTER);
-            add(maps, BorderLayout.CENTER);
-        } else if (minimization.isPresent()) {
-            add(equations(Messages.format("machine.convert.equations.noMap", shown.table().variableCount(),
-                    KarnaughLayout.MAXIMUM_INPUTS),
-                    ConversionTexts.minimizedCards(shown, model.machine(), minimization.get())));
+        if (minimization.isPresent()) {
+            String introduction = shown.mapFits() ? Messages.text("machine.convert.equations.help")
+                    : Messages.format("machine.convert.equations.noMap", shown.table().variableCount(),
+                    KarnaughLayout.MAXIMUM_INPUTS);
+            add(equations(introduction, ConversionTexts.minimizedCards(shown, model.machine(), minimization.get(),
+                    animations)));
         } else {
             add(equations(Messages.text("machine.convert.equations.oneHot"),
                     ConversionTexts.readCards(shown, model.machine())));
@@ -103,12 +99,12 @@ final class EquationsStep extends JPanel {
         return List.copyOf(texts);
     }
 
-    /** The equation cards the step shows, without a map (tests). */
+    /** The equation cards the step shows (tests). */
     List<EquationCard> equationCards() {
         return List.copyOf(cards);
     }
 
-    /** Whether the step shows the Karnaugh maps (tests). */
+    /** Whether the cards show their Karnaugh maps (tests). */
     boolean showsMaps() {
         return shown != null && shown.minimization().isPresent() && shown.mapFits();
     }

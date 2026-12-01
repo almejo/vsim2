@@ -11,14 +11,18 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 /**
  * One minimized expression, «F = B'C + BD», with each term painted in its group's colour (read at paint time, so a
- * theme change recolours it) and the rest in the theme's text colour.
+ * theme change recolours it) and the rest in the theme's text colour. Once {@link #link linked} to a hover, the term
+ * of the explained group gets a soft band of its colour, and pointing at a term explains its group.
  */
 public final class ColoredExpression extends JComponent {
 
@@ -30,9 +34,60 @@ public final class ColoredExpression extends JComponent {
     private static final int PADDING = 4;
 
     private final List<Run> runs;
+    private HoverState hover;
 
     public ColoredExpression(List<Run> runs) {
         this.runs = List.copyOf(runs);
+    }
+
+    /**
+     * Ties the terms to {@code linkedHover}, whose groups are the terms' colour indices (an equation whose colours are
+     * its term indices): the explained group's term is banded, pointing at a term explains it and a click pins it.
+     */
+    public void link(HoverState linkedHover) {
+        hover = linkedHover;
+        MouseAdapter mouse = new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent event) {
+                int colorIndex = colorIndexAt(event.getX());
+                if (colorIndex >= 0) {
+                    linkedHover.setGroup(colorIndex);
+                }
+            }
+
+            @Override
+            public void mousePressed(MouseEvent event) {
+                int colorIndex = colorIndexAt(event.getX());
+                if (colorIndex >= 0) {
+                    linkedHover.togglePin(colorIndex);
+                }
+            }
+        };
+        addMouseListener(mouse);
+        addMouseMotionListener(mouse);
+        linkedHover.addListener(this::repaint);
+    }
+
+    /** The colour index of the term drawn with a band (the explained group's), or -1 for none. */
+    public int emphasized() {
+        if (hover == null || hover.group() < 0) {
+            return -1;
+        }
+        return runs.stream().anyMatch(run -> run.colorIndex() == hover.group()) ? hover.group() : -1;
+    }
+
+    /** The colour index of the term at {@code x}, or -1 off the terms. */
+    private int colorIndexAt(int x) {
+        FontMetrics metrics = getFontMetrics(expressionFont());
+        int left = PADDING;
+        for (Run run : runs) {
+            int right = left + metrics.stringWidth(run.text());
+            if (x >= left && x < right) {
+                return run.colorIndex();
+            }
+            left = right;
+        }
+        return -1;
     }
 
     /**
@@ -109,11 +164,17 @@ public final class ColoredExpression extends JComponent {
             boolean dark = WizardColors.dark();
             int x = PADDING;
             int y = PADDING + metrics.getAscent();
+            int emphasized = emphasized();
             for (Run run : runs) {
+                int width = metrics.stringWidth(run.text());
+                if (emphasized >= 0 && run.colorIndex() == emphasized) {
+                    GroupPalette.paintBand(graphics2D, emphasized, new Rectangle(x - PADDING / 2, PADDING / 2,
+                            width + PADDING, metrics.getHeight() + PADDING));
+                }
                 graphics2D.setColor(run.colorIndex() < 0 ? WizardColors.foreground()
                         : GroupPalette.color(run.colorIndex(), dark));
                 graphics2D.drawString(run.text(), x, y);
-                x += metrics.stringWidth(run.text());
+                x += width;
             }
         } finally {
             graphics2D.dispose();

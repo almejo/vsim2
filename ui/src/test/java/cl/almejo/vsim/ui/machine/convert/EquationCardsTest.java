@@ -10,6 +10,8 @@ import cl.almejo.vsim.core.machine.convert.StateEncoding;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.karnaugh.ColoredExpression;
+import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
+import cl.almejo.vsim.ui.machine.MachineFixtures;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +21,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Step 4 without a map: one card per equation, coloured terms, each explained in state words. */
+/** Step 4: one card per equation (its map when there is one, the coloured equation, each term in state words). */
 class EquationCardsTest {
 
     @BeforeEach
@@ -48,7 +50,11 @@ class EquationCardsTest {
     }
 
     private ConversionAssistant assistant(StateEncoding encoding) {
-        ConversionAssistantModel model = new ConversionAssistantModel(trafficLight(), "Semáforo", "circuito-1",
+        return assistant(trafficLight(), encoding);
+    }
+
+    private ConversionAssistant assistant(StateMachine machine, StateEncoding encoding) {
+        ConversionAssistantModel model = new ConversionAssistantModel(machine, "Semáforo", "circuito-1",
                 "Semáforo · circuito", name -> Optional.empty(), StandardComponentTypes.registry(),
                 Background.inline());
         model.chooseEncoding(encoding);
@@ -107,5 +113,40 @@ class EquationCardsTest {
         EquationsStep step = assistant(StateEncoding.ONE_HOT).equationsStep();
 
         assertThat(step.equationCards()).extracting(EquationCard::title).contains("DRojo", "DEspera", "R");
+    }
+
+    @Test
+    void withFewVariablesEachCardHasItsMapThenTheEquationThenTheLines() {
+        EquationsStep step = assistant(MachineFixtures.detector(), StateEncoding.GRAY).equationsStep();
+
+        assertThat(step.showsMaps()).isTrue();
+        assertThat(step.equationCards()).extracting(EquationCard::title).containsExactly("D1", "D0", "Z");
+        assertThat(step.equationCards()).allSatisfy(card -> {
+            KarnaughMaps maps = card.maps().orElseThrow();
+            assertThat(maps.mapCount()).isEqualTo(1);
+            assertThat(card.lines()).isNotEmpty();
+            assertThat(card.position(maps)).isLessThan(card.position(card.equation()));
+            assertThat(card.position(card.equation())).isLessThan(card.position(card.lineRow(0)));
+        });
+        assertThat(step.texts()).contains("D1", "D1 = Q0·x");
+    }
+
+    @Test
+    void hoveringAGroupLightsItsTermAndLineAndTheLineLightsTheGroup() {
+        EquationCard card = assistant(MachineFixtures.detector(), StateEncoding.GRAY).equationsStep()
+                .equationCards().getFirst();
+        KarnaughMaps maps = card.maps().orElseThrow();
+        assertThat(card.highlightedLine()).as("nothing explained before the mouse comes").isEqualTo(-1);
+
+        card.hover().setGroup(0);
+
+        assertThat(card.highlightedLine()).isZero();
+        assertThat(card.equation().emphasized()).isZero();
+        assertThat(card.whyText()).contains("Queda ");
+
+        card.hover().setGroup(-1);
+        card.pointAtLine(0);
+
+        assertThat(maps.explainedGroup()).isZero();
     }
 }

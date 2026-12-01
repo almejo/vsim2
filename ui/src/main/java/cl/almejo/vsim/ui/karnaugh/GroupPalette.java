@@ -1,6 +1,8 @@
 package cl.almejo.vsim.ui.karnaugh;
 
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
 
 /**
  * The fixed colours of the Karnaugh groups (spec §3): one hue per group index, with a variant for light themes
@@ -16,6 +18,7 @@ public final class GroupPalette {
     private static final int LIGHT_FILL_ALPHA = 38;
     private static final int DARK_FILL_ALPHA = 56;
     private static final int EMPHASIZED_FILL_ALPHA = 90;
+    private static final int BAND_ARC = 8;
 
     private GroupPalette() {
     }
@@ -34,5 +37,14 @@ public final class GroupPalette {
     static Color fill(int index, boolean dark, boolean emphasized) {
         int alpha = emphasized ? EMPHASIZED_FILL_ALPHA : dark ? DARK_FILL_ALPHA : LIGHT_FILL_ALPHA;
         return new Color((color(index, dark).getRGB() & 0xFFFFFF) | alpha << 24, true);
+    }
+
+    /**
+     * The soft band behind what explains group colour {@code index} while it is explained (a legend line, a term, a
+     * line of a card), in the theme read now.
+     */
+    public static void paintBand(Graphics2D graphics, int index, Rectangle area) {
+        graphics.setColor(fill(index, WizardColors.dark(), false));
+        graphics.fillRoundRect(area.x, area.y, area.width, area.height, BAND_ARC, BAND_ARC);
     }
 }

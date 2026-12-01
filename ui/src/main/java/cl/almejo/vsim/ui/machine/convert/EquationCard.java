@@ -1,7 +1,11 @@
 package cl.almejo.vsim.ui.machine.convert;
 
+import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.ColoredExpression;
 import cl.almejo.vsim.ui.karnaugh.GroupChip;
+import cl.almejo.vsim.ui.karnaugh.GroupPalette;
+import cl.almejo.vsim.ui.karnaugh.HoverState;
+import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
 import net.miginfocom.swing.MigLayout;
 
@@ -11,22 +15,37 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
+import java.awt.Component;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * One equation of step 4 without a map: the signal's name as the title, the equation large with each term in its
- * Karnaugh group colour, and below one line per term: its colour chip, the term and what it means in state words (the
- * bits it came from in the tooltip).
+ * One equation of step 4, always in the same shape: the signal's name as the title, its Karnaugh map when there is
+ * one, the equation large with each term in its group's colour, and below one line per term: its colour chip, the
+ * term and what it means in state words (the bits it came from in the tooltip). The colour ties the three together
+ * through one {@link HoverState}: pointing at a group, a term or a line lights the other two, and a click pins it.
+ * With a map, «¿Por qué?» opens the algebra of the explained group.
  */
 final class EquationCard extends JPanel {
+
+    private static final String EXPANDED = " ▾";
+    private static final String COLLAPSED = " ▸";
 
     /**
      * One line under the equation.
      *
-     * @param colorIndex  the palette colour of the term; -1 for a plain line without a chip
+     * @param colorIndex  the palette colour of the term (its index in the equation); -1 for a plain line without a
+     *                    chip
      * @param term        the term as written in the equation (empty for a plain line)
      * @param explanation what it says, in state words
      * @param bits        the same in bits («Q2 = 0, N = 1»), for the tooltip; empty when there is none
@@ -47,27 +66,77 @@ final class EquationCard extends JPanel {
 
     private final String title;
     private final ColoredExpression equation;
+    private final JScrollPane equationScroll;
     private final List<Line> lines;
+    private final List<JPanel> lineRows = new ArrayList<>();
+    private final HoverState hover;
+    private final KarnaughMaps maps;
+    private final JToggleButton whyToggle = new JToggleButton();
+    private final JTextArea why = Paragraphs.of("");
 
+    /** A card without a map. */
     EquationCard(String title, ColoredExpression equation, List<Line> lines) {
-        super(new MigLayout("insets 8 12 8 12, fillx, wrap 1", "[grow, fill]"));
+        this(title, equation, lines, new HoverState(), Optional.empty());
+    }
+
+    /**
+     * @param hover what the card points at, shared with {@code maps}; nothing is explained until the mouse comes
+     * @param maps  the equation's map, when it has one
+     */
+    EquationCard(String title, ColoredExpression equation, List<Line> lines, HoverState hover,
+                 Optional<KarnaughMaps> maps) {
+        super(new MigLayout("insets 8 12 8 12, fillx, wrap 1, hidemode 3", "[grow, fill]"));
         this.title = Objects.requireNonNull(title, "title");
         this.equation = Objects.requireNonNull(equation, "equation");
         this.lines = List.copyOf(lines);
+        this.hover = hover;
+        this.maps = maps.orElse(null);
+        hover.setGroup(-1);
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, titleLabel.getFont().getSize2D() * 1.1f));
         add(titleLabel);
-        JScrollPane equationScroll = new JScrollPane(equation, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
+        maps.ifPresent(map -> add(map, "growx 0, gaptop 4"));
+        equation.link(hover);
+        equationScroll = new JScrollPane(equation, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         equationScroll.setBorder(BorderFactory.createEmptyBorder());
         equationScroll.setOpaque(false);
         equationScroll.getViewport().setOpaque(false);
         add(equationScroll, "wmin 100");
-        this.lines.forEach(line -> add(row(line), "wmin 100, gapleft 4"));
+        this.lines.forEach(line -> {
+            JPanel row = row(line);
+            lineRows.add(row);
+            add(row, "wmin 100, gapleft 4");
+        });
+        boolean explainable = maps.isPresent() && !this.lines.isEmpty();
+        whyToggle.putClientProperty("JButton.buttonType", "borderless");
+        whyToggle.addActionListener(event -> explain());
+        whyToggle.setVisible(explainable);
+        add(whyToggle, "growx 0, gapleft 4");
+        why.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 0));
+        add(why, "wmin 100");
+        hover.addListener(this::hoverChanged);
+        explain();
     }
 
-    private static JPanel row(Line line) {
-        JPanel row = new JPanel(new MigLayout("insets 0, fillx, aligny center", "[][][grow, fill]"));
+    private JPanel row(Line line) {
+        JPanel row = new JPanel(new MigLayout("insets 2 4 2 4, fillx, aligny center", "[][][grow, fill]")) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                if (line.colorIndex() >= 0 && line.colorIndex() == hover.group()) {
+                    Graphics2D graphics2D = (Graphics2D) graphics.create();
+                    try {
+                        graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                                RenderingHints.VALUE_ANTIALIAS_ON);
+                        GroupPalette.paintBand(graphics2D, line.colorIndex(),
+                                new Rectangle(0, 0, getWidth(), getHeight()));
+                    } finally {
+                        graphics2D.dispose();
+                    }
+                }
+            }
+        };
         row.setOpaque(false);
         List<JComponent> parts = new ArrayList<>();
         if (line.colorIndex() >= 0) {
@@ -76,13 +145,54 @@ final class EquationCard extends JPanel {
             parts.forEach(row::add);
         }
         JTextArea explanation = Paragraphs.of(line.explanation());
+        explanation.setOpaque(false);
         parts.add(explanation);
         row.add(explanation, line.colorIndex() >= 0 ? "wmin 100" : "skip 2, wmin 100");
         if (!line.bits().isEmpty()) {
             row.setToolTipText(line.bits());
             parts.forEach(part -> part.setToolTipText(line.bits()));
         }
+        if (line.colorIndex() >= 0) {
+            MouseAdapter mouse = new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent event) {
+                    pointAtLine(lines.indexOf(line));
+                }
+
+                @Override
+                public void mousePressed(MouseEvent event) {
+                    hover.togglePin(line.colorIndex());
+                }
+            };
+            row.addMouseListener(mouse);
+            parts.forEach(part -> part.addMouseListener(mouse));
+        }
         return row;
+    }
+
+    /** The mouse came to line {@code index}: its group is explained (on the map and in the equation too). */
+    void pointAtLine(int index) {
+        int colorIndex = lines.get(index).colorIndex();
+        if (colorIndex >= 0) {
+            hover.setGroup(colorIndex);
+        }
+    }
+
+    private void hoverChanged() {
+        lineRows.forEach(JComponent::repaint);
+        explain();
+    }
+
+    /** «¿Por qué?»: the algebra of the explained group, or how to choose one. */
+    private void explain() {
+        whyToggle.setText(Messages.text("karnaugh.groups.why") + (whyToggle.isSelected() ? EXPANDED : COLLAPSED));
+        String text = whyText();
+        if (!text.equals(why.getText())) {
+            why.setText(text);
+        }
+        why.setVisible(whyToggle.isVisible() && whyToggle.isSelected());
+        revalidate();
+        repaint();
     }
 
     String title() {
@@ -95,5 +205,43 @@ final class EquationCard extends JPanel {
 
     List<Line> lines() {
         return lines;
+    }
+
+    HoverState hover() {
+        return hover;
+    }
+
+    Optional<KarnaughMaps> maps() {
+        return Optional.ofNullable(maps);
+    }
+
+    /** The line lit with its group's colour, or -1 for none. */
+    int highlightedLine() {
+        for (int index = 0; index < lines.size(); index++) {
+            int colorIndex = lines.get(index).colorIndex();
+            if (colorIndex >= 0 && colorIndex == hover.group()) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    /** What «¿Por qué?» says now: the explained group's algebra, or how to choose a group. */
+    String whyText() {
+        if (maps == null) {
+            return "";
+        }
+        List<String> algebra = maps.why();
+        return algebra.isEmpty() ? Messages.text("machine.convert.equations.whyHint") : String.join("\n", algebra);
+    }
+
+    JComponent lineRow(int index) {
+        return lineRows.get(index);
+    }
+
+    /** Where {@code part} (the map, the equation or a line) is among the card's rows, top first (tests). */
+    int position(Component part) {
+        Component row = part == equation ? equationScroll : part;
+        return getComponentZOrder(row);
     }
 }

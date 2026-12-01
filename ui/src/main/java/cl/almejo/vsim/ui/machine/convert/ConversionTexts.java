@@ -21,6 +21,7 @@ import cl.almejo.vsim.core.machine.convert.TermStates;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.QuotedNames;
 import cl.almejo.vsim.ui.karnaugh.ColoredExpression;
+import cl.almejo.vsim.ui.karnaugh.HoverState;
 import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
 import cl.almejo.vsim.ui.problems.MachineProblemText;
 
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -233,8 +235,12 @@ public final class ConversionTexts {
         return parts.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", parts));
     }
 
-    /** The minimized equations as cards: each term with its Karnaugh colour, in state words; for a table too big for a map. */
-    static List<EquationCard> minimizedCards(ConversionPlan plan, StateMachine machine, Minimization minimization) {
+    /**
+     * The minimized equations as cards: their map when the plan's table fits one, each term with its Karnaugh colour
+     * (its index) and in state words; {@code animations} is Preferencias ▸ «Animaciones», asked by the maps.
+     */
+    static List<EquationCard> minimizedCards(ConversionPlan plan, StateMachine machine, Minimization minimization,
+                                             BooleanSupplier animations) {
         List<EquationCard> cards = new ArrayList<>();
         List<String> names = minimization.spec().inputNames();
         boolean sumOfProducts = minimization.form() == Minimization.Form.SUM_OF_PRODUCTS;
@@ -252,8 +258,11 @@ public final class ConversionTexts {
                         : "machine.convert.term.zero", where(states)), bits));
             }
             List<ColoredExpression.Run> runs = ColoredExpression.runsOf(minimization, output, term -> term);
+            HoverState hover = new HoverState();
+            Optional<KarnaughMaps> maps = plan.mapFits()
+                    ? Optional.of(new KarnaughMaps(minimization, output, hover, animations)) : Optional.empty();
             cards.add(new EquationCard(minimization.spec().outputNames().get(output), new ColoredExpression(runs),
-                    lines));
+                    lines, hover, maps));
         }
         return cards;
     }

@@ -17,6 +17,11 @@ public final class KarnaughLayout {
 
     public static final int MINIMUM_INPUTS = 2;
     public static final int MAXIMUM_INPUTS = 4;
+    /**
+     * The most inputs drawn as Karnaugh maps: one more than {@link #MAXIMUM_INPUTS} is two maps of the other inputs
+     * side by side, one for each value of the first input (the textbook layout).
+     */
+    public static final int MAXIMUM_SPLIT_INPUTS = MAXIMUM_INPUTS + 1;
 
     private final int inputCount;
     private final int rowVariableCount;
