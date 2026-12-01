@@ -102,6 +102,19 @@ class MachineConversionTest {
     }
 
     @Test
+    void mapsFitUpToFiveVariablesDrawnAsTwoMaps() {
+        ConversionOptions binary = ConversionOptions.DEFAULTS.withEncoding(StateEncoding.BINARY);
+
+        ConversionPlan five = MachineConversion.plan(ConversionMachines.ring(5, 2), binary);
+        ConversionPlan six = MachineConversion.plan(ConversionMachines.ring(5, 3), binary);
+
+        assertThat(five.table().variableCount()).isEqualTo(5);
+        assertThat(five.mapFits()).isTrue();
+        assertThat(six.table().variableCount()).isEqualTo(6);
+        assertThat(six.mapFits()).isFalse();
+    }
+
+    @Test
     void binaryGivesTheMockupsEquationsForTheDetector() {
         ConversionPlan plan = MachineConversion.plan(ConversionMachines.detector(),
                 ConversionOptions.DEFAULTS.withEncoding(StateEncoding.BINARY));

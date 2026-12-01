@@ -17,6 +17,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import java.awt.Component;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -95,7 +96,7 @@ final class EquationCard extends JPanel {
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, titleLabel.getFont().getSize2D() * 1.1f));
         add(titleLabel);
-        maps.ifPresent(map -> add(map, "growx 0, gaptop 4"));
+        maps.ifPresent(map -> add(map, "growx 0, gaptop 4, gapleft 8"));
         equation.link(hover);
         equationScroll = new JScrollPane(equation, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -112,7 +113,10 @@ final class EquationCard extends JPanel {
         whyToggle.putClientProperty("JButton.buttonType", "borderless");
         whyToggle.addActionListener(event -> explain());
         whyToggle.setVisible(explainable);
-        add(whyToggle, "growx 0, gapleft 4");
+        JPanel whyRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        whyRow.setOpaque(false);
+        whyRow.add(whyToggle);
+        add(whyRow, "gapleft 4");
         why.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 0));
         add(why, "wmin 100");
         hover.addListener(this::hoverChanged);

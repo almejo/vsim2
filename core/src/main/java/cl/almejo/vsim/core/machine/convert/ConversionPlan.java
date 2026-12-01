@@ -15,9 +15,9 @@ import java.util.Optional;
  * @param minimization      binary and Gray: the table minimized in the options' form; empty for one flip-flop per state
  *                          and when unavailable
  * @param equations         one flip-flop per state: one equation per excitation and output column; empty otherwise
- * @param mapFits           whether a Karnaugh map of the columns fits (state bits + input bits from
- *                          {@code KarnaughLayout.MINIMUM_INPUTS} to {@code KarnaughLayout.MAXIMUM_INPUTS}); above, the
- *                          step shows the equations with each term explained in words
+ * @param mapFits           whether Karnaugh maps of the columns fit (state bits + input bits from
+ *                          {@code KarnaughLayout.MINIMUM_INPUTS} to {@code KarnaughLayout.MAXIMUM_SPLIT_INPUTS}, the
+ *                          most as two maps); above, the step shows the equations without maps
  * @param unavailableReason the message key of why these options cannot be built (binary or Gray of a machine too big
  *                          for a truth table); empty when they can
  */

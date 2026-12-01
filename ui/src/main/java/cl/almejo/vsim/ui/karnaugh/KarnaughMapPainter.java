@@ -97,7 +97,7 @@ final class KarnaughMapPainter {
         List<String> names = new ArrayList<>();
         boolean allShort = true;
         for (int input : inputs) {
-            String name = view.model.inputNames().get(input).strip();
+            String name = view.inputName(input).strip();
             names.add(name);
             allShort &= name.length() <= 1;
         }
@@ -128,7 +128,7 @@ final class KarnaughMapPainter {
         for (int row = 0; row < layout.rows(); row++) {
             for (int column = 0; column < layout.columns(); column++) {
                 Rectangle cell = geometry.cell(row, column);
-                int tableRow = layout.tableRow(row, column);
+                int tableRow = view.tableRow(row, column);
                 LogicValue cellValue = view.model.value(view.output, tableRow);
                 graphics.setColor(view.showGroups && cellValue == neverGrouped ? WizardColors.muted()
                         : WizardColors.foreground());
@@ -167,7 +167,7 @@ final class KarnaughMapPainter {
             int index = order.get(position);
             boolean explained = practice ? selected.isPresent() && selected.getAsInt() == index
                     : view.explainedGroup().equals(OptionalInt.of(index));
-            int colour = practice ? index : view.model.colorIndex(view.output, index);
+            int colour = practice ? index : view.groupColor(index);
             for (Rectangle2D piece : geometry.pieces(groups.get(index), inset(position))) {
                 RoundRectangle2D shape = new RoundRectangle2D.Double(piece.getX(), piece.getY(), piece.getWidth(),
                         piece.getHeight(), arc, arc);
@@ -241,11 +241,11 @@ final class KarnaughMapPainter {
     }
 
     private void paintHighlight(Graphics2D graphics, MapGeometry geometry) {
-        OptionalInt row = view.highlightedRow();
-        if (row.isEmpty()) {
+        Optional<KarnaughLayout.GridCell> highlighted = view.highlightedCell();
+        if (highlighted.isEmpty()) {
             return;
         }
-        KarnaughLayout.GridCell gridCell = view.karnaughLayout().cell(row.getAsInt());
+        KarnaughLayout.GridCell gridCell = highlighted.get();
         Rectangle cell = geometry.cell(gridCell.row(), gridCell.column());
         graphics.setColor(WizardColors.highlight());
         graphics.setStroke(new BasicStroke(3f));

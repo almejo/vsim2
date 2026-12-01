@@ -70,6 +70,44 @@ class KarnaughMapsTest {
     }
 
     @Test
+    void fiveVariablesAreTwoMapsAndAGroupInBothReadsAsOne() {
+        // G = Q1'Q0 (on both maps) + Q2·Q1·N·P (only on Q2 = 1)
+        Minimization minimization = minimized(List.of("Q2", "Q1", "Q0", "N", "P"),
+                row -> (row >> 2 & 0b11) == 0b01 || row == 0b11011 || row == 0b11111);
+        HoverState hover = new HoverState();
+        hover.setGroup(-1);
+        KarnaughMaps maps = new KarnaughMaps(minimization, 0, hover, () -> false);
+        List<Term> terms = minimization.outputs().getFirst().terms();
+        int both = terms.indexOf(new Term(0b01100, 0b00100));
+        int one = terms.indexOf(new Term(0b11011, 0b11011));
+        assertThat(both).isNotNegative();
+        assertThat(one).isNotNegative();
+
+        assertThat(maps.mapCount()).isEqualTo(2);
+        assertThat(maps.titles()).containsExactly("Q2 = 0", "Q2 = 1");
+        KarnaughMapView low = maps.view(0);
+        KarnaughMapView high = maps.view(1);
+        assertThat(low.karnaughLayout().inputCount()).isEqualTo(4);
+        assertThat(high.tableRow(0, 0)).isEqualTo(16);
+        assertThat(low.drawnGroups().get(both).cells()).hasSize(4)
+                .isEqualTo(high.drawnGroups().get(both).cells());
+        assertThat(low.drawnGroups().get(one).cells()).isEmpty();
+        assertThat(high.drawnGroups().get(one).cells()).hasSize(2);
+        assertThat(low.groupColor(both)).isEqualTo(high.groupColor(both));
+
+        high.setSize(400, 400);
+        moveTo(high, centerOf(high, both));
+
+        assertThat(hover.group()).isEqualTo(both);
+        assertThat(low.explainedGroup()).hasValue(both);
+        assertThat(high.explainedGroup()).hasValue(both);
+        assertThat(hover.row()).isGreaterThanOrEqualTo(16);
+        assertThat(high.highlightedCell()).isPresent();
+        assertThat(low.highlightedCell()).isEmpty();
+        assertThat(maps.why()).isNotEmpty();
+    }
+
+    @Test
     void theMapsShowTheTermsTheyAreGivenNotOtherOnes() {
         // G = AB, given as ABC' + ABC: two groups of one cell, not the minimizer's one group of two
         Minimization minimization = minimized(List.of("A", "B", "C"), row -> row >= 6);

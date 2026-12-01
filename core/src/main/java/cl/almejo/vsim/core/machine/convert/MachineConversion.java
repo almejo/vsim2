@@ -94,7 +94,7 @@ public final class MachineConversion {
         StateCodes codes = codes(machine, options.encoding());
         TransitionTable table = table(machine, codes, options.flipFlops());
         boolean mapFits = table.variableCount() >= KarnaughLayout.MINIMUM_INPUTS
-                && table.variableCount() <= KarnaughLayout.MAXIMUM_INPUTS;
+                && table.variableCount() <= KarnaughLayout.MAXIMUM_SPLIT_INPUTS;
         if (options.encoding() == StateEncoding.ONE_HOT) {
             return new ConversionPlan(options, codes, table, Optional.empty(),
                     ArrowEquations.equations(machine, codes, table), mapFits, Optional.empty());

@@ -25,6 +25,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -54,6 +55,8 @@ final class KarnaughMapView extends JComponent {
     private static final int MARGIN = 8;
     private static final int HEADER = 46;
     static final int BASE_INSET = 4;
+    /** The {@code half} of a map that shows the whole table. */
+    static final int WHOLE = -1;
     private static final int INSET_STEP = 4;
     /** How often the ants step, like the canvas selection's. */
     private static final int ANTS_MILLISECONDS = 90;
@@ -62,6 +65,11 @@ final class KarnaughMapView extends JComponent {
     private final HoverState hover;
     final int output;
     final boolean showGroups;
+    /**
+     * {@link #WHOLE}, or the half of a 5-input table this map shows: the rows where the first input is 0 or 1, the
+     * other four inputs on the map (one of the two side-by-side maps of {@link KarnaughMaps}).
+     */
+    private final int half;
     /** Preferencias ▸ «Animaciones»: with «No» the outlines stay still (no marching ants). */
     private final BooleanSupplier animations;
     private boolean followsPractice = true;
@@ -83,7 +91,14 @@ final class KarnaughMapView extends JComponent {
 
     KarnaughMapView(KarnaughModel model, HoverState hover, int output, boolean showGroups,
                     BooleanSupplier animations) {
+        this(model, hover, output, showGroups, animations, WHOLE);
+    }
+
+    /** A map of half {@code half} of a 5-input table (0 or 1: the first input's value), or {@link #WHOLE}. */
+    KarnaughMapView(KarnaughModel model, HoverState hover, int output, boolean showGroups,
+                    BooleanSupplier animations, int half) {
         this.model = model;
+        this.half = half;
         this.hover = hover;
         this.output = output;
         this.showGroups = showGroups;
@@ -144,7 +159,42 @@ final class KarnaughMapView extends JComponent {
     }
 
     KarnaughLayout karnaughLayout() {
-        return KarnaughLayout.of(model.inputCount());
+        return KarnaughLayout.of(model.inputCount() - firstInput());
+    }
+
+    /** The first input on the map: 0, or 1 on a half (the first input is the half's). */
+    private int firstInput() {
+        return half == WHOLE ? 0 : 1;
+    }
+
+    /** The table rows before this map's: 0, or on half 1 the rows where the first input is 0. */
+    private int firstRow() {
+        return half == WHOLE ? 0 : half << (model.inputCount() - 1);
+    }
+
+    /** The truth-table row shown at {@code (row, column)} of this map. */
+    int tableRow(int row, int column) {
+        return firstRow() + karnaughLayout().tableRow(row, column);
+    }
+
+    /** Where truth-table row {@code tableRow} sits on this map; empty when it is on the other half. */
+    Optional<KarnaughLayout.GridCell> cellOf(int tableRow) {
+        KarnaughLayout layout = karnaughLayout();
+        int mapRow = tableRow - firstRow();
+        if (mapRow < 0 || mapRow >= 1 << layout.inputCount()) {
+            return Optional.empty();
+        }
+        return Optional.of(layout.cell(mapRow));
+    }
+
+    /** The name of input {@code mapInput} of this map (0 = its first). */
+    String inputName(int mapInput) {
+        return model.inputNames().get(firstInput() + mapInput);
+    }
+
+    /** The palette colour of VSim's group {@code index} of this map's output. */
+    int groupColor(int index) {
+        return model.colorIndex(output, index);
     }
 
     /** The ticker that moves the ants (a hand-driven one in tests). */
@@ -202,7 +252,10 @@ final class KarnaughMapView extends JComponent {
         repaint();
     }
 
-    /** The groups drawn, in legend order (empty without groups or for a constant 0). */
+    /**
+     * The groups drawn, in legend order (empty without groups or for a constant 0). On a half, a group whose term needs
+     * the first input at the other value has no cells here, so every index stays its term's.
+     */
     List<KarnaughGroup> groups() {
         if (!showGroups) {
             return List.of();
@@ -210,9 +263,22 @@ final class KarnaughMapView extends JComponent {
         List<KarnaughGroup> groups = new ArrayList<>();
         KarnaughLayout layout = karnaughLayout();
         for (Term term : model.minimization().outputs().get(output).terms()) {
-            groups.add(layout.group(term));
+            groups.add(onThisMap(term).map(layout::group)
+                    .orElseGet(() -> new KarnaughGroup(term, Set.of(), List.of())));
         }
         return groups;
+    }
+
+    /** {@code term} without the first input on a half, or empty when it lies on the other half. */
+    private Optional<Term> onThisMap(Term term) {
+        if (half == WHOLE) {
+            return Optional.of(term);
+        }
+        long firstBit = 1L << (model.inputCount() - 1);
+        if ((term.mask() & firstBit) != 0 && ((term.value() & firstBit) != 0) != (half == 1)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Term(term.mask() & ~firstBit, term.value() & ~firstBit));
     }
 
     /**
@@ -260,6 +326,12 @@ final class KarnaughMapView extends JComponent {
         return hover.row() >= 0 && hover.row() < model.rowCount() ? OptionalInt.of(hover.row()) : OptionalInt.empty();
     }
 
+    /** The cell of the lit table row, when it is on this map. */
+    Optional<KarnaughLayout.GridCell> highlightedCell() {
+        OptionalInt row = highlightedRow();
+        return row.isPresent() ? cellOf(row.getAsInt()) : Optional.empty();
+    }
+
     /** Where the cells are for the current size: square cells, as large as fit, after the headers. */
     MapGeometry geometry() {
         KarnaughLayout layout = karnaughLayout();
@@ -292,7 +364,8 @@ final class KarnaughMapView extends JComponent {
     /** The mouse at {@code point}: lights its cell's row and, with groups, explains the group under it. */
     void pointAt(Point point) {
         MapGeometry geometry = geometry();
-        hover.setRow(geometry.tableRowAt(point).orElse(-1));
+        OptionalInt mapRow = geometry.tableRowAt(point);
+        hover.setRow(mapRow.isPresent() ? firstRow() + mapRow.getAsInt() : -1);
         if (showGroups && followsPractice && !practising()) {
             groupAt(geometry, point).ifPresent(hover::setGroup);
         }

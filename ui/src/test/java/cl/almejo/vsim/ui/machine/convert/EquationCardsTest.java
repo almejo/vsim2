@@ -61,11 +61,42 @@ class EquationCardsTest {
         return new ConversionAssistant(model, definition -> { }, () -> ColorScheme.LIGHT, () -> false);
     }
 
+    /** The traffic light with a third input read by an arrow: 3 state bits + 3 inputs = 6 variables, too many. */
+    private static StateMachine trafficLightWithThreeInputs() {
+        StateMachine light = trafficLight();
+        List<MachineTransition> arrows = light.transitions().stream()
+                .map(arrow -> arrow.id().equals("t3") ? arrow("t3", "p", "a", "M") : arrow).toList();
+        return new StateMachine(light.states(), arrows, light.initialStateId(), List.of("N", "P", "M"),
+                light.outputNames(), false, false, StateMachine.EDGE_RISING, List.of());
+    }
+
+    @Test
+    void fiveVariablesGiveEachCardTwoMapsOnePerValueOfTheFirstStateBit() {
+        EquationsStep step = assistant(StateEncoding.BINARY).equationsStep();
+
+        assertThat(step.showsMaps()).isTrue();
+        assertThat(step.equationCards()).allSatisfy(card -> {
+            KarnaughMaps maps = card.maps().orElseThrow();
+            assertThat(maps.mapCount()).isEqualTo(2);
+            assertThat(maps.titles()).containsExactly("Q2 = 0", "Q2 = 1");
+        });
+        assertThat(step.texts()).anyMatch(text -> text.contains("uno con Q2 = 0 y otro con Q2 = 1"));
+    }
+
+    @Test
+    void sixVariablesGiveCardsWithoutAMapAndSayWhy() {
+        EquationsStep step = assistant(trafficLightWithThreeInputs(), StateEncoding.BINARY).equationsStep();
+
+        assertThat(step.showsMaps()).isFalse();
+        assertThat(step.equationCards()).isNotEmpty().allSatisfy(card -> assertThat(card.maps()).isEmpty());
+        assertThat(step.texts()).anyMatch(text -> text.startsWith(
+                "Son 6 variables (bits de estado y entradas): los mapas de Karnaugh se leen bien hasta 5."));
+    }
+
     @Test
     void thereIsOneCardPerEquationTitledWithItsSignal() {
         EquationsStep step = assistant(StateEncoding.BINARY).equationsStep();
 
-        assertThat(step.showsMaps()).isFalse();
         assertThat(step.equationCards()).extracting(EquationCard::title)
                 .containsExactly("D2", "D1", "D0", "R", "V", "A");
     }

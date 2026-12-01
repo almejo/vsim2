@@ -56,17 +56,25 @@ final class EquationsStep extends JPanel {
         cards.clear();
         Optional<Minimization> minimization = shown.minimization();
         if (minimization.isPresent()) {
-            String introduction = shown.mapFits() ? Messages.text("machine.convert.equations.help")
-                    : Messages.format("machine.convert.equations.noMap", shown.table().variableCount(),
-                    KarnaughLayout.MAXIMUM_INPUTS);
-            add(equations(introduction, ConversionTexts.minimizedCards(shown, model.machine(), minimization.get(),
-                    animations)));
+            add(equations(introduction(minimization.get()), ConversionTexts.minimizedCards(shown, model.machine(),
+                    minimization.get(), animations)));
         } else {
             add(equations(Messages.text("machine.convert.equations.oneHot"),
                     ConversionTexts.readCards(shown, model.machine())));
         }
         revalidate();
         repaint();
+    }
+
+    /** What the cards are; with 5 variables, how the two maps go; without maps, why. */
+    private String introduction(Minimization minimization) {
+        int variables = shown.table().variableCount();
+        if (!shown.mapFits()) {
+            return Messages.format("machine.convert.equations.noMap", variables, KarnaughLayout.MAXIMUM_SPLIT_INPUTS);
+        }
+        String help = Messages.text("machine.convert.equations.help");
+        return variables <= KarnaughLayout.MAXIMUM_INPUTS ? help : help + " " + Messages.format(
+                "machine.convert.equations.twoMaps", variables, minimization.spec().inputNames().getFirst());
     }
 
     private JScrollPane equations(String introduction, List<EquationCard> equations) {
