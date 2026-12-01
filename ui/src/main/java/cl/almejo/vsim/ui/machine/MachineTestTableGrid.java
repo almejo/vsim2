@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterSupport;
 import cl.almejo.vsim.ui.panels.FocusEvents;
+import cl.almejo.vsim.ui.panels.PopupMouseListener;
 
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
@@ -25,10 +26,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -67,17 +68,7 @@ final class MachineTestTableGrid extends JComponent {
         ToolTipManager.sharedInstance().registerComponent(this);
         ToolTipManager.sharedInstance().registerComponent(names);
         ToolTipManager.sharedInstance().registerComponent(header);
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                pressed(event);
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent event) {
-                popupIfTrigger(event, MachineTestTableGrid.this, model.columnAt(event.getX()));
-            }
-        });
+        addMouseListener(new ColumnMouse(this, this::pressed));
         addFocusListener(FocusEvents.onGained(this::repaint));
         addFocusListener(FocusEvents.onLost(this::repaint));
         new MachineTestKeyboard(this, table).bindKeys();
@@ -274,6 +265,25 @@ final class MachineTestTableGrid extends JComponent {
     }
 
     /** Opens the column menu of a column header or cell for a popup trigger; true when it was one. */
+    /**
+     * The mouse of the cells and of the edge header: a press goes to {@code press} (which shows the column's menu when
+     * it is the platform's trigger), a release shows the menu when that is the trigger.
+     */
+    private final class ColumnMouse extends PopupMouseListener {
+
+        private final Consumer<MouseEvent> press;
+
+        ColumnMouse(JComponent source, Consumer<MouseEvent> press) {
+            super(event -> popupIfTrigger(event, source, model.columnAt(event.getX())));
+            this.press = press;
+        }
+
+        @Override
+        public void mousePressed(MouseEvent event) {
+            press.accept(event);
+        }
+    }
+
     private boolean popupIfTrigger(MouseEvent event, JComponent source, OptionalInt column) {
         if (!event.isPopupTrigger() || column.isEmpty()) {
             return false;
@@ -348,27 +358,22 @@ final class MachineTestTableGrid extends JComponent {
     final class Header extends HeaderStrip {
 
         Header() {
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mousePressed(MouseEvent event) {
-                    OptionalInt column = model.columnAt(event.getX());
-                    if (popupIfTrigger(event, Header.this, column)) {
-                        return;
-                    }
-                    if (event.getButton() == MouseEvent.BUTTON1 && model.plusAt(event.getX())) {
-                        MachineTestTableGrid.this.requestFocusInWindow();
-                        table.addColumn();
-                    } else if (event.getButton() == MouseEvent.BUTTON1 && column.isPresent()) {
-                        MachineTestTableGrid.this.requestFocusInWindow();
-                        moveTo(column.getAsInt(), event.isShiftDown());
-                    }
-                }
+            addMouseListener(new ColumnMouse(this, this::pressed));
+        }
 
-                @Override
-                public void mouseReleased(MouseEvent event) {
-                    popupIfTrigger(event, Header.this, model.columnAt(event.getX()));
-                }
-            });
+        /** A click on «+» adds a column; on an edge's number, chooses its column (Mayús stretches the block). */
+        private void pressed(MouseEvent event) {
+            OptionalInt column = model.columnAt(event.getX());
+            if (popupIfTrigger(event, this, column)) {
+                return;
+            }
+            if (event.getButton() == MouseEvent.BUTTON1 && model.plusAt(event.getX())) {
+                MachineTestTableGrid.this.requestFocusInWindow();
+                table.addColumn();
+            } else if (event.getButton() == MouseEvent.BUTTON1 && column.isPresent()) {
+                MachineTestTableGrid.this.requestFocusInWindow();
+                moveTo(column.getAsInt(), event.isShiftDown());
+            }
         }
 
         /** Over the «+» after the last column: what it does, or why it cannot. */
@@ -438,17 +443,7 @@ final class MachineTestTableGrid extends JComponent {
     final class Names extends HeaderStrip {
 
         Names() {
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mousePressed(MouseEvent event) {
-                    rowMenuIfTrigger(event);
-                }
-
-                @Override
-                public void mouseReleased(MouseEvent event) {
-                    rowMenuIfTrigger(event);
-                }
-            });
+            addMouseListener(new PopupMouseListener(this::rowMenuIfTrigger));
         }
 
         private void rowMenuIfTrigger(MouseEvent event) {
