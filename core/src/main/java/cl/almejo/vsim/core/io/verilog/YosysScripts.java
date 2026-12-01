@@ -1,0 +1,73 @@
+package cl.almejo.vsim.core.io.verilog;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/**
+ * The Yosys scripts (the {@code -p} argument) that read the sources and write {@code out.json} in the working
+ * directory. File names are relative and quoted, so spaces and accents work; a name with a double quote is not
+ * supported.
+ *
+ * <p>Frontend ({@code read_slang} cannot take names with spaces: see {@link #circuit}): {@code .v} files go through {@code read_verilog -sv}; {@code .sv} files through
+ * {@code read_slang --threads 1} (full SystemVerilog: packages, imports; WebAssembly builds of Yosys have no
+ * threads). A mix reads each kind with its own command, so a {@code .v} module cannot use a {@code .sv} one's
+ * packages and slang does not see the {@code .v} modules.
+ */
+public final class YosysScripts {
+
+    private YosysScripts() {
+    }
+
+    /** A quick pass that only finds the modules and guesses the top one ({@code hierarchy -auto-top}). */
+    public static String modules(List<String> fileNames) {
+        return read(fileNames) + "; hierarchy -auto-top; write_json out.json";
+    }
+
+    /** The pass that gives the circuit of {@code top} at the chosen level. */
+    public static String circuit(VerilogLevel level, List<String> fileNames, String top) {
+        String common = read(fileNames) + "; hierarchy -check -top " + top + "; proc; flatten; ";
+        return switch (level) {
+            // The first opt prepares the design for fsm_detect (its documentation asks for it; without it slang's
+            // output has no machine found).
+            case BLOCKS -> common + "opt -nosdff -nodffe; fsm -expand -norecode -nomap; opt -nosdff -nodffe; "
+                    + "pmuxtree; wreduce; opt_clean; write_json out.json";
+            case BASIC_GATES -> common + "synth -flatten -top " + top + "; abc -g AND,OR,XOR; opt_clean; "
+                    + "write_json out.json";
+        };
+    }
+
+    private static String read(List<String> fileNames) {
+        List<String> systemVerilog = fileNames.stream().filter(YosysScripts::isSystemVerilog).toList();
+        List<String> plain = fileNames.stream().filter(name -> !isSystemVerilog(name)).toList();
+        StringBuilder script = new StringBuilder();
+        if (!plain.isEmpty()) {
+            script.append("read_verilog -sv ").append(quoted(plain));
+        }
+        if (!systemVerilog.isEmpty()) {
+            script.append(script.isEmpty() ? "" : "; ").append("read_slang --threads 1 ")
+                    .append(slangNames(systemVerilog));
+        }
+        return script.toString();
+    }
+
+    private static boolean isSystemVerilog(String fileName) {
+        return fileName.toLowerCase(Locale.ROOT).endsWith(".sv");
+    }
+
+    /** {@code read_slang} takes quotes literally and has no way to write a space in a name: plain names only. */
+    private static String slangNames(List<String> fileNames) {
+        for (String name : fileNames) {
+            if (name.chars().anyMatch(character -> Character.isWhitespace(character) || character == '"'
+                    || character == '\'' || character == ';')) {
+                throw new IllegalArgumentException("read_slang cannot read a file named '" + name
+                        + "': copy it under a name without spaces, quotes or semicolons");
+            }
+        }
+        return String.join(" ", fileNames);
+    }
+
+    private static String quoted(List<String> fileNames) {
+        return fileNames.stream().map(name -> "\"" + name + "\"").collect(Collectors.joining(" "));
+    }
+}

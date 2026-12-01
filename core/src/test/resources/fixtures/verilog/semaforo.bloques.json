@@ -1,0 +1,106 @@
+{
+  "creator": "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)",
+  "modules": {
+    "semaforo": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "semaforo.v:2.1-30.10"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "reset": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "verde": {
+          "direction": "output",
+          "bits": [ 4 ]
+        },
+        "amarillo": {
+          "direction": "output",
+          "bits": [ 5 ]
+        },
+        "rojo": {
+          "direction": "output",
+          "bits": [ 6 ]
+        }
+      },
+      "cells": {
+        "$fsm$\\state$13": {
+          "hide_name": 1,
+          "type": "$fsm",
+          "parameters": {
+            "ARST_POLARITY": "1",
+            "CLK_POLARITY": "1",
+            "CTRL_IN_WIDTH": "00000000000000000000000000000000",
+            "CTRL_OUT_WIDTH": "00000000000000000000000000000011",
+            "NAME": "\\state",
+            "STATE_BITS": "00000000000000000000000000000010",
+            "STATE_NUM": "00000000000000000000000000000011",
+            "STATE_NUM_LOG2": "00000000000000000000000000000010",
+            "STATE_RST": "00000000000000000000000000000000",
+            "STATE_TABLE": "011000",
+            "TRANS_NUM": "00000000000000000000000000000011",
+            "TRANS_TABLE": "100101001001000010001"
+          },
+          "attributes": {
+            "fsm_encoding": "auto",
+            "src": "semaforo.v:13.15-13.20"
+          },
+          "port_directions": {
+            "ARST": "input",
+            "CLK": "input",
+            "CTRL_IN": "input",
+            "CTRL_OUT": "output"
+          },
+          "connections": {
+            "ARST": [ 3 ],
+            "CLK": [ 2 ],
+            "CTRL_IN": [ ],
+            "CTRL_OUT": [ 4, 5, 6 ]
+          }
+        }
+      },
+      "netnames": {
+        "amarillo": {
+          "hide_name": 0,
+          "bits": [ 5 ],
+          "attributes": {
+            "src": "semaforo.v:6.12-6.20"
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "src": "semaforo.v:3.12-3.15"
+          }
+        },
+        "reset": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "src": "semaforo.v:4.12-4.17"
+          }
+        },
+        "rojo": {
+          "hide_name": 0,
+          "bits": [ 6 ],
+          "attributes": {
+            "src": "semaforo.v:7.12-7.16"
+          }
+        },
+        "verde": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "src": "semaforo.v:5.12-5.17"
+          }
+        }
+      }
+    }
+  }
+}

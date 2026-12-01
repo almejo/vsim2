@@ -1,0 +1,47 @@
+package cl.almejo.vsim.core.io.verilog;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class YosysScriptsTest {
+
+    @Test
+    void blocksScriptKeepsMachinesAndWordLevelCells() {
+        assertThat(YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("a.v"), "top")).isEqualTo(
+                "read_verilog -sv \"a.v\"; hierarchy -check -top top; proc; flatten; "
+                        + "opt -nosdff -nodffe; fsm -expand -norecode -nomap; opt -nosdff -nodffe; pmuxtree; "
+                        + "wreduce; opt_clean; write_json out.json");
+    }
+
+    @Test
+    void basicGatesScriptSynthesisesToAndOrXor() {
+        assertThat(YosysScripts.circuit(VerilogLevel.BASIC_GATES, List.of("a.v"), "top")).isEqualTo(
+                "read_verilog -sv \"a.v\"; hierarchy -check -top top; proc; flatten; "
+                        + "synth -flatten -top top; abc -g AND,OR,XOR; opt_clean; write_json out.json");
+    }
+
+    @Test
+    void systemVerilogFilesGoThroughSlangWithOneThread() {
+        assertThat(YosysScripts.modules(List.of("a.sv"))).isEqualTo(
+                "read_slang --threads 1 a.sv; hierarchy -auto-top; write_json out.json");
+        assertThat(YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("B.SV", "c.v"), "top"))
+                .startsWith("read_verilog -sv \"c.v\"; read_slang --threads 1 B.SV; hierarchy -check -top top;");
+    }
+
+    @Test
+    void slangCannotTakeASpaceInAName() {
+        assertThatThrownBy(() -> YosysScripts.modules(List.of("mi archivo.sv")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("mi archivo.sv");
+        assertThat(YosysScripts.modules(List.of("diseño.sv"))).contains("read_slang --threads 1 diseño.sv;");
+    }
+
+    @Test
+    void fileNamesAreQuotedAndSeparatedBySpaces() {
+        assertThat(YosysScripts.modules(List.of("mi archivo.v", "otro.v"))).isEqualTo(
+                "read_verilog -sv \"mi archivo.v\" \"otro.v\"; hierarchy -auto-top; write_json out.json");
+    }
+}
