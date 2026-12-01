@@ -23,11 +23,11 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 /**
- * Step 4 «Mapas»: with binary or Gray and a map that fits (decision 4 of hitos 5–7), the Karnaugh assistant's maps of
+ * Step 4 «Ecuaciones»: with binary or Gray and a map that fits (decision 4 of hitos 5–7), the Karnaugh assistant's maps of
  * every next-state bit and output with their groups explained ({@link KarnaughMaps}); above, the minimized equations
  * with each term in words; with one flip-flop per state, the equations read from the arrows, each arrow in words.
  */
-final class MapsStep extends JPanel {
+final class EquationsStep extends JPanel {
 
     private static final int EDGE = 4;
     private static final int SIDE = 12;
@@ -38,7 +38,7 @@ final class MapsStep extends JPanel {
     private final List<EquationCard> cards = new ArrayList<>();
     private ConversionPlan shown;
 
-    MapsStep(ConversionAssistantModel model, BooleanSupplier animations) {
+    EquationsStep(ConversionAssistantModel model, BooleanSupplier animations) {
         super(new BorderLayout());
         this.model = model;
         this.animations = animations;
@@ -57,16 +57,16 @@ final class MapsStep extends JPanel {
         Optional<Minimization> minimization = shown.minimization();
         if (minimization.isPresent() && shown.mapFits()) {
             JPanel maps = new JPanel(new BorderLayout());
-            maps.add(paragraph(Messages.text("machine.convert.maps.help"), Font.PLAIN), BorderLayout.NORTH);
+            maps.add(paragraph(Messages.text("machine.convert.equations.help"), Font.PLAIN), BorderLayout.NORTH);
             maps.add(KarnaughMaps.of(minimization.get().spec(), minimization.get().form(), animations),
                     BorderLayout.CENTER);
             add(maps, BorderLayout.CENTER);
         } else if (minimization.isPresent()) {
-            add(equations(Messages.format("machine.convert.maps.noMap", shown.table().variableCount(),
+            add(equations(Messages.format("machine.convert.equations.noMap", shown.table().variableCount(),
                     KarnaughLayout.MAXIMUM_INPUTS),
                     ConversionTexts.minimizedCards(shown, model.machine(), minimization.get())));
         } else {
-            add(equations(Messages.text("machine.convert.maps.oneHot"),
+            add(equations(Messages.text("machine.convert.equations.oneHot"),
                     ConversionTexts.readCards(shown, model.machine())));
         }
         revalidate();

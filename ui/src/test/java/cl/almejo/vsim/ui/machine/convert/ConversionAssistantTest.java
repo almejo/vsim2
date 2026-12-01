@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,11 +45,18 @@ class ConversionAssistantTest {
         ConversionAssistant assistant = assistant(MachineFixtures.detector());
 
         assertThat(assistant.stepTitles()).containsExactly("1 Diagrama", "2 Código de estados",
-                "3 Tabla de transición", "4 Mapas", "5 Crear");
+                "3 Tabla de transición", "4 Ecuaciones", "5 Crear");
         assertThat(assistant.step()).isEqualTo(ConversionAssistant.Step.DIAGRAM);
         assertThat(assistant.diagramStep().texts()).contains("Entradas: x",
                 "Salidas: Z (Moore: dependen solo del estado)", "Reloj: CLK, flanco de bajada",
                 "RST vuelve a «S0» al tiro, sin esperar el reloj.");
+    }
+
+    @Test
+    void stepFourIsCalledEquationsInEnglishToo() {
+        Messages.initialize(Locale.ENGLISH);
+
+        assertThat(ConversionAssistant.Step.EQUATIONS.title()).isEqualTo("4 Equations");
     }
 
     @Test
@@ -102,14 +110,14 @@ class ConversionAssistantTest {
     @Test
     void stepFourShowsTheMapsForGrayAndTheArrowsInWordsForOneFlipFlopPerState() {
         ConversionAssistant assistant = assistant(MachineFixtures.detector());
-        assertThat(assistant.mapsStep().showsMaps()).isTrue();
+        assertThat(assistant.equationsStep().showsMaps()).isTrue();
 
         assistant.model().chooseEncoding(StateEncoding.ONE_HOT);
 
-        assertThat(assistant.mapsStep().showsMaps()).isFalse();
-        assertThat(assistant.mapsStep().texts()).contains("DS1", "Llegan a «S1»: desde «S0» con x.", "DS1 = QS0'·x",
+        assertThat(assistant.equationsStep().showsMaps()).isFalse();
+        assertThat(assistant.equationsStep().texts()).contains("DS1", "Llegan a «S1»: desde «S0» con x.", "DS1 = QS0'·x",
                 "«Z» vale 1: en «S2».", "Z = QS2");
-        assertThat(assistant.mapsStep().texts()).anyMatch(text -> text.startsWith(
+        assertThat(assistant.equationsStep().texts()).anyMatch(text -> text.startsWith(
                 "El flip-flop de «S0» guarda el negado, para que el circuito parta en «S0» al encender"));
     }
 

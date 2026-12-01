@@ -57,7 +57,7 @@ class EquationCardsTest {
 
     @Test
     void thereIsOneCardPerEquationTitledWithItsSignal() {
-        MapsStep step = assistant(StateEncoding.BINARY).mapsStep();
+        EquationsStep step = assistant(StateEncoding.BINARY).equationsStep();
 
         assertThat(step.showsMaps()).isFalse();
         assertThat(step.equationCards()).extracting(EquationCard::title)
@@ -66,7 +66,7 @@ class EquationCardsTest {
 
     @Test
     void theEquationIsColouredTermByTermLikeTheKarnaughAssistant() {
-        EquationCard card = assistant(StateEncoding.BINARY).mapsStep().equationCards().getFirst();
+        EquationCard card = assistant(StateEncoding.BINARY).equationsStep().equationCards().getFirst();
 
         List<ColoredExpression.Run> coloured = card.equation().runs().stream()
                 .filter(run -> run.colorIndex() >= 0).toList();
@@ -81,7 +81,7 @@ class EquationCardsTest {
 
     @Test
     void eachTermIsExplainedInStateWordsAndKeepsItsBitsForTheTooltip() {
-        MapsStep step = assistant(StateEncoding.BINARY).mapsStep();
+        EquationsStep step = assistant(StateEncoding.BINARY).equationsStep();
 
         List<EquationCard.Line> lines = step.equationCards().stream().flatMap(card -> card.lines().stream())
                 .toList();
@@ -95,7 +95,7 @@ class EquationCardsTest {
 
     @Test
     void grayCodesAreReadToo() {
-        MapsStep step = assistant(StateEncoding.GRAY).mapsStep();
+        EquationsStep step = assistant(StateEncoding.GRAY).equationsStep();
 
         assertThat(step.equationCards()).hasSize(6);
         assertThat(step.equationCards().stream().flatMap(card -> card.lines().stream()))
@@ -104,7 +104,7 @@ class EquationCardsTest {
 
     @Test
     void oneFlipFlopPerStateKeepsOneCardPerEquationToo() {
-        MapsStep step = assistant(StateEncoding.ONE_HOT).mapsStep();
+        EquationsStep step = assistant(StateEncoding.ONE_HOT).equationsStep();
 
         assertThat(step.equationCards()).extracting(EquationCard::title).contains("DRojo", "DEspera", "R");
     }

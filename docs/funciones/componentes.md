@@ -446,7 +446,7 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    seguidos alternan entre dos tonos), una línea vertical separa estado, entradas, próximo estado, excitación (J y K, o
    T) y salidas, la fila bajo el puntero se marca, la que se elige con un clic queda marcada (con ↑ y ↓ se mueve) y los
    nombres de los estados salen enteros.
-4. **Mapas**: con binario o Gray, si caben (hasta 4 variables), los mapas de Karnaugh de cada bit del próximo estado y
+4. **Ecuaciones**: con binario o Gray, si caben (hasta 4 variables), los mapas de Karnaugh de cada bit del próximo estado y
    de cada salida, con sus grupos explicados como en «Circuito desde tabla de verdad»; si no caben, una tarjeta por ecuación
    (D2, D1, R…) con la ecuación grande, cada término de su color como en Karnaugh, y debajo una línea por término con
    su cuadrito de color y lo que dice con nombres de estado («Vale 1 en Rojo con N = 1», «en Verde o Verde parpadeo»,

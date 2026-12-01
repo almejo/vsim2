@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 
 /**
  * «Convertir a circuito» (hito 5, the mockup of 2026-11-24): five steps like the Karnaugh assistant's — «1 Diagrama ·
- * 2 Código de estados · 3 Tabla de transición · 4 Mapas · 5 Crear» — with «Atrás» · «Siguiente» · «Crear» ·
+ * 2 Código de estados · 3 Tabla de transición · 4 Ecuaciones · 5 Crear» — with «Atrás» · «Siguiente» · «Crear» ·
  * «Cerrar». Every step shows the {@link ConversionAssistantModel}, so a choice in step 2 or 5 changes the others.
  * «Crear» hands the new component to the caller ({@code creator}), which puts it in the circuit in one undo step, and
  * closes. The panel is shown by {@link #showDialog}, reached through an {@link Opener} so tests never show it.
@@ -38,7 +38,7 @@ public final class ConversionAssistant extends JPanel {
         DIAGRAM("machine.convert.step.diagram"),
         CODES("machine.convert.step.codes"),
         TABLE("machine.convert.step.table"),
-        MAPS("machine.convert.step.maps"),
+        EQUATIONS("machine.convert.step.equations"),
         CREATE("machine.convert.step.create");
 
         private final String titleKey;
@@ -67,7 +67,7 @@ public final class ConversionAssistant extends JPanel {
     private final DiagramStep diagramStep;
     private final CodesStep codesStep;
     private final TableStep tableStep;
-    private final MapsStep mapsStep;
+    private final EquationsStep equationsStep;
     private final CreateStep createStep;
     private final JLabel status = new JLabel() {
         @Override
@@ -92,10 +92,10 @@ public final class ConversionAssistant extends JPanel {
         diagramStep = new DiagramStep(model.machine(), scheme);
         codesStep = new CodesStep(model, scheme);
         tableStep = new TableStep(model);
-        mapsStep = new MapsStep(model, animations);
+        equationsStep = new EquationsStep(model, animations);
         createStep = new CreateStep(model);
         Map<Step, Component> panels = Map.of(Step.DIAGRAM, diagramStep, Step.CODES, codesStep, Step.TABLE, tableStep,
-                Step.MAPS, mapsStep, Step.CREATE, createStep);
+                Step.EQUATIONS, equationsStep, Step.CREATE, createStep);
 
         createAction = Actions.of(Messages.text("machine.convert.create"), this::create);
         Actions.disabledBecause(createAction, this::whyNotCreate);
@@ -159,7 +159,7 @@ public final class ConversionAssistant extends JPanel {
     private void refresh() {
         codesStep.refresh();
         tableStep.refresh();
-        mapsStep.refresh();
+        equationsStep.refresh();
         createStep.refresh();
         frame.updateNavigation(false, true);
         createAction.setEnabled(frame.step() == Step.CREATE && model.canCreate());
@@ -194,8 +194,8 @@ public final class ConversionAssistant extends JPanel {
         return tableStep;
     }
 
-    MapsStep mapsStep() {
-        return mapsStep;
+    EquationsStep equationsStep() {
+        return equationsStep;
     }
 
     CreateStep createStep() {
