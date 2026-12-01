@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.machine.infer;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.standard.FlipFlopType;
 import cl.almejo.vsim.core.component.standard.SequentialTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
@@ -34,7 +35,7 @@ import java.util.Set;
  * the flip-flops cut they drive nothing, and a ticking clock would keep every row busy.
  * <p>
  * Columns: the state bits first, most significant first, then the inputs; out, the data pins of each flip-flop in
- * code order ({@link FlipFlopKind#dataPins()} order), then the outputs. A row of the table is therefore
+ * code order ({@link FlipFlopType#dataPins()} order), then the outputs. A row of the table is therefore
  * {@code code × inputs}, like the rows {@link StateWalk} reads.
  */
 final class CutCircuit {
@@ -124,7 +125,7 @@ final class CutCircuit {
         for (int index = 0; index < bits.size(); index++) {
             StateBit bit = bits.get(index);
             components.add(part(stateId(index), InterfacePins.INPUT_PIN, Map.of()));
-            replaced.put(new FlatPinRef(bit.flipFlop().id(), bit.pin(FlipFlopKind.OUTPUT_PIN)),
+            replaced.put(new FlatPinRef(bit.flipFlop().id(), bit.pin(SequentialTypes.OUTPUT_PIN)),
                     new FlatPinRef(stateId(index), 0));
             OptionalInt inverted = bit.optionalPin(SequentialTypes.NOT_OUTPUT_PIN);
             if (inverted.isPresent() && circuit.netOf(bit.flipFlop(), inverted.getAsInt()).isPresent()) {
@@ -140,7 +141,7 @@ final class CutCircuit {
         }
         for (StateBit bit : bits) {
             Integer index = inverters.get(bit.flipFlop().id());
-            if (index != null && circuit.netOf(bit.flipFlop(), bit.pin(FlipFlopKind.OUTPUT_PIN)).isEmpty()) {
+            if (index != null && circuit.netOf(bit.flipFlop(), bit.pin(SequentialTypes.OUTPUT_PIN)).isEmpty()) {
                 nets.add(new FlatNet(PREFIX + "qnet" + index,
                         List.of(new FlatPinRef(stateId(index), 0), new FlatPinRef(inverterId(index), 0)), 1, false));
             }

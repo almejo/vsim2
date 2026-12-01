@@ -545,8 +545,8 @@ public final class StandardComponentTypes {
      * the first three indices never change; «CLR y PRE» (when on) come after every other pin.
      */
     private static ComponentShape dataFlipFlopShape(boolean showInverted, boolean clearAndPreset) {
-        List<PinSpec> pins = new ArrayList<>(List.of(PinSpec.input("d", 0, 2), PinSpec.output("q", 4, 2),
-                PinSpec.input("clock", 2, 4)));
+        List<PinSpec> pins = new ArrayList<>(List.of(PinSpec.input("d", 0, 2),
+                PinSpec.output(SequentialTypes.OUTPUT_PIN, 4, 2), PinSpec.input(SequentialTypes.CLOCK_PIN, 2, 4)));
         if (showInverted) {
             pins.add(PinSpec.output(SequentialTypes.NOT_OUTPUT_PIN, 4, 3));
         }

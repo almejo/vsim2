@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.machine.infer;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.PinSpec;
+import cl.almejo.vsim.core.component.standard.FlipFlopType;
 import cl.almejo.vsim.core.component.standard.SequentialTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -63,7 +64,7 @@ final class InferenceCircuit {
     /** Parts with a state of their own that the walk cannot set (a machine part is checked apart). */
     private static final Set<String> STATEFUL_TYPES = Set.of(StandardComponentTypes.REGISTER,
             StandardComponentTypes.COUNTER, StandardComponentTypes.RAM);
-    private static final Set<String> CLOCK_PINS = Set.of(FlipFlopKind.CLOCK_PIN);
+    private static final Set<String> CLOCK_PINS = Set.of(SequentialTypes.CLOCK_PIN);
     /** A flip-flop's asynchronous pins, its RST when an input drives them. */
     private static final Set<String> ASYNCHRONOUS_PINS = Set.of(SequentialTypes.CLEAR_PIN, SequentialTypes.PRESET_PIN);
     /** Top to bottom, then left to right: the order of the truth table's columns and of a component's pins. */
@@ -74,7 +75,7 @@ final class InferenceCircuit {
     private static final String STATE_BIT_PREFIX = "Q";
 
     /** A flip-flop, in code order, with its kind and the name its bit has. */
-    record StateBit(FlatComponent flipFlop, FlipFlopKind kind, String name) {
+    record StateBit(FlatComponent flipFlop, FlipFlopType kind, String name) {
 
         int pin(String pinName) {
             return flipFlop.type().pinIndexOf(pinName).orElseThrow();
@@ -195,7 +196,7 @@ final class InferenceCircuit {
     private void checkClock() {
         Set<String> nets = new LinkedHashSet<>();
         for (StateBit bit : stateBits) {
-            Optional<String> net = netOf(bit.flipFlop(), bit.pin(FlipFlopKind.CLOCK_PIN));
+            Optional<String> net = netOf(bit.flipFlop(), bit.pin(SequentialTypes.CLOCK_PIN));
             if (net.isEmpty() || drivers(net.get()).isEmpty()) {
                 obstacles.add(InferenceObstacle.of(Kind.NO_CLOCK));
                 return;
@@ -257,7 +258,7 @@ final class InferenceCircuit {
         for (FlatPinRef pin : netsById.get(netId).pins()) {
             FlatComponent component = componentsById.get(pin.componentId());
             PinSpec spec = component.type().pin(pin.pinIndex());
-            boolean allowedPin = FlipFlopKind.of(component.type().id()).isPresent() && allowed.contains(spec.name());
+            boolean allowedPin = FlipFlopType.of(component.type().id()).isPresent() && allowed.contains(spec.name());
             if (spec.isInput() && !allowedPin && !component.id().equals(ignoredId) && drivesSomething(component)) {
                 return true;
             }
@@ -270,24 +271,19 @@ final class InferenceCircuit {
     }
 
     /**
-     * An asynchronous pin (an input pin a flip-flop does not read at the edge) driven by logic is refused; one driven
-     * by an input makes that input the machine's RST, not one of its inputs. The machine's RST goes to its first
-     * state, the all-zero code, so it is read only when every flip-flop is cleared by an input and none is preset by
-     * one ({@link Kind#RESET_NOT_TO_FIRST_STATE}).
+     * An asynchronous pin (CLR or PRE, {@link #ASYNCHRONOUS_PINS}) driven by logic is refused; one driven by an input
+     * makes that input the machine's RST, not one of its inputs. The machine's RST goes to its first state, the
+     * all-zero code, so it is read only when every flip-flop is cleared by an input and none is preset by one
+     * ({@link Kind#RESET_NOT_TO_FIRST_STATE}).
      */
     private void checkAsynchronousPins() {
         List<StateBit> notCleared = new ArrayList<>();
         Optional<StateBit> preset = Optional.empty();
         boolean someCleared = false;
         for (StateBit bit : stateBits) {
-            ComponentType type = bit.flipFlop().type();
             boolean fromLogic = false;
-            for (int pinIndex = 0; pinIndex < type.pinCount(); pinIndex++) {
-                PinSpec spec = type.pin(pinIndex);
-                if (spec.isInput() && !spec.name().equals(FlipFlopKind.CLOCK_PIN)
-                        && !bit.kind().dataPins().contains(spec.name())) {
-                    fromLogic |= !acceptAsReset(netOf(bit.flipFlop(), pinIndex));
-                }
+            for (int pinIndex : asynchronousPins(bit)) {
+                fromLogic |= !acceptAsReset(netOf(bit.flipFlop(), pinIndex));
             }
             if (fromLogic) {
                 obstacles.add(InferenceObstacle.of(Kind.ASYNC_PIN_FROM_LOGIC, bit.name()));
@@ -315,10 +311,8 @@ final class InferenceCircuit {
      */
     private void checkResetReadByLogic() {
         for (StateBit bit : stateBits) {
-            ComponentType type = bit.flipFlop().type();
-            for (int pinIndex = 0; pinIndex < type.pinCount(); pinIndex++) {
-                Optional<String> net = ASYNCHRONOUS_PINS.contains(type.pin(pinIndex).name())
-                        ? netOf(bit.flipFlop(), pinIndex) : Optional.empty();
+            for (int pinIndex : asynchronousPins(bit)) {
+                Optional<String> net = netOf(bit.flipFlop(), pinIndex);
                 if (net.isPresent() && isDrivenByResetInput(net.get())
                         && isReadByLogic(net.get(), ASYNCHRONOUS_PINS)) {
                     obstacles.add(InferenceObstacle.of(Kind.RESET_ALSO_LOGIC, bit.name()));
@@ -326,6 +320,18 @@ final class InferenceCircuit {
                 }
             }
         }
+    }
+
+    /** The indexes of {@code bit}'s flip-flop's CLR and PRE pins (none without «CLR y PRE»). */
+    private static List<Integer> asynchronousPins(StateBit bit) {
+        ComponentType type = bit.flipFlop().type();
+        List<Integer> pins = new ArrayList<>();
+        for (int pinIndex = 0; pinIndex < type.pinCount(); pinIndex++) {
+            if (ASYNCHRONOUS_PINS.contains(type.pin(pinIndex).name())) {
+                pins.add(pinIndex);
+            }
+        }
+        return pins;
     }
 
     private boolean isDrivenByResetInput(String netId) {
@@ -445,7 +451,7 @@ final class InferenceCircuit {
     /** The flip-flops, top to bottom then left to right (those inside a user component where it stands). */
     private List<StateBit> stateBitsInCodeOrder() {
         List<FlatComponent> flipFlops = flat.components().stream()
-                .filter(component -> FlipFlopKind.of(component.type().id()).isPresent())
+                .filter(component -> FlipFlopType.of(component.type().id()).isPresent())
                 .sorted(Comparator.comparing(this::positionOf, TOP_TO_BOTTOM)
                         .thenComparing(FlatComponent::id))
                 .toList();
@@ -454,7 +460,7 @@ final class InferenceCircuit {
             FlatComponent flipFlop = flipFlops.get(index);
             String label = labelOf(flipFlop);
             String name = label.isEmpty() ? STATE_BIT_PREFIX + (flipFlops.size() - 1 - index) : label;
-            bits.add(new StateBit(flipFlop, FlipFlopKind.of(flipFlop.type().id()).orElseThrow(), name));
+            bits.add(new StateBit(flipFlop, FlipFlopType.of(flipFlop.type().id()).orElseThrow(), name));
         }
         return bits;
     }
