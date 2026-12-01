@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachineTest;
+import cl.almejo.vsim.core.machine.MachineTestRun;
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -78,5 +79,29 @@ class MachineTestComparisonRowsTest {
         assertThat(model.tooltip(row, 1)).hasValueSatisfying(text -> assertThat(text).contains("circuito")
                 .contains("1").contains("0"));
         assertThat(model.tooltip(row, 0)).isPresent();
+    }
+
+    @Test
+    void aRedColumnCountsAsAFailInTheVerdictRowTheSummaryAndTheTab() {
+        // nothing is expected; the machine gives Z = 0, 0, 1 and the circuit 0, 1, 1: column 2 is red
+        MachineTestTableModel model = MachineTestTableModel.of(machine, 0, 0,
+                reading(List.of(Map.of("Z", false), Map.of("Z", true), Map.of("Z", true))));
+        int verdictRow = kinds(model).indexOf(MachineTestTableModel.Kind.VERDICT);
+
+        assertThat(model.verdict(0)).contains(MachineTestRun.Verdict.NOTHING_EXPECTED);
+        assertThat(model.verdict(1)).contains(MachineTestRun.Verdict.FAIL);
+        assertThat(model.verdict(2)).contains(MachineTestRun.Verdict.NOTHING_EXPECTED);
+        assertThat(model.summary()).isEqualTo("Prueba «Prueba 1»: 0 ✓, 1 ✗ · en el flanco 2 el circuito dio Z = 1");
+        assertThat(model.tabTitle(0)).isEqualTo("Prueba 1 ✗");
+        assertThat(model.tooltip(verdictRow, 1)).hasValueSatisfying(text -> assertThat(text).contains("circuito"));
+    }
+
+    @Test
+    void withoutARedColumnTheVerdictsAreTheMachines() {
+        MachineTestTableModel model = MachineTestTableModel.of(machine, 0, 0,
+                reading(List.of(Map.of("Z", false), Map.of("Z", false), Map.of("Z", true))));
+
+        assertThat(model.verdict(1)).contains(MachineTestRun.Verdict.NOTHING_EXPECTED);
+        assertThat(model.tabTitle(0)).isEqualTo("Prueba 1");
     }
 }

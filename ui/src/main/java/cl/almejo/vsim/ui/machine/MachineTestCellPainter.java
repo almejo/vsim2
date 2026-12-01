@@ -206,8 +206,7 @@ final class MachineTestCellPainter {
             }
             case VERDICT -> {
                 for (int column = 0; column < columns; column++) {
-                    Optional<MachineTestRun.Verdict> verdict = model.columnResult(column)
-                            .map(MachineTestRun.ColumnResult::verdict);
+                    Optional<MachineTestRun.Verdict> verdict = model.verdict(column);
                     Rectangle cell = model.cell(index, column);
                     if (verdict.filter(MachineTestRun.Verdict.PASS::equals).isPresent()) {
                         tint(graphics, cell, pass(scheme));

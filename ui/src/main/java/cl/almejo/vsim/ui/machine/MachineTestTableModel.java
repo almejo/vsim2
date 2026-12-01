@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * What the test table shows of a machine at one moment (hito 4, task 5): the tests (the machine's, or an unwritten
@@ -284,6 +284,21 @@ final class MachineTestTableModel {
         return machineValue.isPresent() && !machineValue.equals(compared(column, pinId));
     }
 
+    /** The outputs where the compared component gave other than the machine in {@code column}, in pin order. */
+    private List<String> comparedDifferences(int column) {
+        return machine.outputs().stream().map(MachinePin::id).filter(pinId -> comparedDiffers(column, pinId))
+                .toList();
+    }
+
+    /**
+     * The column's ✓ or ✗: the machine's against what is expected, and ✗ as well where the compared component is red
+     * (it differs from the machine), so a test is never all ✓ with red cells. Empty past the columns that ran.
+     */
+    Optional<MachineTestRun.Verdict> verdict(int column) {
+        return columnResult(column).map(result -> comparedDifferences(column).isEmpty() ? result.verdict()
+                : MachineTestRun.Verdict.FAIL);
+    }
+
     boolean reset(int column) {
         return test().columns().get(column).reset();
     }
@@ -369,10 +384,13 @@ final class MachineTestTableModel {
         return tests.size() < MachineTests.MAXIMUM_TESTS;
     }
 
-    /** A tab's title: the test's name and ✓ or ✗ when it has a verdict. */
+    /** A tab's title: the test's name and ✓ or ✗ when it has a verdict (the shown test's red columns count). */
     String tabTitle(int index) {
         String name = tests.get(index).name();
-        return switch (results.get(index).verdict()) {
+        boolean red = index == testIndex && IntStream.range(0, result().columns().size())
+                .anyMatch(column -> !comparedDifferences(column).isEmpty());
+        MachineTestRun.Verdict verdict = red ? MachineTestRun.Verdict.FAIL : results.get(index).verdict();
+        return switch (verdict) {
             case PASS -> Messages.format("machine.test.tab.passing", name);
             case FAIL -> Messages.format("machine.test.tab.failing", name);
             case NOTHING_EXPECTED -> name;
@@ -386,10 +404,10 @@ final class MachineTestTableModel {
         if (result.stop().isPresent()) {
             return Messages.format("machine.test.summary.noInitial", name);
         }
-        long passing = result.columns().stream().filter(column -> column.verdict() == MachineTestRun.Verdict.PASS)
-                .count();
-        long failing = result.columns().stream().filter(column -> column.verdict() == MachineTestRun.Verdict.FAIL)
-                .count();
+        List<MachineTestRun.Verdict> verdicts = IntStream.range(0, result.columns().size())
+                .mapToObj(column -> verdict(column).orElseThrow()).toList();
+        long passing = verdicts.stream().filter(MachineTestRun.Verdict.PASS::equals).count();
+        long failing = verdicts.stream().filter(MachineTestRun.Verdict.FAIL::equals).count();
         if (passing == 0 && failing == 0) {
             return Messages.format("machine.test.summary.nothingExpected", name);
         }
@@ -401,8 +419,21 @@ final class MachineTestTableModel {
                 return counts + Messages.format("machine.test.summary.failure", column + 1, pinName(wrong.get()),
                         bit(found.outputs().get(wrong.get())));
             }
+            List<String> red = comparedDifferences(column);
+            if (!red.isEmpty()) {
+                return counts + comparedFailure(column, red.getFirst());
+            }
         }
         return counts;
+    }
+
+    /** « · en el flanco 2 el circuito dio Z = 1», or that it gave neither 0 nor 1. */
+    private String comparedFailure(int column, String pinId) {
+        return compared(column, pinId)
+                .map(value -> Messages.format("machine.test.summary.comparedFailure", column + 1, pinName(pinId),
+                        bit(value)))
+                .orElseGet(() -> Messages.format("machine.test.summary.comparedNoValue", column + 1,
+                        pinName(pinId)));
     }
 
     private static Optional<String> firstMismatch(MachineTestRun.ColumnResult column) {
@@ -443,16 +474,27 @@ final class MachineTestTableModel {
             case OUTPUT -> mismatch(column, found.pinId().orElseThrow())
                     ? Optional.of(mismatchText(column, found.pinId().get())) : Optional.empty();
             case STATE -> columnResult(column).map(result -> stateName(result.stateId()));
-            case VERDICT -> columnResult(column).filter(result -> result.verdict() == MachineTestRun.Verdict.FAIL)
-                    .map(result -> result.matches().entrySet().stream().filter(entry -> !entry.getValue())
-                            .map(entry -> Messages.format("machine.test.cell.mismatchNamed", pinName(entry.getKey()),
-                                    1 - bit(result.outputs().get(entry.getKey())),
-                                    bit(result.outputs().get(entry.getKey()))))
-                            .collect(Collectors.joining(" · ")));
+            case VERDICT -> verdictText(column);
             case COMPARED -> Optional.of(comparedText(column, found.pinId().orElseThrow()));
             case GROUP -> Optional.of(found.label());
             case BUS -> Optional.of(Messages.text("machine.test.cell.busTip"));
         };
+    }
+
+    /** Why a column is ✗: each output that came out other than expected, then each the compared circuit gave wrong. */
+    private Optional<String> verdictText(int column) {
+        if (verdict(column).filter(MachineTestRun.Verdict.FAIL::equals).isEmpty()) {
+            return Optional.empty();
+        }
+        MachineTestRun.ColumnResult result = columnResult(column).orElseThrow();
+        List<String> parts = new ArrayList<>();
+        result.matches().entrySet().stream().filter(entry -> !entry.getValue())
+                .map(entry -> Messages.format("machine.test.cell.mismatchNamed", pinName(entry.getKey()),
+                        1 - bit(result.outputs().get(entry.getKey())), bit(result.outputs().get(entry.getKey()))))
+                .forEach(parts::add);
+        comparedDifferences(column).forEach(pinId -> parts.add(Messages.format("machine.test.cell.comparedNamed",
+                pinName(pinId), comparedText(column, pinId))));
+        return Optional.of(String.join(" · ", parts));
     }
 
     /** What the compared component gave, and when it is not what the machine gave, both. */
