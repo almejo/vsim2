@@ -11,11 +11,16 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.karnaugh.ColoredExpression;
 import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
+import cl.almejo.vsim.ui.karnaugh.StepFrame;
 import cl.almejo.vsim.ui.machine.MachineFixtures;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.SwingUtilities;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Rectangle;
 import java.util.List;
 import java.util.Optional;
 
@@ -147,8 +152,9 @@ class EquationCardsTest {
     }
 
     @Test
-    void withFewVariablesEachCardHasItsMapThenTheEquationThenTheLines() {
-        EquationsStep step = assistant(MachineFixtures.detector(), StateEncoding.GRAY).equationsStep();
+    void withFewVariablesEachCardHasItsMapAndBesideItTheEquationOverTheLines() {
+        EquationsStep step = laidOut(assistant(MachineFixtures.detector(), StateEncoding.GRAY).equationsStep(),
+                StepFrame.dialogSize().width);
 
         assertThat(step.showsMaps()).isTrue();
         assertThat(step.equationCards()).extracting(EquationCard::title).containsExactly("D1", "D0", "Z");
@@ -156,10 +162,107 @@ class EquationCardsTest {
             KarnaughMaps maps = card.maps().orElseThrow();
             assertThat(maps.mapCount()).isEqualTo(1);
             assertThat(card.lines()).isNotEmpty();
-            assertThat(card.position(maps)).isLessThan(card.position(card.equation()));
-            assertThat(card.position(card.equation())).isLessThan(card.position(card.lineRow(0)));
+            assertThat(card.mapsBeside()).isTrue();
+            assertThat(right(maps, card)).isLessThanOrEqualTo(left(card.equation(), card));
+            assertThat(bottom(card.equation(), card)).isLessThanOrEqualTo(top(card.lineRow(0), card));
         });
         assertThat(step.texts()).contains("D1", "D1 = Q0·x");
+    }
+
+    @Test
+    void aFourVariableCardPutsItsMapOnTheLeftAndTheEquationBesideItAtTheDialogWidth() {
+        EquationsStep step = laidOut(assistant(trafficLightWithOneInput(), StateEncoding.BINARY).equationsStep(),
+                StepFrame.dialogSize().width);
+
+        assertThat(step.equationCards()).isNotEmpty().allSatisfy(card -> {
+            KarnaughMaps maps = card.maps().orElseThrow();
+            assertThat(maps.mapCount()).isEqualTo(1);
+            assertThat(card.mapsBeside()).isTrue();
+            assertThat(left(maps, card)).as("the map starts at the card's left").isLessThan(card.getWidth() / 10);
+            assertThat(right(maps, card)).isLessThanOrEqualTo(left(card.equation(), card));
+            assertThat(top(card.equation(), card)).as("the equation is at the map's top")
+                    .isLessThanOrEqualTo(top(maps, card) + 4);
+        });
+    }
+
+    @Test
+    void fiveVariablesPutTheTwoMapsOnTopOnTheLeftAndTheEquationBelow() {
+        EquationsStep step = laidOut(assistant(StateEncoding.BINARY).equationsStep(), StepFrame.dialogSize().width);
+
+        assertThat(step.equationCards()).isNotEmpty().allSatisfy(card -> {
+            KarnaughMaps maps = card.maps().orElseThrow();
+            assertThat(card.mapsBeside()).isFalse();
+            assertThat(left(maps, card)).as("never right-aligned").isLessThan(card.getWidth() / 10);
+            assertThat(bottom(maps, card)).isLessThanOrEqualTo(top(card.equation(), card));
+        });
+    }
+
+    @Test
+    void aNarrowDialogPutsEvenASmallMapOnTopAndWideningItPutsTheMapBesideAgain() {
+        EquationsStep step = laidOut(assistant(trafficLightWithOneInput(), StateEncoding.BINARY).equationsStep(),
+                420);
+        EquationCard card = step.equationCards().getFirst();
+        KarnaughMaps maps = card.maps().orElseThrow();
+
+        assertThat(card.mapsBeside()).isFalse();
+        assertThat(left(maps, card)).isLessThan(card.getWidth() / 10);
+        assertThat(bottom(maps, card)).isLessThanOrEqualTo(top(card.equation(), card));
+
+        laidOut(step, StepFrame.dialogSize().width);
+
+        assertThat(card.mapsBeside()).isTrue();
+        assertThat(right(maps, card)).isLessThanOrEqualTo(left(card.equation(), card));
+    }
+
+    /**
+     * {@code step} at {@code width} (the dialog's height), laid out top-down as a shown dialog would ({@code validate}
+     * does nothing without a window).
+     */
+    private static EquationsStep laidOut(EquationsStep step, int width) {
+        step.setSize(width, StepFrame.dialogSize().height);
+        layOut(step);
+        return step;
+    }
+
+    private static void layOut(Component component) {
+        if (component instanceof Container container) {
+            container.invalidate();
+            container.doLayout();
+            for (Component child : container.getComponents()) {
+                layOut(child);
+            }
+        }
+    }
+
+    private static Rectangle bounds(Component part, Component card) {
+        return SwingUtilities.convertRectangle(part.getParent(), part.getBounds(), card);
+    }
+
+    private static int left(Component part, Component card) {
+        return bounds(part, card).x;
+    }
+
+    private static int right(Component part, Component card) {
+        Rectangle bounds = bounds(part, card);
+        return bounds.x + bounds.width;
+    }
+
+    private static int top(Component part, Component card) {
+        return bounds(part, card).y;
+    }
+
+    private static int bottom(Component part, Component card) {
+        Rectangle bounds = bounds(part, card);
+        return bounds.y + bounds.height;
+    }
+
+    /** The traffic light read by N alone: 3 state bits + 1 input = 4 variables, one map. */
+    private static StateMachine trafficLightWithOneInput() {
+        StateMachine light = trafficLight();
+        List<MachineTransition> arrows = light.transitions().stream()
+                .map(arrow -> arrow.id().equals("t2") ? arrow("t2", "v", "p", "") : arrow).toList();
+        return new StateMachine(light.states(), arrows, light.initialStateId(), List.of("N"),
+                light.outputNames(), false, false, StateMachine.EDGE_RISING, List.of());
     }
 
     @Test

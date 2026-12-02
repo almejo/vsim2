@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.karnaugh.GroupPalette;
 import cl.almejo.vsim.ui.karnaugh.HoverState;
 import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
+import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
@@ -16,7 +17,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
-import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -32,8 +32,10 @@ import java.util.Optional;
 
 /**
  * One equation of step 4, always in the same shape: the signal's name as the title, its Karnaugh map when there is
- * one, the equation large with each term in its group's colour, and below one line per term: its colour chip, the
- * term and what it means in state words (the bits it came from in the tooltip). The colour ties the three together
+ * one, the equation large with each term in its group's colour, and below it one line per term: its colour chip, the
+ * term and what it means in state words (the bits it came from in the tooltip). The map is on the left with the
+ * equation and its lines beside it when the card is wide enough, else on top, left-aligned ({@link #arrange}); without
+ * a map the equation takes the whole width. The colour ties the three together
  * through one {@link HoverState}: pointing at a group, a term or a line lights the other two, and a click pins it.
  * With a map, «¿Por qué?» opens the algebra of the explained group.
  */
@@ -41,6 +43,12 @@ final class EquationCard extends JPanel {
 
     private static final String EXPANDED = " ▾";
     private static final String COLLAPSED = " ▸";
+    /** The card's left and right inset. */
+    private static final int SIDE = 12;
+    /** Between the maps and the equation when they are side by side. */
+    private static final int MAPS_GAP = 24;
+    /** The equation and its lines need at least this much beside the maps; with less they go under them. */
+    private static final int MINIMUM_WORDS_WIDTH = 360;
 
     /**
      * One line under the equation.
@@ -74,6 +82,12 @@ final class EquationCard extends JPanel {
     private final KarnaughMaps maps;
     private final JToggleButton whyToggle = new JToggleButton();
     private final JTextArea why = Paragraphs.of("");
+    /** The equation, its lines and «¿Por qué?», beside the maps or under them. */
+    private final JPanel words;
+    /** The maps and the {@link #words}, side by side or stacked ({@link #arrange}); unused without a map. */
+    private final JPanel body = new JPanel(new MigLayout());
+    private boolean mapsBeside;
+    private boolean arranged;
 
     /** A card without a map. */
     EquationCard(String title, ColoredExpression equation, List<Line> lines) {
@@ -86,7 +100,7 @@ final class EquationCard extends JPanel {
      */
     EquationCard(String title, ColoredExpression equation, List<Line> lines, HoverState hover,
                  Optional<KarnaughMaps> maps) {
-        super(new MigLayout("insets 8 12 8 12, fillx, wrap 1, hidemode 3", "[grow, fill]"));
+        super(new MigLayout("insets 8 " + SIDE + " 8 " + SIDE + ", fillx, wrap 1, hidemode 3", "[grow, fill]"));
         this.title = Objects.requireNonNull(title, "title");
         this.equation = Objects.requireNonNull(equation, "equation");
         this.lines = List.copyOf(lines);
@@ -96,18 +110,19 @@ final class EquationCard extends JPanel {
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, titleLabel.getFont().getSize2D() * 1.1f));
         add(titleLabel);
-        maps.ifPresent(map -> add(map, "growx 0, gaptop 4, gapleft 8"));
         equation.link(hover);
         equationScroll = new JScrollPane(equation, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         equationScroll.setBorder(BorderFactory.createEmptyBorder());
         equationScroll.setOpaque(false);
         equationScroll.getViewport().setOpaque(false);
-        add(equationScroll, "wmin 100");
+        JPanel words = new JPanel(new MigLayout("insets 0, fillx, wrap 1, hidemode 3", "[grow, fill]"));
+        words.setOpaque(false);
+        words.add(equationScroll, "wmin 100");
         this.lines.forEach(line -> {
             JPanel row = row(line);
             lineRows.add(row);
-            add(row, "wmin 100, gapleft 4");
+            words.add(row, "wmin 100, gapleft 4");
         });
         boolean explainable = maps.isPresent() && !this.lines.isEmpty();
         whyToggle.putClientProperty("JButton.buttonType", "borderless");
@@ -116,11 +131,61 @@ final class EquationCard extends JPanel {
         JPanel whyRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
         whyRow.setOpaque(false);
         whyRow.add(whyToggle);
-        add(whyRow, "gapleft 4");
+        words.add(whyRow, "gapleft 4");
         why.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 0));
-        add(why, "wmin 100");
+        words.add(why, "wmin 100");
+        this.words = words;
+        if (this.maps == null) {
+            add(words, "wmin 100");
+        } else {
+            body.setOpaque(false);
+            body.add(this.maps);
+            body.add(words);
+            add(body, "wmin 100, gaptop 4");
+            arrangeBeside(true);
+        }
         hover.addListener(this::hoverChanged);
         explain();
+    }
+
+    /**
+     * Lays the card out for {@code cardWidth}: the maps on the left with the equation and its lines beside them when
+     * both fit, else the maps on top (left-aligned) and the words below. The step calls it before laying out its cards,
+     * so resizing the dialog switches it.
+     */
+    void arrange(int cardWidth) {
+        if (maps == null) {
+            return;
+        }
+        int available = cardWidth - 2 * UIScale.scale(SIDE);
+        int needed = maps.getPreferredSize().width + UIScale.scale(MAPS_GAP) + UIScale.scale(MINIMUM_WORDS_WIDTH);
+        arrangeBeside(available >= needed);
+    }
+
+    private void arrangeBeside(boolean beside) {
+        if (arranged && beside == mapsBeside) {
+            return;
+        }
+        arranged = true;
+        mapsBeside = beside;
+        MigLayout layout = (MigLayout) body.getLayout();
+        if (beside) {
+            layout.setLayoutConstraints("insets 0, fillx, gap " + MAPS_GAP + " 8");
+            layout.setColumnConstraints("[][grow, fill]");
+            layout.setComponentConstraints(maps, "aligny top");
+            layout.setComponentConstraints(words, "aligny top, wmin 100");
+        } else {
+            layout.setLayoutConstraints("insets 0, fillx, wrap 1, gap 0 8");
+            layout.setColumnConstraints("[grow, fill]");
+            layout.setComponentConstraints(maps, "growx 0, alignx left");
+            layout.setComponentConstraints(words, "wmin 100");
+        }
+        body.invalidate();
+    }
+
+    /** True when the maps are on the left with the equation beside them, false when they are on top. */
+    boolean mapsBeside() {
+        return maps != null && mapsBeside;
     }
 
     private JPanel row(Line line) {
@@ -241,11 +306,5 @@ final class EquationCard extends JPanel {
 
     JComponent lineRow(int index) {
         return lineRows.get(index);
-    }
-
-    /** Where {@code part} (the map, the equation or a line) is among the card's rows, top first (tests). */
-    int position(Component part) {
-        Component row = part == equation ? equationScroll : part;
-        return getComponentZOrder(row);
     }
 }

@@ -78,7 +78,16 @@ final class EquationsStep extends JPanel {
     }
 
     private JScrollPane equations(String introduction, List<EquationCard> equations) {
-        JPanel list = new VerticalScrollPanel(new MigLayout("insets 12, fillx, wrap 1", "[grow, fill]"), false);
+        JPanel list = new VerticalScrollPanel(new MigLayout("insets " + SIDE + ", fillx, wrap 1", "[grow, fill]"),
+                false) {
+            @Override
+            public void doLayout() {
+                // the cards choose maps beside or on top for the width they will get, before they are measured
+                int cardWidth = getWidth() - 2 * UIScale.scale(SIDE);
+                cards.forEach(card -> card.arrange(cardWidth));
+                super.doLayout();
+            }
+        };
         list.add(paragraph(introduction, Font.PLAIN), "wmin 100");
         cards.clear();
         for (EquationCard card : equations) {
