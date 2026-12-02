@@ -3,11 +3,13 @@ package cl.almejo.vsim.core.io.placement;
 import cl.almejo.vsim.core.geometry.GridPoint;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 /**
  * What the layout has put on VSim's grid so far, by net, with VSim's connection rules ({@code NetlistCompiler}): a
@@ -22,6 +24,8 @@ public final class GridOccupancy {
     /** Which way a wire covers a point. */
     private static final int HORIZONTAL = 1;
     private static final int VERTICAL = 2;
+    /** No net is left out of a check. */
+    private static final IntPredicate NONE = net -> false;
 
     private final Map<GridPoint, Set<Integer>> pointNets = new HashMap<>();
     /** For each point under a wire: net → the ways its wires cover it ({@link #HORIZONTAL} | {@link #VERTICAL}). */
@@ -74,12 +78,22 @@ public final class GridOccupancy {
 
     /** Whether a pin or a wire end of {@code net} may go at {@code point} without touching another net. */
     public boolean admitsPoint(GridPoint point, int net) {
-        return !hasOtherPoint(point, net) && !isCrossing(point, net);
+        return admitsPointIgnoring(point, net, NONE);
+    }
+
+    /** {@link #admitsPoint} as if the nets {@code ignored} accepts were not drawn. */
+    public boolean admitsPointIgnoring(GridPoint point, int net, IntPredicate ignored) {
+        return !hasOther(pointNets.get(point), net, ignored) && !isCrossingIgnoring(point, net, ignored);
     }
 
     /** Whether a wire of {@code net} going {@code horizontal}ly may pass over {@code point}. */
     public boolean admitsPassage(GridPoint point, int net, boolean horizontal) {
-        if (hasOtherPoint(point, net)) {
+        return admitsPassageIgnoring(point, net, horizontal, NONE);
+    }
+
+    /** {@link #admitsPassage} as if the nets {@code ignored} accepts were not drawn. */
+    public boolean admitsPassageIgnoring(GridPoint point, int net, boolean horizontal, IntPredicate ignored) {
+        if (hasOther(pointNets.get(point), net, ignored)) {
             return false;
         }
         int sameWay = horizontal ? HORIZONTAL : VERTICAL;
@@ -89,7 +103,8 @@ public final class GridOccupancy {
         }
         // Loops, not streams: the router asks this for every place it looks at.
         for (Map.Entry<Integer, Integer> entry : ways.entrySet()) {
-            if (entry.getKey() != net && (entry.getValue() & sameWay) != 0) {
+            int other = entry.getKey();
+            if (other != net && (entry.getValue() & sameWay) != 0 && !ignored.test(other)) {
                 return false;
             }
         }
@@ -98,8 +113,48 @@ public final class GridOccupancy {
 
     /** Whether another net's wire passes over {@code point}. */
     public boolean isCrossing(GridPoint point, int net) {
+        return isCrossingIgnoring(point, net, NONE);
+    }
+
+    /** {@link #isCrossing} as if the nets {@code ignored} accepts were not drawn. */
+    public boolean isCrossingIgnoring(GridPoint point, int net, IntPredicate ignored) {
         Map<Integer, Integer> ways = coverage.get(point);
-        return ways != null && hasOther(ways.keySet(), net);
+        return ways != null && hasOther(ways.keySet(), net, ignored);
+    }
+
+    /** Every net with a pin, a wire end or a wire at {@code point}. */
+    public Set<Integer> netsAt(GridPoint point) {
+        Set<Integer> nets = new HashSet<>(pointNets.getOrDefault(point, Set.of()));
+        nets.addAll(coverage.getOrDefault(point, Map.of()).keySet());
+        return nets;
+    }
+
+    /**
+     * Takes {@code net} off {@code points}: its pins and wire ends there, its wires over them and its anchors (a
+     * wire taken back to be routed again; the caller puts back the pins it keeps).
+     */
+    public void removeNet(Collection<GridPoint> points, int net) {
+        for (GridPoint point : points) {
+            removeFrom(pointNets, point, net);
+            removeFrom(anchored, point, net);
+            Map<Integer, Integer> ways = coverage.get(point);
+            if (ways != null) {
+                ways.remove(net);
+                if (ways.isEmpty()) {
+                    coverage.remove(point);
+                }
+            }
+        }
+    }
+
+    private static void removeFrom(Map<GridPoint, Set<Integer>> byPoint, GridPoint point, int net) {
+        Set<Integer> nets = byPoint.get(point);
+        if (nets != null) {
+            nets.remove(net);
+            if (nets.isEmpty()) {
+                byPoint.remove(point);
+            }
+        }
     }
 
     /** Whether {@code point} lies within the drawn area grown by {@code margin} on each side. */
@@ -125,14 +180,13 @@ public final class GridOccupancy {
         return points;
     }
 
-    private boolean hasOtherPoint(GridPoint point, int net) {
-        Set<Integer> nets = pointNets.get(point);
-        return nets != null && hasOther(nets, net);
-    }
-
-    private static boolean hasOther(Set<Integer> nets, int net) {
+    /** Whether {@code nets} (null for none) holds a net other than {@code net} that {@code ignored} refuses. */
+    private static boolean hasOther(Set<Integer> nets, int net, IntPredicate ignored) {
+        if (nets == null) {
+            return false;
+        }
         for (int other : nets) {
-            if (other != net) {
+            if (other != net && !ignored.test(other)) {
                 return true;
             }
         }

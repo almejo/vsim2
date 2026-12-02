@@ -29,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
  * minutes, still join exactly their pins, still compute like the source, and a cancelled import stops.
  *
  * <p>Measured on the development machine (2026-12-02, 22 cores, busy with other builds): the ALU in gates 2.0 to
- * 2.8 s (it took 2 min 46 s before the routes were searched in a box), in blocks 30 to 60 ms; the counter with
+ * 2.8 s (it took 2 min 46 s before the routes were searched in a box; 1.6 s once a big module's first try stops at
+ * its first tunnel and the second has a row more between its parts), in blocks 30 to 60 ms; the counter with
  * comparators in gates 0.3 s (3.5 min before). The bounds are three times the targets (5 s and 1 s), so a slower
  * machine or a busy one does not fail them.
  */
@@ -69,18 +70,17 @@ class VerilogBigModulesTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyBigFixture")
     void noWireCrossesABody(String name, VerilogLevel level) {
-        VerilogLayoutTest.assertNoWireCrossesABody(imported(name, level).result().document(),
-                part -> !isLastResortTunnelCase(name, level) || !Tunnels.isTunnel(part.typeId()));
+        VerilogLayoutTest.assertNoWireCrossesABody(imported(name, level).result().document());
     }
 
     /**
-     * Known gap (technical debt, fix round A 2026-12-02): in the ALU at gate level a few pins end walled in by other
-     * wires, a unit or two away, so their tunnel finds no free spot and goes on the pin itself, over wires. The
-     * circuit still joins exactly its pins and computes ({@link #everyNetJoinsExactlyItsPins},
-     * {@link #theAluComputesLikeTheSource}); only the drawing of those tunnels overlaps.
+     * The ALU in gates draws with wires only, or nearly: it had 10 tunnel names (b[4], y[1], y[2], six ANDs and an
+     * OR) before wires could take back others' wires and a big module got a second try with a row more between its
+     * parts (measured 2026-12-02: none).
      */
-    private static boolean isLastResortTunnelCase(String name, VerilogLevel level) {
-        return name.equals("alu-8") && level == VerilogLevel.BASIC_GATES;
+    @Test
+    void theAluInGatesNeedsAlmostNoTunnels() {
+        assertThat(imported("alu-8", VerilogLevel.BASIC_GATES).statistics().tunnels()).isLessThanOrEqualTo(2);
     }
 
     /** A tunnel, when one is needed, carries the Verilog signal's name (or a made-up one), never a net number. */

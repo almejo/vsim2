@@ -29,11 +29,38 @@ public final class WireRouter {
     private static final int MOST_STATES = 400_000;
     private static final int[][] DIRECTIONS = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
     private static final int START = DIRECTIONS.length;
+    /** {@link Passage#cost} of a place a wire may not pass. */
+    public static final int BLOCKED = -1;
 
     private final GridOccupancy occupancy;
+    /** The grid's own rules: a place another net takes may not be passed. */
+    private final Passage strict;
 
     public WireRouter(GridOccupancy occupancy) {
         this.occupancy = occupancy;
+        this.strict = new Passage() {
+            @Override
+            public int cost(GridPoint point, int net, boolean horizontal) {
+                return occupancy.admitsPassage(point, net, horizontal) ? 0 : BLOCKED;
+            }
+
+            @Override
+            public boolean isCrossing(GridPoint point, int net) {
+                return occupancy.isCrossing(point, net);
+            }
+        };
+    }
+
+    /**
+     * What a wire may pass and at what extra cost: the grid's rules, or looser ones that let a wire through others
+     * at a price (the wires it goes through are then taken back and routed again).
+     */
+    public interface Passage {
+        /** The extra steps passing {@code point} {@code horizontal}ly costs a wire of {@code net}; {@link #BLOCKED}. */
+        int cost(GridPoint point, int net, boolean horizontal);
+
+        /** Whether another net's wire crosses {@code point}: a wire there goes straight on and may not end. */
+        boolean isCrossing(GridPoint point, int net);
     }
 
     /** One place and the way the wire arrived there ({@link #START} at the start). */
@@ -48,7 +75,7 @@ public final class WireRouter {
      * net's wire crosses), or empty when there is none nearby.
      */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal) {
-        return search(start, net, goal, point -> occupancy.isNear(point, MARGIN), MOST_STATES, point -> 0);
+        return search(start, net, goal, point -> occupancy.isNear(point, MARGIN), MOST_STATES, point -> 0, strict);
     }
 
     /**
@@ -59,13 +86,19 @@ public final class WireRouter {
      */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
                                            ToIntFunction<GridPoint> estimate) {
+        return route(start, net, goal, area, estimate, strict);
+    }
+
+    /** Like {@link #route(GridPoint, int, Predicate, Bounds, ToIntFunction)}, under {@code passage}'s rules. */
+    public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
+                                           ToIntFunction<GridPoint> estimate, Passage passage) {
         long places = (long) (area.width() + 1) * (area.height() + 1) * DIRECTIONS.length + 1;
-        return search(start, net, goal, area::contains, (int) Math.min(MOST_STATES, places), estimate);
+        return search(start, net, goal, area::contains, (int) Math.min(MOST_STATES, places), estimate, passage);
     }
 
     private Optional<List<GridPoint>> search(GridPoint start, int net, Predicate<GridPoint> goal,
                                              Predicate<GridPoint> allowed, int mostStates,
-                                             ToIntFunction<GridPoint> estimate) {
+                                             ToIntFunction<GridPoint> estimate, Passage passage) {
         Map<State, Integer> costs = new HashMap<>();
         Map<State, State> previous = new HashMap<>();
         PriorityQueue<Step> pending = new PriorityQueue<>(Comparator.comparingInt(Step::priority));
@@ -79,20 +112,21 @@ public final class WireRouter {
                 continue;
             }
             if (!current.point().equals(start) && goal.test(current.point())
-                    && !occupancy.isCrossing(current.point(), net)) {
+                    && !passage.isCrossing(current.point(), net)) {
                 return Optional.of(corners(current, previous));
             }
-            boolean crossing = current.heading() != START && occupancy.isCrossing(current.point(), net);
+            boolean crossing = current.heading() != START && passage.isCrossing(current.point(), net);
             for (int direction = 0; direction < DIRECTIONS.length; direction++) {
                 if (crossing && direction != current.heading()) {
                     continue;
                 }
                 GridPoint next = current.point().translate(DIRECTIONS[direction][0], DIRECTIONS[direction][1]);
-                if (!allowed.test(next) || !occupancy.admitsPassage(next, net, direction % 2 == 0)) {
+                int passing = allowed.test(next) ? passage.cost(next, net, direction % 2 == 0) : BLOCKED;
+                if (passing < 0) {
                     continue;
                 }
                 boolean bends = current.heading() != START && direction != current.heading();
-                int cost = step.cost() + 1 + (bends ? BEND_COST : 0);
+                int cost = step.cost() + 1 + passing + (bends ? BEND_COST : 0);
                 State nextState = new State(next, direction);
                 if (cost < costs.getOrDefault(nextState, Integer.MAX_VALUE)) {
                     costs.put(nextState, cost);
