@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -71,6 +73,35 @@ class YosysRunRealTest {
 
         assertThat(choice.modules()).containsExactly("cruce", "otro");
         assertThat(choice.top()).isPresent();
+    }
+
+    @Test
+    void everyExampleAndFixtureListsItsModulesAndImportsAtBothLevels() throws IOException, YosysFailure {
+        List<Path> sources = new ArrayList<>();
+        for (Path directory : List.of(Path.of("../examples/verilog"), FIXTURES)) {
+            try (Stream<Path> files = Files.list(directory)) {
+                files.filter(file -> file.toString().endsWith(".v") || file.toString().endsWith(".sv"))
+                        .filter(file -> !file.getFileName().toString().equals("con-error.v"))
+                        .sorted().forEach(sources::add);
+            }
+        }
+        assertThat(sources).hasSizeGreaterThan(20);
+        List<String> problems = new ArrayList<>();
+        for (Path source : sources) {
+            try {
+                ModuleChoice choice = run.modules(List.of(source), () -> false);
+                String top = choice.top().orElse(choice.modules().get(0));
+                for (VerilogLevel level : VerilogLevel.values()) {
+                    YosysOutcome outcome = run.circuit(List.of(source), level, top, () -> false);
+                    if (outcome.netlist().isEmpty() || !outcome.errors().isEmpty()) {
+                        problems.add(source + " " + level + ": " + outcome.errors());
+                    }
+                }
+            } catch (YosysFailure failure) {
+                problems.add(source + ": " + failure.getMessage());
+            }
+        }
+        assertThat(problems).isEmpty();
     }
 
     @Test
