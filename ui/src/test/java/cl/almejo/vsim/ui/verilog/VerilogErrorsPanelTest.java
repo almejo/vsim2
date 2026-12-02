@@ -47,10 +47,35 @@ class VerilogErrorsPanelTest {
 
         assertThat(panel.listedText()).isEqualTo("a.v:5 — uno\nb.sv:2 — dos");
         assertThat(panel.outputShown()).isFalse();
-        assertThat(panel.showOutputButton().getText()).isEqualTo("Ver salida de Yosys");
+        assertThat(panel.showOutputButton().getText()).isEqualTo("▸ Ver salida de Yosys");
+        int foldedHeight = panel.getPreferredSize().height;
 
         panel.showOutputButton().doClick();
 
         assertThat(panel.outputShown()).isTrue();
+        assertThat(panel.showOutputButton().getText()).isEqualTo("▾ Ver salida de Yosys");
+        assertThat(panel.getPreferredSize().height).isGreaterThan(foldedHeight);
+        panel.showOutputButton().doClick();
+        assertThat(panel.outputShown()).isFalse();
+        assertThat(panel.getPreferredSize().height).isEqualTo(foldedHeight);
+    }
+
+    @Test
+    void oneErrorTakesLittleRoomAndAManyErrorsListStopsGrowingAtSixRows() {
+        YosysMessage one = new YosysMessage(Optional.of("a.v"), OptionalInt.of(5), "syntax error");
+        int oneHeight = new VerilogErrorsPanel(List.of(one), "log").getPreferredSize().height;
+        List<YosysMessage> twenty = java.util.Collections.nCopies(20, one);
+        int twentyHeight = new VerilogErrorsPanel(twenty, "log").getPreferredSize().height;
+
+        assertThat(oneHeight).isLessThan(150);
+        assertThat(twentyHeight).isLessThan(oneHeight * 4);
+        assertThat(twentyHeight).isGreaterThan(oneHeight);
+    }
+
+    @Test
+    void theEnglishFoldReadsAsAnAction() {
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(new VerilogErrorsPanel(List.of(YosysMessage.noOutput()), "").showOutputButton().getText())
+                .isEqualTo("▸ View Yosys output");
     }
 }

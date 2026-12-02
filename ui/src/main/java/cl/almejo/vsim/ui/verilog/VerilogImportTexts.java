@@ -33,6 +33,7 @@ public final class VerilogImportTexts {
     static final String ERRORS_TITLE = "verilogImport.dialog.errors.title";
     static final String ERRORS_INTRO = "verilogImport.dialog.errors.intro";
     static final String ERRORS_LINE = "verilogImport.dialog.errors.line";
+    static final String ERRORS_PLACE = "verilogImport.dialog.errors.place";
     static final String ERRORS_SHOW_OUTPUT = "verilogImport.dialog.errors.showOutput";
     static final String ERRORS_CLOSE = "verilogImport.dialog.errors.close";
     static final String ERRORS_EXIT_CODE = "verilogImport.dialog.errors.exitCode";
@@ -82,7 +83,7 @@ public final class VerilogImportTexts {
             REPORT_SUMMARY, MODULE_TITLE, MODULE_QUESTION, MODULE_QUESTION_SOURCES, MODULE_NOTE, MODULE_IMPORT,
             PROBLEM_TITLE, PROBLEM_NOT_YOSYS, PROBLEM_NO_MODULES, PROBLEM_UNREADABLE, PROBLEM_UNEXPECTED,
             FAILURE_NOT_FOUND, FAILURE_TIMEOUT, FAILURE_IO, FAILURE_NO_MODULES, ERRORS_TITLE, ERRORS_INTRO,
-            ERRORS_LINE, ERRORS_SHOW_OUTPUT, ERRORS_CLOSE, WINDOW_TITLE, WINDOW_INTRO, WINDOW_LEVEL, WINDOW_BLOCKS, WINDOW_GATES,
+            ERRORS_LINE, ERRORS_PLACE, ERRORS_SHOW_OUTPUT, ERRORS_CLOSE, WINDOW_TITLE, WINDOW_INTRO, WINDOW_LEVEL, WINDOW_BLOCKS, WINDOW_GATES,
             WINDOW_SOURCES, WINDOW_JSON, WINDOW_JSON_HINT, WINDOW_FOLD, WINDOW_CANCEL, YOSYS_SEARCHING, YOSYS_READY,
             YOSYS_MISSING, YOSYS_FAILED, YOSYS_WHY_NOT_FOUND, YOSYS_WHY_TIMEOUT, YOSYS_WHY_CANCELLED, YOSYS_WHY_IO,
             YOSYS_WHY_REJECTED, ERRORS_EXIT_CODE, ERRORS_NO_OUTPUT, ERRORS_NOT_A_NETLIST, YOSYS_INSTALL, YOSYS_INSTALL_TEXT, YOSYS_CHANGE, COMMAND_TITLE,
