@@ -9,10 +9,11 @@ import java.util.stream.Collectors;
  * directory. File names are relative and quoted, so spaces and accents work; a name with a double quote is not
  * supported.
  *
- * <p>Frontend ({@code read_slang} cannot take names with spaces: see {@link #circuit}): {@code .v} files go through {@code read_verilog -sv}; {@code .sv} files through
+ * <p>Frontend: {@code .v} files go through {@code read_verilog -sv}; {@code .sv} files through
  * {@code read_slang --threads 1} (full SystemVerilog: packages, imports; WebAssembly builds of Yosys have no
- * threads). A mix reads each kind with its own command, so a {@code .v} module cannot use a {@code .sv} one's
- * packages and slang does not see the {@code .v} modules.
+ * threads), which cannot take a name with spaces, quotes or semicolons: see {@link #safeName}. A mix reads each kind
+ * with its own command, so a {@code .v} module cannot use a {@code .sv} one's packages and slang does not see the
+ * {@code .v} modules.
  */
 public final class YosysScripts {
 
@@ -20,6 +21,7 @@ public final class YosysScripts {
     public static final String OUTPUT_FILE = "out.json";
     /** What {@link #modules} writes after {@code hierarchy -auto-top}: the design with only Yosys's guessed top. */
     public static final String TOP_FILE = "top.json";
+    private static final int REPLACEMENT = '_';
     private static final String WRITE_OUTPUT = "write_json " + OUTPUT_FILE;
 
     private YosysScripts() {
@@ -69,16 +71,40 @@ public final class YosysScripts {
         return fileName.toLowerCase(Locale.ROOT).endsWith(".sv");
     }
 
+    /**
+     * {@code original} as a name the scripts accept: a {@code .sv} name loses what {@code read_slang} cannot take
+     * (white space, quotes, semicolons) and any other loses the double quote that would end its quoting; each becomes
+     * an underscore. Names that were fine come back unchanged.
+     */
+    public static String safeName(String original) {
+        return original.codePoints().map(character -> isSystemVerilog(original) ? slangSafe(character)
+                : quoteSafe(character)).collect(StringBuilder::new, StringBuilder::appendCodePoint,
+                StringBuilder::append).toString();
+    }
+
+    private static int slangSafe(int character) {
+        boolean unsafe = Character.isWhitespace(character) || character == '"' || character == '\''
+                || character == ';';
+        return unsafe ? REPLACEMENT : character;
+    }
+
+    private static int quoteSafe(int character) {
+        return character == '"' ? REPLACEMENT : character;
+    }
+
     /** {@code read_slang} takes quotes literally and has no way to write a space in a name: plain names only. */
     private static String slangNames(List<String> fileNames) {
         for (String name : fileNames) {
-            if (name.chars().anyMatch(character -> Character.isWhitespace(character) || character == '"'
-                    || character == '\'' || character == ';')) {
+            if (!slangSafe(name)) {
                 throw new IllegalArgumentException("read_slang cannot read a file named '" + name
                         + "': copy it under a name without spaces, quotes or semicolons");
             }
         }
         return String.join(" ", fileNames);
+    }
+
+    private static boolean slangSafe(String name) {
+        return name.codePoints().allMatch(character -> slangSafe(character) == character);
     }
 
     private static String quoted(List<String> fileNames) {

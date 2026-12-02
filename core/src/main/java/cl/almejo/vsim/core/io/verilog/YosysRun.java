@@ -15,7 +15,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -39,10 +38,6 @@ public final class YosysRun {
     private static final String DIRECTORY_PREFIX = "vsim-yosys";
     private static final long POLL_MILLISECONDS = 50;
     private static final long OUTPUT_JOIN_MILLISECONDS = 2000;
-    /** The script quotes {@code .v} names, so only a double quote is unsafe in one. */
-    private static final String UNSAFE_IN_QUOTED_NAMES = "\"";
-    /** {@code read_slang} cannot take these in a name ({@link YosysScripts}): the copy gets an underscore instead. */
-    private static final String UNSAFE_FOR_SLANG = "[\\s\"';]";
     private static final String QUIET = "-q";
     private static final String SCRIPT = "-p";
     private static final String VERSION = "-V";
@@ -52,6 +47,11 @@ public final class YosysRun {
     private record Execution(int exitCode, String log) {
         boolean succeeded() {
             return exitCode == 0;
+        }
+
+        /** The output's lines, stripped, without the empty ones. */
+        List<String> meaningfulLines() {
+            return log.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
         }
     }
 
@@ -74,12 +74,11 @@ public final class YosysRun {
         Path directory = newDirectory();
         try {
             Execution execution = execute(directory, List.of(VERSION), () -> false);
-            Optional<String> first = execution.log().lines().map(String::strip).filter(line -> !line.isEmpty())
-                    .findFirst();
-            if (!execution.succeeded() || first.isEmpty()) {
+            List<String> lines = execution.meaningfulLines();
+            if (!execution.succeeded() || lines.isEmpty()) {
                 throw new YosysFailure(describe(execution), List.of(), execution.log());
             }
-            return first.get();
+            return lines.getFirst();
         } finally {
             delete(directory);
         }
@@ -135,12 +134,11 @@ public final class YosysRun {
                 return new YosysOutcome(Optional.of(netlist), List.of(), warnings, execution.log(),
                         VerilogSources.read(directory, netlist));
             } catch (CircuitFormatException | IOException unreadable) {
-                return refused(List.of(plain("Yosys wrote " + YosysScripts.OUTPUT_FILE + " but it is not a netlist: "
-                        + unreadable.getMessage())), warnings, execution);
+                return refused(List.of(YosysMessage.notANetlist()), warnings, execution);
             }
         }
         List<YosysMessage> errors = errorsOf(execution, copies);
-        return refused(execution.succeeded() ? List.of(plain("Yosys wrote no " + YosysScripts.OUTPUT_FILE))
+        return refused(execution.succeeded() ? List.of(YosysMessage.noOutput())
                 : errors, warnings, execution);
     }
 
@@ -152,19 +150,22 @@ public final class YosysRun {
     /** The error lines of the log; when there are none, one line that says how the process ended. */
     private static List<YosysMessage> errorsOf(Execution execution, Copies copies) {
         List<YosysMessage> errors = renamed(YosysLog.errors(execution.log()), copies);
-        return errors.isEmpty() ? List.of(plain(describe(execution))) : errors;
-    }
-
-    private static YosysMessage plain(String text) {
-        return new YosysMessage(Optional.empty(), OptionalInt.empty(), text);
-    }
-
-    /** Yosys's last lines, or its exit code when it said nothing. */
-    private static String describe(Execution execution) {
-        List<String> lines = execution.log().lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
-        if (lines.isEmpty()) {
-            return "Yosys ended with code " + execution.exitCode();
+        if (!errors.isEmpty()) {
+            return errors;
         }
+        return List.of(execution.meaningfulLines().isEmpty() ? YosysMessage.exitCode(execution.exitCode())
+                : new YosysMessage(Optional.empty(), OptionalInt.empty(), lastLines(execution)));
+    }
+
+    /** For the log and the exception's message (never shown to the user): Yosys's last lines, or its exit code. */
+    private static String describe(Execution execution) {
+        return execution.meaningfulLines().isEmpty() ? "Yosys ended with code " + execution.exitCode()
+                : lastLines(execution);
+    }
+
+    /** Yosys's own last lines: its words, not ours. */
+    private static String lastLines(Execution execution) {
+        List<String> lines = execution.meaningfulLines();
         return String.join(" ", lines.subList(Math.max(0, lines.size() - LAST_LINES_OF_THE_LOG), lines.size()));
     }
 
@@ -176,8 +177,8 @@ public final class YosysRun {
 
     private static YosysNetlist readOrFail(Path file, Execution execution) throws YosysFailure {
         if (!Files.exists(file)) {
-            throw new YosysFailure(Optional.of(file.getFileName()).orElseThrow() + " was not written",
-                    List.of(plain("Yosys wrote no " + file.getFileName())), execution.log());
+            throw new YosysFailure(file.getFileName() + " was not written", List.of(YosysMessage.noOutput()),
+                    execution.log());
         }
         try (InputStream input = Files.newInputStream(file)) {
             return YosysNetlistReader.read(input);
@@ -249,7 +250,7 @@ public final class YosysRun {
         Set<String> taken = new HashSet<>();
         for (Path source : sources) {
             String original = String.valueOf(source.getFileName());
-            String name = uniqueName(safeName(original), taken);
+            String name = uniqueName(YosysScripts.safeName(original), taken);
             try {
                 Files.copy(source, directory.resolve(name));
             } catch (IOException exception) {
@@ -261,11 +262,6 @@ public final class YosysRun {
             }
         }
         return new Copies(names, originals);
-    }
-
-    private static String safeName(String original) {
-        boolean systemVerilog = original.toLowerCase(Locale.ROOT).endsWith(".sv");
-        return original.replaceAll(systemVerilog ? UNSAFE_FOR_SLANG : UNSAFE_IN_QUOTED_NAMES, "_");
     }
 
     /** {@code name}, or {@code 2-name}, {@code 3-name}… when two sources share a file name. */

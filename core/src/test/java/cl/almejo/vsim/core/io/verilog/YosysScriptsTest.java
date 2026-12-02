@@ -47,4 +47,18 @@ class YosysScriptsTest {
         assertThat(YosysScripts.modules(List.of("mi archivo.v", "otro.v"))).isEqualTo(
                 "read_verilog -sv \"mi archivo.v\" \"otro.v\"; write_json out.json; hierarchy -auto-top; write_json top.json");
     }
+
+    @Test
+    void theNameASourceIsCopiedUnderFollowsTheRuleOfItsFrontend() {
+        assertThat(YosysScripts.safeName("mi \"archivo\"; x.sv")).isEqualTo("mi__archivo___x.sv");
+        assertThat(YosysScripts.safeName("MI ARCHIVO.SV")).isEqualTo("MI_ARCHIVO.SV");
+        assertThat(YosysScripts.safeName("mi archivo ñ.v")).isEqualTo("mi archivo ñ.v");
+        assertThat(YosysScripts.safeName("a\"b.v")).isEqualTo("a_b.v");
+    }
+
+    @Test
+    void everySafeNameIsAcceptedByTheScript() {
+        List.of("a b.sv", "a'b.sv", "a;b.sv", "a\"b.sv", "tab\t.sv").forEach(name ->
+                assertThat(YosysScripts.modules(List.of(YosysScripts.safeName(name)))).contains("read_slang"));
+    }
 }

@@ -248,6 +248,45 @@ class YosysRunTest {
                 () -> false);
 
         assertThat(outcome.netlist()).isEmpty();
-        assertThat(outcome.errors()).isNotEmpty();
+        assertThat(outcome.errors()).singleElement().satisfies(message -> {
+            assertThat(message.kind()).isEqualTo(YosysMessage.Kind.NOT_A_NETLIST);
+            assertThat(message.text()).isEmpty();
+        });
+    }
+
+    @Test
+    void aSilentFailureIsAnExitCodeMessageNotEnglishText() throws IOException, YosysFailure {
+        Path file = source("a.v", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "", 3);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                () -> false);
+
+        assertThat(outcome.errors()).containsExactly(YosysMessage.exitCode(3));
+        assertThat(YosysMessage.exitCode(3).kind()).isEqualTo(YosysMessage.Kind.EXIT_CODE);
+        assertThat(YosysMessage.exitCode(3).text()).isEqualTo("3");
+    }
+
+    @Test
+    void anOutputThatYosysNeverWroteIsANoOutputMessage() throws IOException, YosysFailure {
+        Path file = source("a.v", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                () -> false);
+
+        assertThat(outcome.errors()).containsExactly(YosysMessage.noOutput());
+    }
+
+    @Test
+    void whatYosysSaysItselfIsKeptAsItIs() throws IOException, YosysFailure {
+        Path file = source("a.v", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "se cayó\n", 3);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                () -> false);
+
+        assertThat(outcome.errors()).singleElement().extracting(YosysMessage::kind)
+                .isEqualTo(YosysMessage.Kind.FROM_YOSYS);
     }
 }
