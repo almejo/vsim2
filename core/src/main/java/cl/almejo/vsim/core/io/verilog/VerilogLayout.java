@@ -110,6 +110,8 @@ final class VerilogLayout {
      * module keeps its tunnels (each try of an 8-bit ALU in gates takes seconds).
      */
     private static final int SMALL_MODULE = 60;
+    /** Puts the wires to top- and bottom-edge pins above and below every side one when ordering the inputs. */
+    private static final double EDGE_KEY = 1_000_000;
     /** The tries for a tunnel's place: how far its short wire may go around, and the units of air it needs. */
     private static final int[][] TUNNEL_ROUNDS = {{2, 1}, {6, 1}, {6, 0}};
     /** Units outside a wired pin kept for its own net, so other wires cannot close the pin in. */
@@ -419,19 +421,34 @@ final class VerilogLayout {
             column.sort(Comparator.comparingDouble(rows::get));
         }
 
-        /** The mean row where {@code node}'s partners meet its wires; empty when it is on no signal. */
+        /**
+         * Where {@code node}'s partners meet its wires, as a sorting key (the mean over its partners); empty when it
+         * is on no signal. A pin on a side meets its wire at its row. A pin on the bottom edge (a clock, a reset, a
+         * select) is met from a row below the parts, so such wires go under every side one, and the farther right
+         * the pin, the lower its wire, so they nest without crossing; top-edge pins mirror that above.
+         */
         private Optional<Double> partnerRow(int node) {
             double sum = 0;
             int count = 0;
             for (Membership membership : memberships.get(node)) {
                 for (BusGlue.Endpoint other : endpointsOf(signals.get(membership.signal()))) {
                     if (other.part() != node) {
-                        sum += rowToMeet(other);
+                        sum += meetingKey(other);
                         count++;
                     }
                 }
             }
             return count == 0 ? Optional.empty() : Optional.of(sum / count);
+        }
+
+        private double meetingKey(BusGlue.Endpoint endpoint) {
+            Node node = nodes.get(endpoint.part());
+            PinSpec pin = pin(endpoint);
+            if (node.isOnSide(pin)) {
+                return rowToMeet(endpoint);
+            }
+            int x = left[endpoint.part()] + pin.position().x();
+            return pin.position().y() == 0 ? -EDGE_KEY - x : EDGE_KEY + x;
         }
 
         /**
