@@ -90,6 +90,20 @@ class VerilogLayoutTest {
         }
     }
 
+    /**
+     * The inputs stand in the order of the pins they feed, so their wires do not cross: the detector's machine has x,
+     * RST and CLK from top to bottom, the semaforo's RST and CLK.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"detector-101:x,reset,clk", "semaforo:reset,clk"})
+    void inputsStandInTheOrderOfThePinsTheyFeed(String fixtureAndOrder) {
+        String[] parts = fixtureAndOrder.split(":");
+        CircuitDocument document = document(parts[0], VerilogLevel.BLOCKS);
+        assertThat(ofType(document, StandardComponentTypes.INPUT_PIN).stream()
+                .sorted(java.util.Comparator.comparingInt(pin -> pin.position().y())).map(Component::label))
+                .containsExactly(parts[1].split(","));
+    }
+
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyFixture")
     void everyWireIsOrthogonal(String name, VerilogLevel level) {
@@ -149,10 +163,18 @@ class VerilogLayoutTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyFixture")
     void noWireCrossesABody(String name, VerilogLevel level) {
-        CircuitDocument document = document(name, level);
+        assertNoWireCrossesABody(document(name, level));
+    }
+
+    static void assertNoWireCrossesABody(CircuitDocument document) {
+        assertNoWireCrossesABody(document, part -> true);
+    }
+
+    /** No wire runs over the body of a part {@code checked} accepts. */
+    static void assertNoWireCrossesABody(CircuitDocument document, java.util.function.Predicate<Component> checked) {
         ComponentTypeRegistry registry = registryFor(document);
         for (Wire wire : document.wires()) {
-            for (Component part : document.components()) {
+            for (Component part : document.components().stream().filter(checked).toList()) {
                 Bounds box = bounds(registry, part);
                 Set<GridPoint> pins = new HashSet<>(registry.typeOf(part).forComponent(part).pinLocations(part));
                 for (GridPoint point : points(wire)) {
@@ -199,7 +221,7 @@ class VerilogLayoutTest {
 
     // --- helpers ---
 
-    private static void assertJoinsExactly(Imported imported) {
+    static void assertJoinsExactly(Imported imported) {
         CircuitDocument document = imported.result().document();
         Netlist netlist = new NetlistCompiler(registryFor(document)).compile(document);
         Set<Net> used = new HashSet<>();

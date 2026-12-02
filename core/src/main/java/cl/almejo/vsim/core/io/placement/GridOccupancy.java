@@ -83,13 +83,23 @@ public final class GridOccupancy {
             return false;
         }
         int sameWay = horizontal ? HORIZONTAL : VERTICAL;
-        return coverage.getOrDefault(point, Map.of()).entrySet().stream()
-                .noneMatch(entry -> entry.getKey() != net && (entry.getValue() & sameWay) != 0);
+        Map<Integer, Integer> ways = coverage.get(point);
+        if (ways == null) {
+            return true;
+        }
+        // Loops, not streams: the router asks this for every place it looks at.
+        for (Map.Entry<Integer, Integer> entry : ways.entrySet()) {
+            if (entry.getKey() != net && (entry.getValue() & sameWay) != 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether another net's wire passes over {@code point}. */
     public boolean isCrossing(GridPoint point, int net) {
-        return coverage.getOrDefault(point, Map.of()).keySet().stream().anyMatch(other -> other != net);
+        Map<Integer, Integer> ways = coverage.get(point);
+        return ways != null && hasOther(ways.keySet(), net);
     }
 
     /** Whether {@code point} lies within the drawn area grown by {@code margin} on each side. */
@@ -116,7 +126,17 @@ public final class GridOccupancy {
     }
 
     private boolean hasOtherPoint(GridPoint point, int net) {
-        return pointNets.getOrDefault(point, Set.of()).stream().anyMatch(other -> other != net);
+        Set<Integer> nets = pointNets.get(point);
+        return nets != null && hasOther(nets, net);
+    }
+
+    private static boolean hasOther(Set<Integer> nets, int net) {
+        for (int other : nets) {
+            if (other != net) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void grow(GridPoint point) {
