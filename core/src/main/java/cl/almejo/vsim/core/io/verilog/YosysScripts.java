@@ -32,7 +32,7 @@ public final class YosysScripts {
      * ({@code hierarchy -auto-top} drops the other candidates, so it writes its own {@link #TOP_FILE}).
      */
     public static String modules(List<String> fileNames) {
-        return read(fileNames) + "; " + WRITE_OUTPUT + "; hierarchy -auto-top; write_json " + TOP_FILE;
+        return read(fileNames) + "; proc; " + WRITE_OUTPUT + "; hierarchy -auto-top; write_json " + TOP_FILE;
     }
 
     /** The pass that gives the circuit of {@code top} at the chosen level. */

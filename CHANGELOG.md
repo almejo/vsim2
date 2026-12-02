@@ -17,6 +17,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Importar Verilog: los módulos con bloques `always` (como un semáforo) ya se leen; antes Yosys los rechazaba al listar los módulos. El diálogo de errores de Yosys es una lista compacta de filas «archivo:línea — texto» con «▸ Ver salida de Yosys» plegado, en vez de dos áreas enormes.
 - Tabla de verdad en tema claro: las filas que no son la de las entradas actuales ya no se pintan blanco sobre blanco (se veía solo la fila actual).
 - «Probarlo» de un consejo del día que abre un circuito vacío ya no cierra VSim: en una ventana que solo tenía el circuito nuevo sin tocar del primer inicio, se cerraban los dos (el nuevo también contaba como «sin tocar») y con ellos la ventana. Ahora solo se cierra el que no tocaste.
 
