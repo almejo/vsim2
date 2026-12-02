@@ -127,7 +127,8 @@ class ConversionAssistantTest {
         assistant.show(ConversionAssistant.Step.CREATE);
 
         assertThat(assistant.createStep().createdLines()).containsExactly("2 × flip-flop D, con CLR = RST",
-                "Compuertas: 1 AND (1 compuerta)", "Pines iguales a la máquina: CLK, RST, x, Z");
+                "Compuertas: 1 AND (1 compuerta)");
+        assertThat(assistant.createStep().pinNames()).containsExactly("CLK", "RST", "x", "Z");
         assertThat(assistant.createStep().checkText()).isEqualTo("✓ El circuito hace lo mismo que la máquina: VSim "
                 + "probó los 3 estados con cada entrada, con RST y al encender.");
         assertThat(assistant.createAction().isEnabled()).isTrue();

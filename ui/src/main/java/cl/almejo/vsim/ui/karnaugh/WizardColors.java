@@ -130,10 +130,43 @@ final class WizardColors {
      * the dialog's background, faded until the text keeps a contrast of at least 4.5:1.
      */
     static Color hint() {
+        return softTint(highlight());
+    }
+
+    /** The thin edge of {@link #hint()}: the accent, halfway to the background. */
+    static Color hintEdge() {
+        return softEdge(highlight());
+    }
+
+    /** The soft background of good news («✓ El circuito hace lo mismo que la máquina»): {@link #success()} as a tint. */
+    static Color successTint() {
+        return softTint(success());
+    }
+
+    /** The thin edge of {@link #successTint()}. */
+    static Color successEdge() {
+        return softEdge(success());
+    }
+
+    /** The soft background of a problem that must be seen (a failed check): {@link #failure()} as a tint. */
+    static Color failureTint() {
+        return softTint(failure());
+    }
+
+    /** The thin edge of {@link #failureTint()}. */
+    static Color failureEdge() {
+        return softEdge(failure());
+    }
+
+    /**
+     * A tint of {@code accent} over the dialog's background, faded until the text keeps a contrast of at least 4.5:1
+     * (WCAG AA).
+     */
+    private static Color softTint(Color accent) {
         Color text = foreground();
         Color base = background();
         for (double share = dark() ? 0.22 : 0.12; share > 0; share -= 0.02) {
-            Color candidate = blend(highlight(), base, share);
+            Color candidate = blend(accent, base, share);
             if (contrast(text, candidate) >= 4.6) {
                 return candidate;
             }
@@ -141,9 +174,9 @@ final class WizardColors {
         return base;
     }
 
-    /** The thin edge of {@link #hint()}: the accent, halfway to the background. */
-    static Color hintEdge() {
-        return blend(highlight(), background(), dark() ? 0.45 : 0.35);
+    /** The thin edge of a {@link #softTint}: the accent, about halfway to the background. */
+    private static Color softEdge(Color accent) {
+        return blend(accent, background(), dark() ? 0.45 : 0.35);
     }
 
     /** A cell, row or name of the import preview with a problem: the theme's error colour as a tint. */

@@ -461,11 +461,16 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    verdad». Con 6 variables o más la tarjeta va sin mapa y arriba se dice por qué. Con un flip-flop por estado no hace
    falta Karnaugh: cada ecuación se lee de las flechas que llegan al estado («Llegan a S1: desde S0 con x.»), y se
    explica por qué la del estado inicial va negada.
-5. **Crear**: el nombre del componente nuevo («Detector 11 · circuito»), los flip-flops (D, JK o T), las compuertas
-   (AND / OR / NOT, Solo NAND o Solo NOR, también con un flip-flop por estado), lo que se va a crear y la revisión de
-   VSim: «✓ El circuito hace lo mismo que la máquina», probado en cada estado con cada entrada (las que ninguna
+5. **Crear**: arriba un formulario corto, con las etiquetas alineadas a la derecha en una columna: el nombre del
+   componente nuevo («Detector 11 · circuito»), los flip-flops (D, JK o T), las compuertas (AND / OR / NOT, Solo NAND
+   o Solo NOR, también con un flip-flop por estado) y el código del paso 2. Debajo, en un recuadro suave, «Lo que se
+   va a crear»: los flip-flops con CLR = RST, las compuertas y los pines de la máquina como fichas (`CLK` `RST` `x`
+   `Z`). Después, la revisión de VSim como un aviso de color: verde con «✓ El circuito hace lo mismo que la
+   máquina», probado en cada estado con cada entrada (las que ninguna
    condición lee, también en 1), solo en el flanco de la máquina (un circuito que cambia en el otro no pasa), con
-   `RST` y al encender. «Crear» cierra el asistente y deja el editor poniendo el componente nuevo, con los mismos pines que la máquina
+   `RST` y al encender; rojo, con el estado, las entradas y la salida donde difiere, si no pasa (sería un error de
+   VSim, y se muestra siempre). Al final, qué hace «Crear». Todo queda arriba y no se estira más allá de un ancho
+   cómodo aunque la ventana esté maximizada. «Crear» cierra el asistente y deja el editor poniendo el componente nuevo, con los mismos pines que la máquina
    (`CLK`, `RST`, entradas, salidas y buses iguales), como si lo hubieras elegido en la paleta: el fantasma sigue al
    puntero, la barra de estado dice «Haz clic donde quieras poner «Semáforo · circuito» · Esc cancela», un clic lo
    pone donde quieras (con el imán de siempre, así que tú decides si se conecta o no) y recién entonces queda en

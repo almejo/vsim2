@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.machine.MachineTransition;
 import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.convert.StateEncoding;
+import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.karnaugh.ColoredExpression;
@@ -19,7 +20,6 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.SwingUtilities;
 import java.awt.Component;
-import java.awt.Container;
 import java.awt.Rectangle;
 import java.util.List;
 import java.util.Optional;
@@ -220,18 +220,8 @@ class EquationCardsTest {
      */
     private static EquationsStep laidOut(EquationsStep step, int width) {
         step.setSize(width, StepFrame.dialogSize().height);
-        layOut(step);
+        UiTestSupport.layOut(step);
         return step;
-    }
-
-    private static void layOut(Component component) {
-        if (component instanceof Container container) {
-            container.invalidate();
-            container.doLayout();
-            for (Component child : container.getComponents()) {
-                layOut(child);
-            }
-        }
     }
 
     private static Rectangle bounds(Component part, Component card) {

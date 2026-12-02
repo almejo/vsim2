@@ -52,7 +52,6 @@ final class TableImportPages {
         data.add(inputsRow);
         data.add(panel.problems, "wmin 100");
         data.add(panel.notice, "wmin 100");
-        panel.wizardHint.setOpaque(false);
         // A drawn bulb: the fonts Java finds rarely have the emoji 💡, which would show as an empty box or nothing.
         panel.wizardHint.add(new JLabel(Icons.get(TableImportPanel.HINT_ICON, Icons.MENU_SIZE)));
         panel.wizardHint.add(panel.hintText, "wmin 100");

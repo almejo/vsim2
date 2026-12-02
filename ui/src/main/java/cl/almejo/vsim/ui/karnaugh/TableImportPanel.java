@@ -31,12 +31,9 @@ import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
 import java.awt.Insets;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.io.IOException;
@@ -120,21 +117,8 @@ public final class TableImportPanel extends JPanel {
     final JButton hintButton = new JButton(Messages.text("tableImport.openInWizard"));
     final Paragraph hintText = new Paragraph(Messages.text("tableImport.wizardHint"));
     /** Page «Datos»'s suggestion of the Karnaugh wizard, over the preview, for a table that fits it. */
-    final JPanel wizardHint = new JPanel(new MigLayout("insets 6 10 6 8", "[]8[grow, fill]12[]", "[center]")) {
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D graphics2D = (Graphics2D) graphics.create();
-            try {
-                graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                graphics2D.setColor(WizardColors.hint());
-                graphics2D.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
-                graphics2D.setColor(WizardColors.hintEdge());
-                graphics2D.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
-            } finally {
-                graphics2D.dispose();
-            }
-        }
-    };
+    final JPanel wizardHint = new SoftPanel(new MigLayout("insets 6 10 6 8", "[]8[grow, fill]12[]", "[center]"),
+            SoftPanel.Tone.HINT);
     private final TablePreviewModel previewModel = new TablePreviewModel();
     final TablePreview preview = new TablePreview(previewModel);
     private final CardLayout pages = new CardLayout();

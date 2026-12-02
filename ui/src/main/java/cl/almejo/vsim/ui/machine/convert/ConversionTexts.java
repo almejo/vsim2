@@ -315,7 +315,7 @@ public final class ConversionTexts {
         });
     }
 
-    /** «Lo que se va a crear»: the flip-flops, the gates, the pins. */
+    /** «Lo que se va a crear»: the flip-flops (and the one that keeps its complement), the gates. */
     static List<String> whatIsCreated(ConversionPlan plan, ConversionCost cost, StateMachine machine) {
         List<String> lines = new ArrayList<>();
         lines.add(Messages.format("machine.convert.create.flipFlopLine", plan.codes().bitCount(),
@@ -325,11 +325,15 @@ public final class ConversionTexts {
         }
         cost.gates().ifPresent(gates -> lines.add(Messages.format("machine.convert.create.gatesLine",
                 KarnaughMaps.costText(gates))));
+        return lines;
+    }
+
+    /** The new component's pins, the machine's: CLK, RST, the inputs and the outputs. */
+    static List<String> pins(StateMachine machine) {
         List<String> pins = new ArrayList<>(List.of("CLK", "RST"));
         pins.addAll(machine.inputNames());
         pins.addAll(machine.outputNames());
-        lines.add(Messages.format("machine.convert.create.pins", String.join(LIST_SEPARATOR, pins)));
-        return lines;
+        return pins;
     }
 
     /** «✓ El circuito hace lo mismo que la máquina…», or where it differs. */
