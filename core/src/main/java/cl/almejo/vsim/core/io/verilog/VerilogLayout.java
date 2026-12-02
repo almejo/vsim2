@@ -50,8 +50,10 @@ import java.util.stream.IntStream;
  *   several parts is one trunk with taps (each pin is routed to the nearest point of its net already drawn); a
  *   register's output going back to the logic before it runs below the parts.</li>
  *   <li>Wires, not tunnels: a tunnel pair is used only when the router finds no way, even on a second pass with a
- *   wider search, or when the wire would be a long detour ({@link TunnelRule}). The tunnel is named after the
- *   Verilog signal and noted, as information.</li>
+ *   wider search and a third through a few other wires (taken back and routed again), or when the wire would be a
+ *   long detour ({@link TunnelRule}). A big module that needs a tunnel is laid out again with a free row more
+ *   between its parts. The tunnel is named after the Verilog signal and noted, as information; it never lies over
+ *   a wire or a part.</li>
  *   <li>Quick: each wire tries a straight or Z-shaped way first and searches only a box around its pins, so a module
  *   of hundreds of gates takes seconds; the layout checks whether the import was cancelled as it goes.</li>
  * </ul>
@@ -129,6 +131,29 @@ final class VerilogLayout {
     private static final int TUNNEL_SEARCH = 12;
     /** Rounds of the up and down sweeps that line the parts up. */
     private static final int ALIGNING_ROUNDS = 6;
+    /**
+     * Extra cost of each place a wire takes from another net's wire when no way is free: high, so it goes through
+     * as few as it can (those wires are then taken back and routed again).
+     */
+    private static final int RIP_COST = 12;
+    /** The most nets one wire, or one tunnel, may take back to make its way. */
+    private static final int MOST_RIPPED = 3;
+    /** How many times a net may be taken back and routed again. */
+    private static final int MOST_RIPS_PER_NET = 2;
+    /** How deep routing again may go: a net routed again may take back others, those no more. */
+    private static final int MOST_RIP_DEPTH = 2;
+    /** How far from its pin a tunnel taking back other wires is looked for. */
+    private static final int RIP_TUNNEL_SEARCH = 4;
+    /** Units between the points of a net's wires an entrada may hang from, and how many of them are tried. */
+    private static final int ANCHOR_SPACING = 4;
+    private static final int MOST_ANCHORS = 16;
+    /** Layouts tried again, with the nets whose tunnel found no place routed first, before giving up. */
+    private static final int SQUEEZED_RETRIES = 2;
+    /**
+     * Free rows added between the parts of every column when a big module's layout needs a tunnel: its second and
+     * last try (an 8-bit ALU in gates went from 5 tunnels to none for a sixth more height, and routes faster).
+     */
+    private static final int ROOMIER_ROWS = 1;
 
     private final ComponentTypeRegistry registry;
     private final VerilogNames names;
@@ -168,12 +193,22 @@ final class VerilogLayout {
                 edges(signals, placeholders, parts.size())).stream().map(column -> (List<Integer>) new ArrayList<>(column))
                 .toList();
         Set<Integer> routedFirst = new LinkedHashSet<>();
-        Attempt attempt = new Attempt(nodes, columns, signals, 0, routedFirst);
+        Attempt attempt = new Attempt(nodes, columns, signals, 0, 0, routedFirst);
         attempt.run();
         for (int retry = 1; retry <= SMALL_MODULE_RETRIES && nodes.size() <= SMALL_MODULE
                 && !attempt.tunnelled.isEmpty(); retry++) {
             routedFirst.addAll(attempt.tunnelled.keySet());
-            attempt = new Attempt(nodes, columns, signals, retry * GAP_STEP, routedFirst);
+            attempt = new Attempt(nodes, columns, signals, retry * GAP_STEP, 0, routedFirst);
+            attempt.run();
+        }
+        if (attempt.gaveUp) {
+            routedFirst.addAll(attempt.tunnelled.keySet());
+            attempt = new Attempt(nodes, columns, signals, 0, ROOMIER_ROWS, routedFirst);
+            attempt.run();
+        }
+        for (int retry = 1; retry <= SQUEEZED_RETRIES && !attempt.squeezed.isEmpty(); retry++) {
+            routedFirst.addAll(attempt.squeezed);
+            attempt = new Attempt(nodes, columns, signals, attempt.extraGap, attempt.extraRows, routedFirst);
             attempt.run();
         }
         return attempt.result(parts.size());
@@ -269,8 +304,22 @@ final class VerilogLayout {
         private final List<BusGlue.Signal> signals;
         /** Free columns added to every gap (a small module's retry). */
         private final int extraGap;
+        /** Free rows added between every two parts of a column (a big module's second try, with more room). */
+        private final int extraRows;
         /** The signals a try before had to tunnel: routed first. */
         private final Set<Integer> routedFirst;
+        /**
+         * Whether a wire with no free way may take back other wires: in a big module, and in a small one's last try
+         * only (its tries with wider gaps draw cleaner than wires routed again around others).
+         */
+        private final boolean wiresMayTakeBack;
+        /**
+         * A big module's first try stops at its first tunnel: a try with a row more between its parts follows, which
+         * routes faster and needs fewer tunnels (finishing the first was most of the time of an 8-bit ALU in gates).
+         */
+        private final boolean stopsAtTheFirstTunnel;
+        /** Whether this try stopped at its first tunnel ({@link #stopsAtTheFirstTunnel}). */
+        private boolean gaveUp;
         /** The consumers that got a tunnel, by signal. */
         private final Map<Integer, List<BusGlue.Endpoint>> tunnelled = new LinkedHashMap<>();
         /** For each node, the signals it is on and its endpoint in each (the sweeps look them up often). */
@@ -289,11 +338,46 @@ final class VerilogLayout {
         private final Map<ElementId, Integer> nodeOfId = new HashMap<>();
         /** The box around the points each net has joined so far (the router heads for it). */
         private final Map<Integer, Bounds> netBoxes = new HashMap<>();
+        /** The wires drawn for each net, so they can be taken back and routed again. */
+        private final Map<Integer, List<Wire>> wiresOf = new HashMap<>();
+        /** Each net's pins, the units kept outside them and its tunnels' pins: what taking it back leaves. */
+        private final Map<Integer, List<GridPoint>> fixedOf = new HashMap<>();
+        /** The net each of those points belongs to (a wire never goes through one of another net). */
+        private final Map<GridPoint, Integer> fixedOwner = new HashMap<>();
+        /** The nets being routed right now (never taken back while they are). */
+        private final Set<Integer> busy = new LinkedHashSet<>();
+        /** How many times each net was taken back. */
+        private final Map<Integer, Integer> rips = new HashMap<>();
+        /** What a wire may go through when no way is free: wires of nets that may be taken back. */
+        private final WireRouter.Passage loose = new WireRouter.Passage() {
+            @Override
+            public int cost(GridPoint point, int net, boolean horizontal) {
+                if (occupancy.admitsPassage(point, net, horizontal)) {
+                    return 0;
+                }
+                Integer owner = fixedOwner.get(point);
+                if (owner != null && owner != net) {
+                    return WireRouter.BLOCKED;
+                }
+                return occupancy.admitsPassageIgnoring(point, net, horizontal, Attempt.this::mayRip) ? RIP_COST
+                        : WireRouter.BLOCKED;
+            }
+
+            @Override
+            public boolean isCrossing(GridPoint point, int net) {
+                return occupancy.isCrossingIgnoring(point, net, Attempt.this::mayRip);
+            }
+        };
+        /** The nets one of whose tunnels found no free place and lies over other things (the layout tries again). */
+        private final Set<Integer> squeezed = new LinkedHashSet<>();
         private int nextBodyNet = -1;
 
-        Attempt(List<Node> nodes, List<List<Integer>> columns, List<BusGlue.Signal> signals, int extraGap,
+        Attempt(List<Node> nodes, List<List<Integer>> columns, List<BusGlue.Signal> signals, int extraGap, int extraRows,
                 Set<Integer> routedFirst) {
             this.extraGap = extraGap;
+            this.extraRows = extraRows;
+            this.wiresMayTakeBack = nodes.size() > SMALL_MODULE || extraGap >= SMALL_MODULE_RETRIES * GAP_STEP;
+            this.stopsAtTheFirstTunnel = nodes.size() > SMALL_MODULE && extraRows == 0;
             this.routedFirst = routedFirst;
             this.nodes = nodes;
             this.columns = columns;
@@ -466,7 +550,8 @@ final class VerilogLayout {
                 int node = column.get(position);
                 if (position > 0) {
                     Node above = nodes.get(column.get(position - 1));
-                    offsets[position] = offsets[position - 1] + above.height() + spacing(above, nodes.get(node));
+                    offsets[position] = offsets[position - 1] + above.height() + spacing(above, nodes.get(node))
+                            + extraRows;
                 }
                 wished[position] = wishedTop(node, fromTheLeft).orElse((double) top[node]) - offsets[position];
             }
@@ -565,6 +650,9 @@ final class VerilogLayout {
                     int net = nets.getOrDefault(reference, nextBodyNet--);
                     occupancy.addPoint(point, net);
                     partPoints.add(point);
+                    if (net >= 0) {
+                        fix(point, net);
+                    }
                 }
             }
             nets.forEach((reference, net) -> reserveStub(nodeOfId.get(reference.componentId()),
@@ -588,7 +676,14 @@ final class VerilogLayout {
                     return;
                 }
                 occupancy.addPoint(stub, net);
+                fix(stub, net);
             }
+        }
+
+        /** {@code point} is {@code net}'s for good: a pin, a unit kept outside one, a tunnel's pin. */
+        private void fix(GridPoint point, int net) {
+            fixedOf.computeIfAbsent(net, key -> new ArrayList<>()).add(point);
+            fixedOwner.put(point, net);
         }
 
         /** The body (all of its box but its pins) and the label of a part belong to a net of their own. */
@@ -652,6 +747,10 @@ final class VerilogLayout {
                     .thenComparingInt(signal -> span(signals.get(signal))));
             for (int signal : order) {
                 routeSignal(signal);
+                if (!tunnelled.isEmpty() && stopsAtTheFirstTunnel) {
+                    gaveUp = true;
+                    return;
+                }
             }
         }
 
@@ -686,11 +785,11 @@ final class VerilogLayout {
         }
 
         /**
-         * Each consumer of signal {@code net}, nearest first: a simple wire or the router's in a box near its pins;
-         * failing that, the router's in a wider box; failing that too (or when the wire is a long detour), a tunnel,
-         * placed right away while there is still room around the pins.
+         * Each consumer of signal {@code net}, nearest first ({@link #connect}); the ones left without a wire (or
+         * whose wire is a long detour) get a tunnel, placed right away while there is still room around the pins.
          */
         private void routeSignal(int net) {
+            busy.add(net);
             BusGlue.Signal signal = signals.get(net);
             GridPoint driver = pinPoint(signal.driver());
             anchor(driver, net);
@@ -699,21 +798,114 @@ final class VerilogLayout {
             List<BusGlue.Endpoint> tunnelledHere = new ArrayList<>();
             for (BusGlue.Endpoint consumer : consumers) {
                 checkCancelled();
-                GridPoint point = pinPoint(consumer);
-                Optional<List<GridPoint>> path = pathFor(point, driver, net);
-                if (path.isEmpty()) {
-                    path = routeToTheNet(point, driver, net, FAR_MARGIN);
-                }
-                if (path.isEmpty() || tunnelRule.prefersTunnel(length(path.get()), distance(driver, point))) {
+                if (!connect(net, pinPoint(consumer), driver)) {
                     tunnelledHere.add(consumer);
-                } else {
-                    addPath(path.get(), net);
                 }
             }
             if (!tunnelledHere.isEmpty()) {
                 tunnelled.put(net, tunnelledHere);
                 tunnel(net, signal, tunnelledHere);
             }
+            busy.remove(net);
+        }
+
+        /**
+         * Joins the pin at {@code point} to its net with a wire: a free way (simple, near, far); failing that, one
+         * through a few other nets' wires, which are then taken back and routed again. False when it takes a tunnel.
+         */
+        private boolean connect(int net, GridPoint point, GridPoint driver) {
+            Optional<List<GridPoint>> path = pathFor(point, driver, net);
+            if (path.isEmpty()) {
+                path = routeToTheNet(point, driver, net, FAR_MARGIN);
+            }
+            if (path.isPresent()) {
+                if (tunnelRule.prefersTunnel(length(path.get()), distance(driver, point))) {
+                    return false;
+                }
+                addPath(path.get(), net);
+                return true;
+            }
+            if (!wiresMayTakeBack || busy.size() > MOST_RIP_DEPTH) {
+                return false;
+            }
+            Bounds netBox = netBoxes.get(net);
+            Optional<List<GridPoint>> through = router.route(point, net, candidate -> occupancy.isAnchored(candidate,
+                    net), grown(point, driver, NEAR_MARGIN), candidate -> distanceTo(netBox, candidate), loose);
+            if (through.isEmpty() || tunnelRule.prefersTunnel(length(through.get()), distance(driver, point))) {
+                return false;
+            }
+            return drawTakingBack(through.get(), net, Set.of(), () -> addPath(through.get(), net));
+        }
+
+        /** Whether {@code net}'s wires may be taken back now to make way for another net. */
+        private boolean mayRip(int net) {
+            return net >= 0 && !busy.contains(net) && !tunnelled.containsKey(net)
+                    && rips.getOrDefault(net, 0) < MOST_RIPS_PER_NET && wiresOf.containsKey(net);
+        }
+
+        /**
+         * Takes back the nets in the way of {@code corners} (and {@code alsoInTheWay}), draws ({@code draw}) and routes
+         * those nets again; false, drawing nothing, when too many nets are in the way or one may not be taken back.
+         */
+        private boolean drawTakingBack(List<GridPoint> corners, int net, Set<Integer> alsoInTheWay, Runnable draw) {
+            Optional<Set<Integer>> inTheWay = netsInTheWay(corners, net);
+            if (inTheWay.isEmpty()) {
+                return false;
+            }
+            Set<Integer> ripped = new LinkedHashSet<>(inTheWay.get());
+            ripped.addAll(alsoInTheWay);
+            if (ripped.size() > MOST_RIPPED || !ripped.stream().allMatch(this::mayRip)) {
+                return false;
+            }
+            ripped.forEach(this::takeBack);
+            if (!isFree(corners, net)) {
+                ripped.forEach(this::routeSignal);
+                return false;
+            }
+            draw.run();
+            ripped.forEach(this::routeSignal);
+            return true;
+        }
+
+        /**
+         * The nets whose wires stand where {@code corners} would go for {@code net}; empty when something that is not
+         * a wire (a part, a pin) is in the way.
+         */
+        private Optional<Set<Integer>> netsInTheWay(List<GridPoint> corners, int net) {
+            Set<Integer> inTheWay = new LinkedHashSet<>();
+            for (int index = 1; index < corners.size(); index++) {
+                GridPoint from = corners.get(index - 1);
+                GridPoint to = corners.get(index);
+                boolean horizontal = from.y() == to.y();
+                for (GridPoint point : GridOccupancy.pointsOf(from, to)) {
+                    boolean own = point.equals(corners.getFirst()) || point.equals(corners.getLast());
+                    boolean end = point.equals(from) || point.equals(to);
+                    boolean free = own || (end ? occupancy.admitsPoint(point, net)
+                            : occupancy.admitsPassage(point, net, horizontal));
+                    if (!free) {
+                        Set<Integer> here = occupancy.netsAt(point);
+                        here.remove(net);
+                        if (here.isEmpty() || !here.stream().allMatch(this::mayRip)) {
+                            return Optional.empty();
+                        }
+                        inTheWay.addAll(here);
+                    }
+                }
+            }
+            return Optional.of(inTheWay);
+        }
+
+        /** Takes {@code net}'s wires off the drawing, keeping its pins, to route it again. */
+        private void takeBack(int net) {
+            rips.merge(net, 1, Integer::sum);
+            for (Wire wire : wiresOf.remove(net)) {
+                document.remove(wire.id());
+                occupancy.removeNet(GridOccupancy.pointsOf(wire.start(), wire.end()), net);
+            }
+            for (GridPoint point : fixedOf.getOrDefault(net, List.of())) {
+                occupancy.addPoint(point, net);
+            }
+            netBoxes.remove(net);
         }
 
         /**
@@ -847,7 +1039,9 @@ final class VerilogLayout {
                 if (corners.get(index - 1).equals(corners.get(index))) {
                     continue;
                 }
-                document.add(new Wire(document.newWireId(), corners.get(index - 1), corners.get(index)));
+                Wire wire = new Wire(document.newWireId(), corners.get(index - 1), corners.get(index));
+                document.add(wire);
+                wiresOf.computeIfAbsent(net, key -> new ArrayList<>()).add(wire);
                 occupancy.addAnchoredWire(corners.get(index - 1), corners.get(index), net);
                 joinTheBox(net, corners.get(index - 1));
                 joinTheBox(net, corners.get(index));
@@ -876,8 +1070,10 @@ final class VerilogLayout {
         /**
          * A tunnel whose pin is joined by a short wire to {@code pin}: the nearest free spot (horizontal, so its name
          * reads; with a unit of air around it, so it never closes another pin's way) from which the router finds a
-         * way. With none (a pin walled in by other wires, seen only in big gate-level modules), the tunnel's pin goes
-         * on {@code pin} itself: it joins, but may lie over wires.
+         * way. With none (a pin walled in by other wires, seen only in big gate-level modules): an entrada hangs from
+         * any point of its net's wires; failing that, the tunnel takes the place of a few other nets' wires, which
+         * are routed again. Only when even that fails does the tunnel's pin go on {@code pin} itself, over wires; the
+         * net is then {@linkplain #squeezed noted} and the whole layout tried again with it routed first.
          */
         private void placeTunnel(TunnelKind kind, Map<String, Object> parameters, GridPoint pin, int net,
                                  boolean joinsTheNet) {
@@ -894,7 +1090,91 @@ final class VerilogLayout {
                     }
                 }
             }
+            if (joinsTheNet && entranceOnTheWires(type, parameters, pin, net)) {
+                return;
+            }
+            for (Spot spot : spots) {
+                if (spot.distance() > 0 && spot.distance() <= RIP_TUNNEL_SEARCH
+                        && tunnelTakingBack(type, parameters, spot, pin, net, joinsTheNet)) {
+                    return;
+                }
+            }
+            squeezed.add(net);
             addTunnel(type, parameters, spots.getFirst(), net);
+        }
+
+        /**
+         * An entrada by any point of its net's wires when there is no room by the driver: the net already reaches
+         * other parts, and the entrada may hang from it anywhere (the points nearest the driver first, a few units
+         * apart, never where another net's wire crosses).
+         */
+        private boolean entranceOnTheWires(ComponentType type, Map<String, Object> parameters, GridPoint driver,
+                                           int net) {
+            List<GridPoint> anchors = new ArrayList<>();
+            for (Wire wire : wiresOf.getOrDefault(net, List.of())) {
+                for (GridPoint point : GridOccupancy.pointsOf(wire.start(), wire.end())) {
+                    if (occupancy.admitsPoint(point, net) && !partPoints.contains(point)
+                            && anchors.stream().noneMatch(other -> distance(other, point) < ANCHOR_SPACING)) {
+                        anchors.add(point);
+                    }
+                }
+            }
+            anchors.sort(Comparator.comparingInt(point -> distance(point, driver)));
+            for (GridPoint anchor : anchors.subList(0, Math.min(MOST_ANCHORS, anchors.size()))) {
+                for (Spot spot : spotsAround(type, parameters, anchor)) {
+                    if (spot.distance() > 0 && spot.distance() <= RIP_TUNNEL_SEARCH && joinedTunnel(type, parameters,
+                            spot, anchor, net, TUNNEL_ROUNDS[0][0], TUNNEL_ROUNDS[0][1], true)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * A tunnel at {@code spot} joined to {@code pin} by a short wire, taking back the few nets whose wires stand
+         * on its place or its way (they are routed again after); false when anything else is in the way.
+         */
+        private boolean tunnelTakingBack(ComponentType type, Map<String, Object> parameters, Spot spot, GridPoint pin,
+                                         int net, boolean joinsTheNet) {
+            Bounds box = boxOf(type, parameters, spot);
+            Optional<Set<Integer>> onThePlace = netsOn(box);
+            if (onThePlace.isEmpty()) {
+                return false;
+            }
+            Optional<List<GridPoint>> path = router.route(pin, net, spot.pin()::equals, grown(pin, spot.pin(), 2),
+                    point -> distance(point, spot.pin()), loose);
+            if (path.isEmpty() || !staysOutOf(path.get(), box, spot.pin())) {
+                return false;
+            }
+            return drawTakingBack(path.get(), net, onThePlace.get(),
+                    () -> drawTunnel(type, parameters, spot, path.get(), net, joinsTheNet));
+        }
+
+        /** A tunnel at {@code spot} and its short wire {@code path}; the tunnel's pin joins the net when it leads out. */
+        private void drawTunnel(ComponentType type, Map<String, Object> parameters, Spot spot, List<GridPoint> path,
+                                int net, boolean joinsTheNet) {
+            addTunnel(type, parameters, spot, net);
+            addPath(path, net);
+            if (joinsTheNet) {
+                anchor(spot.pin(), net);
+            }
+        }
+
+        /** The nets whose wires lie in {@code box}; empty when a part, a pin or a net that stays lies there. */
+        private Optional<Set<Integer>> netsOn(Bounds box) {
+            Set<Integer> nets = new LinkedHashSet<>();
+            for (int x = box.x(); x <= box.maximumX(); x++) {
+                for (int y = box.y(); y <= box.maximumY(); y++) {
+                    GridPoint point = new GridPoint(x, y);
+                    Set<Integer> here = occupancy.netsAt(point);
+                    if (fixedOwner.containsKey(point) || !here.stream().allMatch(this::mayRip)) {
+                        return Optional.empty();
+                    }
+                    nets.addAll(here);
+                }
+            }
+            return Optional.of(nets);
         }
 
         /**
@@ -912,11 +1192,7 @@ final class VerilogLayout {
             if (path.isEmpty() || !staysOutOf(path.get(), box, spot.pin())) {
                 return false;
             }
-            addTunnel(type, parameters, spot, net);
-            addPath(path.get(), net);
-            if (joinsTheNet) {
-                anchor(spot.pin(), net);
-            }
+            drawTunnel(type, parameters, spot, path.get(), net, joinsTheNet);
             return true;
         }
 
@@ -961,6 +1237,7 @@ final class VerilogLayout {
             }
             occupancy.addPoint(spot.pin(), net);
             partPoints.add(spot.pin());
+            fix(spot.pin(), net);
         }
 
         /** Whether a wire along {@code corners} keeps out of {@code box} but for its {@code pin}. */

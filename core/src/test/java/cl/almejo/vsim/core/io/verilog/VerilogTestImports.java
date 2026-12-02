@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 /** The Verilog fixtures read and imported, for the importer's tests. */
 final class VerilogTestImports {
@@ -22,6 +23,11 @@ final class VerilogTestImports {
     static final List<String> FIXTURES = List.of("mux2", "sumador-restador", "contador", "semaforo", "detector-101",
             "detector-101-sv", "buses", "maquina-rara", "paquete-sv", "maquina-sincrona",
             "maquina-reset-bajo", "cerrojo", "inicial", "reinicio-cinco", "indefinidos");
+
+    /** Every fixture with JSON, the big ones and the ones only other tests read included. */
+    static final List<String> EVERY_FIXTURE = Stream.concat(FIXTURES.stream(),
+            Stream.of("alu-8", "contador-comparador", "desplazamientos", "indice-variable",
+                    "dos-maquinas")).sorted().toList();
 
     private VerilogTestImports() {
     }

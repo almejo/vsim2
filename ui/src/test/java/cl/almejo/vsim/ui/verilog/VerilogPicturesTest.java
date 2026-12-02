@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Pictures of every Verilog fixture imported at both levels, to look at the layout (not a check):
  * {@code VSIM_VERILOG_PICTURES=/some/folder ./gradlew :ui:test --tests '*VerilogPicturesTest'} writes
- * {@code <fixture>.<level>.png} there.
+ * {@code <fixture>.<level>.png} there ({@code VSIM_VERILOG_PICTURES_ONLY=alu-8,semaforo} draws only those).
  */
 class VerilogPicturesTest {
 
@@ -54,10 +54,12 @@ class VerilogPicturesTest {
     void drawEveryFixture() throws Exception {
         Path folder = Path.of(System.getenv("VSIM_VERILOG_PICTURES"));
         Files.createDirectories(folder);
+        List<String> only = List.of(System.getenv().getOrDefault("VSIM_VERILOG_PICTURES_ONLY", "").split(","));
         List<Path> netlists;
         try (Stream<Path> files = Files.list(FIXTURES)) {
             netlists = files.filter(path -> path.toString().endsWith(".json")
-                    && !path.toString().contains("read-verilog")).sorted().toList();
+                    && !path.toString().contains("read-verilog")).filter(path -> only.getFirst().isEmpty()
+                    || only.contains(fixtureOf(path))).sorted().toList();
         }
         for (Path json : netlists) {
             YosysNetlist netlist;
@@ -82,6 +84,12 @@ class VerilogPicturesTest {
             ImageExport.writePng(folder.resolve(name), image, SCALE);
             assertThat(folder.resolve(name)).exists();
         }
-        assertThat(netlists).hasSizeGreaterThan(VerilogLevel.values().length);
+        assertThat(netlists).hasSizeGreaterThanOrEqualTo(VerilogLevel.values().length);
+    }
+
+    /** The fixture a JSON file is of: {@code alu-8} for {@code alu-8.compuertas.json}. */
+    private static String fixtureOf(Path json) {
+        String name = json.getFileName().toString();
+        return name.substring(0, name.indexOf('.'));
     }
 }
