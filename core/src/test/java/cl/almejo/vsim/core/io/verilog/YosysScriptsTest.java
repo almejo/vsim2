@@ -22,7 +22,8 @@ class YosysScriptsTest {
         assertThat(YosysScripts.circuit(VerilogLevel.BASIC_GATES, List.of("a.v"), "top")).isEqualTo(
                 "read_verilog -sv \"a.v\"; hierarchy -check -top top; proc; flatten; "
                         + "synth -flatten -top top; abc -g AND,OR,XOR; "
-                        + "dfflegalize -cell $_DFF_P_ 01 -cell $_DFF_PP0_ 01; abc -g AND,OR,XOR; opt_clean; "
+                        + "dfflegalize -cell $_DFF_P_ 01 -cell $_DFF_PP0_ 01 -cell $_DLATCH_P_ 01; "
+                        + "abc -g AND,OR,XOR; opt_clean; "
                         + "write_json out.json");
     }
 

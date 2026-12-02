@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.importreport.ImportHost;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.session.RecentFilesFeature;
@@ -214,7 +215,7 @@ class ExamplesFeatureTest {
         assertThat(asked).as("the feature asks the lookup for the window of the view").containsExactly(view);
         assertThat(untitled).as("no window: nothing is opened").isEmpty();
         assertThat(failures).as("not a failure either").isEmpty();
-        assertThat(ExamplesFeature.windowCommandsOf(view)).as("production lookup: a view in no window has none")
+        assertThat(ImportHost.commandsOf(view)).as("production lookup: a view in no window has none")
                 .isEmpty();
     }
 }

@@ -48,6 +48,9 @@ public final class FsmMachines {
     /** Too many inputs to simplify the conditions. Arguments: the machine, its inputs, the limit. */
     public static final String CONDITIONS_NOT_MINIMISED = "verilogImport.note.machineConditionsNotMinimised";
 
+    /** Output bits Yosys leaves undefined ({@code x}) are taken as 0. Arguments: the machine, its outputs. */
+    public static final String OUTPUT_UNDEFINED = "verilogImport.note.machineOutputUndefined";
+
     /**
      * The machine is over VSim's limits (states, inputs, outputs), so it stays a text on the canvas; the user is told
      * to make the JSON without machine extraction. Arguments: the machine's register, the limits.
@@ -56,7 +59,7 @@ public final class FsmMachines {
 
     /** Every note key of the machines, for the bundles' check. */
     public static final List<String> MESSAGE_KEYS =
-            List.of(STATE_NAMES_NUMBERED, RESERVED_NAME_RENAMED, CONDITIONS_NOT_MINIMISED, TOO_BIG);
+            List.of(STATE_NAMES_NUMBERED, RESERVED_NAME_RENAMED, CONDITIONS_NOT_MINIMISED, OUTPUT_UNDEFINED, TOO_BIG);
 
     /** Diagram units between neighbouring states' centres: a state is 40 wide, a loop or label fits between. */
     private static final double NEIGHBOUR_DISTANCE = 260;
@@ -67,6 +70,7 @@ public final class FsmMachines {
     private static final String STATE_ID_PREFIX = "s";
     private static final String TRANSITION_ID_PREFIX = "t";
     private static final char ONE = '1';
+    private static final char ZERO = '0';
 
     private FsmMachines() {
     }
@@ -100,7 +104,12 @@ public final class FsmMachines {
             notes.add(note(fsm, module, CONDITIONS_NOT_MINIMISED, name,
                     String.valueOf(pins.inputNames().size()), String.valueOf(TruthTableSpec.MAXIMUM_INPUTS)));
         }
-        StateMachine machine = new Builder(table, pins, stateNames).machine(edge(fsm));
+        Builder builder = new Builder(table, pins, stateNames);
+        List<String> undefinedOutputs = builder.undefinedOutputs();
+        if (!undefinedOutputs.isEmpty()) {
+            notes.add(note(fsm, module, OUTPUT_UNDEFINED, name, String.join(", ", undefinedOutputs)));
+        }
+        StateMachine machine = builder.machine(edge(fsm));
         ComponentDefinition definition = MachineDefinitions.create(definitionId, name).withMachine(machine);
         boolean resetActiveLow = hasAsynchronousReset(fsm) && fsm.parameterNumber("ARST_POLARITY") == 0;
         return Optional.of(new FsmImport(definition, pinBits(fsm, pins), resetActiveLow, notes));
@@ -131,24 +140,7 @@ public final class FsmMachines {
     }
 
     private static ImportNote note(YosysCell fsm, YosysModule module, String messageKey, String... arguments) {
-        Optional<String> where = sourceLine(fsm);
-        return where.map(line -> ImportNote.at(ImportNote.Kind.APPROXIMATED, module.name(), line, messageKey,
-                        arguments))
-                .orElseGet(() -> ImportNote.about(ImportNote.Kind.APPROXIMATED, module.name(), messageKey,
-                        arguments));
-    }
-
-    /**
-     * The cell's {@code src} attribute up to its line ({@code detector-101.v:12.15-12.20} is
-     * {@code detector-101.v:12}); the first one when Yosys joined several with {@code |}.
-     */
-    private static Optional<String> sourceLine(YosysCell fsm) {
-        String source = fsm.attributes().get("src");
-        if (source == null || source.isBlank()) {
-            return Optional.empty();
-        }
-        String first = source.split("\\|")[0];
-        return Optional.of(first.replaceFirst("^(.*:\\d+)\\..*$", "$1"));
+        return VerilogNotes.note(ImportNote.Kind.APPROXIMATED, module.name(), fsm.source(), messageKey, arguments);
     }
 
     /** Makes the states and arrows of one machine. */
@@ -211,6 +203,20 @@ public final class FsmMachines {
                 }
             }
             return true;
+        }
+
+        /** The outputs some row that can happen leaves undefined ({@code x}, {@code -}): they are taken as 0. */
+        List<String> undefinedOutputs() {
+            List<String> undefined = new ArrayList<>();
+            for (int output = 0; output < pins.outputNames().size(); output++) {
+                int bit = output;
+                boolean anyUndefined = rowsFrom.stream().flatMap(List::stream)
+                        .anyMatch(row -> row.outputs().charAt(bit) != ONE && row.outputs().charAt(bit) != ZERO);
+                if (anyUndefined) {
+                    undefined.add(pins.outputNames().get(output));
+                }
+            }
+            return undefined;
         }
 
         private static boolean isOne(String outputs, int output) {

@@ -55,11 +55,4 @@ class LayeredPlacementTest {
                 .containsExactly(0, 4, 4, 10);
         assertThat(VerilogLayout.pooledNonDecreasing(new double[] {2, 1, 0})).containsExactly(1, 1, 1);
     }
-
-    @Test
-    void aSourcePlaceIsFileAndLine() {
-        assertThat(VerilogNotes.place("buses.v:10.19-10.30")).isEqualTo("buses.v:10");
-        assertThat(VerilogNotes.place("a.v:3.1-4.2|b.v:7.1-7.9")).isEqualTo("a.v:3");
-        assertThat(VerilogNotes.place("sin-lugar")).isEqualTo("sin-lugar");
-    }
 }

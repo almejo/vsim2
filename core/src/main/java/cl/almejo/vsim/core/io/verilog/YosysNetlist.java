@@ -14,6 +14,18 @@ public record YosysNetlist(Map<String, YosysModule> modules) {
                 .findFirst();
     }
 
+    /**
+     * The module to import when the user is not asked: the one marked {@code top}, else the only module; empty when
+     * there are several and none is marked (the user picks).
+     */
+    public Optional<String> defaultModule() {
+        Optional<String> marked = topModule();
+        if (marked.isPresent() || modules.size() != 1) {
+            return marked;
+        }
+        return Optional.of(modules.values().iterator().next().name());
+    }
+
     private static boolean isTrue(String attribute) {
         return attribute != null && attribute.chars().anyMatch(character -> character == '1');
     }

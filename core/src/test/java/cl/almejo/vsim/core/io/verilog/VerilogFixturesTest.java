@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,6 +39,12 @@ class VerilogFixturesTest {
             Map.entry("maquina-rara", "maquina_rara"),
             Map.entry("maquina-sincrona", "maquina_sincrona"),
             Map.entry("maquina-reset-bajo", "maquina_reset_bajo"),
+            Map.entry("desplazamientos", "desplazamientos"),
+            Map.entry("cerrojo", "cerrojo"),
+            Map.entry("inicial", "inicial"),
+            Map.entry("indefinidos", "indefinidos"),
+            Map.entry("reinicio-cinco", "reinicio_cinco"),
+            Map.entry("indice-variable", "indice_variable"),
             Map.entry("alu-8", "alu_8"),
             Map.entry("contador-comparador", "contador_comparador"),
             Map.entry("dos-maquinas", "dos_maquinas"));
@@ -115,9 +122,9 @@ class VerilogFixturesTest {
                 throw new IllegalStateException("Yosys failed on " + name + ": "
                         + Files.readString(directory.resolve("log.txt")));
             }
-            return Files.readString(directory.resolve("out.json"));
+            return Files.readString(directory.resolve(YosysScripts.OUTPUT_FILE));
         } finally {
-            try (var files = Files.list(directory)) {
+            try (Stream<Path> files = Files.list(directory)) {
                 for (Path file : files.toList()) {
                     Files.delete(file);
                 }

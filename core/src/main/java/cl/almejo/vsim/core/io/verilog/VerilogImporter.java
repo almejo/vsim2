@@ -127,6 +127,7 @@ public final class VerilogImporter {
 
         Imported run() {
             addPorts();
+            notes.addAll(VerilogInitialValues.notes(module));
             VerilogPartMapper mapper = new VerilogPartMapper(module, names, sourceTexts);
             for (YosysCell cell : module.cells().values()) {
                 CellMapping mapping = mapper.map(cell);
@@ -141,12 +142,13 @@ public final class VerilogImporter {
             registry = withMachines(mapper.machines());
             List<VerilogPart> resolved = parts.stream().map(part -> part.withBitsResolved(this::resolve)).toList();
             BusGlue.Glued glued = new BusGlue(registry, names, module.name()).glue(resolved, quietBits());
-            notes.addAll(glued.notes());
             List<VerilogLayout.Placeholder> placeholders = leftOut.stream()
                     .map(cell -> placeholder(cell.cell(), glued)).toList();
             VerilogLayout.Result layout = new VerilogLayout(registry, names, module.name(), tunnelRule, cancelled)
                     .layOut(glued.parts(), glued.signals(), placeholders);
             notes.addAll(layout.notes());
+            glued.notes().forEach(glueNote -> notes.add(glueNote.note()
+                    .withElement(Optional.of(layout.partIds().get(glueNote.part())))));
             mapper.machines().forEach(layout.document()::putDefinition);
             for (int index = 0; index < leftOut.size(); index++) {
                 Optional<ElementId> text = Optional.of(layout.placeholderIds().get(index));

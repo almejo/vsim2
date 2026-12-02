@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -54,7 +55,7 @@ class VerilogPicturesTest {
         Path folder = Path.of(System.getenv("VSIM_VERILOG_PICTURES"));
         Files.createDirectories(folder);
         List<Path> netlists;
-        try (var files = Files.list(FIXTURES)) {
+        try (Stream<Path> files = Files.list(FIXTURES)) {
             netlists = files.filter(path -> path.toString().endsWith(".json")
                     && !path.toString().contains("read-verilog")).sorted().toList();
         }

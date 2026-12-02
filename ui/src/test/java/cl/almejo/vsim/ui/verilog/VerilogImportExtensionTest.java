@@ -258,4 +258,47 @@ class VerilogImportExtensionTest {
         assertThat(untitled).isEmpty();
         assertThat(problems).isEmpty();
     }
+
+    private static List<String> explanations(ImportReport report) {
+        return report.circuits().stream().flatMap(circuit -> circuit.kinds().stream())
+                .flatMap(kind -> kind.entries().stream()).map(ImportReport.Entry::explanation).toList();
+    }
+
+    @Test
+    void aMachineWhoseSourceIsNotNextToTheJsonSaysWhichFileItDidNotFind() throws IOException {
+        extension().install(view);
+        choice = Optional.of(fixture("detector-101.bloques.json"));
+
+        importItem().doClick();
+
+        assertThat(explanations(reports.get(0))).anySatisfy(text -> assertThat(text)
+                .contains("detector-101.v").contains("No encontr"));
+    }
+
+    @Test
+    void aMachineWhoseSourceIsThereIsNamedAndGetsNoTalkOfFiles() throws IOException {
+        extension().install(view);
+        fixture("detector-101.v");
+        choice = Optional.of(fixture("detector-101.bloques.json"));
+
+        importItem().doClick();
+
+        assertThat(untitled).hasSize(1);
+        assertThat(reports.stream().flatMap(report -> explanations(report).stream()).toList())
+                .noneSatisfy(text -> assertThat(text).contains("detector-101.v"));
+    }
+
+    @Test
+    void noWindowToShowTheImportTellsTheUserInsteadOfLosingIt() throws IOException {
+        Delayer never = (milliseconds, action) -> () -> { };
+        new VerilogImportExtension(() -> folder, remembered::add, (parent, directory) -> choice,
+                component -> Optional.empty(), (parent, modules) -> Optional.empty(), dialogs, Runnable::run,
+                Runnable::run, never).install(view);
+        choice = Optional.of(fixture("sumador-restador.bloques.json"));
+
+        importItem().doClick();
+
+        assertThat(untitled).isEmpty();
+        assertThat(problems).singleElement().satisfies(message -> assertThat(message).contains("sumador_restador"));
+    }
 }

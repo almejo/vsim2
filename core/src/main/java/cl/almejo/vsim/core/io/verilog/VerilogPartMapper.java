@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.io.verilog;
 import cl.almejo.vsim.core.component.standard.ArithmeticTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.StandardParameters;
+import cl.almejo.vsim.core.component.standard.WiringTypes;
 import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
@@ -41,6 +42,7 @@ final class VerilogPartMapper {
     /** Ids of the machine definitions: {@code fsm1}, {@code fsm2}… */
     private static final String MACHINE_ID_PREFIX = "fsm";
     private static final YosysBit ZERO = new YosysBit.Constant('0');
+    private static final char ONE = '1';
     /** The mux's «Entradas» (2, 4 or 8, as text). */
     private static final String MUX_INPUTS = "inputs";
     /** The demultiplexer's «Salidas» (2, 4 or 8, as text). */
@@ -138,9 +140,11 @@ final class VerilogPartMapper {
                 case "$sub" -> arithmetic(ArithmeticTypes.SUBTRACTOR, "D");
                 case "$mul" -> arithmetic(ArithmeticTypes.MULTIPLIER, "P");
                 case "$neg" -> unary(ArithmeticTypes.NEGATOR, false);
-                case "$shl", "$sshl" -> shift(ArithmeticTypes.LOGICAL_LEFT);
-                case "$shr" -> shift(ArithmeticTypes.LOGICAL_RIGHT);
-                case "$sshr" -> shift(signed("A") ? ArithmeticTypes.ARITHMETIC_RIGHT : ArithmeticTypes.LOGICAL_RIGHT);
+                case "$shl", "$sshl" -> shift(ArithmeticTypes.LOGICAL_LEFT, outputWidth());
+                case "$shr" -> shift(ArithmeticTypes.LOGICAL_RIGHT, rightShiftWidth());
+                case "$sshr" -> shift(signed("A") ? ArithmeticTypes.ARITHMETIC_RIGHT : ArithmeticTypes.LOGICAL_RIGHT,
+                        rightShiftWidth());
+                case "$shiftx" -> bitSelect();
                 case "$dff", "$dffe", "$adff", "$adffe" -> wordRegister();
                 case "$dlatch" -> wordLatch();
                 case "$fsm" -> machine();
@@ -402,25 +406,56 @@ final class VerilogPartMapper {
         }
 
         /**
-         * The shifter at the result's width: S takes the amount's low bits. An amount with more bits that are not
-         * constant 0, or a signed one, may shift otherwise than Yosys says: noted.
+         * The shifter at {@code width}: S takes the amount's low bits. An amount with more bits that are not constant
+         * 0, or a signed one, may shift otherwise than Yosys says: noted. The result is the shifter's low
+         * {@link #outputWidth()} bits; a wider shifter drives the rest into bits nobody reads.
          */
-        private boolean shift(String shiftType) {
-            int width = outputWidth();
+        private boolean shift(String shiftType, int width) {
             if (tooWide(width)) {
                 return true;
             }
-            int selectBits = Math.max(1, Integer.SIZE - Integer.numberOfLeadingZeros(width - 1));
+            int selectBits = selectBitsFor(width);
             List<YosysBit> amount = bits("B");
             List<YosysBit> select = extended(amount, selectBits, false);
             boolean highBitsMatter = amount.stream().skip(selectBits).anyMatch(bit -> !bit.equals(ZERO));
             if (highBitsMatter || signed("B")) {
                 note(ImportNote.Kind.DIFFERENT, VerilogNotes.SHIFT_AMOUNT, names.nameOf(output()));
             }
+            List<YosysBit> result = new ArrayList<>(output());
+            result.addAll(fresh(width - result.size()));
             Map<String, Object> parameters = new HashMap<>(blockParameters(width));
             parameters.put(ArithmeticTypes.SHIFT_TYPE, shiftType);
             parts.add(new VerilogPart(ArithmeticTypes.SHIFTER, parameters,
-                    Map.of("A", operand("A", width), "S", select, "Y", output()), ""));
+                    Map.of("A", operand("A", width), "S", select, "Y", result), ""));
+            return true;
+        }
+
+        /**
+         * A right shift moves the whole operand and Yosys then cuts it to the result: the shifter is as wide as the
+         * wider of the two (a shifter cut to the result's width would shift in the wrong bits and, for an
+         * arithmetic one, take the sign from the wrong bit).
+         */
+        private int rightShiftWidth() {
+            return Math.max(bits("A").size(), outputWidth());
+        }
+
+        /**
+         * {@code a[i]} ({@code $shiftx} of one bit): VSim's «Selector de bits» with groups of one bit. It fits when the
+         * index has no bits the selector's S pin lacks and cannot be negative; any other {@code $shiftx} (a slice,
+         * {@code a[i +: 4]}) is left out, noted. An index past the end reads 0 in the selector, x in Yosys.
+         */
+        private boolean bitSelect() {
+            int inputWidth = bits("A").size();
+            int selectBits = selectBitsFor(inputWidth);
+            List<YosysBit> index = bits("B");
+            boolean indexFits = index.stream().skip(selectBits).allMatch(ZERO::equals)
+                    && !(signed("B") && index.size() <= selectBits);
+            if (outputWidth() != 1 || inputWidth > WIDEST || !indexFits) {
+                return false;
+            }
+            parts.add(new VerilogPart(WiringTypes.BIT_SELECTOR, Map.of(WiringTypes.INPUT_WIDTH, inputWidth,
+                    WiringTypes.OUTPUT_WIDTH, 1), Map.of("in", bits("A"), "S", extended(index, selectBits, false),
+                    "out", output()), ""));
             return true;
         }
 
@@ -478,29 +513,57 @@ final class VerilogPartMapper {
         }
 
         /**
-         * A Registro labelled with its Verilog name. The enable goes to EN and an asynchronous reset to 0 to CLR, each
-         * through a NOT when active low; a reset to another value has no VSim part: the register keeps no reset and
-         * that is noted.
+         * A Registro labelled with its Verilog name. The enable goes to EN and an asynchronous reset to CLR, each
+         * through a NOT when active low. CLR clears, so the bits that reset to 1 are held inverted: a NOT before
+         * their D and one after their Q, and the reset reads as 1 outside (see {@link #invertedWhereResetIsOne}).
          */
         private void register(int width, String trigger, List<YosysBit> clock, List<YosysBit> data,
                               Control enable, Control reset, String resetValue) {
             List<YosysBit> stored = bits("Q");
             Map<String, List<YosysBit>> pins = new HashMap<>();
-            pins.put("D", data);
             pins.put("CLK", clock);
-            pins.put("Q", stored);
             enable.activeHigh().ifPresent(high -> pins.put("EN", activeHigh(enable.bits(), high)));
             if (reset.activeHigh().isPresent()) {
-                if (resetValue.chars().allMatch(digit -> digit == '0')) {
-                    pins.put("CLR", activeHigh(reset.bits(), reset.activeHigh().get()));
-                } else {
-                    note(ImportNote.Kind.DIFFERENT, VerilogNotes.RESET_VALUE, names.nameOf(stored),
-                            String.valueOf(Long.parseLong(resetValue.replaceAll("[^01]", "0"), 2)));
-                }
+                pins.put("CLR", activeHigh(reset.bits(), reset.activeHigh().get()));
             }
+            List<Integer> resetsToOne = resetsToOne(resetValue);
+            pins.put("D", invertedWhereResetIsOne(data, resetsToOne, true));
+            pins.put("Q", invertedWhereResetIsOne(stored, resetsToOne, false));
             Map<String, Object> parameters = new HashMap<>(blockParameters(width));
             parameters.put(StandardComponentTypes.TRIGGER, trigger);
             parts.add(new VerilogPart(StandardComponentTypes.REGISTER, parameters, pins, names.nameOf(stored)));
+        }
+
+        /** The bit numbers (0 is the least significant) an {@code ARST_VALUE} text, most significant first, sets. */
+        private List<Integer> resetsToOne(String resetValue) {
+            List<Integer> ones = new ArrayList<>();
+            for (int bit = 0; bit < resetValue.length(); bit++) {
+                if (resetValue.charAt(resetValue.length() - 1 - bit) == ONE) {
+                    ones.add(bit);
+                }
+            }
+            return ones;
+        }
+
+        /**
+         * {@code bits} as the register sees them: the bits at {@code ones} replaced by fresh ones joined to the
+         * originals by a NOT, in front of the register for its data ({@code toRegister}), after it for its output.
+         * Unchanged when no bit resets to 1.
+         */
+        private List<YosysBit> invertedWhereResetIsOne(List<YosysBit> bits, List<Integer> ones,
+                                                       boolean toRegister) {
+            if (ones.isEmpty()) {
+                return bits;
+            }
+            List<YosysBit> original = ones.stream().map(bits::get).toList();
+            List<YosysBit> inverted = fresh(ones.size());
+            gate(StandardComponentTypes.BUFFER, true, List.of(toRegister ? original : inverted),
+                    toRegister ? inverted : original);
+            List<YosysBit> seen = new ArrayList<>(bits);
+            for (int position = 0; position < ones.size(); position++) {
+                seen.set(ones.get(position), inverted.get(position));
+            }
+            return seen;
         }
 
         /** {@code bits} as an active-high signal: itself, or through a NOT. */
@@ -577,8 +640,7 @@ final class VerilogPartMapper {
         }
 
         private void note(ImportNote.Kind kind, String key, String... arguments) {
-            notes.add(VerilogNotes.note(kind, module.name(), Optional.ofNullable(cell.attributes().get("src")),
-                    key, arguments));
+            notes.add(VerilogNotes.note(kind, module.name(), cell.source(), key, arguments));
         }
     }
 
@@ -595,6 +657,11 @@ final class VerilogPartMapper {
             result.add(filler);
         }
         return result;
+    }
+
+    /** The select bits that number {@code count} things: at least 1 (a shifter or selector always has the pin). */
+    private static int selectBitsFor(int count) {
+        return Math.max(1, Integer.SIZE - Integer.numberOfLeadingZeros(count - 1));
     }
 
     private static boolean isPositive(String letter) {

@@ -5,7 +5,6 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.TextLabel;
-import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.importing.ImportResult;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
@@ -14,7 +13,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -123,8 +121,9 @@ class VerilogImporterTest {
         assertThat(output(simulation, "cuenta")).as("cleared without a clock edge").isZero();
     }
 
+    /** A register that resets to 2 (bits {@code 10}): exact, with a NOT around the bit that resets to 1. */
     @Test
-    void nonZeroResetIsAProblem() {
+    void nonZeroResetIsExact() {
         YosysNetlist netlist = VerilogTestImports.netlistOf("""
                 {"modules": {"r": {"attributes": {"top": "1"},
                   "ports": {"clk": {"direction": "input", "bits": [2]}, "rst": {"direction": "input", "bits": [3]},
@@ -137,26 +136,20 @@ class VerilogImporterTest {
                   "netnames": {"q": {"hide_name": 0, "bits": [6, 7]}}}}}
                 """);
         ImportResult result = VerilogTestImports.imported(netlist, VerilogLayout.TunnelRule.DEFAULT).result();
-        ImportNote note = theNote(result, VerilogNotes.RESET_VALUE);
-        assertThat(note.kind()).isEqualTo(ImportNote.Kind.DIFFERENT);
-        assertThat(note.arguments()).containsExactly("q", "2");
-        assertThat(note.where()).contains("r.v:7");
+        assertThat(result.notes()).isEmpty();
         Component register = result.document().components().stream()
                 .filter(component -> component.typeId().equals(StandardComponentTypes.REGISTER)).findFirst()
                 .orElseThrow();
         ExampleSimulation simulation = simulation(result.document());
-        set(simulation, Map.of("clk", Value.ZERO, "rst", Value.ZERO, "d", Value.of(2, 3)));
+        set(simulation, Map.of("clk", Value.ZERO, "rst", Value.ZERO, "d", Value.of(2, 1)));
         set(simulation, Map.of("clk", Value.ONE));
-        assertThat(output(simulation, "q")).as("still a register").isEqualTo(3);
+        assertThat(output(simulation, "q")).as("still a register").isEqualTo(1);
+        set(simulation, Map.of("rst", Value.ONE));
+        assertThat(output(simulation, "q")).as("the reset loads 2").isEqualTo(2);
         assertThat(register.label()).isEqualTo("q");
     }
 
     // --- helpers ---
-
-    private static ImportNote theNote(ImportResult result, String messageKey) {
-        return result.notes().stream().filter(note -> note.messageKey().equals(messageKey)).findFirst()
-                .orElseThrow(() -> new AssertionError("no note " + messageKey + " in " + result.notes()));
-    }
 
     static ExampleSimulation simulation(Imported imported) {
         return simulation(imported.result().document());

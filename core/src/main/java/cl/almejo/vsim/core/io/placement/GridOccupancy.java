@@ -39,7 +39,7 @@ public final class GridOccupancy {
     }
 
     /** A straight wire of {@code net}; its ends become points of interest. */
-    public void addWire(GridPoint from, GridPoint to, int net) {
+    void addWire(GridPoint from, GridPoint to, int net) {
         int way = from.y() == to.y() ? HORIZONTAL : VERTICAL;
         for (GridPoint point : pointsOf(from, to)) {
             coverage.computeIfAbsent(point, key -> new HashMap<>()).merge(net, way, (first, second) -> first | second);
@@ -57,7 +57,7 @@ public final class GridOccupancy {
     }
 
     /** Every point of a straight wire, anchored to {@code net}. */
-    public void anchorWire(GridPoint from, GridPoint to, int net) {
+    void anchorWire(GridPoint from, GridPoint to, int net) {
         pointsOf(from, to).forEach(point -> anchor(point, net));
     }
 
@@ -103,13 +103,13 @@ public final class GridOccupancy {
     }
 
     /** Whether {@code point} lies within the drawn area grown by {@code margin} on each side. */
-    public boolean isNear(GridPoint point, int margin) {
+    boolean isNear(GridPoint point, int margin) {
         return point.x() >= minimumX - margin && point.x() <= maximumX + margin
                 && point.y() >= minimumY - margin && point.y() <= maximumY + margin;
     }
 
     /** The lowest row anything drawn reaches (the largest y), or 0 when nothing is drawn yet. */
-    public int bottom() {
+    int bottom() {
         return maximumY == Integer.MIN_VALUE ? 0 : maximumY;
     }
 
