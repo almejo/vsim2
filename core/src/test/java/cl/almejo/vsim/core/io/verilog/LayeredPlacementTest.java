@@ -34,6 +34,25 @@ class LayeredPlacementTest {
         assertThat(columns.getLast()).containsExactly(4);
     }
 
+    /** A constant read only by an output pin stands before the outputs' column, never past it. */
+    @Test
+    void aConstantFeedingAnOutputStandsBeforeTheOutputs() {
+        List<Role> roles = List.of(Role.INPUT, Role.OTHER, Role.CONSTANT, Role.OUTPUT, Role.OUTPUT);
+        List<Edge> edges = List.of(new Edge(0, 1), new Edge(1, 3), new Edge(2, 4));
+        List<List<Integer>> columns = LayeredPlacement.columns(roles, edges);
+        assertThat(columns.getLast()).containsExactlyInAnyOrder(3, 4);
+        assertThat(columns.subList(1, columns.size() - 1)).anySatisfy(column -> assertThat(column).contains(2));
+    }
+
+    /** With nothing but a constant and an output, the constant still gets a column of its own before it. */
+    @Test
+    void aConstantAloneBeforeAnOutputGetsItsOwnColumn() {
+        List<Role> roles = List.of(Role.INPUT, Role.CONSTANT, Role.OUTPUT);
+        List<Edge> edges = List.of(new Edge(1, 2));
+        assertThat(LayeredPlacement.columns(roles, edges))
+                .containsExactly(List.of(0), List.of(1), List.of(2));
+    }
+
     @Test
     void theOrderFollowsTheNeighbours() {
         // inputs 0 and 1 cross over to 3 and 2: the second column is ordered 3, 2
