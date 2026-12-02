@@ -2,13 +2,17 @@ package cl.almejo.vsim.ui.verilog;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 import cl.almejo.vsim.core.io.verilog.VerilogLevel;
+import cl.almejo.vsim.core.io.verilog.VerilogNotes;
 import cl.almejo.vsim.core.io.verilog.YosysMessage;
 import cl.almejo.vsim.core.io.verilog.YosysScripts;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.importreport.Delayer;
 import cl.almejo.vsim.ui.importreport.ImportDialogs;
+import cl.almejo.vsim.ui.importreport.ImportHost;
 import cl.almejo.vsim.ui.importreport.ImportJob;
 import cl.almejo.vsim.ui.importreport.ImportReport;
 import cl.almejo.vsim.ui.importreport.ReportHost;
@@ -378,18 +382,23 @@ class VerilogImportExtensionTest {
         assertThat(reportSummaries.get(0)).contains("detector_101");
     }
 
-    /** Tunnels are no loss: with nothing else to tell there is no report window, only a line in the status bar. */
+    /**
+     * Tunnels are no loss: with nothing else to tell there is no report window, only a line in the status bar. (No
+     * fixture needs a tunnel since the gate-level layout round, so the result is built here.)
+     */
     @Test
-    void whenTheOnlyThingToTellIsTunnelsThereIsNoReportWindowJustALine() throws IOException {
-        extension().install(view);
-        choice = Optional.of(fixture("alu-8.compuertas.json"));
+    void whenTheOnlyThingToTellIsTunnelsThereIsNoReportWindowJustALine() {
+        ImportHost host = new ImportHost(component -> Optional.of(window), dialogs, Runnable::run, Runnable::run,
+                (milliseconds, action) -> () -> { }, new ImportHost.Texts("title", "summary", "problem"));
+        ImportResult onlyTunnels = new ImportResult(new CircuitDocument(), List.of(ImportNote.about(
+                ImportNote.Kind.INFORMATION, "alu_8", VerilogNotes.TUNNELS, "2", "b[4], y[4]·1")));
 
-        importJson();
+        host.show(view, onlyTunnels, "alu_8", "alu_8");
 
         assertThat(untitled).hasSize(1);
         assertThat(reports).isEmpty();
-        assertThat(notices).singleElement().satisfies(line -> assertThat(line).startsWith("Conexiones por túnel (")
-                .doesNotContain("and_", "or_"));
+        assertThat(notices).singleElement().satisfies(line -> assertThat(line).startsWith("Conexiones por túnel (2)")
+                .contains("b[4], y[4]·1"));
     }
 
     @Test

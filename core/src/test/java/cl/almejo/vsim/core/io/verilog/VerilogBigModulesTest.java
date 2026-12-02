@@ -94,10 +94,13 @@ class VerilogBigModulesTest {
                 .matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?(·[0-9]+)?"));
     }
 
-    /** The gate-level ALU's tunnels are named after Verilog signals (y[3]·1), never after the gate (and_4). */
+    /**
+     * Gate-level tunnels are named after Verilog signals (y[3]·1), never after the gate (and_4). No fixture needs a
+     * tunnel with the default rule since the layout round, so a rule that tunnels every long wire forces them.
+     */
     @Test
-    void theGateLevelAluTunnelsAreNamedAfterSignalsNotGates() {
-        List<String> names = imported("alu-8", VerilogLevel.BASIC_GATES).result().document().components().stream()
+    void theGateLevelTunnelsAreNamedAfterSignalsNotGates() {
+        List<String> names = forcedTunnels().result().document().components().stream()
                 .filter(component -> Tunnels.isTunnel(component.typeId())).map(Tunnels::nameOf).distinct().toList();
         assertThat(names).isNotEmpty().noneMatch(name -> name.matches("(and|or|xor|not|nand|nor|xnor|mux|buffer)\\w*_\\d+"));
         assertThat(names).allMatch(name -> name.matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?(·[0-9]+)?"));
@@ -106,7 +109,7 @@ class VerilogBigModulesTest {
     /** The tunnels are one informational line (the count and the first names), not a notice each. */
     @Test
     void theTunnelsAreOneInformationalLine() {
-        List<ImportNote> notes = imported("alu-8", VerilogLevel.BASIC_GATES).result().notes();
+        List<ImportNote> notes = forcedTunnels().result().notes();
         assertThat(notes).filteredOn(note -> note.kind() == ImportNote.Kind.APPROXIMATED
                 && note.messageKey().contains("unnel")).isEmpty();
         assertThat(notes).filteredOn(note -> note.messageKey().equals(VerilogNotes.TUNNELS)).singleElement()
@@ -197,6 +200,12 @@ class VerilogBigModulesTest {
         Duration time = Duration.ofNanos(System.nanoTime() - start);
         IMPORTS.putIfAbsent(name + "." + level, imported);
         return time;
+    }
+
+    /** The gate-level sumador-restador with a rule that tunnels every wire it can. */
+    private static Imported forcedTunnels() {
+        return VerilogTestImports.imported(VerilogTestImports.netlist("sumador-restador", VerilogLevel.BASIC_GATES),
+                VerilogTestImports.sourceTextsOf("sumador-restador"), new VerilogLayout.TunnelRule(0, 0));
     }
 
     private static Imported imported(String name, VerilogLevel level) {
