@@ -16,6 +16,9 @@ import java.util.Map;
 public final class YosysNetlistReader {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    /** Yosys writes an integer parameter or attribute as this many binary digits. */
+    private static final int INTEGER_BITS = 32;
+    private static final long INTEGER_MASK = (1L << INTEGER_BITS) - 1;
 
     private YosysNetlistReader() {
     }
@@ -84,7 +87,7 @@ public final class YosysNetlistReader {
     }
 
     private static String integerText(long value) {
-        return String.format("%32s", Long.toBinaryString(value & 0xFFFFFFFFL)).replace(' ', '0');
+        return String.format("%" + INTEGER_BITS + "s", Long.toBinaryString(value & INTEGER_MASK)).replace(' ', '0');
     }
 
     private static PortDirection direction(JsonNode node) throws CircuitFormatException {

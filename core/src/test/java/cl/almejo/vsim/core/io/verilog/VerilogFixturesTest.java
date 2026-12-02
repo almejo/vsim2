@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -118,9 +119,9 @@ class VerilogFixturesTest {
                 throw new IllegalStateException("Yosys failed on " + name + ": "
                         + Files.readString(directory.resolve("log.txt")));
             }
-            return Files.readString(directory.resolve("out.json"));
+            return Files.readString(directory.resolve(YosysScripts.OUTPUT_FILE));
         } finally {
-            try (var files = Files.list(directory)) {
+            try (Stream<Path> files = Files.list(directory)) {
                 for (Path file : files.toList()) {
                     Files.delete(file);
                 }

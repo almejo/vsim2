@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
- * The Yosys scripts (the {@code -p} argument) that read the sources and write {@code out.json} in the working
+ * The Yosys scripts (the {@code -p} argument) that read the sources and write {@link #OUTPUT_FILE} in the working
  * directory. File names are relative and quoted, so spaces and accents work; a name with a double quote is not
  * supported.
  *
@@ -16,12 +16,16 @@ import java.util.stream.Collectors;
  */
 public final class YosysScripts {
 
+    /** The file every script writes, in the working directory; the help the UI shows names it too. */
+    public static final String OUTPUT_FILE = "out.json";
+    private static final String WRITE_OUTPUT = "write_json " + OUTPUT_FILE;
+
     private YosysScripts() {
     }
 
     /** A quick pass that only finds the modules and guesses the top one ({@code hierarchy -auto-top}). */
     public static String modules(List<String> fileNames) {
-        return read(fileNames) + "; hierarchy -auto-top; write_json out.json";
+        return read(fileNames) + "; hierarchy -auto-top; " + WRITE_OUTPUT;
     }
 
     /** The pass that gives the circuit of {@code top} at the chosen level. */
@@ -31,15 +35,14 @@ public final class YosysScripts {
             // The first opt prepares the design for fsm_detect (its documentation asks for it; without it slang's
             // output has no machine found).
             case BLOCKS -> common + "opt -nosdff -nodffe; fsm -expand -norecode -nomap; opt -nosdff -nodffe; "
-                    + "pmuxtree; wreduce; opt_clean; write_json out.json";
+                    + "pmuxtree; wreduce; opt_clean; " + WRITE_OUTPUT;
             // dfflegalize leaves only plain D flip-flops, ones with an asynchronous reset to 0 (VSim's register
             // CLR) and positive D latches (an inferred latch is a classic mistake; a negative one gets a NOT):
             // enables and synchronous resets become gates, a reset to 1 an inverted flip-flop; abc runs again to map
             // the gates it added.
             case BASIC_GATES -> common + "synth -flatten -top " + top + "; abc -g AND,OR,XOR; "
                     + "dfflegalize -cell $_DFF_P_ 01 -cell $_DFF_PP0_ 01 -cell $_DLATCH_P_ 01; abc -g AND,OR,XOR; "
-                    + "opt_clean; "
-                    + "write_json out.json";
+                    + "opt_clean; " + WRITE_OUTPUT;
         };
     }
 
