@@ -44,6 +44,13 @@ public final class DialogButtons {
         return row;
     }
 
+    /** The button row of a dialog that has no action of its own: {@code cancel}, right-aligned. */
+    public static JPanel row(JButton cancel) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.RIGHT, UIScale.scale(GAP), UIScale.scale(GAP)));
+        row.add(cancel);
+        return row;
+    }
+
     /** Makes {@code action} the default button of {@code root} and Escape, anywhere in the window, press {@code cancel}. */
     public static void install(JRootPane root, JButton action, JButton cancel) {
         root.setDefaultButton(action);

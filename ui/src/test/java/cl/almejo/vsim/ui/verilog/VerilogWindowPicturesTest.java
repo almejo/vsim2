@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
+import javax.swing.JRootPane;
 import javax.swing.LookAndFeel;
 import javax.swing.UIManager;
 import java.awt.Component;
@@ -76,6 +77,13 @@ class VerilogWindowPicturesTest {
         return new VerilogImportPanel(AppPreferences.inMemory(), probe, actions, request -> { }, () -> { });
     }
 
+    /** The panel in a root pane, as in its window: that is what makes the primary button look like one. */
+    private static JRootPane inWindow(VerilogImportPanel panel) {
+        JRootPane root = new JRootPane();
+        root.setContentPane(panel);
+        return root;
+    }
+
     private static void layoutDeep(Container container) {
         container.doLayout();
         for (Component child : container.getComponents()) {
@@ -120,7 +128,7 @@ class VerilogWindowPicturesTest {
 
     @Test
     void theWindowWithYosysFound() throws IOException {
-        BufferedImage image = picture(panel(FINDS_YOSYS));
+        BufferedImage image = picture(inWindow(panel(FINDS_YOSYS)));
 
         assertThat(hasInk(image)).isTrue();
         keep("con-yosys", image);
@@ -128,7 +136,7 @@ class VerilogWindowPicturesTest {
 
     @Test
     void theWindowWithYosysMissing() throws IOException {
-        BufferedImage image = picture(panel(FINDS_NOTHING));
+        BufferedImage image = picture(inWindow(panel(FINDS_NOTHING)));
 
         assertThat(hasInk(image)).isTrue();
         keep("sin-yosys", image);
@@ -141,10 +149,21 @@ class VerilogWindowPicturesTest {
         window.foldToggle().doClick();
         window.gatesRadio().doClick();
 
-        BufferedImage image = picture(window);
+        BufferedImage image = picture(inWindow(window));
 
         assertThat(hasInk(image)).isTrue();
         keep("sin-yosys-ayuda", image);
+    }
+
+    @Test
+    void theWindowWithYosysFoundAndTheHelpOpen() throws IOException {
+        VerilogImportPanel window = panel(FINDS_YOSYS);
+        window.foldToggle().doClick();
+
+        BufferedImage image = picture(inWindow(window));
+
+        assertThat(hasInk(image)).isTrue();
+        keep("con-yosys-ayuda", image);
     }
 
     @Test

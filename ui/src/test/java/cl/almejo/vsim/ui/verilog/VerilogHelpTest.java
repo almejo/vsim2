@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JTextArea;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
@@ -84,6 +85,20 @@ class VerilogHelpTest {
     }
 
     @Test
+    void theCommandBreaksBetweenWordsNotInTheMiddleOfOneAndCopyKeepsItOnOneLine() {
+        List<String> copied = new ArrayList<>();
+        VerilogHelpPanel panel = new VerilogHelpPanel(copied::add, VerilogLevel.BLOCKS);
+
+        JTextArea command = areas(panel).stream().filter(area -> area.getText().startsWith("yowasp-yosys"))
+                .findFirst().orElseThrow();
+        buttons(panel).stream().filter(button -> "Copiar".equals(button.getText())).findFirst().orElseThrow()
+                .doClick();
+
+        assertThat(command.getWrapStyleWord()).isTrue();
+        assertThat(copied.getFirst()).doesNotContain("\n");
+    }
+
+    @Test
     void changingTheLevelKeepsTheKindOfFileAndChangesTheCommand() {
         List<String> copied = new ArrayList<>();
         VerilogHelpPanel panel = new VerilogHelpPanel(copied::add, VerilogLevel.BLOCKS);
@@ -112,6 +127,18 @@ class VerilogHelpTest {
                 found.add(combo);
             } else if (child instanceof Container inner) {
                 found.addAll(combos(inner));
+            }
+        }
+        return found;
+    }
+
+    private static List<JTextArea> areas(Container container) {
+        List<JTextArea> found = new ArrayList<>();
+        for (Component child : container.getComponents()) {
+            if (child instanceof JTextArea area) {
+                found.add(area);
+            } else if (child instanceof Container inner) {
+                found.addAll(areas(inner));
             }
         }
         return found;

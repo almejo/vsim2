@@ -4,15 +4,18 @@ import cl.almejo.vsim.core.io.verilog.YosysMessage;
 import cl.almejo.vsim.ui.about.ClipboardTarget;
 import cl.almejo.vsim.ui.app.FileDialogs;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.DialogButtons;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import net.miginfocom.swing.MigLayout;
 
+import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dialog;
 import java.nio.file.Path;
@@ -74,10 +77,8 @@ interface VerilogAsks {
 
             @Override
             public void errors(Component parent, List<YosysMessage> errors, String log) {
-                String close = Messages.text(VerilogImportTexts.ERRORS_CLOSE);
-                JOptionPane.showOptionDialog(parent, new VerilogErrorsPanel(errors, log),
-                        Messages.text(VerilogImportTexts.ERRORS_TITLE), JOptionPane.DEFAULT_OPTION,
-                        JOptionPane.ERROR_MESSAGE, null, new Object[] {close}, close);
+                inform(parent, Messages.text(VerilogImportTexts.ERRORS_TITLE), new VerilogErrorsPanel(errors, log),
+                        Messages.text(VerilogImportTexts.ERRORS_CLOSE));
             }
 
             @Override
@@ -89,17 +90,15 @@ interface VerilogAsks {
                 dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
                 dialog.setContentPane(panelFor.apply(close));
                 dialog.pack();
+                DialogButtons.fitToScreen(dialog);
                 dialog.setLocationRelativeTo(parent);
                 dialog.setVisible(true);
             }
 
             @Override
             public boolean command(Component parent, YosysCommandPanel panel) {
-                String save = Messages.text(VerilogImportTexts.COMMAND_SAVE);
-                String cancel = Messages.text(VerilogImportTexts.WINDOW_CANCEL);
-                return JOptionPane.showOptionDialog(parent, panel, Messages.text(VerilogImportTexts.COMMAND_TITLE),
-                        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE, null, new Object[] {save, cancel},
-                        save) == 0;
+                return ask(parent, Messages.text(VerilogImportTexts.COMMAND_TITLE), panel,
+                        Messages.text(VerilogImportTexts.COMMAND_SAVE));
             }
 
             @Override
@@ -113,7 +112,7 @@ interface VerilogAsks {
                                                Optional<String> preselected) {
         JComboBox<String> choice = new JComboBox<>(modules.toArray(String[]::new));
         preselected.ifPresent(choice::setSelectedItem);
-        JPanel content = new JPanel(new MigLayout("insets 0, wrap 1, gapy 8", "[grow, fill]"));
+        JPanel content = new JPanel(new MigLayout("insets dialog, wrap 1, gapy related", "[grow, fill]"));
         content.add(new JLabel(Messages.text(question)));
         content.add(choice);
         if (question.equals(VerilogImportTexts.MODULE_QUESTION_SOURCES)) {
@@ -121,11 +120,44 @@ interface VerilogAsks {
             note.say(StatusLabel.Tone.MUTED, Messages.text(VerilogImportTexts.MODULE_NOTE));
             content.add(note);
         }
-        String choose = Messages.text(VerilogImportTexts.MODULE_IMPORT);
-        String cancel = Messages.text(VerilogImportTexts.WINDOW_CANCEL);
-        int answer = JOptionPane.showOptionDialog(parent, content, Messages.text(VerilogImportTexts.MODULE_TITLE),
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE, null, new Object[] {choose, cancel},
-                choose);
-        return answer == 0 ? Optional.ofNullable((String) choice.getSelectedItem()) : Optional.empty();
+        boolean chosen = ask(parent, Messages.text(VerilogImportTexts.MODULE_TITLE), content,
+                Messages.text(VerilogImportTexts.MODULE_IMPORT));
+        return chosen ? Optional.ofNullable((String) choice.getSelectedItem()) : Optional.empty();
+    }
+
+    /** A modal dialog with {@code content}, the action button {@code actionText} and «Cancelar»; whether the action was taken. */
+    private static boolean ask(Component parent, String title, JComponent content, String actionText) {
+        JDialog dialog = ModalDialogs.over(parent, title, Dialog.ModalityType.APPLICATION_MODAL, () -> { });
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        JButton action = new JButton(actionText);
+        JButton cancel = new JButton(Messages.text(VerilogImportTexts.WINDOW_CANCEL));
+        boolean[] taken = {false};
+        action.addActionListener(click -> {
+            taken[0] = true;
+            dialog.dispose();
+        });
+        cancel.addActionListener(click -> dialog.dispose());
+        ModalDialogs.closeOnEscape(dialog.getRootPane(), dialog::dispose);
+        DialogButtons.assemble(dialog, content, action, cancel);
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+        return taken[0];
+    }
+
+    /** A modal dialog with {@code content} and one button, {@code closeText}, that closes it. */
+    private static void inform(Component parent, String title, JComponent content, String closeText) {
+        JDialog dialog = ModalDialogs.over(parent, title, Dialog.ModalityType.APPLICATION_MODAL, () -> { });
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        JButton close = new JButton(closeText);
+        close.addActionListener(click -> dialog.dispose());
+        ModalDialogs.closeOnEscape(dialog.getRootPane(), dialog::dispose);
+        dialog.getContentPane().setLayout(new BorderLayout());
+        dialog.getContentPane().add(DialogButtons.scrolling(content), BorderLayout.CENTER);
+        dialog.getContentPane().add(DialogButtons.row(close), BorderLayout.SOUTH);
+        dialog.getRootPane().setDefaultButton(close);
+        dialog.pack();
+        DialogButtons.fitToScreen(dialog);
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
     }
 }

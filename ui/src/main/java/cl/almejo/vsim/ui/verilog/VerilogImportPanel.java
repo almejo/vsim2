@@ -3,6 +3,8 @@ package cl.almejo.vsim.ui.verilog;
 import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.DialogButtons;
+import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.ButtonGroup;
@@ -13,6 +15,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JRootPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Window;
 import java.nio.file.Path;
@@ -28,6 +31,7 @@ import java.util.function.Consumer;
  * commands that make the JSON by hand. A file chosen closes the window and hands a {@link Request} on.
  */
 final class VerilogImportPanel extends JPanel {
+
 
     /** Which way in the user took. */
     enum Kind {
@@ -63,7 +67,10 @@ final class VerilogImportPanel extends JPanel {
     static final String FOLD_NAME = "verilog.fold";
     static final String CANCEL_NAME = "verilog.cancel";
 
-    private static final String TEXT_WIDTH = "w 400!";
+    /** Unscaled pixels at 100 %: the window's margin and the gap between its blocks. */
+    private static final int MARGIN = 16;
+    private static final int BLOCK_GAP = 12;
+    private static final int LINK_GAP = 4;
     private static final String FOLD_CLOSED = "▸ ";
     private static final String FOLD_OPEN = "▾ ";
     private static final String SEPARATOR = "·";
@@ -82,26 +89,30 @@ final class VerilogImportPanel extends JPanel {
     private final JButton change = new LinkButton(Messages.text(VerilogImportTexts.YOSYS_CHANGE), CHANGE_NAME);
     private final JLabel firstSeparator = new JLabel(SEPARATOR);
     private final JLabel secondSeparator = new JLabel(SEPARATOR);
-    private final JTextArea installText = new JTextArea(Messages.text(VerilogImportTexts.YOSYS_INSTALL_TEXT));
+    private final JTextArea installText = Prose.block(Messages.text(VerilogImportTexts.YOSYS_INSTALL_TEXT));
     private final JButton fold = new LinkButton(foldText(false), FOLD_NAME);
     private final VerilogHelpPanel help;
     private final JButton cancel = new JButton(Messages.text(VerilogImportTexts.WINDOW_CANCEL));
 
     VerilogImportPanel(AppPreferences preferences, YosysProbe probe, Actions actions, Consumer<Request> start,
                        Runnable close) {
-        super(new MigLayout("insets 16, wrap 1, gapy 12, hidemode 3", "[grow]"));
+        super(new BorderLayout());
         this.preferences = preferences;
         this.probe = probe;
         this.actions = actions;
         this.start = start;
         this.close = close;
         this.help = new VerilogHelpPanel(actions::copy, preferences.verilogLevel());
-        add(prose(Messages.text(VerilogImportTexts.WINDOW_INTRO)), TEXT_WIDTH);
-        add(levelRow());
-        add(sourcesBlock());
-        add(jsonBlock());
-        add(foldBlock());
-        add(cancelRow(), "align right");
+        JPanel form = new JPanel(new MigLayout("insets " + UIScale.scale(MARGIN) + ", wrap 1, gapy "
+                + UIScale.scale(BLOCK_GAP) + ", hidemode 3", "[grow]"));
+        form.add(Prose.block(Messages.text(VerilogImportTexts.WINDOW_INTRO)), Prose.width());
+        form.add(levelRow());
+        form.add(sourcesBlock());
+        form.add(jsonBlock());
+        form.add(foldBlock());
+        add(DialogButtons.scrolling(form), BorderLayout.CENTER);
+        add(cancelRow(), BorderLayout.SOUTH);
+        addHierarchyListener(change -> markPrimaryButton());
         recheck();
     }
 
@@ -130,13 +141,14 @@ final class VerilogImportPanel extends JPanel {
     }
 
     private JPanel sourcesBlock() {
-        JPanel block = new JPanel(new MigLayout("insets 0, wrap 1, gapy 4, hidemode 3", "[grow]"));
+        JPanel block = new JPanel(new MigLayout("insets 0, wrap 1, gapy " + UIScale.scale(LINK_GAP)
+                + ", hidemode 3", "[grow]"));
         sources.setName(SOURCES_NAME);
         sources.addActionListener(action -> actions.chooseSources(this).ifPresent(
                 files -> begin(new Request(Kind.SOURCES, preferences.verilogLevel(), files))));
         block.add(sources, "align left");
         status.setName(STATUS_NAME);
-        JPanel line = new JPanel(new MigLayout("insets 0, gapx 4, hidemode 3"));
+        JPanel line = new JPanel(new MigLayout("insets 0, gapx " + UIScale.scale(LINK_GAP) + ", hidemode 3"));
         line.add(status);
         line.add(firstSeparator);
         line.add(install);
@@ -148,17 +160,14 @@ final class VerilogImportPanel extends JPanel {
             repack();
         });
         block.add(line);
-        installText.setEditable(false);
-        installText.setLineWrap(true);
-        installText.setWrapStyleWord(true);
-        installText.setOpaque(false);
         installText.setVisible(false);
-        block.add(installText, TEXT_WIDTH);
+        block.add(installText, Prose.width());
         return block;
     }
 
     private JPanel jsonBlock() {
-        JPanel block = new JPanel(new MigLayout("insets 0, wrap 1, gapy 4, hidemode 3", "[grow]"));
+        JPanel block = new JPanel(new MigLayout("insets 0, wrap 1, gapy " + UIScale.scale(LINK_GAP)
+                + ", hidemode 3", "[grow]"));
         json.setName(JSON_NAME);
         json.addActionListener(action -> actions.chooseJson(this).ifPresent(
                 file -> begin(new Request(Kind.JSON, preferences.verilogLevel(), List.of(file)))));
@@ -183,11 +192,9 @@ final class VerilogImportPanel extends JPanel {
     }
 
     private JPanel cancelRow() {
-        JPanel row = new JPanel(new MigLayout("insets 0"));
         cancel.setName(CANCEL_NAME);
         cancel.addActionListener(action -> close.run());
-        row.add(cancel);
-        return row;
+        return DialogButtons.row(cancel);
     }
 
     private void begin(Request request) {
@@ -197,45 +204,40 @@ final class VerilogImportPanel extends JPanel {
 
     /** Asks the probe again (the Yosys command changed) and shows what it says, now and when it ends. */
     private void recheck() {
-        probe.check(preferences, this::show);
+        probe.requestStatus(preferences, this::show);
     }
 
     private void show(YosysProbe.Status newStatus) {
         switch (newStatus) {
-            case YosysProbe.Status.Searching searching -> say(StatusLabel.Tone.MUTED, VerilogImportTexts.YOSYS_SEARCHING,
-                    false, false);
-            case YosysProbe.Status.Ready ready -> {
-                status.say(StatusLabel.Tone.OK, Messages.format(VerilogImportTexts.YOSYS_READY, ready.display()));
-                arrange(true, false);
-            }
-            case YosysProbe.Status.Missing missing -> {
-                status.say(StatusLabel.Tone.PROBLEM, missing.problem()
-                        .map(problem -> Messages.format(VerilogImportTexts.YOSYS_FAILED, problem))
-                        .orElse(Messages.text(VerilogImportTexts.YOSYS_MISSING)));
-                arrange(false, true);
-            }
+            case YosysProbe.Status.Searching searching ->
+                    status.say(StatusLabel.Tone.MUTED, Messages.text(VerilogImportTexts.YOSYS_SEARCHING));
+            case YosysProbe.Status.Ready ready ->
+                    status.say(StatusLabel.Tone.OK, Messages.format(VerilogImportTexts.YOSYS_READY, ready.display()));
+            case YosysProbe.Status.Missing missing -> status.say(StatusLabel.Tone.PROBLEM, missing.reason()
+                    .map(reason -> Messages.format(VerilogImportTexts.YOSYS_FAILED, YosysFailureTexts.why(reason)))
+                    .orElse(Messages.text(VerilogImportTexts.YOSYS_MISSING)));
         }
+        arrange(newStatus);
         repack();
     }
 
-    private void say(StatusLabel.Tone tone, String key, boolean canImport, boolean missing) {
-        status.say(tone, Messages.text(key));
-        arrange(canImport, missing);
-    }
-
     /** Enables the sources button when Yosys is ready and shows «Cómo instalarlo» only when it is missing. */
-    private void arrange(boolean canImport, boolean missing) {
-        sources.setEnabled(canImport);
+    private void arrange(YosysProbe.Status newStatus) {
+        boolean missing = newStatus instanceof YosysProbe.Status.Missing;
+        sources.setEnabled(newStatus instanceof YosysProbe.Status.Ready);
         install.setVisible(missing);
         firstSeparator.setVisible(missing);
         secondSeparator.setVisible(missing);
         change.setVisible(true);
         installText.setVisible(installText.isVisible() && missing);
-        updateDefaultButton();
+        markPrimaryButton();
     }
 
-    /** The first button that works is the one Enter presses. */
-    private void updateDefaultButton() {
+    /**
+     * The button that works first is the primary one: the window's default button, which the look and feel draws
+     * apart and Enter presses.
+     */
+    private void markPrimaryButton() {
         JRootPane root = SwingUtilities.getRootPane(this);
         if (root != null) {
             root.setDefaultButton(sources.isEnabled() ? sources : json);
@@ -247,26 +249,12 @@ final class VerilogImportPanel extends JPanel {
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window != null) {
             window.pack();
+            DialogButtons.fitToScreen(window);
         }
-    }
-
-    @Override
-    public void addNotify() {
-        super.addNotify();
-        updateDefaultButton();
     }
 
     private static String foldText(boolean open) {
         return (open ? FOLD_OPEN : FOLD_CLOSED) + Messages.text(VerilogImportTexts.WINDOW_FOLD);
-    }
-
-    private static JTextArea prose(String text) {
-        JTextArea area = new JTextArea(text);
-        area.setEditable(false);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setOpaque(false);
-        return area;
     }
 
     JButton sourcesButton() {

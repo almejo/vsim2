@@ -76,7 +76,9 @@ class YosysCommandPanelTest {
         panel.testButton().doClick();
         runWorker();
 
-        assertThat(panel.resultLine().getText()).startsWith("No funcionó:").contains("No such file");
+        assertThat(panel.resultLine().getText())
+                .isEqualTo("No funcionó: ese comando no existe o no se puede ejecutar.")
+                .doesNotContain("No such file").doesNotContain("NOT_FOUND");
         assertThat(panel.resultLine().tone()).isEqualTo(StatusLabel.Tone.PROBLEM);
     }
 
