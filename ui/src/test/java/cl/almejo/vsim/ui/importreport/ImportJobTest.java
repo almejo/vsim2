@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,6 +56,10 @@ class ImportJobTest {
     private Runnable cancelFromDialog;
 
     private ImportJob<ImportResult> job(ImportJob.Loader<ImportResult> loader) {
+        return cancellableJob((file, cancelled) -> loader.load(file));
+    }
+
+    private ImportJob<ImportResult> cancellableJob(ImportJob.CancellableLoader<ImportResult> loader) {
         return new ImportJob<>(worker, eventThread, delayer, loader, new ImportJob.Progress() {
             @Override
             public void show(Runnable cancel) {
@@ -172,5 +177,36 @@ class ImportJobTest {
         eventThread.runAll();
 
         assertThat(events).containsExactly("show", "hide");
+    }
+
+    /** «Cancelar» tells the loading, so a long import stops and frees the worker instead of running on unseen. */
+    @Test
+    void cancellingFromTheDialogTellsTheLoading() {
+        List<Boolean> seen = new ArrayList<>();
+        cancellableJob((file, cancelled) -> {
+            seen.add(cancelled.getAsBoolean());
+            throw new CancellationException();
+        }).start(Path.of("a.v"));
+        delayer.elapse();
+        cancelFromDialog.run();
+        worker.runAll();
+        eventThread.runAll();
+
+        assertThat(seen).containsExactly(true);
+        assertThat(events).containsExactly("show", "hide");
+    }
+
+    @Test
+    void anImportNobodyCancelsIsNotToldToStop() {
+        List<Boolean> seen = new ArrayList<>();
+        cancellableJob((file, cancelled) -> {
+            seen.add(cancelled.getAsBoolean());
+            return empty();
+        }).start(Path.of("a.v"));
+        worker.runAll();
+        eventThread.runAll();
+
+        assertThat(seen).containsExactly(false);
+        assertThat(events).containsExactly("imported a.v");
     }
 }
