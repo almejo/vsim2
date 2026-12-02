@@ -42,8 +42,8 @@ final class YosysProbe {
             }
         }
 
-        /** No command, or one that did not run; {@code problem} says why when a command was tried. */
-        record Missing(Optional<String> problem) implements Status {
+        /** No command, or one that did not run; {@code reason} says how it failed when a command was tried. */
+        record Missing(Optional<YosysFailure.Reason> reason) implements Status {
         }
     }
 
@@ -81,10 +81,10 @@ final class YosysProbe {
     }
 
     /**
-     * Tells {@code listener}, on the event thread, what the status is now ({@link Status.Searching} when it is not known
+     * Asks for the status and tells {@code listener}, on the event thread, what the status is now ({@link Status.Searching} when it is not known
      * yet) and again when the check ends. A command checked before answers at once, with no second call.
      */
-    void check(AppPreferences preferences, Consumer<Status> listener) {
+    void requestStatus(AppPreferences preferences, Consumer<Status> listener) {
         String key = preferences.yosysCommand().orElse("");
         Status cached = known.get(key);
         if (cached != null) {
@@ -128,7 +128,7 @@ final class YosysProbe {
         try {
             return new Status.Ready(command.get(), runOf(command.get()).version());
         } catch (YosysFailure failure) {
-            return new Status.Missing(Optional.of(failure.getMessage()));
+            return new Status.Missing(Optional.of(failure.reason()));
         }
     }
 }

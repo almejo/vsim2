@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.verilog;
 
 import cl.almejo.vsim.core.io.verilog.YosysMessage;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.DialogButtons;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JButton;
@@ -27,13 +28,8 @@ final class VerilogErrorsPanel extends JPanel {
     private final JButton showOutput = new JButton(Messages.text(VerilogImportTexts.ERRORS_SHOW_OUTPUT));
 
     VerilogErrorsPanel(List<YosysMessage> errors, String log) {
-        super(new MigLayout("insets 0, wrap 1, gapy 8", "[grow, fill]"));
-        JTextArea intro = new JTextArea(Messages.format(VerilogImportTexts.ERRORS_INTRO, errors.size()));
-        intro.setEditable(false);
-        intro.setOpaque(false);
-        intro.setLineWrap(true);
-        intro.setWrapStyleWord(true);
-        add(intro, "w 480!");
+        super(new MigLayout("insets dialog, wrap 1, gapy related", "[grow, fill]"));
+        add(Prose.block(Messages.format(VerilogImportTexts.ERRORS_INTRO, errors.size())), Prose.width());
         list = readOnly(String.join("\n", errors.stream().map(VerilogErrorsPanel::line).toList()), LIST_ROWS);
         add(new JScrollPane(list));
         JTextArea full = readOnly(log, OUTPUT_ROWS);
@@ -49,11 +45,21 @@ final class VerilogErrorsPanel extends JPanel {
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window != null) {
             window.pack();
+            DialogButtons.fitToScreen(window);
         }
     }
 
     /** {@code file:line — text}, or just the text when Yosys names no place. */
     static String line(YosysMessage message) {
+        return switch (message.kind()) {
+            case FROM_YOSYS -> yosysLine(message);
+            case EXIT_CODE -> Messages.format(VerilogImportTexts.ERRORS_EXIT_CODE, message.text());
+            case NO_OUTPUT -> Messages.text(VerilogImportTexts.ERRORS_NO_OUTPUT);
+            case NOT_A_NETLIST -> Messages.text(VerilogImportTexts.ERRORS_NOT_A_NETLIST);
+        };
+    }
+
+    private static String yosysLine(YosysMessage message) {
         if (message.file().isEmpty()) {
             return message.text();
         }

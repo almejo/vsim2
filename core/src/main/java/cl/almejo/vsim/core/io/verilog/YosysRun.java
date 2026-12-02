@@ -38,6 +38,9 @@ public final class YosysRun {
     private static final String DIRECTORY_PREFIX = "vsim-yosys";
     private static final long POLL_MILLISECONDS = 50;
     private static final long OUTPUT_JOIN_MILLISECONDS = 2000;
+    private static final String OUTPUT_THREAD = "yosys-output";
+    /** The first number a repeated file name gets in front of it: {@code 2-name}. */
+    private static final int FIRST_REPEAT = 2;
     private static final String QUIET = "-q";
     private static final String SCRIPT = "-p";
     private static final String VERSION = "-V";
@@ -198,7 +201,7 @@ public final class YosysRun {
             throw new YosysFailure(YosysFailure.Reason.NOT_FOUND, String.valueOf(notStarted.getMessage()), notStarted);
         }
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        Thread reader = Thread.ofPlatform().daemon().name("yosys-output").start(() -> drain(process, output));
+        Thread reader = Thread.ofPlatform().daemon().name(OUTPUT_THREAD).start(() -> drain(process, output));
         try {
             waitFor(process, cancelled);
             reader.join(OUTPUT_JOIN_MILLISECONDS);
@@ -267,7 +270,7 @@ public final class YosysRun {
     /** {@code name}, or {@code 2-name}, {@code 3-name}… when two sources share a file name. */
     private static String uniqueName(String name, Set<String> taken) {
         String candidate = name;
-        for (int number = 2; !taken.add(candidate); number++) {
+        for (int number = FIRST_REPEAT; !taken.add(candidate); number++) {
             candidate = number + "-" + name;
         }
         return candidate;

@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.verilog;
 
 import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.ui.i18n.Messages;
+import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.DefaultComboBoxModel;
@@ -21,8 +22,10 @@ import java.util.function.Consumer;
  */
 public final class VerilogHelpPanel extends JPanel {
 
-    private static final String TEXT_WIDTH = "w 360!";
-    private static final String GAP_BEFORE_COMMAND = "gaptop 6";
+    /** Unscaled pixels at 100 %. */
+    private static final int TOP_MARGIN = 8;
+    private static final int ROW_GAP = 4;
+    private static final int COMMAND_GAP = 6;
     private static final String RIGHT_ALIGNED = "align right";
     /** Lines kept for the command: the longest one wraps to about six at the panel's width. */
     private static final int COMMAND_ROWS = 7;
@@ -33,11 +36,12 @@ public final class VerilogHelpPanel extends JPanel {
 
     /** {@code clipboard} receives the text of a command when its button is pressed. */
     public VerilogHelpPanel(Consumer<String> clipboard, VerilogLevel level) {
-        super(new MigLayout("insets 8 0 0 0, wrap 1, gapy 4, hidemode 3", "[grow, fill]"));
-        add(proseBlock(Messages.text(VerilogImportTexts.HELP_INTRO)), TEXT_WIDTH);
-        add(chooser, GAP_BEFORE_COMMAND + ", " + TEXT_WIDTH);
+        super(new MigLayout("insets " + UIScale.scale(TOP_MARGIN) + " 0 0 0, wrap 1, gapy " + UIScale.scale(ROW_GAP)
+                + ", hidemode 3", "[grow, fill]"));
+        add(Prose.block(Messages.text(VerilogImportTexts.HELP_INTRO)), Prose.width());
+        add(chooser, "gaptop " + UIScale.scale(COMMAND_GAP) + ", " + Prose.width());
         command.setRows(COMMAND_ROWS);
-        add(command, TEXT_WIDTH);
+        add(command, Prose.width());
         chooser.addActionListener(action -> showSelected());
         JButton copy = new JButton(Messages.text(VerilogImportTexts.HELP_COPY));
         copy.addActionListener(action -> clipboard.accept(command.getText()));
@@ -59,30 +63,14 @@ public final class VerilogHelpPanel extends JPanel {
         command.setText(commands.get(chooser.getSelectedIndex()).text());
     }
 
-    /** A paragraph: read-only, wrapped at words, on the panel's own background. */
-    private static JTextArea proseBlock(String text) {
-        JTextArea area = readOnly(text);
-        area.setWrapStyleWord(true);
-        area.setOpaque(false);
-        return area;
-    }
-
-    /** A command to copy: read-only, monospaced, wrapped anywhere, opaque like a text field. */
+    /** A command to copy: read-only, monospaced, wrapped between words, opaque like a text field. */
     private static JTextArea commandBlock() {
-        JTextArea area = readOnly("");
+        JTextArea area = Prose.block("");
         area.setOpaque(true);
         Font base = UIManager.getFont("TextArea.font");
         if (base != null) {
             area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, base.getSize()));
         }
-        return area;
-    }
-
-    /** A read-only text area that wraps; the colours and fonts are the look and feel's, read when it is made. */
-    private static JTextArea readOnly(String text) {
-        JTextArea area = new JTextArea(text);
-        area.setEditable(false);
-        area.setLineWrap(true);
         return area;
     }
 }

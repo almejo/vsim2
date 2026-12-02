@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import javax.swing.AbstractButton;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JRootPane;
 import javax.swing.text.JTextComponent;
 import java.awt.Component;
 import java.awt.Container;
@@ -163,8 +164,33 @@ class VerilogImportPanelTest {
 
         VerilogImportPanel panel = panel(probe);
 
-        assertThat(panel.statusLine().getText()).startsWith("No pude ejecutar Yosys:").contains("no se pudo");
+        assertThat(panel.statusLine().getText())
+                .isEqualTo("No pude ejecutar Yosys: ese comando no existe o no se puede ejecutar.");
         assertThat(panel.sourcesButton().isEnabled()).isFalse();
+    }
+
+    @Test
+    void theButtonThatWorksIsTheDefaultOneOfTheWindowThatHoldsThePanel() {
+        JRootPane withYosys = new JRootPane();
+        withYosys.setContentPane(withYosys());
+        JRootPane without = new JRootPane();
+        without.setContentPane(withoutYosys());
+
+        assertThat(withYosys.getDefaultButton().getName()).isEqualTo(VerilogImportPanel.SOURCES_NAME);
+        assertThat(without.getDefaultButton().getName()).isEqualTo(VerilogImportPanel.JSON_NAME);
+    }
+
+    @Test
+    void theDefaultButtonMovesToTheFilesWhenYosysAnswersLate() {
+        List<Runnable> queue = new ArrayList<>();
+        VerilogImportPanel panel = panel(probe(FINDS_YOSYS, queue::add));
+        JRootPane root = new JRootPane();
+        root.setContentPane(panel);
+        assertThat(root.getDefaultButton()).isSameAs(panel.jsonButton());
+
+        queue.forEach(Runnable::run);
+
+        assertThat(root.getDefaultButton()).isSameAs(panel.sourcesButton());
     }
 
     @Test
@@ -176,7 +202,7 @@ class VerilogImportPanelTest {
 
         assertThat(panel.installTextShown()).isTrue();
         assertThat(allText(panel)).contains("pipx install yowasp-yosys").contains("OSS CAD Suite")
-                .contains("apt install yosys");
+                .contains("apt install yosys").contains("si tu Yosys no lee");
         panel.installLink().doClick();
         assertThat(panel.installTextShown()).isFalse();
     }

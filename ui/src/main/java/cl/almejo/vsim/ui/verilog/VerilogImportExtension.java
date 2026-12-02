@@ -62,6 +62,8 @@ public final class VerilogImportExtension implements EditorExtension {
      * (it shows 2 s into the import): about 10 s into it.
      */
     private static final long SLOW_NOTE_DELAY_MILLISECONDS = 8000;
+    private static final String PROBE_THREAD = "yosys-probe";
+    private static final String IMPORT_THREAD = "verilog-import";
 
     /** What runs Yosys: how its process starts, where the PATH is looked at, and the thread that checks it. */
     record Environment(ProcessLauncher launcher, Function<String, Optional<Path>> which, Executor checkWorker) {
@@ -69,7 +71,7 @@ public final class VerilogImportExtension implements EditorExtension {
         /** The real one: system processes, the system PATH and a thread of its own for the check. */
         static Environment system() {
             return new Environment(ProcessLauncher.system(), YosysCommand.systemPath(),
-                    DaemonThreads.single("yosys-probe"));
+                    DaemonThreads.single(PROBE_THREAD));
         }
     }
 
@@ -79,7 +81,13 @@ public final class VerilogImportExtension implements EditorExtension {
     }
 
     /** What a Yosys job gives: its result, or why Yosys could not give it (a checked failure cannot cross the job). */
-    private record Attempt<T>(T result, YosysFailure failure) {
+    private sealed interface Attempt<T> {
+
+        record Succeeded<T>(T result) implements Attempt<T> {
+        }
+
+        record Failed<T>(YosysFailure failure) implements Attempt<T> {
+        }
 
         @FunctionalInterface
         interface Work<T> {
@@ -88,9 +96,9 @@ public final class VerilogImportExtension implements EditorExtension {
 
         static <T> Attempt<T> of(Work<T> work) {
             try {
-                return new Attempt<>(work.run(), null);
+                return new Succeeded<>(work.run());
             } catch (YosysFailure failure) {
-                return new Attempt<>(null, failure);
+                return new Failed<>(failure);
             }
         }
     }
@@ -105,7 +113,7 @@ public final class VerilogImportExtension implements EditorExtension {
     /** The real thing; the choosers start in {@code startDirectory} and tell {@code chosen} which file they took. */
     public VerilogImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen) {
         this(startDirectory, chosen, VerilogAsks.swing(), Environment.system(),
-                ImportHost.swing(VerilogImportTexts.PROGRESS_TEXT, "verilog-import", TEXTS));
+                ImportHost.swing(VerilogImportTexts.PROGRESS_TEXT, IMPORT_THREAD, TEXTS));
     }
 
     VerilogImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen, VerilogAsks asks,
@@ -271,23 +279,40 @@ public final class VerilogImportExtension implements EditorExtension {
             return;
         }
         YosysRun run = probe.runOf(command.get());
-        ImportJob.CancellableLoader<Attempt<ModuleChoice>> finding = (first, cancelled) -> Attempt.of(
-                () -> run.modules(files, cancelled));
-        ImportJob.Outcome<Attempt<ModuleChoice>> outcome = ImportHost.outcome(
-                (first, attempt) -> modulesFound(attempt, run, files, level, view),
+        runYosys(files, view, cancelled -> run.modules(files, cancelled),
+                attempt -> modulesFound(attempt, run, files, level, view));
+    }
+
+    /** Runs {@code work} off the event thread under the Yosys progress dialog; {@code then} gets its attempt. */
+    private <T> void runYosys(List<Path> files, EditorView view, YosysWork<T> work,
+                              Consumer<Attempt<T>> then) {
+        ImportJob.CancellableLoader<Attempt<T>> loader = (first, cancelled) -> Attempt.of(
+                () -> work.run(cancelled));
+        ImportJob.Outcome<Attempt<T>> outcome = ImportHost.outcome((first, attempt) -> then.accept(attempt),
                 (first, problem) -> tell(first, problem, view));
-        new ImportJob<>(host.worker(), host.eventThread(), host.delayer(), finding, yosysProgress(files, view),
+        new ImportJob<>(host.worker(), host.eventThread(), host.delayer(), loader, yosysProgress(files, view),
                 outcome).start(files.getFirst());
     }
 
-    /** On the event thread: asks which module when more than one could be the main one, and starts the second pass. */
+    /** A Yosys run that stops when {@code cancelled} says so. */
+    @FunctionalInterface
+    private interface YosysWork<T> {
+        T run(BooleanSupplier cancelled) throws YosysFailure;
+    }
+
+    /** On the event thread: tells the failure, or goes on to the choice of the module. */
     private void modulesFound(Attempt<ModuleChoice> attempt, YosysRun run, List<Path> files, VerilogLevel level,
                               EditorView view) {
-        if (attempt.failure() != null) {
-            tellFailure(attempt.failure(), files.getFirst(), view);
-            return;
+        switch (attempt) {
+            case Attempt.Failed<ModuleChoice> failed -> tellFailure(failed.failure(), files.getFirst(), view);
+            case Attempt.Succeeded<ModuleChoice> succeeded ->
+                    chooseModule(succeeded.result(), run, files, level, view);
         }
-        ModuleChoice choice = attempt.result();
+    }
+
+    /** Asks which module when more than one could be the main one, and starts the second pass. */
+    private void chooseModule(ModuleChoice choice, YosysRun run, List<Path> files, VerilogLevel level,
+                              EditorView view) {
         if (choice.modules().isEmpty()) {
             host.dialogs().problem(view, Messages.text(VerilogImportTexts.PROBLEM_TITLE),
                     Messages.text(VerilogImportTexts.FAILURE_NO_MODULES), "");
@@ -300,21 +325,18 @@ public final class VerilogImportExtension implements EditorExtension {
     }
 
     private void readCircuit(YosysRun run, List<Path> files, VerilogLevel level, String module, EditorView view) {
-        ImportJob.CancellableLoader<Attempt<YosysOutcome>> running = (first, cancelled) -> Attempt.of(
-                () -> run.circuit(files, level, module, cancelled));
-        ImportJob.Outcome<Attempt<YosysOutcome>> outcome = ImportHost.outcome(
-                (first, attempt) -> circuitRead(attempt, files.getFirst(), module, view),
-                (first, problem) -> tell(first, problem, view));
-        new ImportJob<>(host.worker(), host.eventThread(), host.delayer(), running, yosysProgress(files, view),
-                outcome).start(files.getFirst());
+        runYosys(files, view, cancelled -> run.circuit(files, level, module, cancelled),
+                attempt -> circuitRead(attempt, files.getFirst(), module, view));
     }
 
     private void circuitRead(Attempt<YosysOutcome> attempt, Path first, String module, EditorView view) {
-        if (attempt.failure() != null) {
-            tellFailure(attempt.failure(), first, view);
-            return;
+        switch (attempt) {
+            case Attempt.Failed<YosysOutcome> failed -> tellFailure(failed.failure(), first, view);
+            case Attempt.Succeeded<YosysOutcome> succeeded -> drawOutcome(succeeded.result(), first, module, view);
         }
-        YosysOutcome outcome = attempt.result();
+    }
+
+    private void drawOutcome(YosysOutcome outcome, Path first, String module, EditorView view) {
         if (outcome.netlist().isEmpty()) {
             asks.errors(view, outcome.errors(), outcome.log());
             return;
@@ -338,21 +360,7 @@ public final class VerilogImportExtension implements EditorExtension {
         String names = String.join(", ", files.stream().map(VerilogImportExtension::fileName).toList());
         ImportJob.Progress dialog = host.dialogs().progress(view,
                 Messages.format(VerilogImportTexts.PROGRESS_RUN, names));
-        return new ImportJob.Progress() {
-            private Runnable stopTimer = () -> { };
-
-            @Override
-            public void show(Runnable cancel) {
-                dialog.show(cancel);
-                stopTimer = host.delayer().after(SLOW_NOTE_DELAY_MILLISECONDS,
-                        () -> dialog.note(Messages.text(VerilogImportTexts.PROGRESS_SLOW)));
-            }
-
-            @Override
-            public void hide() {
-                stopTimer.run();
-                dialog.hide();
-            }
-        };
+        return new SlowNoteProgress(dialog, host.delayer(), SLOW_NOTE_DELAY_MILLISECONDS,
+                Messages.text(VerilogImportTexts.PROGRESS_SLOW));
     }
 }

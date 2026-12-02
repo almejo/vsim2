@@ -8,7 +8,6 @@ import net.miginfocom.swing.MigLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import java.util.Optional;
 import java.util.concurrent.Executor;
@@ -35,7 +34,7 @@ final class YosysCommandPanel extends JPanel {
     private int testNumber;
 
     YosysCommandPanel(YosysProbe probe, String current, Executor worker, Executor eventThread) {
-        super(new MigLayout("insets 8, wrap 1, gapy 6", "[grow, fill]"));
+        super(new MigLayout("insets dialog, wrap 1, gapy related", "[grow, fill]"));
         this.probe = probe;
         this.worker = worker;
         this.eventThread = eventThread;
@@ -46,13 +45,8 @@ final class YosysCommandPanel extends JPanel {
         result.setName(RESULT_NAME);
         add(new JLabel(Messages.text(VerilogImportTexts.COMMAND_LABEL)));
         add(field);
-        JTextArea hint = new JTextArea(Messages.text(VerilogImportTexts.COMMAND_HINT));
-        hint.setEditable(false);
-        hint.setLineWrap(true);
-        hint.setWrapStyleWord(true);
-        hint.setOpaque(false);
-        add(hint, "w 380!");
-        JPanel testRow = new JPanel(new MigLayout("insets 0, gapx 8"));
+        add(Prose.block(Messages.text(VerilogImportTexts.COMMAND_HINT)), Prose.width());
+        JPanel testRow = new JPanel(new MigLayout("insets 0, gapx related"));
         testRow.add(test);
         testRow.add(result);
         add(testRow);
@@ -77,28 +71,34 @@ final class YosysCommandPanel extends JPanel {
         }
     }
 
-    /** What a test found: the version line when it {@code worked}, else why not. */
-    private record Tried(boolean worked, String text) {
+    /** What a test found: the version line, or the sentence that says why not. */
+    private sealed interface Tried {
+        record Worked(String version) implements Tried {
+        }
+
+        record Failed(String why) implements Tried {
+        }
     }
 
     /** Runs on the worker. */
     private Tried versionOf(Optional<String> typed) {
         Optional<YosysCommand> command = probe.commandOf(typed);
         if (command.isEmpty()) {
-            return new Tried(false, Messages.text(VerilogImportTexts.YOSYS_MISSING));
+            return new Tried.Failed(Messages.text(VerilogImportTexts.YOSYS_MISSING));
         }
         try {
-            return new Tried(true, probe.runOf(command.get()).version());
+            return new Tried.Worked(probe.runOf(command.get()).version());
         } catch (YosysFailure failure) {
-            return new Tried(false, failure.getMessage());
+            return new Tried.Failed(YosysFailureTexts.why(failure.reason()));
         }
     }
 
     private void show(Tried tried) {
-        if (tried.worked()) {
-            result.say(StatusLabel.Tone.OK, Messages.format(VerilogImportTexts.COMMAND_WORKS, tried.text()));
-        } else {
-            result.say(StatusLabel.Tone.PROBLEM, Messages.format(VerilogImportTexts.COMMAND_FAILS, tried.text()));
+        switch (tried) {
+            case Tried.Worked worked ->
+                    result.say(StatusLabel.Tone.OK, Messages.format(VerilogImportTexts.COMMAND_WORKS, worked.version()));
+            case Tried.Failed failed ->
+                    result.say(StatusLabel.Tone.PROBLEM, Messages.format(VerilogImportTexts.COMMAND_FAILS, failed.why()));
         }
     }
 
