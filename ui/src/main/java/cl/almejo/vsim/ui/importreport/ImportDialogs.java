@@ -18,4 +18,9 @@ public interface ImportDialogs {
 
     /** The «Importando…» dialog, shown only when the import is slow. */
     ImportJob.Progress progress(Component parent);
+
+    /** The progress dialog saying {@code text} instead of the one every import of this kind says. */
+    default ImportJob.Progress progress(Component parent, String text) {
+        return progress(parent);
+    }
 }

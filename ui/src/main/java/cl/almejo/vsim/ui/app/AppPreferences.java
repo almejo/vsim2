@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.app;
 import cl.almejo.vsim.automation.present.PresentationPace;
 import cl.almejo.vsim.automation.present.PresentationSettings;
 import cl.almejo.vsim.core.io.LegacyGateMigration;
+import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.core.layout.CircuitTidyOptions;
 import cl.almejo.vsim.core.wiring.TidyOptions;
 import cl.almejo.vsim.ui.minimap.MapCorner;
@@ -400,6 +401,8 @@ public final class AppPreferences {
     static final String FIND_REGEX = "find.regex";
     static final String SIMPLIFY_EXPRESSIONS = "expressions.simplify";
     static final String EXTERNAL_EDITOR = "memory.externalEditor";
+    static final String YOSYS_COMMAND = "verilog.yosysCommand";
+    static final String VERILOG_LEVEL = "verilog.level";
     static final String PRINT_PAPER = "print.paper";
     static final String PRINT_ORIENTATION = "print.orientation";
     static final String PRINT_SCALE = "print.scale";
@@ -1045,6 +1048,31 @@ public final class AppPreferences {
     public void setExternalEditor(Optional<String> command) {
         Objects.requireNonNull(command, "command");
         put(EXTERNAL_EDITOR, command.map(String::strip).orElse(""));
+    }
+
+    // --- Importar Verilog ---
+
+    /**
+     * The command that runs Yosys (a program and its arguments, such as a Docker line); empty means VSim looks for
+     * {@code yosys}, then {@code yowasp-yosys}, in the PATH.
+     */
+    public Optional<String> yosysCommand() {
+        return optional(YOSYS_COMMAND);
+    }
+
+    public void setYosysCommand(Optional<String> command) {
+        Objects.requireNonNull(command, "command");
+        put(YOSYS_COMMAND, command.map(String::strip).orElse(""));
+    }
+
+    /** How «Importar Verilog» draws the circuit, as the user chose it last; «Bloques» at first. */
+    public VerilogLevel verilogLevel() {
+        return enumValue(VERILOG_LEVEL, VerilogLevel.class, VerilogLevel.BLOCKS);
+    }
+
+    public void setVerilogLevel(VerilogLevel level) {
+        Objects.requireNonNull(level, "level");
+        put(VERILOG_LEVEL, level.name());
     }
 
     // --- Interface zoom and font (Preferencias, Aspecto, Ventana) ---

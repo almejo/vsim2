@@ -1,0 +1,134 @@
+package cl.almejo.vsim.ui.verilog;
+
+import cl.almejo.vsim.core.io.verilog.ProcessLauncher;
+import cl.almejo.vsim.core.io.verilog.YosysCommand;
+import cl.almejo.vsim.core.io.verilog.YosysFailure;
+import cl.almejo.vsim.core.io.verilog.YosysRun;
+import cl.almejo.vsim.ui.app.AppPreferences;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Finds out whether Yosys is there and which version it is, off the event thread (the first run of a YoWASP
+ * installation takes about a minute and a half), and remembers the answer for the session so the window opens at once
+ * the next time. Everything but the check itself runs on the event thread, so the state needs no locks.
+ */
+final class YosysProbe {
+
+    /** What the window knows about Yosys. */
+    sealed interface Status {
+        /** The check is running. */
+        record Searching() implements Status {
+        }
+
+        /** Yosys answered {@code -V}. */
+        record Ready(YosysCommand command, String version) implements Status {
+
+            /** The program and its version for the window: {@code yowasp-yosys 0.71}. */
+            String display() {
+                Path program = Path.of(command.words().getFirst()).getFileName();
+                Matcher number = VERSION_NUMBER.matcher(version);
+                return program + (number.find() ? " " + number.group(1) : "");
+            }
+        }
+
+        /** No command, or one that did not run; {@code problem} says why when a command was tried. */
+        record Missing(Optional<String> problem) implements Status {
+        }
+    }
+
+    private static final Pattern VERSION_NUMBER = Pattern.compile("^Yosys\\s+(\\S+)");
+
+    private final Function<String, Optional<Path>> which;
+    private final ProcessLauncher launcher;
+    private final Executor worker;
+    private final Executor eventThread;
+    private final Map<String, Status> known = new HashMap<>();
+    private final Map<String, List<Consumer<Status>>> waiting = new HashMap<>();
+
+    YosysProbe(Function<String, Optional<Path>> which, ProcessLauncher launcher, Executor worker,
+               Executor eventThread) {
+        this.which = which;
+        this.launcher = launcher;
+        this.worker = worker;
+        this.eventThread = eventThread;
+    }
+
+    /** The command to run: the preference's, or the first Yosys the PATH has; empty when there is none. */
+    Optional<YosysCommand> commandFor(AppPreferences preferences) {
+        return commandOf(preferences.yosysCommand());
+    }
+
+    /** The command {@code configured} says (blank: the PATH's), without running it. */
+    Optional<YosysCommand> commandOf(Optional<String> configured) {
+        return configured.map(YosysCommand::parse).filter(command -> !command.words().isEmpty())
+                .or(() -> YosysCommand.findOnPath(which));
+    }
+
+    /** A run of {@code command} with the timeout of an import. */
+    YosysRun runOf(YosysCommand command) {
+        return new YosysRun(command, launcher, YosysRun.DEFAULT_TIMEOUT);
+    }
+
+    /**
+     * Tells {@code listener}, on the event thread, what the status is now ({@link Status.Searching} when it is not known
+     * yet) and again when the check ends. A command checked before answers at once, with no second call.
+     */
+    void check(AppPreferences preferences, Consumer<Status> listener) {
+        String key = preferences.yosysCommand().orElse("");
+        Status cached = known.get(key);
+        if (cached != null) {
+            listener.accept(cached);
+            return;
+        }
+        listener.accept(new Status.Searching());
+        List<Consumer<Status>> others = waiting.get(key);
+        if (others != null) {
+            others.add(listener);
+            return;
+        }
+        List<Consumer<Status>> listeners = new ArrayList<>(List.of(listener));
+        waiting.put(key, listeners);
+        Optional<String> configured = preferences.yosysCommand();
+        worker.execute(() -> probeOnTheWorker(key, configured, listeners));
+    }
+
+    /** Runs on the worker; the answer goes back to the event thread. */
+    private void probeOnTheWorker(String key, Optional<String> configured, List<Consumer<Status>> listeners) {
+        Status found = probe(commandOf(configured));
+        eventThread.execute(() -> answered(key, found, listeners));
+    }
+
+    private void answered(String key, Status found, List<Consumer<Status>> listeners) {
+        known.put(key, found);
+        waiting.remove(key);
+        listeners.forEach(each -> each.accept(found));
+    }
+
+    /** Forgets what is known, so the next check asks Yosys again (the command or the installation changed). */
+    void forget() {
+        known.clear();
+    }
+
+    /** Runs on the worker. */
+    private Status probe(Optional<YosysCommand> command) {
+        if (command.isEmpty()) {
+            return new Status.Missing(Optional.empty());
+        }
+        try {
+            return new Status.Ready(command.get(), runOf(command.get()).version());
+        } catch (YosysFailure failure) {
+            return new Status.Missing(Optional.of(failure.getMessage()));
+        }
+    }
+}

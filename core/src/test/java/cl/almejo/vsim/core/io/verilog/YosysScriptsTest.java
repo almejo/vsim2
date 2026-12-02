@@ -30,7 +30,7 @@ class YosysScriptsTest {
     @Test
     void systemVerilogFilesGoThroughSlangWithOneThread() {
         assertThat(YosysScripts.modules(List.of("a.sv"))).isEqualTo(
-                "read_slang --threads 1 a.sv; hierarchy -auto-top; write_json out.json");
+                "read_slang --threads 1 a.sv; write_json out.json; hierarchy -auto-top; write_json top.json");
         assertThat(YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("B.SV", "c.v"), "top"))
                 .startsWith("read_verilog -sv \"c.v\"; read_slang --threads 1 B.SV; hierarchy -check -top top;");
     }
@@ -45,6 +45,6 @@ class YosysScriptsTest {
     @Test
     void fileNamesAreQuotedAndSeparatedBySpaces() {
         assertThat(YosysScripts.modules(List.of("mi archivo.v", "otro.v"))).isEqualTo(
-                "read_verilog -sv \"mi archivo.v\" \"otro.v\"; hierarchy -auto-top; write_json out.json");
+                "read_verilog -sv \"mi archivo.v\" \"otro.v\"; write_json out.json; hierarchy -auto-top; write_json top.json");
     }
 }

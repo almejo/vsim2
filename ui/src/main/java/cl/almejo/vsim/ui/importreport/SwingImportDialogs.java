@@ -18,6 +18,7 @@ import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.awt.Window;
 
 /** The real dialogs: the file problem as everywhere else, a scrollable resizable report, a small progress window. */
@@ -63,8 +64,14 @@ public final class SwingImportDialogs implements ImportDialogs {
 
     @Override
     public ImportJob.Progress progress(Component parent) {
+        return progress(parent, Messages.text(progressTextKey));
+    }
+
+    @Override
+    public ImportJob.Progress progress(Component parent, String text) {
         return new ImportJob.Progress() {
             private JDialog dialog;
+            private JPanel lines;
 
             @Override
             public void show(Runnable cancel) {
@@ -77,9 +84,11 @@ public final class SwingImportDialogs implements ImportDialogs {
                 cancelButton.addActionListener(action -> cancel.run());
                 JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
                 buttons.add(cancelButton);
+                lines = new JPanel(new GridLayout(0, 1, 0, 4));
+                lines.add(new JLabel(text));
                 JPanel content = new JPanel(new BorderLayout(0, 10));
                 content.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-                content.add(new JLabel(Messages.text(progressTextKey)), BorderLayout.NORTH);
+                content.add(lines, BorderLayout.NORTH);
                 content.add(bar, BorderLayout.CENTER);
                 content.add(buttons, BorderLayout.SOUTH);
                 dialog.setContentPane(content);
@@ -87,6 +96,14 @@ public final class SwingImportDialogs implements ImportDialogs {
                 dialog.pack();
                 dialog.setLocationRelativeTo(parent);
                 dialog.setVisible(true); // not modal: the editor stays responsive and the import goes on
+            }
+
+            @Override
+            public void note(String line) {
+                if (dialog != null) {
+                    lines.add(new JLabel(line));
+                    dialog.pack();
+                }
             }
 
             @Override

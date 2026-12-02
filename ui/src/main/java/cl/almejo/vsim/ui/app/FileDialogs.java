@@ -8,6 +8,8 @@ import javax.swing.filechooser.FileFilter;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
@@ -41,6 +43,19 @@ public final class FileDialogs {
         return chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION
                 ? Optional.of(chooser.getSelectedFile().toPath())
                 : Optional.empty();
+    }
+
+    /** An open dialog titled {@code title} that lets the user choose one or more files {@code filter} accepts. */
+    public static Optional<List<Path>> chooseOpenMany(java.awt.Component parent, Path directory, String title,
+                                                      FileFilter filter) {
+        JFileChooser chooser = new JFileChooser(directory.toFile());
+        chooser.setDialogTitle(title);
+        chooser.setFileFilter(filter);
+        chooser.setMultiSelectionEnabled(true);
+        if (chooser.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION || chooser.getSelectedFiles().length == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(Arrays.stream(chooser.getSelectedFiles()).map(java.io.File::toPath).toList());
     }
 
     public static Optional<Path> chooseSave(java.awt.Component parent, Path directory, String suggestedName) {

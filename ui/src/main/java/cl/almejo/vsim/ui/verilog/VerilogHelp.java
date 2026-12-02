@@ -19,16 +19,14 @@ public final class VerilogHelp {
     private VerilogHelp() {
     }
 
-    /** The four command lines: «Bloques» and «Compuertas básicas», each for {@code .v} and for {@code .sv}. */
-    public static List<Command> commands() {
+    /** The two command lines of {@code level}: one for {@code .v} files and one for {@code .sv}. */
+    public static List<Command> commands(VerilogLevel level) {
         String module = Messages.text(VerilogImportTexts.EXAMPLE_MODULE);
-        String plain = Messages.text(VerilogImportTexts.EXAMPLE_FILE_V);
-        String systemVerilog = Messages.text(VerilogImportTexts.EXAMPLE_FILE_SV);
         return List.of(
-                command(VerilogImportTexts.HELP_BLOCKS_V, VerilogLevel.BLOCKS, plain, module),
-                command(VerilogImportTexts.HELP_BLOCKS_SV, VerilogLevel.BLOCKS, systemVerilog, module),
-                command(VerilogImportTexts.HELP_GATES_V, VerilogLevel.BASIC_GATES, plain, module),
-                command(VerilogImportTexts.HELP_GATES_SV, VerilogLevel.BASIC_GATES, systemVerilog, module));
+                command(VerilogImportTexts.HELP_FILE_V, level, Messages.text(VerilogImportTexts.EXAMPLE_FILE_V),
+                        module),
+                command(VerilogImportTexts.HELP_FILE_SV, level, Messages.text(VerilogImportTexts.EXAMPLE_FILE_SV),
+                        module));
     }
 
     /**

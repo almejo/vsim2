@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class VerilogHelpTest {
 
-    private static final int MAXIMUM_HELP_HEIGHT = 480;
+    private static final int MAXIMUM_HELP_HEIGHT = 340;
 
     @BeforeEach
     void language() {
@@ -38,70 +38,69 @@ class VerilogHelpTest {
     }
 
     @Test
-    void thereAreFourCommandsBuiltFromTheScriptsOfTheImporterNotRetyped() {
-        List<String> texts = VerilogHelp.commands().stream().map(VerilogHelp.Command::text).toList();
-
-        assertThat(texts).hasSize(4);
+    void eachLevelHasTwoCommandsBuiltFromTheScriptsOfTheImporterNotRetyped() {
         for (VerilogLevel level : VerilogLevel.values()) {
-            assertThat(texts).anyMatch(text -> text.contains(
-                    YosysScripts.circuit(level, List.of("circuito.v"), "mi_modulo")));
-            assertThat(texts).anyMatch(text -> text.contains(
-                    YosysScripts.circuit(level, List.of("circuito.sv"), "mi_modulo")));
+            List<String> texts = VerilogHelp.commands(level).stream().map(VerilogHelp.Command::text).toList();
+
+            assertThat(texts).hasSize(2);
+            assertThat(texts.get(0)).contains(YosysScripts.circuit(level, List.of("circuito.v"), "mi_modulo"));
+            assertThat(texts.get(1)).contains(YosysScripts.circuit(level, List.of("circuito.sv"), "mi_modulo"));
         }
     }
 
     @Test
-    void theSystemVerilogCommandsReadWithSlangAndTheVerilogOnesDoNot() {
-        for (VerilogHelp.Command command : VerilogHelp.commands()) {
-            boolean systemVerilog = command.text().contains("circuito.sv");
-            assertThat(command.text().contains("read_slang --threads 1")).isEqualTo(systemVerilog);
-            assertThat(command.text()).startsWith("yowasp-yosys -p '").endsWith("'");
+    void theSystemVerilogCommandReadsWithSlangAndTheVerilogOneDoesNot() {
+        for (VerilogLevel level : VerilogLevel.values()) {
+            List<VerilogHelp.Command> commands = VerilogHelp.commands(level);
+
+            assertThat(commands.get(0).text()).doesNotContain("read_slang");
+            assertThat(commands.get(1).text()).contains("read_slang --threads 1");
+            commands.forEach(command -> assertThat(command.text()).startsWith("yowasp-yosys -p '").endsWith("'"));
         }
     }
 
     @Test
-    void theCommandsNameTheirLevelAndFileKind() {
-        assertThat(VerilogHelp.commands().stream().map(VerilogHelp.Command::label).toList())
-                .anyMatch(label -> label.contains("Bloques") && label.contains(".v") && !label.contains(".sv"))
-                .anyMatch(label -> label.contains("Bloques") && label.contains(".sv"))
-                .anyMatch(label -> label.contains("Compuertas") && label.contains(".v") && !label.contains(".sv"))
-                .anyMatch(label -> label.contains("Compuertas") && label.contains(".sv"));
+    void theCommandsNameTheirFileKind() {
+        assertThat(VerilogHelp.commands(VerilogLevel.BLOCKS).stream().map(VerilogHelp.Command::label).toList())
+                .containsExactly("Archivos .v", "Archivos .sv (SystemVerilog)");
     }
 
     @Test
-    void oneChooserOfTheFourCommandsAndOneCopyButtonThatCopiesTheChosenOne() {
+    void oneChooserOfTheKindsOfFileAndOneCopyButtonThatCopiesTheChosenOne() {
         List<String> copied = new ArrayList<>();
-        VerilogHelpPanel panel = new VerilogHelpPanel(copied::add);
+        VerilogHelpPanel panel = new VerilogHelpPanel(copied::add, VerilogLevel.BASIC_GATES);
         JComboBox<?> chooser = combos(panel).getFirst();
-        List<JButton> copyButtons = buttons(panel).stream().filter(button -> "Copiar".equals(button.getText()))
-                .toList();
+        JButton copy = buttons(panel).stream().filter(button -> "Copiar".equals(button.getText())).findFirst()
+                .orElseThrow();
 
         for (int index = 0; index < chooser.getItemCount(); index++) {
             chooser.setSelectedIndex(index);
-            copyButtons.getFirst().doClick();
+            copy.doClick();
         }
 
         assertThat(combos(panel)).hasSize(1);
-        assertThat(copyButtons).hasSize(1);
-        assertThat(copied).containsExactlyElementsOf(VerilogHelp.commands().stream().map(VerilogHelp.Command::text)
-                .toList());
+        assertThat(copied).containsExactlyElementsOf(VerilogHelp.commands(VerilogLevel.BASIC_GATES).stream()
+                .map(VerilogHelp.Command::text).toList());
     }
 
     @Test
-    void theShownCommandFollowsTheChooser() {
-        VerilogHelpPanel panel = new VerilogHelpPanel(text -> { });
-        JComboBox<?> chooser = combos(panel).getFirst();
+    void changingTheLevelKeepsTheKindOfFileAndChangesTheCommand() {
+        List<String> copied = new ArrayList<>();
+        VerilogHelpPanel panel = new VerilogHelpPanel(copied::add, VerilogLevel.BLOCKS);
+        combos(panel).getFirst().setSelectedIndex(1);
 
-        chooser.setSelectedIndex(chooser.getItemCount() - 1);
+        panel.showLevel(VerilogLevel.BASIC_GATES);
+        buttons(panel).stream().filter(button -> "Copiar".equals(button.getText())).findFirst().orElseThrow()
+                .doClick();
 
-        assertThat(allText(panel)).contains(VerilogHelp.commands().getLast().text())
-                .doesNotContain(VerilogHelp.commands().getFirst().text());
+        assertThat(combos(panel).getFirst().getSelectedIndex()).isEqualTo(1);
+        assertThat(copied).containsExactly(VerilogHelp.commands(VerilogLevel.BASIC_GATES).get(1).text());
     }
 
-    /** The chooser's accessory must leave the file list and «Abrir» on a small screen (768 px high). */
+    /** The help unfolds inside the window: it must leave room for the rest on a small screen (768 px high). */
     @Test
     void theHelpIsShortEnoughForASmallScreen() {
-        VerilogHelpPanel panel = new VerilogHelpPanel(text -> { });
+        VerilogHelpPanel panel = new VerilogHelpPanel(text -> { }, VerilogLevel.BLOCKS);
 
         assertThat(panel.getPreferredSize().height).isLessThanOrEqualTo(MAXIMUM_HELP_HEIGHT);
     }
@@ -116,27 +115,5 @@ class VerilogHelpTest {
             }
         }
         return found;
-    }
-
-    @Test
-    void theHelpSaysHowToInstallYosys() {
-        VerilogHelpPanel panel = new VerilogHelpPanel(text -> { });
-
-        assertThat(allText(panel)).contains("pipx install yowasp-yosys").contains("OSS CAD Suite");
-    }
-
-    private static String allText(Container container) {
-        StringBuilder text = new StringBuilder();
-        for (Component child : container.getComponents()) {
-            if (child instanceof javax.swing.text.JTextComponent field) {
-                text.append(field.getText()).append('\n');
-            } else if (child instanceof javax.swing.JLabel label) {
-                text.append(label.getText()).append('\n');
-            }
-            if (child instanceof Container inner) {
-                text.append(allText(inner));
-            }
-        }
-        return text.toString();
     }
 }
