@@ -55,7 +55,7 @@ public final class YosysNetlistReader {
         Map<String, YosysNet> netNames = new LinkedHashMap<>();
         for (Map.Entry<String, JsonNode> entry : node.path("netnames").properties()) {
             netNames.put(entry.getKey(), new YosysNet(entry.getKey(), bits(entry.getValue().path("bits")),
-                    entry.getValue().path("hide_name").asInt(0) != 0));
+                    entry.getValue().path("hide_name").asInt(0) != 0, texts(entry.getValue().path("attributes"))));
         }
         return new YosysModule(name, ports, cells, netNames, texts(node.path("attributes")));
     }

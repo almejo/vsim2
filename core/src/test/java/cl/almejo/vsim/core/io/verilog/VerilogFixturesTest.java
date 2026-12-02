@@ -37,7 +37,13 @@ class VerilogFixturesTest {
             Map.entry("buses", "buses"),
             Map.entry("maquina-rara", "maquina_rara"),
             Map.entry("maquina-sincrona", "maquina_sincrona"),
-            Map.entry("maquina-reset-bajo", "maquina_reset_bajo"));
+            Map.entry("maquina-reset-bajo", "maquina_reset_bajo"),
+            Map.entry("desplazamientos", "desplazamientos"),
+            Map.entry("cerrojo", "cerrojo"),
+            Map.entry("inicial", "inicial"),
+            Map.entry("indefinidos", "indefinidos"),
+            Map.entry("reinicio-cinco", "reinicio_cinco"),
+            Map.entry("indice-variable", "indice_variable"));
 
     private static final List<String> EXAMPLE_NAMES =
             List.of("mux2", "sumador-restador", "contador", "semaforo", "detector-101",

@@ -45,8 +45,12 @@ final class BusGlue {
         }
     }
 
+    /** A note about the part at index {@code part} of the parts list (the layout turns it into that part's element). */
+    record GlueNote(ImportNote note, int part) {
+    }
+
     /** The parts with the glue added after them, the signals and the glue's notes. */
-    record Glued(List<VerilogPart> parts, List<Signal> signals, List<ImportNote> notes) {
+    record Glued(List<VerilogPart> parts, List<Signal> signals, List<GlueNote> notes) {
         Glued {
             parts = List.copyOf(parts);
             signals = List.copyOf(signals);
@@ -122,7 +126,7 @@ final class BusGlue {
         private final Map<Endpoint, List<Endpoint>> consumers = new LinkedHashMap<>();
         private final Map<Endpoint, List<YosysBit>> driverBits = new HashMap<>();
         private final List<VerilogPart> all;
-        private final List<ImportNote> notes = new ArrayList<>();
+        private final List<GlueNote> notes = new ArrayList<>();
 
         Gluing(List<VerilogPart> parts, Set<YosysBit> quiet) {
             this.parts = parts;
@@ -136,7 +140,8 @@ final class BusGlue {
             }
             for (int part = 0; part < parts.size(); part++) {
                 for (Map.Entry<String, List<YosysBit>> pin : inputPins(part).entrySet()) {
-                    needs.put(new Endpoint(part, pin.getKey()), supplyFor(pin.getValue()));
+                    Endpoint consumer = new Endpoint(part, pin.getKey());
+                    needs.put(consumer, supplyFor(consumer, pin.getValue()));
                 }
             }
             makeSplitters();
@@ -160,7 +165,7 @@ final class BusGlue {
                     }
                     Source previous = drivers.putIfAbsent(bits.get(index), new Source(endpoint, index, bits.size()));
                     if (previous != null) {
-                        note(ImportNote.Kind.DIFFERENT, VerilogNotes.TWO_DRIVERS, bits);
+                        note(ImportNote.Kind.DIFFERENT, VerilogNotes.TWO_DRIVERS, names.nameOf(bits), endpoint);
                     }
                 }
             }
@@ -187,9 +192,9 @@ final class BusGlue {
             return pins;
         }
 
-        /** What feeds a pin that needs {@code bits}. */
-        private Supply supplyFor(List<YosysBit> bits) {
-            noteOddBits(bits);
+        /** What feeds the pin {@code consumer}, which needs {@code bits}. */
+        private Supply supplyFor(Endpoint consumer, List<YosysBit> bits) {
+            noteOddBits(consumer, bits);
             List<Run> runs = runs(bits);
             if (runs.size() == 1) {
                 return runs.getFirst().supply();
@@ -248,16 +253,19 @@ final class BusGlue {
             return new Slice(driver, indices);
         }
 
-        /** Undefined bits (as 0) and bits nothing drives (left loose) are noted. */
-        private void noteOddBits(List<YosysBit> bits) {
+        /**
+         * Undefined bits (as 0) and bits nothing drives (left loose) are noted, each about the part {@code consumer}
+         * belongs to: two places with the same bits are two notes.
+         */
+        private void noteOddBits(Endpoint consumer, List<YosysBit> bits) {
             if (bits.stream().anyMatch(bit -> bit instanceof YosysBit.Constant constant
                     && constant.value() == UNDEFINED)) {
-                note(ImportNote.Kind.APPROXIMATED, VerilogNotes.UNDEFINED_BITS, bits);
+                note(ImportNote.Kind.APPROXIMATED, VerilogNotes.UNDEFINED_BITS, "", consumer);
             }
-            boolean undriven = bits.stream().anyMatch(bit -> bit instanceof YosysBit.Net
-                    && !drivers.containsKey(bit) && !quiet.contains(bit));
-            if (undriven) {
-                note(ImportNote.Kind.DIFFERENT, VerilogNotes.UNDRIVEN, bits);
+            List<YosysBit> undriven = bits.stream().filter(bit -> bit instanceof YosysBit.Net
+                    && !drivers.containsKey(bit) && !quiet.contains(bit)).toList();
+            if (!undriven.isEmpty()) {
+                note(ImportNote.Kind.DIFFERENT, VerilogNotes.UNDRIVEN, names.nameOf(undriven), consumer);
             }
         }
 
@@ -387,12 +395,29 @@ final class BusGlue {
             consumers.computeIfAbsent(driver, key -> new ArrayList<>()).add(consumer);
         }
 
-        private void note(ImportNote.Kind kind, String key, List<YosysBit> bits) {
-            String name = names.nameOf(bits.stream().filter(YosysBit.Net.class::isInstance).toList());
-            ImportNote note = ImportNote.about(kind, module, key, name);
+        /**
+         * A note about the part of {@code at}, naming {@code signal} (the bits' Verilog name), or the part when that
+         * is empty. The same words about the same part are said once.
+         */
+        private void note(ImportNote.Kind kind, String key, String signal, Endpoint at) {
+            String name = signal.isEmpty() ? partName(at) : signal;
+            GlueNote note = new GlueNote(ImportNote.about(kind, module, key, name), at.part());
             if (!notes.contains(note)) {
                 notes.add(note);
             }
+        }
+
+        /**
+         * What the user calls the part of {@code at}: its label (a port's name, a register's), else the name of what
+         * it drives, else the pin's own name.
+         */
+        private String partName(Endpoint at) {
+            VerilogPart part = parts.get(at.part());
+            if (!part.label().isEmpty()) {
+                return part.label();
+            }
+            return pinsOfDirection(at.part(), false).values().stream().map(names::nameOf)
+                    .filter(name -> !name.isEmpty()).findFirst().orElse(at.pin());
         }
     }
 

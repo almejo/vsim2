@@ -1,0 +1,88 @@
+{
+  "creator": "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)",
+  "modules": {
+    "cerrojo": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "cerrojo.v:2.1-10.10"
+      },
+      "ports": {
+        "en": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "d": {
+          "direction": "input",
+          "bits": [ 3, 4 ]
+        },
+        "q": {
+          "direction": "output",
+          "bits": [ 5, 6 ]
+        }
+      },
+      "cells": {
+        "$auto$ff.cc:337:slice$16": {
+          "hide_name": 1,
+          "type": "$_DLATCH_P_",
+          "parameters": {
+          },
+          "attributes": {
+            "src": "cerrojo.v:7.5-9.8"
+          },
+          "port_directions": {
+            "D": "input",
+            "E": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "D": [ 3 ],
+            "E": [ 2 ],
+            "Q": [ 5 ]
+          }
+        },
+        "$auto$ff.cc:337:slice$17": {
+          "hide_name": 1,
+          "type": "$_DLATCH_P_",
+          "parameters": {
+          },
+          "attributes": {
+            "src": "cerrojo.v:7.5-9.8"
+          },
+          "port_directions": {
+            "D": "input",
+            "E": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "D": [ 4 ],
+            "E": [ 2 ],
+            "Q": [ 6 ]
+          }
+        }
+      },
+      "netnames": {
+        "d": {
+          "hide_name": 0,
+          "bits": [ 3, 4 ],
+          "attributes": {
+            "src": "cerrojo.v:4.17-4.18"
+          }
+        },
+        "en": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "src": "cerrojo.v:3.11-3.13"
+          }
+        },
+        "q": {
+          "hide_name": 0,
+          "bits": [ 5, 6 ],
+          "attributes": {
+            "src": "cerrojo.v:5.22-5.23"
+          }
+        }
+      }
+    }
+  }
+}
