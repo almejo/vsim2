@@ -6,8 +6,8 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.AbstractButton;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
@@ -16,6 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class VerilogHelpTest {
+
+    private static final int MAXIMUM_HELP_HEIGHT = 480;
 
     @BeforeEach
     void language() {
@@ -67,17 +69,53 @@ class VerilogHelpTest {
     }
 
     @Test
-    void eachCommandHasACopyButtonThatPutsItsTextOnTheClipboard() {
+    void oneChooserOfTheFourCommandsAndOneCopyButtonThatCopiesTheChosenOne() {
         List<String> copied = new ArrayList<>();
         VerilogHelpPanel panel = new VerilogHelpPanel(copied::add);
-
+        JComboBox<?> chooser = combos(panel).getFirst();
         List<JButton> copyButtons = buttons(panel).stream().filter(button -> "Copiar".equals(button.getText()))
                 .toList();
-        copyButtons.forEach(AbstractButton::doClick);
 
-        assertThat(copyButtons).hasSize(4);
+        for (int index = 0; index < chooser.getItemCount(); index++) {
+            chooser.setSelectedIndex(index);
+            copyButtons.getFirst().doClick();
+        }
+
+        assertThat(combos(panel)).hasSize(1);
+        assertThat(copyButtons).hasSize(1);
         assertThat(copied).containsExactlyElementsOf(VerilogHelp.commands().stream().map(VerilogHelp.Command::text)
                 .toList());
+    }
+
+    @Test
+    void theShownCommandFollowsTheChooser() {
+        VerilogHelpPanel panel = new VerilogHelpPanel(text -> { });
+        JComboBox<?> chooser = combos(panel).getFirst();
+
+        chooser.setSelectedIndex(chooser.getItemCount() - 1);
+
+        assertThat(allText(panel)).contains(VerilogHelp.commands().getLast().text())
+                .doesNotContain(VerilogHelp.commands().getFirst().text());
+    }
+
+    /** The chooser's accessory must leave the file list and «Abrir» on a small screen (768 px high). */
+    @Test
+    void theHelpIsShortEnoughForASmallScreen() {
+        VerilogHelpPanel panel = new VerilogHelpPanel(text -> { });
+
+        assertThat(panel.getPreferredSize().height).isLessThanOrEqualTo(MAXIMUM_HELP_HEIGHT);
+    }
+
+    private static List<JComboBox<?>> combos(Container container) {
+        List<JComboBox<?>> found = new ArrayList<>();
+        for (Component child : container.getComponents()) {
+            if (child instanceof JComboBox<?> combo) {
+                found.add(combo);
+            } else if (child instanceof Container inner) {
+                found.addAll(combos(inner));
+            }
+        }
+        return found;
     }
 
     @Test

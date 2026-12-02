@@ -4,16 +4,19 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.UIManager;
 import java.awt.Font;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The help the chooser shows: the commands that make the JSON, each with a «Copiar» button, and how to install
- * Yosys. The commands come from {@link VerilogHelp}.
+ * The help the chooser shows: one command that makes the JSON, picked from {@link VerilogHelp}'s four (level × file
+ * kind) with a list, its «Copiar» button, and how to install Yosys. One command at a time keeps the chooser short
+ * enough for a small screen (the four at once made it 1234 px high and pushed «Abrir» off the screen).
  */
 public final class VerilogHelpPanel extends JPanel {
 
@@ -21,6 +24,8 @@ public final class VerilogHelpPanel extends JPanel {
     private static final String GAP_BEFORE_COMMAND = "gaptop 6";
     private static final String GAP_BEFORE_INSTALL = "gaptop 8, " + TEXT_WIDTH;
     private static final String RIGHT_ALIGNED = "align right";
+    /** Lines kept for the command: the longest one wraps to about six at the panel's width. */
+    private static final int COMMAND_ROWS = 7;
 
     /** {@code clipboard} receives the text of a command when its button is pressed. */
     public VerilogHelpPanel(Consumer<String> clipboard) {
@@ -29,13 +34,17 @@ public final class VerilogHelpPanel extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD));
         add(title);
         add(proseBlock(Messages.text(VerilogImportTexts.HELP_INTRO)), TEXT_WIDTH);
-        for (VerilogHelp.Command command : VerilogHelp.commands()) {
-            add(new JLabel(command.label()), GAP_BEFORE_COMMAND);
-            add(commandBlock(command.text()), TEXT_WIDTH);
-            JButton copy = new JButton(Messages.text(VerilogImportTexts.HELP_COPY));
-            copy.addActionListener(action -> clipboard.accept(command.text()));
-            add(copy, RIGHT_ALIGNED);
-        }
+        List<VerilogHelp.Command> commands = VerilogHelp.commands();
+        JComboBox<String> chooser = new JComboBox<>(commands.stream().map(VerilogHelp.Command::label)
+                .toArray(String[]::new));
+        add(chooser, GAP_BEFORE_COMMAND + ", " + TEXT_WIDTH);
+        JTextArea command = commandBlock(commands.getFirst().text());
+        command.setRows(COMMAND_ROWS);
+        add(command, TEXT_WIDTH);
+        chooser.addActionListener(action -> command.setText(commands.get(chooser.getSelectedIndex()).text()));
+        JButton copy = new JButton(Messages.text(VerilogImportTexts.HELP_COPY));
+        copy.addActionListener(action -> clipboard.accept(command.getText()));
+        add(copy, RIGHT_ALIGNED);
         add(proseBlock(Messages.text(VerilogImportTexts.HELP_INSTALL)), GAP_BEFORE_INSTALL);
     }
 
