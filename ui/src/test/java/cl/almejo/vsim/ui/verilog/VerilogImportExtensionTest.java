@@ -60,6 +60,7 @@ class VerilogImportExtensionTest {
     private final List<String> problemDetails = new ArrayList<>();
     private final List<ImportReport> reports = new ArrayList<>();
     private final List<String> reportSummaries = new ArrayList<>();
+    private final List<String> notices = new ArrayList<>();
     private final List<EditorView> shownViews = new ArrayList<>();
     private final List<OpenDocument> shownDocuments = new ArrayList<>();
     private final List<Path> remembered = new ArrayList<>();
@@ -117,6 +118,11 @@ class VerilogImportExtensionTest {
         public void report(Component parent, String title, String summary, ImportReport report, ReportHost host) {
             reportSummaries.add(summary);
             reports.add(report);
+        }
+
+        @Override
+        public void notice(EditorView view, String text) {
+            notices.add(text);
         }
 
         @Override
@@ -370,6 +376,20 @@ class VerilogImportExtensionTest {
         assertThat(reports).hasSize(1);
         assertThat(reports.get(0).isEmpty()).isFalse();
         assertThat(reportSummaries.get(0)).contains("detector_101");
+    }
+
+    /** Tunnels are no loss: with nothing else to tell there is no report window, only a line in the status bar. */
+    @Test
+    void whenTheOnlyThingToTellIsTunnelsThereIsNoReportWindowJustALine() throws IOException {
+        extension().install(view);
+        choice = Optional.of(fixture("alu-8.compuertas.json"));
+
+        importJson();
+
+        assertThat(untitled).hasSize(1);
+        assertThat(reports).isEmpty();
+        assertThat(notices).singleElement().satisfies(line -> assertThat(line).startsWith("Conexiones por túnel (")
+                .doesNotContain("and_", "or_"));
     }
 
     @Test

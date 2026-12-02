@@ -125,6 +125,25 @@ public final class VerilogImporter {
             this.names = new VerilogNames(module);
         }
 
+        /** The layout's notes, its one note per tunnel made one informational line (the count and the first names). */
+        private void addLayoutNotes(List<ImportNote> layoutNotes) {
+            List<String> tunnels = new ArrayList<>();
+            for (ImportNote note : layoutNotes) {
+                if (note.messageKey().equals(VerilogNotes.TUNNEL)) {
+                    tunnels.add(note.arguments().getFirst());
+                } else {
+                    notes.add(note);
+                }
+            }
+            if (!tunnels.isEmpty()) {
+                boolean more = tunnels.size() > VerilogNotes.MOST_TUNNEL_NAMES;
+                String listed = String.join(", ", tunnels.subList(0, Math.min(tunnels.size(),
+                        VerilogNotes.MOST_TUNNEL_NAMES))) + (more ? ", …" : "");
+                notes.add(ImportNote.about(ImportNote.Kind.INFORMATION, module.name(), VerilogNotes.TUNNELS,
+                        String.valueOf(tunnels.size()), listed));
+            }
+        }
+
         Imported run() {
             addPorts();
             notes.addAll(VerilogInitialValues.notes(module));
@@ -146,7 +165,7 @@ public final class VerilogImporter {
                     .map(cell -> placeholder(cell.cell(), glued)).toList();
             VerilogLayout.Result layout = new VerilogLayout(registry, names, module.name(), tunnelRule, cancelled)
                     .layOut(glued.parts(), glued.signals(), placeholders);
-            notes.addAll(layout.notes());
+            addLayoutNotes(layout.notes());
             glued.notes().forEach(glueNote -> notes.add(glueNote.note()
                     .withElement(Optional.of(layout.partIds().get(glueNote.part())))));
             mapper.machines().forEach(layout.document()::putDefinition);

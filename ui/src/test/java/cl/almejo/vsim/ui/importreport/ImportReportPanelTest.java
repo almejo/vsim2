@@ -35,15 +35,6 @@ class ImportReportPanelTest {
             visited.add(element);
             return true;
         }
-
-        @Override
-        public Optional<Dimension> size() {
-            return Optional.empty();
-        }
-
-        @Override
-        public void rememberSize(Dimension size) {
-        }
     };
 
     @BeforeEach
@@ -102,5 +93,42 @@ class ImportReportPanelTest {
 
         assertThat(all(panel, JLabel.class)).extracting(JLabel::getText)
                 .contains("Circuito «alu»", "Aproximado (1)");
+    }
+
+    /** The window packs to this: ten short entries do not ask for a big window (the user saw 1430 x 860). */
+    @Test
+    void theSizeItAsksForFollowsTheContentAndStaysModest() {
+        List<ImportNote> notes = new ArrayList<>();
+        for (int index = 1; index <= 10; index++) {
+            notes.add(ImportNote.about(ImportNote.Kind.APPROXIMATED, "alu_8", LogisimNotes.NO_DELAY, "Pin " + index,
+                    "2"));
+        }
+        ImportReportPanel panel = new ImportReportPanel("«alu_8» se importó con 10 avisos. Esto es lo que no quedó "
+                + "igual que en el Verilog:", ImportReport.of(notes, host::describe), host);
+
+        Dimension asked = panel.getPreferredSize();
+
+        assertThat(asked.width).isBetween(300, 800);
+        assertThat(asked.height).isBetween(100, 600);
+    }
+
+    @Test
+    void aSmallReportAsksForASmallWindow() {
+        ImportReportPanel panel = new ImportReportPanel("«a» se importó con 1 aviso.",
+                ImportReport.of(List.of(noDelay("c1")), host::describe), host);
+
+        assertThat(panel.getPreferredSize().height).isLessThan(300);
+    }
+
+    @Test
+    void theInformationShowsUnderTheWarningsUnderItsOwnHeading() {
+        ImportReport report = ImportReport.of(List.of(noDelay("c1"),
+                ImportNote.about(ImportNote.Kind.INFORMATION, "alu", "verilogImport.note.tunnels", "3", "a, b, c")),
+                host::describe);
+        ImportReportPanel panel = new ImportReportPanel("resumen", report, host);
+
+        assertThat(all(panel, JLabel.class)).extracting(JLabel::getText).contains("Para tener en cuenta");
+        assertThat(all(panel, JTextArea.class)).extracting(JTextArea::getText)
+                .contains("Conexiones por túnel (3): a, b, c");
     }
 }

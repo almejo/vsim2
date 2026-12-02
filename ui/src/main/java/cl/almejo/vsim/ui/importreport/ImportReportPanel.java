@@ -14,7 +14,10 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
+import java.awt.Container;
 import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Insets;
 import java.awt.Font;
 import java.awt.font.TextAttribute;
 import java.util.ArrayList;
@@ -29,16 +32,96 @@ import java.util.Map;
  */
 public final class ImportReportPanel extends JPanel {
 
+    /** The widest the window asks for (the text wraps to it) and the tallest (a longer report scrolls). */
+    private static final int MOST_WIDTH = 720;
+    private static final int MOST_HEIGHT = 480;
+    private static final int LEAST_WIDTH = 360;
+    private static final int SCROLL_BAR_ALLOWANCE = 20;
+    /** Air so a line measured to the pixel does not wrap on rounding. */
+    private static final int SLACK = 16;
+    /** The deepest indent a row has in the content (a place under its explanation), with some air. */
+    private static final int INDENT = 36;
+
     private final List<JButton> placeButtons = new ArrayList<>();
+    private final JTextArea summaryText;
+    private final JComponent content;
 
     public ImportReportPanel(String summary, ImportReport report, ReportHost host) {
         super(new BorderLayout(0, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 12, 6, 12));
-        add(text(summary), BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(content(report, host));
+        summaryText = text(summary);
+        add(summaryText, BorderLayout.NORTH);
+        content = content(report, host);
+        JScrollPane scroll = new JScrollPane(content);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         add(scroll, BorderLayout.CENTER);
+    }
+
+    /**
+     * The size of what the report says: as wide as its longest line up to {@value #MOST_WIDTH} (the text wraps there),
+     * as tall as that makes it up to {@value #MOST_HEIGHT} (then it scrolls). The window packs to this.
+     */
+    @Override
+    public Dimension getPreferredSize() {
+        Insets insets = getInsets();
+        int chrome = insets.left + insets.right;
+        int natural = Math.max(naturalWidth(summaryText), naturalWidth(content)) + chrome + SLACK;
+        int width = Math.max(LEAST_WIDTH, Math.min(MOST_WIDTH, natural));
+        int inner = width - chrome;
+        int summaryHeight = heightAt(summaryText, inner);
+        int contentHeight = heightAt(content, inner - SCROLL_BAR_ALLOWANCE);
+        boolean scrolls = contentHeight > MOST_HEIGHT;
+        int bodyHeight = Math.min(contentHeight, MOST_HEIGHT);
+        return new Dimension(width, insets.top + insets.bottom + summaryHeight + 8 + bodyHeight
+                + (scrolls ? 0 : 2));
+    }
+
+    /**
+     * The width the widest line of {@code component} would take unwrapped, with the indent of its row. (A wrapping
+     * text area answers its current width, so the lines are measured by their font.)
+     */
+    private static int naturalWidth(java.awt.Component component) {
+        int widest = 0;
+        if (component instanceof JTextArea area) {
+            widest = area.getFontMetrics(area.getFont()).stringWidth(area.getText());
+        } else if (component instanceof Container container && container.getComponentCount() > 0) {
+            for (java.awt.Component child : container.getComponents()) {
+                widest = Math.max(widest, naturalWidth(child) + (component instanceof JPanel ? INDENT : 0));
+            }
+        } else {
+            widest = component.getPreferredSize().width;
+        }
+        return widest;
+    }
+
+    /** The height {@code component} needs at {@code width}: wrapping text, so only known once it is that wide. */
+    private static int heightAt(JComponent component, int width) {
+        component.setSize(width, 1);
+        layoutRecursively(component); // gives each wrapping text its width, so it knows how tall it is...
+        invalidateRecursively(component); // ...which the layouts must ask again, not answer from their caches
+        int height = component.getPreferredSize().height;
+        component.setSize(0, 0);
+        invalidateRecursively(component);
+        return height;
+    }
+
+    private static void invalidateRecursively(Container container) {
+        container.invalidate();
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof Container inner) {
+                invalidateRecursively(inner);
+            }
+        }
+    }
+
+    private static void layoutRecursively(Container container) {
+        container.doLayout();
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof Container inner) {
+                layoutRecursively(inner);
+            }
+        }
     }
 
     /** The buttons that go to a part, in the order they are listed. */
@@ -74,6 +157,14 @@ public final class ImportReportPanel extends JPanel {
                 }
             }
         }
+        if (!report.information().isEmpty()) {
+            JLabel title = new JLabel(Messages.text(ImportReportTexts.INFORMATION_TITLE));
+            title.setFont(title.getFont().deriveFont(Font.BOLD));
+            content.add(title, report.circuits().isEmpty() ? "gaptop 4" : "gaptop 14");
+            for (String line : report.information()) {
+                content.add(text(line), "gaptop 2, gapleft 8, wmin 0");
+            }
+        }
         return content;
     }
 
@@ -98,7 +189,7 @@ public final class ImportReportPanel extends JPanel {
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);
-        button.setMargin(new java.awt.Insets(0, 0, 0, 0));
+        button.setMargin(new Insets(0, 0, 0, 0));
         button.setHorizontalAlignment(SwingConstants.LEFT);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.setFont(button.getFont().deriveFont(Map.of(TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON)));

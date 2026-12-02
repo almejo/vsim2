@@ -36,9 +36,17 @@ public final class VerilogNotes {
     public static final String INOUT_PORT = "verilogImport.note.inoutPort";
     /**
      * A signal joined by tunnels instead of a wire (a wire would have been very long, or had no way): its name. Only
-     * informational: a tunnel is a normal way to draw a connection.
+     * the layout's way to tell the importer which tunnels it drew; the importer turns all of a module's into one
+     * {@link #TUNNELS} note, so this key has no text of its own.
      */
-    public static final String TUNNEL = "verilogImport.note.tunnel";
+    static final String TUNNEL = "verilogImport.note.tunnel";
+    /**
+     * Informational ({@link ImportNote.Kind#INFORMATION}): how many connections go by tunnel and the first names, at
+     * most {@value #MOST_TUNNEL_NAMES}, ending in {@code …} when there are more: the count, then the names as text.
+     */
+    public static final String TUNNELS = "verilogImport.note.tunnels";
+    /** The most tunnel names the {@link #TUNNELS} note lists. */
+    static final int MOST_TUNNEL_NAMES = 6;
 
     /** A Verilog file the netlist names was not found (or not readable) next to the JSON: the file's name. */
     public static final String SOURCE_MISSING = "verilogImport.note.sourceMissing";
@@ -55,7 +63,7 @@ public final class VerilogNotes {
 
     /** Every key above, for the bundle check. */
     public static final List<String> MESSAGE_KEYS = List.of(UNSUPPORTED_CELL, TOO_WIDE, INITIAL_VALUE, SHIFT_AMOUNT,
-            UNDEFINED_BITS, UNDRIVEN, TWO_DRIVERS, INOUT_PORT, TUNNEL, SOURCE_MISSING, SOURCE_TOO_BIG, SOURCE_OUTSIDE,
+            UNDEFINED_BITS, UNDRIVEN, TWO_DRIVERS, INOUT_PORT, TUNNELS, SOURCE_MISSING, SOURCE_TOO_BIG, SOURCE_OUTSIDE,
             YOSYS_WARNING, UNTRANSLATED_TEXT);
 
     private VerilogNotes() {

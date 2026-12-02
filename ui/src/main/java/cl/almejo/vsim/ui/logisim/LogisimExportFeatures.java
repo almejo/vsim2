@@ -102,7 +102,7 @@ final class LogisimExportFeatures extends FileExportFeatures {
     }
 
     private void report(Path target, List<ImportNote> notes, String mainCircuit) {
-        ReportHost host = new EditorReportHost(Optional.of(view()), view().services().preferences());
+        ReportHost host = new EditorReportHost(Optional.of(view()));
         ImportReport report = ImportReport.of(notes.stream().map(LogisimExportFeatures::named).toList(),
                 host, mainCircuit);
         if (!report.isEmpty()) {

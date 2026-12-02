@@ -2,9 +2,6 @@ package cl.almejo.vsim.ui.importreport;
 
 import cl.almejo.vsim.core.document.ElementId;
 
-import java.awt.Dimension;
-import java.util.Optional;
-
 /**
  * What the report window needs from the editor it reports on: the words for a part, going to it, and the size the
  * user gave the window. Tests give their own; {@link EditorReportHost} is the real one.
@@ -24,9 +21,4 @@ public interface ReportHost {
 
     /** Selects the part and centres the canvas on it; false, with nothing changed, when it is not there any more. */
     public boolean goTo(ElementId element);
-
-    /** The size the user last gave the report window. */
-    Optional<Dimension> size();
-
-    void rememberSize(Dimension size);
 }

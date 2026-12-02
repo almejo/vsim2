@@ -284,6 +284,7 @@ final class VerilogLayout {
         private final List<ElementId> ids = new ArrayList<>();
         private final List<ImportNote> notes = new ArrayList<>();
         private final Set<String> tunnelNames = new LinkedHashSet<>();
+        private final TunnelNaming naming;
         private final Set<GridPoint> partPoints = new HashSet<>();
         private final Map<ElementId, Integer> nodeOfId = new HashMap<>();
         /** The box around the points each net has joined so far (the router heads for it). */
@@ -297,6 +298,7 @@ final class VerilogLayout {
             this.nodes = nodes;
             this.columns = columns;
             this.signals = signals;
+            this.naming = new TunnelNaming(signals, names::nameOf);
             this.columnOf = new int[nodes.size()];
             this.left = new int[nodes.size()];
             this.top = new int[nodes.size()];
@@ -867,7 +869,7 @@ final class VerilogLayout {
                 placeTunnel(TunnelKind.EXIT, Map.of(Tunnels.NAME, name), pinPoint(consumer), net, false);
             }
             if (tunnelNames.add(name)) {
-                notes.add(ImportNote.about(ImportNote.Kind.APPROXIMATED, module, VerilogNotes.TUNNEL, name));
+                notes.add(ImportNote.about(ImportNote.Kind.INFORMATION, module, VerilogNotes.TUNNEL, name));
             }
         }
 
@@ -986,19 +988,26 @@ final class VerilogLayout {
             return true;
         }
 
-        /** The signal's Verilog name; a made-up one from its driver when it has none, never a Verilog name. */
+        /**
+         * The signal's Verilog name; with none (a gate-level net Yosys did not name), {@code y[3]·1} after the nearest
+         * signal that has one ({@link TunnelNaming}); a made-up one from its driver only when none is near. Never a
+         * Verilog name, never one already taken by another tunnel.
+         */
         private String tunnelName(BusGlue.Signal signal) {
             String name = names.nameOf(signal.bits());
             if (!name.isEmpty()) {
                 return name;
             }
-            String base = nodes.get(signal.driver().part()).part().map(VerilogPart::typeId).orElse("signal")
-                    .replace('-', '_');
+            Optional<String> near = naming.nearestPublicName(signal);
+            String base = near.orElseGet(() ->
+                    nodes.get(signal.driver().part()).part().map(VerilogPart::typeId).orElse("signal")
+                            .replace('-', '_'));
+            String separator = near.isPresent() ? "·" : "_";
             int number = 1;
-            while (names.isVerilogName(base + "_" + number) || tunnelNames.contains(base + "_" + number)) {
+            while (names.isVerilogName(base + separator + number) || tunnelNames.contains(base + separator + number)) {
                 number++;
             }
-            return base + "_" + number;
+            return base + separator + number;
         }
 
         // --- the result ---

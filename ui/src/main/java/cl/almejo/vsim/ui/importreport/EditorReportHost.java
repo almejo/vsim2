@@ -4,13 +4,11 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.TextLabel;
-import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.canvas.DrawnBounds;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.search.TypeNames;
 import cl.almejo.vsim.ui.window.EditorView;
 
-import java.awt.Dimension;
 import java.util.Optional;
 
 /**
@@ -21,11 +19,9 @@ import java.util.Optional;
 public final class EditorReportHost implements ReportHost {
 
     private final Optional<EditorView> view;
-    private final AppPreferences preferences;
 
-    public EditorReportHost(Optional<EditorView> view, AppPreferences preferences) {
+    public EditorReportHost(Optional<EditorView> view) {
         this.view = view;
-        this.preferences = preferences;
     }
 
     @Override
@@ -78,15 +74,5 @@ public final class EditorReportHost implements ReportHost {
         editor.canvas().travelTo(DrawnBounds.of(found.get(), editor.openDocument().registry()));
         editor.canvas().requestFocusInWindow();
         return true;
-    }
-
-    @Override
-    public Optional<Dimension> size() {
-        return preferences.logisimReportSize();
-    }
-
-    @Override
-    public void rememberSize(Dimension size) {
-        preferences.setLogisimReportSize(size);
     }
 }

@@ -60,6 +60,10 @@ class LogisimExportExtensionTest {
         }
 
         @Override
+        public void notice(cl.almejo.vsim.ui.window.EditorView view, String text) {
+        }
+
+        @Override
         public void report(java.awt.Component parent, String title, String summary, ImportReport report,
                            ReportHost host) {
             hosts.add(host);

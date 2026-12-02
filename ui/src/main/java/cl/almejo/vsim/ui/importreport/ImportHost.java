@@ -106,9 +106,14 @@ public record ImportHost(Function<Component, Optional<WindowCommands>> windowOf,
             return;
         }
         // The report names and goes to the parts of the window that shows the new document.
-        ReportHost host = new EditorReportHost(shown, shown.get().services().preferences());
+        ReportHost host = new EditorReportHost(shown);
         ImportReport report = ImportReport.of(result.notes(), host, mainCircuit);
-        if (!report.isEmpty()) {
+        if (report.isEmpty()) {
+            // Only information (the tunnels): a line in the status bar, no window to close.
+            if (!report.information().isEmpty()) {
+                dialogs.notice(shown.get(), String.join("  ", report.information()));
+            }
+        } else {
             // The requester window may be gone (a pristine one is replaced by the new document): the new one's.
             dialogs.report(shown.get(), Messages.text(texts.reportTitleKey()),
                     Messages.format(texts.reportSummaryKey(), windowName, report.noteCount()), report, host);

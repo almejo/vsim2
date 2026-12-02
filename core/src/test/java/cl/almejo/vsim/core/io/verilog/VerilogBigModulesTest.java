@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.io.verilog;
 import cl.almejo.vsim.core.bundled.ExampleSimulation;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
@@ -90,7 +91,31 @@ class VerilogBigModulesTest {
         List<Component> tunnels = imported(name, level).result().document().components().stream()
                 .filter(component -> Tunnels.isTunnel(component.typeId())).toList();
         assertThat(tunnels).allSatisfy(tunnel -> assertThat(Tunnels.nameOf(tunnel))
-                .matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?"));
+                .matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?(·[0-9]+)?"));
+    }
+
+    /** The gate-level ALU's tunnels are named after Verilog signals (y[3]·1), never after the gate (and_4). */
+    @Test
+    void theGateLevelAluTunnelsAreNamedAfterSignalsNotGates() {
+        List<String> names = imported("alu-8", VerilogLevel.BASIC_GATES).result().document().components().stream()
+                .filter(component -> Tunnels.isTunnel(component.typeId())).map(Tunnels::nameOf).distinct().toList();
+        assertThat(names).isNotEmpty().noneMatch(name -> name.matches("(and|or|xor|not|nand|nor|xnor|mux|buffer)\\w*_\\d+"));
+        assertThat(names).allMatch(name -> name.matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?(·[0-9]+)?"));
+    }
+
+    /** The tunnels are one informational line (the count and the first names), not a notice each. */
+    @Test
+    void theTunnelsAreOneInformationalLine() {
+        List<ImportNote> notes = imported("alu-8", VerilogLevel.BASIC_GATES).result().notes();
+        assertThat(notes).filteredOn(note -> note.kind() == ImportNote.Kind.APPROXIMATED
+                && note.messageKey().contains("unnel")).isEmpty();
+        assertThat(notes).filteredOn(note -> note.messageKey().equals(VerilogNotes.TUNNELS)).singleElement()
+                .satisfies(note -> {
+                    assertThat(note.kind()).isEqualTo(ImportNote.Kind.INFORMATION);
+                    assertThat(note.arguments()).hasSize(2);
+                    assertThat(note.arguments().getFirst()).matches("[1-9][0-9]*");
+                    assertThat(note.arguments().get(1).split(", ")).hasSizeLessThanOrEqualTo(7);
+                });
     }
 
     @ParameterizedTest

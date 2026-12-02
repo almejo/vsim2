@@ -1,6 +1,8 @@
 package cl.almejo.vsim.ui.importreport;
 
 
+import cl.almejo.vsim.ui.window.EditorView;
+
 import java.awt.Component;
 
 /** The seam through which the import talks to the user; tests record instead of showing dialogs. */
@@ -12,9 +14,15 @@ public interface ImportDialogs {
     /**
      * The notes of an import or export that went through; {@code summary} says which file and how many notes. The
      * window does not block the editor: a line that names a part goes to it through {@code host}, which also
-     * remembers the window's size.
+     * sizes itself to what it says.
      */
     void report(Component parent, String title, String summary, ImportReport report, ReportHost host);
+
+    /**
+     * {@code text}, informational only (nothing to warn about), for a moment in {@code view}'s status line instead of a
+     * report window.
+     */
+    void notice(EditorView view, String text);
 
     /** The «Importando…» dialog, shown only when the import is slow. */
     ImportJob.Progress progress(Component parent);
