@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -56,23 +57,43 @@ public final class VerilogImporter {
      */
     public static ImportResult importModule(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
                                             List<String> sourceTexts, UnaryOperator<String> untranslatedText) {
+        return importModule(netlist, top, registry, sourceTexts, untranslatedText, () -> false);
+    }
+
+    /**
+     * Like {@link #importModule(YosysNetlist, String, ComponentTypeRegistry, List, UnaryOperator)}, checking
+     * {@code cancelled} as it goes (between the sweeps, signals and wires of the layout), so a cancelled import
+     * frees its thread at once.
+     *
+     * @throws java.util.concurrent.CancellationException as soon as {@code cancelled} says so
+     */
+    public static ImportResult importModule(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
+                                            List<String> sourceTexts, UnaryOperator<String> untranslatedText,
+                                            BooleanSupplier cancelled) {
         Objects.requireNonNull(sourceTexts, "sourceTexts");
-        return imported(netlist, top, registry, sourceTexts, untranslatedText, VerilogLayout.TunnelRule.DEFAULT)
-                .result();
+        return imported(netlist, top, registry, sourceTexts, untranslatedText, VerilogLayout.TunnelRule.DEFAULT,
+                cancelled).result();
     }
 
     /** The import with what the tests check besides ({@link Imported}), with a given tunnel rule. */
     static Imported imported(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
                              List<String> sourceTexts, UnaryOperator<String> untranslatedText,
                              VerilogLayout.TunnelRule tunnelRule) {
+        return imported(netlist, top, registry, sourceTexts, untranslatedText, tunnelRule, () -> false);
+    }
+
+    private static Imported imported(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
+                                     List<String> sourceTexts, UnaryOperator<String> untranslatedText,
+                                     VerilogLayout.TunnelRule tunnelRule, BooleanSupplier cancelled) {
         Objects.requireNonNull(netlist, "netlist");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(untranslatedText, "untranslatedText");
+        Objects.requireNonNull(cancelled, "cancelled");
         YosysModule module = netlist.modules().get(top);
         if (module == null) {
             throw new IllegalArgumentException("no module " + top + " in the netlist");
         }
-        return new Run(module, registry, sourceTexts, untranslatedText, tunnelRule).run();
+        return new Run(module, registry, sourceTexts, untranslatedText, tunnelRule, cancelled).run();
     }
 
     /** A cell left out and the text standing for it. */
@@ -86,6 +107,7 @@ public final class VerilogImporter {
         private final List<String> sourceTexts;
         private final UnaryOperator<String> untranslatedText;
         private final VerilogLayout.TunnelRule tunnelRule;
+        private final BooleanSupplier cancelled;
         private final VerilogNames names;
         private final List<VerilogPart> parts = new ArrayList<>();
         private final Map<YosysBit.Net, YosysBit> aliases = new HashMap<>();
@@ -93,7 +115,8 @@ public final class VerilogImporter {
         private final List<ImportNote> notes = new ArrayList<>();
 
         Run(YosysModule module, ComponentTypeRegistry registry, List<String> sourceTexts,
-            UnaryOperator<String> untranslatedText, VerilogLayout.TunnelRule tunnelRule) {
+            UnaryOperator<String> untranslatedText, VerilogLayout.TunnelRule tunnelRule, BooleanSupplier cancelled) {
+            this.cancelled = cancelled;
             this.module = module;
             this.registry = registry;
             this.sourceTexts = List.copyOf(sourceTexts);
@@ -121,7 +144,7 @@ public final class VerilogImporter {
             BusGlue.Glued glued = new BusGlue(registry, names, module.name()).glue(resolved, quietBits());
             List<VerilogLayout.Placeholder> placeholders = leftOut.stream()
                     .map(cell -> placeholder(cell.cell(), glued)).toList();
-            VerilogLayout.Result layout = new VerilogLayout(registry, names, module.name(), tunnelRule)
+            VerilogLayout.Result layout = new VerilogLayout(registry, names, module.name(), tunnelRule, cancelled)
                     .layOut(glued.parts(), glued.signals(), placeholders);
             notes.addAll(layout.notes());
             glued.notes().forEach(glueNote -> notes.add(glueNote.note()

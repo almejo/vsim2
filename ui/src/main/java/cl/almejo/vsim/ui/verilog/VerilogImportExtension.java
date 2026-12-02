@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -131,16 +132,17 @@ public final class VerilogImportExtension implements EditorExtension {
         ImportJob.Outcome<ImportResult> outcome = ImportHost.outcome(
                 (drawn, result) -> host.show(view, result, module, module),
                 (failed, problem) -> tell(failed, problem, view));
-        ImportJob.Loader<ImportResult> drawing = path -> withUnreadSources(importModule(loaded, module), loaded,
-                module);
+        // «Cancelar» stops the layout itself, so a big module does not keep the worker busy for the next import.
+        ImportJob.CancellableLoader<ImportResult> drawing = (path, cancelled) -> withUnreadSources(
+                importModule(loaded, module, cancelled), loaded, module);
         new ImportJob<>(host.worker(), host.eventThread(), host.delayer(), drawing, host.dialogs().progress(view),
                 outcome).start(file);
     }
 
-    /** Runs on the worker: the module as a circuit. */
-    private static ImportResult importModule(Loaded loaded, String module) {
+    /** Runs on the worker: the module as a circuit, stopped with a {@code CancellationException} if cancelled. */
+    private static ImportResult importModule(Loaded loaded, String module, BooleanSupplier cancelled) {
         return VerilogImporter.importModule(loaded.netlist(), module, BASE_REGISTRY, loaded.sources().texts(),
-                type -> Messages.format(VerilogNotes.UNTRANSLATED_TEXT, type));
+                type -> Messages.format(VerilogNotes.UNTRANSLATED_TEXT, type), cancelled);
     }
 
     /** The result with a note for each Verilog file the netlist names and the import could not read. */

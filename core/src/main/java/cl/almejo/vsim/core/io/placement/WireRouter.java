@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.io.placement;
 
+import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * Finds the wire that joins a pin to its net on VSim's grid without touching another net ({@link GridOccupancy}):
@@ -38,7 +40,7 @@ public final class WireRouter {
     private record State(GridPoint point, int heading) {
     }
 
-    private record Step(State state, int cost) {
+    private record Step(State state, int cost, int priority) {
     }
 
     /**
@@ -46,13 +48,31 @@ public final class WireRouter {
      * net's wire crosses), or empty when there is none nearby.
      */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal) {
+        return search(start, net, goal, point -> occupancy.isNear(point, MARGIN), MOST_STATES, point -> 0);
+    }
+
+    /**
+     * Like {@link #route(GridPoint, int, Predicate)}, but the wire stays inside {@code area}: a search that cannot
+     * get out of a small box gives up after looking at no more than the box's places (each way in), so a pin with no
+     * way costs little. {@code estimate} never says more steps than a point really needs to reach the goal (zero
+     * always works); the closer it is, the fewer places the search looks at, and the wire found is as short.
+     */
+    public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
+                                           ToIntFunction<GridPoint> estimate) {
+        long places = (long) (area.width() + 1) * (area.height() + 1) * DIRECTIONS.length + 1;
+        return search(start, net, goal, area::contains, (int) Math.min(MOST_STATES, places), estimate);
+    }
+
+    private Optional<List<GridPoint>> search(GridPoint start, int net, Predicate<GridPoint> goal,
+                                             Predicate<GridPoint> allowed, int mostStates,
+                                             ToIntFunction<GridPoint> estimate) {
         Map<State, Integer> costs = new HashMap<>();
         Map<State, State> previous = new HashMap<>();
-        PriorityQueue<Step> pending = new PriorityQueue<>(Comparator.comparingInt(Step::cost));
+        PriorityQueue<Step> pending = new PriorityQueue<>(Comparator.comparingInt(Step::priority));
         State first = new State(start, START);
         costs.put(first, 0);
-        pending.add(new Step(first, 0));
-        while (!pending.isEmpty() && costs.size() < MOST_STATES) {
+        pending.add(new Step(first, 0, estimate.applyAsInt(start)));
+        while (!pending.isEmpty() && costs.size() < mostStates) {
             Step step = pending.poll();
             State current = step.state();
             if (step.cost() > costs.get(current)) {
@@ -68,7 +88,7 @@ public final class WireRouter {
                     continue;
                 }
                 GridPoint next = current.point().translate(DIRECTIONS[direction][0], DIRECTIONS[direction][1]);
-                if (!occupancy.isNear(next, MARGIN) || !occupancy.admitsPassage(next, net, direction % 2 == 0)) {
+                if (!allowed.test(next) || !occupancy.admitsPassage(next, net, direction % 2 == 0)) {
                     continue;
                 }
                 boolean bends = current.heading() != START && direction != current.heading();
@@ -77,7 +97,7 @@ public final class WireRouter {
                 if (cost < costs.getOrDefault(nextState, Integer.MAX_VALUE)) {
                     costs.put(nextState, cost);
                     previous.put(nextState, current);
-                    pending.add(new Step(nextState, cost));
+                    pending.add(new Step(nextState, cost, cost + estimate.applyAsInt(next)));
                 }
             }
         }

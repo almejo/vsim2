@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.io.CircuitFormatException;
 
 import java.nio.file.Path;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
 
 /**
  * One import of a file, whose loaded result is a {@code T} (an {@code ImportResult}, or what a later step needs):
@@ -21,6 +22,16 @@ public final class ImportJob<T> {
     @FunctionalInterface
     public interface Loader<T> {
         T load(Path file) throws CircuitFormatException;
+    }
+
+    /**
+     * A {@link Loader} that stops early when the user cancels: it checks {@code cancelled} as it goes (from the
+     * worker) and may end by throwing, say, a {@link java.util.concurrent.CancellationException}, so the worker is
+     * free for the next import at once.
+     */
+    @FunctionalInterface
+    public interface CancellableLoader<T> {
+        T load(Path file, BooleanSupplier cancelled) throws CircuitFormatException;
     }
 
     /** The progress dialog; {@code show} gets what the dialog's «Cancelar» runs. Both run on the event thread. */
@@ -41,14 +52,23 @@ public final class ImportJob<T> {
     private final Executor worker;
     private final Executor eventThread;
     private final Delayer delayer;
-    private final Loader<T> loader;
+    private final CancellableLoader<T> loader;
     private final Progress progress;
     private final Outcome<T> outcome;
     private boolean finished;
+    /** Set on the event thread when the user cancels, read by the worker. */
+    private volatile boolean cancelled;
     private boolean progressShown;
     private Runnable stopTimer = () -> { };
 
     public ImportJob(Executor worker, Executor eventThread, Delayer delayer, Loader<T> loader,
+                     Progress progress, Outcome<T> outcome) {
+        this(worker, eventThread, delayer, (CancellableLoader<T>) (file, cancelled) -> loader.load(file), progress,
+                outcome);
+    }
+
+    /** An import whose loading is told when the user cancels ({@link CancellableLoader}). */
+    public ImportJob(Executor worker, Executor eventThread, Delayer delayer, CancellableLoader<T> loader,
                      Progress progress, Outcome<T> outcome) {
         this.worker = worker;
         this.eventThread = eventThread;
@@ -74,7 +94,7 @@ public final class ImportJob<T> {
     /** Runs on the worker; every outcome goes back to the event thread. */
     private void loadInTheBackground(Path file) {
         try {
-            T result = loader.load(file);
+            T result = loader.load(file, () -> cancelled);
             eventThread.execute(() -> end(() -> outcome.imported(file, result)));
         } catch (CircuitFormatException | RuntimeException problem) {
             eventThread.execute(() -> end(() -> outcome.failed(file, problem)));
@@ -87,6 +107,7 @@ public final class ImportJob<T> {
 
     private void cancel() {
         finished = true;
+        cancelled = true;
         hideProgress();
     }
 

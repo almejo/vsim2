@@ -77,14 +77,17 @@ final class LayeredPlacement {
                 last = Math.max(last, column[node]);
             }
         }
+        int outputs = last + 1;
         for (int node = 0; node < count; node++) {
-            if (roles.get(node) == Role.OUTPUT) {
-                column[node] = last + 1;
+            if (roles.get(node) == Role.CONSTANT) {
+                // An output reader counts as the outputs' column, so the constant stands right before it.
+                column[node] = Math.max(1, Math.min(firstReader(node, edges, column, roles), outputs) - 1);
+                outputs = Math.max(outputs, column[node] + 1);
             }
         }
         for (int node = 0; node < count; node++) {
-            if (roles.get(node) == Role.CONSTANT) {
-                column[node] = Math.max(1, firstReader(node, edges, column, roles) - 1);
+            if (roles.get(node) == Role.OUTPUT) {
+                column[node] = outputs;
             }
         }
         return column;

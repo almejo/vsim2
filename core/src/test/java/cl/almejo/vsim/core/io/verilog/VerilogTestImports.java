@@ -21,7 +21,7 @@ final class VerilogTestImports {
     /** Every fixture with JSON (all but the one with an error). */
     static final List<String> FIXTURES = List.of("mux2", "sumador-restador", "contador", "semaforo", "detector-101",
             "detector-101-sv", "buses", "maquina-rara", "paquete-sv", "maquina-sincrona",
-            "maquina-reset-bajo", "cerrojo", "inicial", "reinicio-cinco");
+            "maquina-reset-bajo", "cerrojo", "inicial", "reinicio-cinco", "indefinidos");
 
     private VerilogTestImports() {
     }
