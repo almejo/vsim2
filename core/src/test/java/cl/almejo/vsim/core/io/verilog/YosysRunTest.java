@@ -1,0 +1,253 @@
+package cl.almejo.vsim.core.io.verilog;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class YosysRunTest {
+
+    private static final Path FIXTURES = Path.of("src/test/resources/verilog");
+    private static final YosysCommand COMMAND = new YosysCommand(List.of("fake-yosys"));
+    private static final Duration LONG = Duration.ofSeconds(30);
+    private static final String TWO_MODULES = """
+            {"modules": {
+              "hoja": {"ports": {}, "cells": {}, "netnames": {}},
+              "cruce": {"ports": {}, "cells": {"u": {"type": "hoja", "connections": {}}}, "netnames": {}},
+              "otro": {"ports": {}, "cells": {}, "netnames": {}}}}""";
+    private static final String ONLY_OTRO = """
+            {"modules": {"otro": {"attributes": {"top": 1}, "ports": {}, "cells": {}, "netnames": {}}}}""";
+
+    @TempDir
+    Path folder;
+
+    private Path source(String name, String text) throws IOException {
+        return Files.writeString(folder.resolve(name), text);
+    }
+
+    private static String fixture(String name) throws IOException {
+        return Files.readString(FIXTURES.resolve(name));
+    }
+
+    @Test
+    void writesTheScriptAndReadsOutJson() throws IOException, YosysFailure {
+        Path file = source("sumador.v", "module sumador_restador; endmodule");
+        FakeYosys yosys = FakeYosys.ending(FakeYosys.writing("out.json", fixture("sumador-restador.bloques.json")),
+                "Warning: algo\n", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS,
+                "sumador_restador", () -> false);
+
+        assertThat(yosys.commands).singleElement().isEqualTo(List.of("fake-yosys", "-q", "-p",
+                YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("sumador.v"), "sumador_restador")));
+        assertThat(outcome.netlist()).isPresent();
+        assertThat(outcome.netlist().orElseThrow().modules()).containsKey("sumador_restador");
+        assertThat(outcome.errors()).isEmpty();
+        assertThat(outcome.warnings()).extracting(YosysMessage::text).containsExactly("algo");
+        assertThat(outcome.log()).contains("Warning: algo");
+    }
+
+    @Test
+    void theSourcesAreCopiedIntoTheWorkingDirectoryUnderTheirNamesAndTheDirectoryGoesAway()
+            throws IOException, YosysFailure {
+        Path file = source("mi módulo.v", "module m; endmodule");
+        List<List<String>> seenFiles = new java.util.ArrayList<>();
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> {
+            try (var names = Files.list(directory)) {
+                seenFiles.add(names.map(path -> path.getFileName().toString()).sorted().toList());
+            }
+            Files.writeString(directory.resolve("out.json"), fixture("mux2.bloques.json"));
+        }, "", 0);
+
+        new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BASIC_GATES, "mux2", () -> false);
+
+        assertThat(seenFiles).containsExactly(List.of("mi módulo.v"));
+        assertThat(yosys.directories.getFirst()).doesNotExist();
+        assertThat(file).exists();
+    }
+
+    @Test
+    void syntaxErrorGivesItsLineAndNoNetlist() throws IOException, YosysFailure {
+        Path file = source("con-error.v", fixture("con-error.v"));
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { },
+                "con-error.v:5: ERROR: syntax error, unexpected ';'\n", 1);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS,
+                "con_error", () -> false);
+
+        assertThat(outcome.netlist()).isEmpty();
+        assertThat(outcome.errors()).containsExactly(new YosysMessage(Optional.of("con-error.v"), OptionalInt.of(5),
+                "syntax error, unexpected ';'"));
+        assertThat(outcome.log()).contains("ERROR");
+    }
+
+    @Test
+    void aFailureWithoutAnErrorLineStillSaysSomething() throws IOException, YosysFailure {
+        Path file = source("a.v", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "se cayó\n", 3);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                () -> false);
+
+        assertThat(outcome.netlist()).isEmpty();
+        assertThat(outcome.errors()).singleElement().satisfies(message -> assertThat(message.text())
+                .contains("se cayó"));
+    }
+
+    @Test
+    void cancelKillsTheProcessAndDeletesTheDirectory() throws IOException {
+        Path file = source("a.v", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.hanging();
+        AtomicBoolean cancelled = new AtomicBoolean();
+        Thread canceller = Thread.ofPlatform().daemon().start(() -> {
+            while (yosys.processes.isEmpty()) {
+                Thread.onSpinWait();
+            }
+            cancelled.set(true);
+        });
+
+        assertThatThrownBy(() -> new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                cancelled::get)).isInstanceOfSatisfying(YosysFailure.class,
+                failure -> assertThat(failure.reason()).isEqualTo(YosysFailure.Reason.CANCELLED));
+
+        assertThat(yosys.processes.getFirst().destroyed).isTrue();
+        assertThat(yosys.directories.getFirst()).doesNotExist();
+        assertThat(canceller.isAlive()).isFalse();
+    }
+
+    @Test
+    void timeoutIsAFailureWithItsReason() throws IOException {
+        Path file = source("a.v", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.hanging();
+
+        assertThatThrownBy(() -> new YosysRun(COMMAND, yosys, Duration.ofMillis(300)).circuit(List.of(file),
+                VerilogLevel.BLOCKS, "a", () -> false)).isInstanceOfSatisfying(YosysFailure.class,
+                failure -> assertThat(failure.reason()).isEqualTo(YosysFailure.Reason.TIMEOUT));
+
+        assertThat(yosys.processes.getFirst().destroyed).isTrue();
+        assertThat(yosys.directories.getFirst()).doesNotExist();
+    }
+
+    @Test
+    void commandNotFoundIsAFailure() throws IOException {
+        Path file = source("a.v", "module a; endmodule");
+        List<Path> directories = new java.util.ArrayList<>();
+        ProcessLauncher missing = (command, directory) -> {
+            directories.add(directory);
+            throw new IOException("Cannot run program \"fake-yosys\": error=2, No such file or directory");
+        };
+
+        assertThatThrownBy(() -> new YosysRun(COMMAND, missing, LONG).modules(List.of(file), () -> false))
+                .isInstanceOfSatisfying(YosysFailure.class,
+                        failure -> assertThat(failure.reason()).isEqualTo(YosysFailure.Reason.NOT_FOUND));
+        assertThat(directories.getFirst()).doesNotExist();
+        assertThatThrownBy(() -> new YosysRun(COMMAND, missing, LONG).version())
+                .isInstanceOfSatisfying(YosysFailure.class,
+                        failure -> assertThat(failure.reason()).isEqualTo(YosysFailure.Reason.NOT_FOUND));
+    }
+
+    @Test
+    void versionIsTheFirstLineOfTheOutputOfDashV() throws YosysFailure {
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "Yosys 0.71 (git sha1 b4c586fd3)\nmás\n", 0);
+
+        assertThat(new YosysRun(COMMAND, yosys, LONG).version()).isEqualTo("Yosys 0.71 (git sha1 b4c586fd3)");
+        assertThat(yosys.commands).containsExactly(List.of("fake-yosys", "-V"));
+        assertThat(yosys.directories.getFirst()).doesNotExist();
+    }
+
+    @Test
+    void aVersionThatFailsOrSaysNothingIsAFailure() {
+        FakeYosys broken = FakeYosys.ending((command, directory) -> { }, "boom\n", 2);
+        FakeYosys silent = FakeYosys.ending((command, directory) -> { }, "", 0);
+
+        assertThatThrownBy(() -> new YosysRun(COMMAND, broken, LONG).version())
+                .isInstanceOf(YosysFailure.class).hasMessageContaining("boom");
+        assertThatThrownBy(() -> new YosysRun(COMMAND, silent, LONG).version()).isInstanceOf(YosysFailure.class);
+    }
+
+    @Test
+    void modulesListsTheCandidatesAndGuessesTheTop() throws IOException, YosysFailure {
+        Path file = source("a.v", "module hoja; endmodule");
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> {
+            Files.writeString(directory.resolve("out.json"), TWO_MODULES);
+            Files.writeString(directory.resolve("top.json"), ONLY_OTRO);
+        }, "", 0);
+
+        ModuleChoice choice = new YosysRun(COMMAND, yosys, LONG).modules(List.of(file), () -> false);
+
+        assertThat(yosys.commands.getFirst()).containsExactly("fake-yosys", "-q", "-p",
+                YosysScripts.modules(List.of("a.v")));
+        assertThat(choice.modules()).containsExactly("cruce", "otro");
+        assertThat(choice.top()).contains("otro");
+    }
+
+    @Test
+    void modulesOfVerilogYosysRefusesIsARejectionWithItsLines() throws IOException {
+        Path file = source("con-error.v", fixture("con-error.v"));
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { },
+                "con-error.v:5: ERROR: syntax error, unexpected ';'\n", 1);
+
+        assertThatThrownBy(() -> new YosysRun(COMMAND, yosys, LONG).modules(List.of(file), () -> false))
+                .isInstanceOfSatisfying(YosysFailure.class, failure -> {
+                    assertThat(failure.reason()).isEqualTo(YosysFailure.Reason.REJECTED);
+                    assertThat(failure.errors()).singleElement().satisfies(message -> assertThat(message.line())
+                            .hasValue(5));
+                    assertThat(failure.log()).contains("syntax error");
+                });
+    }
+
+    @Test
+    void aSystemVerilogNameSlangCannotReadIsCopiedUnderASafeNameAndMessagesNameTheOriginal()
+            throws IOException, YosysFailure {
+        Path file = source("mi diseño.sv", "module a; endmodule");
+        List<String> seen = new java.util.ArrayList<>();
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> {
+            try (var names = Files.list(directory)) {
+                seen.addAll(names.map(path -> path.getFileName().toString()).toList());
+            }
+        }, "mi_diseño.sv:2: ERROR: expected expression\n", 1);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                () -> false);
+
+        assertThat(seen).containsExactly("mi_diseño.sv");
+        assertThat(outcome.errors()).singleElement().satisfies(message -> {
+            assertThat(message.file()).contains("mi diseño.sv");
+            assertThat(message.line()).hasValue(2);
+        });
+    }
+
+    @Test
+    void theNetlistsSourceFilesAreReadBeforeTheDirectoryGoesAway() throws IOException, YosysFailure {
+        Path file = source("detector-101.v", fixture("detector-101.v"));
+        FakeYosys yosys = FakeYosys.ending(FakeYosys.writing("out.json", fixture("detector-101.bloques.json")), "", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS,
+                "detector_101", () -> false);
+
+        assertThat(outcome.sources().texts()).isNotEmpty();
+        assertThat(outcome.sources().texts().getFirst()).contains("module");
+    }
+
+    @Test
+    void anOutputThatIsNotYosysJsonIsAnErrorNotACrash() throws IOException, YosysFailure {
+        Path file = source("a.v", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.ending(FakeYosys.writing("out.json", "esto no es json"), "", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                () -> false);
+
+        assertThat(outcome.netlist()).isEmpty();
+        assertThat(outcome.errors()).isNotEmpty();
+    }
+}

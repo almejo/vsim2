@@ -1,0 +1,60 @@
+package cl.almejo.vsim.core.io.verilog;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class YosysLogTest {
+
+    @Test
+    void anErrorWithFileAndLineGivesBoth() {
+        assertThat(YosysLog.errors("con-error.v:5: ERROR: syntax error, unexpected ';'\n")).containsExactly(
+                new YosysMessage(Optional.of("con-error.v"), OptionalInt.of(5), "syntax error, unexpected ';'"));
+    }
+
+    @Test
+    void anErrorWithoutAPlaceHasNeither() {
+        assertThat(YosysLog.errors("ERROR: Design elaboration failed; see full log for details")).containsExactly(
+                new YosysMessage(Optional.empty(), OptionalInt.empty(), "Design elaboration failed; see full log for details"));
+    }
+
+    @Test
+    void theFileAfterErrorIsFoundToo() {
+        assertThat(YosysLog.errors("ERROR: detector.v:7: Unknown module `\\foo'.")).containsExactly(
+                new YosysMessage(Optional.of("detector.v"), OptionalInt.of(7), "Unknown module `\\foo'."));
+    }
+
+    @Test
+    void aFileNameWithSpacesAndAccentsKeepsItsWholeName() {
+        assertThat(YosysLog.errors("mi módulo.sv:12: ERROR: expected expression")).containsExactly(
+                new YosysMessage(Optional.of("mi módulo.sv"), OptionalInt.of(12), "expected expression"));
+    }
+
+    @Test
+    void aColumnRangeAfterTheLineIsDropped() {
+        assertThat(YosysLog.errors("a.v:3.5-3.9: ERROR: oops").get(0).line()).hasValue(3);
+    }
+
+    @Test
+    void warningsAreReadLikeErrorsAndTheTwoAreNotMixed() {
+        String log = "Warning: Replacing memory \\m with list of registers.\n"
+                + "a.v:9: Warning: Identifier `\\x' is implicitly declared.\n"
+                + "ERROR: nope\n";
+
+        assertThat(YosysLog.warnings(log)).containsExactly(
+                new YosysMessage(Optional.empty(), OptionalInt.empty(), "Replacing memory \\m with list of registers."),
+                new YosysMessage(Optional.of("a.v"), OptionalInt.of(9), "Identifier `\\x' is implicitly declared."));
+        assertThat(YosysLog.errors(log)).hasSize(1);
+    }
+
+    @Test
+    void textWithoutProblemsGivesNothing() {
+        assertThat(YosysLog.errors("Yosys 0.71\n\nall fine\n")).isEmpty();
+        assertThat(YosysLog.warnings("")).isEmpty();
+        assertThat(YosysLog.errors(List.of("a", "b").toString())).isEmpty();
+    }
+}

@@ -18,14 +18,19 @@ public final class YosysScripts {
 
     /** The file every script writes, in the working directory; the help the UI shows names it too. */
     public static final String OUTPUT_FILE = "out.json";
+    /** What {@link #modules} writes after {@code hierarchy -auto-top}: the design with only Yosys's guessed top. */
+    public static final String TOP_FILE = "top.json";
     private static final String WRITE_OUTPUT = "write_json " + OUTPUT_FILE;
 
     private YosysScripts() {
     }
 
-    /** A quick pass that only finds the modules and guesses the top one ({@code hierarchy -auto-top}). */
+    /**
+     * A quick pass that finds the modules ({@link #OUTPUT_FILE}, everything read) and guesses the top one
+     * ({@code hierarchy -auto-top} drops the other candidates, so it writes its own {@link #TOP_FILE}).
+     */
     public static String modules(List<String> fileNames) {
-        return read(fileNames) + "; hierarchy -auto-top; " + WRITE_OUTPUT;
+        return read(fileNames) + "; " + WRITE_OUTPUT + "; hierarchy -auto-top; write_json " + TOP_FILE;
     }
 
     /** The pass that gives the circuit of {@code top} at the chosen level. */
