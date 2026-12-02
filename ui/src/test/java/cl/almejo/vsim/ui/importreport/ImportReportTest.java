@@ -78,6 +78,21 @@ class ImportReportTest {
         assertThat(both.information()).hasSize(1);
     }
 
+    /** The headline's count is the real notices: ten tunnels and one warning say «con 1 aviso», singular. */
+    @Test
+    void theHeadlineCountsOnlyTheRealNoticesAndSaysAvisoInTheSingular() {
+        List<ImportNote> notes = new java.util.ArrayList<>(List.of(noDelay("alu", "c1")));
+        for (int index = 0; index < 10; index++) {
+            notes.add(ImportNote.about(ImportNote.Kind.INFORMATION, "alu", "verilogImport.note.tunnels", "10", "a"));
+        }
+        ImportReport report = report(notes.toArray(new ImportNote[0]));
+
+        assertThat(Messages.format("verilogImport.dialog.report.summary", "alu", report.noteCount()))
+                .contains("se importó con 1 aviso.");
+        assertThat(Messages.format("logisimImport.report.summary", "alu", report.noteCount()))
+                .contains("se importó con 1 aviso.");
+    }
+
     @Test
     void aNoteRepeatedWithTheSameTextIsExplainedOnceFollowedByWhereItApplies() {
         ImportReport report = report(noDelay("alu", "c1"), noDelay("alu", "c2"), noDelay("alu", "c3"));
