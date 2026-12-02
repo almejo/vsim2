@@ -2,9 +2,8 @@ package cl.almejo.vsim.ui.logisim;
 
 import cl.almejo.vsim.ui.importreport.Delayer;
 import cl.almejo.vsim.ui.importreport.ImportDialogs;
+import cl.almejo.vsim.ui.importreport.ImportHost;
 import cl.almejo.vsim.ui.importreport.ImportJob;
-import cl.almejo.vsim.ui.importreport.SwingImportDialogs;
-import cl.almejo.vsim.ui.app.DaemonThreads;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.io.CircuitFormatException;
@@ -12,24 +11,15 @@ import cl.almejo.vsim.core.io.importing.ImportResult;
 import cl.almejo.vsim.core.io.logisim.LogisimImporter;
 import cl.almejo.vsim.ui.app.FileDialogs;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.importreport.EditorReportHost;
-import cl.almejo.vsim.ui.importreport.ImportReport;
-import cl.almejo.vsim.ui.importreport.ReportHost;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.ImportMenu;
 import cl.almejo.vsim.ui.window.MenuId;
 import cl.almejo.vsim.ui.window.WindowCommands;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import javax.swing.JMenuItem;
-import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.Component;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
@@ -46,7 +36,8 @@ import java.util.function.Supplier;
  */
 public final class LogisimImportExtension implements EditorExtension {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(LogisimImportExtension.class);
+    private static final ImportHost.Texts TEXTS = new ImportHost.Texts(LogisimImportTexts.REPORT_TITLE,
+            LogisimImportTexts.REPORT_SUMMARY, LogisimImportTexts.PROBLEM_TITLE);
     /** The standard parts only: the file's subcircuits become definitions inside the imported document. */
     private static final ComponentTypeRegistry BASE_REGISTRY = StandardComponentTypes.registry();
 
@@ -59,30 +50,26 @@ public final class LogisimImportExtension implements EditorExtension {
     private final Supplier<Path> startDirectory;
     private final Consumer<Path> chosen;
     private final Chooser chooser;
-    private final Function<Component, Optional<WindowCommands>> windowOf;
-    private final ImportDialogs dialogs;
-    private final Executor worker;
-    private final Executor eventThread;
-    private final Delayer delayer;
+    private final ImportHost host;
 
     /** The real thing; the chooser starts in {@code startDirectory} and tells {@code chosen} which file it took. */
     public LogisimImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen) {
-        this(startDirectory, chosen, LogisimImportExtension::chooseFile, LogisimImportExtension::windowCommandsOf,
-                new SwingImportDialogs(LogisimImportTexts.PROGRESS_TEXT), DaemonThreads.single("logisim-import"),
-                SwingUtilities::invokeLater, Delayer.swing());
+        this(startDirectory, chosen, LogisimImportExtension::chooseFile,
+                ImportHost.swing(LogisimImportTexts.PROGRESS_TEXT, "logisim-import", TEXTS));
     }
 
     LogisimImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen, Chooser chooser,
                            Function<Component, Optional<WindowCommands>> windowOf, ImportDialogs dialogs,
                            Executor worker, Executor eventThread, Delayer delayer) {
+        this(startDirectory, chosen, chooser, new ImportHost(windowOf, dialogs, worker, eventThread, delayer, TEXTS));
+    }
+
+    private LogisimImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen, Chooser chooser,
+                                   ImportHost host) {
         this.startDirectory = startDirectory;
         this.chosen = chosen;
         this.chooser = chooser;
-        this.windowOf = windowOf;
-        this.dialogs = dialogs;
-        this.worker = worker;
-        this.eventThread = eventThread;
-        this.delayer = delayer;
+        this.host = host;
     }
 
     @Override
@@ -96,39 +83,18 @@ public final class LogisimImportExtension implements EditorExtension {
     }
 
     private void importFile(Path file, EditorView view) {
-        ImportJob.Outcome<ImportResult> outcome = new ImportJob.Outcome<>() {
-            @Override
-            public void imported(Path imported, ImportResult result) {
-                open(imported, result, view);
-            }
-
-            @Override
-            public void failed(Path failed, Exception problem) {
-                tell(failed, problem, view);
-            }
-        };
-        new ImportJob<>(worker, eventThread, delayer, LogisimImportExtension::load, dialogs.progress(view),
-                outcome).start(file);
+        ImportJob.Outcome<ImportResult> outcome = ImportHost.outcome((imported, result) -> open(imported, result, view),
+                (failed, problem) -> tell(failed, problem, view));
+        new ImportJob<>(host.worker(), host.eventThread(), host.delayer(), LogisimImportExtension::load,
+                host.dialogs().progress(view), outcome).start(file);
     }
 
     private void open(Path file, ImportResult result, EditorView view) {
-        String name = documentName(file);
         // The circuit keeps Logisim's main circuit name (the notes name it so too); the window shows the file's name.
-        String mainCircuit = result.document().name();
-        Optional<EditorView> shown = windowOf.apply(view)
-                .flatMap(window -> window.showUntitled(result.document(), name));
-        // The report names and goes to the parts of the window that shows the new document.
-        ReportHost host = new EditorReportHost(shown, shown.orElse(view).services().preferences());
-        ImportReport report = ImportReport.of(result.notes(), host, mainCircuit);
-        if (!report.isEmpty()) {
-            // The requester window may be gone (a pristine one is replaced by the new document): its own parent.
-            dialogs.report(shown.orElse(null), Messages.text(LogisimImportTexts.REPORT_TITLE),
-                    Messages.format(LogisimImportTexts.REPORT_SUMMARY, name, report.noteCount()), report, host);
-        }
+        host.show(view, result, documentName(file), result.document().name());
     }
 
     private void tell(Path file, Exception problem, EditorView view) {
-        LOGGER.warn("Could not import {}", file, problem);
         String name = String.valueOf(file.getFileName());
         String message;
         if (problem instanceof CircuitFormatException format) {
@@ -141,18 +107,12 @@ public final class LogisimImportExtension implements EditorExtension {
         } else {
             message = Messages.format(LogisimImportTexts.PROBLEM_UNEXPECTED, name);
         }
-        String details = problem.getMessage() + (problem.getCause() == null ? "" : "\n" + problem.getCause());
-        dialogs.problem(view, Messages.text(LogisimImportTexts.PROBLEM_TITLE), message, details);
+        host.tell(view, file, problem, message);
     }
 
     /** Runs on the worker: reads and converts the file. */
     private static ImportResult load(Path file) throws CircuitFormatException {
-        try (InputStream input = Files.newInputStream(file)) {
-            return LogisimImporter.importFrom(input, BASE_REGISTRY);
-        } catch (IOException exception) {
-            throw new CircuitFormatException(CircuitFormatException.Reason.READ_ERROR, exception.toString(),
-                    exception);
-        }
+        return ImportHost.readFile(file, input -> LogisimImporter.importFrom(input, BASE_REGISTRY));
     }
 
     /** The file's name without its {@code .circ}: what the window shows until the document is saved. */
@@ -165,10 +125,5 @@ public final class LogisimImportExtension implements EditorExtension {
     private static Optional<Path> chooseFile(Component parent, Path directory) {
         return FileDialogs.chooseOpen(parent, directory, Messages.text(LogisimImportTexts.CHOOSE_TITLE),
                 new FileNameExtensionFilter(Messages.text(LogisimImportTexts.CHOOSE_FILTER), "circ"));
-    }
-
-    private static Optional<WindowCommands> windowCommandsOf(Component component) {
-        return SwingUtilities.getWindowAncestor(component) instanceof WindowCommands commands
-                ? Optional.of(commands) : Optional.empty();
     }
 }
