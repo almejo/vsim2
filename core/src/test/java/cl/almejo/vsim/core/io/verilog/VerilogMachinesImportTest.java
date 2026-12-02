@@ -215,4 +215,30 @@ class VerilogMachinesImportTest {
         assertThat(result.document().labels()).extracting(TextLabel::text)
                 .containsExactly("No se pudo traducir: $fsm");
     }
+
+    /**
+     * A module's only machine is named after the module (not «state», the register's usual name), and its box shows
+     * that name once: the instance has no label repeating it.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"semaforo", "detector-101", "detector-101-sv"})
+    void aModulesOnlyMachineIsNamedAfterTheModule(String name) {
+        CircuitDocument document = machineCircuit(name).result().document();
+        assertThat(document.definitions()).extracting(ComponentDefinition::name).containsExactly(document.name());
+        assertThat(machineInstances(document)).hasSize(1).extracting(Component::label).containsOnly("");
+    }
+
+    /** Several machines in a module are told apart by their registers' names, again without a repeated label. */
+    @Test
+    void severalMachinesAreNamedAfterTheirRegisters() {
+        CircuitDocument document = machineCircuit("dos-maquinas").result().document();
+        assertThat(document.definitions()).extracting(ComponentDefinition::name)
+                .containsExactlyInAnyOrder("luz", "busca");
+        assertThat(machineInstances(document)).hasSize(2).extracting(Component::label).containsOnly("");
+    }
+
+    private static List<Component> machineInstances(CircuitDocument document) {
+        return document.components().stream()
+                .filter(component -> component.typeId().startsWith(SubcircuitTypes.PREFIX)).toList();
+    }
 }

@@ -157,8 +157,11 @@ final class VerilogPartMapper {
          */
         private boolean machine() {
             String definitionId = MACHINE_ID_PREFIX + (machines.size() + 1);
+            // A module's only machine is the module («semaforo»), several are told apart by their registers.
+            boolean onlyMachine = module.cells().values().stream().filter(other -> "$fsm".equals(other.type()))
+                    .count() == 1;
             String registerName = StateNames.registerName(cell);
-            String name = registerName.isBlank() ? definitionId : registerName;
+            String name = onlyMachine ? module.name() : registerName.isBlank() ? definitionId : registerName;
             Optional<FsmImport> built = FsmMachines.build(cell, module, definitionId, name, sourceTexts);
             if (built.isEmpty()) {
                 note(ImportNote.Kind.UNSUPPORTED, FsmMachines.TOO_BIG, name,
@@ -173,7 +176,8 @@ final class VerilogPartMapper {
             }
             machines.add(imported.definition());
             notes.addAll(imported.notes());
-            parts.add(new VerilogPart(SubcircuitTypes.typeIdOf(definitionId), Map.of(), pins, name));
+            // No label: the machine's box shows its name already.
+            parts.add(new VerilogPart(SubcircuitTypes.typeIdOf(definitionId), Map.of(), pins, ""));
             return true;
         }
 
