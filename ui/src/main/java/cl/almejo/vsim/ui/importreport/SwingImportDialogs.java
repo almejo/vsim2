@@ -4,7 +4,8 @@ import cl.almejo.vsim.ui.app.FileProblemDialog;
 import cl.almejo.vsim.ui.app.SwingFileProblemDialog;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
-import cl.almejo.vsim.ui.panels.WindowEvents;
+import cl.almejo.vsim.ui.window.EditorView;
+import cl.almejo.vsim.ui.panels.DialogButtons;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -21,11 +22,10 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
 
-/** The real dialogs: the file problem as everywhere else, a scrollable resizable report, a small progress window. */
+/** The real dialogs: the file problem as everywhere else, a report that sizes to its content, scrolls and resizes, a small progress window. */
 public final class SwingImportDialogs implements ImportDialogs {
 
-    private static final Dimension REPORT_SIZE = new Dimension(760, 520);
-    private static final Dimension MINIMUM_REPORT_SIZE = new Dimension(360, 240);
+    private static final Dimension MINIMUM_REPORT_SIZE = new Dimension(360, 160);
 
     private final FileProblemDialog problemDialog = new SwingFileProblemDialog();
     private final String progressTextKey;
@@ -56,10 +56,16 @@ public final class SwingImportDialogs implements ImportDialogs {
         dialog.getRootPane().setDefaultButton(close);
         ModalDialogs.closeOnEscape(dialog.getRootPane(), dialog::dispose);
         dialog.setMinimumSize(MINIMUM_REPORT_SIZE);
-        dialog.setSize(host.size().orElse(REPORT_SIZE));
-        dialog.addWindowListener(WindowEvents.onClosed(() -> host.rememberSize(dialog.getSize())));
+        dialog.pack(); // the size of what it says, not a remembered or fixed one
+        DialogButtons.fitToScreen(dialog);
         dialog.setLocationRelativeTo(owner);
+        DialogButtons.fitToScreen(dialog);
         dialog.setVisible(true);
+    }
+
+    @Override
+    public void notice(EditorView view, String text) {
+        view.showNotice(text);
     }
 
     @Override

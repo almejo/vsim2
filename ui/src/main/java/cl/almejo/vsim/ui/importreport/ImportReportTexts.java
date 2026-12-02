@@ -9,6 +9,8 @@ public final class ImportReportTexts {
     public static final String KIND_APPROXIMATED = "importReport.kind.approximated";
     public static final String KIND_UNSUPPORTED = "importReport.kind.unsupported";
     public static final String KIND_INVALID = "importReport.kind.invalid";
+    /** The heading over the informational lines, which are not warnings. */
+    public static final String INFORMATION_TITLE = "importReport.information.title";
     public static final String CIRCUIT_PROJECT = "importReport.circuit.project";
     public static final String CIRCUIT_NAMED = "importReport.circuit.named";
     public static final String REPEATED = "importReport.repeated";
@@ -30,7 +32,7 @@ public final class ImportReportTexts {
 
     /** Every key of this class, for the bundle check. */
     public static final List<String> MESSAGE_KEYS = List.of(KIND_DIFFERENT, KIND_APPROXIMATED, KIND_UNSUPPORTED,
-            KIND_INVALID, CIRCUIT_PROJECT, CIRCUIT_NAMED, REPEATED, PLACE_SOURCE, PLACE_TOOLTIP, PART, PART_LABELED,
+            KIND_INVALID, INFORMATION_TITLE, CIRCUIT_PROJECT, CIRCUIT_NAMED, REPEATED, PLACE_SOURCE, PLACE_TOOLTIP, PART, PART_LABELED,
             PART_INSIDE, PART_LABELED_INSIDE, PART_TEXT, CLOSE, PROGRESS_TITLE, PROGRESS_CANCEL,
             NO_WINDOW);
 

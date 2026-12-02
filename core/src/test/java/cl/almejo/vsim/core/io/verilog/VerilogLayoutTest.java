@@ -200,15 +200,18 @@ class VerilogLayoutTest {
         assertThat(tunnels).isNotEmpty();
         Set<String> names = tunnels.stream().map(Tunnels::nameOf).collect(Collectors.toSet());
         assertThat(names).contains("valor", "clk").allSatisfy(tunnelName -> assertThat(tunnelName)
-                .matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?"));
+                .matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?(·[0-9]+)?"));
         for (String tunnelName : names) {
             assertThat(tunnels).filteredOn(tunnel -> Tunnels.nameOf(tunnel).equals(tunnelName))
                     .filteredOn(tunnel -> Tunnels.kindOf(tunnel).orElseThrow() == TunnelKind.ENTRANCE)
                     .as("one entrance for %s", tunnelName).hasSize(1);
         }
         assertThat(imported.statistics().tunnels()).isEqualTo(names.size());
-        assertThat(imported.result().notes()).filteredOn(note -> note.messageKey().equals(VerilogNotes.TUNNEL))
-                .isNotEmpty().allSatisfy(note -> assertThat(note.kind()).isEqualTo(ImportNote.Kind.APPROXIMATED));
+        assertThat(imported.result().notes()).filteredOn(note -> note.messageKey().equals(VerilogNotes.TUNNELS))
+                .as("one informational line for all the tunnels").hasSize(1)
+                .allSatisfy(note -> assertThat(note.kind()).isEqualTo(ImportNote.Kind.INFORMATION));
+        assertThat(imported.result().notes()).noneMatch(note -> note.kind() == ImportNote.Kind.APPROXIMATED
+                && note.messageKey().contains("tunnel"));
         assertJoinsExactly(imported);
         ExampleSimulation simulation = VerilogImporterTest.simulation(document);
         VerilogImporterTest.set(simulation, Map.of("clk", Value.ZERO, "reset", Value.ZERO, "en", Value.ONE));

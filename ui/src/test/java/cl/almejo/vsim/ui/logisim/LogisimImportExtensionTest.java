@@ -124,6 +124,10 @@ class LogisimImportExtensionTest {
         }
 
         @Override
+        public void notice(cl.almejo.vsim.ui.window.EditorView view, String text) {
+        }
+
+        @Override
         public void report(Component parent, String title, String summary, ImportReport report, ReportHost host) {
             opened.add("report");
             hosts.add(host);
@@ -242,18 +246,6 @@ class LogisimImportExtensionTest {
         assertThat(host.goTo(place.element().get())).isTrue();
         assertThat(shownViews.get(0).selection().ids()).containsExactly(place.element().get());
         assertThat(host.goTo(new cl.almejo.vsim.core.document.ElementId("nope"))).isFalse();
-    }
-
-    @Test
-    void theReportWindowSizeIsRememberedInThePreferences() throws IOException {
-        extension().install(view);
-        choice = Optional.of(circ("con-avisos.circ", PROJECT_WITH_AN_UNKNOWN_LIBRARY));
-        importItem().doClick();
-
-        ReportHost host = hosts.get(0);
-        assertThat(host.size()).isEmpty();
-        host.rememberSize(new java.awt.Dimension(900, 700));
-        assertThat(host.size()).contains(new java.awt.Dimension(900, 700));
     }
 
     @Test

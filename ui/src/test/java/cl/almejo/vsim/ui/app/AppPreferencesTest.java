@@ -624,19 +624,6 @@ class AppPreferencesTest {
         assertThat(none.isHeld(true, true)).isFalse();
     }
 
-    @Test
-    void theLogisimReportSizeIsRememberedAndAnUnusableOneIsIgnored() {
-        assertThat(preferences.logisimReportSize()).isEmpty();
-        preferences.setLogisimReportSize(new Dimension(900, 640));
-        assertThat(preferences.logisimReportSize()).contains(new Dimension(900, 640));
-        assertThat(new AppPreferences(node).logisimReportSize()).contains(new Dimension(900, 640));
-
-        node.put("logisim.reportWidth", "10");
-        assertThat(preferences.logisimReportSize()).isEmpty();
-        node.put("logisim.reportWidth", "wide");
-        assertThat(preferences.logisimReportSize()).isEmpty();
-    }
-
     // --- Exportar a PDF e imprimir ---
 
     @Test

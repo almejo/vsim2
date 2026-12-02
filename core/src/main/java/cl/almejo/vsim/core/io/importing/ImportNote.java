@@ -33,7 +33,12 @@ public record ImportNote(Kind kind, String circuit, Optional<String> where, Opti
         /** Imported, but it behaves or looks somewhat differently (a delay, an edge, an option VSim lacks). */
         APPROXIMATED,
         /** Left out: the file itself is wrong there (a missing library, an unreadable value). */
-        INVALID
+        INVALID,
+        /**
+         * Nothing was lost or changed: a thing the user may like to know (the connections drawn as tunnels). Not a
+         * warning: the report keeps it apart and does not count it.
+         */
+        INFORMATION
     }
 
     public ImportNote {

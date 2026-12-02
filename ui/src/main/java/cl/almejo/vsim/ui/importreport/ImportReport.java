@@ -16,9 +16,10 @@ import java.util.function.Function;
  * first, then the circuits in the order the notes name them); inside a circuit by kind (Diferencias reales, Sin
  * soporte, Aproximado, Inválido, the empty ones left out); inside a kind, a note that says the same thing as another
  * (same message key and same text) is explained once, followed by the list of {@link Place}s it applies to. A place
- * that is a part of the document can be clicked to go there.
+ * that is a part of the document can be clicked to go there. The {@link ImportNote.Kind#INFORMATION} notes are not
+ * warnings: they come apart, as plain lines ({@code information}), and are not counted.
  */
-public record ImportReport(List<CircuitGroup> circuits) {
+public record ImportReport(List<CircuitGroup> circuits, List<String> information) {
 
     /** The kinds in the order they are listed. */
     private static final List<ImportNote.Kind> ORDER = List.of(ImportNote.Kind.DIFFERENT, ImportNote.Kind.UNSUPPORTED,
@@ -58,6 +59,7 @@ public record ImportReport(List<CircuitGroup> circuits) {
 
     public ImportReport {
         circuits = List.copyOf(circuits);
+        information = List.copyOf(information);
     }
 
     /**
@@ -82,13 +84,21 @@ public record ImportReport(List<CircuitGroup> circuits) {
                                       ReportHost host, String mainCircuit) {
         Map<String, List<ImportNote>> byCircuit = new LinkedHashMap<>();
         byCircuit.put("", new ArrayList<>());
+        List<String> information = new ArrayList<>();
         for (ImportNote note : notes) {
+            if (note.kind() == ImportNote.Kind.INFORMATION) {
+                String line = Messages.format(note.messageKey(), note.arguments().toArray());
+                if (!information.contains(line)) {
+                    information.add(line);
+                }
+                continue;
+            }
             byCircuit.computeIfAbsent(note.circuit(), circuit -> new ArrayList<>()).add(note);
         }
         List<CircuitGroup> circuits = new ArrayList<>();
         byCircuit.forEach((circuit, allCircuitNotes) ->
                 addCircuitGroup(circuits, circuit, allCircuitNotes, describer, host, mainCircuit));
-        return new ImportReport(circuits);
+        return new ImportReport(circuits, information);
     }
 
     private static void addCircuitGroup(List<CircuitGroup> circuits, String circuit,
@@ -120,6 +130,7 @@ public record ImportReport(List<CircuitGroup> circuits) {
         return Optional.of(new Place(host.describeInside(elements.getFirst(), circuit), Optional.of(elements.getFirst())));
     }
 
+    /** Whether there is nothing to warn about (there may be {@link #information} still). */
     public boolean isEmpty() {
         return circuits.isEmpty();
     }
@@ -164,6 +175,7 @@ public record ImportReport(List<CircuitGroup> circuits) {
             case APPROXIMATED -> ImportReportTexts.KIND_APPROXIMATED;
             case UNSUPPORTED -> ImportReportTexts.KIND_UNSUPPORTED;
             case INVALID -> ImportReportTexts.KIND_INVALID;
+            case INFORMATION -> throw new IllegalArgumentException("Information is not a group: " + kind);
         };
     }
 }
