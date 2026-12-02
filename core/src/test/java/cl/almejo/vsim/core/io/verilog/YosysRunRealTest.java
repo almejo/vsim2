@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.io.verilog;
 
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -74,5 +76,18 @@ class YosysRunRealTest {
     @Test
     void theVersionIsYosysOwn() throws YosysFailure {
         assertThat(run.version()).startsWith("Yosys");
+    }
+
+    @Test
+    void aSystemVerilogMachineImportsWithItsStateNamesReadFromTheCopiedSource() throws IOException, YosysFailure {
+        Path file = Files.copy(FIXTURES.resolve("detector-101-sv.sv"), folder.resolve("detector-101-sv.sv"));
+
+        YosysOutcome outcome = run.circuit(List.of(file), VerilogLevel.BLOCKS, "detector_101_sv", () -> false);
+
+        assertThat(outcome.errors()).isEmpty();
+        assertThat(outcome.sources().unread()).isEmpty();
+        ImportResult result = VerilogImporter.importModule(outcome.netlist().orElseThrow(), "detector_101_sv",
+                StandardComponentTypes.registry(), outcome.sources().texts());
+        assertThat(result.document().definitions()).hasSize(1);
     }
 }

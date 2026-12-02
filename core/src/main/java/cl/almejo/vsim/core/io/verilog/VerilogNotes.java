@@ -47,13 +47,16 @@ public final class VerilogNotes {
     /** A Verilog file the netlist names is outside the JSON's folder and was not read: the file's name. */
     public static final String SOURCE_OUTSIDE = "verilogImport.note.sourceOutside";
 
+    /** A warning Yosys printed while reading the Verilog, as it wrote it: its text (the place is the note's own). */
+    public static final String YOSYS_WARNING = "verilogImport.note.yosysWarning";
+
     /** The canvas text where a cell could not be translated: the cell's type. Not a note: the UI writes it. */
     public static final String UNTRANSLATED_TEXT = "verilogImport.canvas.untranslated";
 
     /** Every key above, for the bundle check. */
     public static final List<String> MESSAGE_KEYS = List.of(UNSUPPORTED_CELL, TOO_WIDE, INITIAL_VALUE, SHIFT_AMOUNT,
             UNDEFINED_BITS, UNDRIVEN, TWO_DRIVERS, INOUT_PORT, TUNNEL, SOURCE_MISSING, SOURCE_TOO_BIG, SOURCE_OUTSIDE,
-            UNTRANSLATED_TEXT);
+            YOSYS_WARNING, UNTRANSLATED_TEXT);
 
     private VerilogNotes() {
     }

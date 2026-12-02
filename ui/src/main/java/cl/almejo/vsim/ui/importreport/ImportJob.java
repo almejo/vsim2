@@ -39,6 +39,10 @@ public final class ImportJob<T> {
         void show(Runnable cancel);
 
         void hide();
+
+        /** Adds a line under the progress text while the dialog is up (an import that is slower than expected). */
+        default void note(String text) {
+        }
     }
 
     /** What the import ends in, on the event thread; nothing is told once the user cancelled. */

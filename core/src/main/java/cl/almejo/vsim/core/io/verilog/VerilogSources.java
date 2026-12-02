@@ -9,7 +9,6 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -69,14 +68,7 @@ public final class VerilogSources {
 
         /** {@code result} with {@link #notesFor} {@code module} added, the notes in order of kind again. */
         public ImportResult addedTo(ImportResult result, YosysModule module) {
-            List<ImportNote> extra = notesFor(module);
-            if (extra.isEmpty()) {
-                return result;
-            }
-            List<ImportNote> all = new ArrayList<>(result.notes());
-            all.addAll(extra);
-            all.sort(Comparator.comparing(ImportNote::kind));
-            return new ImportResult(result.document(), all);
+            return result.withNotes(notesFor(module));
         }
     }
 

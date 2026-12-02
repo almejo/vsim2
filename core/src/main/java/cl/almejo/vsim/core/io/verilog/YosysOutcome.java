@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.io.verilog;
 
+import cl.almejo.vsim.core.io.importing.ImportNote;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -14,5 +16,14 @@ public record YosysOutcome(Optional<YosysNetlist> netlist, List<YosysMessage> er
     public YosysOutcome {
         errors = List.copyOf(errors);
         warnings = List.copyOf(warnings);
+    }
+
+    /** One note of {@code module} per Yosys warning, at its file and line when it names them. */
+    public List<ImportNote> warningNotes(String module) {
+        return warnings.stream().map(warning -> warning.file().map(file -> ImportNote.at(
+                ImportNote.Kind.APPROXIMATED, module,
+                file + warning.line().stream().mapToObj(line -> ":" + line).findFirst().orElse(""),
+                VerilogNotes.YOSYS_WARNING, warning.text())).orElseGet(() -> ImportNote.about(
+                ImportNote.Kind.APPROXIMATED, module, VerilogNotes.YOSYS_WARNING, warning.text()))).toList();
     }
 }

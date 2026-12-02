@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.app;
 
 import cl.almejo.vsim.automation.present.PresentationPace;
+import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.ui.minimap.MapCorner;
 import cl.almejo.vsim.ui.minimap.MapPlacement;
 import cl.almejo.vsim.ui.minimap.MapSize;
@@ -770,5 +771,27 @@ class AppPreferencesTest {
         preferences.setLastPreferencesGroup("files");
 
         assertThat(preferences.lastPreferencesGroup()).contains("files");
+    }
+
+    @Test
+    void theYosysCommandIsEmptyUntilStoredAndThenRoundTripsStripped() {
+        AppPreferences preferences = AppPreferences.inMemory();
+        assertThat(preferences.yosysCommand()).isEmpty();
+
+        preferences.setYosysCommand(Optional.of("  docker run yosys "));
+        assertThat(preferences.yosysCommand()).contains("docker run yosys");
+
+        preferences.setYosysCommand(Optional.empty());
+        assertThat(preferences.yosysCommand()).isEmpty();
+    }
+
+    @Test
+    void theVerilogLevelIsBlocksUntilChosenAndIsRemembered() {
+        AppPreferences preferences = AppPreferences.inMemory();
+        assertThat(preferences.verilogLevel()).isEqualTo(VerilogLevel.BLOCKS);
+
+        preferences.setVerilogLevel(VerilogLevel.BASIC_GATES);
+
+        assertThat(preferences.verilogLevel()).isEqualTo(VerilogLevel.BASIC_GATES);
     }
 }
