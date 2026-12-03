@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Map;
@@ -119,6 +120,32 @@ class VerilogImporterTest {
         assertThat(output(simulation, "cuenta")).isEqualTo(5);
         set(simulation, Map.of("reset", Value.ONE));
         assertThat(output(simulation, "cuenta")).as("cleared without a clock edge").isZero();
+    }
+
+    /**
+     * {@code $scopeinfo} is Yosys's note of where a flattened submodule was (its name and source), not logic: it is
+     * left out without a word at both levels, never «No se pudo traducir».
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"$and", "$_AND_"})
+    void theScopeInfoOfAFlattenedSubmoduleIsLeftOutSilently(String andType) {
+        YosysNetlist netlist = VerilogTestImports.netlistOf("""
+                {"modules": {"top": {"attributes": {"top": "1"},
+                  "ports": {"a": {"direction": "input", "bits": [2]}, "b": {"direction": "input", "bits": [3]},
+                            "y": {"direction": "output", "bits": [4]}},
+                  "cells": {"inner": {"hide_name": 0, "type": "$scopeinfo", "parameters": {"TYPE": "module"},
+                    "attributes": {"hdlname": "inner", "module": "half", "src": "top.v:5.3-5.30"},
+                    "port_directions": {}, "connections": {}},
+                    "and": {"hide_name": 1, "type": "%s", "parameters": {},
+                    "port_directions": {"A": "input", "B": "input", "Y": "output"},
+                    "connections": {"A": [2], "B": [3], "Y": [4]}}},
+                  "netnames": {"y": {"hide_name": 0, "bits": [4]}}}}}
+                """.formatted(andType));
+        ImportResult result = VerilogTestImports.imported(netlist, VerilogLayout.TunnelRule.DEFAULT).result();
+        assertThat(result.notes()).isEmpty();
+        assertThat(result.document().labels()).isEmpty();
+        assertThat(result.document().components()).extracting(Component::typeId)
+                .contains(StandardComponentTypes.AND);
     }
 
     /** A register that resets to 2 (bits {@code 10}): exact, with a NOT around the bit that resets to 1. */
