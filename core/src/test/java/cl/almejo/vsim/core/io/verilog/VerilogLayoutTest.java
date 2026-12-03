@@ -55,9 +55,17 @@ class VerilogLayoutTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyFixture")
     void noPartsOverlap(String name, VerilogLevel level) {
-        CircuitDocument document = document(name, level);
+        assertNoPartsOverlap(document(name, level));
+    }
+
+    static void assertNoPartsOverlap(CircuitDocument document) {
+        assertNoPartsOverlap(document, part -> true);
+    }
+
+    /** No two of the parts {@code checked} accepts share any area. */
+    static void assertNoPartsOverlap(CircuitDocument document, java.util.function.Predicate<Component> checked) {
         ComponentTypeRegistry registry = registryFor(document);
-        List<Component> components = document.components();
+        List<Component> components = document.components().stream().filter(checked).toList();
         for (int first = 0; first < components.size(); first++) {
             for (int second = first + 1; second < components.size(); second++) {
                 Bounds firstBox = bounds(registry, components.get(first));

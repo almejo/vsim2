@@ -42,37 +42,52 @@ class VerilogTunnelPlacesTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyFixture")
     void noWireRunsOverATunnel(String name, VerilogLevel level) {
-        CircuitDocument document = document(name, level);
+        assertNoWireRunsOverATunnel(document(name, level));
+    }
+
+    static void assertNoWireRunsOverATunnel(CircuitDocument document) {
         ComponentTypeRegistry registry = VerilogTestImports.registryFor(document);
         for (Component tunnel : tunnelsOf(document)) {
-            Bounds tag = registry.typeOf(tunnel).bounds(tunnel);
-            GridPoint pin = registry.typeOf(tunnel).pinLocation(tunnel, 0);
-            for (Wire wire : document.wires()) {
-                for (GridPoint point : GridOccupancy.pointsOf(wire.start(), wire.end())) {
-                    assertThat(tag.contains(point) && !point.equals(pin))
-                            .as("%s over tunnel %s at %s", wire, Tunnels.nameOf(tunnel), point).isFalse();
-                }
-            }
+            assertThat(wiresOver(document, registry, tunnel)).as("wires over tunnel %s", Tunnels.nameOf(tunnel))
+                    .isEmpty();
         }
+    }
+
+    /** The wires that pass over {@code tunnel}'s tag (its pin aside). */
+    private static List<Wire> wiresOver(CircuitDocument document, ComponentTypeRegistry registry, Component tunnel) {
+        Bounds tag = registry.typeOf(tunnel).bounds(tunnel);
+        GridPoint pin = registry.typeOf(tunnel).pinLocation(tunnel, 0);
+        return document.wires().stream().filter(wire -> GridOccupancy.pointsOf(wire.start(), wire.end()).stream()
+                .anyMatch(point -> tag.contains(point) && !point.equals(pin))).toList();
     }
 
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyFixture")
     void noTunnelTouchesAPartOrALabel(String name, VerilogLevel level) {
-        CircuitDocument document = document(name, level);
+        assertNoTunnelTouchesAPartOrALabel(document(name, level));
+    }
+
+    static void assertNoTunnelTouchesAPartOrALabel(CircuitDocument document) {
         ComponentTypeRegistry registry = VerilogTestImports.registryFor(document);
         for (Component tunnel : tunnelsOf(document)) {
-            Bounds tag = registry.typeOf(tunnel).bounds(tunnel);
-            for (Component other : document.components()) {
-                if (other.equals(tunnel)) {
-                    continue;
-                }
-                for (Bounds taken : takenBy(registry, other)) {
-                    assertThat(tag.intersects(taken)).as("tunnel %s at %s on %s", Tunnels.nameOf(tunnel), tag, other)
-                            .isFalse();
-                }
-            }
+            assertThat(partsTouched(document, registry, tunnel)).as("tunnel %s on parts", Tunnels.nameOf(tunnel))
+                    .isEmpty();
         }
+    }
+
+    /** The parts (other tunnels included) whose box or label {@code tunnel}'s tag touches. */
+    private static List<Component> partsTouched(CircuitDocument document, ComponentTypeRegistry registry,
+                                                Component tunnel) {
+        Bounds tag = registry.typeOf(tunnel).bounds(tunnel);
+        return document.components().stream().filter(other -> !other.equals(tunnel))
+                .filter(other -> takenBy(registry, other).stream().anyMatch(tag::intersects)).toList();
+    }
+
+    /** The tunnels that lie over a wire, a part, a label or another tunnel. */
+    static List<Component> tunnelsOverSomething(CircuitDocument document) {
+        ComponentTypeRegistry registry = VerilogTestImports.registryFor(document);
+        return tunnelsOf(document).stream().filter(tunnel -> !wiresOver(document, registry, tunnel).isEmpty()
+                || !partsTouched(document, registry, tunnel).isEmpty()).toList();
     }
 
     /** A part's box, and the box of its label above it when it has one. */

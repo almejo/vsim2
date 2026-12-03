@@ -82,9 +82,10 @@ public final class VerilogImporter {
         return imported(netlist, top, registry, sourceTexts, untranslatedText, tunnelRule, () -> false);
     }
 
-    private static Imported imported(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
-                                     List<String> sourceTexts, UnaryOperator<String> untranslatedText,
-                                     VerilogLayout.TunnelRule tunnelRule, BooleanSupplier cancelled) {
+    /** The same, stopped with a {@code CancellationException} at the layout's next check once {@code cancelled}. */
+    static Imported imported(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
+                             List<String> sourceTexts, UnaryOperator<String> untranslatedText,
+                             VerilogLayout.TunnelRule tunnelRule, BooleanSupplier cancelled) {
         Objects.requireNonNull(netlist, "netlist");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(untranslatedText, "untranslatedText");
