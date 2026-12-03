@@ -83,11 +83,9 @@ interface VerilogAsks {
 
             @Override
             public void window(Component parent, Function<Runnable, VerilogImportPanel> panelFor) {
-                JDialog dialog = ModalDialogs.over(parent, Messages.text(VerilogImportTexts.WINDOW_TITLE),
-                        Dialog.ModalityType.APPLICATION_MODAL, () -> { });
+                JDialog dialog = fixedDialog(parent, Messages.text(VerilogImportTexts.WINDOW_TITLE));
                 Runnable close = dialog::dispose;
                 ModalDialogs.closeOnEscape(dialog.getRootPane(), close);
-                dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
                 dialog.setContentPane(panelFor.apply(close));
                 dialog.pack();
                 DialogButtons.fitToScreen(dialog);
@@ -125,10 +123,20 @@ interface VerilogAsks {
         return chosen ? Optional.ofNullable((String) choice.getSelectedItem()) : Optional.empty();
     }
 
-    /** A modal dialog with {@code content}, the action button {@code actionText} and «Cancelar»; whether the action was taken. */
-    private static boolean ask(Component parent, String title, JComponent content, String actionText) {
+    /**
+     * A modal dialog that closes for good and keeps the size it is packed to: its paragraphs have a fixed width, so a
+     * bigger window would only add empty space (on a small screen it is shrunk to fit and scrolls).
+     */
+    private static JDialog fixedDialog(Component parent, String title) {
         JDialog dialog = ModalDialogs.over(parent, title, Dialog.ModalityType.APPLICATION_MODAL, () -> { });
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setResizable(false);
+        return dialog;
+    }
+
+    /** A modal dialog with {@code content}, the action button {@code actionText} and «Cancelar»; whether the action was taken. */
+    private static boolean ask(Component parent, String title, JComponent content, String actionText) {
+        JDialog dialog = fixedDialog(parent, title);
         JButton action = new JButton(actionText);
         JButton cancel = new JButton(Messages.text(VerilogImportTexts.WINDOW_CANCEL));
         boolean[] taken = {false};
@@ -146,8 +154,7 @@ interface VerilogAsks {
 
     /** A modal dialog with {@code content} and one button, {@code closeText}, that closes it. */
     private static void inform(Component parent, String title, JComponent content, String closeText) {
-        JDialog dialog = ModalDialogs.over(parent, title, Dialog.ModalityType.APPLICATION_MODAL, () -> { });
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        JDialog dialog = fixedDialog(parent, title);
         JButton close = new JButton(closeText);
         close.addActionListener(click -> dialog.dispose());
         ModalDialogs.closeOnEscape(dialog.getRootPane(), dialog::dispose);

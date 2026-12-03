@@ -284,7 +284,7 @@ class VerilogImportExtensionTest {
     void theItemIsInTheImportSubmenuAndGoesAwayOnDispose() {
         Runnable disposer = extension().install(view);
 
-        assertThat(texts(ImportMenu.find(view.menu(MenuId.FILE)).orElseThrow())).containsExactly("Verilog…");
+        assertThat(texts(ImportMenu.find(view.menu(MenuId.FILE)).orElseThrow())).containsExactly("Verilog (beta)…");
         disposer.run();
         assertThat(ImportMenu.find(view.menu(MenuId.FILE))).isEmpty();
     }
