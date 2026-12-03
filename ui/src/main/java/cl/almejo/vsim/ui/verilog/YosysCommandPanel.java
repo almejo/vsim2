@@ -35,21 +35,25 @@ final class YosysCommandPanel extends JPanel {
     private final JTextField field = new JTextField(FIELD_COLUMNS);
     private final JButton test = new JButton(Messages.text(VerilogImportTexts.COMMAND_TEST));
     private final StatusLabel result = new StatusLabel();
+    private final JTextArea hint = Prose.block(Messages.text(VerilogImportTexts.COMMAND_HINT));
     /** Counts the tests so a slow answer to an old text never replaces a newer one. */
     private int testNumber;
 
     /** For its own dialog («Cambiar…»): with the dialog's margin. */
     YosysCommandPanel(YosysProbe probe, String current, Executor worker, Executor eventThread) {
-        this(probe, current, worker, eventThread, "dialog");
+        this(probe, current, worker, eventThread, "dialog", Prose.width());
     }
 
-    /** For a page that has its own margin (Preferencias): none of its own. */
+    /**
+     * For a page that has its own margin (Preferencias): none of its own, and the hint as wide as the page, like the
+     * page's other paragraphs.
+     */
     static YosysCommandPanel embedded(YosysProbe probe, String current, Executor worker, Executor eventThread) {
-        return new YosysCommandPanel(probe, current, worker, eventThread, "0");
+        return new YosysCommandPanel(probe, current, worker, eventThread, "0", "growx");
     }
 
     private YosysCommandPanel(YosysProbe probe, String current, Executor worker, Executor eventThread,
-                              String insets) {
+                              String insets, String hintWidth) {
         super(new MigLayout("insets " + insets + ", wrap 1, gapy related", "[grow, fill]"));
         this.probe = probe;
         this.worker = worker;
@@ -61,9 +65,8 @@ final class YosysCommandPanel extends JPanel {
         result.setName(RESULT_NAME);
         add(new JLabel(Messages.text(VerilogImportTexts.COMMAND_LABEL)));
         add(field);
-        JTextArea hint = Prose.block(Messages.text(VerilogImportTexts.COMMAND_HINT));
         hint.setMargin(new Insets(0, 0, 0, 0)); // flush with the field above it
-        add(hint, Prose.width());
+        add(hint, hintWidth);
         JPanel testRow = new JPanel(new MigLayout("insets 0, gapx related"));
         testRow.add(test);
         testRow.add(result);
@@ -156,6 +159,10 @@ final class YosysCommandPanel extends JPanel {
 
     JButton testButton() {
         return test;
+    }
+
+    JTextArea hint() {
+        return hint;
     }
 
     StatusLabel resultLine() {
