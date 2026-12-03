@@ -57,7 +57,7 @@ public class MachineDiagramViewer extends JComponent {
     /** How far in (screen pixels) the edge of a diagram larger than the view may come when it is panned. */
     static final double PAN_MARGIN = 24;
     /** The part of the room a shown diagram fills, as the machine tab's «Zoom para ver todo». */
-    private static final double FIT_SHARE = 0.9;
+    static final double FIT_SHARE = 0.9;
     private static final int HINT_PADDING = 6;
     private static final String ZOOM_IN = "zoomIn";
     private static final String ZOOM_OUT = "zoomOut";
@@ -75,6 +75,8 @@ public class MachineDiagramViewer extends JComponent {
     private transient Point2D panFrom;
     /** Whether the user moved the view: a resize then leaves it alone instead of opening again. */
     private boolean moved;
+    /** Whether the gestures hint is this viewer's own (its tooltip and a corner line), not a line beside it. */
+    private boolean hintInside = true;
 
     @SuppressWarnings("this-escape")
     public MachineDiagramViewer(Supplier<ColorScheme> scheme, StateMachine machine) {
@@ -105,6 +107,16 @@ public class MachineDiagramViewer extends JComponent {
         moved = false;
         open();
         viewChanged();
+    }
+
+    /**
+     * The gestures hint is shown beside the viewer, as a line of its own ({@link MachineKindChangePanel}): no tooltip
+     * over the text around it and no line in a corner.
+     */
+    final void hintOutside() {
+        hintInside = false;
+        setToolTipText(null);
+        repaint();
     }
 
     /** The view's zoom and pan: diagram units to screen pixels. */
@@ -237,7 +249,9 @@ public class MachineDiagramViewer extends JComponent {
             } finally {
                 diagram.dispose();
             }
-            paintHint(canvas, colours);
+            if (hintInside) {
+                paintHint(canvas, colours);
+            }
         } finally {
             canvas.dispose();
         }

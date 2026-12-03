@@ -223,7 +223,11 @@ class MachineDiagramViewerTest {
     void theMiniatureFollowsTheInterfaceSize() {
         MachineMiniature miniature = new MachineMiniature(MachineFixtures.detector(), () -> ColorScheme.LIGHT);
 
-        assertThat(miniature.getPreferredSize())
-                .isEqualTo(new java.awt.Dimension(UIScale.scale(300), UIScale.scale(190)));
+        java.awt.Dimension size = miniature.getPreferredSize();
+        assertThat(size.width).isBetween(UIScale.scale(MachineMiniature.MINIMUM_WIDTH),
+                UIScale.scale(MachineMiniature.MAXIMUM_WIDTH));
+        assertThat(size.height).isBetween(UIScale.scale(MachineMiniature.MINIMUM_HEIGHT),
+                UIScale.scale(MachineMiniature.MAXIMUM_HEIGHT));
+        assertThat(miniature.getToolTipText()).as("its gestures go in a line under it").isNull();
     }
 }

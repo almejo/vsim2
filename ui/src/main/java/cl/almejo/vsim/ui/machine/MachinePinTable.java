@@ -660,21 +660,6 @@ final class MachinePinTable extends JPanel {
 
     // --- small components ---
 
-    /** A label in the theme's muted colour, read at paint time. */
-    private static class MutedLabel extends JLabel {
-        @Serial
-        private static final long serialVersionUID = 1L;
-
-        private MutedLabel(String text) {
-            super(text);
-        }
-
-        @Override
-        public Color getForeground() {
-            return ReadableColors.mutedText();
-        }
-    }
-
     /** «en ninguna flecha»: in the readable warning text colour (read at paint time), and in words. */
     private static final class WarningLabel extends JLabel {
         @Serial
