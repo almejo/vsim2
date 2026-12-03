@@ -114,11 +114,12 @@ class MachineKindChangeTest {
         MachineState copy = preview.result().states().get(2);
         double distance = Math.hypot(copy.position().x() - original.position().x(),
                 copy.position().y() - original.position().y());
-        assertThat(distance).isGreaterThanOrEqualTo(MachineKindChange.COPY_DISTANCE).isLessThan(400);
+        double contact = 2 * StateReach.LARGEST.of(copy) + MachineKindChange.STATE_GAP;
+        assertThat(distance).isGreaterThanOrEqualTo(contact).isLessThan(400);
         for (MachineState other : preview.result().states()) {
             if (other != copy) {
                 assertThat(Math.hypot(copy.position().x() - other.position().x(),
-                        copy.position().y() - other.position().y())).isGreaterThan(80);
+                        copy.position().y() - other.position().y())).isGreaterThanOrEqualTo(contact);
             }
         }
     }

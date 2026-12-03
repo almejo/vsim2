@@ -115,7 +115,8 @@ final class MachineKindChangeRows extends JPanel {
         busy = true;
         refresh();
         StateMachine original = machine.get();
-        background.run(() -> direction.preview(original), this::previewed, this::failed);
+        background.run(() -> direction.preview(original, MachineDiagramGeometry::reachOf), this::previewed,
+                this::failed);
     }
 
     /** On the EDT: the preview is ready. */

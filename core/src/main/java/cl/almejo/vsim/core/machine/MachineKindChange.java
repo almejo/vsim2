@@ -21,7 +21,10 @@ import java.util.Set;
  * place left ({@link KindChangePreview#initialStateOutputs}). Then the states nobody can tell apart any more merge
  * ({@link EquivalentStates}): the detector's {@code S2} merges into {@code S1} with {@code x / Z=1}. <b>To Moore</b>,
  * an output written on arrows moves into the state they enter, one edge later; a state entered with different outputs
- * splits into one state per combination ({@code S1}, {@code S1'}…), placed next to it, and the arrows follow.
+ * splits into one state per combination ({@code S1}, {@code S1'}…), placed beside it where it covers nothing
+ * ({@link SplitPlacement}), and the arrows follow. The initial state shows after a reset what the arrows entering it
+ * give when they all agree, so a Moore machine taken to Mealy and back is the same machine. Outputs are written as
+ * the student writes them: only those at 1.
  * <p>
  * An output that already had the target kind keeps its timing: in a mixed machine, an output written both in a state
  * and on arrows is copied onto the state's leaving arrows (toward Mealy), which is exact. A state that «stays» for some
@@ -31,16 +34,10 @@ import java.util.Set;
 public final class MachineKindChange {
 
     /**
-     * How far from its state a split copy goes, in diagram units: a state is 80 across (radius 40 in the diagram), so
-     * this leaves a small gap between the two.
+     * The least room between a split's new state and any other state's drawing, in diagram units: the editor's paste
+     * keeps the same (half a state's usual radius).
      */
-    public static final double COPY_DISTANCE = 100;
-    /** The closest a copy may be to any state's centre: no overlap with a state circle (80 across) and a hair. */
-    private static final double CLEARANCE = 90;
-    /** How many rings of candidate places around the state a copy tries before taking the last one. */
-    private static final int PLACEMENT_RINGS = 8;
-    /** The directions a copy tries on each ring, below its state first (the diagram grows downward). */
-    private static final int[][] DIRECTIONS = {{0, 1}, {1, 1}, {1, 0}, {-1, 1}, {0, -1}, {1, -1}, {-1, 0}, {-1, -1}};
+    public static final double STATE_GAP = 20;
     private static final String PRIME = "'";
     private static final String STATE_ID_PREFIX = "s";
     private static final String TRANSITION_ID_PREFIX = "t";
@@ -55,7 +52,12 @@ public final class MachineKindChange {
 
         /** What changing {@code machine} this way would do ({@link #toMealy} or {@link #toMoore}). */
         public KindChangePreview preview(StateMachine machine) {
-            return this == TO_MEALY ? toMealy(machine) : toMoore(machine);
+            return preview(machine, StateReach.LARGEST);
+        }
+
+        /** As {@link #preview(StateMachine)}, a split's new state placed clear of the states as {@code reach} says. */
+        public KindChangePreview preview(StateMachine machine, StateReach reach) {
+            return this == TO_MEALY ? toMealy(machine) : toMoore(machine, reach);
         }
     }
 
@@ -201,14 +203,23 @@ public final class MachineKindChange {
         return machine.withTransitions(transitions).withStates(states);
     }
 
-    /** The machine with its Mealy outputs moved into its states; the same machine when it has none. */
+    /**
+     * The machine with its Mealy outputs moved into its states; the same machine when it has none. A split's new
+     * state is placed as if every state were drawn with the largest circle ({@link StateReach#LARGEST}).
+     */
     public static KindChangePreview toMoore(StateMachine machine) {
+        return toMoore(machine, StateReach.LARGEST);
+    }
+
+    /** As {@link #toMoore(StateMachine)}, a split's new state placed clear of every state as {@code reach} says. */
+    public static KindChangePreview toMoore(StateMachine machine, StateReach reach) {
         Objects.requireNonNull(machine, "machine");
+        Objects.requireNonNull(reach, "reach");
         MachineKind kind = MachineKind.of(machine);
         if (!kind.mealy()) {
             return unchanged(Direction.TO_MOORE, machine);
         }
-        return new MooreSplitter(machine, kind.outputsOnArrows()).preview();
+        return new MooreSplitter(machine, kind.outputsOnArrows(), reach).preview();
     }
 
     /** Toward Moore: one copy of a state per combination of moved outputs it can be entered with. */
@@ -222,11 +233,13 @@ public final class MachineKindChange {
         private final List<MachineState> states = new ArrayList<>();
         private final List<MachineTransition> transitions = new ArrayList<>();
         private final List<String> added = new ArrayList<>();
+        private final SplitPlacement placement;
 
-        MooreSplitter(StateMachine machine, List<String> shifted) {
+        MooreSplitter(StateMachine machine, List<String> shifted, StateReach reach) {
             this.machine = machine;
             this.shifted = shifted;
             this.order = new OutputOrder(machine);
+            this.placement = new SplitPlacement(reach, machine.notes(), machine.texts());
         }
 
         KindChangePreview preview() {
@@ -234,6 +247,7 @@ public final class MachineKindChange {
             machine.transitions().forEach(this::addArrowCopies);
             machine.states().stream().filter(state -> staysForSomeInput(machine, state.id()))
                     .forEach(this::addStayArrows);
+            placeCopies();
             List<StateSplit> splits = new ArrayList<>();
             copies.forEach((stateId, copiesByValues) -> {
                 if (copiesByValues.size() > 1) {
@@ -289,7 +303,10 @@ public final class MachineKindChange {
             copies.put(state.id(), copiesByValues);
         }
 
-        /** A new state like {@code state} next to it, named with one more prime than any copy so far. */
+        /**
+         * A new state like {@code state}, named with one more prime than any copy so far; on the original's place
+         * until {@link #placeCopies} finds it its own.
+         */
         private MachineState newCopy(MachineState state) {
             Set<String> names = new HashSet<>();
             Set<String> ids = new HashSet<>();
@@ -299,8 +316,7 @@ public final class MachineKindChange {
             while (names.contains(name)) {
                 name = name + PRIME;
             }
-            return new MachineState(freeId(STATE_ID_PREFIX, ids), name, placeNear(state.position()), List.of(),
-                    state.color());
+            return new MachineState(freeId(STATE_ID_PREFIX, ids), name, state.position(), List.of(), state.color());
         }
 
         private static void remember(MachineState state, Set<String> names, Set<String> ids) {
@@ -308,26 +324,37 @@ public final class MachineKindChange {
             ids.add(state.id());
         }
 
-        /** The first place around {@code position} at {@link #COPY_DISTANCE} steps that no state covers. */
-        private DiagramPoint placeNear(DiagramPoint position) {
-            DiagramPoint candidate = position;
-            for (int ring = 1; ring <= PLACEMENT_RINGS; ring++) {
-                for (int[] direction : DIRECTIONS) {
-                    candidate = position.translated(direction[0] * ring * COPY_DISTANCE,
-                            direction[1] * ring * COPY_DISTANCE);
-                    if (isFree(candidate)) {
-                        return candidate;
-                    }
-                }
-            }
-            return candidate;
+        /**
+         * Moves each split's new state, in order, from its original's place to a free one beside it, once every state
+         * has its outputs (they make it bigger) and every arrow its ends (the copy faces the ones entering it).
+         */
+        private void placeCopies() {
+            Set<String> unplaced = new HashSet<>();
+            copies.values().forEach(copiesByValues -> copiesByValues.values().stream().skip(1).forEach(unplaced::add));
+            copies.forEach((stateId, copiesByValues) -> copiesByValues.values().stream().skip(1)
+                    .forEach(copyId -> placeCopy(stateId, copyId, unplaced)));
         }
 
-        private boolean isFree(DiagramPoint candidate) {
-            return machine.states().stream().map(MachineState::position)
-                    .noneMatch(position -> distance(position, candidate) < CLEARANCE)
-                    && states.stream().map(MachineState::position)
-                    .noneMatch(position -> distance(position, candidate) < CLEARANCE);
+        /** Places {@code copyId}, a split of {@code stateId}, among the states not {@code unplaced} any more. */
+        private void placeCopy(String stateId, String copyId, Set<String> unplaced) {
+            int index = indexOf(copyId);
+            MachineState copy = states.get(index);
+            List<MachineState> placed = states.stream().filter(state -> !unplaced.contains(state.id())).toList();
+            List<DiagramPoint> sources = transitions.stream()
+                    .filter(transition -> transition.toId().equals(copyId) && !transition.fromId().equals(copyId))
+                    .map(transition -> states.get(indexOf(transition.fromId())).position()).toList();
+            states.set(index, copy.withPosition(placement.place(copy, states.get(indexOf(stateId)), placed,
+                    sources)));
+            unplaced.remove(copyId);
+        }
+
+        private int indexOf(String stateId) {
+            for (int index = 0; index < states.size(); index++) {
+                if (states.get(index).id().equals(stateId)) {
+                    return index;
+                }
+            }
+            throw new IllegalStateException("no state " + stateId);
         }
 
         /** The state's outputs that stay in states, and the moved ones with {@code values}, in pin order. */
@@ -432,10 +459,6 @@ public final class MachineKindChange {
             number++;
         }
         return prefix + number;
-    }
-
-    private static double distance(DiagramPoint one, DiagramPoint other) {
-        return Math.hypot(one.x() - other.x(), one.y() - other.y());
     }
 
     /**

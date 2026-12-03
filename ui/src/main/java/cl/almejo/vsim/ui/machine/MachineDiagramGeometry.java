@@ -220,6 +220,21 @@ final class MachineDiagramGeometry {
         return lookOf(state, new Point2D.Double()).radius();
     }
 
+    /**
+     * How far {@code state}'s drawing reaches from its centre: its circle, or the far corner of its outputs line when
+     * that goes below the circle ({@link cl.almejo.vsim.core.machine.StateReach}, for «⇄ Pasar a Moore»).
+     */
+    static double reachOf(MachineState state) {
+        StateLook look = lookOf(state, new Point2D.Double());
+        double reach = look.radius();
+        if (look.outputs().isPresent()) {
+            Rectangle2D outputs = look.outputs().get();
+            reach = Math.max(reach, Math.hypot(Math.max(Math.abs(outputs.getMinX()), Math.abs(outputs.getMaxX())),
+                    Math.max(Math.abs(outputs.getMinY()), Math.abs(outputs.getMaxY()))));
+        }
+        return reach;
+    }
+
     private static double width(String text, Font font) {
         return font.getStringBounds(text, MEASURE).getWidth();
     }
