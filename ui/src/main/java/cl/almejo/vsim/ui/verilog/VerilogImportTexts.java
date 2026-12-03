@@ -39,12 +39,16 @@ public final class VerilogImportTexts {
     static final String ERRORS_EXIT_CODE = "verilogImport.dialog.errors.exitCode";
     static final String ERRORS_NO_OUTPUT = "verilogImport.dialog.errors.noOutput";
     static final String ERRORS_NOT_A_NETLIST = "verilogImport.dialog.errors.notANetlist";
+    static final String ERRORS_MISSING_MODULE = "verilogImport.dialog.errors.missingModule";
+    static final String ERRORS_MISSING_MODULE_UNPLACED = "verilogImport.dialog.errors.missingModuleUnplaced";
+    static final String ERRORS_CRASHED = "verilogImport.dialog.errors.crashed";
     static final String WINDOW_TITLE = "verilogImport.window.title";
     static final String WINDOW_INTRO = "verilogImport.window.intro";
     static final String WINDOW_LEVEL = "verilogImport.window.level";
     static final String WINDOW_BLOCKS = "verilogImport.window.blocks";
     static final String WINDOW_GATES = "verilogImport.window.gates";
     static final String WINDOW_SOURCES = "verilogImport.window.sources";
+    static final String WINDOW_SOURCES_HINT = "verilogImport.window.sourcesHint";
     static final String WINDOW_JSON = "verilogImport.window.json";
     static final String WINDOW_JSON_HINT = "verilogImport.window.jsonHint";
     static final String WINDOW_FOLD = "verilogImport.window.fold";
@@ -88,7 +92,8 @@ public final class VerilogImportTexts {
             ERRORS_LINE, ERRORS_PLACE, ERRORS_SHOW_OUTPUT, ERRORS_CLOSE, WINDOW_TITLE, WINDOW_INTRO, WINDOW_LEVEL, WINDOW_BLOCKS, WINDOW_GATES,
             WINDOW_SOURCES, WINDOW_JSON, WINDOW_JSON_HINT, WINDOW_FOLD, WINDOW_CANCEL, YOSYS_SEARCHING, YOSYS_READY,
             YOSYS_MISSING, YOSYS_FAILED, YOSYS_WHY_NOT_FOUND, YOSYS_WHY_TIMEOUT, YOSYS_WHY_CANCELLED, YOSYS_WHY_IO,
-            YOSYS_WHY_REJECTED, ERRORS_EXIT_CODE, ERRORS_NO_OUTPUT, ERRORS_NOT_A_NETLIST, YOSYS_INSTALL, YOSYS_INSTALL_TEXT, YOSYS_CHANGE, COMMAND_TITLE,
+            YOSYS_WHY_REJECTED, ERRORS_EXIT_CODE, ERRORS_NO_OUTPUT, ERRORS_NOT_A_NETLIST, ERRORS_MISSING_MODULE,
+            ERRORS_MISSING_MODULE_UNPLACED, ERRORS_CRASHED, WINDOW_SOURCES_HINT, YOSYS_INSTALL, YOSYS_INSTALL_TEXT, YOSYS_CHANGE, COMMAND_TITLE,
             COMMAND_LABEL, COMMAND_HINT, COMMAND_TEST, COMMAND_TESTING, COMMAND_WORKS, COMMAND_FAILS, COMMAND_SAVE,
             PREFERENCES_INTRO, HELP_INTRO, HELP_FILE_V, HELP_FILE_SV, HELP_FILES, HELP_COPY, EXAMPLE_FILE_V, EXAMPLE_FILE_SV, EXAMPLE_MODULE);
 

@@ -78,4 +78,45 @@ class VerilogErrorsPanelTest {
         assertThat(new VerilogErrorsPanel(List.of(YosysMessage.noOutput()), "").showOutputButton().getText())
                 .isEqualTo("▸ View Yosys output");
     }
+
+    @Test
+    void aMissingModuleIsSaidAsAFriendlyRowInBothLanguages() {
+        YosysMessage placed = YosysMessage.missingModule(Optional.of("factorial.sv"), OptionalInt.of(17),
+                "serial_multiplier");
+        YosysMessage unplaced = YosysMessage.missingModule(Optional.empty(), OptionalInt.empty(), "serial_multiplier");
+
+        assertThat(VerilogErrorsPanel.line(placed)).isEqualTo("factorial.sv:17 — usa el módulo serial_multiplier, que "
+                + "no está en los archivos elegidos. Elige también el archivo que lo define.");
+        assertThat(VerilogErrorsPanel.line(unplaced)).contains("serial_multiplier").contains("Elige también");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(VerilogErrorsPanel.line(placed)).startsWith("factorial.sv:17 — uses the module serial_multiplier")
+                .contains("Choose the file that defines it too");
+    }
+
+    @Test
+    void aCrashIsOneFriendlyRowThatMentionsTheTestbench() {
+        assertThat(VerilogErrorsPanel.line(YosysMessage.crashed())).isEqualTo("Yosys se cayó leyendo los archivos. "
+                + "Si elegiste un testbench (un módulo sin entradas ni salidas que solo prueba el circuito), quítalo "
+                + "y vuelve a importar.");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(VerilogErrorsPanel.line(YosysMessage.crashed())).startsWith("Yosys crashed while reading the files.")
+                .contains("testbench");
+    }
+
+    @Test
+    void theUnfoldedOutputIsAsTallAsItsLinesUpToACapThenScrolls() {
+        String four = "uno\ndos\ntres\ncuatro";
+        VerilogErrorsPanel shortLog = new VerilogErrorsPanel(List.of(YosysMessage.noOutput()), four);
+        VerilogErrorsPanel longLog = new VerilogErrorsPanel(List.of(YosysMessage.noOutput()),
+                String.join("\n", java.util.Collections.nCopies(200, "linea")));
+        int folded = shortLog.getPreferredSize().height;
+        shortLog.showOutputButton().doClick();
+        longLog.showOutputButton().doClick();
+        int fourLinesHeight = shortLog.getPreferredSize().height - folded;
+        int lineHeight = shortLog.getFontMetrics(shortLog.getFont()).getHeight();
+
+        assertThat(fourLinesHeight).isLessThan(8 * lineHeight);
+        assertThat(longLog.getPreferredSize().height).isGreaterThan(shortLog.getPreferredSize().height);
+        assertThat(longLog.getPreferredSize().height - folded).isLessThan(20 * lineHeight);
+    }
 }

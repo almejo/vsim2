@@ -24,8 +24,50 @@ class YosysLogTest {
 
     @Test
     void theFileAfterErrorIsFoundToo() {
+        assertThat(YosysLog.errors("ERROR: detector.v:7: Something odd `\\foo'.")).containsExactly(
+                new YosysMessage(Optional.of("detector.v"), OptionalInt.of(7), "Something odd `\\foo'."));
+    }
+
+    @Test
+    void aModuleSlangDoesNotKnowIsAMissingModuleWithItsPlace() {
+        String log = "factorial.sv:17: ERROR: unknown module 'serial_multiplier'\n"
+                + "ERROR: Design elaboration failed; see full log for details\n";
+
+        assertThat(YosysLog.errors(log)).containsExactly(
+                YosysMessage.missingModule(Optional.of("factorial.sv"), OptionalInt.of(17), "serial_multiplier"));
+    }
+
+    @Test
+    void theClassicReadersWordingIsAMissingModuleToo() {
+        String log = "ERROR: Module `\\serial_multiplier' referenced in module `\\factorial' in cell `\\mul' "
+                + "is not part of the design.\n";
+
+        assertThat(YosysLog.errors(log)).containsExactly(
+                YosysMessage.missingModule(Optional.empty(), OptionalInt.empty(), "serial_multiplier"));
         assertThat(YosysLog.errors("ERROR: detector.v:7: Unknown module `\\foo'.")).containsExactly(
-                new YosysMessage(Optional.of("detector.v"), OptionalInt.of(7), "Unknown module `\\foo'."));
+                YosysMessage.missingModule(Optional.of("detector.v"), OptionalInt.of(7), "foo"));
+    }
+
+    @Test
+    void slangsSummaryLineIsDroppedWhenOtherErrorsExistAndKeptWhenItIsAlone() {
+        String summary = "ERROR: Design elaboration failed; see full log for details\n";
+
+        assertThat(YosysLog.errors("a.sv:1: ERROR: expected expression\n" + summary)).hasSize(1);
+        assertThat(YosysLog.errors(summary)).hasSize(1);
+        assertThat(YosysLog.slangRejected("a.sv:1: ERROR: expected expression\n" + summary)).isTrue();
+    }
+
+    @Test
+    void aWasmCrashIsRecognisedByItsSignatureAndAnOrdinaryErrorIsNot() {
+        String crash = "wasmtime._trap.Trap: error while executing at wasm backtrace:\n"
+                + "   14: 0x101d469 - yosys.wasm!slang_frontend::Switch::lower(slang_frontend::NetlistContext&)\n"
+                + "note: using the `WASMTIME_BACKTRACE_DETAILS=1` environment variable may show more debugging "
+                + "information\n\nCaused by:\n    wasm trap: call stack exhausted\n";
+
+        assertThat(YosysLog.crashed(crash)).isTrue();
+        assertThat(YosysLog.crashed("Traceback (most recent call last):\n  File \"x\"\n")).isTrue();
+        assertThat(YosysLog.crashed("a.v:5: ERROR: syntax error\n")).isFalse();
+        assertThat(YosysLog.crashed("")).isFalse();
     }
 
     @Test

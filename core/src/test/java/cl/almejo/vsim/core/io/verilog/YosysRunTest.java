@@ -92,19 +92,6 @@ class YosysRunTest {
     }
 
     @Test
-    void aFailureWithoutAnErrorLineStillSaysSomething() throws IOException, YosysFailure {
-        Path file = source("a.v", "module a; endmodule");
-        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "se cayó\n", 3);
-
-        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
-                () -> false);
-
-        assertThat(outcome.netlist()).isEmpty();
-        assertThat(outcome.errors()).singleElement().satisfies(message -> assertThat(message.text())
-                .contains("se cayó"));
-    }
-
-    @Test
     void cancelKillsTheProcessAndDeletesTheDirectory() throws IOException {
         Path file = source("a.v", "module a; endmodule");
         FakeYosys yosys = FakeYosys.hanging();
@@ -279,15 +266,43 @@ class YosysRunTest {
     }
 
     @Test
-    void whatYosysSaysItselfIsKeptAsItIs() throws IOException, YosysFailure {
+    void aFailureWithOutputButNoErrorLineIsACrashAndKeepsTheRawLog() throws IOException, YosysFailure {
         Path file = source("a.v", "module a; endmodule");
         FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "se cayó\n", 3);
 
         YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
                 () -> false);
 
+        assertThat(outcome.errors()).containsExactly(YosysMessage.crashed());
+        assertThat(outcome.log()).contains("se cayó");
+    }
+
+    @Test
+    void aWasmCrashShowsOneCrashRowNotTheNoteTextAndKeepsTheRawLog() throws IOException, YosysFailure {
+        Path file = source("tb.sv", "module tb; endmodule");
+        String crash = "   14: 0x101d469 - yosys.wasm!slang_frontend::Switch::lower(slang_frontend::NetlistContext&)\n"
+                + "note: using the `WASMTIME_BACKTRACE_DETAILS=1` environment variable may show more debugging "
+                + "information\n\nCaused by:\n    wasm trap: call stack exhausted\n";
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, crash, 1);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "tb",
+                () -> false);
+
+        assertThat(outcome.errors()).containsExactly(YosysMessage.crashed());
+        assertThat(outcome.log()).contains("wasm trap");
+    }
+
+    @Test
+    void theKindOfAMissingModuleSurvivesTheRenamingOfTheFiles() throws IOException, YosysFailure {
+        Path file = source("mi módulo.sv", "module a; endmodule");
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { },
+                "mi_módulo.sv:3: ERROR: unknown module 'hoja'\nERROR: Design elaboration failed; see full log\n", 1);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
+                () -> false);
+
         assertThat(outcome.errors()).singleElement().extracting(YosysMessage::kind)
-                .isEqualTo(YosysMessage.Kind.FROM_YOSYS);
+                .isEqualTo(YosysMessage.Kind.MISSING_MODULE);
     }
 
     private static final String SLANG_REFUSES = "m.sv:14: ERROR: reading net state during design initialization "

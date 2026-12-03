@@ -51,13 +51,24 @@ final class VerilogErrorsPanel extends JPanel {
         full.setOpaque(true);
         full.setFont(new Font(Font.MONOSPACED, Font.PLAIN, full.getFont().getSize()));
         full.setLineWrap(true);
-        full.setRows(OUTPUT_ROWS);
+        full.setRows(outputRows(log, full));
         full.setCaretPosition(0);
         output = new JScrollPane(full);
         output.setVisible(false);
         showOutput.addActionListener(action -> toggleOutput());
         add(showOutput, "growx 0, alignx left");
         add(output, Prose.width());
+    }
+
+    /**
+     * The lines the output takes at the dialog's width (a long line wraps), at least one and at most
+     * {@link #OUTPUT_ROWS}: the area is as tall as its text and scrolls beyond that.
+     */
+    private static int outputRows(String log, JTextArea area) {
+        int columns = Math.max(1, UIScale.scale(Prose.UNSCALED_WIDTH) / area.getFontMetrics(area.getFont())
+                .charWidth('m') - 2);
+        int rows = log.lines().mapToInt(line -> Math.max(1, (line.length() + columns - 1) / columns)).sum();
+        return Math.max(1, Math.min(OUTPUT_ROWS, rows));
     }
 
     /** The errors as rows; a list longer than {@link #VISIBLE_ROWS} rows is cut there and scrolls. */
@@ -118,7 +129,9 @@ final class VerilogErrorsPanel extends JPanel {
 
     /** {@code file:line} (or {@code file}) when Yosys names the place of the error. */
     private static Optional<String> place(YosysMessage message) {
-        if (message.kind() != YosysMessage.Kind.FROM_YOSYS || message.file().isEmpty()) {
+        boolean named = message.kind() == YosysMessage.Kind.FROM_YOSYS
+                || message.kind() == YosysMessage.Kind.MISSING_MODULE;
+        if (!named || message.file().isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(message.file().get() + message.line().stream().mapToObj(number -> ":" + number)
@@ -132,6 +145,10 @@ final class VerilogErrorsPanel extends JPanel {
             case EXIT_CODE -> Messages.format(VerilogImportTexts.ERRORS_EXIT_CODE, message.text());
             case NO_OUTPUT -> Messages.text(VerilogImportTexts.ERRORS_NO_OUTPUT);
             case NOT_A_NETLIST -> Messages.text(VerilogImportTexts.ERRORS_NOT_A_NETLIST);
+            case MISSING_MODULE -> Messages.format(message.file().isPresent()
+                    ? VerilogImportTexts.ERRORS_MISSING_MODULE : VerilogImportTexts.ERRORS_MISSING_MODULE_UNPLACED,
+                    message.text());
+            case CRASHED -> Messages.text(VerilogImportTexts.ERRORS_CRASHED);
         };
     }
 
