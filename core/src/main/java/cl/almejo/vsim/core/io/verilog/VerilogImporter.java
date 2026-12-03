@@ -35,6 +35,11 @@ public final class VerilogImporter {
 
     /** More copies in a chain than this means the aliases loop (they never do in Yosys's output). */
     private static final int LONGEST_ALIAS_CHAIN = 10_000;
+    /**
+     * Cells that are Yosys's bookkeeping, not logic, left out without a note: {@code $scopeinfo} says where a
+     * submodule was once {@code flatten} has merged it into its parent (its name and source).
+     */
+    private static final Set<String> BOOKKEEPING_CELLS = Set.of("$scopeinfo");
 
     private VerilogImporter() {
     }
@@ -82,9 +87,10 @@ public final class VerilogImporter {
         return imported(netlist, top, registry, sourceTexts, untranslatedText, tunnelRule, () -> false);
     }
 
-    private static Imported imported(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
-                                     List<String> sourceTexts, UnaryOperator<String> untranslatedText,
-                                     VerilogLayout.TunnelRule tunnelRule, BooleanSupplier cancelled) {
+    /** The same, stopped with a {@code CancellationException} at the layout's next check once {@code cancelled}. */
+    static Imported imported(YosysNetlist netlist, String top, ComponentTypeRegistry registry,
+                             List<String> sourceTexts, UnaryOperator<String> untranslatedText,
+                             VerilogLayout.TunnelRule tunnelRule, BooleanSupplier cancelled) {
         Objects.requireNonNull(netlist, "netlist");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(untranslatedText, "untranslatedText");
@@ -149,6 +155,9 @@ public final class VerilogImporter {
             notes.addAll(VerilogInitialValues.notes(module));
             VerilogPartMapper mapper = new VerilogPartMapper(module, names, sourceTexts);
             for (YosysCell cell : module.cells().values()) {
+                if (BOOKKEEPING_CELLS.contains(cell.type())) {
+                    continue;
+                }
                 CellMapping mapping = mapper.map(cell);
                 if (mapping.unsupported()) {
                     leftOut.add(new LeftOut(cell, mapping.notes()));

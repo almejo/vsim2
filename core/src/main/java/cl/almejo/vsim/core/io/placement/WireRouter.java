@@ -4,11 +4,10 @@ import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.function.Predicate;
@@ -32,7 +31,20 @@ public final class WireRouter {
     /** {@link Passage#cost} of a place a wire may not pass. */
     public static final int BLOCKED = -1;
 
+    /**
+     * The order places are looked at in: the cheapest estimate first (a step's {@code priority}) and, among equal
+     * ones, the farthest along. Every L-shaped way across an empty box costs the same, so without the second rule
+     * the search looked at the whole box before reaching the goal (a quarter of a million places for one long wire
+     * of a 32-bit design in gates); with it, it follows one way to the end. A search with no estimate (zero) is not
+     * changed by it: its priority is its cost.
+     */
+    private static final Comparator<Step> BEST_FIRST = Comparator.comparingInt(Step::priority)
+            .thenComparing(Comparator.comparingInt(Step::cost).reversed());
+
     private final GridOccupancy occupancy;
+    private long statesSearched;
+    private int lastSearchStates;
+    private boolean lastSearchStoppedAtItsBudget;
     /** The grid's own rules: a place another net takes may not be passed. */
     private final Passage strict;
 
@@ -63,11 +75,24 @@ public final class WireRouter {
         boolean isCrossing(GridPoint point, int net);
     }
 
-    /** One place and the way the wire arrived there ({@link #START} at the start). */
-    private record State(GridPoint point, int heading) {
+    /**
+     * How far one search may go: a wire longer than {@code longestWire} steps is not wanted (a tunnel is better, so
+     * the search does not look past it), and the search gives up after looking at {@code mostStates} places (each
+     * place counted once per way in), so a pin with no way costs a known amount however big the drawing is.
+     */
+    public record Limits(int longestWire, int mostStates) {
+        /** The longest wire and the most places of a search that is only bounded by its area. */
+        public static final Limits NONE = new Limits(Integer.MAX_VALUE, MOST_STATES);
+
+        public Limits {
+            if (longestWire < 0 || mostStates < 1) {
+                throw new IllegalArgumentException("limits " + longestWire + ", " + mostStates);
+            }
+        }
     }
 
-    private record Step(State state, int cost, int priority) {
+    /** A place the search reached: its slot in the {@link StateTable}, its cost so far and its estimate. */
+    private record Step(int slot, int cost, int length, int priority) {
     }
 
     /**
@@ -75,7 +100,7 @@ public final class WireRouter {
      * net's wire crosses), or empty when there is none nearby.
      */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal) {
-        return search(start, net, goal, point -> occupancy.isNear(point, MARGIN), MOST_STATES, point -> 0, strict);
+        return search(start, net, goal, point -> occupancy.isNear(point, MARGIN), Limits.NONE, point -> 0, strict);
     }
 
     /**
@@ -92,66 +117,231 @@ public final class WireRouter {
     /** Like {@link #route(GridPoint, int, Predicate, Bounds, ToIntFunction)}, under {@code passage}'s rules. */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
                                            ToIntFunction<GridPoint> estimate, Passage passage) {
+        return route(start, net, goal, area, estimate, passage, Limits.NONE);
+    }
+
+    /**
+     * Like {@link #route(GridPoint, int, Predicate, Bounds, ToIntFunction, Passage)}, within {@code limits}: empty
+     * when the only ways are longer than {@link Limits#longestWire()} or the search looked at
+     * {@link Limits#mostStates()} places without finding one. {@code estimate} must also never say more steps than
+     * the wire still needs, since the search leaves out the places from which the wire would be too long.
+     */
+    public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
+                                           ToIntFunction<GridPoint> estimate, Passage passage, Limits limits) {
         long places = (long) (area.width() + 1) * (area.height() + 1) * DIRECTIONS.length + 1;
-        return search(start, net, goal, area::contains, (int) Math.min(MOST_STATES, places), estimate, passage);
+        Optional<List<GridPoint>> wire = search(start, net, goal, area::contains, new Limits(limits.longestWire(),
+                (int) Math.min(limits.mostStates(), places)), estimate, passage);
+        lastSearchStoppedAtItsBudget = wire.isEmpty() && lastSearchStates >= limits.mostStates();
+        return wire;
+    }
+
+    /** The grid's own rules ({@link GridOccupancy}): a place another net takes may not be passed. */
+    public Passage gridRules() {
+        return strict;
+    }
+
+    /** How many places the searches of this router have looked at, all together (a layout's budget reads it). */
+    public long statesSearched() {
+        return statesSearched;
+    }
+
+    /**
+     * Whether the last search found no way because it reached its {@link Limits#mostStates()} with places still to
+     * look at (rather than having looked at every place it could reach).
+     */
+    public boolean lastSearchStoppedAtItsBudget() {
+        return lastSearchStoppedAtItsBudget;
     }
 
     private Optional<List<GridPoint>> search(GridPoint start, int net, Predicate<GridPoint> goal,
-                                             Predicate<GridPoint> allowed, int mostStates,
+                                             Predicate<GridPoint> allowed, Limits limits,
                                              ToIntFunction<GridPoint> estimate, Passage passage) {
-        Map<State, Integer> costs = new HashMap<>();
-        Map<State, State> previous = new HashMap<>();
-        PriorityQueue<Step> pending = new PriorityQueue<>(Comparator.comparingInt(Step::priority));
-        State first = new State(start, START);
-        costs.put(first, 0);
-        pending.add(new Step(first, 0, estimate.applyAsInt(start)));
-        while (!pending.isEmpty() && costs.size() < mostStates) {
+        StateTable states = new StateTable();
+        lastSearchStoppedAtItsBudget = false;
+        try {
+            return search(start, net, goal, allowed, limits, estimate, passage, states);
+        } finally {
+            lastSearchStates = states.size();
+            statesSearched += lastSearchStates;
+        }
+    }
+
+    // Loops and a table of primitives, not maps of records: a long wire of a big design looks at tens of thousands
+    // of places. The order the places are looked at in is the same as with maps (the same queue, the same steps).
+    private Optional<List<GridPoint>> search(GridPoint start, int net, Predicate<GridPoint> goal,
+                                             Predicate<GridPoint> allowed, Limits limits,
+                                             ToIntFunction<GridPoint> estimate, Passage passage,
+                                             StateTable states) {
+        PriorityQueue<Step> pending = new PriorityQueue<>(BEST_FIRST);
+        int first = states.add(start, START, 0, StateTable.NONE);
+        pending.add(new Step(first, 0, 0, estimate.applyAsInt(start)));
+        while (!pending.isEmpty() && states.size() < limits.mostStates()) {
             Step step = pending.poll();
-            State current = step.state();
-            if (step.cost() > costs.get(current)) {
+            int slot = step.slot();
+            if (step.cost() > states.cost(slot)) {
                 continue;
             }
-            if (!current.point().equals(start) && goal.test(current.point())
-                    && !passage.isCrossing(current.point(), net)) {
-                return Optional.of(corners(current, previous));
+            GridPoint point = states.point(slot);
+            int heading = states.heading(slot);
+            if (!point.equals(start) && goal.test(point) && !passage.isCrossing(point, net)) {
+                return Optional.of(corners(slot, states));
             }
-            boolean crossing = current.heading() != START && passage.isCrossing(current.point(), net);
+            boolean crossing = heading != START && passage.isCrossing(point, net);
             for (int direction = 0; direction < DIRECTIONS.length; direction++) {
-                if (crossing && direction != current.heading()) {
+                if (crossing && direction != heading) {
                     continue;
                 }
-                GridPoint next = current.point().translate(DIRECTIONS[direction][0], DIRECTIONS[direction][1]);
+                GridPoint next = point.translate(DIRECTIONS[direction][0], DIRECTIONS[direction][1]);
                 int passing = allowed.test(next) ? passage.cost(next, net, direction % 2 == 0) : BLOCKED;
                 if (passing < 0) {
                     continue;
                 }
-                boolean bends = current.heading() != START && direction != current.heading();
-                int cost = step.cost() + 1 + passing + (bends ? BEND_COST : 0);
-                State nextState = new State(next, direction);
-                if (cost < costs.getOrDefault(nextState, Integer.MAX_VALUE)) {
-                    costs.put(nextState, cost);
-                    previous.put(nextState, current);
-                    pending.add(new Step(nextState, cost, cost + estimate.applyAsInt(next)));
+                int left = estimate.applyAsInt(next);
+                int length = step.length() + 1;
+                if ((long) length + left > limits.longestWire()) {
+                    continue;
                 }
+                boolean bends = heading != START && direction != heading;
+                int cost = step.cost() + 1 + passing + (bends ? BEND_COST : 0);
+                int nextSlot = states.slotOf(next, direction);
+                if (nextSlot == StateTable.NONE) {
+                    nextSlot = states.add(next, direction, cost, slot);
+                } else if (cost < states.cost(nextSlot)) {
+                    states.update(nextSlot, cost, slot);
+                } else {
+                    continue;
+                }
+                pending.add(new Step(nextSlot, cost, length, cost + left));
             }
         }
         return Optional.empty();
     }
 
     /** The start, every bend and the goal of the path that ends at {@code last}. */
-    private static List<GridPoint> corners(State last, Map<State, State> previous) {
+    private static List<GridPoint> corners(int last, StateTable states) {
         List<GridPoint> corners = new ArrayList<>();
-        corners.add(last.point());
-        State current = last;
-        State before = previous.get(current);
-        while (before != null) {
-            if (before.heading() == START || before.heading() != current.heading()) {
-                corners.add(before.point());
+        corners.add(states.point(last));
+        int current = last;
+        int before = states.previous(current);
+        while (before != StateTable.NONE) {
+            if (states.heading(before) == START || states.heading(before) != states.heading(current)) {
+                corners.add(states.point(before));
             }
             current = before;
-            before = previous.get(current);
+            before = states.previous(current);
         }
         Collections.reverse(corners);
         return corners;
+    }
+
+    /**
+     * The places one search reached, each with the way in, its cheapest cost so far and the place it came from: an
+     * open-addressing table of primitives, which a search fills and reads millions of times in a big design.
+     */
+    private static final class StateTable {
+        /** No slot: a place not reached yet, or the start's previous place. */
+        static final int NONE = -1;
+        private static final int FIRST_CAPACITY = 1 << 10;
+        /** Spreads the keys over the table (the golden ratio's 64-bit constant, as Fibonacci hashing uses). */
+        private static final long SPREAD = 0x9E3779B97F4A7C15L;
+        /** Bits of the key that hold the heading (a direction, or the start). */
+        private static final int HEADING_BITS = 3;
+        /** Bits of the key that hold the row, above the heading. */
+        private static final int ROW_BITS = 31;
+
+        /** For each bucket of the hash, the slot of the place it holds, or {@link #NONE}. */
+        private int[] buckets = filledBuckets(FIRST_CAPACITY);
+        private long[] keys = new long[FIRST_CAPACITY / 2];
+        private GridPoint[] points = new GridPoint[FIRST_CAPACITY / 2];
+        private int[] costs = new int[FIRST_CAPACITY / 2];
+        private int[] previous = new int[FIRST_CAPACITY / 2];
+        private int size;
+
+        int size() {
+            return size;
+        }
+
+        GridPoint point(int slot) {
+            return points[slot];
+        }
+
+        int heading(int slot) {
+            return (int) (keys[slot] & ((1 << HEADING_BITS) - 1));
+        }
+
+        int cost(int slot) {
+            return costs[slot];
+        }
+
+        int previous(int slot) {
+            return previous[slot];
+        }
+
+        /** The slot of {@code point} entered {@code heading}-wise, or {@link #NONE}. */
+        int slotOf(GridPoint point, int heading) {
+            long key = keyOf(point, heading);
+            for (int bucket = bucketOf(key); ; bucket = (bucket + 1) & (buckets.length - 1)) {
+                int slot = buckets[bucket];
+                if (slot == NONE || keys[slot] == key) {
+                    return slot;
+                }
+            }
+        }
+
+        /** Adds a place not in the table yet; its slot. */
+        int add(GridPoint point, int heading, int cost, int from) {
+            if (size == keys.length) {
+                grow();
+            }
+            int slot = size++;
+            keys[slot] = keyOf(point, heading);
+            points[slot] = point;
+            costs[slot] = cost;
+            previous[slot] = from;
+            place(slot);
+            return slot;
+        }
+
+        void update(int slot, int cost, int from) {
+            costs[slot] = cost;
+            previous[slot] = from;
+        }
+
+        private void place(int slot) {
+            int bucket = bucketOf(keys[slot]);
+            while (buckets[bucket] != NONE) {
+                bucket = (bucket + 1) & (buckets.length - 1);
+            }
+            buckets[bucket] = slot;
+        }
+
+        /** Twice the room; the table is kept at most half full, so a probe finds a free bucket soon. */
+        private void grow() {
+            int capacity = keys.length * 2;
+            keys = Arrays.copyOf(keys, capacity);
+            points = Arrays.copyOf(points, capacity);
+            costs = Arrays.copyOf(costs, capacity);
+            previous = Arrays.copyOf(previous, capacity);
+            buckets = filledBuckets(capacity * 2);
+            for (int slot = 0; slot < size; slot++) {
+                place(slot);
+            }
+        }
+
+        private int bucketOf(long key) {
+            return (int) ((key * SPREAD) >>> (Long.SIZE - Integer.numberOfTrailingZeros(buckets.length)));
+        }
+
+        /** Column, row and heading in one number (a drawing is far smaller than 2²⁸ units across). */
+        private static long keyOf(GridPoint point, int heading) {
+            return ((long) point.x() << (ROW_BITS + HEADING_BITS))
+                    + ((long) point.y() << HEADING_BITS) + heading;
+        }
+
+        private static int[] filledBuckets(int capacity) {
+            int[] buckets = new int[capacity];
+            Arrays.fill(buckets, NONE);
+            return buckets;
+        }
     }
 }

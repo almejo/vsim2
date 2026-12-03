@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
@@ -56,6 +57,9 @@ import java.util.stream.IntStream;
  *   a wire or a part.</li>
  *   <li>Quick: each wire tries a straight or Z-shaped way first and searches only a box around its pins, so a module
  *   of hundreds of gates takes seconds; the layout checks whether the import was cancelled as it goes.</li>
+ *   <li>Bounded: a wire whose search would go over several screens, or look at too many places, gets a tunnel, and
+ *   each try has a budget for all its searches, so the import always ends: a 32-bit design in gates (about a
+ *   thousand parts) takes seconds instead of more than twenty minutes.</li>
  * </ul>
  */
 final class VerilogLayout {
@@ -65,7 +69,12 @@ final class VerilogLayout {
         static final TunnelRule DEFAULT = new TunnelRule(3, 40);
 
         boolean prefersTunnel(int wireLength, int straightDistance) {
-            return wireLength > detourFactor * straightDistance + slack;
+            return wireLength > longestWire(straightDistance);
+        }
+
+        /** The longest wire worth drawing between two pins {@code straightDistance} apart. */
+        int longestWire(int straightDistance) {
+            return detourFactor * straightDistance + slack;
         }
     }
 
@@ -150,10 +159,36 @@ final class VerilogLayout {
     /** Layouts tried again, with the nets whose tunnel found no place routed first, before giving up. */
     private static final int SQUEEZED_RETRIES = 2;
     /**
+     * A layout with more nets squeezed than this is not tried again: a few nets routed first find room (a module of
+     * shifts in gates went from 2 to none), but dozens do not (a 32-bit design in gates went from 27 to 19 in two
+     * more tries, two thirds of its import time), most of them pins of a joiner one row apart.
+     */
+    private static final int MOST_SQUEEZED_TO_RETRY = 4;
+    /**
      * Free rows added between the parts of every column when a big module's layout needs a tunnel: its second and
      * last try (an 8-bit ALU in gates went from 5 tunnels to none for a sixth more height, and routes faster).
      */
     private static final int ROOMIER_ROWS = 1;
+    /**
+     * The most places one wire's search may look at before the pin takes a tunnel. The longest search of the
+     * fixtures looks at about 43 000 (an 8-bit ALU in gates); a long wire across a 32-bit design in gates looked at up
+     * to 400 000, the old limit, and hundreds of them took the import past twenty minutes.
+     */
+    private static final int MOST_STATES_PER_WIRE = 60_000;
+    /**
+     * The most places all the wire searches of one attempt may look at; past it every wire still to draw is a
+     * straight or Z-shaped one, or a tunnel, so the import always ends (an 8-bit ALU in gates spends about 1.3
+     * million).
+     */
+    private static final int MOST_ROUTING_STATES = 8_000_000;
+    /**
+     * A pin farther than this from every point of its net gets its wire only when a straight or Z-shaped one is free,
+     * else a tunnel: a wire searched for over several screens is hard to follow, slow to find, and takes the tracks
+     * other wires need. The longest wire searched for in the fixtures is 349 units long (an 8-bit ALU in gates, 501
+     * units wide); a 32-bit design in gates, 1 500 units wide, had hundreds of 400 to 1 700, most of which found no
+     * way anyway.
+     */
+    private static final int LONGEST_SEARCHED_WIRE = 400;
 
     private final ComponentTypeRegistry registry;
     private final VerilogNames names;
@@ -206,7 +241,8 @@ final class VerilogLayout {
             attempt = new Attempt(nodes, columns, signals, 0, ROOMIER_ROWS, routedFirst);
             attempt.run();
         }
-        for (int retry = 1; retry <= SQUEEZED_RETRIES && !attempt.squeezed.isEmpty(); retry++) {
+        for (int retry = 1; retry <= SQUEEZED_RETRIES && !attempt.squeezed.isEmpty()
+                && attempt.squeezed.size() <= MOST_SQUEEZED_TO_RETRY; retry++) {
             routedFirst.addAll(attempt.squeezed);
             attempt = new Attempt(nodes, columns, signals, attempt.extraGap, attempt.extraRows, routedFirst);
             attempt.run();
@@ -327,6 +363,10 @@ final class VerilogLayout {
         private final CircuitDocument document = new CircuitDocument();
         private final GridOccupancy occupancy = new GridOccupancy();
         private final WireRouter router = new WireRouter(occupancy);
+        /** What {@link #isTooCostly} says of the last wire searched for. */
+        private boolean lastWireTooCostly;
+        /** The places the wire searches of this attempt have looked at (not the tunnels' short wires). */
+        private long wireStates;
         private final int[] columnOf;
         private final int[] left;
         private final int[] top;
@@ -759,9 +799,39 @@ final class VerilogLayout {
          * around {@code point} and the driver grown by {@code margin}; it heads for the box around the net's points.
          */
         private Optional<List<GridPoint>> routeToTheNet(GridPoint point, GridPoint driver, int net, int margin) {
+            return searchToTheNet(point, driver, net, margin, router.gridRules());
+        }
+
+        /**
+         * {@link #routeToTheNet} under {@code passage}'s rules, within a wire's limits: never longer than the tunnel
+         * rule allows, never more than {@value #MOST_STATES_PER_WIRE} places looked at; no search at all once the
+         * attempt has spent its {@value #MOST_ROUTING_STATES} ({@link #isTooCostly} then says so).
+         */
+        private Optional<List<GridPoint>> searchToTheNet(GridPoint point, GridPoint driver, int net, int margin,
+                                                          WireRouter.Passage passage) {
             Bounds netBox = netBoxes.get(net);
-            return router.route(point, net, candidate -> occupancy.isAnchored(candidate, net),
-                    grown(point, driver, margin), candidate -> distanceTo(netBox, candidate));
+            lastWireTooCostly = wireStates >= MOST_ROUTING_STATES || distanceTo(netBox, point) > LONGEST_SEARCHED_WIRE;
+            if (lastWireTooCostly) {
+                return Optional.empty();
+            }
+            Bounds area = grown(point, driver, margin);
+            long before = router.statesSearched();
+            Optional<List<GridPoint>> found = router.route(point, net, candidate -> occupancy.isAnchored(candidate, net),
+                    area, candidate -> distanceTo(netBox, candidate), passage,
+                    new WireRouter.Limits(tunnelRule.longestWire(distance(driver, point)), MOST_STATES_PER_WIRE));
+            wireStates += router.statesSearched() - before;
+            lastWireTooCostly = router.lastSearchStoppedAtItsBudget();
+            return found;
+        }
+
+        /**
+         * Whether the wire just searched for ({@link #searchToTheNet}) costs more than a tunnel is worth: it would be
+         * longer than {@value #LONGEST_SEARCHED_WIRE}, its search gave up at its budget, or the attempt has spent its
+         * whole budget for wires. A wider search, or one through other wires, would cost more still, so the pin gets
+         * a tunnel right away.
+         */
+        private boolean isTooCostly() {
+            return lastWireTooCostly;
         }
 
         private void anchor(GridPoint point, int net) {
@@ -815,7 +885,7 @@ final class VerilogLayout {
          */
         private boolean connect(int net, GridPoint point, GridPoint driver) {
             Optional<List<GridPoint>> path = pathFor(point, driver, net);
-            if (path.isEmpty()) {
+            if (path.isEmpty() && !isTooCostly()) {
                 path = routeToTheNet(point, driver, net, FAR_MARGIN);
             }
             if (path.isPresent()) {
@@ -825,12 +895,10 @@ final class VerilogLayout {
                 addPath(path.get(), net);
                 return true;
             }
-            if (!wiresMayTakeBack || busy.size() > MOST_RIP_DEPTH) {
+            if (isTooCostly() || !wiresMayTakeBack || busy.size() > MOST_RIP_DEPTH) {
                 return false;
             }
-            Bounds netBox = netBoxes.get(net);
-            Optional<List<GridPoint>> through = router.route(point, net, candidate -> occupancy.isAnchored(candidate,
-                    net), grown(point, driver, NEAR_MARGIN), candidate -> distanceTo(netBox, candidate), loose);
+            Optional<List<GridPoint>> through = searchToTheNet(point, driver, net, NEAR_MARGIN, loose);
             if (through.isEmpty() || tunnelRule.prefersTunnel(length(through.get()), distance(driver, point))) {
                 return false;
             }
@@ -930,14 +998,107 @@ final class VerilogLayout {
             if (consumer.y() == driver.y()) {
                 return freeUpToTheNet(List.of(consumer, driver), net);
             }
-            for (int x = consumer.x() - 1; x > driver.x(); x--) {
-                Optional<List<GridPoint>> path = freeUpToTheNet(List.of(consumer, new GridPoint(x, consumer.y()),
-                        new GridPoint(x, driver.y()), driver), net);
+            int stop = firstStopOnThePinsRow(consumer, driver, net);
+            RowPassage driverRow = new RowPassage(driver.y(), driver.x(), consumer.x(), net);
+            for (int x = consumer.x() - 1; x > stop; x--) {
+                Optional<List<GridPoint>> path = turningAt(consumer, x, driver, net, driverRow);
                 if (path.isPresent()) {
                     return path;
                 }
             }
+            if (stop > driver.x()) {
+                return freeUpToTheNet(List.of(consumer, new GridPoint(stop, consumer.y()),
+                        new GridPoint(stop, driver.y()), driver), net);
+            }
             return Optional.empty();
+        }
+
+        /**
+         * The column of the first point, left along the pin's row, where {@link #directPath} stops looking: a point
+         * of the net (every wire turning farther left is cut there, the same wire as turning there) or one the wire
+         * may not run along (every wire turning farther left runs over it); the driver's column when there is none.
+         * Trying each column across a 32-bit design in gates, each wire walked whole, was most of a long import once
+         * the router was quick.
+         */
+        private int firstStopOnThePinsRow(GridPoint consumer, GridPoint driver, int net) {
+            for (int x = consumer.x() - 1; x > driver.x(); x--) {
+                GridPoint point = new GridPoint(x, consumer.y());
+                if (joins(point, net) || !occupancy.admitsPassage(point, net, true)) {
+                    return x;
+                }
+            }
+            return driver.x();
+        }
+
+        /**
+         * {@link #freeUpToTheNet} of the Z-shaped wire turning in column {@code x}, for a column right of where the
+         * pin's row stops ({@link #firstStopOnThePinsRow}): the stretch along the pin's row is known free and without
+         * a point of the net, and the stretch along the driver's row is read from {@code driverRow}, so only the
+         * stretch up or down is walked.
+         */
+        private Optional<List<GridPoint>> turningAt(GridPoint consumer, int x, GridPoint driver, int net,
+                                                     RowPassage driverRow) {
+            GridPoint turn = new GridPoint(x, consumer.y());
+            GridPoint corner = new GridPoint(x, driver.y());
+            List<GridPoint> across = GridOccupancy.pointsOf(turn, corner);
+            for (GridPoint point : across.subList(1, across.size())) {
+                if (joins(point, net)) {
+                    return isFree(List.of(turn, point), net, Set.of(point))
+                            ? Optional.of(List.of(consumer, turn, point)) : Optional.empty();
+                }
+            }
+            OptionalInt joint = driverRow.lastJoinLeftOf(x);
+            if (joint.isEmpty() || !driverRow.isClearBetween(joint.getAsInt(), x)
+                    || !isFree(List.of(turn, corner), net, Set.of())) {
+                return Optional.empty();
+            }
+            return Optional.of(List.of(consumer, turn, corner, new GridPoint(joint.getAsInt(), driver.y())));
+        }
+
+        /** Whether a wire of {@code net} reaching {@code point} joins its net there (no other net's wire crosses). */
+        private boolean joins(GridPoint point, int net) {
+            return occupancy.isAnchored(point, net) && !occupancy.isCrossing(point, net);
+        }
+
+        /**
+         * One row between two columns as a wire of a net sees it, read once: where the wire would join its net, and
+         * how many of the points it may not run along lie left of each column.
+         */
+        private final class RowPassage {
+            private final int firstColumn;
+            /** For each column, the nearest column left of it where the wire joins its net, or -1 for none. */
+            private final int[] lastJoin;
+            /** For each column, how many columns left of it, from the first, the wire may not run along. */
+            private final int[] blockedBefore;
+
+            RowPassage(int row, int firstColumn, int lastColumn, int net) {
+                this.firstColumn = firstColumn;
+                int count = lastColumn - firstColumn + 1;
+                lastJoin = new int[count + 1];
+                blockedBefore = new int[count + 1];
+                int join = -1;
+                for (int index = 0; index < count; index++) {
+                    lastJoin[index] = join;
+                    GridPoint point = new GridPoint(firstColumn + index, row);
+                    blockedBefore[index + 1] = blockedBefore[index]
+                            + (occupancy.admitsPassage(point, net, true) ? 0 : 1);
+                    if (joins(point, net)) {
+                        join = index;
+                    }
+                }
+                lastJoin[count] = join;
+            }
+
+            /** The nearest column left of {@code column} where the wire joins its net. */
+            OptionalInt lastJoinLeftOf(int column) {
+                int join = lastJoin[column - firstColumn];
+                return join < 0 ? OptionalInt.empty() : OptionalInt.of(firstColumn + join);
+            }
+
+            /** Whether the wire may run along every point strictly between columns {@code from} and {@code to}. */
+            boolean isClearBetween(int from, int to) {
+                return blockedBefore[to - firstColumn] - blockedBefore[from + 1 - firstColumn] == 0;
+            }
         }
 
         /** {@code corners} cut at the first point already joined to {@code net}, when that wire may be drawn. */
@@ -965,30 +1126,82 @@ final class VerilogLayout {
          */
         private Optional<List<GridPoint>> feedbackPath(GridPoint consumer, GridPoint driver, int net) {
             int bottom = lowestRow(consumer.x(), driver.x()) + FEEDBACK_DROP;
+            WayDown consumerSide = new WayDown(consumer, -1, bottom + TUNNEL_SEARCH, net);
+            WayDown driverSide = new WayDown(driver, 1, bottom + TUNNEL_SEARCH, net);
             for (int drop = 0; drop <= TUNNEL_SEARCH; drop++) {
                 int row = bottom + drop;
+                RowPassage under = null; // read only when both sides fit somewhere on this row
                 for (int out = 1; out <= TUNNEL_SEARCH; out++) {
-                    List<GridPoint> driverSide = List.of(driver, driver.translate(out, 0),
-                            new GridPoint(driver.x() + out, row));
-                    if (!isFree(driverSide, net, Set.of(driver))) {
+                    if (!driverSide.isFree(out, row)) {
                         continue;
                     }
                     for (int in = 1; in <= TUNNEL_SEARCH; in++) {
-                        List<GridPoint> consumerSide = List.of(new GridPoint(consumer.x() - in, row),
-                                consumer.translate(-in, 0), consumer);
-                        if (!isFree(consumerSide, net, Set.of(consumer))) {
+                        if (!consumerSide.isFree(in, row)) {
                             continue;
                         }
-                        List<GridPoint> corners = List.of(consumer, consumer.translate(-in, 0),
-                                new GridPoint(consumer.x() - in, row), new GridPoint(driver.x() + out, row),
-                                driver.translate(out, 0), driver);
-                        if (isFree(corners, net)) {
-                            return Optional.of(corners);
+                        if (under == null) {
+                            under = new RowPassage(row, consumer.x() - TUNNEL_SEARCH, driver.x() + TUNNEL_SEARCH,
+                                    net);
+                        }
+                        // The two sides were checked; the stretch under the parts is the rest of the wire.
+                        if (under.isClearBetween(consumer.x() - in, driver.x() + out)) {
+                            return Optional.of(List.of(consumer, consumer.translate(-in, 0),
+                                    new GridPoint(consumer.x() - in, row), new GridPoint(driver.x() + out, row),
+                                    driver.translate(out, 0), driver));
                         }
                     }
                 }
             }
             return Optional.empty();
+        }
+
+        /**
+         * The side of a {@link #feedbackPath} at one of its pins, read once: out from the pin along its row for a
+         * few units, then down to a row under the parts. Asked for every row and every number of units, as the
+         * whole stretch walked each time, it was most of the time of a 32-bit design's feedback wires.
+         */
+        private final class WayDown {
+            private final GridPoint pin;
+            private final int step;
+            private final int net;
+            /** For each number of units out: the stretch along the pin's row is free and the wire may turn there. */
+            private final boolean[] turns;
+            /** For each number of units out: the first row below the pin's the wire may not run down through. */
+            private final int[] firstBlockedRow;
+
+            WayDown(GridPoint pin, int step, int lowestRow, int net) {
+                this.pin = pin;
+                this.step = step;
+                this.net = net;
+                turns = new boolean[TUNNEL_SEARCH + 1];
+                firstBlockedRow = new int[TUNNEL_SEARCH + 1];
+                boolean alongFree = true;
+                for (int units = 1; units <= TUNNEL_SEARCH; units++) {
+                    GridPoint turn = pin.translate(step * units, 0);
+                    if (units > 1) {
+                        alongFree &= occupancy.admitsPassage(pin.translate(step * (units - 1), 0), net, true);
+                    }
+                    turns[units] = alongFree && admitsAnEnd(turn, net);
+                    firstBlockedRow[units] = Integer.MAX_VALUE;
+                    for (int row = pin.y() + 1; row < lowestRow; row++) {
+                        if (!occupancy.admitsPassage(new GridPoint(turn.x(), row), net, false)) {
+                            firstBlockedRow[units] = row;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            /** Whether the side {@code units} out and down to {@code row} may be drawn ({@link #isFree}'s rules). */
+            boolean isFree(int units, int row) {
+                GridPoint turn = pin.translate(step * units, 0);
+                if (row <= pin.y()) {
+                    return Attempt.this.isFree(List.of(new GridPoint(turn.x(), row), turn, pin), net,
+                            Set.of(pin));
+                }
+                return turns[units] && row <= firstBlockedRow[units]
+                        && admitsAnEnd(new GridPoint(turn.x(), row), net);
+            }
         }
 
         /** The lowest row a part, or a wire, reaches between columns {@code fromX} and {@code toX}. */
@@ -1014,6 +1227,11 @@ final class VerilogLayout {
             return isFree(corners, net, Set.of(corners.getFirst(), corners.getLast()));
         }
 
+        /** Whether a wire of {@code net} may end or turn at {@code point} ({@link #isFree}'s rule for corners). */
+        private boolean admitsAnEnd(GridPoint point, int net) {
+            return occupancy.admitsPoint(point, net) && !partPoints.contains(point);
+        }
+
         /** Whether a wire along {@code corners} may be drawn for {@code net}; {@code ownPins} are not checked. */
         private boolean isFree(List<GridPoint> corners, int net, Set<GridPoint> ownPins) {
             for (int index = 1; index < corners.size(); index++) {
@@ -1025,8 +1243,7 @@ final class VerilogLayout {
                         continue;
                     }
                     boolean end = point.equals(from) || point.equals(to);
-                    if (end ? !occupancy.admitsPoint(point, net) || partPoints.contains(point)
-                            : !occupancy.admitsPassage(point, net, horizontal)) {
+                    if (end ? !admitsAnEnd(point, net) : !occupancy.admitsPassage(point, net, horizontal)) {
                         return false;
                     }
                 }
