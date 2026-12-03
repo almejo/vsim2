@@ -32,6 +32,7 @@ public final class VerilogImportTexts {
     static final String FAILURE_NO_MODULES = "verilogImport.dialog.failure.noModules";
     static final String ERRORS_TITLE = "verilogImport.dialog.errors.title";
     static final String ERRORS_INTRO = "verilogImport.dialog.errors.intro";
+    static final String ERRORS_CRASH_INTRO = "verilogImport.dialog.errors.crashIntro";
     static final String ERRORS_LINE = "verilogImport.dialog.errors.line";
     static final String ERRORS_PLACE = "verilogImport.dialog.errors.place";
     static final String ERRORS_SHOW_OUTPUT = "verilogImport.dialog.errors.showOutput";
@@ -93,7 +94,7 @@ public final class VerilogImportTexts {
             WINDOW_SOURCES, WINDOW_JSON, WINDOW_JSON_HINT, WINDOW_FOLD, WINDOW_CANCEL, YOSYS_SEARCHING, YOSYS_READY,
             YOSYS_MISSING, YOSYS_FAILED, YOSYS_WHY_NOT_FOUND, YOSYS_WHY_TIMEOUT, YOSYS_WHY_CANCELLED, YOSYS_WHY_IO,
             YOSYS_WHY_REJECTED, ERRORS_EXIT_CODE, ERRORS_NO_OUTPUT, ERRORS_NOT_A_NETLIST, ERRORS_MISSING_MODULE,
-            ERRORS_MISSING_MODULE_UNPLACED, ERRORS_CRASHED, WINDOW_SOURCES_HINT, YOSYS_INSTALL, YOSYS_INSTALL_TEXT, YOSYS_CHANGE, COMMAND_TITLE,
+            ERRORS_MISSING_MODULE_UNPLACED, ERRORS_CRASHED, ERRORS_CRASH_INTRO, WINDOW_SOURCES_HINT, YOSYS_INSTALL, YOSYS_INSTALL_TEXT, YOSYS_CHANGE, COMMAND_TITLE,
             COMMAND_LABEL, COMMAND_HINT, COMMAND_TEST, COMMAND_TESTING, COMMAND_WORKS, COMMAND_FAILS, COMMAND_SAVE,
             PREFERENCES_INTRO, HELP_INTRO, HELP_FILE_V, HELP_FILE_SV, HELP_FILES, HELP_COPY, EXAMPLE_FILE_V, EXAMPLE_FILE_SV, EXAMPLE_MODULE);
 

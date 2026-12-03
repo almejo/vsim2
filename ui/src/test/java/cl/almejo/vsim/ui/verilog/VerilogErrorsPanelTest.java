@@ -119,4 +119,16 @@ class VerilogErrorsPanelTest {
         assertThat(longLog.getPreferredSize().height).isGreaterThan(shortLog.getPreferredSize().height);
         assertThat(longLog.getPreferredSize().height - folded).isLessThan(20 * lineHeight);
     }
+
+    @Test
+    void whenTheOnlyRowIsACrashTheIntroDoesNotTalkOfErrorsInTheVerilog() {
+        VerilogErrorsPanel crash = new VerilogErrorsPanel(List.of(YosysMessage.crashed()), "log");
+        VerilogErrorsPanel error = new VerilogErrorsPanel(List.of(YosysMessage.noOutput()), "log");
+
+        assertThat(crash.introText()).isEqualTo("Yosys no pudo terminar de leer los archivos. No se importó nada.");
+        assertThat(error.introText()).startsWith("Yosys encontró un error en el Verilog");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(new VerilogErrorsPanel(List.of(YosysMessage.crashed()), "log").introText())
+                .isEqualTo("Yosys could not finish reading the files. Nothing was imported.");
+    }
 }

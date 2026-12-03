@@ -40,12 +40,14 @@ final class VerilogErrorsPanel extends JPanel {
 
     private final JScrollPane output;
     private final List<String> lines;
+    private final String intro;
     private final JButton showOutput = new LinkButton(foldText(false), FOLD_NAME);
 
     VerilogErrorsPanel(List<YosysMessage> errors, String log) {
         super(new MigLayout("insets dialog, wrap 1, gapy related, hidemode 3", "[grow, fill]"));
         lines = errors.stream().map(VerilogErrorsPanel::line).toList();
-        add(Prose.block(Messages.format(VerilogImportTexts.ERRORS_INTRO, errors.size())), Prose.width());
+        intro = introFor(errors);
+        add(Prose.block(intro), Prose.width());
         add(list(errors), Prose.width());
         JTextArea full = Prose.block(log);
         full.setOpaque(true);
@@ -150,6 +152,17 @@ final class VerilogErrorsPanel extends JPanel {
                     message.text());
             case CRASHED -> Messages.text(VerilogImportTexts.ERRORS_CRASHED);
         };
+    }
+
+    /** A crash alone is not «errors in the Verilog»: it has its own sentence. */
+    private static String introFor(List<YosysMessage> errors) {
+        boolean onlyACrash = errors.size() == 1 && errors.getFirst().kind() == YosysMessage.Kind.CRASHED;
+        return onlyACrash ? Messages.text(VerilogImportTexts.ERRORS_CRASH_INTRO)
+                : Messages.format(VerilogImportTexts.ERRORS_INTRO, errors.size());
+    }
+
+    String introText() {
+        return intro;
     }
 
     String listedText() {
