@@ -66,4 +66,20 @@ class VerilogPreferencesPanelTest {
 
         assertThat(panel.commandPanel().resultLine().getText()).isEqualTo("Funciona: Yosys 0.71");
     }
+
+    @Test
+    void aLongVersionLineDoesNotWidenThePage() {
+        String longVersion = "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/bin/clang -O3)";
+        YosysProbe probe = new YosysProbe(name -> Optional.<Path>empty(),
+                new FakeYosysLauncher((command, directory) -> longVersion + "\n"), Runnable::run, Runnable::run);
+        VerilogPreferencesPanel panel = new VerilogPreferencesPanel(preferences, probe, Runnable::run, Runnable::run);
+        panel.commandPanel().field().setText("yosys-x");
+        int before = panel.getPreferredSize().width;
+
+        panel.commandPanel().testButton().doClick();
+
+        assertThat(panel.commandPanel().resultLine().getText()).isEqualTo("Funciona: Yosys 0.71");
+        assertThat(panel.commandPanel().resultLine().getToolTipText()).isEqualTo(longVersion);
+        assertThat(panel.getPreferredSize().width).isEqualTo(before);
+    }
 }

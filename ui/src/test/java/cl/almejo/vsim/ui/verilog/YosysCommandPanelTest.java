@@ -62,7 +62,8 @@ class YosysCommandPanelTest {
         assertThat(ran).isEmpty();
         runWorker();
         assertThat(ran).containsExactly(List.of("docker", "run", "yosys", "-V"));
-        assertThat(panel.resultLine().getText()).isEqualTo("Funciona: Yosys 0.50 (git sha1 abc)");
+        assertThat(panel.resultLine().getText()).isEqualTo("Funciona: Yosys 0.50");
+        assertThat(panel.resultLine().getToolTipText()).isEqualTo("Yosys 0.50 (git sha1 abc)");
         assertThat(panel.resultLine().tone()).isEqualTo(StatusLabel.Tone.OK);
     }
 

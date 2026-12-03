@@ -124,11 +124,25 @@ final class YosysCommandPanel extends JPanel {
 
     private void show(Tried tried) {
         switch (tried) {
-            case Tried.Worked worked ->
-                    result.say(StatusLabel.Tone.OK, Messages.format(VerilogImportTexts.COMMAND_WORKS, worked.version()));
-            case Tried.Failed failed ->
-                    result.say(StatusLabel.Tone.PROBLEM, Messages.format(VerilogImportTexts.COMMAND_FAILS, failed.why()));
+            case Tried.Worked worked -> {
+                result.say(StatusLabel.Tone.OK,
+                        Messages.format(VerilogImportTexts.COMMAND_WORKS, shortVersion(worked.version())));
+                result.setToolTipText(worked.version());
+            }
+            case Tried.Failed failed -> {
+                result.say(StatusLabel.Tone.PROBLEM, Messages.format(VerilogImportTexts.COMMAND_FAILS, failed.why()));
+                result.setToolTipText(null);
+            }
         }
+    }
+
+    /**
+     * {@code Yosys 0.71} out of {@code Yosys 0.71 (git sha1 …, Clang …)}: the build details can be wider than the page,
+     * so they stay in the line's tooltip.
+     */
+    static String shortVersion(String version) {
+        int details = version.indexOf(" (");
+        return details < 0 ? version : version.substring(0, details);
     }
 
     /** What is typed, stripped; empty to look in the PATH. */
