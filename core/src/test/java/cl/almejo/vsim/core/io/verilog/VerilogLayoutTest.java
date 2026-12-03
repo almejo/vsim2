@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.io.verilog;
 import cl.almejo.vsim.core.bundled.ExampleSimulation;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
@@ -228,6 +229,59 @@ class VerilogLayoutTest {
             VerilogImporterTest.set(simulation, Map.of("clk", Value.ZERO));
         }
         assertThat(VerilogImporterTest.output(simulation, "cuenta")).isEqualTo(3);
+    }
+
+    /**
+     * A register's output going back to two parts before it ({@code q <= (q + a) + q}) is one run under the parts
+     * with a tap up to each, not one loop back to the register per part: the factorial's six registers drew a dense
+     * bundle of loops under the whole circuit.
+     */
+    @Test
+    void aRegisterFeedingBackToTwoPartsRunsOnceUnderTheParts() {
+        YosysNetlist netlist = VerilogTestImports.netlistOf("""
+                {"modules": {"top": {"attributes": {"top": "1"},
+                  "ports": {"clk": {"direction": "input", "bits": [2]},
+                            "a": {"direction": "input", "bits": [3, 4, 5, 6]},
+                            "q": {"direction": "output", "bits": [7, 8, 9, 10]}},
+                  "cells": {
+                    "first": {"hide_name": 1, "type": "$add",
+                      "parameters": {"A_SIGNED": 0, "A_WIDTH": 4, "B_SIGNED": 0, "B_WIDTH": 4, "Y_WIDTH": 4},
+                      "port_directions": {"A": "input", "B": "input", "Y": "output"},
+                      "connections": {"A": [3, 4, 5, 6], "B": [7, 8, 9, 10], "Y": [11, 12, 13, 14]}},
+                    "second": {"hide_name": 1, "type": "$add",
+                      "parameters": {"A_SIGNED": 0, "A_WIDTH": 4, "B_SIGNED": 0, "B_WIDTH": 4, "Y_WIDTH": 4},
+                      "port_directions": {"A": "input", "B": "input", "Y": "output"},
+                      "connections": {"A": [11, 12, 13, 14], "B": [7, 8, 9, 10], "Y": [15, 16, 17, 18]}},
+                    "register": {"hide_name": 1, "type": "$dff",
+                      "parameters": {"CLK_POLARITY": "1", "WIDTH": 4},
+                      "port_directions": {"CLK": "input", "D": "input", "Q": "output"},
+                      "connections": {"CLK": [2], "D": [15, 16, 17, 18], "Q": [7, 8, 9, 10]}}},
+                  "netnames": {"q": {"hide_name": 0, "bits": [7, 8, 9, 10]}}}}}
+                """);
+        Imported imported = VerilogTestImports.imported(netlist, VerilogLayout.TunnelRule.DEFAULT);
+        CircuitDocument document = imported.result().document();
+        ComponentTypeRegistry registry = registryFor(document);
+        int lowestPart = document.components().stream().mapToInt(part -> bounds(registry, part).maximumY()).max()
+                .orElseThrow();
+        Component register = ofType(document, StandardComponentTypes.REGISTER).getFirst();
+        int output = registry.typeOf(register).forComponent(register).pins().stream().map(PinSpec::name)
+                .toList().indexOf("Q");
+        Net fedBack = new NetlistCompiler(registry).compile(document).netForPin(new PinRef(register.id(), output))
+                .orElseThrow();
+        Set<Integer> rowsUnderTheParts = document.wires().stream().filter(wire -> fedBack.wires().contains(wire.id()))
+                .filter(wire -> wire.start().y() == wire.end().y() && wire.start().y() > lowestPart)
+                .map(wire -> wire.start().y()).collect(Collectors.toSet());
+        assertThat(rowsUnderTheParts).hasSize(1);
+        assertJoinsExactly(imported);
+        ExampleSimulation simulation = VerilogImporterTest.simulation(document);
+        VerilogImporterTest.set(simulation, Map.of("clk", Value.ZERO, "a", Value.of(4, 3)));
+        int expected = 0;
+        for (int tick = 1; tick <= 4; tick++) {
+            VerilogImporterTest.set(simulation, Map.of("clk", Value.ONE));
+            VerilogImporterTest.set(simulation, Map.of("clk", Value.ZERO));
+            expected = (2 * expected + 3) & 0xF;
+            assertThat(VerilogImporterTest.output(simulation, "q")).as("tick %d", tick).isEqualTo(expected);
+        }
     }
 
     // --- helpers ---

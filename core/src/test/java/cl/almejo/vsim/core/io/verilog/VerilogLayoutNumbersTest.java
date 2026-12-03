@@ -50,6 +50,9 @@ class VerilogLayoutNumbersTest {
         for (String name : from.map(VerilogLayoutNumbersTest::designsIn).orElse(VerilogTestImports.EVERY_FIXTURE)
                 .stream().filter(fixture -> only.isEmpty() || List.of(only.split(",")).contains(fixture)).toList()) {
             for (VerilogLevel level : VerilogLevel.values()) {
+                if (from.isPresent() && !Files.exists(jsonIn(from.get(), name, level))) {
+                    continue;
+                }
                 long best = Long.MAX_VALUE;
                 Imported imported = null;
                 for (int run = 0; run < TIMED_RUNS; run++) {
@@ -89,12 +92,15 @@ class VerilogLayoutNumbersTest {
         try {
             Path source = folder.resolve(name + ".v");
             String text = Files.readString(Files.exists(source) ? source : folder.resolve(name + ".sv"));
-            YosysNetlist netlist = VerilogTestImports.netlistOf(Files.readString(
-                    folder.resolve(name + "." + VerilogFixturesTest.suffix(level) + ".json")));
+            YosysNetlist netlist = VerilogTestImports.netlistOf(Files.readString(jsonIn(folder, name, level)));
             return VerilogTestImports.imported(netlist, List.of(text), VerilogLayout.TunnelRule.DEFAULT);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    private static Path jsonIn(Path folder, String name, VerilogLevel level) {
+        return folder.resolve(name + "." + VerilogFixturesTest.suffix(level) + ".json");
     }
 
     /** The wires' total length in grid units. */

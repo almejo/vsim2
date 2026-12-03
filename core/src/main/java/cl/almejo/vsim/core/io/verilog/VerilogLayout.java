@@ -844,8 +844,8 @@ final class VerilogLayout {
         }
 
         private boolean goesBack(BusGlue.Signal signal) {
-            int driverX = pinPoint(signal.driver()).x();
-            return signal.consumers().stream().anyMatch(consumer -> pinPoint(consumer).x() <= driverX);
+            GridPoint driver = pinPoint(signal.driver());
+            return signal.consumers().stream().anyMatch(consumer -> goesBack(pinPoint(consumer), driver));
         }
 
         private int span(BusGlue.Signal signal) {
@@ -854,8 +854,23 @@ final class VerilogLayout {
                     .orElse(0);
         }
 
+        /** Whether a wire from {@code driver} to the pin at {@code point} goes back to it, under the parts. */
+        private static boolean goesBack(GridPoint point, GridPoint driver) {
+            return point.x() <= driver.x();
+        }
+
         /**
-         * Each consumer of signal {@code net}, nearest first ({@link #connect}); the ones left without a wire (or
+         * The order of a signal's consumers: the ones ahead nearest first, so the wire is a trunk with taps; the ones
+         * behind farthest first, so the first loop under the parts runs the whole way and the others only drop to it
+         * ({@link #feedbackTap}).
+         */
+        private static int routingDistance(GridPoint point, GridPoint driver) {
+            int distance = distance(driver, point);
+            return goesBack(point, driver) ? -distance : distance;
+        }
+
+        /**
+         * Each consumer of signal {@code net} in {@link #routingDistance}'s order ({@link #connect}); the ones left without a wire (or
          * whose wire is a long detour) get a tunnel, placed right away while there is still room around the pins.
          */
         private void routeSignal(int net) {
@@ -864,7 +879,8 @@ final class VerilogLayout {
             GridPoint driver = pinPoint(signal.driver());
             anchor(driver, net);
             List<BusGlue.Endpoint> consumers = new ArrayList<>(signal.consumers());
-            consumers.sort(Comparator.comparingInt(consumer -> distance(driver, pinPoint(consumer))));
+            consumers.sort(Comparator.comparing((BusGlue.Endpoint consumer) -> goesBack(pinPoint(consumer), driver))
+                    .thenComparingInt(consumer -> routingDistance(pinPoint(consumer), driver)));
             List<BusGlue.Endpoint> tunnelledHere = new ArrayList<>();
             for (BusGlue.Endpoint consumer : consumers) {
                 checkCancelled();
@@ -981,7 +997,8 @@ final class VerilogLayout {
          * failing those, the router's inside a box around the two pins.
          */
         private Optional<List<GridPoint>> pathFor(GridPoint point, GridPoint driver, int net) {
-            Optional<List<GridPoint>> simple = point.x() <= driver.x() ? feedbackPath(point, driver, net)
+            Optional<List<GridPoint>> simple = goesBack(point, driver)
+                    ? feedbackTap(point, net).or(() -> feedbackPath(point, driver, net))
                     : directPath(point, driver, net);
             if (simple.isPresent()) {
                 return simple;
@@ -1150,6 +1167,27 @@ final class VerilogLayout {
                                     driver.translate(out, 0), driver));
                         }
                     }
+                }
+            }
+            return Optional.empty();
+        }
+
+        /**
+         * A short wire from a pin behind its driver down to its net's wires below it, mostly the loop an earlier pin
+         * of the signal already runs under the parts: left out of the pin, then straight down to the first point of
+         * the net, tried with the first free columns next to the pin. Empty when nothing of the net lies below.
+         */
+        private Optional<List<GridPoint>> feedbackTap(GridPoint consumer, int net) {
+            int lowest = netBoxes.get(net).maximumY();
+            if (lowest <= consumer.y()) {
+                return Optional.empty();
+            }
+            for (int in = 1; in <= TUNNEL_SEARCH; in++) {
+                GridPoint turn = consumer.translate(-in, 0);
+                Optional<List<GridPoint>> tap = freeUpToTheNet(List.of(consumer, turn,
+                        new GridPoint(turn.x(), lowest)), net);
+                if (tap.isPresent()) {
+                    return tap;
                 }
             }
             return Optional.empty();
