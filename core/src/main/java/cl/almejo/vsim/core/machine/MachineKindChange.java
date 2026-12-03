@@ -246,16 +246,20 @@ public final class MachineKindChange {
         }
 
         /**
-         * The values of the moved outputs a state can be entered with, in order: its own (the initial state's after
-         * a reset, and any state's when it stays for lack of an arrow), then each entering arrow's in model order.
+         * The values of the moved outputs a state can be entered with, in order: the initial state's after a reset,
+         * then each entering arrow's in model order, then its own when it stays for lack of an arrow. After a reset
+         * the initial state shows what every arrow entering it gives when they all agree (so a Moore machine taken to
+         * Mealy and back is the same machine, its initial state not split), else its own values.
          */
         private Set<List<Boolean>> entries(MachineState state) {
+            Set<List<Boolean>> arrows = new LinkedHashSet<>();
+            machine.transitions().stream().filter(transition -> transition.toId().equals(state.id()))
+                    .forEach(transition -> arrows.add(arrowValues(transition)));
             Set<List<Boolean>> entries = new LinkedHashSet<>();
             if (machine.initialStateId().filter(state.id()::equals).isPresent()) {
-                entries.add(ownValues(state));
+                entries.add(arrows.size() == 1 ? arrows.iterator().next() : ownValues(state));
             }
-            machine.transitions().stream().filter(transition -> transition.toId().equals(state.id()))
-                    .forEach(transition -> entries.add(arrowValues(transition)));
+            entries.addAll(arrows);
             if (entries.isEmpty() || staysForSomeInput(machine, state.id())) {
                 entries.add(ownValues(state));
             }

@@ -124,6 +124,42 @@ class MachineKindChangeTest {
     }
 
     @Test
+    void anInitialStateEnteredAlwaysWithTheSameOutputsTakesThemAtResetAndIsNotSplit() {
+        // A is entered only by B's arrow, with Z=1: after a reset it shows Z=1 too, as it would after that arrow
+        List<MachineState> states = List.of(state("a", "A", 0, List.of()), state("b", "B", 100, List.of()));
+        List<MachineTransition> transitions = List.of(
+                new MachineTransition("t1", "a", "b", "", List.of(Z_OFF)),
+                new MachineTransition("t2", "b", "a", "", List.of(Z_ON)));
+        StateMachine mealy = new StateMachine(states, transitions, Optional.of("a"), List.of("x"), List.of("Z"),
+                false, false, StateMachine.EDGE_FALLING, List.of());
+
+        KindChangePreview preview = MachineKindChange.toMoore(mealy);
+
+        assertThat(preview.splits()).isEmpty();
+        assertThat(preview.result().states()).extracting(MachineState::name).containsExactly("A", "B");
+        assertThat(preview.result().state("a").orElseThrow().outputs()).contains(Z_ON);
+        assertEquivalent(mealy, preview, Direction.TO_MOORE);
+    }
+
+    @Test
+    void anInitialStateEnteredWithDifferentOutputsIsStillSplit() {
+        // A is entered by its own loop with Z=0 and by B's arrow with Z=1
+        List<MachineState> states = List.of(state("a", "A", 0, List.of()), state("b", "B", 100, List.of()));
+        List<MachineTransition> transitions = List.of(
+                new MachineTransition("t1", "a", "a", "x'", List.of(Z_OFF)),
+                new MachineTransition("t2", "a", "b", "x", List.of(Z_OFF)),
+                new MachineTransition("t3", "b", "a", "", List.of(Z_ON)));
+        StateMachine mealy = new StateMachine(states, transitions, Optional.of("a"), List.of("x"), List.of("Z"),
+                false, false, StateMachine.EDGE_FALLING, List.of());
+
+        KindChangePreview preview = MachineKindChange.toMoore(mealy);
+
+        assertThat(preview.splits()).extracting(StateSplit::originalStateId).containsExactly("a");
+        assertThat(preview.result().initialStateId()).contains("a");
+        assertEquivalent(mealy, preview, Direction.TO_MOORE);
+    }
+
+    @Test
     void aMachineAlreadyMealyStaysAsItIs() {
         StateMachine mealy = mealyDetector();
 

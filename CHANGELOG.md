@@ -54,6 +54,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Máquinas de estado, «⇄ Pasar a Moore»: una máquina de Moore pasada a Mealy y de vuelta a Moore vuelve a ser la misma. Antes el estado inicial se separaba en dos (en el «Semáforo», «Rojo» con todas las luces apagadas y «Rojo'» con la roja) y la prueba guardada fallaba; ahora, si todas las flechas que llegan al estado inicial dan las mismas salidas, al reiniciar las muestra también y no se separa. Ver [Pasar de Moore a Mealy y al revés](docs/funciones/componentes.md#pasar-de-moore-a-mealy-y-al-revés).
 - Máquinas de estado, «Convertir a circuito…», paso «5 Crear»: la ayuda ya no dice que la copia se pone al lado de la máquina, sin conectar y seleccionada: dice lo que pasa de verdad, que el componente queda en el puntero, un clic lo pone donde quieras, Esc cancela y un solo Deshacer lo quita.
 - Máquinas de estado: la imagen, el PDF y la impresión de un diagrama ya no muestran la ✕ y el «–» de las notas, que solo sirven en la pestaña.
 - Máquinas de estado, modo prueba: el resumen de una prueba con un ✗ vuelve a tener su espacio antes de « · en el flanco…» (decía «1 ✗· en el flanco 2…»).
