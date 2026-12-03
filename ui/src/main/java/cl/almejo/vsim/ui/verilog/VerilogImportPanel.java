@@ -125,6 +125,7 @@ final class VerilogImportPanel extends JPanel {
         sources.addActionListener(action -> actions.chooseSources(this).ifPresent(
                 files -> begin(new Request(Kind.SOURCES, preferences.verilogLevel(), files))));
         block.add(sources, "align left");
+        block.add(Prose.muted(Messages.text(VerilogImportTexts.WINDOW_SOURCES_HINT)), Prose.width());
         status.setName(STATUS_NAME);
         JPanel line = new JPanel(new MigLayout("insets 0, gapx " + UIScale.scale(LINK_GAP) + ", hidemode 3"));
         line.add(status);

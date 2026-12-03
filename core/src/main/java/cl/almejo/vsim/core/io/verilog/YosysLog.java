@@ -22,6 +22,16 @@ public final class YosysLog {
     /** The line slang's frontend ends with whenever it refuses the design (syntax, elaboration or unsupported code). */
     private static final Pattern SLANG_REFUSAL = Pattern.compile("^ERROR: Design elaboration failed\\b.*$");
 
+    /** {@code unknown module 'x'} (slang), {@code Unknown module `\x'.} (classic). */
+    private static final Pattern UNKNOWN_MODULE = Pattern.compile("^unknown module [`']\\\\?([^`']+)'\\.?$",
+            Pattern.CASE_INSENSITIVE);
+    /** {@code Module `\x' referenced in module `\y' in cell `\z' is not part of the design.} (hierarchy -check). */
+    private static final Pattern NOT_PART_OF_THE_DESIGN = Pattern.compile(
+            "^Module [`']\\\\?([^`']+)' referenced in module .* is not part of the design\\.?$");
+    /** What a Yosys that died leaves: the WebAssembly trap with its backtrace, or the Python traceback around it. */
+    private static final List<String> CRASH_SIGNATURES = List.of("wasm trap", "WASMTIME_BACKTRACE_DETAILS",
+            "wasm backtrace", "Traceback (most recent call last)");
+
     private YosysLog() {
     }
 
@@ -29,8 +39,35 @@ public final class YosysLog {
         return Pattern.compile("^(?:(.+?):" + PLACE + ": )?" + keyword + ": (.*)$");
     }
 
+    /**
+     * The error lines. A module nobody defines comes as {@link YosysMessage.Kind#MISSING_MODULE}; slang's summary line
+     * ({@code Design elaboration failed}) is left out when other errors say what went wrong (the log keeps it).
+     */
     public static List<YosysMessage> errors(String log) {
-        return messages(log, ERROR_LINE);
+        List<YosysMessage> all = messages(log, ERROR_LINE).stream().map(YosysLog::classified).toList();
+        List<YosysMessage> detailed = all.stream().filter(message -> !isSummary(message)).toList();
+        return detailed.isEmpty() ? all : detailed;
+    }
+
+    /** Whether {@code log} is what a Yosys that crashed leaves (not a refusal of the Verilog with its error lines). */
+    public static boolean crashed(String log) {
+        return CRASH_SIGNATURES.stream().anyMatch(log::contains);
+    }
+
+    private static boolean isSummary(YosysMessage message) {
+        return message.kind() == YosysMessage.Kind.FROM_YOSYS && SLANG_REFUSAL.matcher("ERROR: " + message.text())
+                .matches();
+    }
+
+    private static YosysMessage classified(YosysMessage message) {
+        String text = message.text();
+        Matcher unknown = UNKNOWN_MODULE.matcher(text);
+        if (unknown.matches()) {
+            return YosysMessage.missingModule(message.file(), message.line(), unknown.group(1));
+        }
+        Matcher missing = NOT_PART_OF_THE_DESIGN.matcher(text);
+        return missing.matches() ? YosysMessage.missingModule(message.file(), message.line(), missing.group(1))
+                : message;
     }
 
     /**

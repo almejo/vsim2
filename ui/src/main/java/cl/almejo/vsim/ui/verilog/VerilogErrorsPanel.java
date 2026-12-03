@@ -40,24 +40,37 @@ final class VerilogErrorsPanel extends JPanel {
 
     private final JScrollPane output;
     private final List<String> lines;
+    private final String intro;
     private final JButton showOutput = new LinkButton(foldText(false), FOLD_NAME);
 
     VerilogErrorsPanel(List<YosysMessage> errors, String log) {
         super(new MigLayout("insets dialog, wrap 1, gapy related, hidemode 3", "[grow, fill]"));
         lines = errors.stream().map(VerilogErrorsPanel::line).toList();
-        add(Prose.block(Messages.format(VerilogImportTexts.ERRORS_INTRO, errors.size())), Prose.width());
+        intro = introFor(errors);
+        add(Prose.block(intro), Prose.width());
         add(list(errors), Prose.width());
         JTextArea full = Prose.block(log);
         full.setOpaque(true);
         full.setFont(new Font(Font.MONOSPACED, Font.PLAIN, full.getFont().getSize()));
         full.setLineWrap(true);
-        full.setRows(OUTPUT_ROWS);
+        full.setRows(outputRows(log, full));
         full.setCaretPosition(0);
         output = new JScrollPane(full);
         output.setVisible(false);
         showOutput.addActionListener(action -> toggleOutput());
         add(showOutput, "growx 0, alignx left");
         add(output, Prose.width());
+    }
+
+    /**
+     * The lines the output takes at the dialog's width (a long line wraps), at least one and at most
+     * {@link #OUTPUT_ROWS}: the area is as tall as its text and scrolls beyond that.
+     */
+    private static int outputRows(String log, JTextArea area) {
+        int columns = Math.max(1, UIScale.scale(Prose.UNSCALED_WIDTH) / area.getFontMetrics(area.getFont())
+                .charWidth('m') - 2);
+        int rows = log.lines().mapToInt(line -> Math.max(1, (line.length() + columns - 1) / columns)).sum();
+        return Math.max(1, Math.min(OUTPUT_ROWS, rows));
     }
 
     /** The errors as rows; a list longer than {@link #VISIBLE_ROWS} rows is cut there and scrolls. */
@@ -118,7 +131,9 @@ final class VerilogErrorsPanel extends JPanel {
 
     /** {@code file:line} (or {@code file}) when Yosys names the place of the error. */
     private static Optional<String> place(YosysMessage message) {
-        if (message.kind() != YosysMessage.Kind.FROM_YOSYS || message.file().isEmpty()) {
+        boolean named = message.kind() == YosysMessage.Kind.FROM_YOSYS
+                || message.kind() == YosysMessage.Kind.MISSING_MODULE;
+        if (!named || message.file().isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(message.file().get() + message.line().stream().mapToObj(number -> ":" + number)
@@ -132,7 +147,22 @@ final class VerilogErrorsPanel extends JPanel {
             case EXIT_CODE -> Messages.format(VerilogImportTexts.ERRORS_EXIT_CODE, message.text());
             case NO_OUTPUT -> Messages.text(VerilogImportTexts.ERRORS_NO_OUTPUT);
             case NOT_A_NETLIST -> Messages.text(VerilogImportTexts.ERRORS_NOT_A_NETLIST);
+            case MISSING_MODULE -> Messages.format(message.file().isPresent()
+                    ? VerilogImportTexts.ERRORS_MISSING_MODULE : VerilogImportTexts.ERRORS_MISSING_MODULE_UNPLACED,
+                    message.text());
+            case CRASHED -> Messages.text(VerilogImportTexts.ERRORS_CRASHED);
         };
+    }
+
+    /** A crash alone is not «errors in the Verilog»: it has its own sentence. */
+    private static String introFor(List<YosysMessage> errors) {
+        boolean onlyACrash = errors.size() == 1 && errors.getFirst().kind() == YosysMessage.Kind.CRASHED;
+        return onlyACrash ? Messages.text(VerilogImportTexts.ERRORS_CRASH_INTRO)
+                : Messages.format(VerilogImportTexts.ERRORS_INTRO, errors.size());
+    }
+
+    String introText() {
+        return intro;
     }
 
     String listedText() {

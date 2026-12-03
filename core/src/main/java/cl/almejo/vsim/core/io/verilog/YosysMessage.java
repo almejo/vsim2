@@ -4,9 +4,9 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * One {@code ERROR} or {@code Warning} line of Yosys's output: where in the Verilog (when it says) and what. The three
+ * One {@code ERROR} or {@code Warning} line of Yosys's output: where in the Verilog (when it says) and what. The
  * {@link Kind}s that are not Yosys's own words carry no text for the user: the interface says them in its language,
- * {@code text} being only their argument.
+ * {@code text} being only their argument (the module's name, the exit code).
  */
 public record YosysMessage(Kind kind, Optional<String> file, OptionalInt line, String text) {
 
@@ -19,7 +19,11 @@ public record YosysMessage(Kind kind, Optional<String> file, OptionalInt line, S
         /** Yosys ended well but wrote no {@code out.json}; no text. */
         NO_OUTPUT,
         /** Yosys wrote an {@code out.json} that is not a netlist; no text. */
-        NOT_A_NETLIST
+        NOT_A_NETLIST,
+        /** A module is used and defined in none of the files; {@code text} is its name, the place is the use's. */
+        MISSING_MODULE,
+        /** Yosys died (a crash of its reader, a signal) without a proper error; no text. */
+        CRASHED
     }
 
     /** A line Yosys printed. */
@@ -40,6 +44,16 @@ public record YosysMessage(Kind kind, Optional<String> file, OptionalInt line, S
     /** Yosys wrote a file that is not a netlist. */
     public static YosysMessage notANetlist() {
         return synthetic(Kind.NOT_A_NETLIST, "");
+    }
+
+    /** A module that no chosen file defines: Yosys's own two wordings (slang's and the classic reader's) come here. */
+    public static YosysMessage missingModule(Optional<String> file, OptionalInt line, String module) {
+        return new YosysMessage(Kind.MISSING_MODULE, file, line, module);
+    }
+
+    /** Yosys died without saying why in an {@code ERROR} line. */
+    public static YosysMessage crashed() {
+        return synthetic(Kind.CRASHED, "");
     }
 
     private static YosysMessage synthetic(Kind kind, String argument) {

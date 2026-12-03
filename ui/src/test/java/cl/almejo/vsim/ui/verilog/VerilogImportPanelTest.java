@@ -26,8 +26,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class VerilogImportPanelTest {
 
-    /** A 768 px screen, less its title bar and panel. */
-    private static final int MAXIMUM_WINDOW_HEIGHT = 700;
+    /**
+     * A 768 px screen, less its title bar and panel, plus the three lines of the files hint: with the install text and
+     * the help both open the window may be a little taller than that and then scrolls (DialogButtons.fitToScreen).
+     */
+    private static final int MAXIMUM_WINDOW_HEIGHT = 740;
     private static final Function<String, Optional<Path>> FINDS_YOSYS = name -> name.equals("yowasp-yosys")
             ? Optional.of(Path.of("/home/ana/.local/bin/yowasp-yosys")) : Optional.empty();
     private static final Function<String, Optional<Path>> FINDS_NOTHING = name -> Optional.empty();
@@ -320,5 +323,16 @@ class VerilogImportPanelTest {
 
         assertThat(panel.getPreferredSize().height).isLessThanOrEqualTo(MAXIMUM_WINDOW_HEIGHT);
         assertThat(buttons(panel).stream().filter(JButton.class::isInstance)).isNotEmpty();
+    }
+
+    @Test
+    void aHintUnderTheFilesButtonSaysToChooseAllFilesButNoTestbench() {
+        VerilogImportPanel panel = withYosys();
+
+        assertThat(allText(panel)).contains("Elige todos los archivos del circuito (puedes marcar varios). "
+                + "No incluyas el testbench: VSim dibuja el circuito, no lo simula desde Verilog.");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(allText(withYosys())).contains("Choose all the circuit's files (you can select several). "
+                + "Leave out the testbench: VSim draws the circuit, it does not simulate it from Verilog.");
     }
 }

@@ -83,10 +83,15 @@ class VerilogErrorsPicturesTest {
     }
 
     private void keep(Locale language, boolean dark, int count) throws Exception {
+        keep(language, dark, errors(count), LOG, String.valueOf(count));
+    }
+
+    private void keep(Locale language, boolean dark, List<YosysMessage> messages, String log, String name)
+            throws Exception {
         Messages.initialize(language);
         original = UIManager.getLookAndFeel();
         UIManager.setLookAndFeel(FlatLafInstaller.lookAndFeel("linux", dark));
-        VerilogErrorsPanel panel = new VerilogErrorsPanel(errors(count), LOG);
+        VerilogErrorsPanel panel = new VerilogErrorsPanel(messages, log);
         BufferedImage folded = picture(panel);
         panel.showOutputButton().doClick();
         BufferedImage unfolded = picture(panel);
@@ -94,7 +99,7 @@ class VerilogErrorsPicturesTest {
         String folder = System.getenv(FOLDER_VARIABLE);
         if (folder != null && !folder.isBlank()) {
             Path directory = Files.createDirectories(Path.of(folder));
-            String base = "errores-" + language.getLanguage() + "-" + (dark ? "oscuro" : "claro") + "-" + count;
+            String base = "errores-" + language.getLanguage() + "-" + (dark ? "oscuro" : "claro") + "-" + name;
             ImageIO.write(folded, "png", directory.resolve(base + "-plegado.png").toFile());
             ImageIO.write(unfolded, "png", directory.resolve(base + "-abierto.png").toFile());
         }
@@ -111,5 +116,26 @@ class VerilogErrorsPicturesTest {
     void threeErrorsLightAndDark() throws Exception {
         keep(Messages.SPANISH, false, 3);
         keep(Locale.ENGLISH, true, 3);
+    }
+
+    private static final String MISSING_LOG = String.join("\n", "1. Executing Slang frontend.",
+            "factorial.sv:17: ERROR: unknown module 'serial_multiplier'",
+            "ERROR: Design elaboration failed; see full log for details", "");
+    private static final String CRASH_LOG = String.join("\n", "wasmtime._trap.Trap: error while executing at wasm backtrace:",
+            "   14: 0x101d469 - yosys.wasm!slang_frontend::Switch::lower(slang_frontend::NetlistContext&)",
+            "note: using the `WASMTIME_BACKTRACE_DETAILS=1` environment variable may show more debugging information",
+            "", "Caused by:", "    wasm trap: call stack exhausted", "");
+
+    @Test
+    void theMissingModuleAndTheCrashInBothLanguagesAndThemes() throws Exception {
+        List<YosysMessage> missing = List.of(YosysMessage.missingModule(Optional.of("factorial.sv"),
+                OptionalInt.of(17), "serial_multiplier"));
+        List<YosysMessage> crash = List.of(YosysMessage.crashed());
+        for (Locale language : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            for (boolean dark : List.of(false, true)) {
+                keep(language, dark, missing, MISSING_LOG, "modulo-que-falta");
+                keep(language, dark, crash, CRASH_LOG, "se-cayo");
+            }
+        }
     }
 }

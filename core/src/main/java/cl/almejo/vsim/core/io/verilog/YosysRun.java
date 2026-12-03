@@ -17,7 +17,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -170,14 +169,15 @@ public final class YosysRun {
                 new VerilogSources.Read(List.of(), List.of()));
     }
 
-    /** The error lines of the log; when there are none, one line that says how the process ended. */
+    /** The error lines of the log; when there are none, one line that says how the process ended: it said nothing (its
+     * exit code) or it died with output but no {@code ERROR} (a crash, a signal; the log keeps what it printed). */
     private static List<YosysMessage> errorsOf(Execution execution, Copies copies) {
         List<YosysMessage> errors = renamed(YosysLog.errors(execution.log()), copies);
         if (!errors.isEmpty()) {
             return errors;
         }
         return List.of(execution.meaningfulLines().isEmpty() ? YosysMessage.exitCode(execution.exitCode())
-                : new YosysMessage(Optional.empty(), OptionalInt.empty(), lastLines(execution)));
+                : YosysMessage.crashed());
     }
 
     /** For the log and the exception's message (never shown to the user): Yosys's last lines, or its exit code. */
@@ -194,8 +194,8 @@ public final class YosysRun {
 
     private static List<YosysMessage> renamed(List<YosysMessage> messages, Copies copies) {
         return messages.stream().map(message -> new YosysMessage(
-                message.file().map(name -> copies.originals().getOrDefault(name, name)), message.line(),
-                message.text())).toList();
+                message.kind(), message.file().map(name -> copies.originals().getOrDefault(name, name)),
+                message.line(), message.text())).toList();
     }
 
     private static YosysNetlist readOrFail(Path file, Execution execution) throws YosysFailure {
