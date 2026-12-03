@@ -57,4 +57,20 @@ class YosysLogTest {
         assertThat(YosysLog.warnings("")).isEmpty();
         assertThat(YosysLog.errors(List.of("a", "b").toString())).isEmpty();
     }
+
+    @Test
+    void slangsRefusalIsRecognisedByItsElaborationLine() {
+        String log = "f.sv:14: ERROR: reading net state during design initialization unsupported\n"
+                + "ERROR: Design elaboration failed; see full log for details\n";
+
+        assertThat(YosysLog.slangRejected(log)).isTrue();
+    }
+
+    @Test
+    void otherErrorsAreNotSlangs() {
+        assertThat(YosysLog.slangRejected("f.v:5: ERROR: syntax error, unexpected ';'\n")).isFalse();
+        assertThat(YosysLog.slangRejected("ERROR: Module `\\top' not found!\n")).isFalse();
+        assertThat(YosysLog.slangRejected("")).isFalse();
+        assertThat(YosysLog.slangRejected("Design elaboration failed (a comment, not an error line)\n")).isFalse();
+    }
 }

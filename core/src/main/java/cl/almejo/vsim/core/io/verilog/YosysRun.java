@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
@@ -96,8 +97,8 @@ public final class YosysRun {
         Path directory = newDirectory();
         try {
             Copies copies = copy(sources, directory);
-            Execution execution = execute(directory,
-                    List.of(QUIET, SCRIPT, YosysScripts.modules(copies.names())), cancelled);
+            Execution execution = withFallback(copies, cancelled, directory,
+                    reader -> YosysScripts.modules(copies.names(), reader));
             if (!execution.succeeded()) {
                 throw new YosysFailure(describe(execution), errorsOf(execution, copies), execution.log());
             }
@@ -120,12 +121,31 @@ public final class YosysRun {
         Path directory = newDirectory();
         try {
             Copies copies = copy(sources, directory);
-            String script = YosysScripts.circuit(level, copies.names(), top);
-            Execution execution = execute(directory, List.of(QUIET, SCRIPT, script), cancelled);
+            Execution execution = withFallback(copies, cancelled, directory,
+                    reader -> YosysScripts.circuit(level, copies.names(), top, reader));
             return outcome(directory, execution, copies);
         } finally {
             delete(directory);
         }
+    }
+
+    /**
+     * Runs the script with slang reading the {@code .sv} files; when slang is what refused the sources (see
+     * {@link YosysLog#slangRejected}) runs it again with the classic reader and keeps that run if it succeeded. When
+     * both refuse, slang's run is the one returned: its messages are the clearer ones. Timeouts, cancels and a Yosys
+     * that does not start are exceptions of the first run and never get here.
+     */
+    private Execution withFallback(Copies copies, BooleanSupplier cancelled, Path directory,
+                                   Function<YosysScripts.Reader, String> script) throws YosysFailure {
+        Execution first = execute(directory, List.of(QUIET, SCRIPT, script.apply(YosysScripts.Reader.SLANG)),
+                cancelled);
+        if (first.succeeded() || !YosysScripts.hasSystemVerilog(copies.names())
+                || !YosysLog.slangRejected(first.log())) {
+            return first;
+        }
+        Execution second = execute(directory, List.of(QUIET, SCRIPT, script.apply(YosysScripts.Reader.CLASSIC)),
+                cancelled);
+        return second.succeeded() ? second : first;
     }
 
     private YosysOutcome outcome(Path directory, Execution execution, Copies copies) {

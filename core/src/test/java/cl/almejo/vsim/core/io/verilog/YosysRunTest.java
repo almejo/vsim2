@@ -289,4 +289,116 @@ class YosysRunTest {
         assertThat(outcome.errors()).singleElement().extracting(YosysMessage::kind)
                 .isEqualTo(YosysMessage.Kind.FROM_YOSYS);
     }
+
+    private static final String SLANG_REFUSES = "m.sv:14: ERROR: reading net state during design initialization "
+            + "unsupported\nERROR: Design elaboration failed; see full log for details\n";
+
+    /** Yosys as two fakes: one answers the scripts that read with slang, the other the rest. */
+    private static ProcessLauncher bySlang(FakeYosys withSlang, FakeYosys withoutSlang) {
+        return (command, directory) -> (String.join(" ", command).contains("read_slang") ? withSlang : withoutSlang)
+                .start(command, directory);
+    }
+
+    @Test
+    void whenSlangRefusesTheCircuitIsReadAgainWithTheClassicReader() throws IOException, YosysFailure {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys slang = FakeYosys.ending((command, directory) -> { }, SLANG_REFUSES, 1);
+        FakeYosys classic = FakeYosys.ending(FakeYosys.writing("out.json", fixture("mux2.bloques.json")), "", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, bySlang(slang, classic), LONG).circuit(List.of(file),
+                VerilogLevel.BLOCKS, "mux2", () -> false);
+
+        assertThat(slang.commands).singleElement().isEqualTo(List.of("fake-yosys", "-q", "-p",
+                YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("m.sv"), "mux2")));
+        assertThat(classic.commands).singleElement().isEqualTo(List.of("fake-yosys", "-q", "-p",
+                YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("m.sv"), "mux2", YosysScripts.Reader.CLASSIC)));
+        assertThat(outcome.netlist()).isPresent();
+        assertThat(outcome.errors()).isEmpty();
+    }
+
+    @Test
+    void whenBothReadersRefuseTheErrorsAreSlangs() throws IOException, YosysFailure {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys slang = FakeYosys.ending((command, directory) -> { }, SLANG_REFUSES, 1);
+        FakeYosys classic = FakeYosys.ending((command, directory) -> { }, "m.sv:3: ERROR: syntax error\n", 1);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, bySlang(slang, classic), LONG).circuit(List.of(file),
+                VerilogLevel.BLOCKS, "m", () -> false);
+
+        assertThat(classic.commands).hasSize(1);
+        assertThat(outcome.netlist()).isEmpty();
+        assertThat(outcome.errors()).extracting(YosysMessage::text).contains(
+                "reading net state during design initialization unsupported");
+        assertThat(outcome.log()).isEqualTo(SLANG_REFUSES);
+    }
+
+    @Test
+    void aFailureThatIsNotSlangsIsNotReadAgain() throws IOException, YosysFailure {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys slang = FakeYosys.ending((command, directory) -> { }, "ERROR: Module `\\x' not found!\n", 1);
+        FakeYosys classic = FakeYosys.ending(FakeYosys.writing("out.json", fixture("mux2.bloques.json")), "", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, bySlang(slang, classic), LONG).circuit(List.of(file),
+                VerilogLevel.BLOCKS, "x", () -> false);
+
+        assertThat(classic.commands).isEmpty();
+        assertThat(outcome.netlist()).isEmpty();
+    }
+
+    @Test
+    void aVerilogFileIsNeverReadAgain() throws IOException, YosysFailure {
+        Path file = source("m.v", "module m; endmodule");
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, SLANG_REFUSES, 1);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "m",
+                () -> false);
+
+        assertThat(yosys.commands).hasSize(1);
+        assertThat(outcome.netlist()).isEmpty();
+    }
+
+    @Test
+    void aTimeoutOrACancelOfSlangsRunIsNotReadAgain() throws IOException {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys hanging = FakeYosys.hanging();
+        FakeYosys classic = FakeYosys.ending((command, directory) -> { }, "", 0);
+
+        assertThatThrownBy(() -> new YosysRun(COMMAND, bySlang(hanging, classic), Duration.ofMillis(200)).circuit(
+                List.of(file), VerilogLevel.BLOCKS, "m", () -> false)).isInstanceOfSatisfying(YosysFailure.class,
+                failure -> assertThat(failure.reason()).isEqualTo(YosysFailure.Reason.TIMEOUT));
+
+        assertThat(classic.commands).isEmpty();
+    }
+
+    @Test
+    void whenSlangRefusesTheModulesAreListedAgainWithTheClassicReader() throws IOException, YosysFailure {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys slang = FakeYosys.ending((command, directory) -> { }, SLANG_REFUSES, 1);
+        FakeYosys classic = FakeYosys.ending((command, directory) -> {
+            Files.writeString(directory.resolve("out.json"), TWO_MODULES);
+            Files.writeString(directory.resolve("top.json"), ONLY_OTRO);
+        }, "", 0);
+
+        ModuleChoice choice = new YosysRun(COMMAND, bySlang(slang, classic), LONG).modules(List.of(file),
+                () -> false);
+
+        assertThat(classic.commands.getFirst()).containsExactly("fake-yosys", "-q", "-p",
+                YosysScripts.modules(List.of("m.sv"), YosysScripts.Reader.CLASSIC));
+        assertThat(choice.modules()).containsExactly("cruce", "otro");
+    }
+
+    @Test
+    void whenBothReadersRefuseTheModulesFailureCarriesSlangsErrors() throws IOException {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys slang = FakeYosys.ending((command, directory) -> { }, SLANG_REFUSES, 1);
+        FakeYosys classic = FakeYosys.ending((command, directory) -> { }, "m.sv:3: ERROR: syntax error\n", 1);
+
+        assertThatThrownBy(() -> new YosysRun(COMMAND, bySlang(slang, classic), LONG).modules(List.of(file),
+                () -> false)).isInstanceOfSatisfying(YosysFailure.class, failure -> {
+                    assertThat(failure.reason()).isEqualTo(YosysFailure.Reason.REJECTED);
+                    assertThat(failure.errors()).extracting(YosysMessage::text).contains(
+                            "reading net state during design initialization unsupported");
+                    assertThat(failure.log()).isEqualTo(SLANG_REFUSES);
+                });
+    }
 }
