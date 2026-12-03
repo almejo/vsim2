@@ -148,6 +148,68 @@ class VerilogImporterTest {
                 .contains(StandardComponentTypes.AND);
     }
 
+    /**
+     * At «Bloques» a wide reduction ({@code ready = RY == 0} becomes a 32-bit {@code $logic_not}) is one comparator
+     * against a constant, not a splitter fanning every bit into a tree of gates; it still gives what Verilog says.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"$logic_not", "$reduce_or", "$reduce_bool", "$reduce_and"})
+    void aWideReductionIsOneComparatorWithAConstant(String reductionType) {
+        YosysNetlist netlist = VerilogTestImports.netlistOf("""
+                {"modules": {"top": {"attributes": {"top": "1"},
+                  "ports": {"a": {"direction": "input", "bits": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]},
+                            "y": {"direction": "output", "bits": [14]}},
+                  "cells": {"reduce": {"hide_name": 1, "type": "%s",
+                    "parameters": {"A_SIGNED": 0, "A_WIDTH": 12, "Y_WIDTH": 1},
+                    "port_directions": {"A": "input", "Y": "output"},
+                    "connections": {"A": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "Y": [14]}}},
+                  "netnames": {"y": {"hide_name": 0, "bits": [14]}}}}}
+                """.formatted(reductionType));
+        CircuitDocument document = VerilogTestImports.imported(netlist, VerilogLayout.TunnelRule.DEFAULT).result()
+                .document();
+        assertThat(document.components()).extracting(Component::typeId)
+                .containsOnlyOnce(StandardComponentTypes.COMPARATOR)
+                .doesNotContain(StandardComponentTypes.OR, StandardComponentTypes.AND, StandardComponentTypes.BUFFER,
+                        StandardComponentTypes.BUS_SPLITTER);
+        ExampleSimulation simulation = simulation(document);
+        for (int a : new int[] {0, 1, 0x800, 0x7FF, 0xFFF, 0x0F0}) {
+            set(simulation, Map.of("a", Value.of(12, a)));
+            boolean expected = switch (reductionType) {
+                case "$logic_not" -> a == 0;
+                case "$reduce_and" -> a == 0xFFF;
+                default -> a != 0;
+            };
+            assertThat(output(simulation, "y")).as("%s of %d", reductionType, a).isEqualTo(expected ? 1 : 0);
+        }
+    }
+
+    /** {@code $logic_and} of two wide operands: each one «not zero» is a comparator, then the AND gate. */
+    @Test
+    void aWideLogicalAndComparesEachOperandWithZero() {
+        YosysNetlist netlist = VerilogTestImports.netlistOf("""
+                {"modules": {"top": {"attributes": {"top": "1"},
+                  "ports": {"a": {"direction": "input", "bits": [2, 3, 4, 5]},
+                            "b": {"direction": "input", "bits": [6, 7, 8, 9]},
+                            "y": {"direction": "output", "bits": [10]}},
+                  "cells": {"both": {"hide_name": 1, "type": "$logic_and",
+                    "parameters": {"A_SIGNED": 0, "A_WIDTH": 4, "B_SIGNED": 0, "B_WIDTH": 4, "Y_WIDTH": 1},
+                    "port_directions": {"A": "input", "B": "input", "Y": "output"},
+                    "connections": {"A": [2, 3, 4, 5], "B": [6, 7, 8, 9], "Y": [10]}}},
+                  "netnames": {"y": {"hide_name": 0, "bits": [10]}}}}}
+                """);
+        CircuitDocument document = VerilogTestImports.imported(netlist, VerilogLayout.TunnelRule.DEFAULT).result()
+                .document();
+        assertThat(document.components()).extracting(Component::typeId)
+                .containsOnlyOnce(StandardComponentTypes.AND).doesNotContain(StandardComponentTypes.OR);
+        ExampleSimulation simulation = simulation(document);
+        for (int combination = 0; combination < 256; combination++) {
+            int a = combination & 0xF;
+            int b = combination >> 4;
+            set(simulation, Map.of("a", Value.of(4, a), "b", Value.of(4, b)));
+            assertThat(output(simulation, "y")).as("a=%d b=%d", a, b).isEqualTo(a != 0 && b != 0 ? 1 : 0);
+        }
+    }
+
     /** A register that resets to 2 (bits {@code 10}): exact, with a NOT around the bit that resets to 1. */
     @Test
     void nonZeroResetIsExact() {

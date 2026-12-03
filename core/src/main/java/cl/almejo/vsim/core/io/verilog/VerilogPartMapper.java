@@ -37,6 +37,12 @@ final class VerilogPartMapper {
     private static final int WIDEST = 32;
     /** A VSim gate has at most this many inputs; wider reductions are trees of gates. */
     private static final int MOST_GATE_INPUTS = 8;
+    /**
+     * From this many bits on, a reduction to «is zero», «is not zero» or «all ones» is one comparator against a
+     * constant ({@code ready = RY == 0} reads as what it is) instead of a splitter fanning every bit into gates; two
+     * bits stay one small gate.
+     */
+    private static final int NARROWEST_COMPARED_REDUCTION = 3;
     /** A VSim mux has at most 8 inputs, a demultiplexer 8 outputs: 3 select bits. */
     private static final int MOST_SELECT_BITS = 3;
     /** Ids of the machine definitions: {@code fsm1}, {@code fsm2}… */
@@ -267,12 +273,17 @@ final class VerilogPartMapper {
 
         /**
          * The bit that is {@code bits} reduced by {@code typeId}, negated if asked: the bit itself for one bit (a NOT
-         * when negated), a gate up to {@value #MOST_GATE_INPUTS} inputs, a tree of gates above. The last gate drives
-         * {@code into} when present, else a fresh bit.
+         * when negated), one comparator against a constant when a comparison says the same and there are at least
+         * {@value #NARROWEST_COMPARED_REDUCTION} bits ({@link #compared}), else a gate up to {@value #MOST_GATE_INPUTS}
+         * inputs, a tree of gates above. The last part drives {@code into} when present, else a fresh bit.
          */
         private YosysBit reduce(String typeId, boolean negate, List<YosysBit> bits, Optional<YosysBit> into) {
             if (bits.size() == 1 && !negate) {
                 return bits.getFirst();
+            }
+            Optional<Comparison> comparison = comparisonFor(typeId, negate);
+            if (comparison.isPresent() && bits.size() >= NARROWEST_COMPARED_REDUCTION && bits.size() <= WIDEST) {
+                return compared(comparison.get(), bits, into.orElseGet(() -> fresh(1).getFirst()));
             }
             List<YosysBit> level = bits;
             while (level.size() > MOST_GATE_INPUTS) {
@@ -285,6 +296,20 @@ final class VerilogPartMapper {
                 level = next;
             }
             return reduceOnce(typeId, negate, level, into.orElseGet(() -> fresh(1).getFirst()));
+        }
+
+        /**
+         * {@code bits} compared with the constant of {@code comparison}, its result pin driving {@code into}: unsigned,
+         * so «not zero» is {@code A>B} against 0.
+         */
+        private YosysBit compared(Comparison comparison, List<YosysBit> bits, YosysBit into) {
+            List<YosysBit> constant = bits.stream().map(bit -> (YosysBit) new YosysBit.Constant(comparison.bit()))
+                    .toList();
+            Map<String, Object> parameters = new HashMap<>(blockParameters(bits.size()));
+            parameters.put(StandardComponentTypes.SIGNEDNESS, StandardComponentTypes.SIGNEDNESS_UNSIGNED);
+            parts.add(new VerilogPart(StandardComponentTypes.COMPARATOR, parameters,
+                    Map.of("A", bits, "B", constant, comparison.resultPin(), List.of(into)), ""));
+            return into;
         }
 
         private YosysBit reduceOnce(String typeId, boolean negate, List<YosysBit> bits, YosysBit into) {
@@ -645,6 +670,25 @@ final class VerilogPartMapper {
     }
 
     /** An enable or a reset: its bits and whether it is active high; no {@code activeHigh} when the cell has none. */
+    /** A reduction said as a comparison: the comparator's result pin against a constant of {@code bit}s. */
+    private record Comparison(String resultPin, char bit) {
+    }
+
+    /**
+     * The comparison a reduction by {@code typeId} (negated if asked) is: OR is «not zero» ({@code A>0}), its negation
+     * ({@code $logic_not}) «is zero» ({@code A=0}), AND «all ones» ({@code A=11…1}); empty for the rest (XOR has no
+     * comparison).
+     */
+    private static Optional<Comparison> comparisonFor(String typeId, boolean negate) {
+        if (typeId.equals(StandardComponentTypes.OR)) {
+            return Optional.of(negate ? new Comparison("A=B", '0') : new Comparison("A>B", '0'));
+        }
+        if (typeId.equals(StandardComponentTypes.AND) && !negate) {
+            return Optional.of(new Comparison("A=B", ONE));
+        }
+        return Optional.empty();
+    }
+
     private record Control(List<YosysBit> bits, Optional<Boolean> activeHigh) {
         static final Control NONE = new Control(List.of(), Optional.empty());
     }
