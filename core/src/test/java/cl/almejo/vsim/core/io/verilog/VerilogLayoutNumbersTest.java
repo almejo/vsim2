@@ -11,6 +11,8 @@ import cl.almejo.vsim.core.tunnel.Tunnels;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,7 +20,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,7 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code VSIM_VERILOG_NUMBERS=/some/file.md ./gradlew :core:test --tests '*VerilogLayoutNumbersTest'} writes a
  * Markdown table there: tunnel names and tunnel parts, wire crossings (a horizontal and a vertical wire passing
  * over the same point with no end there), the drawing's box in grid units², its ratio to the parts' own area, and
- * the best of three import times.
+ * the best of three import times, and the wires' total length. {@code VSIM_VERILOG_NUMBERS_FROM=/other/folder} measures
+ * the {@code <name>.<level>.json} files there instead (with {@code <name>.v} or {@code .sv} beside them), for a design
+ * that is not a fixture.
  */
 class VerilogLayoutNumbersTest {
 
@@ -37,33 +43,64 @@ class VerilogLayoutNumbersTest {
     @EnabledIfEnvironmentVariable(named = "VSIM_VERILOG_NUMBERS", matches = ".+")
     void writeTheNumbers() throws Exception {
         StringBuilder table = new StringBuilder(
-                "| fixture | level | parts | tunnel names | tunnel parts | crossings | area | ratio | ms |\n"
-                        + "|---|---|---|---|---|---|---|---|---|\n");
+                "| fixture | level | parts | tunnel names | tunnel parts | crossings | area | ratio | ms | wire length |\n"
+                        + "|---|---|---|---|---|---|---|---|---|---|\n");
         String only = System.getenv().getOrDefault("VSIM_VERILOG_NUMBERS_ONLY", "");
-        for (String name : VerilogTestImports.EVERY_FIXTURE.stream()
-                .filter(fixture -> only.isEmpty() || List.of(only.split(",")).contains(fixture)).toList()) {
+        Optional<Path> from = Optional.ofNullable(System.getenv("VSIM_VERILOG_NUMBERS_FROM")).map(Path::of);
+        for (String name : from.map(VerilogLayoutNumbersTest::designsIn).orElse(VerilogTestImports.EVERY_FIXTURE)
+                .stream().filter(fixture -> only.isEmpty() || List.of(only.split(",")).contains(fixture)).toList()) {
             for (VerilogLevel level : VerilogLevel.values()) {
                 long best = Long.MAX_VALUE;
                 Imported imported = null;
                 for (int run = 0; run < TIMED_RUNS; run++) {
                     long start = System.nanoTime();
-                    imported = VerilogTestImports.imported(name, level);
+                    imported = from.isPresent() ? importedFrom(from.get(), name, level)
+                            : VerilogTestImports.imported(name, level);
                     best = Math.min(best, System.nanoTime() - start);
                 }
                 CircuitDocument document = imported.result().document();
                 long tunnelParts = document.components().stream()
                         .filter(component -> Tunnels.isTunnel(component.typeId())).count();
                 Bounds drawing = drawingOf(document);
-                table.append(String.format("| %s | %s | %d | %d | %d | %d | %d×%d = %d | %.1f | %d |%n", name,
+                table.append(String.format("| %s | %s | %d | %d | %d | %d | %d×%d = %d | %.1f | %d | %d |%n", name,
                         level, document.components().size() - tunnelParts, imported.statistics().tunnels(),
                         tunnelParts, crossings(document), drawing.width(), drawing.height(),
                         (long) drawing.width() * drawing.height(), imported.statistics().areaRatio(),
-                        best / 1_000_000));
+                        best / 1_000_000, wireLength(document)));
             }
         }
         Path file = Path.of(System.getenv("VSIM_VERILOG_NUMBERS"));
         Files.writeString(file, table);
         assertThat(file).exists();
+    }
+
+    /** The designs with a {@code <name>.<level>.json} in {@code folder}. */
+    private static List<String> designsIn(Path folder) {
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.map(path -> path.getFileName().toString()).filter(name -> name.endsWith(".json"))
+                    .map(name -> name.substring(0, name.indexOf('.'))).distinct().sorted().toList();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    /** Design {@code name} of {@code folder} imported at {@code level}, its source beside it. */
+    private static Imported importedFrom(Path folder, String name, VerilogLevel level) {
+        try {
+            Path source = folder.resolve(name + ".v");
+            String text = Files.readString(Files.exists(source) ? source : folder.resolve(name + ".sv"));
+            YosysNetlist netlist = VerilogTestImports.netlistOf(Files.readString(
+                    folder.resolve(name + "." + VerilogFixturesTest.suffix(level) + ".json")));
+            return VerilogTestImports.imported(netlist, List.of(text), VerilogLayout.TunnelRule.DEFAULT);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    /** The wires' total length in grid units. */
+    static long wireLength(CircuitDocument document) {
+        return document.wires().stream().mapToLong(wire -> Math.abs(wire.end().x() - wire.start().x())
+                + Math.abs(wire.end().y() - wire.start().y())).sum();
     }
 
     /** The box around every part and wire. */

@@ -32,11 +32,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Pictures of every Verilog fixture imported at both levels, to look at the layout (not a check):
  * {@code VSIM_VERILOG_PICTURES=/some/folder ./gradlew :ui:test --tests '*VerilogPicturesTest'} writes
- * {@code <fixture>.<level>.png} there ({@code VSIM_VERILOG_PICTURES_ONLY=alu-8,semaforo} draws only those).
+ * {@code <fixture>.<level>.png} there ({@code VSIM_VERILOG_PICTURES_ONLY=alu-8,semaforo} draws only those;
+ * {@code VSIM_VERILOG_PICTURES_FROM=/other/folder} reads the JSON and sources from there instead, for a design that
+ * is not a fixture).
  */
 class VerilogPicturesTest {
 
-    private static final Path FIXTURES = Path.of("../core/src/test/resources/verilog");
+    private static final Path FIXTURES = Path.of(System.getenv()
+            .getOrDefault("VSIM_VERILOG_PICTURES_FROM", "../core/src/test/resources/verilog"));
     private static final int SCALE = 2;
     /** Events run before the picture, so the wires show settled values (a clocked circuit has none to run). */
     private static final int SETTLING_STEPS = 10_000;
