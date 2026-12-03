@@ -63,7 +63,7 @@ class VerilogHelpTest {
     @Test
     void theCommandsNameTheirFileKind() {
         assertThat(VerilogHelp.commands(VerilogLevel.BLOCKS).stream().map(VerilogHelp.Command::label).toList())
-                .containsExactly("Archivos .v", "Archivos .sv (SystemVerilog)");
+                .containsExactly(".v", ".sv (SystemVerilog)");
     }
 
     @Test
@@ -110,6 +110,73 @@ class VerilogHelpTest {
 
         assertThat(combos(panel).getFirst().getSelectedIndex()).isEqualTo(1);
         assertThat(copied).containsExactly(VerilogHelp.commands(VerilogLevel.BASIC_GATES).get(1).text());
+    }
+
+    private static void layoutDeep(Container container) {
+        container.doLayout();
+        for (Component child : container.getComponents()) {
+            if (child instanceof Container inner) {
+                layoutDeep(inner);
+            }
+        }
+    }
+
+    private static VerilogHelpPanel laidOut() {
+        VerilogHelpPanel panel = new VerilogHelpPanel(text -> { }, VerilogLevel.BLOCKS);
+        panel.setSize(panel.getPreferredSize());
+        layoutDeep(panel);
+        return panel;
+    }
+
+    @Test
+    void theCopyButtonKeepsTheSizeOfAnyOtherButtonAndSitsInTheBottomRightOfTheCommandBox() {
+        VerilogHelpPanel panel = laidOut();
+        JButton copy = buttons(panel).stream().filter(button -> "Copiar".equals(button.getText())).findFirst()
+                .orElseThrow();
+        JTextArea command = areas(panel).stream().filter(area -> area.getText().startsWith("yowasp-yosys"))
+                .findFirst().orElseThrow();
+
+        assertThat(copy.getWidth()).isEqualTo(copy.getPreferredSize().width);
+        assertThat(copy.getHeight()).isEqualTo(copy.getPreferredSize().height);
+        assertThat(copy.getParent()).isSameAs(command.getParent());
+        assertThat(copy.getY()).isGreaterThanOrEqualTo(command.getY() + command.getHeight());
+        assertThat(copy.getX() + copy.getWidth()).isGreaterThan(command.getParent().getWidth() / 2);
+    }
+
+    @Test
+    void theChooserIsLabelledAndDoesNotStretchAcrossTheWindow() {
+        VerilogHelpPanel panel = laidOut();
+        JComboBox<?> chooser = combos(panel).getFirst();
+
+        assertThat(chooser.getWidth()).isEqualTo(chooser.getPreferredSize().width);
+        assertThat(chooser.getWidth()).isLessThan(panel.getWidth() / 2);
+        assertThat(chooser.getAccessibleContext().getAccessibleName()).isEqualTo("Archivos:");
+        assertThat(labels(panel)).contains("Archivos:");
+    }
+
+    @Test
+    void theCommandBoxIsAsTallAsItsLinesNotAFixedHugeArea() {
+        VerilogHelpPanel panel = laidOut();
+        JTextArea command = areas(panel).stream().filter(area -> area.getText().startsWith("yowasp-yosys"))
+                .findFirst().orElseThrow();
+        int lineHeight = command.getFontMetrics(command.getFont()).getHeight();
+        int lines = command.getHeight() / lineHeight;
+
+        assertThat(lines).isBetween(2, 7);
+        assertThat(command.getHeight()).isLessThanOrEqualTo(lines * lineHeight + 2 * lineHeight);
+    }
+
+    private static List<String> labels(Container container) {
+        List<String> found = new ArrayList<>();
+        for (Component child : container.getComponents()) {
+            if (child instanceof javax.swing.JLabel label) {
+                found.add(label.getText());
+            }
+            if (child instanceof Container inner) {
+                found.addAll(labels(inner));
+            }
+        }
+        return found;
     }
 
     /** The help unfolds inside the window: it must leave room for the rest on a small screen (768 px high). */

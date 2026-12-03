@@ -17,6 +17,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Importar Verilog: la ayuda «¿Cómo genero el JSON a mano?» se ve ordenada: una lista chica «Archivos:» (`.v` o `.sv`), el comando en una caja de código con el alto de sus líneas y el botón «Copiar» de tamaño normal en su esquina de abajo a la derecha (antes el botón ocupaba todo el ancho y el comando una zona enorme).
 - Importar Verilog: los túneles ya no se cuentan como avisos «Aproximado»: son una sola línea informativa («Conexiones por túnel (10): …», en la barra de estado si no hay nada más que contar, sin abrir ventana) y llevan el nombre de la señal de Verilog más cercana (`y[3]·1`) en vez de `and_1`. El informe de la importación (también el de Logisim) se ajusta a su contenido en vez de abrirse enorme, y ya no recuerda un tamaño propio.
 - Importar Verilog: los módulos con bloques `always` (como un semáforo) ya se leen; antes Yosys los rechazaba al listar los módulos. El diálogo de errores de Yosys es una lista compacta de filas «archivo:línea — texto» con «▸ Ver salida de Yosys» plegado, en vez de dos áreas enormes.
 - Tabla de verdad en tema claro: las filas que no son la de las entradas actuales ya no se pintan blanco sobre blanco (se veía solo la fila actual).
