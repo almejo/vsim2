@@ -284,6 +284,39 @@ class VerilogLayoutTest {
         }
     }
 
+    /**
+     * Signals side by side whose wires never meet share the gaps' room: six independent inverters are drawn as wide
+     * as one. A gap used to keep a track for every signal turning in it, which spread the factorial's columns apart.
+     */
+    @Test
+    void signalsSideBySideDoNotWidenTheGaps() {
+        assertThat(drawingWidth(inverters(6))).isEqualTo(drawingWidth(inverters(1)));
+    }
+
+    /** {@code count} inputs, each through a NOT to its own output. */
+    private static YosysNetlist inverters(int count) {
+        StringBuilder ports = new StringBuilder();
+        StringBuilder cells = new StringBuilder();
+        for (int index = 0; index < count; index++) {
+            int input = 2 + 2 * index;
+            ports.append(index == 0 ? "" : ", ").append("""
+                    "a%d": {"direction": "input", "bits": [%d]}, "y%d": {"direction": "output", "bits": [%d]}"""
+                    .formatted(index, input, index, input + 1));
+            cells.append(index == 0 ? "" : ", ").append("""
+                    "not%d": {"hide_name": 1, "type": "$not", "parameters": {"A_SIGNED": 0, "A_WIDTH": 1,
+                      "Y_WIDTH": 1}, "port_directions": {"A": "input", "Y": "output"},
+                      "connections": {"A": [%d], "Y": [%d]}}""".formatted(index, input, input + 1));
+        }
+        return VerilogTestImports.netlistOf("""
+                {"modules": {"top": {"attributes": {"top": "1"}, "ports": {%s}, "cells": {%s}, "netnames": {}}}}
+                """.formatted(ports, cells));
+    }
+
+    private static int drawingWidth(YosysNetlist netlist) {
+        return VerilogLayoutNumbersTest.drawingOf(VerilogTestImports.imported(netlist,
+                VerilogLayout.TunnelRule.DEFAULT).result().document()).width();
+    }
+
     // --- helpers ---
 
     static void assertJoinsExactly(Imported imported) {

@@ -18,6 +18,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Importar Verilog: menos espacio vacío entre las columnas de piezas: cada hueco es tan ancho como los cables que suben o bajan en él (dos que no se topan comparten carril), no un carril por señal. El factorial de 32 bits en «Bloques» queda de la mitad de ancho y con un tercio del largo de cables; los ejemplos chicos, un poco más angostos.
 - Importar Verilog: los diseños con registros que vuelven a varias piezas (un factorial de 32 bits en «Bloques») se leen mejor: la realimentación de un registro es una sola vuelta por debajo del circuito con un cable corto que sube a cada pieza, en vez de una vuelta por pieza.
 - Importar Verilog en «Bloques»: preguntar si un bus entero es 0 (`listo = RY == 0`), no es 0 o es todo unos ya es un solo «Comparador» contra una «Constante», no un separador de bus con sus 32 cables abiertos hacia un árbol de compuertas OR.
 - Importar Verilog: un diseño con submódulos ya no avisa «No se pudo traducir: $scopeinfo» ni deja ese texto en el lienzo: `$scopeinfo` es la nota con que Yosys recuerda dónde estaba cada submódulo después de juntarlos en uno, no una pieza del circuito, y se deja fuera sin avisar.
