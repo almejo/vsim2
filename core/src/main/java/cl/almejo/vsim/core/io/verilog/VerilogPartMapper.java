@@ -686,7 +686,6 @@ final class VerilogPartMapper {
         }
     }
 
-    /** An enable or a reset: its bits and whether it is active high; no {@code activeHigh} when the cell has none. */
     /** A reduction said as a comparison: the comparator's result pin against a constant of {@code bit}s. */
     private record Comparison(String resultPin, char bit) {
     }
@@ -706,6 +705,7 @@ final class VerilogPartMapper {
         return Optional.empty();
     }
 
+    /** An enable or a reset: its bits and whether it is active high; no {@code activeHigh} when the cell has none. */
     private record Control(List<YosysBit> bits, Optional<Boolean> activeHigh) {
         static final Control NONE = new Control(List.of(), Optional.empty());
     }
