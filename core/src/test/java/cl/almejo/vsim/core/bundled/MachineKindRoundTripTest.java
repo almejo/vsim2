@@ -26,6 +26,9 @@ class MachineKindRoundTripTest {
         StateMachine semaforo = machineOf(StateMachineExamples.semaforo().document());
 
         StateMachine mealy = MachineKindChange.toMealy(semaforo).result();
+        assertThat(mealy.transitions()).extracting(MachineTransition::outputs).containsExactly(
+                List.of(new OutputAssignment("V", true)), List.of(new OutputAssignment("A", true)),
+                List.of(new OutputAssignment("R", true)));
         KindChangePreview back = MachineKindChange.toMoore(mealy);
 
         StateMachine moore = back.result();
@@ -43,6 +46,7 @@ class MachineKindRoundTripTest {
                                 transition.toId(), transition.condition()))
                         .toList());
         assertThat(moore.initialStateId()).isEqualTo(semaforo.initialStateId());
+        assertThat(moore).as("outputs written as the student writes them: only the ones at 1").isEqualTo(semaforo);
         MachineTestRun.TestSummary summary = MachineTestRun.summary(moore);
         assertThat(summary.passing()).as(summary.toString()).isEqualTo(summary.tests());
     }

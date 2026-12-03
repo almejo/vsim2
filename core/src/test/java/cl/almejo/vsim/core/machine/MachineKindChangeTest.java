@@ -98,7 +98,7 @@ class MachineKindChangeTest {
 
         StateMachine moore = preview.result();
         assertThat(moore.states()).extracting(MachineState::name).containsExactly("A", "B", "B'");
-        assertThat(moore.state("b").orElseThrow().outputs()).containsExactly(Z_OFF);
+        assertThat(moore.state("b").orElseThrow().outputs()).as("an output at 0 is not written").isEmpty();
         assertThat(moore.states().get(2).outputs()).containsExactly(Z_ON);
         assertThat(moore.transitions()).allSatisfy(each -> assertThat(each.outputs()).isEmpty());
         assertThat(preview.merges()).isEmpty();
@@ -157,6 +157,36 @@ class MachineKindChangeTest {
         assertThat(preview.splits()).extracting(StateSplit::originalStateId).containsExactly("a");
         assertThat(preview.result().initialStateId()).contains("a");
         assertEquivalent(mealy, preview, Direction.TO_MOORE);
+    }
+
+    @Test
+    void bothDirectionsWriteOnlyTheOutputsAtOneAsTheStudentDoes() {
+        StateMachine mealy = MachineKindChange.toMealy(MachineExamples.twoOnesDetector()).result();
+        StateMachine moore = MachineKindChange.toMoore(mealyDetector()).result();
+
+        assertThat(mealy.transitions()).allSatisfy(each -> assertThat(each.outputs()).doesNotContain(Z_OFF));
+        assertThat(mealy.transitions()).anySatisfy(each -> assertThat(each.outputs()).isEmpty());
+        assertThat(moore.states()).allSatisfy(each -> assertThat(each.outputs()).doesNotContain(Z_OFF));
+        assertThat(moore.states()).anySatisfy(each -> assertThat(each.outputs()).isEmpty());
+    }
+
+    @Test
+    void anOutputLeftUnwrittenIsZeroAsBeforeInAMixedMachine() {
+        // Z=1 in A and Z=0 written on A's arrow: the arrow wins while it holds, so A with x shows 0
+        List<MachineState> states = List.of(state("a", "A", 0, List.of(Z_ON)), state("b", "B", 100, List.of()));
+        List<MachineTransition> transitions = List.of(
+                new MachineTransition("t1", "a", "b", "x", List.of(Z_OFF)),
+                new MachineTransition("t2", "b", "a", "", List.of(Z_ON)));
+        StateMachine mixed = new StateMachine(states, transitions, Optional.of("a"), List.of("x"), List.of("Z"),
+                false, false, StateMachine.EDGE_FALLING, List.of());
+
+        KindChangePreview mealy = MachineKindChange.toMealy(mixed);
+        KindChangePreview moore = MachineKindChange.toMoore(mixed);
+
+        assertEquivalent(mixed, mealy, Direction.TO_MEALY);
+        assertEquivalent(mixed, moore, Direction.TO_MOORE);
+        assertThat(mealy.result().transitions()).allSatisfy(each -> assertThat(each.outputs()).doesNotContain(Z_OFF));
+        assertThat(moore.result().states()).allSatisfy(each -> assertThat(each.outputs()).doesNotContain(Z_OFF));
     }
 
     @Test

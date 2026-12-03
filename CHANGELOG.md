@@ -41,6 +41,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Cambiado
 
+- Máquinas de estado, «⇄ Pasar a Mealy» / «⇄ Pasar a Moore»: la máquina convertida escribe solo las salidas en 1, como las escribes tú (`/ V=1` en vez de `/ R=0, A=0, V=1`); una salida que no se escribe vale 0, así que la máquina hace lo mismo. Ver [Pasar de Moore a Mealy y al revés](docs/funciones/componentes.md#pasar-de-moore-a-mealy-y-al-revés).
 - Máquinas de estado: «Duplicar como otra máquina», «Convertir a circuito…» y «¿Qué máquina es?» ▸ «Crear la máquina» ya no ponen la pieza nueva solos (podía caer sobre cables y quedar conectada a las salidas de la máquina): dejan el editor poniéndola, como al elegirla en la paleta, y la barra de estado dice «Haz clic donde quieras poner…» y «Esc cancela». Con Esc, un clic derecho o elegir otra herramienta no se agrega nada y la barra de estado lo dice. Ver [Convertir a circuito](docs/funciones/componentes.md#convertir-a-circuito).
 - Máquinas de estado: «Probar…» de la barra de arriba dice en su ayuda por qué está apagado («Ya estás probando»), como los demás botones.
 - Máquinas de estado: dos o más flechas de un estado a sí mismo puestas del mismo lado (arriba, a la derecha, abajo o a la izquierda) ya no quedan una sobre otra: se abren en abanico alrededor de ese lado, con sus condiciones separadas. Ver [Dibujar el diagrama](docs/funciones/componentes.md#dibujar-el-diagrama).
