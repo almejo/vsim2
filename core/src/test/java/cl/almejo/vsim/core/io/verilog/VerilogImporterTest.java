@@ -183,6 +183,28 @@ class VerilogImporterTest {
         }
     }
 
+    /**
+     * A reduction of bits that come from several places ({@code |{x == 1, x == 2, x == 3}}) stays one gate: a
+     * comparator would need a bus joiner to gather them first.
+     */
+    @Test
+    void aReductionOfBitsFromSeveralPlacesStaysAGate() {
+        YosysNetlist netlist = VerilogTestImports.netlistOf("""
+                {"modules": {"top": {"attributes": {"top": "1"},
+                  "ports": {"a": {"direction": "input", "bits": [2]}, "b": {"direction": "input", "bits": [3]},
+                            "c": {"direction": "input", "bits": [4]}, "y": {"direction": "output", "bits": [5]}},
+                  "cells": {"any": {"hide_name": 1, "type": "$reduce_or",
+                    "parameters": {"A_SIGNED": 0, "A_WIDTH": 3, "Y_WIDTH": 1},
+                    "port_directions": {"A": "input", "Y": "output"},
+                    "connections": {"A": [2, 3, 4], "Y": [5]}}},
+                  "netnames": {"y": {"hide_name": 0, "bits": [5]}}}}}
+                """);
+        CircuitDocument document = VerilogTestImports.imported(netlist, VerilogLayout.TunnelRule.DEFAULT).result()
+                .document();
+        assertThat(document.components()).extracting(Component::typeId)
+                .containsOnlyOnce(StandardComponentTypes.OR).doesNotContain(StandardComponentTypes.COMPARATOR);
+    }
+
     /** {@code $logic_and} of two wide operands: each one «not zero» is a comparator, then the AND gate. */
     @Test
     void aWideLogicalAndComparesEachOperandWithZero() {

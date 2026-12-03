@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.MachineLimits;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +39,10 @@ final class VerilogPartMapper {
     /** A VSim gate has at most this many inputs; wider reductions are trees of gates. */
     private static final int MOST_GATE_INPUTS = 8;
     /**
-     * From this many bits on, a reduction to «is zero», «is not zero» or «all ones» is one comparator against a
-     * constant ({@code ready = RY == 0} reads as what it is) instead of a splitter fanning every bit into gates; two
-     * bits stay one small gate.
+     * From this many bits on, a reduction of one bus to «is zero», «is not zero» or «all ones» is one comparator
+     * against a constant ({@code ready = RY == 0} reads as what it is) instead of a splitter fanning every bit into
+     * gates; two bits stay one small gate. Bits from several places stay a gate up to {@value #MOST_GATE_INPUTS}
+     * (a comparator would need a joiner to gather them).
      */
     private static final int NARROWEST_COMPARED_REDUCTION = 3;
     /** A VSim mux has at most 8 inputs, a demultiplexer 8 outputs: 3 select bits. */
@@ -70,6 +72,19 @@ final class VerilogPartMapper {
         this.names = names;
         this.sourceTexts = List.copyOf(sourceTexts);
         this.nextFreshNet = highestNet(module) + 1;
+    }
+
+    /**
+     * Whether {@code bits} are a run of one bus as it comes from where it is made: an input port or one cell's output,
+     * in order. Such bits reach a part as one wire, with no joiner.
+     */
+    private boolean isOneBus(List<YosysBit> bits) {
+        Stream<List<YosysBit>> inputs = module.ports().values().stream()
+                .filter(port -> port.direction() == PortDirection.INPUT).map(YosysPort::bits);
+        Stream<List<YosysBit>> outputs = module.cells().values().stream().flatMap(other -> other.connections()
+                .entrySet().stream().filter(connection -> other.portDirections().get(connection.getKey())
+                        == PortDirection.OUTPUT).map(Map.Entry::getValue));
+        return Stream.concat(inputs, outputs).anyMatch(bus -> Collections.indexOfSubList(bus, bits) >= 0);
     }
 
     /** What {@code cell} becomes; no parts and no aliases (with a note) when VSim has no part for it. */
@@ -282,7 +297,9 @@ final class VerilogPartMapper {
                 return bits.getFirst();
             }
             Optional<Comparison> comparison = comparisonFor(typeId, negate);
-            if (comparison.isPresent() && bits.size() >= NARROWEST_COMPARED_REDUCTION && bits.size() <= WIDEST) {
+            boolean worthAComparator = bits.size() >= NARROWEST_COMPARED_REDUCTION && bits.size() <= WIDEST
+                    && (bits.size() > MOST_GATE_INPUTS || isOneBus(bits));
+            if (comparison.isPresent() && worthAComparator) {
                 return compared(comparison.get(), bits, into.orElseGet(() -> fresh(1).getFirst()));
             }
             List<YosysBit> level = bits;
