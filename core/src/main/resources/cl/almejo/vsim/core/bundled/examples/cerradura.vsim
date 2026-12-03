@@ -1,0 +1,436 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.9",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Cerradura",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "subcircuit:cerradura",
+    "x" : 30,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : { }
+  }, {
+    "id" : "c2",
+    "type" : "switch",
+    "x" : 14,
+    "y" : 3,
+    "rotation" : 0,
+    "label" : "A",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c6",
+    "type" : "switch",
+    "x" : 14,
+    "y" : 9,
+    "rotation" : 0,
+    "label" : "B",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c10",
+    "type" : "switch",
+    "x" : 14,
+    "y" : 15,
+    "rotation" : 0,
+    "label" : "C",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c14",
+    "type" : "switch",
+    "x" : 14,
+    "y" : 21,
+    "rotation" : 0,
+    "label" : "Reiniciar",
+    "parameters" : {
+      "value" : "0"
+    }
+  }, {
+    "id" : "c18",
+    "type" : "clock",
+    "x" : 16,
+    "y" : 26,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c22",
+    "type" : "led",
+    "x" : 53,
+    "y" : 19,
+    "rotation" : 0,
+    "label" : "Abre",
+    "parameters" : {
+      "color" : "green"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w3",
+    "x1" : 18,
+    "y1" : 4,
+    "x2" : 28,
+    "y2" : 4
+  }, {
+    "id" : "w4",
+    "x1" : 28,
+    "y1" : 4,
+    "x2" : 28,
+    "y2" : 22
+  }, {
+    "id" : "w5",
+    "x1" : 28,
+    "y1" : 22,
+    "x2" : 30,
+    "y2" : 22
+  }, {
+    "id" : "w7",
+    "x1" : 18,
+    "y1" : 10,
+    "x2" : 26,
+    "y2" : 10
+  }, {
+    "id" : "w8",
+    "x1" : 26,
+    "y1" : 10,
+    "x2" : 26,
+    "y2" : 24
+  }, {
+    "id" : "w9",
+    "x1" : 26,
+    "y1" : 24,
+    "x2" : 30,
+    "y2" : 24
+  }, {
+    "id" : "w11",
+    "x1" : 18,
+    "y1" : 16,
+    "x2" : 24,
+    "y2" : 16
+  }, {
+    "id" : "w12",
+    "x1" : 24,
+    "y1" : 16,
+    "x2" : 24,
+    "y2" : 26
+  }, {
+    "id" : "w13",
+    "x1" : 24,
+    "y1" : 26,
+    "x2" : 30,
+    "y2" : 26
+  }, {
+    "id" : "w15",
+    "x1" : 18,
+    "y1" : 22,
+    "x2" : 22,
+    "y2" : 22
+  }, {
+    "id" : "w16",
+    "x1" : 22,
+    "y1" : 22,
+    "x2" : 22,
+    "y2" : 28
+  }, {
+    "id" : "w17",
+    "x1" : 22,
+    "y1" : 28,
+    "x2" : 30,
+    "y2" : 28
+  }, {
+    "id" : "w19",
+    "x1" : 18,
+    "y1" : 28,
+    "x2" : 20,
+    "y2" : 28
+  }, {
+    "id" : "w20",
+    "x1" : 20,
+    "y1" : 28,
+    "x2" : 20,
+    "y2" : 30
+  }, {
+    "id" : "w21",
+    "x1" : 20,
+    "y1" : 30,
+    "x2" : 30,
+    "y2" : 30
+  }, {
+    "id" : "w23",
+    "x1" : 42,
+    "y1" : 22,
+    "x2" : 54,
+    "y2" : 22
+  } ],
+  "labels" : [ {
+    "id" : "l24",
+    "x" : 2,
+    "y" : 0,
+    "text" : "Cerradura"
+  }, {
+    "id" : "l25",
+    "x" : 2,
+    "y" : 37,
+    "text" : "Prueba: la clave es A, B, C, A: un botón por cada bajada del reloj y «Abre» se enciende"
+  } ],
+  "definitions" : [ {
+    "id" : "cerradura",
+    "name" : "Cerradura",
+    "description" : "",
+    "width" : 12,
+    "height" : 12,
+    "pinout" : [ {
+      "name" : "A",
+      "x" : 0,
+      "y" : 2,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-A"
+    }, {
+      "name" : "B",
+      "x" : 0,
+      "y" : 4,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-B"
+    }, {
+      "name" : "C",
+      "x" : 0,
+      "y" : 6,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-input-C"
+    }, {
+      "name" : "RST",
+      "x" : 0,
+      "y" : 8,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-reset"
+    }, {
+      "name" : "CLK",
+      "x" : 0,
+      "y" : 10,
+      "direction" : "INPUT",
+      "width" : 1,
+      "source" : "machine-clock"
+    }, {
+      "name" : "Abre",
+      "x" : 12,
+      "y" : 2,
+      "direction" : "OUTPUT",
+      "width" : 1,
+      "source" : "machine-output-Abre"
+    } ],
+    "components" : [ {
+      "id" : "machine-input-A",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 0,
+      "rotation" : 0,
+      "label" : "A",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-input-B",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 4,
+      "rotation" : 0,
+      "label" : "B",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-input-C",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 8,
+      "rotation" : 0,
+      "label" : "C",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-reset",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 12,
+      "rotation" : 0,
+      "label" : "RST",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-clock",
+      "type" : "input-pin",
+      "x" : 0,
+      "y" : 16,
+      "rotation" : 0,
+      "label" : "CLK",
+      "parameters" : {
+        "value" : "0",
+        "width" : 1
+      }
+    }, {
+      "id" : "machine-output-Abre",
+      "type" : "output-pin",
+      "x" : 10,
+      "y" : 0,
+      "rotation" : 0,
+      "label" : "Abre",
+      "parameters" : {
+        "width" : 1
+      }
+    } ],
+    "wires" : [ ],
+    "labels" : [ ],
+    "revision" : 1,
+    "machine" : {
+      "states" : [ {
+        "id" : "cerrada",
+        "name" : "Cerrada",
+        "x" : 0.0,
+        "y" : 0.0
+      }, {
+        "id" : "uno",
+        "name" : "A",
+        "x" : 240.0,
+        "y" : 0.0
+      }, {
+        "id" : "dos",
+        "name" : "A B",
+        "x" : 480.0,
+        "y" : 0.0
+      }, {
+        "id" : "tres",
+        "name" : "A B C",
+        "x" : 720.0,
+        "y" : 0.0
+      }, {
+        "id" : "abierta",
+        "name" : "Abierta",
+        "x" : 960.0,
+        "y" : 0.0,
+        "outputs" : [ {
+          "output" : "Abre",
+          "value" : 1
+        } ]
+      } ],
+      "transitions" : [ {
+        "id" : "t1",
+        "from" : "cerrada",
+        "to" : "uno",
+        "condition" : "A B' C'"
+      }, {
+        "id" : "t2",
+        "from" : "cerrada",
+        "to" : "cerrada",
+        "condition" : "",
+        "loopSide" : "top"
+      }, {
+        "id" : "t3",
+        "from" : "uno",
+        "to" : "dos",
+        "condition" : "A' B C'"
+      }, {
+        "id" : "t4",
+        "from" : "uno",
+        "to" : "cerrada",
+        "condition" : ""
+      }, {
+        "id" : "t5",
+        "from" : "dos",
+        "to" : "tres",
+        "condition" : "A' B' C"
+      }, {
+        "id" : "t6",
+        "from" : "dos",
+        "to" : "cerrada",
+        "condition" : ""
+      }, {
+        "id" : "t7",
+        "from" : "tres",
+        "to" : "abierta",
+        "condition" : "A B' C'"
+      }, {
+        "id" : "t8",
+        "from" : "tres",
+        "to" : "cerrada",
+        "condition" : ""
+      }, {
+        "id" : "t9",
+        "from" : "abierta",
+        "to" : "abierta",
+        "condition" : "C'",
+        "loopSide" : "top"
+      }, {
+        "id" : "t10",
+        "from" : "abierta",
+        "to" : "cerrada",
+        "condition" : ""
+      } ],
+      "initialState" : "cerrada",
+      "inputs" : [ "A", "B", "C" ],
+      "outputs" : [ "Abre" ],
+      "edge" : "falling",
+      "tests" : [ {
+        "id" : "p1",
+        "name" : "Abre con A B C A",
+        "columns" : 7,
+        "inputs" : {
+          "A" : "1001100",
+          "B" : "0100000",
+          "C" : "0010010"
+        },
+        "expected" : {
+          "Abre" : "0000110"
+        }
+      }, {
+        "id" : "p2",
+        "name" : "Un botón equivocado empieza de nuevo",
+        "columns" : 5,
+        "inputs" : {
+          "A" : "10100",
+          "B" : "01010"
+        },
+        "expected" : {
+          "Abre" : "00000"
+        }
+      } ],
+      "notes" : [ {
+        "id" : "n1",
+        "x" : 240.0,
+        "y" : 220.0,
+        "width" : 420.0,
+        "height" : 90.0,
+        "color" : "yellow",
+        "text" : "Cada estado recuerda cuántos botones del código van bien. En cada bajada del reloj solo vale el botón que toca, y solo ese: cualquier otra cosa, o ninguno, manda a «Cerrada»."
+      } ]
+    }
+  } ],
+  "stickyNotes" : [ {
+    "id" : "s26",
+    "x" : 2,
+    "y" : 40,
+    "width" : 66,
+    "height" : 15,
+    "color" : "YELLOW",
+    "kind" : "text",
+    "text" : "Qué probar\n1. Pon un botón en 1 (A, B, C) y déjalo hasta la siguiente bajada del reloj: la máquina avanza si es el que toca; si no (otro botón, dos a la vez o ninguno), vuelve a empezar.\n2. Con A, B, C, A seguidos se enciende «Abre»; con «C» se cierra de nuevo.\n3. Doble clic en la máquina; con «Lógica ▸ Convertir a circuito…» son 6 variables (3 bits de estado y 3 entradas): sin mapas, solo las ecuaciones explicadas. Con «Un flip-flop por estado» son 8.\n4. Con «Probar…» arriba ves sus dos pruebas, todas ✓."
+  } ]
+}

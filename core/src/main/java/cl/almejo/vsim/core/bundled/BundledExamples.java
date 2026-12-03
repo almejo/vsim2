@@ -44,10 +44,13 @@ public final class BundledExamples {
             example("marquee"),
             example("semaforo"),
             example("detector-de-secuencia"),
-            example("detector-11"));
+            example("detector-11"),
+            example("porton"),
+            example("cerradura"));
 
     /** The examples of the «Máquinas de estado» submenu of Archivo ▸ Ejemplos, in menu order; they are also in {@link #ids()}. */
-    private static final List<String> STATE_MACHINE_IDS = List.of("semaforo", "detector-de-secuencia", "detector-11");
+    private static final List<String> STATE_MACHINE_IDS = List.of("semaforo", "detector-de-secuencia", "detector-11",
+            "porton", "cerradura");
 
     private BundledExamples() {
     }

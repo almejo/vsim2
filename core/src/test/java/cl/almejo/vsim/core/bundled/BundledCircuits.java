@@ -48,6 +48,8 @@ public final class BundledCircuits {
         builders.put("semaforo", StateMachineExamples::semaforo);
         builders.put("detector-de-secuencia", StateMachineExamples::sequenceDetector);
         builders.put("detector-11", StateMachineExamples::detector11);
+        builders.put("porton", BigMachineExamples::porton);
+        builders.put("cerradura", BigMachineExamples::cerradura);
         return builders;
     }
 

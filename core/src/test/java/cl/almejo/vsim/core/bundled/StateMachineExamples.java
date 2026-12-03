@@ -40,11 +40,11 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.SWIT
  */
 public final class StateMachineExamples {
 
-    private static final Map<String, Object> OFF = Map.of("value", "0");
-    private static final Map<String, Object> SLOW_CLOCK = Map.of("time-up", 1000, "time-down", 1000);
-    private static final int MACHINE_LEFT = 30;
-    private static final int MACHINE_TOP = 10;
-    private static final int OUTPUT_X = 42;
+    static final Map<String, Object> OFF = Map.of("value", "0");
+    static final Map<String, Object> SLOW_CLOCK = Map.of("time-up", 1000, "time-down", 1000);
+    static final int MACHINE_LEFT = 30;
+    static final int MACHINE_TOP = 10;
+    static final int OUTPUT_X = 42;
     private static final int CIRCUIT_TOP = 26;
 
     private StateMachineExamples() {
