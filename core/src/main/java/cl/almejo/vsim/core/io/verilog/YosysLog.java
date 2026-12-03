@@ -19,6 +19,9 @@ public final class YosysLog {
     private static final Pattern FILE_AFTER_KEYWORD = Pattern.compile(
             "^(.+?\\.(?:s?vh?|v)):" + PLACE + ": (.*)$", Pattern.CASE_INSENSITIVE);
 
+    /** The line slang's frontend ends with whenever it refuses the design (syntax, elaboration or unsupported code). */
+    private static final Pattern SLANG_REFUSAL = Pattern.compile("^ERROR: Design elaboration failed\\b.*$");
+
     private YosysLog() {
     }
 
@@ -28,6 +31,14 @@ public final class YosysLog {
 
     public static List<YosysMessage> errors(String log) {
         return messages(log, ERROR_LINE);
+    }
+
+    /**
+     * Whether {@code log} says the slang frontend refused the sources: its last error line is always
+     * {@code ERROR: Design elaboration failed; see full log for details}, which no other part of Yosys prints.
+     */
+    public static boolean slangRejected(String log) {
+        return log.lines().map(String::strip).anyMatch(line -> SLANG_REFUSAL.matcher(line).matches());
     }
 
     public static List<YosysMessage> warnings(String log) {

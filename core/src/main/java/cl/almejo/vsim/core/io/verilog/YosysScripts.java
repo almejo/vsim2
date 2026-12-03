@@ -14,6 +14,10 @@ import java.util.stream.Collectors;
  * threads), which cannot take a name with spaces, quotes or semicolons: see {@link #safeName}. A mix reads each kind
  * with its own command, so a {@code .v} module cannot use a {@code .sv} one's packages and slang does not see the
  * {@code .v} modules.
+ *
+ * <p>{@link Reader#CLASSIC} reads every file, {@code .sv} too, with {@code read_verilog -sv}: slang is stricter and
+ * refuses code the classic reader takes (a net read in an {@code initial} block, for one), so {@link YosysRun} runs
+ * the script again with it when slang refuses.
  */
 public final class YosysScripts {
 
@@ -24,6 +28,14 @@ public final class YosysScripts {
     private static final int REPLACEMENT = '_';
     private static final String WRITE_OUTPUT = "write_json " + OUTPUT_FILE;
 
+    /** Which Yosys frontend reads the {@code .sv} files. */
+    public enum Reader {
+        /** {@code read_slang}: full SystemVerilog, strict. The first choice. */
+        SLANG,
+        /** {@code read_verilog -sv}: what the {@code .v} files always use; lenient, no packages. */
+        CLASSIC
+    }
+
     private YosysScripts() {
     }
 
@@ -32,12 +44,22 @@ public final class YosysScripts {
      * ({@code hierarchy -auto-top} drops the other candidates, so it writes its own {@link #TOP_FILE}).
      */
     public static String modules(List<String> fileNames) {
-        return read(fileNames) + "; proc; " + WRITE_OUTPUT + "; hierarchy -auto-top; write_json " + TOP_FILE;
+        return modules(fileNames, Reader.SLANG);
+    }
+
+    /** {@link #modules(List)} with {@code reader} for the {@code .sv} files. */
+    public static String modules(List<String> fileNames, Reader reader) {
+        return read(fileNames, reader) + "; proc; " + WRITE_OUTPUT + "; hierarchy -auto-top; write_json " + TOP_FILE;
     }
 
     /** The pass that gives the circuit of {@code top} at the chosen level. */
     public static String circuit(VerilogLevel level, List<String> fileNames, String top) {
-        String common = read(fileNames) + "; hierarchy -check -top " + top + "; proc; flatten; ";
+        return circuit(level, fileNames, top, Reader.SLANG);
+    }
+
+    /** {@link #circuit(VerilogLevel, List, String)} with {@code reader} for the {@code .sv} files. */
+    public static String circuit(VerilogLevel level, List<String> fileNames, String top, Reader reader) {
+        String common = read(fileNames, reader) + "; hierarchy -check -top " + top + "; proc; flatten; ";
         return switch (level) {
             // The first opt prepares the design for fsm_detect (its documentation asks for it; without it slang's
             // output has no machine found).
@@ -53,7 +75,15 @@ public final class YosysScripts {
         };
     }
 
-    private static String read(List<String> fileNames) {
+    /** Whether a script over {@code fileNames} reads something with slang, so {@link Reader#CLASSIC} would differ. */
+    public static boolean hasSystemVerilog(List<String> fileNames) {
+        return fileNames.stream().anyMatch(YosysScripts::isSystemVerilog);
+    }
+
+    private static String read(List<String> fileNames, Reader reader) {
+        if (reader == Reader.CLASSIC) {
+            return "read_verilog -sv " + quoted(fileNames);
+        }
         List<String> systemVerilog = fileNames.stream().filter(YosysScripts::isSystemVerilog).toList();
         List<String> plain = fileNames.stream().filter(name -> !isSystemVerilog(name)).toList();
         StringBuilder script = new StringBuilder();

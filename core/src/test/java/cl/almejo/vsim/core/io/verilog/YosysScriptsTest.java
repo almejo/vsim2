@@ -61,4 +61,32 @@ class YosysScriptsTest {
         List.of("a b.sv", "a'b.sv", "a;b.sv", "a\"b.sv", "tab\t.sv").forEach(name ->
                 assertThat(YosysScripts.modules(List.of(YosysScripts.safeName(name)))).contains("read_slang"));
     }
+
+    @Test
+    void theClassicReaderTakesTheSystemVerilogFilesToo() {
+        assertThat(YosysScripts.modules(List.of("a.sv"), YosysScripts.Reader.CLASSIC)).isEqualTo(
+                "read_verilog -sv \"a.sv\"; proc; write_json out.json; hierarchy -auto-top; write_json top.json");
+        assertThat(YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("B.SV", "c.v"), "top",
+                YosysScripts.Reader.CLASSIC)).startsWith("read_verilog -sv \"B.SV\" \"c.v\"; hierarchy -check -top top;");
+    }
+
+    @Test
+    void theDefaultReaderIsSlang() {
+        assertThat(YosysScripts.modules(List.of("a.sv"))).isEqualTo(
+                YosysScripts.modules(List.of("a.sv"), YosysScripts.Reader.SLANG));
+        assertThat(YosysScripts.circuit(VerilogLevel.BASIC_GATES, List.of("a.sv"), "t")).isEqualTo(
+                YosysScripts.circuit(VerilogLevel.BASIC_GATES, List.of("a.sv"), "t", YosysScripts.Reader.SLANG));
+    }
+
+    @Test
+    void onlySystemVerilogFilesCanBeReadAgain() {
+        assertThat(YosysScripts.hasSystemVerilog(List.of("a.v", "b.SV"))).isTrue();
+        assertThat(YosysScripts.hasSystemVerilog(List.of("a.v", "b.vh"))).isFalse();
+    }
+
+    @Test
+    void theClassicReaderAcceptsANameSlangCannotRead() {
+        assertThat(YosysScripts.modules(List.of("mi archivo.sv"), YosysScripts.Reader.CLASSIC))
+                .startsWith("read_verilog -sv \"mi archivo.sv\"; proc;");
+    }
 }
