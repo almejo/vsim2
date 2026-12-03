@@ -7,7 +7,6 @@ import cl.almejo.vsim.ui.panels.DialogButtons;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -59,8 +58,6 @@ final class VerilogImportPanel extends JPanel {
 
     static final String SOURCES_NAME = "verilog.sources";
     static final String JSON_NAME = "verilog.json";
-    static final String BLOCKS_NAME = "verilog.blocks";
-    static final String GATES_NAME = "verilog.gates";
     static final String STATUS_NAME = "verilog.status";
     static final String INSTALL_NAME = "verilog.install";
     static final String CHANGE_NAME = "verilog.change";
@@ -80,8 +77,7 @@ final class VerilogImportPanel extends JPanel {
     private final Actions actions;
     private final Consumer<Request> start;
     private final Runnable close;
-    private final JRadioButton blocks = new JRadioButton(Messages.text(VerilogImportTexts.WINDOW_BLOCKS));
-    private final JRadioButton gates = new JRadioButton(Messages.text(VerilogImportTexts.WINDOW_GATES));
+    private final VerilogLevelRow level;
     private final JButton sources = new JButton(Messages.text(VerilogImportTexts.WINDOW_SOURCES));
     private final JButton json = new JButton(Messages.text(VerilogImportTexts.WINDOW_JSON));
     private final StatusLabel status = new StatusLabel();
@@ -103,10 +99,11 @@ final class VerilogImportPanel extends JPanel {
         this.start = start;
         this.close = close;
         this.help = new VerilogHelpPanel(actions::copy, preferences.verilogLevel());
+        this.level = new VerilogLevelRow(preferences, this::chooseLevel);
         JPanel form = new JPanel(new MigLayout("insets " + UIScale.scale(MARGIN) + ", wrap 1, gapy "
                 + UIScale.scale(BLOCK_GAP) + ", hidemode 3", "[grow]"));
         form.add(Prose.block(Messages.text(VerilogImportTexts.WINDOW_INTRO)), Prose.width());
-        form.add(levelRow());
+        form.add(level);
         form.add(sourcesBlock());
         form.add(jsonBlock());
         form.add(foldBlock());
@@ -116,26 +113,7 @@ final class VerilogImportPanel extends JPanel {
         recheck();
     }
 
-    private JPanel levelRow() {
-        JPanel row = new JPanel(new MigLayout("insets 0, gapx 12"));
-        row.add(new JLabel(Messages.text(VerilogImportTexts.WINDOW_LEVEL)));
-        ButtonGroup group = new ButtonGroup();
-        group.add(blocks);
-        group.add(gates);
-        blocks.setName(BLOCKS_NAME);
-        gates.setName(GATES_NAME);
-        VerilogLevel level = preferences.verilogLevel();
-        blocks.setSelected(level == VerilogLevel.BLOCKS);
-        gates.setSelected(level == VerilogLevel.BASIC_GATES);
-        blocks.addActionListener(action -> chooseLevel(VerilogLevel.BLOCKS));
-        gates.addActionListener(action -> chooseLevel(VerilogLevel.BASIC_GATES));
-        row.add(blocks);
-        row.add(gates);
-        return row;
-    }
-
     private void chooseLevel(VerilogLevel level) {
-        preferences.setVerilogLevel(level);
         help.showLevel(level);
         repack();
     }
@@ -266,11 +244,11 @@ final class VerilogImportPanel extends JPanel {
     }
 
     JRadioButton blocksRadio() {
-        return blocks;
+        return level.blocksRadio();
     }
 
     JRadioButton gatesRadio() {
-        return gates;
+        return level.gatesRadio();
     }
 
     StatusLabel statusLine() {

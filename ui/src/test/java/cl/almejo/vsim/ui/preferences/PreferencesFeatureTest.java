@@ -125,7 +125,7 @@ class PreferencesFeatureTest {
 
             assertThat(entries).extracting(entry -> ((Action) entry).getValue(Action.NAME))
                     .containsExactly("Preferencias ▸ General", "Preferencias ▸ Aspecto",
-                            "Preferencias ▸ Accesibilidad", "Preferencias ▸ Archivos",
+                            "Preferencias ▸ Accesibilidad", "Preferencias ▸ Archivos", "Preferencias ▸ Verilog",
                             "Preferencias ▸ Atajos de teclado", "Preferencias ▸ IA");
             assertThat(entries).extracting(entry -> ((Action) entry).getValue(Actions.PALETTE_ENTRY_ID))
                     .containsExactlyElementsOf(PreferencesDialog.GROUP_IDS);
@@ -133,7 +133,7 @@ class PreferencesFeatureTest {
                 perform((Action) entry);
             }
             assertThat(openedGroups).containsExactly(Optional.empty(), Optional.of("general"),
-                    Optional.of("appearance"), Optional.of("accessibility"), Optional.of("files"),
+                    Optional.of("appearance"), Optional.of("accessibility"), Optional.of("files"), Optional.of("verilog"),
                     Optional.of("shortcuts"), Optional.of("ai"));
         } finally {
             disposer.run();

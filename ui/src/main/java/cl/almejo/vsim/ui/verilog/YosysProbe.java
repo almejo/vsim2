@@ -120,6 +120,36 @@ final class YosysProbe {
         known.clear();
     }
 
+    /**
+     * Forgets what is known whenever the Yosys command in {@code preferences} changes (Preferencias ▸ Verilog edits
+     * it with the import window closed or open); other preferences leave it alone. Returns what stops watching.
+     */
+    Runnable forgetWhenTheCommandChanges(AppPreferences preferences) {
+        CommandWatch watch = new CommandWatch(preferences);
+        preferences.addListener(watch);
+        return () -> preferences.removeListener(watch);
+    }
+
+    /** Tells the probe to forget when the command it saw last is not the preference's any more. */
+    private final class CommandWatch implements Runnable {
+        private final AppPreferences preferences;
+        private Optional<String> last;
+
+        CommandWatch(AppPreferences preferences) {
+            this.preferences = preferences;
+            this.last = preferences.yosysCommand();
+        }
+
+        @Override
+        public void run() {
+            Optional<String> now = preferences.yosysCommand();
+            if (!now.equals(last)) {
+                last = now;
+                forget();
+            }
+        }
+    }
+
     /** Runs on the worker. */
     private Status probe(Optional<YosysCommand> command) {
         if (command.isEmpty()) {

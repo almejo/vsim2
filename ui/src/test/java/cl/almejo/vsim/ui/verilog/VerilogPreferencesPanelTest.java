@@ -1,0 +1,69 @@
+package cl.almejo.vsim.ui.verilog;
+
+import cl.almejo.vsim.core.io.verilog.VerilogLevel;
+import cl.almejo.vsim.ui.app.AppPreferences;
+import cl.almejo.vsim.ui.i18n.Messages;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class VerilogPreferencesPanelTest {
+
+    private final AppPreferences preferences = AppPreferences.inMemory();
+
+    @BeforeEach
+    void language() {
+        Messages.initialize(Messages.SPANISH);
+    }
+
+    private VerilogPreferencesPanel panel() {
+        YosysProbe probe = new YosysProbe(name -> Optional.<Path>empty(),
+                new FakeYosysLauncher((command, directory) -> "Yosys 0.71\n"), Runnable::run, Runnable::run);
+        return new VerilogPreferencesPanel(preferences, probe, Runnable::run, Runnable::run);
+    }
+
+    @Test
+    void theFieldStartsWithTheSavedCommandAndTypingSavesItAtOnce() {
+        preferences.setYosysCommand(Optional.of("docker run yosys"));
+        VerilogPreferencesPanel panel = panel();
+
+        assertThat(panel.commandPanel().text()).isEqualTo("docker run yosys");
+        panel.commandPanel().field().setText("  yosys-nuevo ");
+
+        assertThat(preferences.yosysCommand()).contains("yosys-nuevo");
+        panel.commandPanel().field().setText("   ");
+        assertThat(preferences.yosysCommand()).isEmpty();
+    }
+
+    @Test
+    void theLevelFollowsTheRememberedOneAndChoosingItIsRemembered() {
+        preferences.setVerilogLevel(VerilogLevel.BASIC_GATES);
+        VerilogPreferencesPanel panel = panel();
+
+        assertThat(panel.levelRow().gatesRadio().isSelected()).isTrue();
+        panel.levelRow().blocksRadio().doClick();
+
+        assertThat(preferences.verilogLevel()).isEqualTo(VerilogLevel.BLOCKS);
+    }
+
+    @Test
+    void theSearchTextsNameVerilogYosysTheCommandAndTheDrawingLevels() {
+        String all = String.join(" ", panel().searchTexts()).toLowerCase();
+
+        assertThat(all).contains("verilog", "yosys", "comando", "dibujar como", "bloques", "compuertas básicas");
+    }
+
+    @Test
+    void theTestButtonAnswersWithTheTypedCommand() {
+        VerilogPreferencesPanel panel = panel();
+        panel.commandPanel().field().setText("yosys-x");
+
+        panel.commandPanel().testButton().doClick();
+
+        assertThat(panel.commandPanel().resultLine().getText()).isEqualTo("Funciona: Yosys 0.71");
+    }
+}

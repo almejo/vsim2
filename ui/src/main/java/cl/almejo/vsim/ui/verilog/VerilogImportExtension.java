@@ -139,7 +139,12 @@ public final class VerilogImportExtension implements EditorExtension {
         JMenuItem item = new JMenuItem(Messages.text(VerilogImportTexts.MENU_ITEM));
         item.putClientProperty(Actions.SEARCH_TERMS, Messages.text(VerilogImportTexts.SEARCH_TERMS));
         item.addActionListener(event -> openWindow(view));
-        return ImportMenu.add(view.menu(MenuId.FILE), item);
+        Runnable menuRemover = ImportMenu.add(view.menu(MenuId.FILE), item);
+        Runnable watchRemover = probe.forgetWhenTheCommandChanges(view.services().preferences());
+        return () -> {
+            watchRemover.run();
+            menuRemover.run();
+        };
     }
 
     private void openWindow(EditorView view) {

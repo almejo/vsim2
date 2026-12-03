@@ -3,14 +3,19 @@ package cl.almejo.vsim.ui.verilog;
 import cl.almejo.vsim.core.io.verilog.YosysCommand;
 import cl.almejo.vsim.core.io.verilog.YosysFailure;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.TextChanges;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import java.awt.Insets;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * «Cambiar…» in the import window: the command that runs Yosys, with «Probar» (runs {@code -V} off the event thread
@@ -33,8 +38,19 @@ final class YosysCommandPanel extends JPanel {
     /** Counts the tests so a slow answer to an old text never replaces a newer one. */
     private int testNumber;
 
+    /** For its own dialog («Cambiar…»): with the dialog's margin. */
     YosysCommandPanel(YosysProbe probe, String current, Executor worker, Executor eventThread) {
-        super(new MigLayout("insets dialog, wrap 1, gapy related", "[grow, fill]"));
+        this(probe, current, worker, eventThread, "dialog");
+    }
+
+    /** For a page that has its own margin (Preferencias): none of its own. */
+    static YosysCommandPanel embedded(YosysProbe probe, String current, Executor worker, Executor eventThread) {
+        return new YosysCommandPanel(probe, current, worker, eventThread, "0");
+    }
+
+    private YosysCommandPanel(YosysProbe probe, String current, Executor worker, Executor eventThread,
+                              String insets) {
+        super(new MigLayout("insets " + insets + ", wrap 1, gapy related", "[grow, fill]"));
         this.probe = probe;
         this.worker = worker;
         this.eventThread = eventThread;
@@ -45,11 +61,24 @@ final class YosysCommandPanel extends JPanel {
         result.setName(RESULT_NAME);
         add(new JLabel(Messages.text(VerilogImportTexts.COMMAND_LABEL)));
         add(field);
-        add(Prose.block(Messages.text(VerilogImportTexts.COMMAND_HINT)), Prose.width());
+        JTextArea hint = Prose.block(Messages.text(VerilogImportTexts.COMMAND_HINT));
+        hint.setMargin(new Insets(0, 0, 0, 0)); // flush with the field above it
+        add(hint, Prose.width());
         JPanel testRow = new JPanel(new MigLayout("insets 0, gapx related"));
         testRow.add(test);
         testRow.add(result);
         add(testRow);
+    }
+
+    /** Texts of the panel's label, hint and button: what the preferences search looks at. */
+    List<String> searchTexts() {
+        return List.of(Messages.text(VerilogImportTexts.COMMAND_LABEL), Messages.text(VerilogImportTexts.COMMAND_HINT),
+                test.getText());
+    }
+
+    /** Runs {@code listener} with the stripped text after every edit of the field. */
+    void onEdited(Consumer<String> listener) {
+        TextChanges.onChange(field, () -> listener.accept(text()));
     }
 
     private void runTest() {
