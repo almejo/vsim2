@@ -43,7 +43,6 @@ final class MachinePlacing {
         PlaceDefinitionTool.Extras extras = PlaceDefinitionTool.Extras.of(kind.undoLabel,
                 Messages.format("machine.place.hint", definition.name()),
                 Messages.format(kind.cancelledKey, definition.name()), kind.enterPlaced);
-        shown.setToolOnEveryPane(() -> new PlaceDefinitionTool(bundle, extras));
-        shown.canvas().requestFocusInWindow();
+        PlaceDefinitionTool.arm(shown, bundle, extras);
     }
 }

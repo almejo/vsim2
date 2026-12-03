@@ -19,6 +19,7 @@ class FakeCreationTarget implements CreationTarget {
     final List<CircuitFragment> floating = new ArrayList<>();
     final List<String> notices = new ArrayList<>();
     final List<DefinitionBundle> saved = new ArrayList<>();
+    final List<DefinitionBundle> placed = new ArrayList<>();
     final List<String> takenNames = new ArrayList<>();
     final Set<String> takenIds = new HashSet<>();
     boolean insertable = true;
@@ -60,5 +61,10 @@ class FakeCreationTarget implements CreationTarget {
             saved.add(bundle);
         }
         return saveError;
+    }
+
+    @Override
+    public void placeComponent(DefinitionBundle bundle) {
+        placed.add(bundle);
     }
 }

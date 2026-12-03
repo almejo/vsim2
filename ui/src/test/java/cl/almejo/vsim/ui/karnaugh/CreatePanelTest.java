@@ -103,6 +103,7 @@ class CreatePanelTest {
     @Test
     void theComponentGoesToTheLibraryWithTheTablesPinsAndTheNewCircuitStillShowsTheGates() {
         controls().componentCheckBox().doClick();
+        controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).doClick();
         assertThat(controls().nameField().getText()).isEqualTo("BCD");
         controls().createButton().doClick();
 
@@ -118,10 +119,55 @@ class CreatePanelTest {
     }
 
     @Test
+    void theComponentGoesToThisCircuitsComponentsByDefaultAndIsPlacedOnThePointerNotSavedToTheLibrary() {
+        controls().componentCheckBox().doClick();
+        assertThat(wizard.createPanel().form().componentPlace()).isEqualTo(CreationForm.ComponentPlace.CIRCUIT);
+        controls().createButton().doClick();
+
+        assertThat(target.saved).isEmpty();
+        assertThat(target.newCircuits).isEmpty();
+        assertThat(target.floating).isEmpty();
+        assertThat(target.placed).singleElement().satisfies(bundle -> {
+            assertThat(bundle.root().name()).isEqualTo("BCD");
+            assertThat(bundle.root().pinout()).extracting(pin -> pin.spec().name())
+                    .containsExactly("A", "B", "C", "D", "P", "M");
+        });
+        assertThat(controls().resultText()).isEqualTo(
+                "✓ El circuito cumple la tabla. El componente «BCD» irá a «Componentes de este circuito» cuando lo sueltes.");
+        assertThat(target.notices).singleElement().asString().endsWith("Haz clic en el circuito para dejarlo.");
+        assertThat(closed).isEqualTo(1);
+    }
+
+    @Test
+    void withoutACircuitTheComponentGoesToTheLibraryAndThePlaceChoiceIsOff() {
+        target.insertable = false;
+        open(Background.inline());
+        controls().componentCheckBox().doClick();
+
+        assertThat(wizard.createPanel().form().componentPlace()).isEqualTo(CreationForm.ComponentPlace.LIBRARY);
+        assertThat(controls().componentPlaceButton(CreationForm.ComponentPlace.CIRCUIT).isEnabled()).isFalse();
+        controls().createButton().doClick();
+        assertThat(target.saved).hasSize(1);
+        assertThat(target.placed).isEmpty();
+    }
+
+    @Test
+    void theComponentPlaceChoiceIsOnlyAvailableWhileAComponentIsWanted() {
+        assertThat(controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).isEnabled()).isFalse();
+        controls().componentCheckBox().doClick();
+        assertThat(controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).isEnabled()).isTrue();
+        assertThat(controls().destinationButton(CreationForm.Destination.NEW_CIRCUIT).isEnabled())
+                .as("the piece goes into this circuit, so a new circuit is not offered").isFalse();
+        controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).doClick();
+        assertThat(controls().destinationButton(CreationForm.Destination.NEW_CIRCUIT).isEnabled()).isTrue();
+    }
+
+    @Test
     void insertingWithTheComponentFloatsOneInstanceThatCarriesItsDefinition() {
         target.takenIds.add("bcd");
         controls().destinationButton(CreationForm.Destination.INSERT).doClick();
         controls().componentCheckBox().doClick();
+        controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).doClick();
         controls().createButton().doClick();
 
         DefinitionBundle saved = target.saved.getFirst();
@@ -369,6 +415,7 @@ class CreatePanelTest {
     void aLibraryWriteFailureIsShownAndTheCircuitIsStillCreated() {
         target.saveError = Optional.of("No se pudo escribir");
         controls().componentCheckBox().doClick();
+        controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).doClick();
         controls().createButton().doClick();
         assertThat(controls().resultText()).isEqualTo("✓ El circuito cumple la tabla. No se pudo escribir");
         assertThat(target.newCircuits).hasSize(1);

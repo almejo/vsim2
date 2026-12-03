@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import cl.almejo.vsim.ui.tools.PlacingTool;
 import cl.almejo.vsim.ui.tools.RotateShortcuts;
 import cl.almejo.vsim.ui.tools.ToolContext;
+import cl.almejo.vsim.ui.window.EditorView;
 
 import java.awt.Graphics2D;
 import java.util.List;
@@ -58,6 +59,15 @@ public final class PlaceDefinitionTool extends PlacingTool {
         public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced) {
             return new Extras(undoLabel, hint, cancelled, enterPlaced, new AtomicBoolean());
         }
+    }
+
+    /**
+     * Leaves {@code shown} placing {@code bundle}'s piece on every pane (a definition made on the spot: it joins the
+     * circuit with the click), the canvas ready for the click or Esc.
+     */
+    public static void arm(EditorView shown, DefinitionBundle bundle, Extras extras) {
+        shown.setToolOnEveryPane(() -> new PlaceDefinitionTool(bundle, extras));
+        shown.canvas().requestFocusInWindow();
     }
 
     public PlaceDefinitionTool(DefinitionBundle bundle, Extras extras) {
