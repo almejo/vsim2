@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.MachineLimits;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,13 @@ final class VerilogPartMapper {
     private static final int WIDEST = 32;
     /** A VSim gate has at most this many inputs; wider reductions are trees of gates. */
     private static final int MOST_GATE_INPUTS = 8;
+    /**
+     * From this many bits on, a reduction of one bus to «is zero», «is not zero» or «all ones» is one comparator
+     * against a constant ({@code ready = RY == 0} reads as what it is) instead of a splitter fanning every bit into
+     * gates; two bits stay one small gate. Bits from several places stay a gate up to {@value #MOST_GATE_INPUTS}
+     * (a comparator would need a joiner to gather them).
+     */
+    private static final int NARROWEST_COMPARED_REDUCTION = 3;
     /** A VSim mux has at most 8 inputs, a demultiplexer 8 outputs: 3 select bits. */
     private static final int MOST_SELECT_BITS = 3;
     /** Ids of the machine definitions: {@code fsm1}, {@code fsm2}… */
@@ -64,6 +72,19 @@ final class VerilogPartMapper {
         this.names = names;
         this.sourceTexts = List.copyOf(sourceTexts);
         this.nextFreshNet = highestNet(module) + 1;
+    }
+
+    /**
+     * Whether {@code bits} are a run of one bus as it comes from where it is made: an input port or one cell's output,
+     * in order. Such bits reach a part as one wire, with no joiner.
+     */
+    private boolean isOneBus(List<YosysBit> bits) {
+        Stream<List<YosysBit>> inputs = module.ports().values().stream()
+                .filter(port -> port.direction() == PortDirection.INPUT).map(YosysPort::bits);
+        Stream<List<YosysBit>> outputs = module.cells().values().stream().flatMap(other -> other.connections()
+                .entrySet().stream().filter(connection -> other.portDirections().get(connection.getKey())
+                        == PortDirection.OUTPUT).map(Map.Entry::getValue));
+        return Stream.concat(inputs, outputs).anyMatch(bus -> Collections.indexOfSubList(bus, bits) >= 0);
     }
 
     /** What {@code cell} becomes; no parts and no aliases (with a note) when VSim has no part for it. */
@@ -267,12 +288,19 @@ final class VerilogPartMapper {
 
         /**
          * The bit that is {@code bits} reduced by {@code typeId}, negated if asked: the bit itself for one bit (a NOT
-         * when negated), a gate up to {@value #MOST_GATE_INPUTS} inputs, a tree of gates above. The last gate drives
-         * {@code into} when present, else a fresh bit.
+         * when negated), one comparator against a constant when a comparison says the same and there are at least
+         * {@value #NARROWEST_COMPARED_REDUCTION} bits ({@link #compared}), else a gate up to {@value #MOST_GATE_INPUTS}
+         * inputs, a tree of gates above. The last part drives {@code into} when present, else a fresh bit.
          */
         private YosysBit reduce(String typeId, boolean negate, List<YosysBit> bits, Optional<YosysBit> into) {
             if (bits.size() == 1 && !negate) {
                 return bits.getFirst();
+            }
+            Optional<Comparison> comparison = comparisonFor(typeId, negate);
+            boolean worthAComparator = bits.size() >= NARROWEST_COMPARED_REDUCTION && bits.size() <= WIDEST
+                    && (bits.size() > MOST_GATE_INPUTS || isOneBus(bits));
+            if (comparison.isPresent() && worthAComparator) {
+                return compared(comparison.get(), bits, into.orElseGet(() -> fresh(1).getFirst()));
             }
             List<YosysBit> level = bits;
             while (level.size() > MOST_GATE_INPUTS) {
@@ -285,6 +313,20 @@ final class VerilogPartMapper {
                 level = next;
             }
             return reduceOnce(typeId, negate, level, into.orElseGet(() -> fresh(1).getFirst()));
+        }
+
+        /**
+         * {@code bits} compared with the constant of {@code comparison}, its result pin driving {@code into}: unsigned,
+         * so «not zero» is {@code A>B} against 0.
+         */
+        private YosysBit compared(Comparison comparison, List<YosysBit> bits, YosysBit into) {
+            List<YosysBit> constant = bits.stream().map(bit -> (YosysBit) new YosysBit.Constant(comparison.bit()))
+                    .toList();
+            Map<String, Object> parameters = new HashMap<>(blockParameters(bits.size()));
+            parameters.put(StandardComponentTypes.SIGNEDNESS, StandardComponentTypes.SIGNEDNESS_UNSIGNED);
+            parts.add(new VerilogPart(StandardComponentTypes.COMPARATOR, parameters,
+                    Map.of("A", bits, "B", constant, comparison.resultPin(), List.of(into)), ""));
+            return into;
         }
 
         private YosysBit reduceOnce(String typeId, boolean negate, List<YosysBit> bits, YosysBit into) {
@@ -642,6 +684,25 @@ final class VerilogPartMapper {
         private void note(ImportNote.Kind kind, String key, String... arguments) {
             notes.add(VerilogNotes.note(kind, module.name(), cell.source(), key, arguments));
         }
+    }
+
+    /** A reduction said as a comparison: the comparator's result pin against a constant of {@code bit}s. */
+    private record Comparison(String resultPin, char bit) {
+    }
+
+    /**
+     * The comparison a reduction by {@code typeId} (negated if asked) is: OR is «not zero» ({@code A>0}), its negation
+     * ({@code $logic_not}) «is zero» ({@code A=0}), AND «all ones» ({@code A=11…1}); empty for the rest (XOR has no
+     * comparison).
+     */
+    private static Optional<Comparison> comparisonFor(String typeId, boolean negate) {
+        if (typeId.equals(StandardComponentTypes.OR)) {
+            return Optional.of(negate ? new Comparison("A=B", '0') : new Comparison("A>B", '0'));
+        }
+        if (typeId.equals(StandardComponentTypes.AND) && !negate) {
+            return Optional.of(new Comparison("A=B", ONE));
+        }
+        return Optional.empty();
     }
 
     /** An enable or a reset: its bits and whether it is active high; no {@code activeHigh} when the cell has none. */

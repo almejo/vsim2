@@ -43,8 +43,9 @@ import java.util.stream.IntStream;
  * the only other Yosys-to-schematic import a professor showed us (wasted space, tunnels everywhere, net numbers as
  * names):
  * <ul>
- *   <li>Compact: a column is as wide as its widest part (or label); the gap after it is as wide as the signals that
- *   turn in it need, one track each, plus a little air.</li>
+ *   <li>Compact: a column is as wide as its widest part (or label); the gap after it is as wide as the vertical
+ *   wires in it need once the rows are known (wires that share no row share a track), plus a little air. When that
+ *   leaves a wire without a way, the module is laid out again with a track for every signal turning in each gap.</li>
  *   <li>Straight: each part sits at the height that lines its pins up with the pins they connect to (the least
  *   squares under the column's order), so most wires are straight lines.</li>
  *   <li>Readable: wires never run over a part or its label (bodies are reserved on the grid); a signal that feeds
@@ -221,30 +222,41 @@ final class VerilogLayout {
         return registry.typeOf(sample).forComponent(sample).pins();
     }
 
-    /** Lays {@code parts}, joined as {@code signals} say, out with the {@code placeholders}. */
+    /**
+     * Lays {@code parts}, joined as {@code signals} say, out with the {@code placeholders}: first with the gaps as
+     * narrow as their wires need ({@link Room#PACKED}); when that needs a tunnel, again with a track per signal in
+     * every gap and the retries with more room that follow.
+     */
     Result layOut(List<VerilogPart> parts, List<BusGlue.Signal> signals, List<Placeholder> placeholders) {
         List<Node> nodes = nodes(parts, placeholders);
         List<List<Integer>> columns = LayeredPlacement.columns(nodes.stream().map(Node::role).toList(),
                 edges(signals, placeholders, parts.size())).stream().map(column -> (List<Integer>) new ArrayList<>(column))
                 .toList();
+        Attempt compact = new Attempt(nodes, columns, signals, Room.PACKED, new LinkedHashSet<>());
+        compact.run();
+        if (compact.isClean()) {
+            return compact.result(parts.size());
+        }
         Set<Integer> routedFirst = new LinkedHashSet<>();
-        Attempt attempt = new Attempt(nodes, columns, signals, 0, 0, routedFirst);
+        Attempt attempt = new Attempt(nodes, columns, signals, Room.A_TRACK_PER_SIGNAL, routedFirst);
         attempt.run();
         for (int retry = 1; retry <= SMALL_MODULE_RETRIES && nodes.size() <= SMALL_MODULE
                 && !attempt.tunnelled.isEmpty(); retry++) {
             routedFirst.addAll(attempt.tunnelled.keySet());
-            attempt = new Attempt(nodes, columns, signals, retry * GAP_STEP, 0, routedFirst);
+            attempt = new Attempt(nodes, columns, signals, Room.A_TRACK_PER_SIGNAL.withExtraGap(retry * GAP_STEP),
+                    routedFirst);
             attempt.run();
         }
         if (attempt.gaveUp) {
             routedFirst.addAll(attempt.tunnelled.keySet());
-            attempt = new Attempt(nodes, columns, signals, 0, ROOMIER_ROWS, routedFirst);
+            attempt = new Attempt(nodes, columns, signals, Room.A_TRACK_PER_SIGNAL.withExtraRows(ROOMIER_ROWS),
+                    routedFirst);
             attempt.run();
         }
         for (int retry = 1; retry <= SQUEEZED_RETRIES && !attempt.squeezed.isEmpty()
                 && attempt.squeezed.size() <= MOST_SQUEEZED_TO_RETRY; retry++) {
             routedFirst.addAll(attempt.squeezed);
-            attempt = new Attempt(nodes, columns, signals, attempt.extraGap, attempt.extraRows, routedFirst);
+            attempt = new Attempt(nodes, columns, signals, attempt.room, routedFirst);
             attempt.run();
         }
         return attempt.result(parts.size());
@@ -338,6 +350,8 @@ final class VerilogLayout {
         private final List<Node> nodes;
         private final List<List<Integer>> columns;
         private final List<BusGlue.Signal> signals;
+        /** How much room the gaps and the rows get. */
+        private final Room room;
         /** Free columns added to every gap (a small module's retry). */
         private final int extraGap;
         /** Free rows added between every two parts of a column (a big module's second try, with more room). */
@@ -412,10 +426,11 @@ final class VerilogLayout {
         private final Set<Integer> squeezed = new LinkedHashSet<>();
         private int nextBodyNet = -1;
 
-        Attempt(List<Node> nodes, List<List<Integer>> columns, List<BusGlue.Signal> signals, int extraGap, int extraRows,
+        Attempt(List<Node> nodes, List<List<Integer>> columns, List<BusGlue.Signal> signals, Room room,
                 Set<Integer> routedFirst) {
-            this.extraGap = extraGap;
-            this.extraRows = extraRows;
+            this.room = room;
+            this.extraGap = room.extraGap();
+            this.extraRows = room.extraRows();
             this.wiresMayTakeBack = nodes.size() > SMALL_MODULE || extraGap >= SMALL_MODULE_RETRIES * GAP_STEP;
             this.stopsAtTheFirstTunnel = nodes.size() > SMALL_MODULE && extraRows == 0;
             this.routedFirst = routedFirst;
@@ -442,19 +457,29 @@ final class VerilogLayout {
         }
 
         void run() {
-            placeColumns();
+            placeColumns(crossings());
             rowsOf();
             orderTheEnds();
             rowsOf();
+            if (room.packedGaps()) {
+                placeColumns(tracks());
+            }
             build();
             route();
         }
 
+        /** Whether every wire found its way: no tunnel, none given up on. */
+        boolean isClean() {
+            return tunnelled.isEmpty() && squeezed.isEmpty() && !gaveUp;
+        }
+
         // --- columns and rows ---
 
-        /** Each column's left edge: the one before, its width and a gap with a track per signal crossing it. */
-        private void placeColumns() {
-            int[] crossings = crossings();
+        /**
+         * Each column's left edge: the one before, its width and a gap with {@code tracks} vertical tracks (for the
+         * gap after each column) and a little air.
+         */
+        private void placeColumns(int[] tracks) {
             int x = 0;
             for (int column = 0; column < columns.size(); column++) {
                 int width = columns.get(column).stream().mapToInt(node -> nodes.get(node).footprint()).max()
@@ -462,7 +487,7 @@ final class VerilogLayout {
                 for (int node : columns.get(column)) {
                     left[node] = x + offsetInColumn(nodes.get(node), width, column);
                 }
-                x += width + GAP_AIR + extraGap + crossings[column];
+                x += width + GAP_AIR + extraGap + tracks[column];
             }
         }
 
@@ -498,6 +523,41 @@ final class VerilogLayout {
                 gaps.forEach(gap -> crossings[gap]++);
             }
             return crossings;
+        }
+
+        /**
+         * For each gap, the tracks its vertical wires need once the rows are known: a signal's wires in a gap are one
+         * vertical stretch (its trunk) over the rows they join, and stretches that share no row share a track (the
+         * most stretches over any one row, as the left-edge packing of intervals gives). A wire to a part ahead turns
+         * in the gap right before the part, between the part's row and the driver's; a wire going back runs from
+         * the driver's row, and from the part's, down under the parts. A straight wire needs none.
+         */
+        private int[] tracks() {
+            int bottom = IntStream.range(0, nodes.size()).map(node -> top[node] + nodes.get(node).height()).max()
+                    .orElse(0) + 1;
+            List<List<Span>> spans = new ArrayList<>();
+            for (int gap = 0; gap < columns.size(); gap++) {
+                spans.add(new ArrayList<>());
+            }
+            for (BusGlue.Signal signal : signals) {
+                Map<Integer, Span> byGap = new HashMap<>();
+                int driverColumn = columnOf[signal.driver().part()];
+                int driverRow = rowToMeet(signal.driver());
+                for (BusGlue.Endpoint consumer : signal.consumers()) {
+                    int consumerColumn = columnOf[consumer.part()];
+                    int consumerRow = rowToMeet(consumer);
+                    if (consumerColumn > driverColumn) {
+                        byGap.merge(consumerColumn - 1, new Span(consumerRow, driverRow), Span::union);
+                    } else {
+                        byGap.merge(driverColumn, new Span(driverRow, bottom), Span::union);
+                        if (consumerColumn > 0) {
+                            byGap.merge(consumerColumn - 1, new Span(consumerRow, bottom), Span::union);
+                        }
+                    }
+                }
+                byGap.forEach((gap, span) -> spans.get(gap).add(span));
+            }
+            return spans.stream().mapToInt(VerilogLayout::mostOverlapping).toArray();
         }
 
         /**
@@ -844,8 +904,8 @@ final class VerilogLayout {
         }
 
         private boolean goesBack(BusGlue.Signal signal) {
-            int driverX = pinPoint(signal.driver()).x();
-            return signal.consumers().stream().anyMatch(consumer -> pinPoint(consumer).x() <= driverX);
+            GridPoint driver = pinPoint(signal.driver());
+            return signal.consumers().stream().anyMatch(consumer -> goesBack(pinPoint(consumer), driver));
         }
 
         private int span(BusGlue.Signal signal) {
@@ -854,8 +914,23 @@ final class VerilogLayout {
                     .orElse(0);
         }
 
+        /** Whether a wire from {@code driver} to the pin at {@code point} goes back to it, under the parts. */
+        private static boolean goesBack(GridPoint point, GridPoint driver) {
+            return point.x() <= driver.x();
+        }
+
         /**
-         * Each consumer of signal {@code net}, nearest first ({@link #connect}); the ones left without a wire (or
+         * The order of a signal's consumers: the ones ahead nearest first, so the wire is a trunk with taps; the ones
+         * behind farthest first, so the first loop under the parts runs the whole way and the others only drop to it
+         * ({@link #feedbackTap}).
+         */
+        private static int routingDistance(GridPoint point, GridPoint driver) {
+            int distance = distance(driver, point);
+            return goesBack(point, driver) ? -distance : distance;
+        }
+
+        /**
+         * Each consumer of signal {@code net} in {@link #routingDistance}'s order ({@link #connect}); the ones left without a wire (or
          * whose wire is a long detour) get a tunnel, placed right away while there is still room around the pins.
          */
         private void routeSignal(int net) {
@@ -864,7 +939,8 @@ final class VerilogLayout {
             GridPoint driver = pinPoint(signal.driver());
             anchor(driver, net);
             List<BusGlue.Endpoint> consumers = new ArrayList<>(signal.consumers());
-            consumers.sort(Comparator.comparingInt(consumer -> distance(driver, pinPoint(consumer))));
+            consumers.sort(Comparator.comparing((BusGlue.Endpoint consumer) -> goesBack(pinPoint(consumer), driver))
+                    .thenComparingInt(consumer -> routingDistance(pinPoint(consumer), driver)));
             List<BusGlue.Endpoint> tunnelledHere = new ArrayList<>();
             for (BusGlue.Endpoint consumer : consumers) {
                 checkCancelled();
@@ -981,7 +1057,8 @@ final class VerilogLayout {
          * failing those, the router's inside a box around the two pins.
          */
         private Optional<List<GridPoint>> pathFor(GridPoint point, GridPoint driver, int net) {
-            Optional<List<GridPoint>> simple = point.x() <= driver.x() ? feedbackPath(point, driver, net)
+            Optional<List<GridPoint>> simple = goesBack(point, driver)
+                    ? feedbackTap(point, net).or(() -> feedbackPath(point, driver, net))
                     : directPath(point, driver, net);
             if (simple.isPresent()) {
                 return simple;
@@ -1150,6 +1227,27 @@ final class VerilogLayout {
                                     driver.translate(out, 0), driver));
                         }
                     }
+                }
+            }
+            return Optional.empty();
+        }
+
+        /**
+         * A short wire from a pin behind its driver down to its net's wires below it, mostly the loop an earlier pin
+         * of the signal already runs under the parts: left out of the pin, then straight down to the first point of
+         * the net, tried with the first free columns next to the pin. Empty when nothing of the net lies below.
+         */
+        private Optional<List<GridPoint>> feedbackTap(GridPoint consumer, int net) {
+            int lowest = netBoxes.get(net).maximumY();
+            if (lowest <= consumer.y()) {
+                return Optional.empty();
+            }
+            for (int in = 1; in <= TUNNEL_SEARCH; in++) {
+                GridPoint turn = consumer.translate(-in, 0);
+                Optional<List<GridPoint>> tap = freeUpToTheNet(List.of(consumer, turn,
+                        new GridPoint(turn.x(), lowest)), net);
+                if (tap.isPresent()) {
+                    return tap;
                 }
             }
             return Optional.empty();
@@ -1556,6 +1654,63 @@ final class VerilogLayout {
 
     /** Where a tunnel could go: its position and rotation, where its pin lands, and how far that is. */
     private record Spot(GridPoint position, Rotation rotation, GridPoint pin, int distance) {
+    }
+
+    /**
+     * The room an attempt gives: gaps as narrow as the wires in them need once the rows are known
+     * ({@code packedGaps}), or a track for every signal turning in each; plus free columns in every gap and free rows
+     * between the parts of a column.
+     */
+    private record Room(boolean packedGaps, int extraGap, int extraRows) {
+        static final Room PACKED = new Room(true, 0, 0);
+        static final Room A_TRACK_PER_SIGNAL = new Room(false, 0, 0);
+
+        Room withExtraGap(int columns) {
+            return new Room(packedGaps, columns, extraRows);
+        }
+
+        Room withExtraRows(int rows) {
+            return new Room(packedGaps, extraGap, rows);
+        }
+    }
+
+    /** The rows a vertical wire runs over, both ends included; one row is a straight wire, which needs no track. */
+    private record Span(int first, int last) {
+        Span(int first, int last) {
+            this.first = Math.min(first, last);
+            this.last = Math.max(first, last);
+        }
+
+        Span union(Span other) {
+            return new Span(Math.min(first, other.first), Math.max(last, other.last));
+        }
+
+        boolean isStraight() {
+            return first == last;
+        }
+    }
+
+    /**
+     * The most of {@code spans} over any one row: the tracks they need side by side, since spans that share no row
+     * fit in one track (the left-edge packing of intervals uses exactly that many). Spans that only touch end to end
+     * share a row, so a corner of one never meets the other's.
+     */
+    private static int mostOverlapping(List<Span> spans) {
+        List<int[]> changes = new ArrayList<>();
+        for (Span span : spans) {
+            if (!span.isStraight()) {
+                changes.add(new int[] {span.first(), 1});
+                changes.add(new int[] {span.last() + 1, -1});
+            }
+        }
+        changes.sort(Comparator.<int[]>comparingInt(change -> change[0]).thenComparingInt(change -> change[1]));
+        int most = 0;
+        int current = 0;
+        for (int[] change : changes) {
+            current += change[1];
+            most = Math.max(most, current);
+        }
+        return most;
     }
 
     /** A node is on signal {@code signal} at {@code endpoint}. */
