@@ -20,7 +20,10 @@ final class MachineMiniature extends MachineDiagramViewer {
     private static final long serialVersionUID = 1L;
     static final int MINIMUM_WIDTH = 300;
     static final int MINIMUM_HEIGHT = 220;
-    static final int MAXIMUM_WIDTH = 520;
+    /** Wide enough for the widest bundled machine (a row of five states) whole at {@link #READABLE_FLOOR}. */
+    static final int MAXIMUM_WIDTH = 810;
+    /** The widest a miniature may be for the before and after to stand side by side; wider ones stack. */
+    static final int SIDE_BY_SIDE_WIDTH = 520;
     static final int MAXIMUM_HEIGHT = 420;
     /** The zoom the preferred size shows the whole diagram at: above {@link #READABLE_FLOOR}, a little under 1. */
     private static final double OPENING_ZOOM = 0.8;
@@ -31,6 +34,13 @@ final class MachineMiniature extends MachineDiagramViewer {
         Rectangle2D bounds = MachineElementBounds.ofDiagram(machine).orElseGet(Rectangle2D.Double::new);
         setPreferredSize(new Dimension(UIScale.scale(room(bounds.getWidth(), MINIMUM_WIDTH, MAXIMUM_WIDTH)),
                 UIScale.scale(room(bounds.getHeight(), MINIMUM_HEIGHT, MAXIMUM_HEIGHT))));
+    }
+
+    /** The size both miniatures of a pair share, so the before and the after are drawn in the same room. */
+    static Dimension sharedSize(MachineMiniature first, MachineMiniature second) {
+        Dimension one = first.getPreferredSize();
+        Dimension other = second.getPreferredSize();
+        return new Dimension(Math.max(one.width, other.width), Math.max(one.height, other.height));
     }
 
     /** The unscaled room a side of {@code length} diagram units needs at the opening zoom, within the limits. */

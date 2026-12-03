@@ -80,6 +80,19 @@ class MachineKindChangeDialogTest {
     }
 
     @Test
+    void beforeAndAfterAlwaysHaveTheSameSize() throws Exception {
+        for (StateMachine machine : bundledMachines()) {
+            for (KindChangePreview preview : List.of(MachineKindChange.toMealy(machine),
+                    MachineKindChange.toMoore(machine))) {
+                List<MachineMiniature> miniatures = descendants(MachineKindChangePanel.of(preview,
+                        () -> ColorScheme.LIGHT)).stream().filter(MachineMiniature.class::isInstance)
+                        .map(MachineMiniature.class::cast).toList();
+                assertThat(miniatures.get(0).getPreferredSize()).isEqualTo(miniatures.get(1).getPreferredSize());
+            }
+        }
+    }
+
+    @Test
     void theGesturesAreOneQuietLineUnderThePreviewsNotATooltip() throws Exception {
         KindChangePreview preview = MachineKindChange.toMealy(bundledMachines().getFirst());
 

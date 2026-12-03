@@ -4,10 +4,12 @@ import cl.almejo.vsim.core.machine.MachineKindChange.KindChangePreview;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import java.awt.Dimension;
 import java.util.function.Supplier;
 
 /**
@@ -27,22 +29,37 @@ final class MachineKindChangePanel {
     }
 
     static JPanel of(KindChangePreview preview, Supplier<ColorScheme> scheme) {
-        JPanel panel = new JPanel(new MigLayout("wrap 2, insets 8",
+        MachineMiniature before = new MachineMiniature(preview.original(), scheme);
+        MachineMiniature after = new MachineMiniature(preview.result(), scheme);
+        Dimension shared = MachineMiniature.sharedSize(before, after);
+        before.setPreferredSize(shared);
+        after.setPreferredSize(shared);
+        // Wide machines (a row of states) stack, before over after, so the dialog does not outgrow the screen.
+        boolean stacked = shared.width > UIScale.scale(MachineMiniature.SIDE_BY_SIDE_WIDTH);
+        JPanel panel = new JPanel(new MigLayout(stacked ? "wrap 1, insets 8" : "wrap 2, insets 8",
                 "[grow, fill, sizegroup preview][grow, fill, sizegroup preview]"));
-        panel.add(caption("machine.kindChange.before", preview.original()));
-        panel.add(caption("machine.kindChange.after", preview.result()));
-        panel.add(new MachineMiniature(preview.original(), scheme), "grow, push");
-        panel.add(new MachineMiniature(preview.result(), scheme), "grow, push");
+        JLabel beforeCaption = caption("machine.kindChange.before", preview.original());
+        JLabel afterCaption = caption("machine.kindChange.after", preview.result());
+        panel.add(beforeCaption);
+        if (stacked) {
+            panel.add(before, "grow, push");
+            panel.add(afterCaption);
+            panel.add(after, "grow, push");
+        } else {
+            panel.add(afterCaption);
+            panel.add(before, "grow, push");
+            panel.add(after, "grow, push");
+        }
         JLabel gestures = new MutedLabel(Messages.text("machine.viewer.hint"));
         gestures.setName(GESTURES_NAME);
         gestures.putClientProperty("FlatLaf.styleClass", SMALL_STYLE);
-        panel.add(gestures, "span 2, wmin 0, gapbottom 6lp");
+        panel.add(gestures, "spanx, wmin 0, gapbottom 6lp");
         for (String line : MachineKindChangeText.lines(preview)) {
-            panel.add(new MachineInspectorRows.Hint(line, false), "span 2, growx, wmin 0");
+            panel.add(new MachineInspectorRows.Hint(line, false), "spanx, growx, wmin 0");
         }
         MachineInspectorRows.Hint timing = new MachineInspectorRows.Hint(MachineKindChangeText.timing(preview.direction()), true);
         timing.setName(TIMING_NAME);
-        panel.add(timing, "span 2, growx, wmin 0, gaptop 8lp");
+        panel.add(timing, "spanx, growx, wmin 0, gaptop 8lp");
         return panel;
     }
 
