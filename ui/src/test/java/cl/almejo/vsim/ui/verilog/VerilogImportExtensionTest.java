@@ -690,4 +690,31 @@ class VerilogImportExtensionTest {
         assertThat(view.services().preferences().yosysCommand()).isEmpty();
         assertThat(launcher.commands).hasSize(1);
     }
+
+    @Test
+    void aChangeOfTheCommandInPreferencesMakesTheNextWindowAskYosysAgain() {
+        FakeYosysLauncher launcher = yosysWriting(NO_MODULES);
+        extension(launcher).install(view);
+        importItem().doClick();
+        importItem().doClick();
+        assertThat(launcher.commands).as("the second window uses what is known").hasSize(1);
+
+        view.services().preferences().setYosysCommand(Optional.of("otro"));
+        view.services().preferences().setYosysCommand(Optional.empty());
+        importItem().doClick();
+
+        assertThat(launcher.commands).hasSize(2);
+    }
+
+    @Test
+    void anUnrelatedPreferenceDoesNotMakeTheNextWindowAskYosysAgain() {
+        FakeYosysLauncher launcher = yosysWriting(NO_MODULES);
+        extension(launcher).install(view);
+        importItem().doClick();
+
+        view.services().preferences().setVerilogLevel(VerilogLevel.BASIC_GATES);
+        importItem().doClick();
+
+        assertThat(launcher.commands).hasSize(1);
+    }
 }

@@ -69,6 +69,7 @@ public final class VerilogImportTexts {
     static final String COMMAND_WORKS = "verilogImport.command.works";
     static final String COMMAND_FAILS = "verilogImport.command.fails";
     static final String COMMAND_SAVE = "verilogImport.command.save";
+    static final String PREFERENCES_INTRO = "verilogImport.preferences.intro";
     static final String HELP_INTRO = "verilogImport.dialog.help.intro";
     static final String HELP_FILE_V = "verilogImport.dialog.help.fileV";
     static final String HELP_FILE_SV = "verilogImport.dialog.help.fileSv";
@@ -89,7 +90,7 @@ public final class VerilogImportTexts {
             YOSYS_MISSING, YOSYS_FAILED, YOSYS_WHY_NOT_FOUND, YOSYS_WHY_TIMEOUT, YOSYS_WHY_CANCELLED, YOSYS_WHY_IO,
             YOSYS_WHY_REJECTED, ERRORS_EXIT_CODE, ERRORS_NO_OUTPUT, ERRORS_NOT_A_NETLIST, YOSYS_INSTALL, YOSYS_INSTALL_TEXT, YOSYS_CHANGE, COMMAND_TITLE,
             COMMAND_LABEL, COMMAND_HINT, COMMAND_TEST, COMMAND_TESTING, COMMAND_WORKS, COMMAND_FAILS, COMMAND_SAVE,
-            HELP_INTRO, HELP_FILE_V, HELP_FILE_SV, HELP_FILES, HELP_COPY, EXAMPLE_FILE_V, EXAMPLE_FILE_SV, EXAMPLE_MODULE);
+            PREFERENCES_INTRO, HELP_INTRO, HELP_FILE_V, HELP_FILE_SV, HELP_FILES, HELP_COPY, EXAMPLE_FILE_V, EXAMPLE_FILE_SV, EXAMPLE_MODULE);
 
     private VerilogImportTexts() {
     }
