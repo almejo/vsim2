@@ -16,9 +16,13 @@ final class CreationForm {
 
     enum Destination { NEW_CIRCUIT, INSERT }
 
+    /** Where the component goes: this circuit's components (placed on the pointer) or «Mis componentes». */
+    enum ComponentPlace { CIRCUIT, LIBRARY }
+
     private final CreationTarget target;
     private final List<Runnable> listeners = new ArrayList<>();
     private Destination destination = Destination.NEW_CIRCUIT;
+    private ComponentPlace componentPlace = ComponentPlace.CIRCUIT;
     private boolean alsoComponent;
     private String componentName = "";
     private boolean nameTyped;
@@ -31,8 +35,29 @@ final class CreationForm {
         return target;
     }
 
+    /**
+     * Where the gates go. A component of this circuit is placed in this circuit, so while one is wanted the destination
+     * is «insertar» whatever was chosen (the choice comes back when the component is not wanted).
+     */
     Destination destination() {
-        return destination;
+        return circuitComponentWanted() ? Destination.INSERT : destination;
+    }
+
+    /** Whether the destination is fixed by the component going to this circuit. */
+    boolean circuitComponentWanted() {
+        return alsoComponent && componentPlace() == ComponentPlace.CIRCUIT;
+    }
+
+    /** The chosen place of the component; the library when there is no circuit to put it in. */
+    ComponentPlace componentPlace() {
+        return target.canInsert() ? componentPlace : ComponentPlace.LIBRARY;
+    }
+
+    void setComponentPlace(ComponentPlace newPlace) {
+        if (newPlace != componentPlace) {
+            componentPlace = newPlace;
+            fire();
+        }
     }
 
     /** «Insertar» is refused (the destination stays) when there is no circuit to insert into. */

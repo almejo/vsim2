@@ -6,7 +6,9 @@ import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.logic.TableCircuits;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
+import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.library.LibraryService;
+import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
 import cl.almejo.vsim.ui.tools.FloatingSelectionTool;
 import cl.almejo.vsim.ui.window.EditorView;
 import org.slf4j.Logger;
@@ -87,5 +89,15 @@ final class ViewCreationTarget implements CreationTarget {
             LOGGER.warn("Could not write {} to the component library", bundle.root().id(), exception);
             return Optional.of(service.writeError(bundle.root().id(), exception));
         }
+    }
+
+    @Override
+    public void placeComponent(DefinitionBundle bundle) {
+        String name = bundle.root().name();
+        PlaceDefinitionTool.arm(view, bundle, PlaceDefinitionTool.Extras.of("command.createTableComponent",
+                Messages.format("karnaugh.place.hint", name), Messages.format("karnaugh.place.cancelled", name),
+                false));
+        // As in insertFloating: the dialog closes in this same event, so ask for the focus after it.
+        SwingUtilities.invokeLater(view.canvas()::requestFocusInWindow);
     }
 }

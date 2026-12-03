@@ -341,6 +341,7 @@ class TableImportPanelTest {
         queued.removeFirst().run(); // the summary
         next();
         panel.controls().componentCheckBox().doClick();
+        panel.controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).doClick();
         panel.controls().createButton().doClick();
 
         panel.closeButton().doClick();
@@ -483,6 +484,7 @@ class TableImportPanelTest {
         assertThat(root.getDefaultButton()).isSameAs(create);
 
         panel.controls().componentCheckBox().doClick();
+        panel.controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).doClick();
         panel.controls().nameField().setText(" ");
         assertThat(create.isEnabled()).as("a blank component name").isFalse();
         assertThat(root.getDefaultButton()).isNull();
@@ -744,6 +746,7 @@ class TableImportPanelTest {
         assertThat(panel.summaryText()).startsWith("4 entradas, 16 salidas → 16 términos, ");
         next();
         panel.controls().componentCheckBox().doClick();
+        panel.controls().componentPlaceButton(CreationForm.ComponentPlace.LIBRARY).doClick();
         panel.controls().createButton().doClick();
         assertThat(target.newCircuits).hasSize(1);
         assertThat(target.newCircuits.getFirst().notice()).startsWith("✓ El circuito cumple la tabla.");

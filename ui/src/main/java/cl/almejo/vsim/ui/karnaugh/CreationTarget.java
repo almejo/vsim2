@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * Where a circuit built from a table goes (spec §3 step 5, §6): a new circuit window, or floating over the circuit the
- * wizard or the import came from; and the component library for «Crear también como componente». The application's is
+ * wizard or the import came from; and the component library or this circuit's components for «Crear también como componente». The application's is
  * {@link ViewCreationTarget}; tests use a fake. Every method runs on the EDT.
  */
 public interface CreationTarget {
@@ -37,4 +37,11 @@ public interface CreationTarget {
 
     /** Writes {@code bundle} to the component library; empty when it was written, or the reason it was not. */
     Optional<String> saveComponent(DefinitionBundle bundle);
+
+    /**
+     * Leaves the current circuit placing a piece of {@code bundle}'s component, like «Convertir a circuito» of a state
+     * machine: the click drops it and the definition joins «Componentes de este circuito» in the same undo step; Esc
+     * adds nothing. Nothing is written to the component library.
+     */
+    void placeComponent(DefinitionBundle bundle);
 }

@@ -42,13 +42,15 @@ final class CircuitCreator {
      * from those terms instead of minimizing the table; the check still compares it with {@code spec}.
      */
     record Request(TruthTableSpec spec, WizardOptions options, CreationForm.Destination destination,
-                   Optional<String> componentName, Optional<List<ExpressionLine>> asWritten,
+                   Optional<String> componentName, CreationForm.ComponentPlace componentPlace,
+                   Optional<List<ExpressionLine>> asWritten,
                    Optional<Minimization> minimization) {
         Request {
             Objects.requireNonNull(spec, "spec");
             Objects.requireNonNull(options, "options");
             Objects.requireNonNull(destination, "destination");
             Objects.requireNonNull(componentName, "componentName");
+            Objects.requireNonNull(componentPlace, "componentPlace");
             Objects.requireNonNull(minimization, "minimization");
             asWritten = asWritten.map(List::copyOf);
         }
@@ -177,6 +179,13 @@ final class CircuitCreator {
         CircuitFragment placed = built.circuit().fragment();
         boolean saved = true;
         if (built.bundle() != null) {
+            if (request.componentPlace() == CreationForm.ComponentPlace.CIRCUIT) {
+                // This circuit's component: placed on the pointer with the machine conversion's tool; the gates
+                // themselves are not created, and the library is never written.
+                target.placeComponent(built.bundle());
+                lines.add(Messages.format("karnaugh.create.componentPlacing", built.bundle().root().name()));
+                return new Outcome(true, built.check().passed(), true, lines);
+            }
             Optional<String> error = target.saveComponent(built.bundle());
             saved = error.isEmpty();
             lines.add(error.orElseGet(() -> Messages.format("karnaugh.create.componentSaved",

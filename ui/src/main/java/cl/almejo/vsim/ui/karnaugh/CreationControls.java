@@ -49,6 +49,8 @@ final class CreationControls extends JPanel {
     private Supplier<Optional<Minimization>> minimization = Optional::empty;
     private final Map<CreationForm.Destination, JRadioButton> destinationButtons =
             new EnumMap<>(CreationForm.Destination.class);
+    private final Map<CreationForm.ComponentPlace, JRadioButton> placeButtons =
+            new EnumMap<>(CreationForm.ComponentPlace.class);
     private final JCheckBox component = new JCheckBox(Messages.text("karnaugh.create.alsoComponent"));
     private final JLabel nameLabel = new JLabel(Messages.text("karnaugh.create.componentName"));
     private final JTextField name = new JTextField(20);
@@ -68,7 +70,7 @@ final class CreationControls extends JPanel {
     CreationControls(CreationForm form, CircuitCreator creator, Supplier<Optional<TruthTableSpec>> spec,
                      Supplier<WizardOptions> options, Runnable closeDialog, Runnable busyChanged,
                      BooleanSupplier available) {
-        super(new MigLayout("insets 0, fillx, wrap 2", "[][grow, fill]", "[][][][]12[]"));
+        super(new MigLayout("insets 0, fillx, wrap 2", "[][grow, fill]", "[][][][][]12[]"));
         this.form = form;
         this.creator = creator;
         this.spec = spec;
@@ -82,6 +84,10 @@ final class CreationControls extends JPanel {
         addDestination(destinations, destinationPanel, CreationForm.Destination.NEW_CIRCUIT,
                 "karnaugh.create.newCircuit");
         addDestination(destinations, destinationPanel, CreationForm.Destination.INSERT, "karnaugh.create.insert");
+        ButtonGroup places = new ButtonGroup();
+        JPanel placePanel = new JPanel(new MigLayout("insets 0"));
+        addPlace(places, placePanel, CreationForm.ComponentPlace.CIRCUIT, "karnaugh.create.placeCircuit");
+        addPlace(places, placePanel, CreationForm.ComponentPlace.LIBRARY, "karnaugh.create.placeLibrary");
         component.addActionListener(event -> form.setAlsoComponent(component.isSelected()));
         TextChanges.onChange(name, this::typed);
         create.addActionListener(event -> create());
@@ -92,6 +98,7 @@ final class CreationControls extends JPanel {
         add(component, "span 2");
         add(nameLabel, "gapleft 24");
         add(name, "growx 0, wmin 160");
+        add(placePanel, "span 2, gapleft 24");
         add(reason, "span 2");
         JPanel action = new JPanel(new MigLayout("insets 0", "[]8[]"));
         action.add(progress, "hidemode 3, wmax 120");
@@ -108,6 +115,14 @@ final class CreationControls extends JPanel {
         group.add(button);
         panel.add(button);
         destinationButtons.put(destination, button);
+    }
+
+    private void addPlace(ButtonGroup group, JPanel panel, CreationForm.ComponentPlace place, String key) {
+        JRadioButton button = new JRadioButton(Messages.text(key));
+        button.addActionListener(event -> form.setComponentPlace(place));
+        group.add(button);
+        panel.add(button);
+        placeButtons.put(place, button);
     }
 
     private void typed() {
@@ -129,8 +144,13 @@ final class CreationControls extends JPanel {
         }
         for (Map.Entry<CreationForm.Destination, JRadioButton> entry : destinationButtons.entrySet()) {
             entry.getValue().setSelected(entry.getKey() == form.destination());
-            entry.getValue().setEnabled(!busy && (entry.getKey() != CreationForm.Destination.INSERT
-                    || form.target().canInsert()));
+            entry.getValue().setEnabled(!busy && !form.circuitComponentWanted()
+                    && (entry.getKey() != CreationForm.Destination.INSERT || form.target().canInsert()));
+        }
+        for (Map.Entry<CreationForm.ComponentPlace, JRadioButton> entry : placeButtons.entrySet()) {
+            entry.getValue().setSelected(entry.getKey() == form.componentPlace());
+            entry.getValue().setEnabled(!busy && form.alsoComponent() && (entry.getKey()
+                    != CreationForm.ComponentPlace.CIRCUIT || form.target().canInsert()));
         }
         component.setSelected(form.alsoComponent());
         component.setEnabled(!busy);
@@ -191,7 +211,7 @@ final class CreationControls extends JPanel {
             return;
         }
         CircuitCreator.Request request = new CircuitCreator.Request(table.get(), options.get(), form.destination(),
-                form.wantedComponent(), asWritten.get(), minimization.get());
+                form.wantedComponent(), form.componentPlace(), asWritten.get(), minimization.get());
         result.setText("");
         creator.create(request, this::finished);
         if (creator.isBusy()) {
@@ -219,6 +239,10 @@ final class CreationControls extends JPanel {
 
     AbstractButton destinationButton(CreationForm.Destination destination) {
         return destinationButtons.get(destination);
+    }
+
+    AbstractButton componentPlaceButton(CreationForm.ComponentPlace place) {
+        return placeButtons.get(place);
     }
 
     JCheckBox componentCheckBox() {

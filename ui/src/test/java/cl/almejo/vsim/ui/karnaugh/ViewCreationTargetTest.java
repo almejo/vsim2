@@ -19,7 +19,9 @@ import cl.almejo.vsim.ui.library.LibraryService;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
 import cl.almejo.vsim.ui.tools.FloatingSelectionTool;
+import cl.almejo.vsim.ui.tools.TestToolContext;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.WindowCommands;
@@ -134,6 +136,42 @@ class ViewCreationTargetTest {
         assertThat(Files.list(libraryDirectory).toList()).hasSize(1);
         assertThat(target.takenComponentNames()).containsExactly("BCD");
         assertThat(target.takenComponentIds()).containsExactly("bcd");
+    }
+
+    @Test
+    void placingAComponentLeavesTheEditorPlacingItAndOneClickAddsDefinitionAndPieceInOneUndoStep() throws Exception {
+        DefinitionBundle bundle = TableCircuits.component(KarnaughModelTest.bcd(), bcd().fragment(), "bcd", "BCD",
+                StandardComponentTypes.registry());
+
+        target.placeComponent(bundle);
+
+        assertThat(view.canvas().tool()).isInstanceOfSatisfying(PlaceDefinitionTool.class,
+                tool -> assertThat(tool.bundle().root().id()).isEqualTo("bcd"));
+        assertThat(view.canvas().gesturePhrase()).contains("«BCD»").contains("Esc");
+        assertThat(openDocument.document().definitions()).isEmpty();
+        try (TestToolContext context = new TestToolContext(openDocument)) {
+            ((PlaceDefinitionTool) view.canvas().tool()).mousePressed(context, TestToolContext.at(70, 90));
+        }
+        assertThat(openDocument.document().definitions()).extracting(definition -> definition.id())
+                .containsExactly("bcd");
+        assertThat(openDocument.document().components()).hasSize(1);
+        openDocument.history().undo();
+        assertThat(openDocument.document().definitions()).isEmpty();
+        assertThat(openDocument.document().components()).isEmpty();
+        assertThat(service.library().find("bcd")).as("the global library is never touched").isEmpty();
+        assertThat(Files.list(libraryDirectory).toList()).isEmpty();
+    }
+
+    @Test
+    void escapeWhilePlacingAComponentAddsNothingAndSaysSo() {
+        DefinitionBundle bundle = TableCircuits.component(KarnaughModelTest.bcd(), bcd().fragment(), "bcd", "BCD",
+                StandardComponentTypes.registry());
+        target.placeComponent(bundle);
+
+        view.useDefaultToolOnEveryPane();
+
+        assertThat(openDocument.document().definitions()).isEmpty();
+        assertThat(view.statusBar().text()).contains("No se agregó «BCD»");
     }
 
     @Test
