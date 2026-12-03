@@ -82,4 +82,22 @@ class VerilogPreferencesPanelTest {
         assertThat(panel.commandPanel().resultLine().getToolTipText()).isEqualTo(longVersion);
         assertThat(panel.getPreferredSize().width).isEqualTo(before);
     }
+
+    @Test
+    void theCommandHintIsAsWideAsThePageLikeTheIntro() {
+        VerilogPreferencesPanel panel = panel();
+        panel.setSize(800, 500);
+        layoutDeep(panel);
+
+        assertThat(panel.commandPanel().hint().getWidth()).isEqualTo(panel.commandPanel().field().getWidth());
+    }
+
+    private static void layoutDeep(java.awt.Container container) {
+        container.doLayout();
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof java.awt.Container inner) {
+                layoutDeep(inner);
+            }
+        }
+    }
 }
