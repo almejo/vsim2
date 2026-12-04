@@ -15,8 +15,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
- * How «⇄ Pasar a Mealy» / «⇄ Pasar a Moore» shows its preview and hears the answer: a dialog with before and after
- * miniatures and the preview's lines, centred on VSim's window like the other dialogs (not on the button in
+ * How «⇄ Pasar a Mealy» / «⇄ Pasar a Moore» shows its preview and hears the answer: a resizable dialog with before
+ * and after miniatures side by side and the preview's lines, sized for the screen VSim's window is on
+ * ({@link MachineKindChangeSizing}) and centred on that window like the other dialogs (not on the button in
  * Propiedades), Aceptar on the left and Cancelar on the right ({@link DialogButtons}). Tests answer with a lambda
  * instead of showing a dialog.
  */
@@ -53,8 +54,13 @@ interface MachineKindChangeQuestions {
             dialog.dispose();
         });
         cancel.addActionListener(event -> dialog.dispose());
-        DialogButtons.assemble(dialog, MachineKindChangePanel.of(preview, scheme), accept, cancel);
-        dialog.setLocationRelativeTo(anchorOf(parent));
+        MachineKindChangePanel.Parts parts = MachineKindChangePanel.build(preview, scheme);
+        DialogButtons.assemble(dialog, parts.panel(), accept, cancel);
+        Component anchor = anchorOf(parent);
+        DialogButtons.usableArea(anchor).ifPresent(usable -> MachineKindChangeSizing.fit(dialog.getContentPane(),
+                parts, MachineKindChangeSizing.room(usable, dialog.getInsets())));
+        dialog.pack();
+        dialog.setLocationRelativeTo(anchor);
         DialogButtons.fitToScreen(dialog);
         dialog.setVisible(true);
         return accepted.get();

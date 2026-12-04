@@ -13,6 +13,7 @@ import javax.swing.SwingConstants;
 import javax.swing.KeyStroke;
 import javax.swing.RootPaneContainer;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GraphicsConfiguration;
@@ -21,6 +22,7 @@ import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
+import java.util.Optional;
 
 /**
  * What every dialog of VSim shares (I5, I6, I7, V2): the action button on the left and «Cancelar» (or «Cerrar») on
@@ -81,14 +83,23 @@ public final class DialogButtons {
 
     /** After {@code pack()}: shrinks {@code window} to the usable area of the screen it is on, and keeps it inside. */
     public static void fitToScreen(Window window) {
-        GraphicsConfiguration configuration = window.getGraphicsConfiguration();
+        usableArea(window).ifPresent(usable -> {
+            window.setSize(fitted(window.getSize(), usable));
+            window.setBounds(placed(window.getBounds(), usable)); // it was centred for its size before the cut
+        });
+    }
+
+    /**
+     * The usable area of the screen {@code component} is on: the screen less the desktop's bars. Empty when it is on
+     * no screen yet (no graphics configuration).
+     */
+    public static Optional<Rectangle> usableArea(Component component) {
+        GraphicsConfiguration configuration = component.getGraphicsConfiguration();
         if (configuration == null) {
-            return;
+            return Optional.empty();
         }
         Insets screenInsets = Toolkit.getDefaultToolkit().getScreenInsets(configuration);
-        Rectangle usable = usable(configuration.getBounds(), screenInsets);
-        window.setSize(fitted(window.getSize(), usable));
-        window.setBounds(placed(window.getBounds(), usable)); // it was centred for its size before the cut
+        return Optional.of(usable(configuration.getBounds(), screenInsets));
     }
 
     /** {@code bounds} moved, not resized, to lie inside {@code usable} (as far as it fits there). */
