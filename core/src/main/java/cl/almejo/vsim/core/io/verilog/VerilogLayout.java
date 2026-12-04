@@ -379,8 +379,9 @@ final class VerilogLayout {
             CircuitDocument document = drawing.document();
             if (current.part().isPresent()) {
                 VerilogPart part = current.part().get();
-                Component component = registry.require(part.typeId()).newComponent(document.newComponentId(),
-                        position, Rotation.R0, part.parameters(), part.label());
+                String typeId = part.typeId();
+                Component component = registry.require(typeId).newComponent(document.newComponentId(), position,
+                        Rotation.R0, part.parameters(), part.label());
                 document.add(component);
                 ids.add(component.id());
             } else {

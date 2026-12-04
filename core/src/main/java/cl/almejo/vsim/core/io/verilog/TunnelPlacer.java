@@ -116,7 +116,8 @@ final class TunnelPlacer {
     }
 
     private Tag tag(TunnelKind kind, Map<String, Object> parameters) {
-        return new Tag(kind, drawing.registry().require(kind.typeId()), parameters);
+        String typeId = kind.typeId();
+        return new Tag(kind, drawing.registry().require(typeId), parameters);
     }
 
     /**
