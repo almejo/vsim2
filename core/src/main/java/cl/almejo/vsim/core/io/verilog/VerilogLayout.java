@@ -18,6 +18,7 @@ import cl.almejo.vsim.core.io.placement.WireRouter;
 import cl.almejo.vsim.core.netlist.PinRef;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -161,34 +162,69 @@ final class VerilogLayout {
         List<List<Integer>> columns = LayeredPlacement.columns(nodes.stream().map(LayoutNode::role).toList(),
                 edges(signals, placeholders, parts.size())).stream()
                 .map(column -> (List<Integer>) new ArrayList<>(column)).toList();
-        Attempt compact = new Attempt(nodes, columns, signals, Room.PACKED, new LinkedHashSet<>());
-        compact.run();
+        Tries tries = new Tries(nodes, columns, signals);
+        Attempt compact = tries.run(Room.PACKED, Set.of());
         if (compact.isClean()) {
             return compact.result(parts.size());
         }
-        Set<Integer> routedFirst = new LinkedHashSet<>();
-        Attempt attempt = new Attempt(nodes, columns, signals, Room.A_TRACK_PER_SIGNAL, routedFirst);
-        attempt.run();
-        for (int retry = 1; retry <= SMALL_MODULE_RETRIES && nodes.size() <= SMALL_MODULE
+        Attempt attempt = tries.run(Room.A_TRACK_PER_SIGNAL, Set.of());
+        attempt = retryWithWiderGaps(tries, attempt);
+        attempt = retryWithRoomierRows(tries, attempt);
+        attempt = retrySqueezed(tries, attempt);
+        return attempt.result(parts.size());
+    }
+
+    /** A small module that needed a tunnel, again with wider gaps, its tunnelled signals routed first. */
+    private static Attempt retryWithWiderGaps(Tries tries, Attempt first) {
+        Attempt attempt = first;
+        for (int retry = 1; retry <= SMALL_MODULE_RETRIES && tries.nodes.size() <= SMALL_MODULE
                 && !attempt.tunnelled().isEmpty(); retry++) {
-            routedFirst.addAll(attempt.tunnelled().keySet());
-            attempt = new Attempt(nodes, columns, signals, Room.A_TRACK_PER_SIGNAL.withExtraGap(retry * GAP_STEP),
-                    routedFirst);
-            attempt.run();
+            attempt = tries.run(Room.A_TRACK_PER_SIGNAL.withExtraGap(retry * GAP_STEP), attempt.tunnelled().keySet());
         }
-        if (attempt.gaveUp()) {
-            routedFirst.addAll(attempt.tunnelled().keySet());
-            attempt = new Attempt(nodes, columns, signals, Room.A_TRACK_PER_SIGNAL.withExtraRows(ROOMIER_ROWS),
-                    routedFirst);
-            attempt.run();
+        return attempt;
+    }
+
+    /** A big module whose first try stopped at its first tunnel, again with a free row more between its parts. */
+    private static Attempt retryWithRoomierRows(Tries tries, Attempt attempt) {
+        if (!attempt.gaveUp()) {
+            return attempt;
         }
+        return tries.run(Room.A_TRACK_PER_SIGNAL.withExtraRows(ROOMIER_ROWS), attempt.tunnelled().keySet());
+    }
+
+    /** A layout with a few tunnels that found no free place, again with those nets routed first. */
+    private static Attempt retrySqueezed(Tries tries, Attempt first) {
+        Attempt attempt = first;
         for (int retry = 1; retry <= SQUEEZED_RETRIES && !attempt.squeezed().isEmpty()
                 && attempt.squeezed().size() <= MOST_SQUEEZED_TO_RETRY; retry++) {
-            routedFirst.addAll(attempt.squeezed());
-            attempt = new Attempt(nodes, columns, signals, attempt.room, routedFirst);
-            attempt.run();
+            attempt = tries.run(attempt.room, attempt.squeezed());
         }
-        return attempt.result(parts.size());
+        return attempt;
+    }
+
+    /**
+     * The tries of one module's layout: the same parts, columns and signals each time; the signals any try before
+     * had to tunnel, or squeezed, are routed first in every try after.
+     */
+    private final class Tries {
+        private final List<LayoutNode> nodes;
+        private final List<List<Integer>> columns;
+        private final List<BusGlue.Signal> signals;
+        private final Set<Integer> routedFirst = new LinkedHashSet<>();
+
+        Tries(List<LayoutNode> nodes, List<List<Integer>> columns, List<BusGlue.Signal> signals) {
+            this.nodes = nodes;
+            this.columns = columns;
+            this.signals = signals;
+        }
+
+        /** A try with {@code room}, the signals {@code alsoFirst} added to the ones routed first. */
+        Attempt run(Room room, Collection<Integer> alsoFirst) {
+            routedFirst.addAll(alsoFirst);
+            Attempt attempt = new Attempt(nodes, columns, signals, room, routedFirst);
+            attempt.run();
+            return attempt;
+        }
     }
 
 
