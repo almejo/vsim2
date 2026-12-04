@@ -875,13 +875,13 @@ final class VerilogLayout {
                 return Optional.empty();
             }
             Bounds area = grown(point, driver, margin);
-            long before = router.statesSearched();
-            Optional<List<GridPoint>> found = router.route(point, net, candidate -> occupancy.isAnchored(candidate, net),
-                    area, candidate -> distanceTo(netBox, candidate), passage,
-                    new WireRouter.Limits(tunnelRule.longestWire(distance(driver, point)), MOST_STATES_PER_WIRE));
-            wireStates += router.statesSearched() - before;
-            lastWireTooCostly = router.lastSearchStoppedAtItsBudget();
-            return found;
+            WireRouter.Outcome outcome = router.search(new WireRouter.Search(point, net,
+                    candidate -> occupancy.isAnchored(candidate, net), area, candidate -> distanceTo(netBox, candidate),
+                    passage, new WireRouter.Limits(tunnelRule.longestWire(distance(driver, point)),
+                    MOST_STATES_PER_WIRE)));
+            wireStates += outcome.states();
+            lastWireTooCostly = outcome.stoppedAtItsBudget();
+            return outcome.corners();
         }
 
         /**

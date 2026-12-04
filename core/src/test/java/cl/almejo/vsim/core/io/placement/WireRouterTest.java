@@ -4,8 +4,6 @@ import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Optional;
 import java.util.function.ToIntFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,12 +32,13 @@ class WireRouterTest {
         occupancy.addPoint(start, NET);
         occupancy.addPoint(goal, NET);
 
-        Optional<List<GridPoint>> wire = router.route(start, NET, goal::equals, Bounds.of(start, goal),
-                distanceTo(goal), router.gridRules(), new WireRouter.Limits(UNLIMITED, 5_000));
+        WireRouter.Outcome outcome = router.search(new WireRouter.Search(start, NET, goal::equals,
+                Bounds.of(start, goal), distanceTo(goal), router.gridRules(), new WireRouter.Limits(UNLIMITED, 5_000)));
 
-        assertThat(wire).hasValueSatisfying(corners -> assertThat(corners).hasSize(3)
+        assertThat(outcome.corners()).hasValueSatisfying(corners -> assertThat(corners).hasSize(3)
                 .startsWith(start).endsWith(goal));
-        assertThat(router.statesSearched()).isLessThan(5_000);
+        assertThat(outcome.states()).isLessThan(5_000);
+        assertThat(router.statesSearched()).isEqualTo(outcome.states());
     }
 
     @Test
@@ -52,29 +51,44 @@ class WireRouterTest {
         Bounds area = new Bounds(-2, -10, 14, 20);
 
         // Around the wall: 6 up (or down), 10 across, 6 back.
-        assertThat(router.route(start, NET, goal::equals, area, distanceTo(goal), router.gridRules(),
-                new WireRouter.Limits(21, UNLIMITED))).isEmpty();
-        assertThat(router.route(start, NET, goal::equals, area, distanceTo(goal), router.gridRules(),
-                new WireRouter.Limits(22, UNLIMITED))).hasValueSatisfying(corners -> assertThat(corners)
-                .hasSize(4).startsWith(start).endsWith(goal));
+        assertThat(router.search(new WireRouter.Search(start, NET, goal::equals, area, distanceTo(goal),
+                router.gridRules(), new WireRouter.Limits(21, UNLIMITED))).corners()).isEmpty();
+        assertThat(router.search(new WireRouter.Search(start, NET, goal::equals, area, distanceTo(goal),
+                router.gridRules(), new WireRouter.Limits(22, UNLIMITED))).corners())
+                .hasValueSatisfying(corners -> assertThat(corners).hasSize(4).startsWith(start).endsWith(goal));
     }
 
     @Test
     void aPinWalledInGivesUpWithinItsBudget() {
-        GridPoint start = new GridPoint(0, 0);
-        GridPoint goal = new GridPoint(100, 0);
+        WireRouter.Outcome outcome = walledIn(new GridPoint(0, 0), new GridPoint(100, 0),
+                new WireRouter.Limits(UNLIMITED, 1_000));
+
+        assertThat(outcome.corners()).isEmpty();
+        assertThat(outcome.states()).isLessThanOrEqualTo(1_000 + 4);
+        assertThat(outcome.stoppedAtItsBudget()).isTrue();
+    }
+
+    /** A search that looked at every place it could reach found no way, but did not stop at its budget. */
+    @Test
+    void aPinWalledInThatWasSearchedWholeDidNotStopAtItsBudget() {
+        WireRouter.Outcome outcome = walledIn(new GridPoint(0, 0), new GridPoint(100, 0),
+                new WireRouter.Limits(UNLIMITED, 100_000));
+
+        assertThat(outcome.corners()).isEmpty();
+        assertThat(outcome.states()).isLessThan(100_000);
+        assertThat(outcome.stoppedAtItsBudget()).isFalse();
+    }
+
+    /** The search from {@code start}, inside a square wall 80 units across, to {@code goal} outside it. */
+    private WireRouter.Outcome walledIn(GridPoint start, GridPoint goal, WireRouter.Limits limits) {
         for (int step = -40; step <= 40; step++) {
             occupancy.addPoint(new GridPoint(step, -40), WALL);
             occupancy.addPoint(new GridPoint(step, 40), WALL);
             occupancy.addPoint(new GridPoint(-40, step), WALL);
             occupancy.addPoint(new GridPoint(40, step), WALL);
         }
-
-        Optional<List<GridPoint>> wire = router.route(start, NET, goal::equals, new Bounds(-50, -50, 160, 100),
-                distanceTo(goal), router.gridRules(), new WireRouter.Limits(UNLIMITED, 1_000));
-
-        assertThat(wire).isEmpty();
-        assertThat(router.statesSearched()).isLessThanOrEqualTo(1_000 + 4);
+        return router.search(new WireRouter.Search(start, NET, goal::equals, new Bounds(-50, -50, 160, 100),
+                distanceTo(goal), router.gridRules(), limits));
     }
 
     private static ToIntFunction<GridPoint> distanceTo(GridPoint goal) {
