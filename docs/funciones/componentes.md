@@ -180,7 +180,7 @@ Cambiar el formato de un pin, un Registro, un Contador o una Constante no cambia
   tal cual: con D en Z, Q queda en Z, y con D en conflicto, Q queda en conflicto; Q̅ queda en Z en los dos casos. T sin conectar no cuenta
   como 1: conéctalo a una constante. Cada supuesto está en el recuadro «Descripción» de Propiedades.
 - **«CLR y PRE»** (un casillero en Propiedades de los cuatro flip-flops, apagado en uno nuevo): agrega dos entradas
-  asíncronas como últimos pines, **CLR** abajo a la izquierda del reloj y **PRE** arriba, con su nombre escrito al lado. Como
+  asíncronas como últimos pines, **CLR** abajo a la izquierda del reloj y **PRE** arriba, con su nombre escrito fuera del cuerpo, junto al pin (CLR a su izquierda, PRE a su derecha). Como
   el CLR del registro valen 1 en alto y actúan al instante, sin esperar el reloj: con CLR = 1, Q pasa a 0 (y Q̅ a 1);
   con PRE = 1, Q pasa a 1 (y Q̅ a 0); si las dos valen 1 gana CLR. Mientras una esté en 1 los flancos del reloj se
   ignoran, y al soltarla Q queda como estaba. Sin conectar valen 0. Los circuitos de antes se abren iguales (sin esos
