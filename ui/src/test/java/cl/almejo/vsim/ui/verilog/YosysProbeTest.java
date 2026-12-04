@@ -119,7 +119,7 @@ class YosysProbeTest {
     @Test
     void aVersionWithoutTheYosysWordShowsOnlyTheProgram() {
         YosysProbe.Status.Ready ready = new YosysProbe.Status.Ready(
-                new YosysCommand(List.of("/home/ana/.local/bin/yowasp-yosys")), "otra");
+                new YosysCommand(List.of("/usr/bin/yowasp-yosys")), "otra");
 
         assertThat(ready.display()).isEqualTo("yowasp-yosys");
     }

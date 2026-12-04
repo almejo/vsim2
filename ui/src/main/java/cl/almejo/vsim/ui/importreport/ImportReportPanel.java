@@ -14,11 +14,12 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.Insets;
 import java.awt.Font;
+import java.awt.Insets;
 import java.awt.font.TextAttribute;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,13 +42,16 @@ public final class ImportReportPanel extends JPanel {
     private static final int SLACK = 16;
     /** The deepest indent a row has in the content (a place under its explanation), with some air. */
     private static final int INDENT = 36;
+    /** The gap {@code BorderLayout(0, 8)} leaves between the summary and the report, and the border a short report has. */
+    private static final int SUMMARY_GAP = 8;
+    private static final int SHORT_REPORT_EDGE = 2;
 
     private final List<JButton> placeButtons = new ArrayList<>();
     private final JTextArea summaryText;
     private final JComponent content;
 
     public ImportReportPanel(String summary, ImportReport report, ReportHost host) {
-        super(new BorderLayout(0, 8));
+        super(new BorderLayout(0, SUMMARY_GAP));
         setBorder(BorderFactory.createEmptyBorder(10, 12, 6, 12));
         summaryText = text(summary);
         add(summaryText, BorderLayout.NORTH);
@@ -60,7 +64,9 @@ public final class ImportReportPanel extends JPanel {
 
     /**
      * The size of what the report says: as wide as its longest line up to {@value #MOST_WIDTH} (the text wraps there),
-     * as tall as that makes it up to {@value #MOST_HEIGHT} (then it scrolls). The window packs to this.
+     * as tall as that makes it up to {@value #MOST_HEIGHT} (then it scrolls). The window packs to this. Measuring a
+     * wrapping text needs it to be that wide, so this briefly sizes the content and puts it back (see
+     * {@link #heightAt}): it runs on the event thread only, and what it leaves is what a layout pass would redo.
      */
     @Override
     public Dimension getPreferredSize() {
@@ -73,20 +79,20 @@ public final class ImportReportPanel extends JPanel {
         int contentHeight = heightAt(content, inner - SCROLL_BAR_ALLOWANCE);
         boolean scrolls = contentHeight > MOST_HEIGHT;
         int bodyHeight = Math.min(contentHeight, MOST_HEIGHT);
-        return new Dimension(width, insets.top + insets.bottom + summaryHeight + 8 + bodyHeight
-                + (scrolls ? 0 : 2));
+        return new Dimension(width, insets.top + insets.bottom + summaryHeight + SUMMARY_GAP
+                + bodyHeight + (scrolls ? 0 : SHORT_REPORT_EDGE));
     }
 
     /**
      * The width the widest line of {@code component} would take unwrapped, with the indent of its row. (A wrapping
      * text area answers its current width, so the lines are measured by their font.)
      */
-    private static int naturalWidth(java.awt.Component component) {
+    private static int naturalWidth(Component component) {
         int widest = 0;
         if (component instanceof JTextArea area) {
             widest = area.getFontMetrics(area.getFont()).stringWidth(area.getText());
         } else if (component instanceof Container container && container.getComponentCount() > 0) {
-            for (java.awt.Component child : container.getComponents()) {
+            for (Component child : container.getComponents()) {
                 widest = Math.max(widest, naturalWidth(child) + (component instanceof JPanel ? INDENT : 0));
             }
         } else {
@@ -108,7 +114,7 @@ public final class ImportReportPanel extends JPanel {
 
     private static void invalidateRecursively(Container container) {
         container.invalidate();
-        for (java.awt.Component child : container.getComponents()) {
+        for (Component child : container.getComponents()) {
             if (child instanceof Container inner) {
                 invalidateRecursively(inner);
             }
@@ -117,7 +123,7 @@ public final class ImportReportPanel extends JPanel {
 
     private static void layoutRecursively(Container container) {
         container.doLayout();
-        for (java.awt.Component child : container.getComponents()) {
+        for (Component child : container.getComponents()) {
             if (child instanceof Container inner) {
                 layoutRecursively(inner);
             }

@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.verilog;
 import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
+import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.ButtonGroup;
@@ -21,6 +22,7 @@ final class VerilogLevelRow extends JPanel {
     static final String BLOCKS_NAME = "verilog.blocks";
     static final String GATES_NAME = "verilog.gates";
 
+    /** Unscaled pixels at 100 %: the gap between the label and the options. */
     private static final int GAP = 12;
 
     private final JRadioButton blocks = new JRadioButton(Messages.text(VerilogImportTexts.WINDOW_BLOCKS));
@@ -29,7 +31,7 @@ final class VerilogLevelRow extends JPanel {
 
     /** {@code chosen} is told the level after the user picks one and it is remembered. */
     VerilogLevelRow(AppPreferences preferences, Consumer<VerilogLevel> chosen) {
-        super(new MigLayout("insets 0, gapx " + GAP));
+        super(new MigLayout("insets 0, gapx " + UIScale.scale(GAP)));
         ButtonGroup group = new ButtonGroup();
         group.add(blocks);
         group.add(gates);

@@ -32,7 +32,7 @@ class VerilogImportPanelTest {
      */
     private static final int MAXIMUM_WINDOW_HEIGHT = 740;
     private static final Function<String, Optional<Path>> FINDS_YOSYS = name -> name.equals("yowasp-yosys")
-            ? Optional.of(Path.of("/home/ana/.local/bin/yowasp-yosys")) : Optional.empty();
+            ? Optional.of(Path.of("/usr/bin/yowasp-yosys")) : Optional.empty();
     private static final Function<String, Optional<Path>> FINDS_NOTHING = name -> Optional.empty();
 
     private final AppPreferences preferences = AppPreferences.inMemory();

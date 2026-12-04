@@ -83,6 +83,7 @@ public final class YosysLog {
                 || NO_SLANG.matcher(line).matches());
     }
 
+    /** The {@code Warning} lines (case-insensitive), with their place when Yosys gives one. */
     public static List<YosysMessage> warnings(String log) {
         return messages(log, WARNING_LINE);
     }

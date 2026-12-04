@@ -59,7 +59,7 @@ public final class SwingImportDialogs implements ImportDialogs {
         dialog.pack(); // the size of what it says, not a remembered or fixed one
         DialogButtons.fitToScreen(dialog);
         dialog.setLocationRelativeTo(owner);
-        DialogButtons.fitToScreen(dialog);
+        DialogButtons.fitToScreen(dialog); // centred on its owner it can reach past the screen's edge
         dialog.setVisible(true);
     }
 

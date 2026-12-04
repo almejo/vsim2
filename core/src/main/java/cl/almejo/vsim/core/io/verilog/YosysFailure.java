@@ -23,10 +23,12 @@ public final class YosysFailure extends Exception {
     private final transient List<YosysMessage> errors;
     private final String log;
 
+    /** A failure with no cause: {@code detail} is for the log, never shown to the user. */
     public YosysFailure(Reason reason, String detail) {
         this(reason, detail, List.of(), "", null);
     }
 
+    /** A failure that {@code cause} (an I/O error, an interruption) brought about. */
     public YosysFailure(Reason reason, String detail, Throwable cause) {
         this(reason, detail, List.of(), "", cause);
     }

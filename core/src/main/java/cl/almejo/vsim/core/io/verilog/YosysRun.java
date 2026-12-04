@@ -16,11 +16,12 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -38,6 +39,7 @@ public final class YosysRun {
     private static final String DIRECTORY_PREFIX = "vsim-yosys";
     private static final long POLL_MILLISECONDS = 50;
     private static final long OUTPUT_JOIN_MILLISECONDS = 2000;
+    private static final long STOP_WAIT_MILLISECONDS = 1000;
     private static final String OUTPUT_THREAD = "yosys-output";
     /** The first number a repeated file name gets in front of it: {@code 2-name}. */
     private static final int FIRST_REPEAT = 2;
@@ -67,9 +69,9 @@ public final class YosysRun {
     private final Duration timeout;
 
     public YosysRun(YosysCommand command, ProcessLauncher launcher, Duration timeout) {
-        this.command = command;
-        this.launcher = launcher;
-        this.timeout = timeout;
+        this.command = Objects.requireNonNull(command, "command");
+        this.launcher = Objects.requireNonNull(launcher, "launcher");
+        this.timeout = Objects.requireNonNull(timeout, "timeout");
     }
 
     /** The first line of what {@code -V} prints, such as {@code Yosys 0.71 (git sha1 …)}. */
@@ -236,9 +238,23 @@ public final class YosysRun {
             Thread.currentThread().interrupt();
             throw new YosysFailure(YosysFailure.Reason.CANCELLED, "interrupted", interrupted);
         } finally {
-            if (process.isAlive()) {
-                process.destroyForcibly();
-            }
+            stop(process);
+        }
+    }
+
+    /**
+     * Kills the process if it still runs and waits a moment for it to go, so it is not writing into the temporary
+     * directory while that is deleted.
+     */
+    private static void stop(Process process) {
+        if (!process.isAlive()) {
+            return;
+        }
+        process.destroyForcibly();
+        try {
+            process.waitFor(STOP_WAIT_MILLISECONDS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -254,11 +270,11 @@ public final class YosysRun {
         long deadline = System.nanoTime() + timeout.toNanos();
         while (!process.waitFor(POLL_MILLISECONDS, TimeUnit.MILLISECONDS)) {
             if (cancelled.getAsBoolean()) {
-                process.destroyForcibly();
+                stop(process);
                 throw new YosysFailure(YosysFailure.Reason.CANCELLED, "cancelled");
             }
             if (System.nanoTime() - deadline >= 0) {
-                process.destroyForcibly();
+                stop(process);
                 throw new YosysFailure(YosysFailure.Reason.TIMEOUT, "Yosys took more than " + timeout.toSeconds()
                         + " s");
             }
