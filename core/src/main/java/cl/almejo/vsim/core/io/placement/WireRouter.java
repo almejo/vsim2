@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.function.Predicate;
@@ -43,8 +44,6 @@ public final class WireRouter {
 
     private final GridOccupancy occupancy;
     private long statesSearched;
-    private int lastSearchStates;
-    private boolean lastSearchStoppedAtItsBudget;
     /** The grid's own rules: a place another net takes may not be passed. */
     private final Passage strict;
 
@@ -91,8 +90,43 @@ public final class WireRouter {
         }
     }
 
+    /**
+     * One wire to look for: from {@code start}, a wire of {@code net}, to the first point {@code goal} accepts (that
+     * no other net's wire crosses), inside {@code area}, under {@code passage}'s rules and within {@code limits}.
+     * {@code estimate} never says more steps than a point really needs to reach the goal (zero always works), nor
+     * more than the wire still needs, since the search leaves out the places from which the wire would be too long;
+     * the closer it is, the fewer places the search looks at, and the wire found is as short.
+     */
+    public record Search(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
+                         ToIntFunction<GridPoint> estimate, Passage passage, Limits limits) {
+        public Search {
+            Objects.requireNonNull(start, "start");
+            Objects.requireNonNull(goal, "goal");
+            Objects.requireNonNull(area, "area");
+            Objects.requireNonNull(estimate, "estimate");
+            Objects.requireNonNull(passage, "passage");
+            Objects.requireNonNull(limits, "limits");
+        }
+    }
+
+    /**
+     * What one search found: the wire's corners, from the start to the goal, or empty; how many places it looked at;
+     * and whether it found no way because it reached its {@link Limits#mostStates()} with places still to look at
+     * (rather than having looked at every place it could reach).
+     */
+    public record Outcome(Optional<List<GridPoint>> corners, int states, boolean stoppedAtItsBudget) {
+        public Outcome {
+            Objects.requireNonNull(corners, "corners");
+        }
+    }
+
     /** A place the search reached: its slot in the {@link StateTable}, its cost so far and its estimate. */
     private record Step(int slot, int cost, int length, int priority) {
+    }
+
+    /** One search as the loop runs it: {@code allowed} says which places it may enter. */
+    private record Walk(GridPoint start, int net, Predicate<GridPoint> goal, Predicate<GridPoint> allowed,
+                        Limits limits, ToIntFunction<GridPoint> estimate, Passage passage) {
     }
 
     /**
@@ -100,14 +134,14 @@ public final class WireRouter {
      * net's wire crosses), or empty when there is none nearby.
      */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal) {
-        return search(start, net, goal, point -> occupancy.isNear(point, MARGIN), Limits.NONE, point -> 0, strict);
+        return walk(new Walk(start, net, goal, point -> occupancy.isNear(point, MARGIN), Limits.NONE, point -> 0,
+                strict)).corners();
     }
 
     /**
      * Like {@link #route(GridPoint, int, Predicate)}, but the wire stays inside {@code area}: a search that cannot
      * get out of a small box gives up after looking at no more than the box's places (each way in), so a pin with no
-     * way costs little. {@code estimate} never says more steps than a point really needs to reach the goal (zero
-     * always works); the closer it is, the fewer places the search looks at, and the wire found is as short.
+     * way costs little. {@code estimate} is as {@link Search} says.
      */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
                                            ToIntFunction<GridPoint> estimate) {
@@ -117,22 +151,23 @@ public final class WireRouter {
     /** Like {@link #route(GridPoint, int, Predicate, Bounds, ToIntFunction)}, under {@code passage}'s rules. */
     public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
                                            ToIntFunction<GridPoint> estimate, Passage passage) {
-        return route(start, net, goal, area, estimate, passage, Limits.NONE);
+        return search(new Search(start, net, goal, area, estimate, passage, Limits.NONE)).corners();
     }
 
     /**
-     * Like {@link #route(GridPoint, int, Predicate, Bounds, ToIntFunction, Passage)}, within {@code limits}: empty
-     * when the only ways are longer than {@link Limits#longestWire()} or the search looked at
-     * {@link Limits#mostStates()} places without finding one. {@code estimate} must also never say more steps than
-     * the wire still needs, since the search leaves out the places from which the wire would be too long.
+     * The wire {@code search} asks for, staying inside its area: no corners when the only ways are longer than
+     * {@link Limits#longestWire()} or the search looked at {@link Limits#mostStates()} places (or every place of the
+     * area, each way in) without finding one.
      */
-    public Optional<List<GridPoint>> route(GridPoint start, int net, Predicate<GridPoint> goal, Bounds area,
-                                           ToIntFunction<GridPoint> estimate, Passage passage, Limits limits) {
+    public Outcome search(Search search) {
+        Bounds area = search.area();
         long places = (long) (area.width() + 1) * (area.height() + 1) * DIRECTIONS.length + 1;
-        Optional<List<GridPoint>> wire = search(start, net, goal, area::contains, new Limits(limits.longestWire(),
-                (int) Math.min(limits.mostStates(), places)), estimate, passage);
-        lastSearchStoppedAtItsBudget = wire.isEmpty() && lastSearchStates >= limits.mostStates();
-        return wire;
+        Limits limits = search.limits();
+        Outcome outcome = walk(new Walk(search.start(), search.net(), search.goal(), area::contains,
+                new Limits(limits.longestWire(), (int) Math.min(limits.mostStates(), places)), search.estimate(),
+                search.passage()));
+        return new Outcome(outcome.corners(), outcome.states(),
+                outcome.corners().isEmpty() && outcome.states() >= limits.mostStates());
     }
 
     /** The grid's own rules ({@link GridOccupancy}): a place another net takes may not be passed. */
@@ -140,42 +175,38 @@ public final class WireRouter {
         return strict;
     }
 
-    /** How many places the searches of this router have looked at, all together (a layout's budget reads it). */
+    /** How many places the searches of this router have looked at, all together. */
     public long statesSearched() {
         return statesSearched;
     }
 
-    /**
-     * Whether the last search found no way because it reached its {@link Limits#mostStates()} with places still to
-     * look at (rather than having looked at every place it could reach).
-     */
-    public boolean lastSearchStoppedAtItsBudget() {
-        return lastSearchStoppedAtItsBudget;
-    }
-
-    private Optional<List<GridPoint>> search(GridPoint start, int net, Predicate<GridPoint> goal,
-                                             Predicate<GridPoint> allowed, Limits limits,
-                                             ToIntFunction<GridPoint> estimate, Passage passage) {
+    /** The search {@code walk} asks for; whether it stopped at its budget is for {@link #search} to say. */
+    private Outcome walk(Walk walk) {
         StateTable states = new StateTable();
-        lastSearchStoppedAtItsBudget = false;
+        Optional<List<GridPoint>> corners;
         try {
-            return search(start, net, goal, allowed, limits, estimate, passage, states);
+            corners = walk(walk, states);
         } finally {
-            lastSearchStates = states.size();
-            statesSearched += lastSearchStates;
+            statesSearched += states.size();
         }
+        return new Outcome(corners, states.size(), false);
     }
 
     // Loops and a table of primitives, not maps of records: a long wire of a big design looks at tens of thousands
     // of places. The order the places are looked at in is the same as with maps (the same queue, the same steps).
-    private Optional<List<GridPoint>> search(GridPoint start, int net, Predicate<GridPoint> goal,
-                                             Predicate<GridPoint> allowed, Limits limits,
-                                             ToIntFunction<GridPoint> estimate, Passage passage,
-                                             StateTable states) {
+    private Optional<List<GridPoint>> walk(Walk walk, StateTable states) {
+        GridPoint start = walk.start();
+        int net = walk.net();
+        Predicate<GridPoint> goal = walk.goal();
+        Predicate<GridPoint> allowed = walk.allowed();
+        int mostStates = walk.limits().mostStates();
+        int longestWire = walk.limits().longestWire();
+        ToIntFunction<GridPoint> estimate = walk.estimate();
+        Passage passage = walk.passage();
         PriorityQueue<Step> pending = new PriorityQueue<>(BEST_FIRST);
         int first = states.add(start, START, 0, StateTable.NONE);
         pending.add(new Step(first, 0, 0, estimate.applyAsInt(start)));
-        while (!pending.isEmpty() && states.size() < limits.mostStates()) {
+        while (!pending.isEmpty() && states.size() < mostStates) {
             Step step = pending.poll();
             int slot = step.slot();
             if (step.cost() > states.cost(slot)) {
@@ -198,7 +229,7 @@ public final class WireRouter {
                 }
                 int left = estimate.applyAsInt(next);
                 int length = step.length() + 1;
-                if ((long) length + left > limits.longestWire()) {
+                if ((long) length + left > longestWire) {
                     continue;
                 }
                 boolean bends = heading != START && direction != heading;
