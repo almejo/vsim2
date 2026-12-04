@@ -188,9 +188,21 @@ public class MachineDiagramViewer extends JComponent {
         return Set.of();
     }
 
+    /**
+     * The zoom that shows {@code bounds} whole in {@link #FIT_SHARE} of the room, and clear of the zoom bar: the height
+     * left for it is short of the bar's strip above and below, so a label at the diagram's top is never under the bar
+     * (in a viewer too low for that, only the share counts).
+     */
     private double fitZoom(Rectangle2D bounds) {
+        double clearOfTheBar = getHeight() - 2.0 * zoomBarStrip();
+        double height = clearOfTheBar > 0 ? Math.min(getHeight() * FIT_SHARE, clearOfTheBar) : getHeight() * FIT_SHARE;
         return Viewport.clampZoom(Math.min(getWidth() * FIT_SHARE / Math.max(bounds.getWidth(), 1),
-                getHeight() * FIT_SHARE / Math.max(bounds.getHeight(), 1)));
+                height / Math.max(bounds.getHeight(), 1)));
+    }
+
+    /** How tall the strip at the top that the zoom bar covers is, its margin included, in screen pixels. */
+    final int zoomBarStrip() {
+        return UIScale.scale(BAR_MARGIN) + zoomBar.getPreferredSize().height;
     }
 
     /** The zoom that shows {@code bounds} whole in every viewer that moves with this one and has room. */
@@ -200,7 +212,7 @@ public class MachineDiagramViewer extends JComponent {
     }
 
     /** Where the diagrams of the viewers that move together are, all of them (only this one's when alone). */
-    private Optional<Rectangle2D> sharedBounds() {
+    final Optional<Rectangle2D> sharedBounds() {
         Rectangle2D union = null;
         for (MachineDiagramViewer viewer : together) {
             if (viewer.diagramBounds.isPresent()) {
