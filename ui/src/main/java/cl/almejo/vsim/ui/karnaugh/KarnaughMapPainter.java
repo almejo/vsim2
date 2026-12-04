@@ -19,7 +19,6 @@ import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -73,35 +72,29 @@ final class KarnaughMapPainter {
         Font base = view.getFont() != null ? view.getFont() : new Font(Font.DIALOG, Font.PLAIN, 12);
         Font codes = base.deriveFont(Font.PLAIN, base.getSize2D());
         Font names = base.deriveFont(Font.BOLD, base.getSize2D());
+        MapHeaders headers = view.headers();
         graphics.setColor(WizardColors.muted());
         graphics.setFont(codes);
         List<String> columnCodes = layout.columnCodes();
         for (int column = 0; column < columnCodes.size(); column++) {
-            centered(graphics, columnCodes.get(column),
-                    new Rectangle(grid.x + column * cell, grid.y - 20, cell, 18));
+            drawIn(graphics, columnCodes.get(column), headers.columnCode(grid, cell, column, columnCodes.get(column)));
         }
         List<String> rowCodes = layout.rowCodes();
         for (int row = 0; row < rowCodes.size(); row++) {
-            centered(graphics, rowCodes.get(row), new Rectangle(grid.x - 24, grid.y + row * cell, 22, cell));
+            drawIn(graphics, rowCodes.get(row), headers.rowCode(grid, cell, row, rowCodes.get(row)));
         }
         // The corner: the column variables above the diagonal, the row variables below it.
         graphics.setColor(WizardColors.gridLine());
-        graphics.drawLine(grid.x - 44, grid.y - 44, grid.x, grid.y);
+        graphics.draw(headers.diagonal(grid));
         graphics.setColor(WizardColors.foreground());
         graphics.setFont(names);
-        centered(graphics, variables(layout.columnVariables()), new Rectangle(grid.x - 22, grid.y - 44, 40, 20));
-        centered(graphics, variables(layout.rowVariables()), new Rectangle(grid.x - 50, grid.y - 24, 28, 20));
+        drawIn(graphics, view.variablesText(layout.columnVariables()), headers.columnVariables(grid));
+        drawIn(graphics, view.variablesText(layout.rowVariables()), headers.rowVariables(grid));
     }
 
-    private String variables(List<Integer> inputs) {
-        List<String> names = new ArrayList<>();
-        boolean allShort = true;
-        for (int input : inputs) {
-            String name = view.inputName(input).strip();
-            names.add(name);
-            allShort &= name.length() <= 1;
-        }
-        return String.join(allShort ? "" : ",", names);
+    /** {@code text} with its bounds at {@code bounds}, as {@link MapHeaders} measured it. */
+    private static void drawIn(Graphics2D graphics, String text, Rectangle bounds) {
+        graphics.drawString(text, bounds.x, bounds.y + graphics.getFontMetrics().getAscent());
     }
 
     private void paintCellBackgrounds(Graphics2D graphics, MapGeometry geometry) {

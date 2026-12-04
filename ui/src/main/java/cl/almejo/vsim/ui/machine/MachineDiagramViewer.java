@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.machine.MachineChecks;
+import cl.almejo.vsim.core.machine.MachineFinding;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.canvas.PanLimits;
 import cl.almejo.vsim.ui.canvas.Viewport;
@@ -117,7 +118,7 @@ public class MachineDiagramViewer extends JComponent {
     final void show(StateMachine newMachine) {
         machine = Objects.requireNonNull(newMachine, "newMachine");
         geometry = MachineDiagramGeometry.of(newMachine);
-        glows = MachineGlows.of(MachineChecks.check(newMachine));
+        glows = MachineGlows.of(MachineChecks.check(newMachine).stream().filter(this::glowsFor).toList());
         diagramBounds = MachineElementBounds.ofDiagram(newMachine);
         moved = false;
         open();
@@ -169,11 +170,16 @@ public class MachineDiagramViewer extends JComponent {
         return geometry;
     }
 
+    /** The glows the diagram is drawn with. */
+    final MachineGlows glows() {
+        return glows;
+    }
+
     /**
      * Shows all the diagram, as large as the room lets it (never less than the viewport's smallest zoom); viewers that
      * move together all show all of both diagrams, at the same zoom.
      */
-    private void fitAll() {
+    final void fitAll() {
         sharedBounds().ifPresent(bounds -> {
             double zoom = sharedFitZoom(bounds);
             showingViewers().forEach(viewer -> viewer.showCentred(bounds.getCenterX(), bounds.getCenterY(), zoom));
@@ -186,6 +192,15 @@ public class MachineDiagramViewer extends JComponent {
      */
     Set<String> dashedStateIds() {
         return Set.of();
+    }
+
+    /**
+     * Whether {@code finding} makes its elements glow. «Unreachable state» does not for the states drawn dashed: the
+     * dashes and their «sin alcanzar» already say it, and a ring and badge on top would say it twice.
+     */
+    private boolean glowsFor(MachineFinding finding) {
+        return finding.kind() != MachineFinding.Kind.UNREACHABLE_STATE
+                || !dashedStateIds().containsAll(finding.stateIds());
     }
 
     /**

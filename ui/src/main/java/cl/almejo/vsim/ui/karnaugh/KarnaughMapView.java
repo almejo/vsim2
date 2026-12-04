@@ -10,6 +10,7 @@ import cl.almejo.vsim.ui.canvas.MarchingAnts;
 
 import javax.swing.JComponent;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -53,7 +54,6 @@ final class KarnaughMapView extends JComponent {
     static final int MINIMUM_CELL = 36;
     static final int MAXIMUM_CELL = 72;
     private static final int MARGIN = 8;
-    private static final int HEADER = 46;
     static final int BASE_INSET = 4;
     /** The {@code half} of a map that shows the whole table. */
     static final int WHOLE = -1;
@@ -335,30 +335,45 @@ final class KarnaughMapView extends JComponent {
     /** Where the cells are for the current size: square cells, as large as fit, after the headers. */
     MapGeometry geometry() {
         KarnaughLayout layout = karnaughLayout();
-        int header = headerSize();
-        int available = Math.min((getWidth() - header - 2 * MARGIN) / layout.columns(),
-                (getHeight() - header - 2 * MARGIN) / layout.rows());
+        MapHeaders headers = headers();
+        int available = Math.min((getWidth() - headers.leftSize() - 2 * MARGIN) / layout.columns(),
+                (getHeight() - headers.topSize() - 2 * MARGIN) / layout.rows());
         int cell = Math.clamp(available, MINIMUM_CELL, MAXIMUM_CELL);
-        int left = MARGIN + header;
-        int top = MARGIN + header;
-        return new MapGeometry(layout, left, top, cell);
+        return new MapGeometry(layout, MARGIN + headers.leftSize(), MARGIN + headers.topSize(), cell);
     }
 
-    /** Room for the Gray codes and the corner with the variable names. */
-    private static int headerSize() {
-        return HEADER;
+    /** The Gray codes and the corner with the variable names, as the view's font needs room for them. */
+    MapHeaders headers() {
+        Font base = getFont() != null ? getFont() : new Font(Font.DIALOG, Font.PLAIN, 12);
+        KarnaughLayout layout = karnaughLayout();
+        return MapHeaders.of(getFontMetrics(base.deriveFont(Font.PLAIN, base.getSize2D())),
+                getFontMetrics(base.deriveFont(Font.BOLD, base.getSize2D())), layout,
+                variablesText(layout.columnVariables()), variablesText(layout.rowVariables()));
+    }
+
+    /** The names of {@code inputs} for the corner: joined when every one is a single letter, else with commas. */
+    String variablesText(List<Integer> inputs) {
+        List<String> names = new ArrayList<>();
+        boolean allShort = true;
+        for (int input : inputs) {
+            String name = inputName(input).strip();
+            names.add(name);
+            allShort &= name.length() <= 1;
+        }
+        return String.join(allShort ? "" : ",", names);
     }
 
     @Override
     public Dimension getPreferredSize() {
         KarnaughLayout layout = karnaughLayout();
+        MapHeaders headers = headers();
         if (compact) {
-            return new Dimension(2 * MARGIN + headerSize() + layout.columns() * MINIMUM_CELL,
-                    2 * MARGIN + headerSize() + layout.rows() * MINIMUM_CELL);
+            return new Dimension(2 * MARGIN + headers.leftSize() + layout.columns() * MINIMUM_CELL,
+                    2 * MARGIN + headers.topSize() + layout.rows() * MINIMUM_CELL);
         }
         int cell = (MINIMUM_CELL + MAXIMUM_CELL) / 2;
-        return new Dimension(2 * MARGIN + headerSize() + layout.columns() * cell + cell,
-                2 * MARGIN + headerSize() + layout.rows() * cell + cell);
+        return new Dimension(2 * MARGIN + headers.leftSize() + layout.columns() * cell + cell,
+                2 * MARGIN + headers.topSize() + layout.rows() * cell + cell);
     }
 
     /** The mouse at {@code point}: lights its cell's row and, with groups, explains the group under it. */

@@ -82,7 +82,7 @@ public final class StateMachineExamples {
 
         builder.text(2, 0, "Semáforo");
         builder.text(2, 25, "Prueba: mira cómo la luz pasa de rojo a verde y a amarillo con cada bajada del reloj");
-        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 28), 58, 14,
+        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 28), 58, 18,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
                         1. Mira las luces: cada bajada del reloj cambia de estado (rojo, verde, amarillo). Es una máquina de Moore: la luz depende solo del estado.
@@ -145,7 +145,7 @@ public final class StateMachineExamples {
 
         builder.text(2, 0, "Detector de secuencia");
         builder.text(2, 27, "Prueba: pon x en 1, 0, 1 en tres bajadas seguidas del reloj: Z se enciende con el último 1");
-        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 30), 66, 15,
+        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 30), 66, 19,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
                         1. Cambia x entre una bajada del reloj y la siguiente: la máquina mira x justo en la bajada.
@@ -233,7 +233,7 @@ public final class StateMachineExamples {
 
         builder.text(2, 0, "Detector 11");
         builder.text(2, 40, "Prueba: pon x en 1 dos bajadas seguidas del reloj: Z y «Z del circuito» se encienden juntas");
-        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 43), 66, 13,
+        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 43), 66, 17,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
                         1. Arriba está la máquina de Moore; abajo, el circuito de flip-flops y compuertas que sale de «Lógica ▸ Convertir a circuito…» (Gray, flip-flops D).
