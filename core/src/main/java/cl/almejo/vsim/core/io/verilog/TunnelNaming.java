@@ -31,17 +31,19 @@ final class TunnelNaming {
 
     /** The name of the nearest signal with a Verilog name, going forward from {@code signal}, else backward. */
     Optional<String> nearestPublicName(BusGlue.Signal signal) {
-        Optional<String> forward = search(signal, true);
-        return forward.isPresent() ? forward : search(signal, false);
+        Optional<String> forward = search(signal, this::fedBy);
+        return forward.isPresent() ? forward : search(signal, this::feeding);
     }
 
-    private Optional<String> search(BusGlue.Signal start, boolean forward) {
+    /** The nearest signal with a Verilog name, at most {@value #MOST_STEPS} {@code neighbours} steps away. */
+    private Optional<String> search(BusGlue.Signal start,
+                                    Function<BusGlue.Signal, List<BusGlue.Signal>> neighbours) {
         Queue<BusGlue.Signal> queue = new ArrayDeque<>(List.of(start));
         Set<BusGlue.Signal> seen = new HashSet<>(queue);
         for (int step = 0; step < MOST_STEPS && !queue.isEmpty(); step++) {
             List<BusGlue.Signal> next = new ArrayList<>();
             for (BusGlue.Signal current : queue) {
-                for (BusGlue.Signal neighbour : neighbours(current, forward)) {
+                for (BusGlue.Signal neighbour : neighbours.apply(current)) {
                     if (seen.add(neighbour)) {
                         String name = publicName.apply(neighbour.bits());
                         if (!name.isEmpty()) {
@@ -56,13 +58,15 @@ final class TunnelNaming {
         return Optional.empty();
     }
 
-    /** The signals driven by the parts {@code signal} feeds (forward), or that feed the part driving it (backward). */
-    private List<BusGlue.Signal> neighbours(BusGlue.Signal signal, boolean forward) {
-        if (forward) {
-            Set<Integer> parts = new HashSet<>();
-            signal.consumers().forEach(consumer -> parts.add(consumer.part()));
-            return signals.stream().filter(other -> parts.contains(other.driver().part())).toList();
-        }
+    /** The signals driven by the parts {@code signal} feeds: one step forward. */
+    private List<BusGlue.Signal> fedBy(BusGlue.Signal signal) {
+        Set<Integer> parts = new HashSet<>();
+        signal.consumers().forEach(consumer -> parts.add(consumer.part()));
+        return signals.stream().filter(other -> parts.contains(other.driver().part())).toList();
+    }
+
+    /** The signals that feed the part driving {@code signal}: one step backward. */
+    private List<BusGlue.Signal> feeding(BusGlue.Signal signal) {
         int driver = signal.driver().part();
         return signals.stream()
                 .filter(other -> other.consumers().stream().anyMatch(consumer -> consumer.part() == driver)).toList();
