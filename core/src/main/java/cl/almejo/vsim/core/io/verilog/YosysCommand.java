@@ -59,13 +59,16 @@ public record YosysCommand(List<String> words) {
 
     /** The first of {@code yosys}, {@code yowasp-yosys} that {@code which} finds. */
     public static Optional<YosysCommand> findOnPath(Function<String, Optional<Path>> which) {
+        return allOnPath(which).stream().findFirst();
+    }
+
+    /** Every one of {@code yosys}, {@code yowasp-yosys} that {@code which} finds, in that order. */
+    public static List<YosysCommand> allOnPath(Function<String, Optional<Path>> which) {
+        List<YosysCommand> found = new ArrayList<>();
         for (String program : PROGRAMS) {
-            Optional<Path> found = which.apply(program);
-            if (found.isPresent()) {
-                return Optional.of(new YosysCommand(List.of(found.get().toString())));
-            }
+            which.apply(program).ifPresent(path -> found.add(new YosysCommand(List.of(path.toString()))));
         }
-        return Optional.empty();
+        return found;
     }
 
     /** Looks a program up in the {@code PATH} and in {@code ~/.local/bin} (where pipx puts it). */

@@ -69,8 +69,14 @@ final class YosysProbe {
         this.eventThread = eventThread;
     }
 
-    /** The command to run: the preference's, or the first Yosys the PATH has; empty when there is none. */
+    /**
+     * The command to run: the preference's, or the Yosys of the PATH the last check found ready (an old {@code yosys}
+     * gives way to {@code yowasp-yosys}), or else the first one the PATH has; empty when there is none.
+     */
     Optional<YosysCommand> commandFor(AppPreferences preferences) {
+        if (known.get(preferences.yosysCommand().orElse("")) instanceof Status.Ready ready) {
+            return Optional.of(ready.command());
+        }
         return commandOf(preferences.yosysCommand());
     }
 
@@ -110,7 +116,7 @@ final class YosysProbe {
 
     /** Runs on the worker; the answer goes back to the event thread. */
     private void probeOnTheWorker(String key, Optional<String> configured, List<Consumer<Status>> listeners) {
-        Status found = check(commandOf(configured));
+        Status found = checkConfiguredOrPath(configured);
         eventThread.execute(() -> answered(key, found, listeners));
     }
 
@@ -153,6 +159,27 @@ final class YosysProbe {
                 forget();
             }
         }
+    }
+
+    /**
+     * Runs on the worker: checks the typed or configured command, or, with none, each Yosys of the PATH in order until
+     * one is ready (so an old {@code yosys} of the system gives way to {@code yowasp-yosys}). When none is ready, the
+     * answer is the first one's (too old, or why it did not run), or missing when the PATH has none.
+     */
+    Status checkConfiguredOrPath(Optional<String> configured) {
+        Optional<YosysCommand> typed = configured.map(YosysCommand::parse).filter(command -> !command.words().isEmpty());
+        if (typed.isPresent()) {
+            return check(typed);
+        }
+        Optional<Status> first = Optional.empty();
+        for (YosysCommand candidate : YosysCommand.allOnPath(which)) {
+            Status status = check(Optional.of(candidate));
+            if (status instanceof Status.Ready) {
+                return status;
+            }
+            first = first.or(() -> Optional.of(status));
+        }
+        return first.orElseGet(() -> new Status.Missing(Optional.empty()));
     }
 
     /** Runs on the worker: asks {@code command} for its version, or says there is no command. */

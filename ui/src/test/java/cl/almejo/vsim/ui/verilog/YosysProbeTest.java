@@ -159,4 +159,29 @@ class YosysProbeTest {
 
         assertThat(heard.getLast()).isInstanceOf(YosysProbe.Status.Ready.class);
     }
+
+    @Test
+    void anOldNativeYosysGivesWayToYowaspAndTheImportRunsYowasp() {
+        Function<String, Optional<Path>> findsBoth = name -> Optional.of(Path.of("/usr/bin/" + name));
+        FakeYosysLauncher launcher = new FakeYosysLauncher((command, directory) ->
+                command.getFirst().endsWith("/yosys") ? "Yosys 0.33 (git sha1 x)\n" : "Yosys 0.71 (git sha1 y)\n");
+        YosysProbe probe = new YosysProbe(findsBoth, launcher, Runnable::run, Runnable::run);
+
+        probe.requestStatus(preferences, heard::add);
+
+        assertThat(heard.getLast()).isInstanceOfSatisfying(YosysProbe.Status.Ready.class,
+                ready -> assertThat(ready.command().words()).containsExactly("/usr/bin/yowasp-yosys"));
+        assertThat(probe.commandFor(preferences).orElseThrow().words()).containsExactly("/usr/bin/yowasp-yosys");
+    }
+
+    @Test
+    void whenEveryYosysOnThePathIsOldTheFirstOneIsReportedTooOld() {
+        Function<String, Optional<Path>> findsBoth = name -> Optional.of(Path.of("/usr/bin/" + name));
+        YosysProbe probe = new YosysProbe(findsBoth, answering("Yosys 0.50\n"), Runnable::run, Runnable::run);
+
+        probe.requestStatus(preferences, heard::add);
+
+        assertThat(heard.getLast()).isInstanceOfSatisfying(YosysProbe.Status.TooOld.class,
+                tooOld -> assertThat(tooOld.command().words()).containsExactly("/usr/bin/yosys"));
+    }
 }

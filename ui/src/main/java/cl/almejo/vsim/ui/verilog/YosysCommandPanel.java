@@ -91,7 +91,7 @@ final class YosysCommandPanel extends JPanel {
 
     /** Runs on the worker; the answer goes back to the event thread, where only the newest test is shown. */
     private void tryOnTheWorker(int number, Optional<String> typed) {
-        YosysProbe.Status found = probe.check(probe.commandOf(typed));
+        YosysProbe.Status found = probe.checkConfiguredOrPath(typed);
         eventThread.execute(() -> showIfNewest(number, found));
     }
 
