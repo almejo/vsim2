@@ -12,7 +12,7 @@ import java.util.Map;
  * clears the product; on every other clock edge it adds the multiplicand to the product when the multiplier's lowest
  * bit is 1, then shifts the multiplicand left and the multiplier right. {@code ready} is 1 once the multiplier is 0.
  * At 32 bits it has about 670 cells, with long wires from the registers across the adder: the shape of a class's
- * 32-bit design in gates (a factorial with a serial multiplier took the import past twenty minutes).
+ * 32-bit design in gates (a 32-bit design with a serial multiplier took the import past twenty minutes).
  */
 final class GateLevelMultiplier {
 
