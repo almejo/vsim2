@@ -1,9 +1,13 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.ImportDialogs;
+import cl.almejo.vsim.ui.importreport.ImportJob;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.importreport.ImportReport;
+import cl.almejo.vsim.ui.importreport.ReportHost;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.window.EditorServices;
@@ -112,11 +116,15 @@ class LogisimImportExtensionTest {
         }
     };
 
-    private final LogisimImportDialogs dialogs = new LogisimImportDialogs() {
+    private final ImportDialogs dialogs = new ImportDialogs() {
         @Override
         public void problem(Component parent, String title, String message, String details) {
             problems.add(message);
             problemDetails.add(details);
+        }
+
+        @Override
+        public void notice(cl.almejo.vsim.ui.window.EditorView view, String text) {
         }
 
         @Override
@@ -128,8 +136,8 @@ class LogisimImportExtensionTest {
         }
 
         @Override
-        public LogisimImportJob.Progress progress(Component parent) {
-            return new LogisimImportJob.Progress() {
+        public ImportJob.Progress progress(Component parent) {
+            return new ImportJob.Progress() {
                 @Override public void show(Runnable cancel) { }
                 @Override public void hide() { }
             };
@@ -238,18 +246,6 @@ class LogisimImportExtensionTest {
         assertThat(host.goTo(place.element().get())).isTrue();
         assertThat(shownViews.get(0).selection().ids()).containsExactly(place.element().get());
         assertThat(host.goTo(new cl.almejo.vsim.core.document.ElementId("nope"))).isFalse();
-    }
-
-    @Test
-    void theReportWindowSizeIsRememberedInThePreferences() throws IOException {
-        extension().install(view);
-        choice = Optional.of(circ("con-avisos.circ", PROJECT_WITH_AN_UNKNOWN_LIBRARY));
-        importItem().doClick();
-
-        ReportHost host = hosts.get(0);
-        assertThat(host.size()).isEmpty();
-        host.rememberSize(new java.awt.Dimension(900, 700));
-        assertThat(host.size()).contains(new java.awt.Dimension(900, 700));
     }
 
     @Test

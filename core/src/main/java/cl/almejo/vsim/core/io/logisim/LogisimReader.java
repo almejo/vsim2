@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.io.CircuitFormatException;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -240,14 +241,14 @@ public final class LogisimReader {
                 return Optional.empty();
             }
             if (name.isEmpty()) {
-                notes.add(ImportNote.at(ImportNote.Kind.INVALID, circuit, location, LogisimNotes.BAD_COMPONENT, name,
+                notes.add(LogisimNotes.at(ImportNote.Kind.INVALID, circuit, location, LogisimNotes.BAD_COMPONENT, name,
                         component.getAttribute("loc")));
                 return Optional.empty();
             }
             String libraryNumber = component.getAttribute("lib");
             String library = libraryNumber.isEmpty() ? LogisimLibraries.SUBCIRCUIT : libraries.get(libraryNumber);
             if (library == null) {
-                notes.add(ImportNote.at(ImportNote.Kind.INVALID, circuit, location, LogisimNotes.MISSING_LIBRARY,
+                notes.add(LogisimNotes.at(ImportNote.Kind.INVALID, circuit, location, LogisimNotes.MISSING_LIBRARY,
                         name, libraryNumber));
                 return Optional.empty();
             }

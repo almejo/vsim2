@@ -1,0 +1,95 @@
+{
+  "creator": "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)",
+  "modules": {
+    "maquina_sincrona": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "maquina-sincrona.v:3.1-27.10"
+      },
+      "ports": {
+        "reloj": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "rst_n": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "CLK": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "z": {
+          "direction": "output",
+          "bits": [ 5 ]
+        }
+      },
+      "cells": {
+        "$fsm$\\state$18": {
+          "hide_name": 1,
+          "type": "$fsm",
+          "parameters": {
+            "ARST_POLARITY": "1",
+            "CLK_POLARITY": "0",
+            "CTRL_IN_WIDTH": "00000000000000000000000000000010",
+            "CTRL_OUT_WIDTH": "00000000000000000000000000000001",
+            "NAME": "\\state",
+            "STATE_BITS": "00000000000000000000000000000010",
+            "STATE_NUM": "00000000000000000000000000000011",
+            "STATE_NUM_LOG2": "00000000000000000000000000000010",
+            "STATE_RST": "00000000000000000000000000000000",
+            "STATE_TABLE": "011000",
+            "TRANS_NUM": "00000000000000000000000000001001",
+            "TRANS_TABLE": "1011010100-00010100000111011010-00101100010011100000-0000010000"
+          },
+          "attributes": {
+            "fsm_encoding": "auto",
+            "src": "maquina-sincrona.v:13.15-13.20"
+          },
+          "port_directions": {
+            "ARST": "input",
+            "CLK": "input",
+            "CTRL_IN": "input",
+            "CTRL_OUT": "output"
+          },
+          "connections": {
+            "ARST": [ "0" ],
+            "CLK": [ 2 ],
+            "CTRL_IN": [ 4, 3 ],
+            "CTRL_OUT": [ 5 ]
+          }
+        }
+      },
+      "netnames": {
+        "CLK": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "src": "maquina-sincrona.v:6.12-6.15"
+          }
+        },
+        "reloj": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "src": "maquina-sincrona.v:4.12-4.17"
+          }
+        },
+        "rst_n": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "src": "maquina-sincrona.v:5.12-5.17"
+          }
+        },
+        "z": {
+          "hide_name": 0,
+          "bits": [ 5 ],
+          "attributes": {
+            "src": "maquina-sincrona.v:7.12-7.13"
+          }
+        }
+      }
+    }
+  }
+}

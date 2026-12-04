@@ -8,6 +8,7 @@ import cl.almejo.vsim.ui.panels.DialogButtons;
 import cl.almejo.vsim.ui.panels.WindowEvents;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.ShortcutsPanel;
+import cl.almejo.vsim.ui.verilog.VerilogPreferencesPanel;
 
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -23,20 +24,21 @@ import java.util.Optional;
 import java.util.function.ToIntFunction;
 
 /**
- * The modal preferences dialog: a list of groups («General», «Aspecto», «Accesibilidad», «Archivos», then «Atajos de
- * teclado» and «IA») with a search field above it. Changes are live, so its only button closes it.
+ * The modal preferences dialog: a list of groups («General», «Aspecto», «Accesibilidad», «Archivos» and «Verilog»,
+ * then «Atajos de teclado» and «IA») with a search field above it. Changes are live, so its only button closes it.
  */
 public final class PreferencesDialog {
 
     /** The groups, in order: their ids are stored as the last group seen and name the palette's entries. */
     public static final List<String> GROUP_IDS = List.of("general", "appearance", "accessibility", "files",
-            "shortcuts", "ai");
+            "verilog", "shortcuts", "ai");
 
     /** The group where the sheet of shortcuts sends the user to see and change them all. */
     public static final String SHORTCUTS_GROUP = "shortcuts";
 
     private static final String TITLE_KEY_PREFIX = "preferences.group.";
     private static final String AI_KEYWORDS_KEY = "preferences.keywords.ai";
+    private static final String VERILOG_KEYWORDS_KEY = "preferences.keywords.verilog";
 
     private PreferencesDialog() {
     }
@@ -96,16 +98,18 @@ public final class PreferencesDialog {
         AiPreferencesPanel ai = aiServer.map(server -> new AiPreferencesPanel(preferences, server,
                         AiPreferencesPanel.systemClipboard()))
                 .orElseGet(() -> new AiPreferencesPanel(preferences, AiPreferencesPanel.systemClipboard()));
+        VerilogPreferencesPanel verilog = new VerilogPreferencesPanel(preferences);
         List<PreferencesGroup> groups = new ArrayList<>();
         groups.add(group("general", false, form.general(), form.general()::filter));
         groups.add(group("appearance", false, form.appearance(), form.appearance()::filter));
         groups.add(group("accessibility", false, form.accessibility(), form.accessibility()::filter));
         groups.add(group("files", false, form.files(), form.files()::filter));
+        groups.add(group("verilog", false, verilog, query -> matchingTexts(verilog.searchTexts(), VERILOG_KEYWORDS_KEY, query)));
         groups.add(group(SHORTCUTS_GROUP, true, shortcuts, query -> {
             shortcuts.setQuery(query.strip());
             return shortcuts.matchCount(query.strip());
         }));
-        groups.add(group("ai", false, ai, query -> matchingTexts(ai, query)));
+        groups.add(group("ai", false, ai, query -> matchingTexts(ai.searchTexts(), AI_KEYWORDS_KEY, query)));
         PreferencesPanel panel = new PreferencesPanel(preferences, groups, groupId, shortcuts::isCapturing, () -> {
             form.dispose();
             ai.dispose();
@@ -121,10 +125,13 @@ public final class PreferencesDialog {
         return new PreferencesGroup(id, titleKey(id), page, separatorBefore, filter);
     }
 
-    /** «IA» is shown whole: its count is how many of its labels, buttons and keywords the query finds. */
-    private static int matchingTexts(AiPreferencesPanel ai, String query) {
-        List<String> texts = new ArrayList<>(ai.searchTexts());
-        Messages.find(AI_KEYWORDS_KEY).ifPresent(texts::add);
+    /**
+     * «IA» and «Verilog» are shown whole: their count is how many of their labels, buttons, notes and keywords the
+     * query finds.
+     */
+    private static int matchingTexts(List<String> pageTexts, String keywordsKey, String query) {
+        List<String> texts = new ArrayList<>(pageTexts);
+        Messages.find(keywordsKey).ifPresent(texts::add);
         return (int) texts.stream().filter(text -> PreferencesSearch.matches(text, query)).count();
     }
 

@@ -1,10 +1,11 @@
 package cl.almejo.vsim.ui.logisim;
 
+import cl.almejo.vsim.ui.importreport.ImportDialogs;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.io.logisim.ExportResult;
-import cl.almejo.vsim.core.io.logisim.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.logisim.LogisimExporter;
 import cl.almejo.vsim.core.io.logisim.LogisimNotes;
 import cl.almejo.vsim.core.io.logisim.LogisimWriter;
@@ -14,6 +15,9 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.export.ExportIcons;
 import cl.almejo.vsim.ui.export.FileExportFeatures;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.importreport.EditorReportHost;
+import cl.almejo.vsim.ui.importreport.ImportReport;
+import cl.almejo.vsim.ui.importreport.ReportHost;
 import cl.almejo.vsim.ui.window.EditorView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,11 +45,11 @@ final class LogisimExportFeatures extends FileExportFeatures {
     private static final ComponentTypeRegistry BASE_REGISTRY = StandardComponentTypes.registry();
 
     private final LogisimExportExtension.Chooser chooser;
-    private final LogisimImportDialogs dialogs;
+    private final ImportDialogs dialogs;
     private final Executor worker;
     private final Executor eventThread;
 
-    LogisimExportFeatures(EditorView view, LogisimExportExtension.Chooser chooser, LogisimImportDialogs dialogs,
+    LogisimExportFeatures(EditorView view, LogisimExportExtension.Chooser chooser, ImportDialogs dialogs,
                           Executor worker, Executor eventThread) {
         // After «PDF…», else after «Imagen…» in Archivo ▸ Exportar, else last.
         super(view, LogisimExportTexts.ACTION, LogisimExportTexts.MENU_ITEM, ExportIcons.EXPORT_LOGISIM, SHORTCUT_ID,
@@ -98,7 +102,7 @@ final class LogisimExportFeatures extends FileExportFeatures {
     }
 
     private void report(Path target, List<ImportNote> notes, String mainCircuit) {
-        ReportHost host = new EditorReportHost(Optional.of(view()), view().services().preferences());
+        ReportHost host = new EditorReportHost(Optional.of(view()));
         ImportReport report = ImportReport.of(notes.stream().map(LogisimExportFeatures::named).toList(),
                 host, mainCircuit);
         if (!report.isEmpty()) {

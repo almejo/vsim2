@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 
 import java.util.Collections;
 import java.util.List;

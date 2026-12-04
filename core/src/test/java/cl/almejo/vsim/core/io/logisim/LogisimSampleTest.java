@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import org.junit.jupiter.api.Test;
 

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 
 import java.util.HashMap;
 import java.util.List;

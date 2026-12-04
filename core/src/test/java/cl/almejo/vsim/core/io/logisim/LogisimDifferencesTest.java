@@ -4,6 +4,8 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
@@ -66,7 +68,7 @@ class LogisimDifferencesTest {
         assertThat(notes).filteredOn(note -> note.kind() == ImportNote.Kind.DIFFERENT)
                 .singleElement().satisfies(note -> {
                     assertThat(note.messageKey()).isEqualTo(LogisimNotes.COUNTER_LOAD);
-                    assertThat(note.where()).contains(new LogisimPoint(300, 100));
+                    assertThat(note.where()).contains(new LogisimPoint(300, 100).describe());
                 });
     }
 
@@ -82,7 +84,7 @@ class LogisimDifferencesTest {
         assertThat(notes).filteredOn(note -> note.kind() == ImportNote.Kind.DIFFERENT)
                 .singleElement().satisfies(note -> {
                     assertThat(note.messageKey()).isEqualTo(LogisimNotes.LOOSE_BUFFER_CONTROL);
-                    assertThat(note.where()).contains(new LogisimPoint(300, 300));
+                    assertThat(note.where()).contains(new LogisimPoint(300, 300).describe());
                 });
     }
 

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.tunnel.TunnelKind;
 import cl.almejo.vsim.core.tunnel.Tunnels;
@@ -81,7 +82,7 @@ class LogisimPartMapperTest {
         assertThat(part.notes()).singleElement().satisfies(note -> {
             assertThat(note.kind()).isEqualTo(ImportNote.Kind.APPROXIMATED);
             assertThat(note.messageKey()).isEqualTo(LogisimNotes.NEGATED_INPUT);
-            assertThat(note.where()).contains(new LogisimPoint(10, 20));
+            assertThat(note.where()).contains(new LogisimPoint(10, 20).describe());
         });
     }
 

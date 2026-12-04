@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.app;
 
 import cl.almejo.vsim.automation.present.PresentationPace;
+import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.ui.minimap.MapCorner;
 import cl.almejo.vsim.ui.minimap.MapPlacement;
 import cl.almejo.vsim.ui.minimap.MapSize;
@@ -623,19 +624,6 @@ class AppPreferencesTest {
         assertThat(none.isHeld(true, true)).isFalse();
     }
 
-    @Test
-    void theLogisimReportSizeIsRememberedAndAnUnusableOneIsIgnored() {
-        assertThat(preferences.logisimReportSize()).isEmpty();
-        preferences.setLogisimReportSize(new Dimension(900, 640));
-        assertThat(preferences.logisimReportSize()).contains(new Dimension(900, 640));
-        assertThat(new AppPreferences(node).logisimReportSize()).contains(new Dimension(900, 640));
-
-        node.put("logisim.reportWidth", "10");
-        assertThat(preferences.logisimReportSize()).isEmpty();
-        node.put("logisim.reportWidth", "wide");
-        assertThat(preferences.logisimReportSize()).isEmpty();
-    }
-
     // --- Exportar a PDF e imprimir ---
 
     @Test
@@ -770,5 +758,27 @@ class AppPreferencesTest {
         preferences.setLastPreferencesGroup("files");
 
         assertThat(preferences.lastPreferencesGroup()).contains("files");
+    }
+
+    @Test
+    void theYosysCommandIsEmptyUntilStoredAndThenRoundTripsStripped() {
+        AppPreferences preferences = AppPreferences.inMemory();
+        assertThat(preferences.yosysCommand()).isEmpty();
+
+        preferences.setYosysCommand(Optional.of("  docker run yosys "));
+        assertThat(preferences.yosysCommand()).contains("docker run yosys");
+
+        preferences.setYosysCommand(Optional.empty());
+        assertThat(preferences.yosysCommand()).isEmpty();
+    }
+
+    @Test
+    void theVerilogLevelIsBlocksUntilChosenAndIsRemembered() {
+        AppPreferences preferences = AppPreferences.inMemory();
+        assertThat(preferences.verilogLevel()).isEqualTo(VerilogLevel.BLOCKS);
+
+        preferences.setVerilogLevel(VerilogLevel.BASIC_GATES);
+
+        assertThat(preferences.verilogLevel()).isEqualTo(VerilogLevel.BASIC_GATES);
     }
 }

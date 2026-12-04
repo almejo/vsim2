@@ -107,7 +107,7 @@ class PreferencesPanelTest {
     @Test
     void aBlankSearchIsNotWrittenIntoTheShortcutsField() {
         PreferencesPanel panel = panel(Optional.empty());
-        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(4).page();
+        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(5).page();
 
         panel.searchField().setText("   ");
 
@@ -252,7 +252,7 @@ class PreferencesPanelTest {
     @Test
     void theShortcutsCountFollowsItsOwnFilterAndTheDialogSearchDrivesIt() {
         PreferencesPanel panel = panel(Optional.empty());
-        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(4).page();
+        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(5).page();
 
         panel.searchField().setText("abrir");
 
@@ -275,6 +275,23 @@ class PreferencesPanelTest {
         assertThat(panel.visibleGroupIds()).contains("ai");
         panel.searchField().setText("conectar");
         assertThat(panel.visibleGroupIds()).contains("ai");
+    }
+
+    @Test
+    void theVerilogGroupIsFoundByVerilogAndByYosysAndNotByUnrelatedWords() {
+        PreferencesPanel panel = panel(Optional.empty());
+
+        panel.searchField().setText("Verilog");
+        assertThat(panel.visibleGroupIds()).contains("verilog");
+        assertThat(panel.countFor("verilog")).isPositive();
+        panel.searchField().setText("yosys");
+        assertThat(panel.visibleGroupIds()).contains("verilog");
+        panel.searchField().setText("docker");
+        assertThat(panel.visibleGroupIds()).contains("verilog");
+        panel.searchField().setText("compuertas");
+        assertThat(panel.visibleGroupIds()).contains("verilog");
+        panel.searchField().setText("puerto");
+        assertThat(panel.visibleGroupIds()).doesNotContain("verilog");
     }
 
     @Test

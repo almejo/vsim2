@@ -26,4 +26,9 @@ public record LogisimPoint(int x, int y) {
             throw new IllegalArgumentException("not a point: " + text, exception);
         }
     }
+
+    /** This point as the import report shows it: {@code Logisim (x, y)}. */
+    public String describe() {
+        return "Logisim (" + x + ", " + y + ")";
+    }
 }

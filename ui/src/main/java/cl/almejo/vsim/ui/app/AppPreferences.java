@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.app;
 import cl.almejo.vsim.automation.present.PresentationPace;
 import cl.almejo.vsim.automation.present.PresentationSettings;
 import cl.almejo.vsim.core.io.LegacyGateMigration;
+import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.core.layout.CircuitTidyOptions;
 import cl.almejo.vsim.core.wiring.TidyOptions;
 import cl.almejo.vsim.ui.minimap.MapCorner;
@@ -346,8 +347,6 @@ public final class AppPreferences {
     static final String SHORTCUTS = "shortcuts";
     static final String STEP_UNITS = "simulation.stepUnits";
     static final String EXPORT_DIRECTORY = "export.directory";
-    static final String LOGISIM_REPORT_WIDTH = "logisim.reportWidth";
-    static final String LOGISIM_REPORT_HEIGHT = "logisim.reportHeight";
     static final String EXPORT_SCALE = "export.scale";
     static final String EXPORT_PRINT_BACKGROUND = "export.printBackground";
     static final String EXPORT_INCLUDE_STICKY_NOTES = "export.includeStickyNotes";
@@ -400,6 +399,8 @@ public final class AppPreferences {
     static final String FIND_REGEX = "find.regex";
     static final String SIMPLIFY_EXPRESSIONS = "expressions.simplify";
     static final String EXTERNAL_EDITOR = "memory.externalEditor";
+    static final String YOSYS_COMMAND = "verilog.yosysCommand";
+    static final String VERILOG_LEVEL = "verilog.level";
     static final String PRINT_PAPER = "print.paper";
     static final String PRINT_ORIENTATION = "print.orientation";
     static final String PRINT_SCALE = "print.scale";
@@ -629,31 +630,6 @@ public final class AppPreferences {
             throw new IllegalArgumentException("step units out of range: " + units);
         }
         put(STEP_UNITS, Long.toString(units));
-    }
-
-    // --- Importar y exportar con Logisim ---
-
-    /** The smallest size of the report window that is remembered; a smaller stored one is ignored. */
-    private static final int MINIMUM_REPORT_SIDE = 200;
-    private static final int MAXIMUM_REPORT_SIDE = 10_000;
-
-    /** The size the user gave the import / export report window; empty until they resize it (or if unreadable). */
-    public Optional<java.awt.Dimension> logisimReportSize() {
-        try {
-            int width = Integer.parseInt(read(LOGISIM_REPORT_WIDTH, ""));
-            int height = Integer.parseInt(read(LOGISIM_REPORT_HEIGHT, ""));
-            boolean usable = width >= MINIMUM_REPORT_SIDE && width <= MAXIMUM_REPORT_SIDE
-                    && height >= MINIMUM_REPORT_SIDE && height <= MAXIMUM_REPORT_SIDE;
-            return usable ? Optional.of(new java.awt.Dimension(width, height)) : Optional.empty();
-        } catch (NumberFormatException exception) {
-            return Optional.empty();
-        }
-    }
-
-    public void setLogisimReportSize(java.awt.Dimension size) {
-        Objects.requireNonNull(size, "size");
-        store(LOGISIM_REPORT_WIDTH, Integer.toString(size.width));
-        store(LOGISIM_REPORT_HEIGHT, Integer.toString(size.height));
     }
 
     // --- M6.2 export image ---
@@ -1045,6 +1021,31 @@ public final class AppPreferences {
     public void setExternalEditor(Optional<String> command) {
         Objects.requireNonNull(command, "command");
         put(EXTERNAL_EDITOR, command.map(String::strip).orElse(""));
+    }
+
+    // --- Importar Verilog ---
+
+    /**
+     * The command that runs Yosys (a program and its arguments, such as a Docker line); empty means VSim looks for
+     * {@code yosys}, then {@code yowasp-yosys}, in the PATH.
+     */
+    public Optional<String> yosysCommand() {
+        return optional(YOSYS_COMMAND);
+    }
+
+    public void setYosysCommand(Optional<String> command) {
+        Objects.requireNonNull(command, "command");
+        put(YOSYS_COMMAND, command.map(String::strip).orElse(""));
+    }
+
+    /** How «Importar Verilog» draws the circuit, as the user chose it last; «Bloques» at first. */
+    public VerilogLevel verilogLevel() {
+        return enumValue(VERILOG_LEVEL, VerilogLevel.class, VerilogLevel.BLOCKS);
+    }
+
+    public void setVerilogLevel(VerilogLevel level) {
+        Objects.requireNonNull(level, "level");
+        put(VERILOG_LEVEL, level.name());
     }
 
     // --- Interface zoom and font (Preferencias, Aspecto, Ventana) ---

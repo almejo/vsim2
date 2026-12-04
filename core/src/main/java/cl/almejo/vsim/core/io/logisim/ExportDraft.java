@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 
 import java.util.ArrayList;
 import java.util.Collections;

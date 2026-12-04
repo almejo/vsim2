@@ -43,7 +43,7 @@ class LogisimNetsTest {
         assertThat(analysis.splitterDirection(first("both", "Splitter"))).isEqualTo(SplitterDirection.JOIN);
         assertThat(analysis.notes()).singleElement().satisfies(note -> {
             assertThat(note.messageKey()).isEqualTo(LogisimNotes.SPLITTER_BOTH_SIDES);
-            assertThat(note.where()).contains(new LogisimPoint(150, 100));
+            assertThat(note.where()).contains(new LogisimPoint(150, 100).describe());
         });
     }
 
@@ -92,7 +92,7 @@ class LogisimNetsTest {
         assertThat(analysis.notes()).singleElement().satisfies(note -> {
             assertThat(note.messageKey()).isEqualTo(LogisimNotes.MISSING_PIN);
             assertThat(note.arguments()).containsExactly("RAM", "OE");
-            assertThat(note.where()).contains(new LogisimPoint(300, 300));
+            assertThat(note.where()).contains(new LogisimPoint(300, 300).describe());
         });
     }
 

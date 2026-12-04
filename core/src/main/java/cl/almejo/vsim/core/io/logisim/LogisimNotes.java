@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
+import cl.almejo.vsim.core.io.importing.ImportNote;
+
 import java.util.List;
 
 /**
@@ -213,5 +215,11 @@ public final class LogisimNotes {
             EXPORT_STATE_MACHINE, EXPORT_ANNOTATIONS);
 
     private LogisimNotes() {
+    }
+
+    /** A note about the component at the Logisim point {@code where} of {@code circuit}. */
+    static ImportNote at(ImportNote.Kind kind, String circuit, LogisimPoint where, String messageKey,
+                         String... arguments) {
+        return ImportNote.at(kind, circuit, where.describe(), messageKey, arguments);
     }
 }
