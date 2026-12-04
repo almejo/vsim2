@@ -21,6 +21,8 @@ public final class YosysLog {
 
     /** The line slang's frontend ends with whenever it refuses the design (syntax, elaboration or unsupported code). */
     private static final Pattern SLANG_REFUSAL = Pattern.compile("^ERROR: Design elaboration failed\\b.*$");
+    /** What a Yosys that has no slang prints for the command: no frontend to refuse the design, but the same remedy. */
+    private static final Pattern NO_SLANG = Pattern.compile("^ERROR: No such command: read_slang\\b.*$");
 
     /** {@code unknown module 'x'} (slang), {@code Unknown module `\x'.} (classic). */
     private static final Pattern UNKNOWN_MODULE = Pattern.compile("^unknown module [`']\\\\?([^`']+)'\\.?$",
@@ -72,10 +74,13 @@ public final class YosysLog {
 
     /**
      * Whether {@code log} says the slang frontend refused the sources: its last error line is always
-     * {@code ERROR: Design elaboration failed; see full log for details}, which no other part of Yosys prints.
+     * {@code ERROR: Design elaboration failed; see full log for details}, which no other part of Yosys prints; or
+     * that this Yosys has no {@code read_slang} ({@code ERROR: No such command: read_slang}), so the classic reader is
+     * the only one it has.
      */
     public static boolean slangRejected(String log) {
-        return log.lines().map(String::strip).anyMatch(line -> SLANG_REFUSAL.matcher(line).matches());
+        return log.lines().map(String::strip).anyMatch(line -> SLANG_REFUSAL.matcher(line).matches()
+                || NO_SLANG.matcher(line).matches());
     }
 
     public static List<YosysMessage> warnings(String log) {

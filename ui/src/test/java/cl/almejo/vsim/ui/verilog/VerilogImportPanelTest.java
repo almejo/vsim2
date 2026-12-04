@@ -132,6 +132,19 @@ class VerilogImportPanelTest {
     }
 
     @Test
+    void anOldYosysKeepsTheFilesButtonOffAndTheRedLineSaysBothVersionsWithTheInstallHelp() {
+        VerilogImportPanel panel = panel(new YosysProbe(FINDS_YOSYS,
+                new FakeYosysLauncher((command, directory) -> "Yosys 0.50 (git sha1 x)\n"), Runnable::run,
+                Runnable::run));
+
+        assertThat(panel.sourcesButton().isEnabled()).isFalse();
+        assertThat(panel.statusLine().getText()).isEqualTo("Tu Yosys es la 0.50; VSim necesita la 0.67 o más nueva.");
+        assertThat(panel.statusLine().tone()).isEqualTo(StatusLabel.Tone.PROBLEM);
+        assertThat(panel.installLink().isVisible()).isTrue();
+        assertThat(panel.jsonButton().isEnabled()).isTrue();
+    }
+
+    @Test
     void whileLookingTheButtonIsOffAndTheLineSaysSo() {
         List<Runnable> queue = new ArrayList<>();
         VerilogImportPanel panel = panel(probe(FINDS_YOSYS, queue::add));

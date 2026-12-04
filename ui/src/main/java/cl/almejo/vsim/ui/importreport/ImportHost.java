@@ -101,8 +101,7 @@ public record ImportHost(Function<Component, Optional<WindowCommands>> windowOf,
         Optional<WindowCommands> window = windowOf.apply(requester);
         Optional<EditorView> shown = window.flatMap(commands -> commands.showUntitled(result.document(), windowName));
         if (shown.isEmpty()) {
-            dialogs.problem(requester, Messages.text(texts.problemTitleKey()),
-                    Messages.format(ImportReportTexts.NO_WINDOW, windowName), "");
+            problem(requester, Messages.format(ImportReportTexts.NO_WINDOW, windowName));
             return;
         }
         // The report names and goes to the parts of the window that shows the new document.
@@ -118,6 +117,11 @@ public record ImportHost(Function<Component, Optional<WindowCommands>> windowOf,
             dialogs.report(shown.get(), Messages.text(texts.reportTitleKey()),
                     Messages.format(texts.reportSummaryKey(), windowName, report.noteCount()), report, host);
         }
+    }
+
+    /** Tells the user {@code message} under the importer's problem title, with no technical details. */
+    public void problem(Component parent, String message) {
+        dialogs.problem(parent, Messages.text(texts.problemTitleKey()), message, "");
     }
 
     /** Logs {@code problem} and tells the user {@code message}, with the technical details a report needs. */

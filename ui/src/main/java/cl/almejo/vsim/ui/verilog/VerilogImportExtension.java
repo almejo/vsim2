@@ -175,7 +175,7 @@ public final class VerilogImportExtension implements EditorExtension {
                 YosysCommandPanel panel = new YosysCommandPanel(probe, preferences.yosysCommand().orElse(""),
                         environment.checkWorker(), host.eventThread());
                 if (asks.command(parent, panel)) {
-                    preferences.setYosysCommand(Optional.of(panel.text()).filter(text -> !text.isEmpty()));
+                    preferences.setYosysCommand(panel.typedCommand());
                     probe.forget();
                     afterwards.run();
                 }
@@ -208,8 +208,7 @@ public final class VerilogImportExtension implements EditorExtension {
     private void draw(Path file, Loaded loaded, EditorView view) {
         YosysNetlist netlist = loaded.netlist();
         if (netlist.modules().isEmpty()) {
-            host.dialogs().problem(view, Messages.text(VerilogImportTexts.PROBLEM_TITLE),
-                    Messages.format(VerilogImportTexts.PROBLEM_NO_MODULES, fileName(file)), "");
+            host.problem(view, Messages.format(VerilogImportTexts.PROBLEM_NO_MODULES, fileName(file)));
             return;
         }
         Optional<String> top = netlist.defaultModule();
@@ -279,8 +278,7 @@ public final class VerilogImportExtension implements EditorExtension {
     private void readSources(List<Path> files, VerilogLevel level, EditorView view) {
         Optional<YosysCommand> command = probe.commandFor(view.services().preferences());
         if (command.isEmpty()) {
-            host.dialogs().problem(view, Messages.text(VerilogImportTexts.PROBLEM_TITLE),
-                    Messages.text(VerilogImportTexts.FAILURE_NOT_FOUND), "");
+            host.problem(view, Messages.text(VerilogImportTexts.FAILURE_NOT_FOUND));
             return;
         }
         YosysRun run = probe.runOf(command.get());
@@ -319,8 +317,7 @@ public final class VerilogImportExtension implements EditorExtension {
     private void chooseModule(ModuleChoice choice, YosysRun run, List<Path> files, VerilogLevel level,
                               EditorView view) {
         if (choice.modules().isEmpty()) {
-            host.dialogs().problem(view, Messages.text(VerilogImportTexts.PROBLEM_TITLE),
-                    Messages.text(VerilogImportTexts.FAILURE_NO_MODULES), "");
+            host.problem(view, Messages.text(VerilogImportTexts.FAILURE_NO_MODULES));
             return;
         }
         Optional<String> top = choice.needsQuestion()

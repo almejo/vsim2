@@ -335,6 +335,20 @@ class YosysRunTest {
     }
 
     @Test
+    void whenYosysHasNoReadSlangTheCircuitIsReadWithTheClassicReader() throws IOException, YosysFailure {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys old = FakeYosys.ending((command, directory) -> { },
+                "ERROR: No such command: read_slang (type 'help' for a command overview)\n", 1);
+        FakeYosys classic = FakeYosys.ending(FakeYosys.writing("out.json", fixture("mux2.bloques.json")), "", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, bySlang(old, classic), LONG).circuit(List.of(file),
+                VerilogLevel.BLOCKS, "mux2", () -> false);
+
+        assertThat(classic.commands).hasSize(1);
+        assertThat(outcome.netlist()).isPresent();
+    }
+
+    @Test
     void whenBothReadersRefuseTheErrorsAreSlangs() throws IOException, YosysFailure {
         Path file = source("m.sv", "module m; endmodule");
         FakeYosys slang = FakeYosys.ending((command, directory) -> { }, SLANG_REFUSES, 1);

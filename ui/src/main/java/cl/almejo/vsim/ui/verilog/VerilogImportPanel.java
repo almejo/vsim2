@@ -184,6 +184,8 @@ final class VerilogImportPanel extends JPanel {
                     status.say(StatusLabel.Tone.MUTED, Messages.text(VerilogImportTexts.YOSYS_SEARCHING));
             case YosysProbe.Status.Ready ready ->
                     status.say(StatusLabel.Tone.OK, Messages.format(VerilogImportTexts.YOSYS_READY, ready.display()));
+            case YosysProbe.Status.TooOld tooOld ->
+                    status.say(StatusLabel.Tone.PROBLEM, YosysFailureTexts.tooOld(tooOld.found()));
             case YosysProbe.Status.Missing missing -> status.say(StatusLabel.Tone.PROBLEM, missing.reason()
                     .map(reason -> Messages.format(VerilogImportTexts.YOSYS_FAILED, YosysFailureTexts.why(reason)))
                     .orElse(Messages.text(VerilogImportTexts.YOSYS_MISSING)));
@@ -192,14 +194,15 @@ final class VerilogImportPanel extends JPanel {
         repack();
     }
 
-    /** Enables the sources button when Yosys is ready and shows «Cómo instalarlo» only when it is missing. */
+    /** Enables the sources button when Yosys is ready and shows «Cómo instalarlo» when it is missing or too old. */
     private void arrange(YosysProbe.Status newStatus) {
-        boolean missing = newStatus instanceof YosysProbe.Status.Missing;
+        boolean needsHelp = !(newStatus instanceof YosysProbe.Status.Ready
+                || newStatus instanceof YosysProbe.Status.Searching);
         sources.setEnabled(newStatus instanceof YosysProbe.Status.Ready);
-        install.setVisible(missing);
-        firstSeparator.setVisible(missing);
-        secondSeparator.setVisible(missing);
-        installText.setVisible(installText.isVisible() && missing);
+        install.setVisible(needsHelp);
+        firstSeparator.setVisible(needsHelp);
+        secondSeparator.setVisible(needsHelp);
+        installText.setVisible(installText.isVisible() && needsHelp);
         markPrimaryButton();
     }
 

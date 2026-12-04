@@ -115,4 +115,12 @@ class YosysLogTest {
         assertThat(YosysLog.slangRejected("")).isFalse();
         assertThat(YosysLog.slangRejected("Design elaboration failed (a comment, not an error line)\n")).isFalse();
     }
+
+    @Test
+    void aYosysWithoutTheSlangCommandIsASlangRefusalToo() {
+        String unknown = "ERROR: No such command: read_slang (type 'help' for a command overview)\n";
+
+        assertThat(YosysLog.slangRejected(unknown)).isTrue();
+        assertThat(YosysLog.slangRejected("ERROR: No such command: read_verilogx (type 'help')\n")).isFalse();
+    }
 }
