@@ -10,6 +10,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.KeyStroke;
 import javax.swing.RootPaneContainer;
 import java.awt.BorderLayout;
@@ -84,6 +85,21 @@ public final class DialogButtons {
         scroll.setBorder(null);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         return scroll;
+    }
+
+    /**
+     * Makes the window that holds {@code content} fit its content again after something unfolded, and keeps it on the
+     * screen. A window that was disposed (its dialog was closed) is left alone: {@code pack()} would make it
+     * displayable again, with a native peer nobody disposes; an answer that arrives late (a Yosys check that ends
+     * after the user closed the dialog) must not revive it.
+     */
+    public static void repack(JComponent content) {
+        content.revalidate();
+        Window window = SwingUtilities.getWindowAncestor(content);
+        if (window != null && window.isDisplayable()) {
+            window.pack();
+            fitToScreen(window);
+        }
     }
 
     /** After {@code pack()}: shrinks {@code window} to the usable area of the screen it is on, and keeps it inside. */

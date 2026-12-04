@@ -16,7 +16,6 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Window;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -68,8 +67,6 @@ final class VerilogImportPanel extends JPanel {
     private static final int MARGIN = 16;
     private static final int BLOCK_GAP = 12;
     private static final int LINK_GAP = 4;
-    private static final String FOLD_CLOSED = "▸ ";
-    private static final String FOLD_OPEN = "▾ ";
     private static final String SEPARATOR = "·";
 
     private final AppPreferences preferences;
@@ -86,7 +83,7 @@ final class VerilogImportPanel extends JPanel {
     private final JLabel firstSeparator = new JLabel(SEPARATOR);
     private final JLabel secondSeparator = new JLabel(SEPARATOR);
     private final JTextArea installText = Prose.block(Messages.text(VerilogImportTexts.YOSYS_INSTALL_TEXT));
-    private final JButton fold = new LinkButton(foldText(false), FOLD_NAME);
+    private final JButton fold;
     private final VerilogHelpPanel help;
     private final JButton cancel = new JButton(Messages.text(VerilogImportTexts.WINDOW_CANCEL));
 
@@ -99,6 +96,7 @@ final class VerilogImportPanel extends JPanel {
         this.start = start;
         this.close = close;
         this.help = new VerilogHelpPanel(actions::copy, preferences.verilogLevel());
+        this.fold = FoldToggle.create(FOLD_NAME, VerilogImportTexts.WINDOW_FOLD, help, this);
         this.level = new VerilogLevelRow(preferences, this::chooseLevel);
         JPanel form = new JPanel(new MigLayout("insets " + UIScale.scale(MARGIN) + ", wrap 1, gapy "
                 + UIScale.scale(BLOCK_GAP) + ", hidemode 3", "[grow]"));
@@ -109,7 +107,7 @@ final class VerilogImportPanel extends JPanel {
         form.add(foldBlock());
         add(DialogButtons.scrolling(form), BorderLayout.CENTER);
         add(cancelRow(), BorderLayout.SOUTH);
-        addHierarchyListener(change -> markPrimaryButton());
+        addHierarchyListener(hierarchyEvent -> markPrimaryButton());
         recheck();
     }
 
@@ -159,12 +157,6 @@ final class VerilogImportPanel extends JPanel {
 
     private JPanel foldBlock() {
         JPanel block = new JPanel(new MigLayout("insets 0, wrap 1, gapy 0, hidemode 3", "[grow]"));
-        help.setVisible(false);
-        fold.addActionListener(action -> {
-            help.setVisible(!help.isVisible());
-            fold.setText(foldText(help.isVisible()));
-            repack();
-        });
         block.add(fold, "align left");
         block.add(help);
         return block;
@@ -207,7 +199,6 @@ final class VerilogImportPanel extends JPanel {
         install.setVisible(missing);
         firstSeparator.setVisible(missing);
         secondSeparator.setVisible(missing);
-        change.setVisible(true);
         installText.setVisible(installText.isVisible() && missing);
         markPrimaryButton();
     }
@@ -224,16 +215,7 @@ final class VerilogImportPanel extends JPanel {
     }
 
     private void repack() {
-        revalidate();
-        Window window = SwingUtilities.getWindowAncestor(this);
-        if (window != null) {
-            window.pack();
-            DialogButtons.fitToScreen(window);
-        }
-    }
-
-    private static String foldText(boolean open) {
-        return (open ? FOLD_OPEN : FOLD_CLOSED) + Messages.text(VerilogImportTexts.WINDOW_FOLD);
+        DialogButtons.repack(this);
     }
 
     JButton sourcesButton() {

@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.verilog;
 
 import cl.almejo.vsim.core.io.verilog.YosysMessage;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.panels.DialogButtons;
 import net.miginfocom.swing.MigLayout;
 
 import com.formdev.flatlaf.util.UIScale;
@@ -12,10 +11,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.SwingUtilities;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,8 +27,6 @@ final class VerilogErrorsPanel extends JPanel {
     static final String FOLD_NAME = "verilog.errors.fold";
     private static final int VISIBLE_ROWS = 6;
     private static final int OUTPUT_ROWS = 10;
-    private static final String FOLD_CLOSED = "▸ ";
-    private static final String FOLD_OPEN = "▾ ";
     /** Unscaled room kept for the scroll bar and the gap between a place and its text. */
     private static final int SCROLL_BAR_ROOM = 14;
     private static final int PLACE_GAP = 8;
@@ -41,7 +36,7 @@ final class VerilogErrorsPanel extends JPanel {
     private final JScrollPane output;
     private final List<String> lines;
     private final String intro;
-    private final JButton showOutput = new LinkButton(foldText(false), FOLD_NAME);
+    private final JButton showOutput;
 
     VerilogErrorsPanel(List<YosysMessage> errors, String log) {
         super(new MigLayout("insets dialog, wrap 1, gapy related, hidemode 3", "[grow, fill]"));
@@ -56,8 +51,7 @@ final class VerilogErrorsPanel extends JPanel {
         full.setRows(outputRows(log, full));
         full.setCaretPosition(0);
         output = new JScrollPane(full);
-        output.setVisible(false);
-        showOutput.addActionListener(action -> toggleOutput());
+        showOutput = FoldToggle.create(FOLD_NAME, VerilogImportTexts.ERRORS_SHOW_OUTPUT, output, this);
         add(showOutput, "growx 0, alignx left");
         add(output, Prose.width());
     }
@@ -107,20 +101,6 @@ final class VerilogErrorsPanel extends JPanel {
         scroll.setBorder(null);
         scroll.getVerticalScrollBar().setUnitIncrement(UIScale.scale(LINES_PER_ROW * LINES_PER_ROW));
         return scroll;
-    }
-
-    private void toggleOutput() {
-        output.setVisible(!output.isVisible());
-        showOutput.setText(foldText(output.isVisible()));
-        Window window = SwingUtilities.getWindowAncestor(this);
-        if (window != null) {
-            window.pack();
-            DialogButtons.fitToScreen(window);
-        }
-    }
-
-    private static String foldText(boolean open) {
-        return (open ? FOLD_OPEN : FOLD_CLOSED) + Messages.text(VerilogImportTexts.ERRORS_SHOW_OUTPUT);
     }
 
     /** {@code file:line — text}, or just the text when Yosys names no place. */
