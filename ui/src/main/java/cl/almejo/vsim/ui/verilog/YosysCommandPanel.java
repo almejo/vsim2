@@ -1,7 +1,5 @@
 package cl.almejo.vsim.ui.verilog;
 
-import cl.almejo.vsim.core.io.verilog.YosysCommand;
-import cl.almejo.vsim.core.io.verilog.YosysFailure;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.TextChanges;
 import net.miginfocom.swing.MigLayout;
@@ -79,63 +77,48 @@ final class YosysCommandPanel extends JPanel {
                 test.getText());
     }
 
-    /** Runs {@code listener} with the stripped text after every edit of the field. */
-    void onEdited(Consumer<String> listener) {
-        TextChanges.onChange(field, () -> listener.accept(text()));
+    /** Runs {@code listener} with {@link #typedCommand()} after every edit of the field. */
+    void onEdited(Consumer<Optional<String>> listener) {
+        TextChanges.onChange(field, () -> listener.accept(typedCommand()));
     }
 
     private void runTest() {
         int number = ++testNumber;
-        Optional<String> typed = text().isEmpty() ? Optional.empty() : Optional.of(text());
+        Optional<String> typed = typedCommand();
         result.say(StatusLabel.Tone.MUTED, Messages.text(VerilogImportTexts.COMMAND_TESTING));
         worker.execute(() -> tryOnTheWorker(number, typed));
     }
 
     /** Runs on the worker; the answer goes back to the event thread, where only the newest test is shown. */
     private void tryOnTheWorker(int number, Optional<String> typed) {
-        Tried found = versionOf(typed);
+        YosysProbe.Status found = probe.check(probe.commandOf(typed));
         eventThread.execute(() -> showIfNewest(number, found));
     }
 
-    private void showIfNewest(int number, Tried found) {
+    private void showIfNewest(int number, YosysProbe.Status found) {
         if (number == testNumber) {
             show(found);
         }
     }
 
-    /** What a test found: the version line, or the sentence that says why not. */
-    private sealed interface Tried {
-        record Worked(String version) implements Tried {
-        }
-
-        record Failed(String why) implements Tried {
-        }
-    }
-
-    /** Runs on the worker. */
-    private Tried versionOf(Optional<String> typed) {
-        Optional<YosysCommand> command = probe.commandOf(typed);
-        if (command.isEmpty()) {
-            return new Tried.Failed(Messages.text(VerilogImportTexts.YOSYS_MISSING));
-        }
-        try {
-            return new Tried.Worked(probe.runOf(command.get()).version());
-        } catch (YosysFailure failure) {
-            return new Tried.Failed(YosysFailureTexts.why(failure.reason()));
-        }
-    }
-
-    private void show(Tried tried) {
-        switch (tried) {
-            case Tried.Worked worked -> {
+    private void show(YosysProbe.Status found) {
+        switch (found) {
+            case YosysProbe.Status.Ready ready -> {
                 result.say(StatusLabel.Tone.OK,
-                        Messages.format(VerilogImportTexts.COMMAND_WORKS, shortVersion(worked.version())));
-                result.setToolTipText(worked.version());
+                        Messages.format(VerilogImportTexts.COMMAND_WORKS, shortVersion(ready.version())));
+                result.setToolTipText(ready.version());
             }
-            case Tried.Failed failed -> {
-                result.say(StatusLabel.Tone.PROBLEM, Messages.format(VerilogImportTexts.COMMAND_FAILS, failed.why()));
+            case YosysProbe.Status.TooOld tooOld -> {
+                result.say(StatusLabel.Tone.PROBLEM, YosysFailureTexts.tooOld(tooOld.found()));
+                result.setToolTipText(tooOld.version());
+            }
+            case YosysProbe.Status.Missing missing -> {
+                result.say(StatusLabel.Tone.PROBLEM, Messages.format(VerilogImportTexts.COMMAND_FAILS, missing.reason()
+                        .map(YosysFailureTexts::why).orElse(Messages.text(VerilogImportTexts.YOSYS_MISSING))));
                 result.setToolTipText(null);
             }
+            case YosysProbe.Status.Searching searching -> result.say(StatusLabel.Tone.MUTED,
+                    Messages.text(VerilogImportTexts.COMMAND_TESTING));
         }
     }
 
@@ -151,6 +134,11 @@ final class YosysCommandPanel extends JPanel {
     /** What is typed, stripped; empty to look in the PATH. */
     String text() {
         return field.getText().strip();
+    }
+
+    /** What is typed as a command, or nothing when the field is blank (VSim looks in the PATH then). */
+    Optional<String> typedCommand() {
+        return Optional.of(text()).filter(command -> !command.isEmpty());
     }
 
     JTextField field() {

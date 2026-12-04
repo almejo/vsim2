@@ -32,7 +32,7 @@ class VerilogImportPanelTest {
      */
     private static final int MAXIMUM_WINDOW_HEIGHT = 740;
     private static final Function<String, Optional<Path>> FINDS_YOSYS = name -> name.equals("yowasp-yosys")
-            ? Optional.of(Path.of("/home/ana/.local/bin/yowasp-yosys")) : Optional.empty();
+            ? Optional.of(Path.of("/usr/bin/yowasp-yosys")) : Optional.empty();
     private static final Function<String, Optional<Path>> FINDS_NOTHING = name -> Optional.empty();
 
     private final AppPreferences preferences = AppPreferences.inMemory();
@@ -128,6 +128,19 @@ class VerilogImportPanelTest {
         assertThat(panel.statusLine().tone()).isEqualTo(StatusLabel.Tone.OK);
         assertThat(panel.changeLink().isVisible()).isTrue();
         assertThat(panel.installLink().isVisible()).isFalse();
+        assertThat(panel.jsonButton().isEnabled()).isTrue();
+    }
+
+    @Test
+    void anOldYosysKeepsTheFilesButtonOffAndTheRedLineSaysBothVersionsWithTheInstallHelp() {
+        VerilogImportPanel panel = panel(new YosysProbe(FINDS_YOSYS,
+                new FakeYosysLauncher((command, directory) -> "Yosys 0.50 (git sha1 x)\n"), Runnable::run,
+                Runnable::run));
+
+        assertThat(panel.sourcesButton().isEnabled()).isFalse();
+        assertThat(panel.statusLine().getText()).isEqualTo("Tu Yosys es la 0.50; VSim necesita la 0.67 o más nueva.");
+        assertThat(panel.statusLine().tone()).isEqualTo(StatusLabel.Tone.PROBLEM);
+        assertThat(panel.installLink().isVisible()).isTrue();
         assertThat(panel.jsonButton().isEnabled()).isTrue();
     }
 

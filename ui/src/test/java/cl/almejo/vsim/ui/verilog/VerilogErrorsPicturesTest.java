@@ -119,7 +119,7 @@ class VerilogErrorsPicturesTest {
     }
 
     private static final String MISSING_LOG = String.join("\n", "1. Executing Slang frontend.",
-            "factorial.sv:17: ERROR: unknown module 'serial_multiplier'",
+            "contador.sv:12: ERROR: unknown module 'sumador'",
             "ERROR: Design elaboration failed; see full log for details", "");
     private static final String CRASH_LOG = String.join("\n", "wasmtime._trap.Trap: error while executing at wasm backtrace:",
             "   14: 0x101d469 - yosys.wasm!slang_frontend::Switch::lower(slang_frontend::NetlistContext&)",
@@ -128,8 +128,8 @@ class VerilogErrorsPicturesTest {
 
     @Test
     void theMissingModuleAndTheCrashInBothLanguagesAndThemes() throws Exception {
-        List<YosysMessage> missing = List.of(YosysMessage.missingModule(Optional.of("factorial.sv"),
-                OptionalInt.of(17), "serial_multiplier"));
+        List<YosysMessage> missing = List.of(YosysMessage.missingModule(Optional.of("contador.sv"),
+                OptionalInt.of(12), "sumador"));
         List<YosysMessage> crash = List.of(YosysMessage.crashed());
         for (Locale language : List.of(Messages.SPANISH, Locale.ENGLISH)) {
             for (boolean dark : List.of(false, true)) {

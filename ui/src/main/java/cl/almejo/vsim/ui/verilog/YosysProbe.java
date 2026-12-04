@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.io.verilog.ProcessLauncher;
 import cl.almejo.vsim.core.io.verilog.YosysCommand;
 import cl.almejo.vsim.core.io.verilog.YosysFailure;
 import cl.almejo.vsim.core.io.verilog.YosysRun;
+import cl.almejo.vsim.core.io.verilog.YosysVersion;
 import cl.almejo.vsim.ui.app.AppPreferences;
 
 import java.nio.file.Path;
@@ -40,6 +41,10 @@ final class YosysProbe {
                 Matcher number = VERSION_NUMBER.matcher(version);
                 return program + (number.find() ? " " + number.group(1) : "");
             }
+        }
+
+        /** Yosys answered {@code -V} with a release older than {@link YosysVersion#MINIMUM}. */
+        record TooOld(YosysCommand command, String version, YosysVersion found) implements Status {
         }
 
         /** No command, or one that did not run; {@code reason} says how it failed when a command was tried. */
@@ -105,7 +110,7 @@ final class YosysProbe {
 
     /** Runs on the worker; the answer goes back to the event thread. */
     private void probeOnTheWorker(String key, Optional<String> configured, List<Consumer<Status>> listeners) {
-        Status found = probe(commandOf(configured));
+        Status found = check(commandOf(configured));
         eventThread.execute(() -> answered(key, found, listeners));
     }
 
@@ -133,30 +138,35 @@ final class YosysProbe {
     /** Tells the probe to forget when the command it saw last is not the preference's any more. */
     private final class CommandWatch implements Runnable {
         private final AppPreferences preferences;
-        private Optional<String> last;
+        private Optional<String> lastSeenCommand;
 
         CommandWatch(AppPreferences preferences) {
             this.preferences = preferences;
-            this.last = preferences.yosysCommand();
+            this.lastSeenCommand = preferences.yosysCommand();
         }
 
         @Override
         public void run() {
-            Optional<String> now = preferences.yosysCommand();
-            if (!now.equals(last)) {
-                last = now;
+            Optional<String> currentCommand = preferences.yosysCommand();
+            if (!currentCommand.equals(lastSeenCommand)) {
+                lastSeenCommand = currentCommand;
                 forget();
             }
         }
     }
 
-    /** Runs on the worker. */
-    private Status probe(Optional<YosysCommand> command) {
+    /** Runs on the worker: asks {@code command} for its version, or says there is no command. */
+    Status check(Optional<YosysCommand> command) {
         if (command.isEmpty()) {
             return new Status.Missing(Optional.empty());
         }
         try {
-            return new Status.Ready(command.get(), runOf(command.get()).version());
+            String version = runOf(command.get()).version();
+            Optional<YosysVersion> found = YosysVersion.parse(version);
+            // a line with no number (a custom build) is not turned away: only a release known to be old is
+            return found.filter(release -> release.isOlderThan(YosysVersion.MINIMUM))
+                    .<Status>map(release -> new Status.TooOld(command.get(), version, release))
+                    .orElseGet(() -> new Status.Ready(command.get(), version));
         } catch (YosysFailure failure) {
             return new Status.Missing(Optional.of(failure.reason()));
         }

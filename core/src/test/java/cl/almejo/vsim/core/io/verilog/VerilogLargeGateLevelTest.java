@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.fail;
 
 /**
  * A 32-bit design in gates, the size of a class's real one ({@link GateLevelMultiplier}, about 550 cells): the import
- * always ends, in seconds, and what it draws is still right. A factorial with a serial multiplier of this size
+ * always ends, in seconds, and what it draws is still right. A 32-bit design with a serial multiplier of this size
  * routed for over twenty minutes, its long wires each searching a quarter of a million places.
  *
  * <p>Measured on the development machine (2026-12-02, 22 cores busy with other builds): see the report of the fix;

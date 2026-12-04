@@ -266,15 +266,18 @@ class YosysRunTest {
     }
 
     @Test
-    void aFailureWithOutputButNoErrorLineIsACrashAndKeepsTheRawLog() throws IOException, YosysFailure {
+    void aFailureWithOutputButNoErrorLineNorCrashSignatureIsAFailureWithItsCodeAndKeepsTheRawLog()
+            throws IOException, YosysFailure {
         Path file = source("a.v", "module a; endmodule");
-        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "se cayó\n", 3);
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { },
+                "docker: Error response from daemon: no such image\n", 3);
 
         YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
                 () -> false);
 
-        assertThat(outcome.errors()).containsExactly(YosysMessage.crashed());
-        assertThat(outcome.log()).contains("se cayó");
+        assertThat(outcome.errors()).containsExactly(YosysMessage.failed(3));
+        assertThat(YosysMessage.failed(3).kind()).isEqualTo(YosysMessage.Kind.FAILED);
+        assertThat(outcome.log()).contains("no such image");
     }
 
     @Test
@@ -329,6 +332,20 @@ class YosysRunTest {
                 YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("m.sv"), "mux2", YosysScripts.Reader.CLASSIC)));
         assertThat(outcome.netlist()).isPresent();
         assertThat(outcome.errors()).isEmpty();
+    }
+
+    @Test
+    void whenYosysHasNoReadSlangTheCircuitIsReadWithTheClassicReader() throws IOException, YosysFailure {
+        Path file = source("m.sv", "module m; endmodule");
+        FakeYosys old = FakeYosys.ending((command, directory) -> { },
+                "ERROR: No such command: read_slang (type 'help' for a command overview)\n", 1);
+        FakeYosys classic = FakeYosys.ending(FakeYosys.writing("out.json", fixture("mux2.bloques.json")), "", 0);
+
+        YosysOutcome outcome = new YosysRun(COMMAND, bySlang(old, classic), LONG).circuit(List.of(file),
+                VerilogLevel.BLOCKS, "mux2", () -> false);
+
+        assertThat(classic.commands).hasSize(1);
+        assertThat(outcome.netlist()).isPresent();
     }
 
     @Test

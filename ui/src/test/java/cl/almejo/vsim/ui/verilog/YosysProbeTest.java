@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.verilog;
 import cl.almejo.vsim.core.io.verilog.ProcessLauncher;
 import cl.almejo.vsim.core.io.verilog.YosysCommand;
 import cl.almejo.vsim.core.io.verilog.YosysFailure;
+import cl.almejo.vsim.core.io.verilog.YosysVersion;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ class YosysProbeTest {
     @Test
     void theConfiguredCommandWinsOverThePathAndForgetAsksAgain() {
         preferences.setYosysCommand(Optional.of("docker run --rm yosys"));
-        FakeYosysLauncher launcher = answering("Yosys 0.50\n");
+        FakeYosysLauncher launcher = answering("Yosys 0.71\n");
         YosysProbe probe = new YosysProbe(FINDS_YOSYS, launcher, Runnable::run, Runnable::run);
 
         probe.requestStatus(preferences, heard::add);
@@ -118,7 +119,7 @@ class YosysProbeTest {
     @Test
     void aVersionWithoutTheYosysWordShowsOnlyTheProgram() {
         YosysProbe.Status.Ready ready = new YosysProbe.Status.Ready(
-                new YosysCommand(List.of("/home/ana/.local/bin/yowasp-yosys")), "otra");
+                new YosysCommand(List.of("/usr/bin/yowasp-yosys")), "otra");
 
         assertThat(ready.display()).isEqualTo("yowasp-yosys");
     }
@@ -130,5 +131,32 @@ class YosysProbeTest {
         public Process start(List<String> command, Path workingDirectory) throws IOException {
             throw new IOException("Cannot run program \"" + command.getFirst() + "\"");
         }
+    }
+
+    @Test
+    void aYosysOlderThanTheMinimumIsTooOldAndTheMinimumItselfIsReady() {
+        YosysProbe old = new YosysProbe(FINDS_YOSYS, answering("Yosys 0.66 (git sha1 x)\n"), Runnable::run,
+                Runnable::run);
+        YosysProbe exact = new YosysProbe(FINDS_YOSYS, answering("Yosys 0.67\n"), Runnable::run, Runnable::run);
+        List<YosysProbe.Status> exactHeard = new ArrayList<>();
+
+        old.requestStatus(preferences, heard::add);
+        exact.requestStatus(preferences, exactHeard::add);
+
+        assertThat(heard.getLast()).isInstanceOfSatisfying(YosysProbe.Status.TooOld.class, tooOld -> {
+            assertThat(tooOld.found()).isEqualTo(new YosysVersion(0, 66));
+            assertThat(tooOld.command().words()).containsExactly("/usr/bin/yosys");
+        });
+        assertThat(exactHeard.getLast()).isInstanceOf(YosysProbe.Status.Ready.class);
+    }
+
+    @Test
+    void aVersionLineThatHasNoNumberIsGivenTheBenefitOfTheDoubt() {
+        YosysProbe probe = new YosysProbe(FINDS_YOSYS, answering("Yosys dev (git sha1 x)\n"), Runnable::run,
+                Runnable::run);
+
+        probe.requestStatus(preferences, heard::add);
+
+        assertThat(heard.getLast()).isInstanceOf(YosysProbe.Status.Ready.class);
     }
 }

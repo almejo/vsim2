@@ -34,7 +34,7 @@ class VerilogWindowPicturesTest {
 
     private static final String FOLDER_VARIABLE = "VSIM_VERILOG_WINDOW_PICTURES";
     private static final Function<String, Optional<Path>> FINDS_YOSYS = name -> name.equals("yowasp-yosys")
-            ? Optional.of(Path.of("/home/ana/.local/bin/yowasp-yosys")) : Optional.empty();
+            ? Optional.of(Path.of("/usr/bin/yowasp-yosys")) : Optional.empty();
     private static final Function<String, Optional<Path>> FINDS_NOTHING = name -> Optional.empty();
 
     private LookAndFeel original;

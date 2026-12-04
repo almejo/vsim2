@@ -81,15 +81,15 @@ class VerilogErrorsPanelTest {
 
     @Test
     void aMissingModuleIsSaidAsAFriendlyRowInBothLanguages() {
-        YosysMessage placed = YosysMessage.missingModule(Optional.of("factorial.sv"), OptionalInt.of(17),
-                "serial_multiplier");
-        YosysMessage unplaced = YosysMessage.missingModule(Optional.empty(), OptionalInt.empty(), "serial_multiplier");
+        YosysMessage placed = YosysMessage.missingModule(Optional.of("contador.sv"), OptionalInt.of(12),
+                "sumador");
+        YosysMessage unplaced = YosysMessage.missingModule(Optional.empty(), OptionalInt.empty(), "sumador");
 
-        assertThat(VerilogErrorsPanel.line(placed)).isEqualTo("factorial.sv:17 — usa el módulo serial_multiplier, que "
+        assertThat(VerilogErrorsPanel.line(placed)).isEqualTo("contador.sv:12 — usa el módulo sumador, que "
                 + "no está en los archivos elegidos. Elige también el archivo que lo define.");
-        assertThat(VerilogErrorsPanel.line(unplaced)).contains("serial_multiplier").contains("Elige también");
+        assertThat(VerilogErrorsPanel.line(unplaced)).contains("sumador").contains("Elige también");
         Messages.initialize(Locale.ENGLISH);
-        assertThat(VerilogErrorsPanel.line(placed)).startsWith("factorial.sv:17 — uses the module serial_multiplier")
+        assertThat(VerilogErrorsPanel.line(placed)).startsWith("contador.sv:12 — uses the module sumador")
                 .contains("Choose the file that defines it too");
     }
 
@@ -101,6 +101,17 @@ class VerilogErrorsPanelTest {
         Messages.initialize(Locale.ENGLISH);
         assertThat(VerilogErrorsPanel.line(YosysMessage.crashed())).startsWith("Yosys crashed while reading the files.")
                 .contains("testbench");
+    }
+
+    @Test
+    void aFailureWithoutAnErrorLineSaysItsCodeAndPointsToTheOutputNotToATestbench() {
+        assertThat(VerilogErrorsPanel.line(YosysMessage.failed(125)))
+                .isEqualTo("Yosys terminó con un error (código 125) y no dijo cuál. "
+                        + "Mira lo que escribió con «Ver salida de Yosys».")
+                .doesNotContain("testbench");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(VerilogErrorsPanel.line(YosysMessage.failed(125))).contains("code 125").contains("View Yosys output")
+                .doesNotContain("testbench");
     }
 
     @Test

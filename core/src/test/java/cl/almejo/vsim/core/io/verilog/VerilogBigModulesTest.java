@@ -44,6 +44,12 @@ class VerilogBigModulesTest {
 
     static final List<String> BIG_FIXTURES = List.of("alu-8", "contador-comparador");
 
+    /**
+     * The other busy fixtures: they fall back to a track per signal and use the rip-up, the tunnels and the squeezed
+     * rows, the layout paths with the most room for a wire that joins the wrong pins.
+     */
+    static final List<String> OTHER_BUSY_FIXTURES = List.of("desplazamientos", "indice-variable", "dos-maquinas");
+
     private static final Map<String, Imported> IMPORTS = new ConcurrentHashMap<>();
 
     static Stream<Arguments> everyBigFixture() {
@@ -65,6 +71,17 @@ class VerilogBigModulesTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("everyBigFixture")
     void everyNetJoinsExactlyItsPins(String name, VerilogLevel level) {
+        VerilogLayoutTest.assertJoinsExactly(imported(name, level));
+    }
+
+    static Stream<Arguments> everyOtherBusyFixture() {
+        return OTHER_BUSY_FIXTURES.stream()
+                .flatMap(name -> Stream.of(VerilogLevel.values()).map(level -> Arguments.of(name, level)));
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("everyOtherBusyFixture")
+    void everyNetOfTheOtherBusyFixturesJoinsExactlyItsPins(String name, VerilogLevel level) {
         VerilogLayoutTest.assertJoinsExactly(imported(name, level));
     }
 

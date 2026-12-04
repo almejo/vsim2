@@ -23,7 +23,9 @@ public record YosysMessage(Kind kind, Optional<String> file, OptionalInt line, S
         /** A module is used and defined in none of the files; {@code text} is its name, the place is the use's. */
         MISSING_MODULE,
         /** Yosys died (a crash of its reader, a signal) without a proper error; no text. */
-        CRASHED
+        CRASHED,
+        /** Yosys ended with an error and printed something that is not an {@code ERROR} line nor a crash; the exit code. */
+        FAILED
     }
 
     /** A line Yosys printed. */
@@ -54,6 +56,11 @@ public record YosysMessage(Kind kind, Optional<String> file, OptionalInt line, S
     /** Yosys died without saying why in an {@code ERROR} line. */
     public static YosysMessage crashed() {
         return synthetic(Kind.CRASHED, "");
+    }
+
+    /** Yosys ended with {@code code}, printed no {@code ERROR} line and left no sign of a crash (its log has the rest). */
+    public static YosysMessage failed(int code) {
+        return synthetic(Kind.FAILED, String.valueOf(code));
     }
 
     private static YosysMessage synthetic(Kind kind, String argument) {

@@ -4,6 +4,7 @@ import com.formdev.flatlaf.util.UIScale;
 
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import javax.swing.JTextArea;
+import java.awt.Color;
 
 /** The paragraph of the Verilog import's windows: one way to make it and one width, following the interface size. */
 final class Prose {
@@ -21,22 +22,20 @@ final class Prose {
 
     /** A paragraph: read-only, wrapped at words, on the panel's own background. */
     static JTextArea block(String text) {
-        JTextArea area = new JTextArea(text);
-        area.setEditable(false);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setOpaque(false);
-        return area;
+        return configured(new JTextArea(text));
     }
 
     /** A paragraph in the muted colour of the status lines, asked at each paint so a theme change recolours it. */
     static JTextArea muted(String text) {
-        JTextArea area = new JTextArea(text) {
+        return configured(new JTextArea(text) {
             @Override
-            public java.awt.Color getForeground() {
+            public Color getForeground() {
                 return ReadableColors.mutedText();
             }
-        };
+        });
+    }
+
+    private static JTextArea configured(JTextArea area) {
         area.setEditable(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);

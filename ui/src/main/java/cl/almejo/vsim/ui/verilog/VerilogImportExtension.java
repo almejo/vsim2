@@ -20,16 +20,14 @@ import cl.almejo.vsim.core.io.verilog.YosysRun;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.DaemonThreads;
+import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.importreport.Delayer;
-import cl.almejo.vsim.ui.importreport.ImportDialogs;
 import cl.almejo.vsim.ui.importreport.ImportHost;
 import cl.almejo.vsim.ui.importreport.ImportJob;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.ImportMenu;
 import cl.almejo.vsim.ui.window.MenuId;
-import cl.almejo.vsim.ui.window.WindowCommands;
 
 import javax.swing.JMenuItem;
 import java.awt.Component;
@@ -53,7 +51,7 @@ import java.util.function.Supplier;
  */
 public final class VerilogImportExtension implements EditorExtension {
 
-    private static final ImportHost.Texts TEXTS = new ImportHost.Texts(VerilogImportTexts.REPORT_TITLE,
+    static final ImportHost.Texts TEXTS = new ImportHost.Texts(VerilogImportTexts.REPORT_TITLE,
             VerilogImportTexts.REPORT_SUMMARY, VerilogImportTexts.PROBLEM_TITLE);
     /** The standard parts only: the machines of the netlist become definitions inside the imported document. */
     private static final ComponentTypeRegistry BASE_REGISTRY = StandardComponentTypes.registry();
@@ -116,15 +114,9 @@ public final class VerilogImportExtension implements EditorExtension {
                 ImportHost.swing(VerilogImportTexts.PROGRESS_TEXT, IMPORT_THREAD, TEXTS));
     }
 
+    /** For tests: every part of {@code host} (windows, dialogs, threads, delay) can be a fake. */
     VerilogImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen, VerilogAsks asks,
-                           Environment environment, Function<Component, Optional<WindowCommands>> windowOf,
-                           ImportDialogs dialogs, Executor worker, Executor eventThread, Delayer delayer) {
-        this(startDirectory, chosen, asks, environment,
-                new ImportHost(windowOf, dialogs, worker, eventThread, delayer, TEXTS));
-    }
-
-    private VerilogImportExtension(Supplier<Path> startDirectory, Consumer<Path> chosen, VerilogAsks asks,
-                                   Environment environment, ImportHost host) {
+                           Environment environment, ImportHost host) {
         this.startDirectory = startDirectory;
         this.chosen = chosen;
         this.asks = asks;
@@ -139,12 +131,10 @@ public final class VerilogImportExtension implements EditorExtension {
         JMenuItem item = new JMenuItem(Messages.text(VerilogImportTexts.MENU_ITEM));
         item.putClientProperty(Actions.SEARCH_TERMS, Messages.text(VerilogImportTexts.SEARCH_TERMS));
         item.addActionListener(event -> openWindow(view));
-        Runnable menuRemover = ImportMenu.add(view.menu(MenuId.FILE), item);
-        Runnable watchRemover = probe.forgetWhenTheCommandChanges(view.services().preferences());
-        return () -> {
-            watchRemover.run();
-            menuRemover.run();
-        };
+        Teardown teardown = new Teardown();
+        teardown.add(ImportMenu.add(view.menu(MenuId.FILE), item));
+        teardown.add(probe.forgetWhenTheCommandChanges(view.services().preferences()));
+        return teardown::run;
     }
 
     private void openWindow(EditorView view) {
@@ -175,7 +165,7 @@ public final class VerilogImportExtension implements EditorExtension {
                 YosysCommandPanel panel = new YosysCommandPanel(probe, preferences.yosysCommand().orElse(""),
                         environment.checkWorker(), host.eventThread());
                 if (asks.command(parent, panel)) {
-                    preferences.setYosysCommand(Optional.of(panel.text()).filter(text -> !text.isEmpty()));
+                    preferences.setYosysCommand(panel.typedCommand());
                     probe.forget();
                     afterwards.run();
                 }
@@ -208,8 +198,7 @@ public final class VerilogImportExtension implements EditorExtension {
     private void draw(Path file, Loaded loaded, EditorView view) {
         YosysNetlist netlist = loaded.netlist();
         if (netlist.modules().isEmpty()) {
-            host.dialogs().problem(view, Messages.text(VerilogImportTexts.PROBLEM_TITLE),
-                    Messages.format(VerilogImportTexts.PROBLEM_NO_MODULES, fileName(file)), "");
+            host.problem(view, Messages.format(VerilogImportTexts.PROBLEM_NO_MODULES, fileName(file)));
             return;
         }
         Optional<String> top = netlist.defaultModule();
@@ -245,17 +234,20 @@ public final class VerilogImportExtension implements EditorExtension {
 
     private void tell(Path file, Exception problem, EditorView view) {
         String name = fileName(file);
-        String message;
-        if (problem instanceof CircuitFormatException format
-                && format.reason() == CircuitFormatException.Reason.INVALID_JSON) {
-            message = Messages.format(VerilogImportTexts.PROBLEM_NOT_YOSYS, name);
-        } else if (problem instanceof CircuitFormatException format
-                && format.reason() == CircuitFormatException.Reason.READ_ERROR) {
-            message = Messages.format(VerilogImportTexts.PROBLEM_UNREADABLE, name);
-        } else {
-            message = Messages.format(VerilogImportTexts.PROBLEM_UNEXPECTED, name);
-        }
+        String message = Messages.format(problemKey(problem), name);
         host.tell(view, file, problem, message);
+    }
+
+    /** The text that says what was wrong with the file: not a Yosys JSON, unreadable, or something unforeseen. */
+    private static String problemKey(Exception problem) {
+        if (problem instanceof CircuitFormatException format) {
+            return switch (format.reason()) {
+                case INVALID_JSON -> VerilogImportTexts.PROBLEM_NOT_YOSYS;
+                case READ_ERROR -> VerilogImportTexts.PROBLEM_UNREADABLE;
+                default -> VerilogImportTexts.PROBLEM_UNEXPECTED;
+            };
+        }
+        return VerilogImportTexts.PROBLEM_UNEXPECTED;
     }
 
     /** Runs on the worker: reads the netlist and the sources next to it. */
@@ -279,8 +271,7 @@ public final class VerilogImportExtension implements EditorExtension {
     private void readSources(List<Path> files, VerilogLevel level, EditorView view) {
         Optional<YosysCommand> command = probe.commandFor(view.services().preferences());
         if (command.isEmpty()) {
-            host.dialogs().problem(view, Messages.text(VerilogImportTexts.PROBLEM_TITLE),
-                    Messages.text(VerilogImportTexts.FAILURE_NOT_FOUND), "");
+            host.problem(view, Messages.text(VerilogImportTexts.FAILURE_NOT_FOUND));
             return;
         }
         YosysRun run = probe.runOf(command.get());
@@ -319,8 +310,7 @@ public final class VerilogImportExtension implements EditorExtension {
     private void chooseModule(ModuleChoice choice, YosysRun run, List<Path> files, VerilogLevel level,
                               EditorView view) {
         if (choice.modules().isEmpty()) {
-            host.dialogs().problem(view, Messages.text(VerilogImportTexts.PROBLEM_TITLE),
-                    Messages.text(VerilogImportTexts.FAILURE_NO_MODULES), "");
+            host.problem(view, Messages.text(VerilogImportTexts.FAILURE_NO_MODULES));
             return;
         }
         Optional<String> top = choice.needsQuestion()

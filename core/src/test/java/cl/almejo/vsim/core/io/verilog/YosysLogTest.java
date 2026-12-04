@@ -30,20 +30,20 @@ class YosysLogTest {
 
     @Test
     void aModuleSlangDoesNotKnowIsAMissingModuleWithItsPlace() {
-        String log = "factorial.sv:17: ERROR: unknown module 'serial_multiplier'\n"
+        String log = "contador.sv:12: ERROR: unknown module 'sumador'\n"
                 + "ERROR: Design elaboration failed; see full log for details\n";
 
         assertThat(YosysLog.errors(log)).containsExactly(
-                YosysMessage.missingModule(Optional.of("factorial.sv"), OptionalInt.of(17), "serial_multiplier"));
+                YosysMessage.missingModule(Optional.of("contador.sv"), OptionalInt.of(12), "sumador"));
     }
 
     @Test
     void theClassicReadersWordingIsAMissingModuleToo() {
-        String log = "ERROR: Module `\\serial_multiplier' referenced in module `\\factorial' in cell `\\mul' "
+        String log = "ERROR: Module `\\sumador' referenced in module `\\contador' in cell `\\mul' "
                 + "is not part of the design.\n";
 
         assertThat(YosysLog.errors(log)).containsExactly(
-                YosysMessage.missingModule(Optional.empty(), OptionalInt.empty(), "serial_multiplier"));
+                YosysMessage.missingModule(Optional.empty(), OptionalInt.empty(), "sumador"));
         assertThat(YosysLog.errors("ERROR: detector.v:7: Unknown module `\\foo'.")).containsExactly(
                 YosysMessage.missingModule(Optional.of("detector.v"), OptionalInt.of(7), "foo"));
     }
@@ -114,5 +114,13 @@ class YosysLogTest {
         assertThat(YosysLog.slangRejected("ERROR: Module `\\top' not found!\n")).isFalse();
         assertThat(YosysLog.slangRejected("")).isFalse();
         assertThat(YosysLog.slangRejected("Design elaboration failed (a comment, not an error line)\n")).isFalse();
+    }
+
+    @Test
+    void aYosysWithoutTheSlangCommandIsASlangRefusalToo() {
+        String unknown = "ERROR: No such command: read_slang (type 'help' for a command overview)\n";
+
+        assertThat(YosysLog.slangRejected(unknown)).isTrue();
+        assertThat(YosysLog.slangRejected("ERROR: No such command: read_verilogx (type 'help')\n")).isFalse();
     }
 }

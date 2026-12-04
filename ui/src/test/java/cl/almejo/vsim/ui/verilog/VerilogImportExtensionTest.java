@@ -222,7 +222,8 @@ class VerilogImportExtensionTest {
         };
         return new VerilogImportExtension(() -> folder, remembered::add, asks,
                 new VerilogImportExtension.Environment(launcher, YOSYS_ON_THE_PATH, Runnable::run),
-                component -> Optional.of(window), dialogs, worker, Runnable::run, scheduler);
+                new ImportHost(component -> Optional.of(window), dialogs, worker, Runnable::run, scheduler,
+                        VerilogImportExtension.TEXTS));
     }
 
     private VerilogImportExtension extension() {
@@ -462,7 +463,8 @@ class VerilogImportExtensionTest {
         new VerilogImportExtension(() -> folder, remembered::add, asks,
                 new VerilogImportExtension.Environment(new FakeYosysLauncher((command, directory) -> ""),
                         name -> Optional.empty(), Runnable::run),
-                component -> Optional.empty(), dialogs, Runnable::run, Runnable::run, never).install(view);
+                new ImportHost(component -> Optional.empty(), dialogs, Runnable::run, Runnable::run, never,
+                        VerilogImportExtension.TEXTS)).install(view);
         choice = Optional.of(fixture("sumador-restador.bloques.json"));
 
         importJson();

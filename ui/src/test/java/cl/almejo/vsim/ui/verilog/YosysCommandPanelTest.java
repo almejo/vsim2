@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 
@@ -51,7 +52,7 @@ class YosysCommandPanelTest {
         List<List<String>> ran = new ArrayList<>();
         YosysProbe probe = probe(new FakeYosysLauncher((command, directory) -> {
             ran.add(command);
-            return "Yosys 0.50 (git sha1 abc)\n";
+            return "Yosys 0.71 (git sha1 abc)\n";
         }), true);
         YosysCommandPanel panel = panel(probe, "");
         panel.field().setText("  docker run yosys ");
@@ -62,8 +63,8 @@ class YosysCommandPanelTest {
         assertThat(ran).isEmpty();
         runWorker();
         assertThat(ran).containsExactly(List.of("docker", "run", "yosys", "-V"));
-        assertThat(panel.resultLine().getText()).isEqualTo("Funciona: Yosys 0.50");
-        assertThat(panel.resultLine().getToolTipText()).isEqualTo("Yosys 0.50 (git sha1 abc)");
+        assertThat(panel.resultLine().getText()).isEqualTo("Funciona: Yosys 0.71");
+        assertThat(panel.resultLine().getToolTipText()).isEqualTo("Yosys 0.71 (git sha1 abc)");
         assertThat(panel.resultLine().tone()).isEqualTo(StatusLabel.Tone.OK);
     }
 
@@ -105,5 +106,32 @@ class YosysCommandPanelTest {
         runWorker();
 
         assertThat(panel.resultLine().getText()).isEqualTo("Funciona: Yosys 2");
+    }
+
+    @Test
+    void anOldYosysIsTestedAsTooOldInRedWithBothVersions() {
+        YosysCommandPanel panel = panel(probe(new FakeYosysLauncher((command, directory) -> "Yosys 0.50 (git sha1 abc)\n"),
+                true), "yosys-viejo");
+
+        panel.testButton().doClick();
+        runWorker();
+
+        assertThat(panel.resultLine().getText()).isEqualTo("Tu Yosys es la 0.50; VSim necesita la 0.67 o más nueva.");
+        assertThat(panel.resultLine().tone()).isEqualTo(StatusLabel.Tone.PROBLEM);
+        Messages.initialize(Locale.ENGLISH);
+        YosysCommandPanel english = panel(probe(new FakeYosysLauncher((command, directory) -> "Yosys 0.50\n"), true),
+                "yosys-viejo");
+        english.testButton().doClick();
+        runWorker();
+        assertThat(english.resultLine().getText()).isEqualTo("Your Yosys is 0.50; VSim needs 0.67 or newer.");
+    }
+
+    @Test
+    void theTextTheEditsLeaveIsEmptyWhenBlankAndTheCommandOtherwise() {
+        YosysCommandPanel panel = panel(probe((command, directory) -> null, true), "");
+
+        assertThat(panel.typedCommand()).isEmpty();
+        panel.field().setText("  docker run yosys ");
+        assertThat(panel.typedCommand()).contains("docker run yosys");
     }
 }

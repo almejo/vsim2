@@ -233,7 +233,7 @@ class VerilogLayoutTest {
 
     /**
      * A register's output going back to two parts before it ({@code q <= (q + a) + q}) is one run under the parts
-     * with a tap up to each, not one loop back to the register per part: the factorial's six registers drew a dense
+     * with a tap up to each, not one loop back to the register per part: a 32-bit design's six registers drew a dense
      * bundle of loops under the whole circuit.
      */
     @Test
@@ -286,7 +286,7 @@ class VerilogLayoutTest {
 
     /**
      * Signals side by side whose wires never meet share the gaps' room: six independent inverters are drawn as wide
-     * as one. A gap used to keep a track for every signal turning in it, which spread the factorial's columns apart.
+     * as one. A gap used to keep a track for every signal turning in it, which spread a design's columns apart.
      */
     @Test
     void signalsSideBySideDoNotWidenTheGaps() {
