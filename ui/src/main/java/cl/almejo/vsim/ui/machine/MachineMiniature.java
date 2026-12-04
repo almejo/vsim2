@@ -31,6 +31,7 @@ final class MachineMiniature extends MachineDiagramViewer {
     MachineMiniature(StateMachine machine, Supplier<ColorScheme> scheme) {
         super(scheme, machine);
         hintOutside();
+        opensWhole();
         Rectangle2D bounds = MachineElementBounds.ofDiagram(machine).orElseGet(Rectangle2D.Double::new);
         setPreferredSize(new Dimension(UIScale.scale(room(bounds.getWidth(), MINIMUM_WIDTH, MAXIMUM_WIDTH)),
                 UIScale.scale(room(bounds.getHeight(), MINIMUM_HEIGHT, MAXIMUM_HEIGHT))));

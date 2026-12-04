@@ -26,6 +26,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -40,8 +41,13 @@ import java.util.function.Supplier;
  * into letters nobody reads.
  *
  * <p>It opens showing the whole diagram, never past its own size; but never below {@link #READABLE_FLOOR}: a diagram
- * that would need less opens at the floor, centred on its initial state, and the double click then shows all of it.
- * The colours are the scheme's of each paint.
+ * that would need less opens at the floor, centred on its initial state, and the double click then shows all of it
+ * ({@link #opensWhole} drops the floor). A bar in the top right corner ({@link MachineZoomBar}) shows the zoom and
+ * changes it. The colours are the scheme's of each paint.
+ *
+ * <p>Two viewers can {@linkplain #moveTogether move together} (the before and after of the Moore ⇄ Mealy preview): they
+ * open on the same view of both diagrams, and zooming or panning one gives the other the same zoom and the same point
+ * of the diagram in the middle, so the same part of both is compared.
  *
  * <p>The diagram never leaves the view ({@link PanLimits#toFill}): one that fits stays in the middle and cannot be
  * dragged away; a larger one keeps covering the view, its edges coming in no further than {@link #PAN_MARGIN}. While
@@ -81,6 +87,10 @@ public class MachineDiagramViewer extends JComponent {
     private boolean moved;
     /** Whether the gestures hint is this viewer's own (its tooltip and a corner line), not a line beside it. */
     private boolean hintInside = true;
+    /** The least zoom it opens at: {@link #READABLE_FLOOR}, or none for a viewer that {@link #opensWhole}. */
+    private double openingFloor = READABLE_FLOOR;
+    /** The viewers that move with this one, itself included (only itself unless {@link #moveTogether} joined it). */
+    private transient List<MachineDiagramViewer> together = List.of(this);
 
     @SuppressWarnings("this-escape")
     public MachineDiagramViewer(Supplier<ColorScheme> scheme, StateMachine machine) {
@@ -134,16 +144,40 @@ public class MachineDiagramViewer extends JComponent {
         return zoomBar;
     }
 
+    /**
+     * It always opens showing the whole diagram, however small that makes it (the Moore ⇄ Mealy miniatures, whose
+     * dialog is sized to the screen): the zoom bar and the gestures bring it closer.
+     */
+    final void opensWhole() {
+        openingFloor = 0;
+        reopen();
+    }
+
+    /**
+     * {@code first} and {@code second} move together from now on: they open on the same view, which shows both
+     * diagrams whole, and a zoom or a pan of one is the other's too (same zoom, same point of the diagram in the
+     * middle). Both keep their diagram within the limits of the two diagrams together.
+     */
     static void moveTogether(MachineDiagramViewer first, MachineDiagramViewer second) {
+        List<MachineDiagramViewer> pair = List.of(first, second);
+        first.together = pair;
+        second.together = pair;
+        first.reopen();
     }
 
     final MachineDiagramGeometry geometry() {
         return geometry;
     }
 
-    /** Shows all the diagram, as large as the room lets it (never less than the viewport's smallest zoom). */
-    final void fitAll() {
-        diagramBounds.ifPresent(bounds -> showCentred(bounds.getCenterX(), bounds.getCenterY(), fitZoom(bounds)));
+    /**
+     * Shows all the diagram, as large as the room lets it (never less than the viewport's smallest zoom); viewers that
+     * move together all show all of both diagrams, at the same zoom.
+     */
+    private void fitAll() {
+        sharedBounds().ifPresent(bounds -> {
+            double zoom = sharedFitZoom(bounds);
+            showingViewers().forEach(viewer -> viewer.showCentred(bounds.getCenterX(), bounds.getCenterY(), zoom));
+        });
     }
 
     /**
@@ -159,6 +193,33 @@ public class MachineDiagramViewer extends JComponent {
                 getHeight() * FIT_SHARE / Math.max(bounds.getHeight(), 1)));
     }
 
+    /** The zoom that shows {@code bounds} whole in every viewer that moves with this one and has room. */
+    private double sharedFitZoom(Rectangle2D bounds) {
+        return showingViewers().stream().mapToDouble(viewer -> viewer.fitZoom(bounds)).min()
+                .orElseGet(() -> fitZoom(bounds));
+    }
+
+    /** Where the diagrams of the viewers that move together are, all of them (only this one's when alone). */
+    private Optional<Rectangle2D> sharedBounds() {
+        Rectangle2D union = null;
+        for (MachineDiagramViewer viewer : together) {
+            if (viewer.diagramBounds.isPresent()) {
+                Rectangle2D bounds = viewer.diagramBounds.get();
+                union = union == null ? bounds : union.createUnion(bounds);
+            }
+        }
+        return Optional.ofNullable(union);
+    }
+
+    /** The viewers that move with this one (itself included) that have room to show something. */
+    private List<MachineDiagramViewer> showingViewers() {
+        return together.stream().filter(MachineDiagramViewer::hasRoom).toList();
+    }
+
+    private boolean hasRoom() {
+        return getWidth() > 0 && getHeight() > 0;
+    }
+
     private void showCentred(double centreX, double centreY, double zoom) {
         viewport.showAt(zoom, centreX / GridPoint.PIXELS_PER_UNIT, centreY / GridPoint.PIXELS_PER_UNIT, getWidth(),
                 getHeight());
@@ -169,31 +230,60 @@ public class MachineDiagramViewer extends JComponent {
      * as the diagram's limits let it: an initial state at the edge leaves no empty room beside the diagram).
      */
     private void open() {
-        if (diagramBounds.isEmpty() || getWidth() <= 0 || getHeight() <= 0) {
+        Optional<Rectangle2D> shared = sharedBounds();
+        if (shared.isEmpty() || !hasRoom()) {
             return;
         }
-        Rectangle2D bounds = diagramBounds.get();
-        double fit = fitZoom(bounds);
-        if (fit >= READABLE_FLOOR) {
-            showCentred(bounds.getCenterX(), bounds.getCenterY(), Math.min(1.0, fit));
+        Rectangle2D bounds = shared.get();
+        double fit = sharedFitZoom(bounds);
+        List<MachineDiagramViewer> opening = showingViewers().stream().filter(viewer -> !viewer.moved).toList();
+        if (fit >= openingFloor) {
+            opening.forEach(viewer -> viewer.showCentred(bounds.getCenterX(), bounds.getCenterY(), Math.min(1.0, fit)));
             return;
         }
         Point2D centre = machine.initialStateId().map(geometry::centre)
                 .orElseGet(() -> new Point2D.Double(bounds.getCenterX(), bounds.getCenterY()));
-        showCentred(centre.getX(), centre.getY(), READABLE_FLOOR);
-        keepInView();
+        for (MachineDiagramViewer viewer : opening) {
+            viewer.showCentred(centre.getX(), centre.getY(), openingFloor);
+            viewer.keepInView();
+        }
     }
 
-    /** The user moved the view: from now on a resize leaves it, and the diagram is brought back if it left. */
+    /** Opens again unless the user already moved the view (the opening rules changed). */
+    private void reopen() {
+        if (!moved) {
+            open();
+        }
+    }
+
+    /**
+     * The user moved the view: from now on a resize leaves it, and the diagram is brought back if it left. The
+     * viewers that move with this one take the same zoom and the same point of the diagram in the middle.
+     */
     private void navigated() {
         moved = true;
         keepInView();
+        Point2D centre = viewport.screenToGrid(getWidth() / 2.0, getHeight() / 2.0);
+        for (MachineDiagramViewer viewer : together) {
+            if (viewer != this) {
+                viewer.follow(viewport.zoom(), centre);
+            }
+        }
     }
 
-    /** Pans the diagram back where it may be ({@link PanLimits#toFill}). */
+    /** Takes the view of the viewer that moves with this one: {@code zoom}, with grid point {@code centre} in the middle. */
+    private void follow(double zoom, Point2D centre) {
+        moved = true;
+        if (hasRoom()) {
+            viewport.showAt(zoom, centre.getX(), centre.getY(), getWidth(), getHeight());
+            keepInView();
+        }
+    }
+
+    /** Pans the diagram back where it may be ({@link PanLimits#toFill}), the diagrams that move together as one. */
     private void keepInView() {
-        if (getWidth() > 0 && getHeight() > 0) {
-            diagramBounds.ifPresent(bounds -> PanLimits.keepFilling(viewport, bounds, getWidth(), getHeight(),
+        if (hasRoom()) {
+            sharedBounds().ifPresent(bounds -> PanLimits.keepFilling(viewport, bounds, getWidth(), getHeight(),
                     PAN_MARGIN));
         }
     }
@@ -207,7 +297,7 @@ public class MachineDiagramViewer extends JComponent {
 
     /** Whether the diagram is larger than the view on some side, so a drag or the wheel moves it. */
     private boolean canPan() {
-        return diagramBounds.filter(bounds -> PanLimits.canPan(PanLimits.onScreen(viewport, bounds), getWidth(),
+        return sharedBounds().filter(bounds -> PanLimits.canPan(PanLimits.onScreen(viewport, bounds), getWidth(),
                 getHeight())).isPresent();
     }
 
@@ -263,7 +353,7 @@ public class MachineDiagramViewer extends JComponent {
     /** «0», the double click or the bar's «Ver todo»: all of the diagram, chosen by the user. */
     private void showEverything() {
         fitAll();
-        navigated();
+        showingViewers().forEach(viewer -> viewer.moved = true);
     }
 
     private void bind(String name, Runnable action, KeyStroke... keys) {
