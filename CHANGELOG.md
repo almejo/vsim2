@@ -58,6 +58,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Mapas de Karnaugh (el asistente de Karnaugh y las tarjetas de «4 Ecuaciones» de «Convertir a circuito»): las variables de la esquina («Q1», «Q0,x» y la diagonal) ya no se montan sobre los códigos «00» de las columnas ni de las filas con la interfaz al 200 %, y quedan con aire al 100 %; el espacio de la esquina se calcula con el tamaño de la letra y alcanza para nombres largos («Q2,Q1») y para los mapas de a mitades de 5 variables.
 - Máquinas de estado, ejemplos «Semáforo», «Detector de secuencia», «Detector 11», «Portón» y «Cerradura»: la nota amarilla «Qué probar» se cortaba al final («…al lado de la…»); ahora es más alta y se lee entera, también con una letra más grande que la de tu sistema. Una prueba revisa que todas las notas de todos los ejemplos se lean enteras.
 - Máquinas de estado, «¿Qué máquina es?» con «Mostrar estados inalcanzables»: un estado sin alcanzar se ve con línea punteada, sin el anillo amarillo ni el «!» de problema (ya lo dicen las líneas y la palabra «sin alcanzar»), y la lista de estados deja ver «sin alcanzar» completo, también con la interfaz al 200 %.
 - Flip-flops D, JK, T y SR con «CLR y PRE»: los nombres CLR y PRE se escriben fuera del cuerpo, junto a su pin (PRE arriba a la derecha, CLR abajo a la izquierda), y ya no se montan sobre el triángulo del reloj ni sobre J, K, S, R, Q o Q̅.
