@@ -70,8 +70,8 @@ class LayeredPlacementTest {
 
     @Test
     void poolingKeepsTheOrderNearestTheWishes() {
-        assertThat(VerilogLayout.pooledNonDecreasing(new double[] {0, 5, 3, 10}))
+        assertThat(ColumnsAndRows.pooledNonDecreasing(new double[] {0, 5, 3, 10}))
                 .containsExactly(0, 4, 4, 10);
-        assertThat(VerilogLayout.pooledNonDecreasing(new double[] {2, 1, 0})).containsExactly(1, 1, 1);
+        assertThat(ColumnsAndRows.pooledNonDecreasing(new double[] {2, 1, 0})).containsExactly(1, 1, 1);
     }
 }
