@@ -313,7 +313,8 @@ final class BusGlue {
             pinBits.put("bus", bus);
             int splitter = all.size();
             VerilogPart part = new VerilogPart(StandardComponentTypes.BUS_SPLITTER,
-                    Map.of(StandardComponentTypes.WIDTH, width, StandardComponentTypes.GROUPS, text), Map.of(), "");
+                    VerilogPart.inOrder(Map.entry(StandardComponentTypes.WIDTH, width),
+                    Map.entry(StandardComponentTypes.GROUPS, text)), Map.of(), "");
             List<PinSpec> pins = pinsOf(registry, part);
             for (int group = 0; group < groups.size(); group++) {
                 String pinName = pins.get(group + 1).name();
@@ -356,8 +357,9 @@ final class BusGlue {
             Endpoint output = new Endpoint(all.size(), "out");
             List<YosysBit> outputBits = bits.chars().mapToObj(digit -> (YosysBit) new YosysBit.Constant(
                     (char) digit)).toList();
-            all.add(new VerilogPart(StandardComponentTypes.CONSTANT, Map.of(StandardComponentTypes.WIDTH,
-                    bits.length(), CONSTANT_VALUE, Long.toString(value)), Map.of("out", outputBits), ""));
+            all.add(new VerilogPart(StandardComponentTypes.CONSTANT,
+                    VerilogPart.inOrder(Map.entry(StandardComponentTypes.WIDTH, bits.length()),
+                    Map.entry(CONSTANT_VALUE, Long.toString(value))), Map.of("out", outputBits), ""));
             driverBits.put(output, outputBits);
             return output;
         }
@@ -371,7 +373,8 @@ final class BusGlue {
             String text = joined.runs().stream().map(run -> run.from() == run.to() ? String.valueOf(run.from())
                     : run.from() + "-" + run.to()).collect(Collectors.joining("|"));
             VerilogPart part = new VerilogPart(StandardComponentTypes.BUS_JOINER,
-                    Map.of(StandardComponentTypes.WIDTH, joined.bits().size(), StandardComponentTypes.GROUPS, text),
+                    VerilogPart.inOrder(Map.entry(StandardComponentTypes.WIDTH, joined.bits().size()),
+                    Map.entry(StandardComponentTypes.GROUPS, text)),
                     Map.of(), "");
             List<PinSpec> pins = pinsOf(registry, part);
             Map<String, List<YosysBit>> pinBits = new LinkedHashMap<>();

@@ -216,8 +216,9 @@ final class VerilogPartMapper {
             }
             Map<String, Object> parameters = typeId.equals(StandardComponentTypes.BUFFER)
                     ? gateParameters(width, negate) : blockParameters(width);
-            parts.add(new VerilogPart(typeId, parameters, Map.of(inputPin(typeId), operand("A", width),
-                    outputPin(typeId), output()), ""));
+            parts.add(new VerilogPart(typeId, parameters,
+                    VerilogPart.inOrder(Map.entry(inputPin(typeId), operand("A", width)),
+                    Map.entry(outputPin(typeId), output())), ""));
             return true;
         }
 
@@ -325,7 +326,8 @@ final class VerilogPartMapper {
             Map<String, Object> parameters = new HashMap<>(blockParameters(bits.size()));
             parameters.put(StandardComponentTypes.SIGNEDNESS, StandardComponentTypes.SIGNEDNESS_UNSIGNED);
             parts.add(new VerilogPart(StandardComponentTypes.COMPARATOR, parameters,
-                    Map.of("A", bits, "B", constant, comparison.resultPin(), List.of(into)), ""));
+                    VerilogPart.inOrder(Map.entry("A", bits), Map.entry("B", constant),
+                    Map.entry(comparison.resultPin(), List.of(into))), ""));
             return into;
         }
 
@@ -346,7 +348,8 @@ final class VerilogPartMapper {
                 return true;
             }
             parts.add(new VerilogPart(StandardComponentTypes.MUX, muxParameters(width, 2),
-                    Map.of("D0", operand("A", width), "D1", operand("B", width), "S", bits("S"), "Y", output()), ""));
+                    VerilogPart.inOrder(Map.entry("D0", operand("A", width)), Map.entry("D1", operand("B", width)),
+                    Map.entry("S", bits("S")), Map.entry("Y", output())), ""));
             return true;
         }
 
@@ -390,8 +393,8 @@ final class VerilogPartMapper {
             for (int output = 0; output < outputs; output++) {
                 pins.put("Y" + output, words.subList(output * width, (output + 1) * width));
             }
-            Map<String, Object> parameters = Map.of(StandardComponentTypes.WIDTH, width, DEMUX_OUTPUTS,
-                    String.valueOf(outputs));
+            Map<String, Object> parameters = VerilogPart.inOrder(Map.entry(StandardComponentTypes.WIDTH, width),
+                    Map.entry(DEMUX_OUTPUTS, String.valueOf(outputs)));
             parts.add(new VerilogPart(DEMUX, parameters, pins, ""));
             return true;
         }
@@ -402,7 +405,8 @@ final class VerilogPartMapper {
                 return true;
             }
             parts.add(new VerilogPart(StandardComponentTypes.TRI_STATE, gateParameters(width, false),
-                    Map.of("in", bits("A"), "enable", bits("EN"), "out", output()), ""));
+                    VerilogPart.inOrder(Map.entry("in", bits("A")), Map.entry("enable", bits("EN")),
+                    Map.entry("out", output())), ""));
             return true;
         }
 
@@ -424,7 +428,8 @@ final class VerilogPartMapper {
             parameters.put(StandardComponentTypes.SIGNEDNESS, signed ? StandardComponentTypes.SIGNEDNESS_SIGNED
                     : StandardComponentTypes.SIGNEDNESS_UNSIGNED);
             parts.add(new VerilogPart(StandardComponentTypes.COMPARATOR, parameters,
-                    Map.of("A", operand("A", width), "B", operand("B", width), result, compared), ""));
+                    VerilogPart.inOrder(Map.entry("A", operand("A", width)), Map.entry("B", operand("B", width)),
+                    Map.entry(result, compared)), ""));
             if (negate) {
                 gate(StandardComponentTypes.BUFFER, true, List.of(compared), List.of(output.getFirst()));
             }
@@ -443,7 +448,8 @@ final class VerilogPartMapper {
                 parameters.put(StandardComponentTypes.SIGNEDNESS, StandardComponentTypes.SIGNEDNESS_SIGNED);
             }
             parts.add(new VerilogPart(typeId, parameters,
-                    Map.of("A", operand("A", width), "B", operand("B", width), resultPin, output()), ""));
+                    VerilogPart.inOrder(Map.entry("A", operand("A", width)), Map.entry("B", operand("B", width)),
+                    Map.entry(resultPin, output())), ""));
             return true;
         }
 
@@ -468,7 +474,8 @@ final class VerilogPartMapper {
             Map<String, Object> parameters = new HashMap<>(blockParameters(width));
             parameters.put(ArithmeticTypes.SHIFT_TYPE, shiftType);
             parts.add(new VerilogPart(ArithmeticTypes.SHIFTER, parameters,
-                    Map.of("A", operand("A", width), "S", select, "Y", result), ""));
+                    VerilogPart.inOrder(Map.entry("A", operand("A", width)), Map.entry("S", select),
+                    Map.entry("Y", result)), ""));
             return true;
         }
 
@@ -495,9 +502,11 @@ final class VerilogPartMapper {
             if (outputWidth() != 1 || inputWidth > WIDEST || !indexFits) {
                 return false;
             }
-            parts.add(new VerilogPart(WiringTypes.BIT_SELECTOR, Map.of(WiringTypes.INPUT_WIDTH, inputWidth,
-                    WiringTypes.OUTPUT_WIDTH, 1), Map.of("in", bits("A"), "S", extended(index, selectBits, false),
-                    "out", output()), ""));
+            parts.add(new VerilogPart(WiringTypes.BIT_SELECTOR,
+                    VerilogPart.inOrder(Map.entry(WiringTypes.INPUT_WIDTH, inputWidth),
+                    Map.entry(WiringTypes.OUTPUT_WIDTH, 1)), VerilogPart.inOrder(Map.entry("in", bits("A")),
+                    Map.entry("S", extended(index, selectBits, false)),
+                    Map.entry("out", output())), ""));
             return true;
         }
 
@@ -734,7 +743,8 @@ final class VerilogPartMapper {
     }
 
     private static Map<String, Object> gateParameters(int width, boolean negate) {
-        return Map.of(StandardComponentTypes.WIDTH, width, StandardComponentTypes.NEGATE, negate);
+        return VerilogPart.inOrder(Map.entry(StandardComponentTypes.WIDTH, width),
+                Map.entry(StandardComponentTypes.NEGATE, negate));
     }
 
     private static Map<String, Object> blockParameters(int width) {
@@ -742,7 +752,8 @@ final class VerilogPartMapper {
     }
 
     private static Map<String, Object> muxParameters(int width, int inputs) {
-        return Map.of(StandardComponentTypes.WIDTH, width, MUX_INPUTS, String.valueOf(inputs));
+        return VerilogPart.inOrder(Map.entry(StandardComponentTypes.WIDTH, width),
+                Map.entry(MUX_INPUTS, String.valueOf(inputs)));
     }
 
     private static String inputPin(String typeId) {

@@ -18,11 +18,25 @@ record VerilogPart(String typeId, Map<String, Object> parameters, Map<String, Li
 
     VerilogPart {
         Objects.requireNonNull(typeId, "typeId");
-        parameters = Map.copyOf(parameters);
+        parameters = Collections.unmodifiableMap(new LinkedHashMap<>(parameters));
         Map<String, List<YosysBit>> copied = new LinkedHashMap<>();
         pinBits.forEach((pin, bits) -> copied.put(pin, List.copyOf(bits)));
         pinBits = Collections.unmodifiableMap(copied);
         Objects.requireNonNull(label, "label");
+    }
+
+    /**
+     * A map that keeps {@code entries} in the order given. {@code Map.of} changes its order from one Java run to
+     * the next, and the order of a part's pins is the order its wires are routed in: with it the same Verilog could
+     * be drawn two ways.
+     */
+    @SafeVarargs
+    static <V> Map<String, V> inOrder(Map.Entry<String, ? extends V>... entries) {
+        Map<String, V> ordered = new LinkedHashMap<>();
+        for (Map.Entry<String, ? extends V> entry : entries) {
+            ordered.put(entry.getKey(), entry.getValue());
+        }
+        return Collections.unmodifiableMap(ordered);
     }
 
     /** This part with every bit replaced as {@code resolve} says (a bit a left-out buffer copied becomes the copied). */

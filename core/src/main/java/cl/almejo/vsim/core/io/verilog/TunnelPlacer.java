@@ -105,7 +105,8 @@ final class TunnelPlacer {
     void tunnel(int net, BusGlue.Signal signal, List<BusGlue.Endpoint> consumers) {
         String name = tunnelName(signal);
         int color = Tunnels.freeColor(drawing.document());
-        placeTunnel(tag(TunnelKind.ENTRANCE, Map.of(Tunnels.NAME, name, Tunnels.COLOR, color)),
+        placeTunnel(tag(TunnelKind.ENTRANCE, VerilogPart.inOrder(Map.entry(Tunnels.NAME, name),
+                Map.entry(Tunnels.COLOR, color))),
                 placement.pinPoint(signal.driver()), net);
         for (BusGlue.Endpoint consumer : consumers) {
             placeTunnel(tag(TunnelKind.EXIT, Map.of(Tunnels.NAME, name)), placement.pinPoint(consumer), net);
