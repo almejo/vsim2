@@ -377,8 +377,6 @@ final class VerilogLayout {
         private final CircuitDocument document = new CircuitDocument();
         private final GridOccupancy occupancy = new GridOccupancy();
         private final WireRouter router = new WireRouter(occupancy);
-        /** What {@link #isTooCostly} says of the last wire searched for. */
-        private boolean lastWireTooCostly;
         /** The places the wire searches of this attempt have looked at (not the tunnels' short wires). */
         private long wireStates;
         private final int[] columnOf;
@@ -747,7 +745,7 @@ final class VerilogLayout {
                 for (int pin = 0; pin < nodes.get(node).pins().size(); pin++) {
                     PinRef reference = new PinRef(ids.get(node), pin);
                     GridPoint point = pinPoint(node, pin);
-                    int net = nets.getOrDefault(reference, nextBodyNet--);
+                    int net = nets.containsKey(reference) ? nets.get(reference) : newBodyNet();
                     occupancy.addPoint(point, net);
                     partPoints.add(point);
                     if (net >= 0) {
@@ -788,7 +786,7 @@ final class VerilogLayout {
 
         /** The body (all of its box but its pins) and the label of a part belong to a net of their own. */
         private void reserve(int node, Node current, GridPoint position) {
-            int body = nextBodyNet--;
+            int body = newBodyNet();
             Set<GridPoint> pins = new HashSet<>();
             for (int pin = 0; pin < current.pins().size(); pin++) {
                 pins.add(pinPoint(node, pin));
@@ -809,6 +807,11 @@ final class VerilogLayout {
                     }
                 }
             }
+        }
+
+        /** A net of its own, never a signal's: for a part's body, or a pin no signal reaches. */
+        private int newBodyNet() {
+            return nextBodyNet--;
         }
 
         private GridPoint pinPoint(int node, int pin) {
@@ -858,21 +861,21 @@ final class VerilogLayout {
          * The router's wire from {@code point} to the nearest point already joined to {@code net}, inside the box
          * around {@code point} and the driver grown by {@code margin}; it heads for the box around the net's points.
          */
-        private Optional<List<GridPoint>> routeToTheNet(GridPoint point, GridPoint driver, int net, int margin) {
+        private Searched routeToTheNet(GridPoint point, GridPoint driver, int net, int margin) {
             return searchToTheNet(point, driver, net, margin, router.gridRules());
         }
 
         /**
          * {@link #routeToTheNet} under {@code passage}'s rules, within a wire's limits: never longer than the tunnel
          * rule allows, never more than {@value #MOST_STATES_PER_WIRE} places looked at; no search at all once the
-         * attempt has spent its {@value #MOST_ROUTING_STATES} ({@link #isTooCostly} then says so).
+         * attempt has spent its {@value #MOST_ROUTING_STATES}, or for a pin farther than
+         * {@value #LONGEST_SEARCHED_WIRE} from its net ({@link Searched#tooCostly()} then says so).
          */
-        private Optional<List<GridPoint>> searchToTheNet(GridPoint point, GridPoint driver, int net, int margin,
-                                                          WireRouter.Passage passage) {
+        private Searched searchToTheNet(GridPoint point, GridPoint driver, int net, int margin,
+                                        WireRouter.Passage passage) {
             Bounds netBox = netBoxes.get(net);
-            lastWireTooCostly = wireStates >= MOST_ROUTING_STATES || distanceTo(netBox, point) > LONGEST_SEARCHED_WIRE;
-            if (lastWireTooCostly) {
-                return Optional.empty();
+            if (wireStates >= MOST_ROUTING_STATES || distanceTo(netBox, point) > LONGEST_SEARCHED_WIRE) {
+                return Searched.TOO_COSTLY;
             }
             Bounds area = grown(point, driver, margin);
             WireRouter.Outcome outcome = router.search(new WireRouter.Search(point, net,
@@ -880,18 +883,7 @@ final class VerilogLayout {
                     passage, new WireRouter.Limits(tunnelRule.longestWire(distance(driver, point)),
                     MOST_STATES_PER_WIRE)));
             wireStates += outcome.states();
-            lastWireTooCostly = outcome.stoppedAtItsBudget();
-            return outcome.corners();
-        }
-
-        /**
-         * Whether the wire just searched for ({@link #searchToTheNet}) costs more than a tunnel is worth: it would be
-         * longer than {@value #LONGEST_SEARCHED_WIRE}, its search gave up at its budget, or the attempt has spent its
-         * whole budget for wires. A wider search, or one through other wires, would cost more still, so the pin gets
-         * a tunnel right away.
-         */
-        private boolean isTooCostly() {
-            return lastWireTooCostly;
+            return new Searched(outcome.corners(), outcome.stoppedAtItsBudget());
         }
 
         private void anchor(GridPoint point, int net) {
@@ -960,21 +952,21 @@ final class VerilogLayout {
          * through a few other nets' wires, which are then taken back and routed again. False when it takes a tunnel.
          */
         private boolean connect(int net, GridPoint point, GridPoint driver) {
-            Optional<List<GridPoint>> path = pathFor(point, driver, net);
-            if (path.isEmpty() && !isTooCostly()) {
-                path = routeToTheNet(point, driver, net, FAR_MARGIN);
-            }
-            if (path.isPresent()) {
-                if (tunnelRule.prefersTunnel(length(path.get()), distance(driver, point))) {
+            Searched near = pathFor(point, driver, net);
+            Searched found = near.path().isEmpty() && !near.tooCostly()
+                    ? routeToTheNet(point, driver, net, FAR_MARGIN) : near;
+            if (found.path().isPresent()) {
+                List<GridPoint> path = found.path().get();
+                if (tunnelRule.prefersTunnel(length(path), distance(driver, point))) {
                     return false;
                 }
-                addPath(path.get(), net);
+                addPath(path, net);
                 return true;
             }
-            if (isTooCostly() || !wiresMayTakeBack || busy.size() > MOST_RIP_DEPTH) {
+            if (found.tooCostly() || !wiresMayTakeBack || busy.size() > MOST_RIP_DEPTH) {
                 return false;
             }
-            Optional<List<GridPoint>> through = searchToTheNet(point, driver, net, NEAR_MARGIN, loose);
+            Optional<List<GridPoint>> through = searchToTheNet(point, driver, net, NEAR_MARGIN, loose).path();
             if (through.isEmpty() || tunnelRule.prefersTunnel(length(through.get()), distance(driver, point))) {
                 return false;
             }
@@ -1056,12 +1048,12 @@ final class VerilogLayout {
          * A way from {@code point} to its net: below the parts when it goes back, else a straight or Z-shaped wire;
          * failing those, the router's inside a box around the two pins.
          */
-        private Optional<List<GridPoint>> pathFor(GridPoint point, GridPoint driver, int net) {
+        private Searched pathFor(GridPoint point, GridPoint driver, int net) {
             Optional<List<GridPoint>> simple = goesBack(point, driver)
                     ? feedbackTap(point, net).or(() -> feedbackPath(point, driver, net))
                     : directPath(point, driver, net);
             if (simple.isPresent()) {
-                return simple;
+                return new Searched(simple, false);
             }
             return routeToTheNet(point, driver, net, NEAR_MARGIN);
         }
@@ -1541,7 +1533,7 @@ final class VerilogLayout {
                     parameters, "");
             document.add(tunnel);
             Bounds box = registry.typeOf(tunnel).bounds(tunnel);
-            int body = nextBodyNet--;
+            int body = newBodyNet();
             for (int x = box.x(); x <= box.maximumX(); x++) {
                 for (int y = box.y(); y <= box.maximumY(); y++) {
                     GridPoint point = new GridPoint(x, y);
@@ -1650,6 +1642,15 @@ final class VerilogLayout {
             return 0;
         }
         return (double) drawing.get().width() * drawing.get().height() / contentArea;
+    }
+
+    /**
+     * A wire looked for, or empty; and whether it costs more than a tunnel is worth: it would be longer than
+     * {@value #LONGEST_SEARCHED_WIRE}, its search gave up at its budget, or the attempt has spent its whole budget for
+     * wires. A wider search, or one through other wires, would cost more still, so the pin gets a tunnel right away.
+     */
+    private record Searched(Optional<List<GridPoint>> path, boolean tooCostly) {
+        static final Searched TOO_COSTLY = new Searched(Optional.empty(), true);
     }
 
     /** Where a tunnel could go: its position and rotation, where its pin lands, and how far that is. */
