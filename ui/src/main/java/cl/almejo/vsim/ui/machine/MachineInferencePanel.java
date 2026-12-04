@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.panels.DialogButtons;
 import cl.almejo.vsim.ui.panels.TextChanges;
 import net.miginfocom.swing.MigLayout;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
@@ -13,7 +14,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.ScrollPaneConstants;
 import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -155,12 +159,42 @@ final class MachineInferencePanel extends JPanel {
             rows.add(unreachable);
             stateRows.add(List.of(field, code, unreachable));
         }
-        JScrollPane pane = new JScrollPane(rows);
-        pane.setBorder(null);
-        int rowHeight = stateFields.isEmpty() ? 0 : stateFields.getFirst().getPreferredSize().height + 6;
-        pane.setPreferredSize(new java.awt.Dimension(pane.getPreferredSize().width,
-                Math.min(stateFields.size(), STATE_ROWS_SHOWN) * rowHeight + 4));
+        JScrollPane pane = new JScrollPane(rows, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER) {
+            private static final long serialVersionUID = 1L;
+
+            /** Room for every row (hidden or not, so ticking «Mostrar estados inalcanzables» resizes nothing). */
+            @Override
+            public Dimension getPreferredSize() {
+                return sizeForEveryRow(rows, this);
+            }
+
+            /** Never narrower than its rows: the last column («sin alcanzar») is not cut. */
+            @Override
+            public Dimension getMinimumSize() {
+                return new Dimension(getPreferredSize().width, super.getMinimumSize().height);
+            }
+        };
+        pane.setBorder(BorderFactory.createEmptyBorder());
         return pane;
+    }
+
+    /**
+     * The size of {@code pane} for {@code rows} with every row visible, at most {@link #STATE_ROWS_SHOWN} rows high,
+     * plus the vertical scroll bar's width when it will be needed. The rows are measured as they are laid out
+     * (their gaps and the look and feel's field heights included), then hidden again as they were.
+     */
+    private Dimension sizeForEveryRow(JPanel rows, JScrollPane pane) {
+        List<JComponent> hidden = stateRows.stream().flatMap(List::stream).filter(part -> !part.isVisible()).toList();
+        hidden.forEach(part -> part.setVisible(true));
+        Dimension allRows = rows.getPreferredSize();
+        hidden.forEach(part -> part.setVisible(false));
+        int rowHeight = stateFields.isEmpty() ? 0 : allRows.height / stateFields.size();
+        int shownHeight = Math.min(allRows.height, STATE_ROWS_SHOWN * rowHeight);
+        int scrollBarWidth = shownHeight < allRows.height ? pane.getVerticalScrollBar().getPreferredSize().width : 0;
+        Insets border = pane.getInsets();
+        return new Dimension(allRows.width + scrollBarWidth + border.left + border.right,
+                shownHeight + border.top + border.bottom);
     }
 
     /** «Mostrar estados inalcanzables»: their rows and dashed circles come and go, and so does what is created. */

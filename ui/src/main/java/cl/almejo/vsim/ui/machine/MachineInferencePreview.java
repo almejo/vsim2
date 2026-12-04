@@ -51,6 +51,7 @@ final class MachineInferencePreview extends MachineDiagramViewer {
     /** The states drawn dashed: the unreachable ones, when they are shown. */
     @Override
     Set<String> dashedStateIds() {
-        return unreachable;
+        // the superclass constructor draws the machine before this field is set: nothing is dashed yet
+        return unreachable == null ? Set.of() : unreachable;
     }
 }

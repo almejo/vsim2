@@ -1,6 +1,9 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.machine.MachineChecks;
+import cl.almejo.vsim.core.machine.MachineFinding;
+import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.infer.InferenceNames;
 import cl.almejo.vsim.core.machine.infer.InferenceResult;
 import cl.almejo.vsim.core.machine.infer.InferredMachine;
@@ -26,6 +29,7 @@ class MachineInferencePanelTest {
     private OpenDocument openDocument;
     private MachineInferenceModel model;
     private MachineInferencePanel panel;
+    private InferredMachine inferredCounter;
 
     @BeforeEach
     void build() {
@@ -35,6 +39,7 @@ class MachineInferencePanelTest {
         InferenceResult result = MachineInference.infer(openDocument.document(), Set.of(), openDocument.registry(),
                 InferenceNames.DEFAULTS);
         InferredMachine counter = ((InferenceResult.Inferred) result).machine();
+        inferredCounter = counter;
         InferredMachine withAnUnreachableState = new InferredMachine(counter.machine(), Set.of("s11"),
                 counter.inputNames(), counter.outputNames(), counter.stateBitNames());
         model = new MachineInferenceModel(withAnUnreachableState);
@@ -71,6 +76,80 @@ class MachineInferencePanelTest {
         panel.unreachableBox().doClick(0);
 
         assertThat(model.machine().states()).hasSize(3);
+    }
+
+    @Test
+    void anUnreachableStateShownDashedHasNoProblemRingOrBadgeBecauseTheDashesAndTheLabelAlreadySayIt() {
+        InferredMachine counter = inferredCounter;
+        StateMachine withoutArrowsToS11 = counter.machine().withTransitions(counter.machine().transitions().stream()
+                .filter(transition -> !transition.toId().equals("s11")).toList());
+        MachineInferenceModel unreachableModel = new MachineInferenceModel(new InferredMachine(withoutArrowsToS11,
+                Set.of("s11"), counter.inputNames(), counter.outputNames(), counter.stateBitNames()));
+        MachineInferencePanel unreachablePanel = new MachineInferencePanel(unreachableModel, () -> ColorScheme.LIGHT,
+                () -> events.add("create"), () -> events.add("cancel"));
+
+        unreachablePanel.unreachableBox().doClick(0);
+
+        assertThat(MachineChecks.check(unreachableModel.machine())).extracting(MachineFinding::kind)
+                .contains(MachineFinding.Kind.UNREACHABLE_STATE);
+        assertThat(unreachablePanel.preview().dashedStateIds()).containsExactly("s11");
+        assertThat(unreachablePanel.preview().glows().ofState("s11")).isEmpty();
+        assertThat(unreachablePanel.preview().glows().findingsOfState("s11")).isEmpty();
+    }
+
+    @Test
+    void theUnreachableLabelOfAStateRowIsNotCutAtOneHundredPercent() throws Exception {
+        javax.swing.LookAndFeel original = javax.swing.UIManager.getLookAndFeel();
+        try {
+            javax.swing.UIManager.setLookAndFeel(
+                    cl.almejo.vsim.ui.theme.FlatLafInstaller.lookAndFeel("linux", false));
+            checkTheLabelIsNotCut();
+        } finally {
+            javax.swing.UIManager.setLookAndFeel(original);
+        }
+    }
+
+    @Test
+    void theUnreachableLabelOfAStateRowIsNotCutAtTwoHundredPercent() throws Exception {
+        cl.almejo.vsim.ui.UiTestSupport.atDoubleUiScale(this::checkTheLabelIsNotCut);
+    }
+
+    private void checkTheLabelIsNotCut() {
+        MachineInferencePanel fresh = new MachineInferencePanel(model, () -> ColorScheme.LIGHT,
+                () -> events.add("create"), () -> events.add("cancel"));
+        fresh.unreachableBox().doClick(0);
+        fresh.setSize(fresh.getPreferredSize());
+        layOut(fresh);
+
+        List<javax.swing.JLabel> labels = new ArrayList<>();
+        collectLabels(fresh, Messages.text("machine.infer.unreachable"), labels);
+        assertThat(labels).hasSize(1);
+        javax.swing.JLabel label = labels.getFirst();
+        javax.swing.JScrollPane pane = (javax.swing.JScrollPane) label.getParent().getParent().getParent();
+        assertThat(pane.getHorizontalScrollBar().isVisible()).as("horizontal bar").isFalse();
+        assertThat(pane.getVerticalScrollBar().isVisible()).as("vertical bar").isFalse();
+        assertThat(label.getWidth()).isGreaterThanOrEqualTo(label.getPreferredSize().width);
+        assertThat(label.getX() + label.getWidth()).isLessThanOrEqualTo(pane.getViewport().getWidth());
+    }
+
+    private static void layOut(java.awt.Container container) {
+        container.doLayout();
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof java.awt.Container nested) {
+                layOut(nested);
+            }
+        }
+    }
+
+    private static void collectLabels(java.awt.Container container, String text, List<javax.swing.JLabel> found) {
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof javax.swing.JLabel label && text.equals(label.getText())) {
+                found.add(label);
+            }
+            if (child instanceof java.awt.Container nested) {
+                collectLabels(nested, text, found);
+            }
+        }
     }
 
     private List<String> visibleStateNames() {

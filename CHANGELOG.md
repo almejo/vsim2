@@ -58,6 +58,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Máquinas de estado, «¿Qué máquina es?» con «Mostrar estados inalcanzables»: un estado sin alcanzar se ve con línea punteada, sin el anillo amarillo ni el «!» de problema (ya lo dicen las líneas y la palabra «sin alcanzar»), y la lista de estados deja ver «sin alcanzar» completo, también con la interfaz al 200 %.
 - Flip-flops D, JK, T y SR con «CLR y PRE»: los nombres CLR y PRE se escriben fuera del cuerpo, junto a su pin (PRE arriba a la derecha, CLR abajo a la izquierda), y ya no se montan sobre el triángulo del reloj ni sobre J, K, S, R, Q o Q̅.
 - Máquinas de estado, «⇄ Pasar a Moore»: el estado nuevo de una separación (`S1'`) ya no queda encima ni pegado al original: va al lado, en un lugar libre que no tapa ningún estado, sus salidas ni las notas, del lado de donde le llegan sus flechas. Ver [Pasar de Moore a Mealy y al revés](docs/funciones/componentes.md#pasar-de-moore-a-mealy-y-al-revés).
 - Máquinas de estado, «⇄ Pasar a Moore»: una máquina de Moore pasada a Mealy y de vuelta a Moore vuelve a ser la misma. Antes el estado inicial se separaba en dos (en el «Semáforo», «Rojo» con todas las luces apagadas y «Rojo'» con la roja) y la prueba guardada fallaba; ahora, si todas las flechas que llegan al estado inicial dan las mismas salidas, al reiniciar las muestra también y no se separa. Ver [Pasar de Moore a Mealy y al revés](docs/funciones/componentes.md#pasar-de-moore-a-mealy-y-al-revés).
