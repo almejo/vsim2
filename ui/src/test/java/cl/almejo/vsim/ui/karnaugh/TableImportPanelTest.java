@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.karnaugh;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.logic.GeneratorOptions;
 import cl.almejo.vsim.core.logic.CircuitGenerator;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.logic.Minimization;
@@ -81,6 +82,12 @@ class TableImportPanelTest {
             events.add("closed");
         });
     }
+
+    @Test
+    void theGatesAreOneComboWithTheThreeFamilies() {
+        assertThat(panel.gateCombo().optionTexts()).containsExactly("AND / OR / NOT", "Solo NAND", "Solo NOR");
+    }
+
 
     /** «Siguiente»: to page «Crear». */
     private void next() {
@@ -321,7 +328,7 @@ class TableImportPanelTest {
         panel.controls().createButton().doClick();
         assertThat(panel.controls().busyIndicatorShown()).isTrue();
         assertThat(panel.openFileButton().isEnabled()).isFalse();
-        assertThat(panel.gateButton(WizardOptions.GateChoice.NAND_ONLY).isEnabled()).isFalse();
+        assertThat(panel.gateCombo().isEnabled()).isFalse();
         assertThat(panel.inputCountSpinner().isEnabled()).isFalse();
         assertThat(panel.backButton().isEnabled()).isFalse();
         assertThat(panel.goTo(TableImportPanel.Page.DATA)).as("not while building").isFalse();
@@ -373,7 +380,7 @@ class TableImportPanelTest {
         chosen = write("sumador.csv", ADDER);
         panel.openFileButton().doClick();
         queued.removeFirst().run();
-        panel.gateButton(WizardOptions.GateChoice.NAND_ONLY).doClick();
+        panel.gateCombo().setSelectedItem(GeneratorOptions.GateStyle.NAND_ONLY);
         assertThat(queued).hasSize(2);
         queued.get(1).run();
         String latest = panel.summaryText();
@@ -440,7 +447,7 @@ class TableImportPanelTest {
         assertThat(queued).isEmpty();
         assertThat(panel.summaryText()).isEqualTo(summary);
 
-        panel.gateButton(WizardOptions.GateChoice.NAND_ONLY).doClick();
+        panel.gateCombo().setSelectedItem(GeneratorOptions.GateStyle.NAND_ONLY);
         assertThat(queued).hasSize(1);
     }
 
@@ -538,7 +545,7 @@ class TableImportPanelTest {
         chosen = write("incompleta.csv", "A;B;C;Y\n0;0;0;1\n1;1;1;0\n0;1;0;1\n1;0;1;0\n");
         panel.openFileButton().doClick();
         next();
-        panel.gateButton(WizardOptions.GateChoice.NAND_ONLY).doClick();
+        panel.gateCombo().setSelectedItem(GeneratorOptions.GateStyle.NAND_ONLY);
         assertThat(panel.wizardButton().isEnabled()).isTrue();
         assertThat(panel.wizardReasonText()).isEmpty();
 
@@ -665,7 +672,7 @@ class TableImportPanelTest {
         next();
         assertThat(panel.backButton().isEnabled()).isTrue();
         panel.titleField().setText("Sumador completo");
-        panel.gateButton(WizardOptions.GateChoice.NOR_ONLY).doClick();
+        panel.gateCombo().setSelectedItem(GeneratorOptions.GateStyle.NOR_ONLY);
 
         panel.backButton().doClick();
         assertThat(panel.page()).isEqualTo(TableImportPanel.Page.DATA);
@@ -814,7 +821,7 @@ class TableImportPanelTest {
 
         queued.removeFirst().run(); // the summary
         assertThat(panel.createButton().isEnabled()).isTrue();
-        panel.gateButton(WizardOptions.GateChoice.NOR_ONLY).doClick();
+        panel.gateCombo().setSelectedItem(GeneratorOptions.GateStyle.NOR_ONLY);
         assertThat(panel.createButton().isEnabled()).isFalse();
         queued.removeFirst().run();
         assertThat(panel.createButton().isEnabled()).isTrue();

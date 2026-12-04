@@ -44,6 +44,11 @@ class CreateStepTest {
     }
 
     @Test
+    void theGatesAreTheSameComboTheKarnaughAssistantOffers() {
+        assertThat(createStep().gatesChoice().optionTexts()).containsExactly("AND / OR / NOT", "Solo NAND", "Solo NOR");
+    }
+
+    @Test
     void theFourLabelsAreOneRightAlignedColumnAndTheNameFieldIsNotAsWideAsTheDialog() {
         CreateStep step = laidOut(createStep(), StepFrame.dialogSize().width);
 

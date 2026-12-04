@@ -16,6 +16,7 @@ import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -157,8 +158,8 @@ public final class ExpressionsPanel extends JPanel {
         content.add(simplify, "span 2, gaptop 12");
 
         optionControls = new OptionControls(model::options, model::setOptions);
-        content.add(new JLabel(Messages.text("karnaugh.expression.gates")));
-        content.add(optionControls.gatesPanel());
+        content.add(new JLabel(GateStyleCombo.labelText()));
+        content.add(optionControls.gateCombo());
         content.add(new JLabel(Messages.text("karnaugh.expression.form")));
         content.add(optionControls.formsPanel());
         content.add(formReason, "span 2, hidemode 3");
@@ -479,7 +480,7 @@ public final class ExpressionsPanel extends JPanel {
         }
         addLine.setEnabled(!busy && model.canAddLine());
         simplify.setEnabled(!busy);
-        List<AbstractButton> minimizing = new ArrayList<>(optionControls.radioButtons());
+        List<JComponent> minimizing = new ArrayList<>(optionControls.radioButtons());
         minimizing.forEach(button -> button.setEnabled(!busy && simplifying));
         formReason.setVisible(!simplifying);
         optionControls.shareBox().setEnabled(!busy);
@@ -581,8 +582,8 @@ public final class ExpressionsPanel extends JPanel {
         return optionControls.shareBox();
     }
 
-    AbstractButton gateButton(WizardOptions.GateChoice choice) {
-        return optionControls.gateButton(choice);
+    GateStyleCombo gateCombo() {
+        return optionControls.gateCombo();
     }
 
     AbstractButton wizardLink() {

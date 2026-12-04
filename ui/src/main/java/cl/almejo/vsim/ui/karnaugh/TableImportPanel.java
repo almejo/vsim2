@@ -17,6 +17,7 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.AbstractButton;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -467,7 +468,7 @@ public final class TableImportPanel extends JPanel {
         close.setText(Messages.text(busy ? "karnaugh.cancel" : "karnaugh.close"));
         title.setEnabled(!busy && model.hasTable());
         inputCount.setEnabled(!busy && model.hasTable());
-        List<AbstractButton> optionButtons = new ArrayList<>(optionControls.radioButtons());
+        List<JComponent> optionButtons = new ArrayList<>(optionControls.radioButtons());
         optionButtons.add(optionControls.shareBox());
         optionButtons.forEach(button -> button.setEnabled(!busy));
         wizard.setEnabled(!busy && model.canOpenInWizard());
@@ -620,8 +621,8 @@ public final class TableImportPanel extends JPanel {
         return close;
     }
 
-    AbstractButton gateButton(WizardOptions.GateChoice choice) {
-        return optionControls.gateButton(choice);
+    GateStyleCombo gateCombo() {
+        return optionControls.gateCombo();
     }
 
     /**

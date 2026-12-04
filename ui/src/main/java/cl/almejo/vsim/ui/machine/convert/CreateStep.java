@@ -1,10 +1,10 @@
 package cl.almejo.vsim.ui.machine.convert;
 
-import cl.almejo.vsim.core.logic.GeneratorOptions;
 import cl.almejo.vsim.core.machine.convert.ConversionCheck;
 import cl.almejo.vsim.core.machine.convert.ConversionCost;
 import cl.almejo.vsim.core.machine.convert.FlipFlopKind;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.karnaugh.GateStyleCombo;
 import cl.almejo.vsim.ui.karnaugh.NameChips;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
 import cl.almejo.vsim.ui.karnaugh.SoftPanel;
@@ -53,7 +53,7 @@ final class CreateStep extends JPanel {
     private final ConversionAssistantModel model;
     private final JTextField name = new JTextField(24);
     private final JComboBox<FlipFlopKind> flipFlops = new JComboBox<>(FlipFlopKind.values());
-    private final JComboBox<GeneratorOptions.GateStyle> gates = new JComboBox<>(GeneratorOptions.GateStyle.values());
+    private final GateStyleCombo gates = new GateStyleCombo();
     private final JLabel code = new JLabel();
     private final List<JLabel> formLabels = new ArrayList<>();
     private final JPanel content = new JPanel(new MigLayout("insets 0, fillx, wrap 1, hidemode 3", "[grow, fill]"));
@@ -77,8 +77,6 @@ final class CreateStep extends JPanel {
         TextChanges.onChange(name, this::nameTyped);
         flipFlops.setRenderer(TextRenderers.of(FlipFlopKind.class,
                 (kind, index) -> ConversionTexts.flipFlopName(kind)));
-        gates.setRenderer(TextRenderers.of(GeneratorOptions.GateStyle.class,
-                (style, index) -> ConversionTexts.gatesName(style)));
         flipFlops.addActionListener(event -> chosen());
         gates.addActionListener(event -> chosen());
 
@@ -102,7 +100,7 @@ final class CreateStep extends JPanel {
         form.add(nameProblem, "skip 1, growx, wmin 100, wrap");
         form.add(label("machine.convert.create.flipFlops", flipFlops));
         form.add(flipFlops, "wrap");
-        form.add(label("machine.convert.create.gates", gates));
+        form.add(label("karnaugh.expression.gates", gates));
         form.add(gates, "wrap");
         form.add(label("machine.convert.create.code", code));
         form.add(code);
@@ -144,7 +142,7 @@ final class CreateStep extends JPanel {
             return;
         }
         model.chooseFlipFlops((FlipFlopKind) flipFlops.getSelectedItem());
-        model.chooseGates((GeneratorOptions.GateStyle) gates.getSelectedItem());
+        model.chooseGates(gates.chosen());
     }
 
     void refresh() {
@@ -214,7 +212,7 @@ final class CreateStep extends JPanel {
         return flipFlops;
     }
 
-    JComboBox<GeneratorOptions.GateStyle> gatesChoice() {
+    GateStyleCombo gatesChoice() {
         return gates;
     }
 

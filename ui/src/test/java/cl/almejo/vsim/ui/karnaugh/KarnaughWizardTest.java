@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.karnaugh;
 
+import cl.almejo.vsim.core.logic.GeneratorOptions;
 import cl.almejo.vsim.core.logic.KarnaughGroup;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.logic.Minimization;
@@ -408,7 +409,8 @@ class KarnaughWizardTest {
         assertThat(model.options().shareTerms()).isFalse();
         assertThat(expression.costText()).isEqualTo("4 AND, 2 OR, 1 NOT (7 compuertas)");
 
-        expression.gateButton(WizardOptions.GateChoice.NOR_ONLY).doClick();
+        assertThat(expression.gateCombo().optionTexts()).containsExactly("AND / OR / NOT", "Solo NAND", "Solo NOR");
+        expression.gateCombo().setSelectedItem(GeneratorOptions.GateStyle.NOR_ONLY);
         assertThat(expression.costText()).contains("NOR").doesNotContain("AND");
 
         expression.formButton(Minimization.Form.PRODUCT_OF_SUMS).doClick();

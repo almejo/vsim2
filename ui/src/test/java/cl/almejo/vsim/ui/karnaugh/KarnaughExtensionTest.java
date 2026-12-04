@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.karnaugh;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.core.logic.GeneratorOptions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.Appearance;
@@ -189,7 +190,7 @@ class KarnaughExtensionTest {
         panel.pasteButton().doClick();
         panel.nextButton().doClick();
         panel.titleField().setText("Mi tabla");
-        panel.gateButton(WizardOptions.GateChoice.NOR_ONLY).doClick();
+        panel.gateCombo().setSelectedItem(GeneratorOptions.GateStyle.NOR_ONLY);
 
         panel.wizardButton().doClick();
 

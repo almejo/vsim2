@@ -45,8 +45,8 @@ final class ExpressionPanel extends JPanel implements WizardStep {
 
         add(new Paragraph(Messages.text("karnaugh.expression.help")), "span 2, growx, wmin 100");
         add(expressions, "span 2");
-        add(new JLabel(Messages.text("karnaugh.expression.gates")));
-        add(optionControls.gatesPanel());
+        add(new JLabel(GateStyleCombo.labelText()));
+        add(optionControls.gateCombo());
         add(new JLabel(Messages.text("karnaugh.expression.form")));
         add(optionControls.formsPanel());
         add(optionControls.shareBox(), "skip 1");
@@ -125,8 +125,8 @@ final class ExpressionPanel extends JPanel implements WizardStep {
         return useMineReason.isVisible() ? useMineReason.getText() : "";
     }
 
-    AbstractButton gateButton(WizardOptions.GateChoice choice) {
-        return optionControls.gateButton(choice);
+    GateStyleCombo gateCombo() {
+        return optionControls.gateCombo();
     }
 
     AbstractButton formButton(Minimization.Form form) {

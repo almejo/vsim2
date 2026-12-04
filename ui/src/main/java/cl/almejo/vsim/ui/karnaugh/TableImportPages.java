@@ -68,8 +68,8 @@ final class TableImportPages {
         content.add(new JLabel(Messages.text("karnaugh.table.titleLabel")));
         content.add(panel.title, "growx 0, wmin 200");
         content.add(panel.titleProblem, "skip 1, growx, wmin 100, hidemode 3");
-        content.add(new JLabel(Messages.text("karnaugh.expression.gates")));
-        content.add(panel.optionControls.gatesPanel());
+        content.add(new JLabel(GateStyleCombo.labelText()));
+        content.add(panel.optionControls.gateCombo());
         content.add(new JLabel(Messages.text("karnaugh.expression.form")));
         content.add(panel.optionControls.formsPanel());
         content.add(panel.optionControls.shareBox(), "span 2");

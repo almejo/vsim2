@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.machine.convert;
 
 import cl.almejo.vsim.core.logic.ExpressionText;
-import cl.almejo.vsim.core.logic.GeneratorOptions;
 import cl.almejo.vsim.core.logic.Minimization;
 import cl.almejo.vsim.core.logic.Term;
 import cl.almejo.vsim.core.logic.TermText;
@@ -305,14 +304,6 @@ public final class ConversionTexts {
             case JK -> "JK";
             case T -> "T";
         };
-    }
-
-    static String gatesName(GeneratorOptions.GateStyle gates) {
-        return Messages.text(switch (gates) {
-            case AND_OR_NOT -> "machine.convert.gates.andOrNot";
-            case NAND_ONLY -> "machine.convert.gates.nandOnly";
-            case NOR_ONLY -> "machine.convert.gates.norOnly";
-        });
     }
 
     /** «Lo que se va a crear»: the flip-flops (and the one that keeps its complement), the gates. */

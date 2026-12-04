@@ -133,6 +133,11 @@ class ExpressionsPanelTest {
     }
 
     @Test
+    void theGatesAreOneComboWithTheThreeFamilies() {
+        assertThat(panel.gateCombo().optionTexts()).containsExactly("AND / OR / NOT", "Solo NAND", "Solo NOR");
+    }
+
+    @Test
     void withoutSimplifyingTheGateOptionsAreOffAndTheCostIsAsWritten() {
         type(0, "F = A ^ B");
         assertThat(panel.costText()).isEqualTo("2 AND, 1 OR, 2 NOT (5 compuertas)");
@@ -141,7 +146,7 @@ class ExpressionsPanelTest {
         panel.simplifyBox().doClick();
 
         assertThat(preferences.simplifyExpressions()).isFalse();
-        assertThat(panel.gateButton(WizardOptions.GateChoice.NAND_ONLY).isEnabled()).isFalse();
+        assertThat(panel.gateCombo().isEnabled()).isFalse();
         assertThat(panel.formReasonShown()).isTrue();
         assertThat(panel.shareBox().isEnabled()).isTrue();
         assertThat(panel.costText()).isEqualTo("1 XOR (1 compuerta)");
@@ -150,7 +155,7 @@ class ExpressionsPanelTest {
 
         panel.simplifyBox().doClick();
         assertThat(preferences.simplifyExpressions()).isTrue();
-        assertThat(panel.gateButton(WizardOptions.GateChoice.NAND_ONLY).isEnabled()).isTrue();
+        assertThat(panel.gateCombo().isEnabled()).isTrue();
     }
 
     @Test
