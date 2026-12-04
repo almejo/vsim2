@@ -8,6 +8,7 @@ import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
@@ -59,11 +60,14 @@ public class MachineDiagramViewer extends JComponent {
     /** The part of the room a shown diagram fills, as the machine tab's «Zoom para ver todo». */
     static final double FIT_SHARE = 0.9;
     private static final int HINT_PADDING = 6;
+    /** Unscaled distance of the zoom bar from the viewer's top and right edges, at 100 %. */
+    private static final int BAR_MARGIN = 6;
     private static final String ZOOM_IN = "zoomIn";
     private static final String ZOOM_OUT = "zoomOut";
     private static final String FIT_ALL = "fitAll";
 
     private final transient Viewport viewport = new Viewport();
+    private final MachineZoomBar zoomBar = new MachineZoomBar(new BarTarget());
     private final transient Supplier<ColorScheme> scheme;
     private transient StateMachine machine;
     private transient MachineDiagramGeometry geometry;
@@ -90,6 +94,7 @@ public class MachineDiagramViewer extends JComponent {
         addMouseMotionListener(mouse);
         addMouseWheelListener(mouse);
         bindKeys();
+        add(zoomBar);
         show(machine);
     }
 
@@ -122,6 +127,14 @@ public class MachineDiagramViewer extends JComponent {
     /** The view's zoom and pan: diagram units to screen pixels. */
     final Viewport viewport() {
         return viewport;
+    }
+
+    /** The «− NN % + ⤢» bar in the top right corner. */
+    final MachineZoomBar zoomBar() {
+        return zoomBar;
+    }
+
+    static void moveTogether(MachineDiagramViewer first, MachineDiagramViewer second) {
     }
 
     final MachineDiagramGeometry geometry() {
@@ -187,6 +200,7 @@ public class MachineDiagramViewer extends JComponent {
 
     /** The view moved: it repaints, and the pointer says whether there is something to pan. */
     private void viewChanged() {
+        zoomBar.showZoom(viewport.zoom());
         setCursor(Cursor.getPredefinedCursor(canPan() ? Cursor.MOVE_CURSOR : Cursor.DEFAULT_CURSOR));
         repaint();
     }
@@ -204,6 +218,7 @@ public class MachineDiagramViewer extends JComponent {
         if (!resized) {
             return;
         }
+        placeZoomBar();
         if (moved) {
             keepInView();
         } else {
@@ -212,12 +227,43 @@ public class MachineDiagramViewer extends JComponent {
         viewChanged();
     }
 
+    @Override
+    public void doLayout() {
+        placeZoomBar();
+    }
+
+    /** The zoom bar at its own size in the top right corner. */
+    private void placeZoomBar() {
+        Dimension size = zoomBar.getPreferredSize();
+        int margin = UIScale.scale(BAR_MARGIN);
+        zoomBar.setBounds(Math.max(0, getWidth() - size.width - margin), margin, size.width, size.height);
+    }
+
     private void bindKeys() {
-        bind(ZOOM_IN, () -> viewport.zoomIn(getWidth() / 2.0, getHeight() / 2.0), KeyStroke.getKeyStroke('+'),
-                KeyStroke.getKeyStroke('='), KeyStroke.getKeyStroke(KeyEvent.VK_ADD, 0));
-        bind(ZOOM_OUT, () -> viewport.zoomOut(getWidth() / 2.0, getHeight() / 2.0), KeyStroke.getKeyStroke('-'),
+        bind(ZOOM_IN, this::zoomInAtCentre, KeyStroke.getKeyStroke('+'), KeyStroke.getKeyStroke('='),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ADD, 0));
+        bind(ZOOM_OUT, this::zoomOutAtCentre, KeyStroke.getKeyStroke('-'),
                 KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, 0));
-        bind(FIT_ALL, this::fitAll, KeyStroke.getKeyStroke('0'), KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0, 0));
+        bind(FIT_ALL, this::showEverything, KeyStroke.getKeyStroke('0'),
+                KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0, 0));
+    }
+
+    /** «+», or the bar's «+»: a step closer around the middle of the view. */
+    private void zoomInAtCentre() {
+        viewport.zoomIn(getWidth() / 2.0, getHeight() / 2.0);
+        navigated();
+    }
+
+    /** «−», or the bar's «−»: a step away around the middle of the view. */
+    private void zoomOutAtCentre() {
+        viewport.zoomOut(getWidth() / 2.0, getHeight() / 2.0);
+        navigated();
+    }
+
+    /** «0», the double click or the bar's «Ver todo»: all of the diagram, chosen by the user. */
+    private void showEverything() {
+        fitAll();
+        navigated();
     }
 
     private void bind(String name, Runnable action, KeyStroke... keys) {
@@ -230,7 +276,6 @@ public class MachineDiagramViewer extends JComponent {
             @Override
             public void actionPerformed(ActionEvent event) {
                 action.run();
-                navigated();
             }
         });
     }
@@ -278,6 +323,25 @@ public class MachineDiagramViewer extends JComponent {
         return new Dimension(1, 1);
     }
 
+    /** The bar's buttons: the same as the keys «−», «+» and «0». */
+    private final class BarTarget implements MachineZoomBar.Target {
+
+        @Override
+        public void zoomOut() {
+            zoomOutAtCentre();
+        }
+
+        @Override
+        public void zoomIn() {
+            zoomInAtCentre();
+        }
+
+        @Override
+        public void fitAll() {
+            showEverything();
+        }
+    }
+
     /** Wheel, drag and double click, the machine tab's way. */
     private final class Mouse extends MouseAdapter {
 
@@ -317,8 +381,7 @@ public class MachineDiagramViewer extends JComponent {
         @Override
         public void mouseClicked(MouseEvent event) {
             if (SwingUtilities.isLeftMouseButton(event) && event.getClickCount() == 2) {
-                fitAll();
-                navigated();
+                showEverything();
             }
         }
     }
