@@ -291,7 +291,7 @@
     "x" : 2,
     "y" : 30,
     "width" : 66,
-    "height" : 15,
+    "height" : 19,
     "color" : "YELLOW",
     "kind" : "text",
     "text" : "Qué probar\n1. Cambia x entre una bajada del reloj y la siguiente: la máquina mira x justo en la bajada.\n2. Z se enciende con el 1 que completa 1-0-1, antes de la bajada: es una máquina de Mealy, la salida está en la flecha.\n3. Prueba 1 0 1 0 1: las secuencias se pueden traslapar y Z se enciende dos veces.\n4. Doble clic en la máquina para ver su diagrama; con «Probar…» arriba ves sus pruebas, todas ✓."

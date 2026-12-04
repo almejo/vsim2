@@ -826,7 +826,7 @@
     "x" : 2,
     "y" : 43,
     "width" : 66,
-    "height" : 13,
+    "height" : 17,
     "color" : "YELLOW",
     "kind" : "text",
     "text" : "Qué probar\n1. Arriba está la máquina de Moore; abajo, el circuito de flip-flops y compuertas que sale de «Lógica ▸ Convertir a circuito…» (Gray, flip-flops D).\n2. Cambia x y mira el reloj: las dos luces Z se encienden y se apagan juntas, siempre.\n3. Doble clic en la máquina, «Probar…» y la prueba «Compara con el circuito»: corre el circuito al lado de la máquina y todas las columnas coinciden."

@@ -62,7 +62,7 @@ public final class BigMachineExamples {
 
         builder.text(2, 0, "Portón");
         builder.text(2, 37, "Prueba: pulsa «Orden» (pon la tecla en 1 y bájala) y mira el motor con cada bajada del reloj");
-        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 40), 66, 15,
+        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 40), 66, 19,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
                         1. Pon «Orden» en 1 hasta una bajada del reloj: el portón empieza a subir («Sube»). Con «Tope» en 1 llega arriba y se detiene.
@@ -117,7 +117,7 @@ public final class BigMachineExamples {
 
         builder.text(2, 0, "Cerradura");
         builder.text(2, 37, "Prueba: la clave es A, B, C, A: un botón por cada bajada del reloj y «Abre» se enciende");
-        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 40), 66, 15,
+        builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 40), 66, 22,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
                         1. Pon un botón en 1 (A, B, C) y déjalo hasta la siguiente bajada del reloj: la máquina avanza si es el que toca; si no (otro botón, dos a la vez o ninguno), vuelve a empezar.

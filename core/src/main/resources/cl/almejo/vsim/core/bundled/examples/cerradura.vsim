@@ -428,7 +428,7 @@
     "x" : 2,
     "y" : 40,
     "width" : 66,
-    "height" : 15,
+    "height" : 22,
     "color" : "YELLOW",
     "kind" : "text",
     "text" : "Qué probar\n1. Pon un botón en 1 (A, B, C) y déjalo hasta la siguiente bajada del reloj: la máquina avanza si es el que toca; si no (otro botón, dos a la vez o ninguno), vuelve a empezar.\n2. Con A, B, C, A seguidos se enciende «Abre»; con «C» se cierra de nuevo.\n3. Doble clic en la máquina; con «Lógica ▸ Convertir a circuito…» son 6 variables (3 bits de estado y 3 entradas): sin mapas, solo las ecuaciones explicadas. Con «Un flip-flop por estado» son 8.\n4. Con «Probar…» arriba ves sus dos pruebas, todas ✓."

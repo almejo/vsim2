@@ -478,7 +478,7 @@
     "x" : 2,
     "y" : 40,
     "width" : 66,
-    "height" : 15,
+    "height" : 19,
     "color" : "YELLOW",
     "kind" : "text",
     "text" : "Qué probar\n1. Pon «Orden» en 1 hasta una bajada del reloj: el portón empieza a subir («Sube»). Con «Tope» en 1 llega arriba y se detiene.\n2. Otra «Orden» lo baja («Baja»), pero con «Auto» en 1 (algo bajo el portón) no empieza a bajar: «Orden Auto'» es «Orden y no Auto».\n3. Doble clic en la máquina; con «Lógica ▸ Convertir a circuito…» son 5 variables (2 bits de estado y 3 entradas): cada mapa de Karnaugh se dibuja en dos mitades.\n4. Con «Probar…» arriba ves sus dos pruebas, todas ✓."
