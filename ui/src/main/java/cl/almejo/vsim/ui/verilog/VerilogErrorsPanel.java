@@ -151,12 +151,14 @@ final class VerilogErrorsPanel extends JPanel {
                     ? VerilogImportTexts.ERRORS_MISSING_MODULE : VerilogImportTexts.ERRORS_MISSING_MODULE_UNPLACED,
                     message.text());
             case CRASHED -> Messages.text(VerilogImportTexts.ERRORS_CRASHED);
+            case FAILED -> Messages.format(VerilogImportTexts.ERRORS_FAILED, message.text());
         };
     }
 
-    /** A crash alone is not «errors in the Verilog»: it has its own sentence. */
+    /** A crash (or a failure with no error line) alone is not «errors in the Verilog»: it has its own sentence. */
     private static String introFor(List<YosysMessage> errors) {
-        boolean onlyACrash = errors.size() == 1 && errors.getFirst().kind() == YosysMessage.Kind.CRASHED;
+        boolean onlyACrash = errors.size() == 1 && (errors.getFirst().kind() == YosysMessage.Kind.CRASHED
+                || errors.getFirst().kind() == YosysMessage.Kind.FAILED);
         return onlyACrash ? Messages.text(VerilogImportTexts.ERRORS_CRASH_INTRO)
                 : Messages.format(VerilogImportTexts.ERRORS_INTRO, errors.size());
     }

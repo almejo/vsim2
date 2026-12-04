@@ -169,15 +169,21 @@ public final class YosysRun {
                 new VerilogSources.Read(List.of(), List.of()));
     }
 
-    /** The error lines of the log; when there are none, one line that says how the process ended: it said nothing (its
-     * exit code) or it died with output but no {@code ERROR} (a crash, a signal; the log keeps what it printed). */
+    /**
+     * The error lines of the log; when there are none, one line that says how the process ended: it said nothing (its
+     * exit code), it crashed (the log has a crash's signature) or it printed something else and failed (its exit
+     * code; the log keeps what it printed).
+     */
     private static List<YosysMessage> errorsOf(Execution execution, Copies copies) {
         List<YosysMessage> errors = renamed(YosysLog.errors(execution.log()), copies);
         if (!errors.isEmpty()) {
             return errors;
         }
-        return List.of(execution.meaningfulLines().isEmpty() ? YosysMessage.exitCode(execution.exitCode())
-                : YosysMessage.crashed());
+        if (execution.meaningfulLines().isEmpty()) {
+            return List.of(YosysMessage.exitCode(execution.exitCode()));
+        }
+        return List.of(YosysLog.crashed(execution.log()) ? YosysMessage.crashed()
+                : YosysMessage.failed(execution.exitCode()));
     }
 
     /** For the log and the exception's message (never shown to the user): Yosys's last lines, or its exit code. */

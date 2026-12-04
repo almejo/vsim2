@@ -266,15 +266,18 @@ class YosysRunTest {
     }
 
     @Test
-    void aFailureWithOutputButNoErrorLineIsACrashAndKeepsTheRawLog() throws IOException, YosysFailure {
+    void aFailureWithOutputButNoErrorLineNorCrashSignatureIsAFailureWithItsCodeAndKeepsTheRawLog()
+            throws IOException, YosysFailure {
         Path file = source("a.v", "module a; endmodule");
-        FakeYosys yosys = FakeYosys.ending((command, directory) -> { }, "se cayó\n", 3);
+        FakeYosys yosys = FakeYosys.ending((command, directory) -> { },
+                "docker: Error response from daemon: no such image\n", 3);
 
         YosysOutcome outcome = new YosysRun(COMMAND, yosys, LONG).circuit(List.of(file), VerilogLevel.BLOCKS, "a",
                 () -> false);
 
-        assertThat(outcome.errors()).containsExactly(YosysMessage.crashed());
-        assertThat(outcome.log()).contains("se cayó");
+        assertThat(outcome.errors()).containsExactly(YosysMessage.failed(3));
+        assertThat(YosysMessage.failed(3).kind()).isEqualTo(YosysMessage.Kind.FAILED);
+        assertThat(outcome.log()).contains("no such image");
     }
 
     @Test

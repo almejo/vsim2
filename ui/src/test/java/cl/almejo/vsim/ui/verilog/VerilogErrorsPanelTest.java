@@ -104,6 +104,17 @@ class VerilogErrorsPanelTest {
     }
 
     @Test
+    void aFailureWithoutAnErrorLineSaysItsCodeAndPointsToTheOutputNotToATestbench() {
+        assertThat(VerilogErrorsPanel.line(YosysMessage.failed(125)))
+                .isEqualTo("Yosys terminó con un error (código 125) y no dijo cuál. "
+                        + "Mira lo que escribió con «Ver salida de Yosys».")
+                .doesNotContain("testbench");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(VerilogErrorsPanel.line(YosysMessage.failed(125))).contains("code 125").contains("View Yosys output")
+                .doesNotContain("testbench");
+    }
+
+    @Test
     void theUnfoldedOutputIsAsTallAsItsLinesUpToACapThenScrolls() {
         String four = "uno\ndos\ntres\ncuatro";
         VerilogErrorsPanel shortLog = new VerilogErrorsPanel(List.of(YosysMessage.noOutput()), four);
