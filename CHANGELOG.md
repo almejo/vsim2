@@ -76,6 +76,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 ### Arreglado
 
 - Máquinas de estado: deshacer la creación de una máquina cuya pieza estaba elegida, con Propiedades abierto, ya no da un error al tratar de renombrar una máquina que ya no está.
+- Máquinas de estado, «Convertir a circuito…», paso «3 Tabla de transición»: con una tabla demasiado larga para mostrarla ya no queda una caja vacía con una línea chica debajo, sino un aviso ámbar «⚠ La tabla tiene N filas…» con el botón «Ver las ecuaciones» (la conversión igual funciona). Además la ventana ya no se desplaza entera: la barra de pasos y los botones quedan siempre a la vista, y ningún paso muestra una barra de desplazamiento propia (los textos se acomodan al ancho; solo las listas, como la tabla, las tarjetas de ecuaciones y los avisos del diagrama, se desplazan en su propio recuadro). Ver [Convertir a circuito](docs/funciones/componentes.md#convertir-a-circuito).
 
 ## Versión 0.9 — 2026-11-23
 

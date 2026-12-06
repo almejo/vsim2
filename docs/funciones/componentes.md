@@ -446,7 +446,9 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    se usa» con X («no importa»). Para leerla mejor, las filas de un mismo estado comparten fondo (los estados
    seguidos alternan entre dos tonos), una línea vertical separa estado, entradas, próximo estado, excitación (J y K, o
    T) y salidas, la fila bajo el puntero se marca, la que se elige con un clic queda marcada (con ↑ y ↓ se mueve) y los
-   nombres de los estados salen enteros.
+   nombres de los estados salen enteros. Si la tabla es demasiado larga para mostrarla (por ejemplo 2.048 filas con
+   10 entradas), no se dibuja una tabla vacía: un aviso ámbar «⚠ La tabla tiene N filas…» dice que la conversión igual
+   funciona, con el botón «Ver las ecuaciones» que lleva al paso 4.
 4. **Ecuaciones**: una tarjeta por cada bit del próximo estado (o cada J y K, o T) y por cada salida, siempre con la
    misma forma: a la izquierda su mapa de Karnaugh con los grupos (con binario o Gray, si cabe: hasta 5 variables
    entre bits de estado y entradas; con 5 son dos mapas lado a lado, como en los libros, uno con el primer bit de

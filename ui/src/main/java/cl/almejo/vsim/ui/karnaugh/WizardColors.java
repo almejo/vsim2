@@ -148,6 +148,16 @@ final class WizardColors {
         return softEdge(success());
     }
 
+    /** The soft background of a warning that blocks nothing: {@link #warning()} as a tint. */
+    static Color warningTint() {
+        return softTint(warning());
+    }
+
+    /** The thin edge of {@link #warningTint()}. */
+    static Color warningEdge() {
+        return softEdge(warning());
+    }
+
     /** The soft background of a problem that must be seen (a failed check): {@link #failure()} as a tint. */
     static Color failureTint() {
         return softTint(failure());

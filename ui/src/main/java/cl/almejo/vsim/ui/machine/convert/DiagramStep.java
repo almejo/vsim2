@@ -6,10 +6,12 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
 import cl.almejo.vsim.ui.machine.MachineDiagramViewer;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.panels.VerticalScrollPanel;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,15 +27,19 @@ final class DiagramStep extends JPanel {
 
     DiagramStep(StateMachine machine, Supplier<ColorScheme> scheme) {
         super(new MigLayout("insets 12, fill", "[grow, fill][360!, fill]", "[grow, fill]"));
-        JPanel side = new JPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow, fill]"));
+        JPanel side = new JPanel(new MigLayout("insets 0, fill, wrap 1", "[grow, fill]"));
         add(Messages.text("machine.convert.diagram.help"), side, Font.PLAIN);
         ConversionTexts.machineSummary(machine).forEach(line -> add(line, side, Font.BOLD));
         add(Messages.text("machine.convert.diagram.why"), side, Font.PLAIN);
         List<String> warnings = ConversionTexts.warnings(machine, MachineChecks.check(machine));
         if (!warnings.isEmpty()) {
             add(Messages.text("machine.convert.diagram.warnings"), side, Font.BOLD);
-            warnings.forEach(warning -> side.add(Paragraphs.colored(warning, ReadableColors::warningText),
+            // a machine can have dozens of warnings: they are a list by nature and scroll in their own area
+            VerticalScrollPanel list = new VerticalScrollPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow, fill]"), false);
+            warnings.forEach(warning -> list.add(Paragraphs.colored(warning, ReadableColors::warningText),
                     "wmin 100"));
+            JScrollPane scroll = list.inScrollPane();
+            side.add(scroll, "grow, push, hmin 60, wmin 100");
             texts.addAll(warnings);
         }
         add(new MachineDiagramViewer(scheme, machine));
