@@ -27,7 +27,9 @@ public final class SoftPanel extends JPanel {
         /** Good news: green. */
         SUCCESS(WizardColors::successTint, WizardColors::successEdge),
         /** A problem that must be seen: red. */
-        FAILURE(WizardColors::failureTint, WizardColors::failureEdge);
+        FAILURE(WizardColors::failureTint, WizardColors::failureEdge),
+        /** Something to read that blocks nothing: amber. */
+        WARNING(WizardColors::warningTint, WizardColors::warningEdge);
 
         private final Supplier<Color> fill;
         private final Supplier<Color> edge;

@@ -29,7 +29,8 @@ import java.util.function.Supplier;
  * 2 Código de estados · 3 Tabla de transición · 4 Ecuaciones · 5 Crear» — with «Atrás» · «Siguiente» · «Crear» ·
  * «Cerrar». Every step shows the {@link ConversionAssistantModel}, so a choice in step 2 or 5 changes the others.
  * «Crear» hands the new component to the caller ({@code creator}), which puts it in the circuit in one undo step, and
- * closes. The panel is shown by {@link #showDialog}, reached through an {@link Opener} so tests never show it.
+ * closes. The window never scrolls as a whole: each step scrolls inside its own area, under the step bar and above
+ * the buttons. The panel is shown by {@link #showDialog}, reached through an {@link Opener} so tests never show it.
  */
 public final class ConversionAssistant extends JPanel {
 
@@ -91,11 +92,14 @@ public final class ConversionAssistant extends JPanel {
         this.creator = creator;
         diagramStep = new DiagramStep(model.machine(), scheme);
         codesStep = new CodesStep(model, scheme);
-        tableStep = new TableStep(model);
+        tableStep = new TableStep(model, () -> show(Step.EQUATIONS));
         equationsStep = new EquationsStep(model, animations);
         createStep = new CreateStep(model);
-        Map<Step, Component> panels = Map.of(Step.DIAGRAM, diagramStep, Step.CODES, codesStep, Step.TABLE, tableStep,
-                Step.EQUATIONS, equationsStep, Step.CREATE, createStep);
+        // each step scrolls by itself, so the step bar and the buttons never leave the window
+        Map<Step, Component> panels = Map.of(Step.DIAGRAM, DialogButtons.scrolling(diagramStep),
+                Step.CODES, DialogButtons.scrolling(codesStep), Step.TABLE, DialogButtons.scrolling(tableStep),
+                Step.EQUATIONS, DialogButtons.scrolling(equationsStep), Step.CREATE,
+                DialogButtons.scrolling(createStep));
 
         createAction = Actions.of(Messages.text("machine.convert.create"), this::create);
         Actions.disabledBecause(createAction, this::whyNotCreate);
@@ -212,7 +216,7 @@ public final class ConversionAssistant extends JPanel {
     public static void showDialog(Component parent, ConversionAssistant assistant) {
         JDialog dialog = ModalDialogs.over(parent, ConversionTexts.title(assistant.model().machineName()),
                 Dialog.ModalityType.DOCUMENT_MODAL, assistant::close);
-        dialog.setContentPane(DialogButtons.scrolling(assistant));
+        dialog.setContentPane(assistant); // the steps scroll inside; the bar and the buttons stay
         assistant.setOnClose(dialog::dispose);
         assistant.refresh();
         StepFrame.place(dialog, parent);

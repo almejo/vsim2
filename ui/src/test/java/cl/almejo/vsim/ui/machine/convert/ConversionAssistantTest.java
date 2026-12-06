@@ -175,6 +175,59 @@ class ConversionAssistantTest {
     }
 
     /** 40 states in a ring, each read by its own one of 7 inputs: 6 state bits and 7 inputs, too many for a table. */
+    /** Two states (one state bit) and ten inputs: the table has 2,048 rows, the condition is long. */
+    private static StateMachine tenInputsMachine() {
+        List<String> inputs = new ArrayList<>();
+        for (int input = 0; input < 10; input++) {
+            inputs.add("s" + input);
+        }
+        List<MachineState> states = List.of(
+                new MachineState("a", "A", new DiagramPoint(0, 0), List.of()),
+                new MachineState("b", "B", new DiagramPoint(160, 0), List.of(new OutputAssignment("Z", true))));
+        List<MachineTransition> arrows = List.of(
+                new MachineTransition("t1", "a", "b", String.join("+", inputs), List.of()),
+                new MachineTransition("t2", "b", "a", "", List.of()));
+        return new StateMachine(states, arrows, Optional.of("a"), inputs, List.of("Z"), false, false,
+                StateMachine.EDGE_FALLING, List.of());
+    }
+
+    @Test
+    void aTableTooLongToListShowsAWarningBannerInsteadOfTheEmptyGridAndItsButtonOpensTheEquations() {
+        ConversionAssistant assistant = assistant(tenInputsMachine());
+        assistant.show(ConversionAssistant.Step.TABLE);
+
+        TableStep step = assistant.tableStep();
+
+        assertThat(step.warningBanner().isVisible()).isTrue();
+        assertThat(step.noteText()).contains("⚠", "filas", "ecuaciones");
+        assertThat(step.tableScroll().isVisible()).isFalse();
+        step.equationsButton().doClick(0);
+        assertThat(assistant.step()).isEqualTo(ConversionAssistant.Step.EQUATIONS);
+    }
+
+    @Test
+    void aTableThatIsListedShowsTheGridAndNoBanner() {
+        ConversionAssistant assistant = assistant(MachineFixtures.detector());
+        assistant.show(ConversionAssistant.Step.TABLE);
+
+        assertThat(assistant.tableStep().warningBanner().isVisible()).isFalse();
+        assertThat(assistant.tableStep().tableScroll().isVisible()).isTrue();
+    }
+
+    @Test
+    void everyStepFitsTheDialogSoTheStepBarAndTheButtonsStayInViewWhateverTheMachine() {
+        java.awt.Dimension usable = new java.awt.Dimension(1366, 768 - 40);
+        for (StateMachine machine : List.of(MachineFixtures.detector(), tenInputsMachine(), bigMachine())) {
+            ConversionAssistant assistant = assistant(machine);
+            for (ConversionAssistant.Step step : ConversionAssistant.Step.values()) {
+                assistant.show(step);
+                java.awt.Dimension minimum = assistant.getMinimumSize();
+                assertThat(minimum.height).as("%s height", step).isLessThanOrEqualTo(usable.height);
+                assertThat(minimum.width).as("%s width", step).isLessThanOrEqualTo(usable.width);
+            }
+        }
+    }
+
     private static StateMachine bigMachine() {
         int stateCount = 40;
         int inputCount = 7;
