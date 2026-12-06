@@ -13,9 +13,18 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.karnaugh.Background;
 import cl.almejo.vsim.ui.machine.MachineFixtures;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.core.bundled.BundledExamples;
+import cl.almejo.vsim.core.io.CircuitFormatException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -214,16 +223,86 @@ class ConversionAssistantTest {
         assertThat(assistant.tableStep().tableScroll().isVisible()).isTrue();
     }
 
+    private static StateMachine example(String exampleId) throws CircuitFormatException {
+        return BundledExamples.open(exampleId, StandardComponentTypes.registry()).definitions().stream()
+                .flatMap(definition -> definition.machine().stream()).findFirst().orElseThrow();
+    }
+
+    /** What Swing does when a window is shown, without showing it: every container laid out, top down. */
+    private static void layOut(Component component) {
+        if (component instanceof Container container) {
+            container.invalidate();
+            container.doLayout();
+            if (container instanceof StepArea) {
+                return; // lays its step out by itself
+            }
+            for (Component child : container.getComponents()) {
+                layOut(child);
+            }
+        }
+    }
+
+    /** The step on show: the visible {@link StepArea}. */
+    private static Optional<StepArea> shownArea(Component component) {
+        if (!component.isVisible()) {
+            return Optional.empty();
+        }
+        if (component instanceof StepArea area) {
+            return Optional.of(area);
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                Optional<StepArea> found = shownArea(child);
+                if (found.isPresent()) {
+                    return found;
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * What is wrong with the laid out {@code component} inside {@code area}: a part outside the area, or a text whose
+     * lines do not fit its height. The inside of a scroll pane (a list by nature) is its own business.
+     */
+    private static void problems(Component component, Rectangle area, Point origin, List<String> found) {
+        if (!component.isVisible() || component instanceof JScrollPane) {
+            return;
+        }
+        Rectangle bounds = new Rectangle(origin.x + component.getX(), origin.y + component.getY(),
+                component.getWidth(), component.getHeight());
+        if (!area.contains(bounds)) {
+            found.add(component.getClass().getSimpleName() + " outside: " + bounds + " in " + area);
+        }
+        if (component instanceof JTextArea text && text.getHeight() < text.getPreferredSize().height) {
+            found.add("text cut: " + text.getHeight() + " < " + text.getPreferredSize().height + " "
+                    + text.getText().substring(0, Math.min(30, text.getText().length())));
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                problems(child, area, bounds.getLocation(), found);
+            }
+        }
+    }
+
     @Test
-    void everyStepFitsTheDialogSoTheStepBarAndTheButtonsStayInViewWhateverTheMachine() {
-        java.awt.Dimension usable = new java.awt.Dimension(1366, 768 - 40);
-        for (StateMachine machine : List.of(MachineFixtures.detector(), tenInputsMachine(), bigMachine())) {
-            ConversionAssistant assistant = assistant(machine);
-            for (ConversionAssistant.Step step : ConversionAssistant.Step.values()) {
-                assistant.show(step);
-                java.awt.Dimension minimum = assistant.getMinimumSize();
-                assertThat(minimum.height).as("%s height", step).isLessThanOrEqualTo(usable.height);
-                assertThat(minimum.width).as("%s width", step).isLessThanOrEqualTo(usable.width);
+    void everyStepFitsItsAreaAtTheDialogSizeAndAtASmallScreenWhateverTheMachine()
+            throws CircuitFormatException {
+        List<StateMachine> machines = List.of(MachineFixtures.detector(), example("semaforo"), example("porton"),
+                example("cerradura"), tenInputsMachine(), bigMachine());
+        for (Dimension size : List.of(new Dimension(1000, 680), new Dimension(1366, 700))) {
+            for (StateMachine machine : machines) {
+                ConversionAssistant assistant = assistant(machine);
+                assistant.setSize(size);
+                for (ConversionAssistant.Step step : ConversionAssistant.Step.values()) {
+                    assistant.show(step);
+                    layOut(assistant);
+                    StepArea area = shownArea(assistant).orElseThrow();
+                    List<String> found = new ArrayList<>();
+                    problems(area, new Rectangle(0, 0, area.getWidth(), area.getHeight()),
+                            new Point(-area.getX(), -area.getY()), found);
+                    assertThat(found).as("%s at %s with %s states", step, size, machine.states().size()).isEmpty();
+                }
             }
         }
     }
