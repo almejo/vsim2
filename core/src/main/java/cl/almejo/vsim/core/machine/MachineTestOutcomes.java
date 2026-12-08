@@ -83,16 +83,36 @@ public final class MachineTestOutcomes {
     }
 
     /**
-     * Runs every test of {@code machine}, comparing the ones that choose a component of {@code document} that has the
-     * machine's pins. Not on the EDT: a comparison runs a small simulation.
+     * A machine's tests ready to run with their comparisons: what they read of the circuit is copied
+     * ({@link ComparisonSnapshot}), so {@link #run} needs the circuit no more.
      */
-    public static List<Outcome> runAll(ComponentTypeRegistry registry, CircuitDocument document,
-                                       StateMachine machine) {
-        List<TestResult> results = MachineTestRun.runAll(machine);
-        return IntStream.range(0, results.size())
-                .mapToObj(index -> new Outcome(results.get(index),
-                        reading(registry, document, machine, machine.tests().get(index))))
-                .toList();
+    public record Prepared(ComparisonSnapshot snapshot, StateMachine machine) {
+
+        public Prepared {
+            Objects.requireNonNull(snapshot, "snapshot");
+            Objects.requireNonNull(machine, "machine");
+        }
+
+        /**
+         * Runs every test of the machine, comparing the ones that choose a component of the circuit that has the
+         * machine's pins. Not on the EDT: a comparison runs a small simulation.
+         */
+        public List<Outcome> run() {
+            List<TestResult> results = MachineTestRun.runAll(machine);
+            return IntStream.range(0, results.size())
+                    .mapToObj(index -> new Outcome(results.get(index),
+                            reading(snapshot.registry(), snapshot.document(), machine, machine.tests().get(index))))
+                    .toList();
+        }
+    }
+
+    /**
+     * {@code machine}'s tests ready to {@link Prepared#run run} with what they compare with in {@code document}.
+     * Quick: it only copies the circuit's definitions, so it is done where the circuit may be read (the EDT), and the
+     * run goes elsewhere.
+     */
+    public static Prepared prepare(ComponentTypeRegistry registry, CircuitDocument document, StateMachine machine) {
+        return new Prepared(ComparisonSnapshot.of(registry, document), machine);
     }
 
     /** Every test of {@code machine} judged by the machine alone: nothing is compared. Pure and quick: any thread. */

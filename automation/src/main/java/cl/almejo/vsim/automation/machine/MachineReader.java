@@ -29,25 +29,41 @@ public final class MachineReader {
     }
 
     /**
-     * The machine {@code reference} names among {@code document}'s definitions; {@code underTest} holds the ids of
-     * the machines the user is testing now.
+     * What {@link #prepare} took of the circuit for one machine: its definition, its pieces, whether the user tests it,
+     * and its tests ready to run.
      */
-    public static MachineDetail read(ComponentTypeRegistry registry, CircuitDocument document, Set<String> underTest,
-                                     String reference) {
+    public record Prepared(ComponentDefinition definition, List<String> parts, boolean underTest,
+                           MachineTestOutcomes.Prepared tests) {
+
+        /** The machine whole, its tests run now (with their comparisons): never on the EDT. */
+        public MachineDetail read() {
+            StateMachine machine = definition.machine().orElseThrow();
+            List<MachineTestOutcomes.Outcome> results = tests.run();
+            List<MachineDetail.TestDetail> details = new ArrayList<>();
+            for (int index = 0; index < machine.tests().size(); index++) {
+                details.add(test(machine, machine.tests().get(index), results.get(index)));
+            }
+            return new MachineDetail(definition.id(), definition.name(), MachineReferences.kindName(machine),
+                    machine.edge(), machine.inputNames(), machine.outputNames(), machine.inputsAsBus(),
+                    machine.outputsAsBus(), machine.initialStateId().flatMap(machine::state).map(MachineState::name),
+                    machine.states().stream().map(MachineReader::state).toList(),
+                    machine.transitions().stream().map(transition -> arrow(machine, transition)).toList(), details,
+                    MachineChecks.check(machine).stream().map(finding -> problem(machine, finding)).toList(),
+                    parts, underTest);
+        }
+    }
+
+    /**
+     * What reading the machine {@code reference} names among {@code document}'s definitions takes of the circuit;
+     * {@code underTest} holds the ids of the machines the user is testing now. Quick, on the thread that may read the
+     * circuit; {@link Prepared#read} then runs the tests elsewhere.
+     */
+    public static Prepared prepare(ComponentTypeRegistry registry, CircuitDocument document, Set<String> underTest,
+                                   String reference) {
         ComponentDefinition definition = MachineReferences.requireMachine(document, reference);
         StateMachine machine = definition.machine().orElseThrow();
-        List<MachineTestOutcomes.Outcome> results = MachineTestOutcomes.runAll(registry, document, machine);
-        List<MachineDetail.TestDetail> tests = new ArrayList<>();
-        for (int index = 0; index < machine.tests().size(); index++) {
-            tests.add(test(machine, machine.tests().get(index), results.get(index)));
-        }
-        return new MachineDetail(definition.id(), definition.name(), MachineReferences.kindName(machine),
-                machine.edge(), machine.inputNames(), machine.outputNames(), machine.inputsAsBus(),
-                machine.outputsAsBus(), machine.initialStateId().flatMap(machine::state).map(MachineState::name),
-                machine.states().stream().map(MachineReader::state).toList(),
-                machine.transitions().stream().map(transition -> arrow(machine, transition)).toList(), tests,
-                MachineChecks.check(machine).stream().map(finding -> problem(machine, finding)).toList(),
-                partsOf(document, definition.id()), underTest.contains(definition.id()));
+        return new Prepared(definition, partsOf(document, definition.id()), underTest.contains(definition.id()),
+                MachineTestOutcomes.prepare(registry, document, machine));
     }
 
     /** The ids of the pieces of machine {@code definitionId} placed in {@code document} itself, in paint order. */

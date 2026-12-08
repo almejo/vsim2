@@ -30,7 +30,7 @@ class MachineTestOutcomesTest {
                 Optional.of("distinta"))));
 
         assertThat(MachineTestRun.summary(machine).passing()).as("the machine alone").isEqualTo(1);
-        List<MachineTestOutcomes.Outcome> outcomes = MachineTestOutcomes.runAll(registry, document, machine);
+        List<MachineTestOutcomes.Outcome> outcomes = MachineTestOutcomes.prepare(registry, document, machine).run();
 
         assertThat(outcomes.getFirst().verdict()).isEqualTo(MachineTestRun.Verdict.FAIL);
         assertThat(outcomes.getFirst().differences(2)).isNotEmpty();
@@ -46,7 +46,7 @@ class MachineTestOutcomesTest {
                 Optional.of("copia"))));
 
         MachineTestRun.TestSummary summary = MachineTestOutcomes.summary(
-                MachineTestOutcomes.runAll(registry, document, machine));
+                MachineTestOutcomes.prepare(registry, document, machine).run());
 
         assertThat(summary.passing()).isEqualTo(1);
         assertThat(summary.failing()).isZero();
@@ -58,7 +58,7 @@ class MachineTestOutcomesTest {
                 Optional.of("no-existe"))));
 
         MachineTestRun.TestSummary summary = MachineTestOutcomes.summary(
-                MachineTestOutcomes.runAll(registry, document, machine));
+                MachineTestOutcomes.prepare(registry, document, machine).run());
 
         assertThat(summary.passing()).isEqualTo(1);
         assertThat(summary.failing()).isZero();

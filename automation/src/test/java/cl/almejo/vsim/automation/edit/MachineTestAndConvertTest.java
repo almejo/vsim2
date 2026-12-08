@@ -11,9 +11,18 @@ import cl.almejo.vsim.automation.edit.MachineChange.AddArrow;
 import cl.almejo.vsim.automation.edit.MachineChange.AddState;
 import cl.almejo.vsim.automation.edit.MachineChange.SetTest;
 import cl.almejo.vsim.automation.machine.MachineTestRuns;
+import cl.almejo.vsim.core.component.Behavior;
+import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.ComponentCategory;
+import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.DefinitionPin;
@@ -27,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -107,6 +117,49 @@ class MachineTestAndConvertTest {
         });
         assertThat(api.readMachine(DOCUMENT_ID, "Detector").tests()).singleElement()
                 .satisfies(test -> assertThat(test.verdict()).isEqualTo("FAIL"));
+    }
+
+    /**
+     * The comparisons of the machine tools run small simulations: never on the editor thread (the window would freeze),
+     * only the copy of what they read is taken there. A part inside the compared circuit records where it ran.
+     */
+    @Test
+    void theMachineToolsRunTheirComparisonsAwayFromTheEditorThread() {
+        service.edit(request(change(new SetTest("Dos unos", Map.of("x", "0110110"), Map.of("Z", "0001001"),
+                Optional.empty()))));
+        service.edit(request(new ConvertMachine(Optional.of("c"), "Detector", "Detector · circuito", 40, 10,
+                StateEncoding.GRAY, FlipFlopKind.D, GeneratorOptions.DEFAULTS)));
+        List<Boolean> ranOnEditorThread = new CopyOnWriteArrayList<>();
+        circuit.registry().register(new ComponentType("test-recorder", ComponentCategory.DEBUG, new GridSize(2, 2),
+                List.of(PinSpec.input("A", 0, 1)), List.of(), parameters -> new Behavior() {
+                    @Override
+                    public void initialize(BehaviorContext context) {
+                        ranOnEditorThread.add(host.onEditorThread());
+                    }
+
+                    @Override
+                    public void inputChanged(BehaviorContext context, int pinIndex) {
+                        ranOnEditorThread.add(host.onEditorThread());
+                    }
+                }));
+        ComponentDefinition converted = definitionNamed("Detector · circuito");
+        CircuitFragment body = converted.body();
+        List<Component> withRecorder = new ArrayList<>(body.components());
+        withRecorder.add(new Component(new ElementId("recorder"), "test-recorder", new GridPoint(200, 200),
+                Rotation.R0, Map.of(), ""));
+        circuit.document().putDefinition(converted.withBody(new CircuitFragment(withRecorder, body.wires(),
+                body.labels(), body.definitions(), body.frames(), body.stickyNotes())));
+        ComponentDefinition detector = definitionNamed("Detector");
+        StateMachine detectorMachine = detector.machine().orElseThrow();
+        circuit.document().putDefinition(detector.withMachine(detectorMachine.withTests(detectorMachine.tests()
+                .stream().map(saved -> saved.withCompareWith(Optional.of(converted.id()))).toList())));
+
+        assertThat(api.runMachineTest(DOCUMENT_ID, "Detector", Optional.empty(), Optional.empty()).runs())
+                .singleElement().satisfies(run -> assertThat(run.verdict()).isEqualTo("PASS"));
+        assertThat(api.readMachine(DOCUMENT_ID, "Detector").tests()).singleElement()
+                .satisfies(test -> assertThat(test.verdict()).isEqualTo("PASS"));
+
+        assertThat(ranOnEditorThread).as("the compared circuit ran").isNotEmpty().containsOnly(false);
     }
 
     @Test

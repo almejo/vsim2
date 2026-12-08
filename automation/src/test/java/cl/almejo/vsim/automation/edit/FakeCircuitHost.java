@@ -33,6 +33,8 @@ final class FakeCircuitHost extends FakeAutomationHost {
     private static final ComponentTypeRegistry BASE_REGISTRY = StandardComponentTypes.registry();
 
     private final Map<DocumentId, Circuit> circuits = new LinkedHashMap<>();
+    /** True while the work given to {@link #onCircuit} runs: what the editor thread would be doing. */
+    private volatile boolean onEditorThread;
 
     Circuit open(String id) {
         Circuit circuit = new Circuit(new CircuitDocument());
@@ -58,7 +60,19 @@ final class FakeCircuitHost extends FakeAutomationHost {
         if (circuit == null) {
             return CompletableFuture.failedFuture(new AutomationException(AutomationError.DOCUMENT_CLOSED, "closed"));
         }
-        return run(() -> work.apply(circuit));
+        return run(() -> {
+            onEditorThread = true;
+            try {
+                return work.apply(circuit);
+            } finally {
+                onEditorThread = false;
+            }
+        });
+    }
+
+    /** Whether the work given to {@link #onCircuit} is running now: the editor thread is busy with it. */
+    boolean onEditorThread() {
+        return onEditorThread;
     }
 
     /** One open circuit: its version grows with every change of its history's content, like {@code OpenDocument}. */

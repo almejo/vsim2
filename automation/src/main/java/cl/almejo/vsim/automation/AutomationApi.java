@@ -306,9 +306,10 @@ public final class AutomationApi {
      */
     public MachineDetail readMachine(DocumentId id, String machine) {
         Objects.requireNonNull(machine, "machine");
-        // read through the edit host: it knows which machines the user is testing
-        return edits.onCircuit(id, circuit -> MachineReader.read(circuit.registry(), circuit.document(),
-                circuit.machinesUnderTest(), machine));
+        // read through the edit host: it knows which machines the user is testing; the tests (their comparisons run
+        // small simulations) run here, on the caller's thread, never on the editor's
+        return edits.onCircuit(id, circuit -> MachineReader.prepare(circuit.registry(), circuit.document(),
+                circuit.machinesUnderTest(), machine)).read();
     }
 
     /**
@@ -321,8 +322,9 @@ public final class AutomationApi {
         Objects.requireNonNull(machine, "machine");
         Objects.requireNonNull(test, "test");
         Objects.requireNonNull(rows, "rows");
-        return edits.onCircuit(id, circuit -> MachineTestRunner.run(circuit.registry(), circuit.document(), machine, test,
-                rows));
+        // what the runs read is taken on the editor thread; they run here, on the caller's thread
+        return edits.onCircuit(id, circuit -> MachineTestRunner.prepare(circuit.registry(), circuit.document(),
+                machine, test, rows)).run();
     }
 
     /** The problems of circuit {@code id}'s latest simulation. */

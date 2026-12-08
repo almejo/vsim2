@@ -3,7 +3,7 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.machine.ComparisonSnapshot;
 import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineTest;
@@ -72,18 +72,8 @@ final class MachineComparisonRuns {
         }
         key = asked;
         reading = Optional.empty();
-        Snapshot snapshot = Snapshot.of(registry, circuit);
+        ComparisonSnapshot snapshot = ComparisonSnapshot.of(registry, circuit);
         worker.execute(() -> finish(asked, run(snapshot.registry(), snapshot.document(), machine, compared, test)));
-    }
-
-    /** A copy of a circuit's definitions and its registry: a worker reads this, never the circuit's own document. */
-    record Snapshot(ComponentTypeRegistry registry, CircuitDocument document) {
-
-        static Snapshot of(ComponentTypeRegistry registry, CircuitDocument circuit) {
-            CircuitDocument copy = new CircuitDocument();
-            circuit.definitions().forEach(copy::putDefinition);
-            return new Snapshot(SubcircuitTypes.registryOver(registry, copy), copy);
-        }
     }
 
     /** The worker every run of «Comparar con» goes on, so only one small simulation runs at a time. */

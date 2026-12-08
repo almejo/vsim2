@@ -31,27 +31,46 @@ public final class MachineTestRunner {
     }
 
     /**
-     * The runs {@link cl.almejo.vsim.automation.AutomationApi#runMachineTest} asks for, on machine {@code reference}
-     * of {@code document}.
+     * What {@link cl.almejo.vsim.automation.AutomationApi#runMachineTest} asks for, taken of the circuit: the machine's
+     * name, the tests asked and, for saved ones, the tests ready to run with their comparisons.
      */
-    public static MachineTestRuns run(ComponentTypeRegistry registry, CircuitDocument document, String reference, Optional<String> test,
-                                      Optional<MachineTestRuns.Rows> rows) {
+    public record Prepared(String machineName, StateMachine machine, List<MachineTest> asked,
+                           Optional<MachineTestOutcomes.Prepared> saved) {
+
+        /** The runs, with their comparisons: never on the EDT. */
+        public MachineTestRuns run() {
+            List<MachineTestRuns.Run> runs = new ArrayList<>();
+            if (saved.isEmpty()) {
+                MachineTest given = asked.getFirst();
+                runs.add(MachineTestRunner.run(machine, given,
+                        MachineTestOutcomes.Outcome.ofMachine(MachineTestRun.run(machine, given)), Optional.empty()));
+            } else {
+                List<MachineTestOutcomes.Outcome> outcomes = saved.get().run();
+                for (MachineTest test : asked) {
+                    runs.add(MachineTestRunner.run(machine, test, outcomes.get(machine.tests().indexOf(test)),
+                            Optional.of(test.name())));
+                }
+            }
+            return new MachineTestRuns(machineName, runs);
+        }
+    }
+
+    /**
+     * What the runs {@link cl.almejo.vsim.automation.AutomationApi#runMachineTest} asks for, on machine
+     * {@code reference} of {@code document}, take of the circuit. Quick, on the thread that may read the circuit;
+     * {@link Prepared#run} then runs them elsewhere.
+     */
+    public static Prepared prepare(ComponentTypeRegistry registry, CircuitDocument document, String reference,
+                                   Optional<String> test, Optional<MachineTestRuns.Rows> rows) {
         ComponentDefinition definition = MachineReferences.requireMachine(document, reference);
         StateMachine machine = definition.machine().orElseThrow();
-        List<MachineTestRuns.Run> runs = new ArrayList<>();
         if (rows.isPresent()) {
             MachineTest given = new MachineTest(GIVEN_TEST_ID, "", MachineTestText.columns(machine,
                     rows.get().inputs(), rows.get().expected(), rows.get().reset()));
-            runs.add(run(machine, given, MachineTestOutcomes.Outcome.ofMachine(MachineTestRun.run(machine, given)),
-                    Optional.empty()));
-        } else {
-            List<MachineTestOutcomes.Outcome> outcomes = MachineTestOutcomes.runAll(registry, document, machine);
-            for (MachineTest saved : testsAsked(machine, test)) {
-                runs.add(run(machine, saved, outcomes.get(machine.tests().indexOf(saved)),
-                        Optional.of(saved.name())));
-            }
+            return new Prepared(definition.name(), machine, List.of(given), Optional.empty());
         }
-        return new MachineTestRuns(definition.name(), runs);
+        return new Prepared(definition.name(), machine, testsAsked(machine, test),
+                Optional.of(MachineTestOutcomes.prepare(registry, document, machine)));
     }
 
     private static List<MachineTest> testsAsked(StateMachine machine, Optional<String> test) {

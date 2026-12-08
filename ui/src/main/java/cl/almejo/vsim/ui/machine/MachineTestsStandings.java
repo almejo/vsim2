@@ -62,9 +62,8 @@ final class MachineTestsStandings {
         if (!asked.equals(key)) {
             key = asked;
             outcomes = Optional.empty();
-            MachineComparisonRuns.Snapshot snapshot = MachineComparisonRuns.Snapshot.of(registry, circuit);
-            worker.execute(() -> finish(asked, MachineTestOutcomes.runAll(snapshot.registry(), snapshot.document(),
-                    machine)));
+            MachineTestOutcomes.Prepared prepared = MachineTestOutcomes.prepare(registry, circuit, machine);
+            worker.execute(() -> finish(asked, prepared.run()));
         }
         return outcomes;
     }
