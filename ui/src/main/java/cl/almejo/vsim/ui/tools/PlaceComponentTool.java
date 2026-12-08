@@ -1,13 +1,13 @@
 package cl.almejo.vsim.ui.tools;
 
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Guide;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
-import cl.almejo.vsim.ui.actions.MirrorRules;
 import cl.almejo.vsim.core.wiring.NewContact;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.snap.AlignmentLinesPainter;
@@ -113,8 +113,10 @@ public final class PlaceComponentTool extends PlacingTool {
 
     @Override
     public boolean keyStrokePressed(ToolContext context, javax.swing.KeyStroke stroke) {
-        Optional<Orientation> turned = RotateShortcuts.reoriented(context, stroke, orientation,
-                MirrorRules.mirrorable(type.id()));
+        // A part that cannot be mirrored (a screen) takes the mirror keys and keeps its orientation.
+        Optional<Orientation> turned = RotateShortcuts.turned(context, stroke, orientation).or(
+                () -> RotateShortcuts.mirrored(context, stroke, orientation)
+                        .map(mirrored -> StandardComponentTypes.isMirrorable(type.id()) ? mirrored : orientation));
         if (turned.isEmpty()) {
             return false;
         }
@@ -136,8 +138,7 @@ public final class PlaceComponentTool extends PlacingTool {
     }
 
     private Component ghost(ToolContext context) {
-        return type.newComponent(PREVIEW_ID, hover, orientation,
-                ComponentPlacement.startingParameters(context, type, presetParameters), "");
+        return ComponentPlacement.newPart(context, type, PREVIEW_ID, hover, orientation, presetParameters);
     }
 
     /**

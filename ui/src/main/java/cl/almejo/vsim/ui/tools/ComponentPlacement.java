@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.tools;
 import cl.almejo.vsim.core.command.AddElementsCommand;
 import cl.almejo.vsim.core.command.WidthsFollowConnectionCommand;
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.standard.MultiBitOrientation;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -36,8 +37,7 @@ public final class ComponentPlacement {
      */
     public static SnappedPlacement snapped(ToolContext context, ComponentType type, Map<String, Object> presetParameters,
                                            GridPoint raw, Orientation orientation) {
-        Component atOrigin = type.newComponent(PREVIEW_ID, GridPoint.ORIGIN, orientation,
-                startingParameters(context, type, presetParameters), "");
+        Component atOrigin = newPart(context, type, PREVIEW_ID, GridPoint.ORIGIN, orientation, presetParameters);
         return SnappedPlacement.ofBox(context, Optional.of(type.bounds(atOrigin)), context.openDocument().registry(),
                 raw);
     }
@@ -52,8 +52,8 @@ public final class ComponentPlacement {
      */
     public static Component place(ToolContext context, ComponentType type, Map<String, Object> presetParameters,
                                   GridPoint position, Orientation orientation) {
-        Component component = type.newComponent(context.openDocument().document().newComponentId(), position,
-                orientation, startingParameters(context, type, presetParameters), "");
+        Component component = newPart(context, type, context.openDocument().document().newComponentId(), position,
+                orientation, presetParameters);
         WidthsFollowConnectionCommand command = WidthsFollowConnectionCommand.placing(
                 new AddElementsCommand(List.of(component)), Set.of(component.id()), context.openDocument().registry(),
                 context.openDocument()::compiledNetlistOf);
@@ -64,6 +64,16 @@ public final class ComponentPlacement {
         context.componentPlaced(StandardComponentTypes.nameId(type.id(), component.parameters()));
         context.repaint();
         return component;
+    }
+
+    /**
+     * A new part as it is stored: a Switch or LED never keeps a mirror (it goes to the side its pin is on, the pin
+     * where the mirror put it), so what is shown equals what reopening the file gives.
+     */
+    static Component newPart(ToolContext context, ComponentType type, ElementId id, GridPoint position,
+                             Orientation orientation, Map<String, Object> presetParameters) {
+        return MultiBitOrientation.normalized(type.newComponent(id, position, orientation,
+                startingParameters(context, type, presetParameters), ""), type);
     }
 
     /** What a new {@code type} starts with: the tunnel's proposal (if a tunnel), then the preset's parameters. */

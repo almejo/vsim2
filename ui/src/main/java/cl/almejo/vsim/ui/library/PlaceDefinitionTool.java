@@ -177,7 +177,7 @@ public final class PlaceDefinitionTool extends PlacingTool {
 
     @Override
     public boolean keyStrokePressed(ToolContext context, javax.swing.KeyStroke stroke) {
-        java.util.Optional<Orientation> turned = RotateShortcuts.reoriented(context, stroke, orientation, true);
+        java.util.Optional<Orientation> turned = RotateShortcuts.reoriented(context, stroke, orientation);
         if (turned.isEmpty()) {
             return false;
         }

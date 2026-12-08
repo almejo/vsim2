@@ -94,6 +94,28 @@ class PlaceComponentToolTest {
         assertThat(terminalTool.orientation()).isEqualTo(Orientation.UPRIGHT);
     }
 
+    @Test
+    void aSwitchOrLedPlacedWithMIsNeverStoredMirroredAndItsPinStaysWhereTheGhostShowsIt() {
+        for (String typeId : java.util.List.of(StandardComponentTypes.SWITCH, StandardComponentTypes.LED)) {
+            for (Map<String, Object> parameters : java.util.List.<Map<String, Object>>of(Map.of(), Map.of("width", 8))) {
+                ComponentType type = context.openDocument().registry().require(typeId);
+                PlaceComponentTool switchTool = new PlaceComponentTool(type, parameters);
+                switchTool.keyStrokePressed(context, plainM());
+                switchTool.mouseMoved(context, TestToolContext.at(10, 10));
+                switchTool.paintOverlay(TestToolContext.scratchGraphics(), context);
+                Component ghost = (Component) context.ghosts.get(context.ghosts.size() - 1);
+                switchTool.mousePressed(context, TestToolContext.at(10, 10));
+                java.util.List<Component> parts = context.openDocument().document().components();
+                Component placed = parts.get(parts.size() - 1);
+                assertThat(placed.mirrored()).as(typeId + parameters).isFalse();
+                assertThat(ghost.mirrored()).as(typeId + parameters).isFalse();
+                assertThat(placed).isEqualTo(ghost.withId(placed.id()));
+                assertThat(cl.almejo.vsim.core.component.standard.MultiBitOrientation.normalized(placed, type))
+                        .isEqualTo(placed);
+            }
+        }
+    }
+
     private static javax.swing.KeyStroke plainM() {
         return javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_M, 0);
     }

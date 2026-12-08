@@ -34,21 +34,20 @@ public final class RotateShortcuts {
         return Optional.empty();
     }
 
-    /**
-     * {@code orientation} turned or mirrored as {@code stroke} asks, or empty when it is neither a «Girar» nor an
-     * «Espejar» stroke. A part that cannot be {@code mirrorable} (a screen) keeps its orientation on a mirror stroke.
-     */
-    public static Optional<Orientation> reoriented(ToolContext context, KeyStroke stroke, Orientation orientation,
-                                                   boolean mirrorable) {
-        Optional<Boolean> clockwise = clockwise(context, stroke);
-        if (clockwise.isPresent()) {
-            return Optional.of(clockwise.get() ? orientation.clockwise() : orientation.counterClockwise());
-        }
-        return mirror(context, stroke).map(direction -> mirrorable ? mirrored(orientation, direction) : orientation);
+    /** {@code orientation} turned as {@code stroke} asks («Girar», «Girar al revés»), empty for any other stroke. */
+    public static Optional<Orientation> turned(ToolContext context, KeyStroke stroke, Orientation orientation) {
+        return clockwise(context, stroke)
+                .map(clockwise -> clockwise ? orientation.clockwise() : orientation.counterClockwise());
     }
 
-    private static Orientation mirrored(Orientation orientation, MirrorElementsCommand.Direction direction) {
-        return direction == MirrorElementsCommand.Direction.HORIZONTAL ? orientation.screenMirrorHorizontal()
-                : orientation.screenMirrorVertical();
+    /** {@code orientation} mirrored as {@code stroke} asks («Espejar»), empty for any other stroke. */
+    public static Optional<Orientation> mirrored(ToolContext context, KeyStroke stroke, Orientation orientation) {
+        return mirror(context, stroke).map(direction -> direction == MirrorElementsCommand.Direction.HORIZONTAL
+                ? orientation.screenMirrorHorizontal() : orientation.screenMirrorVertical());
+    }
+
+    /** {@code orientation} turned or mirrored as {@code stroke} asks, empty when it is neither stroke. */
+    public static Optional<Orientation> reoriented(ToolContext context, KeyStroke stroke, Orientation orientation) {
+        return turned(context, stroke, orientation).or(() -> mirrored(context, stroke, orientation));
     }
 }
