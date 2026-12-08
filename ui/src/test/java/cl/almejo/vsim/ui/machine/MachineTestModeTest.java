@@ -781,6 +781,7 @@ class MachineTestModeTest {
             Thread.sleep(10);
             javax.swing.SwingUtilities.invokeAndWait(() -> { });
         }
+        javax.swing.SwingUtilities.invokeAndWait(() -> { }); // the answer's turn on the EDT ends: the bar is told too
 
         assertThat(test.comparison().state()).isEqualTo(MachineTestComparison.State.FAILED);
         assertThat(test.bar().message())
