@@ -110,7 +110,7 @@ public final class MachineTestRun {
         return machine.tests().stream().map(test -> run(evaluator, test)).toList();
     }
 
-    /** How the tests of {@code machine} do on it; kept per machine. */
+    /** How the tests of {@code machine} do on it alone, nothing compared; kept per machine. */
     public static TestSummary summary(StateMachine machine) {
         Objects.requireNonNull(machine, "machine");
         TestSummary summary = SUMMARIES.get(machine);
@@ -122,12 +122,7 @@ public final class MachineTestRun {
     }
 
     private static TestSummary summarized(StateMachine machine) {
-        Map<Verdict, Integer> counts = new HashMap<>();
-        for (TestResult result : runAll(machine)) {
-            counts.merge(result.verdict(), 1, Integer::sum);
-        }
-        return new TestSummary(machine.tests().size(), counts.getOrDefault(Verdict.PASS, 0),
-                counts.getOrDefault(Verdict.FAIL, 0), counts.getOrDefault(Verdict.NOTHING_EXPECTED, 0));
+        return MachineTestOutcomes.summary(MachineTestOutcomes.ofMachine(machine));
     }
 
     private static TestResult run(MachineEvaluator evaluator, MachineTest test) {

@@ -85,6 +85,31 @@ class MachineTestAndConvertTest {
     }
 
     @Test
+    void aSavedTestWhoseComparedComponentDiffersFailsEvenWhenTheMachinePassesAndSaysWhere() {
+        service.edit(request(change(new SetTest("Dos unos", Map.of("x", "0110110"), Map.of("Z", "0001001"),
+                Optional.empty()))));
+        service.edit(request(new CreateMachine(Optional.of("o"), "Otra", 0, 0),
+                new EditMachine("Otra", new AddState(Optional.empty(), "S1", 200, 0, Map.of("Z", true), false)),
+                new EditMachine("Otra", new AddArrow(Optional.empty(), "S0", "S1", "x", Map.of())),
+                new EditMachine("Otra", new AddArrow(Optional.empty(), "S0", "S0", "", Map.of())),
+                new EditMachine("Otra", new AddArrow(Optional.empty(), "S1", "S0", "", Map.of()))));
+        ComponentDefinition detector = definitionNamed("Detector");
+        StateMachine detectorMachine = detector.machine().orElseThrow();
+        circuit.document().putDefinition(detector.withMachine(detectorMachine.withTests(detectorMachine.tests()
+                .stream().map(saved -> saved.withCompareWith(Optional.of(definitionNamed("Otra").id()))).toList())));
+
+        MachineTestRuns runs = api.runMachineTest(DOCUMENT_ID, "Detector", Optional.empty(), Optional.empty());
+
+        assertThat(runs.runs()).singleElement().satisfies(run -> {
+            assertThat(run.mismatches()).as("the machine's own columns pass").isEmpty();
+            assertThat(run.verdict()).isEqualTo("FAIL");
+            assertThat(run.comparedDifferences()).isNotEmpty();
+        });
+        assertThat(api.readMachine(DOCUMENT_ID, "Detector").tests()).singleElement()
+                .satisfies(test -> assertThat(test.verdict()).isEqualTo("FAIL"));
+    }
+
+    @Test
     void aGivenTestThatFailsNamesTheColumnAndIsNotSaved() {
         long versionBefore = circuit.version().value();
 

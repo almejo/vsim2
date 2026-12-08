@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.machine.BusText;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.MachineTest;
+import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.MachineTestRun;
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.core.machine.StateMachine;
@@ -209,6 +210,11 @@ final class MachineTestTableModel {
         return results.get(testIndex);
     }
 
+    /** The shown test's run with what the compared component gave: the one place that counts a red column as ✗. */
+    private MachineTestOutcomes.Outcome outcome() {
+        return new MachineTestOutcomes.Outcome(result(), comparison);
+    }
+
     int chosenColumn() {
         return chosenColumn;
     }
@@ -285,17 +291,12 @@ final class MachineTestTableModel {
 
     /** Whether the compared component gave other than the machine for the output {@code pinId} in {@code column}. */
     boolean comparedDiffers(int column, String pinId) {
-        if (comparison.isEmpty()) {
-            return false;
-        }
-        Optional<Boolean> machineValue = columnResult(column).map(result -> result.outputs().get(pinId));
-        return machineValue.isPresent() && !machineValue.equals(compared(column, pinId));
+        return outcome().differs(column, pinId);
     }
 
     /** The outputs where the compared component gave other than the machine in {@code column}, in pin order. */
     private List<String> comparedDifferences(int column) {
-        return machine.outputs().stream().map(MachinePin::id).filter(pinId -> comparedDiffers(column, pinId))
-                .toList();
+        return outcome().differences(column);
     }
 
     /**
@@ -303,8 +304,7 @@ final class MachineTestTableModel {
      * (it differs from the machine), so a test is never all ✓ with red cells. Empty past the columns that ran.
      */
     Optional<MachineTestRun.Verdict> verdict(int column) {
-        return columnResult(column).map(result -> comparedDifferences(column).isEmpty() ? result.verdict()
-                : MachineTestRun.Verdict.FAIL);
+        return columnResult(column).map(result -> outcome().verdict(column));
     }
 
     boolean reset(int column) {
@@ -394,10 +394,18 @@ final class MachineTestTableModel {
 
     /** A tab's title: the test's name and ✓ or ✗ when it has a verdict (the shown test's red columns count). */
     String tabTitle(int index) {
+        return tabTitle(index, Optional.empty());
+    }
+
+    /**
+     * A tab's title as above; the tests that are not shown take their verdict from {@code outcomes} (every test's run
+     * with its comparison, when it is known), else from the machine's own run.
+     */
+    String tabTitle(int index, Optional<List<MachineTestOutcomes.Outcome>> outcomes) {
         String name = tests.get(index).name();
-        boolean red = index == testIndex && IntStream.range(0, result().columns().size())
-                .anyMatch(column -> !comparedDifferences(column).isEmpty());
-        MachineTestRun.Verdict verdict = red ? MachineTestRun.Verdict.FAIL : results.get(index).verdict();
+        MachineTestRun.Verdict verdict = index == testIndex ? outcome().verdict()
+                : outcomes.filter(known -> index < known.size()).map(known -> known.get(index).verdict())
+                .orElseGet(() -> results.get(index).verdict());
         return switch (verdict) {
             case PASS -> Messages.format("machine.test.tab.passing", name);
             case FAIL -> Messages.format("machine.test.tab.failing", name);

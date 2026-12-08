@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachineDraft;
 import cl.almejo.vsim.core.machine.MachineTest;
+import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.MachineTestRun;
 import cl.almejo.vsim.core.machine.MachineTests;
 import cl.almejo.vsim.core.machine.StateMachine;
@@ -71,6 +72,8 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
     private final List<Runnable> removals = new ArrayList<>();
     private final Runnable ended;
     private final MachineComparisonRuns comparisonRuns = new MachineComparisonRuns(this::comparisonAnswered);
+    private final MachineTestsStandings standings = new MachineTestsStandings(outcomes -> comparisonAnswered());
+    private Optional<List<MachineTestOutcomes.Outcome>> outcomes = Optional.empty();
     /**
      * The draft as the table shows it: with the empty first test while it has none (the table's own
      * {@link MachineTestTableModel#shown}, so both see the same «Prueba 1»).
@@ -182,6 +185,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
         removals.add(canvas.addChangeListener(this::refreshBar));
         removals.add(canvas.addChangeListener(this::circuitChanged));
         removals.add(comparisonRuns::forget);
+        removals.add(standings::forget);
         OpenDocument place = canvas.place();
         Runnable definitionLeft = this::end;
         place.addBodyRemovedListener(definitionLeft);
@@ -702,6 +706,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
         MachineTest test = shown.tests().get(chosenTest);
         chosenColumn = Math.clamp(chosenColumn, 0, test.columns().size() - 1);
         comparison = comparisonOf(test);
+        askOutcomes();
         MachineTestRun.TestResult result = MachineTestRun.run(shown, test);
         if (result.stop().isPresent() || result.columns().isEmpty()) {
             activeState = Optional.empty();
@@ -711,6 +716,17 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
                 result.columns().size() - 1));
         activeState = Optional.of(new ActiveMachineState(column.stateId(), Optional.of(column.nextStateId()),
                 column.transitionId()));
+    }
+
+    /** Asks how every test did with «Comparar con» counted; the answer comes apart, and the tabs are told then. */
+    private void askOutcomes() {
+        OpenDocument circuit = canvas.place().circuit();
+        outcomes = standings.ask(circuit.registry(), circuit.document(), shown);
+    }
+
+    @Override
+    public Optional<List<MachineTestOutcomes.Outcome>> outcomes() {
+        return outcomes;
     }
 
     private void refreshBar() {
@@ -760,6 +776,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
         }
         MachineTestComparison before = comparison;
         comparison = comparisonOf(shown.tests().get(chosenTest));
+        askOutcomes();
         if (!comparison.equals(before)) {
             refreshBar();
             listeners.fire(Runnable::run);

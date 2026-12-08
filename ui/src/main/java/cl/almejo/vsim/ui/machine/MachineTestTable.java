@@ -165,7 +165,7 @@ public final class MachineTestTable extends JPanel {
                 tabs.addTab("", emptyPage(false));
             }
             for (int index = 0; index < count; index++) {
-                tabs.setTitleAt(index, model.tabTitle(index));
+                tabs.setTitleAt(index, model.tabTitle(index, session.outcomes()));
                 tabs.setToolTipTextAt(index, null);
                 // the untouched «Prueba 1» has nothing to delete: no «×»
                 closable(index, !model.unwritten());

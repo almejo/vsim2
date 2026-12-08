@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.machine.MachineTest;
+import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.StateMachine;
 
 import java.util.List;
@@ -44,6 +45,15 @@ public interface MachineTestSession {
      */
     default MachineTestComparison comparison() {
         return MachineTestComparison.NONE;
+    }
+
+    /**
+     * How every test of {@link #machine()} did, a red «Comparar con» column counted as failed: for the tabs of the
+     * tests that are not chosen. Empty while their comparisons run (the tabs then show the machine's own verdicts)
+     * and for a session with no circuit around.
+     */
+    default Optional<List<MachineTestOutcomes.Outcome>> outcomes() {
+        return Optional.empty();
     }
 
     /**
