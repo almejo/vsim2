@@ -24,10 +24,12 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
+import java.awt.Paint;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -110,9 +112,16 @@ public final class TabStrip extends JComponent implements Accessible {
     private static final int CORNER = 7;
     /** The group colour band on top of a tab: thick enough to tell the groups apart at a glance. */
     private static final int BAND = 4;
-    /** How much of the group's colour the body of a tab takes (the active one more), so a group reads as one. */
+    /** How much of the group's colour the body of an inactive tab takes, so a group reads as one. */
     private static final double GROUP_TINT = 0.16;
-    private static final double ACTIVE_GROUP_TINT = 0.24;
+    /** The active tab's tint under its band; it fades to the editor's own background at the tab's foot. */
+    private static final double ACTIVE_GROUP_TINT = 0.2;
+    /** How much taller than the others the active tab is drawn (its box, and so the click area, stays the same). */
+    private static final int ACTIVE_LIFT = 3;
+    /** How far the strip's background leans from the editor's toward black (dark) or grey (light). */
+    private static final double STRIP_SHADE = 0.22;
+    /** How far an inactive tab sinks from the editor's background toward the strip's. */
+    private static final double INACTIVE_SINK = 0.8;
     private static final int BUTTON_WIDTH = 20;
     /** Scroll left, scroll right, «+» and the list: the buttons pinned at the right while the tabs overflow. */
     private static final int BUTTON_COUNT = 4;
@@ -574,7 +583,19 @@ public final class TabStrip extends JComponent implements Accessible {
 
     private int naturalWidth(TabStripModel.Tab tab, TabStripModel.Group group, FontMetrics metrics) {
         int fixed = fixedWidth(tab, group, metrics);
-        return Math.min(MAXIMUM_TAB_WIDTH, fixed + metrics.stringWidth(tab.title()));
+        return Math.min(MAXIMUM_TAB_WIDTH, fixed + titleMetrics().stringWidth(tab.title()));
+    }
+
+    /**
+     * The active tab's title font: the tab font in bold. Every title is measured and cut with it, active or not, so
+     * activating a tab never changes its width and the other tabs stay where they are.
+     */
+    Font activeTitleFont() {
+        return tabFont().deriveFont(Font.BOLD);
+    }
+
+    private FontMetrics titleMetrics() {
+        return getFontMetrics(activeTitleFont());
     }
 
     /** Everything of a tab but its title: paddings, icon, dot, badge and ×. */
@@ -615,7 +636,7 @@ public final class TabStrip extends JComponent implements Accessible {
                     TOP_PADDING + (TAB_HEIGHT - BADGE_HEIGHT) / 2, badgeWidth, BADGE_HEIGHT));
         }
         int titleRoom = natural - fixedWidth(tab, group, metrics);
-        return new TabBox(tab, bounds, close, badge, fitted(tab.title(), titleRoom, metrics), groupIndex);
+        return new TabBox(tab, bounds, close, badge, fitted(tab.title(), titleRoom, titleMetrics()), groupIndex);
     }
 
     /** {@code title} cut with «…» to {@code room} pixels. */
@@ -829,7 +850,8 @@ public final class TabStrip extends JComponent implements Accessible {
         Graphics2D graphics = strip.createGraphics();
         paintTabs(graphics, Optional.of(document));
         graphics.dispose();
-        BufferedImage picture = strip.getSubimage(x, TOP_PADDING, width, TAB_HEIGHT);
+        int ghostTop = TOP_PADDING - ACTIVE_LIFT; // the active tab stands taller: keep its top in the picture
+        BufferedImage picture = strip.getSubimage(x, ghostTop, width, TAB_HEIGHT + ACTIVE_LIFT);
         ghost = new JWindow(SwingUtilities.getWindowAncestor(this));
         ghost.setFocusableWindowState(false);
         ghost.setContentPane(new JComponent() {
@@ -838,7 +860,7 @@ public final class TabStrip extends JComponent implements Accessible {
                 graphics.drawImage(picture, 0, 0, null);
             }
         });
-        ghost.setSize(width, TAB_HEIGHT);
+        ghost.setSize(picture.getWidth(), picture.getHeight());
         GraphicsDevice device = getGraphicsConfiguration() == null ? null : getGraphicsConfiguration().getDevice();
         if (device != null && device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.TRANSLUCENT)) {
             ghost.setOpacity(GHOST_OPACITY);
@@ -1003,38 +1025,45 @@ public final class TabStrip extends JComponent implements Accessible {
             if (onlyDocument.isPresent() && !onlyDocument.get().equals(box.tab().document())) {
                 continue;
             }
-            Rectangle clip = box.bounds().intersection(area);
+            boolean active = box.tab().id().equals(activeId);
+            Rectangle clip = paintedBounds(box, active).intersection(area);
             if (clip.isEmpty()) {
                 continue;
             }
             graphics.setClip(previousClip);
             graphics.clip(clip);
-            paintTab(graphics, box, box.tab().id().equals(activeId));
+            paintTab(graphics, box, active);
         }
         graphics.setClip(previousClip);
     }
 
+    /**
+     * Where a tab is drawn: its box, and for the active tab {@link #ACTIVE_LIFT} pixels more above and down through
+     * the strip's bottom line, so it stands taller and joins the editor below.
+     */
+    private Rectangle paintedBounds(TabBox box, boolean active) {
+        Rectangle bounds = box.bounds();
+        if (!active) {
+            return bounds;
+        }
+        int top = bounds.y - ACTIVE_LIFT;
+        return new Rectangle(bounds.x, top, bounds.width, Math.max(getHeight(), HEIGHT) - top);
+    }
+
     private void paintTab(Graphics2D graphics, TabBox box, boolean active) {
         Rectangle bounds = box.bounds();
+        Rectangle painted = paintedBounds(box, active);
         TabStripModel.Tab tab = box.tab();
         Color group = GroupColors.colorOf(tab.document());
         int naturalWidth = box.close().x + CLOSE_SIZE + TAB_PADDING_RIGHT - bounds.x;
-        RoundRectangle2D shape = new RoundRectangle2D.Float(bounds.x, bounds.y, naturalWidth - 1,
-                bounds.height + CORNER, 2 * CORNER, 2 * CORNER);
-        graphics.setColor(mix(active ? activeFill() : inactiveFill(), group, active ? ACTIVE_GROUP_TINT : GROUP_TINT));
+        RoundRectangle2D shape = new RoundRectangle2D.Float(painted.x, painted.y, naturalWidth - 1,
+                painted.height + CORNER, 2 * CORNER, 2 * CORNER);
+        graphics.setPaint(tabFill(painted, group, active));
         graphics.fill(shape);
         graphics.setColor(border());
         graphics.draw(shape);
-        graphics.setColor(group);
-        int bandStart = bounds.x + CORNER / 2;
-        int bandEnd = bounds.x + naturalWidth - 1 - CORNER / 2;
-        if (tab.isMain()) {
-            graphics.fillRect(bandStart, bounds.y + 1, bandEnd - bandStart, BAND);
-        } else {
-            for (int dash = bandStart; dash < bandEnd; dash += 7) { // dashed: a component, not the circuit itself
-                graphics.fillRect(dash, bounds.y + 1, Math.min(4, bandEnd - dash), BAND);
-            }
-        }
+        paintBand(graphics, tab, group, bounds.x + CORNER / 2, bounds.x + naturalWidth - 1 - CORNER / 2,
+                painted.y + 1);
         graphics.setStroke(new BasicStroke(1));
         Color text = active ? textColor() : mutedText();
         int iconX = bounds.x + TAB_PADDING_LEFT;
@@ -1047,18 +1076,52 @@ public final class TabStrip extends JComponent implements Accessible {
         } else {
             paintChipIcon(graphics, iconX, middle, group);
         }
+        Graphics2D titleGraphics = (Graphics2D) graphics.create();
+        try {
+            titleGraphics.setFont(active ? activeTitleFont() : tabFont());
+            paintTitle(titleGraphics, box, iconX + ICON_SIZE + INNER_GAP, middle, text, group);
+        } finally {
+            titleGraphics.dispose();
+        }
+        box.badge().ifPresent(badge -> paintBadge(graphics, badge, group, model.group(tab.document())));
+        paintClose(graphics, box.close(), tab.id().equals(hoveredTabId) && hoveredClose, text);
+    }
+
+    /**
+     * The tab's body: an inactive tab sunk and tinted with its group's colour; the active one tinted under its band
+     * and fading to the editor's own background at its foot, so nothing separates it from the editor.
+     */
+    private static Paint tabFill(Rectangle painted, Color group, boolean active) {
+        if (!active) {
+            return mix(inactiveFill(), group, GROUP_TINT);
+        }
+        return new GradientPaint(0, painted.y + BAND, mix(activeFill(), group, ACTIVE_GROUP_TINT),
+                0, painted.y + painted.height, activeFill());
+    }
+
+    /** The group's band along the tab's top: solid on a circuit's tab, dashed on a component's. */
+    private static void paintBand(Graphics2D graphics, TabStripModel.Tab tab, Color group, int start, int end, int y) {
+        graphics.setColor(group);
+        if (tab.isMain()) {
+            graphics.fillRect(start, y, end - start, BAND);
+        } else {
+            for (int dash = start; dash < end; dash += 7) { // dashed: a component, not the circuit itself
+                graphics.fillRect(dash, y, Math.min(4, end - dash), BAND);
+            }
+        }
+    }
+
+    /** The title from {@code textX}, in the graphics' font, and the «●» after it when the circuit is unsaved. */
+    private static void paintTitle(Graphics2D graphics, TabBox box, int textX, int middle, Color text, Color group) {
         FontMetrics metrics = graphics.getFontMetrics();
-        int textX = iconX + ICON_SIZE + INNER_GAP;
         int baseline = middle + (metrics.getAscent() - metrics.getDescent()) / 2;
         graphics.setColor(text);
         graphics.drawString(box.shownTitle(), textX, baseline);
-        if (tab.isMain() && tab.modified()) {
+        if (box.tab().isMain() && box.tab().modified()) {
             int dotX = textX + metrics.stringWidth(box.shownTitle()) + INNER_GAP;
             graphics.setColor(group);
             graphics.fillOval(dotX, middle - DOT_SIZE / 2, DOT_SIZE, DOT_SIZE);
         }
-        box.badge().ifPresent(badge -> paintBadge(graphics, badge, group, model.group(tab.document())));
-        paintClose(graphics, box.close(), tab.id().equals(hoveredTabId) && hoveredClose, text);
     }
 
     /** The AI's robot in the place of the tab's icon (the tab keeps its width), lifted while it bobs. */
@@ -1301,11 +1364,11 @@ public final class TabStrip extends JComponent implements Accessible {
 
     private static Color stripBackground() {
         Color panel = activeFill();
-        return mix(panel, GroupColors.chromeIsDark() ? Color.BLACK : Color.GRAY, 0.18);
+        return mix(panel, GroupColors.chromeIsDark() ? Color.BLACK : Color.GRAY, STRIP_SHADE);
     }
 
     private static Color inactiveFill() {
-        return mix(activeFill(), stripBackground(), 0.5);
+        return mix(activeFill(), stripBackground(), INACTIVE_SINK);
     }
 
     private static Color border() {

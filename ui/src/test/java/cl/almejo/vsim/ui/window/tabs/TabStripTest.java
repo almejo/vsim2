@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.KeyStroke;
+import javax.swing.UIManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -384,6 +385,59 @@ class TabStripTest {
         int body = image.getRGB(main.x + 4, main.y + main.height - 4) & 0xFFFFFF;
         int plain = java.awt.Color.WHITE.getRGB() & 0xFFFFFF;
         assertThat(distance(body, group)).isLessThan(distance(plain, group) - 40);
+    }
+
+    // --- the active tab stands out (card pestana-activa-visible) ---
+
+    @Test
+    void theActiveTabsTitleIsBold() {
+        assertThat(strip.activeTitleFont().isBold()).isTrue();
+        assertThat(strip.activeTitleFont().getSize2D())
+                .isEqualTo(UIManager.getFont("Label.font").getSize2D());
+    }
+
+    @Test
+    void activatingATabMovesNoTabAndKeepsEveryWidth() {
+        model.activate("lrv");
+        strip.doLayout();
+        Map<String, Rectangle> before = new HashMap<>();
+        model.visibleTabs().forEach(tab -> before.put(tab.id(), bounds(tab.id())));
+        for (String activated : List.of("ram", "counter", "lrv")) {
+            model.activate(activated);
+            strip.doLayout();
+            model.visibleTabs().forEach(tab -> assertThat(bounds(tab.id())).as(activated + " active: " + tab.id())
+                    .isEqualTo(before.get(tab.id())));
+        }
+    }
+
+    /** Colour distances (sum of the three channel differences) the active tab's test reads as «the same» or «other». */
+    private static final double SAME_AS_THE_EDITOR = 8;
+    private static final double A_VISIBLE_LINE = 20;
+    private static final double THE_GROUPS_BAND = 30;
+    private static final double NOT_THE_GROUPS_BAND = 60;
+
+    @Test
+    void theActiveTabStandsTallerAndJoinsTheEditorBelowWithoutALine() {
+        model.activate("lrv"); // a circuit tab: its band is solid, not dashed
+        strip.doLayout();
+        BufferedImage image = painted();
+        Rectangle active = bounds("lrv");
+        Rectangle inactive = bounds("counter");
+        int bottom = TabStrip.HEIGHT - 1;
+        int editor = UIManager.getColor("Panel.background").getRGB() & 0xFFFFFF;
+        int below = image.getRGB(active.x + active.width / 2, bottom) & 0xFFFFFF;
+        assertThat(distance(below, editor)).as("under the active tab: the editor's background")
+                .isLessThan(SAME_AS_THE_EDITOR);
+        int line = image.getRGB(inactive.x + inactive.width / 2, bottom) & 0xFFFFFF;
+        assertThat(distance(line, editor)).as("under an inactive tab: the strip's line")
+                .isGreaterThan(A_VISIBLE_LINE);
+        int group = GroupColors.colorOf(PROCESSOR).getRGB() & 0xFFFFFF;
+        int aboveActive = image.getRGB(active.x + active.width / 2, active.y - 1) & 0xFFFFFF;
+        int aboveInactive = image.getRGB(inactive.x + inactive.width / 2, inactive.y - 1) & 0xFFFFFF;
+        assertThat(distance(aboveActive, group)).as("the active tab's band rises above the others")
+                .isLessThan(THE_GROUPS_BAND);
+        assertThat(distance(aboveInactive, GroupColors.colorOf(COUNTER).getRGB() & 0xFFFFFF))
+                .as("an inactive tab keeps its height").isGreaterThan(NOT_THE_GROUPS_BAND);
     }
 
     // --- the AI's mark (fix round D, item 5n) ---
