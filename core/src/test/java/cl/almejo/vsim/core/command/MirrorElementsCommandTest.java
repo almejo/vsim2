@@ -271,4 +271,37 @@ class MirrorElementsCommandTest {
         mirror(Direction.HORIZONTAL, List.of(narrow.id()));
         assertThat(current(narrow.id())).isEqualTo(narrow);
     }
+
+    @Test
+    void mirroringAMultiBitPartAlongItsPinSideTwiceIsTheIdentityAlone() {
+        for (String typeId : List.of(StandardComponentTypes.LED, StandardComponentTypes.SWITCH)) {
+            for (String side : List.of("left", "right", "top", "bottom")) {
+                for (Direction direction : Direction.values()) {
+                    document = new CircuitDocument();
+                    Component part = place(typeId, 10, 10, Orientation.UPRIGHT, Map.of("width", 4, "side", side));
+                    mirror(direction, List.of(part.id()));
+                    mirror(direction, List.of(part.id()));
+                    assertThat(current(part.id())).as(typeId + " " + side + " " + direction).isEqualTo(part);
+                }
+            }
+        }
+    }
+
+    @Test
+    void mirroringAGroupWithAMultiBitLedTwiceIsTheIdentity() {
+        for (Direction direction : Direction.values()) {
+            document = new CircuitDocument();
+            Component and = place(StandardComponentTypes.AND, 3, 5, Orientation.UPRIGHT, Map.of());
+            Component led = place(StandardComponentTypes.LED, 11, 4, Orientation.UPRIGHT, Map.of("width", 4));
+            GridPoint pin = pin(led.id(), 0);
+            Wire wire = new Wire(document.newWireId(), pin, pin.translate(-2, 0));
+            document.add(wire);
+            List<ElementId> ids = List.of(and.id(), led.id(), wire.id());
+            mirror(direction, ids);
+            mirror(direction, ids);
+            assertThat(current(and.id())).as(direction.toString()).isEqualTo(and);
+            assertThat(current(led.id())).as(direction.toString()).isEqualTo(led);
+            assertThat(document.element(wire.id()).orElseThrow()).isEqualTo(wire);
+        }
+    }
 }

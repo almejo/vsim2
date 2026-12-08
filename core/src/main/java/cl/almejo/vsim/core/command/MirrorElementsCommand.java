@@ -48,14 +48,12 @@ public final class MirrorElementsCommand implements Command {
     }
 
     private final List<ElementId> ids;
-    private final Direction direction;
-    private final ComponentTypeRegistry registry;
+    private final Mirroring mirroring;
     private List<DocumentElement> previous = List.of();
 
     public MirrorElementsCommand(Collection<ElementId> ids, Direction direction, ComponentTypeRegistry registry) {
         this.ids = List.copyOf(ids);
-        this.direction = direction;
-        this.registry = registry;
+        this.mirroring = new Mirroring(direction, registry);
     }
 
     /** Whether applying this command now would change {@code document} (a lone text label on the axis does not). */
@@ -79,32 +77,14 @@ public final class MirrorElementsCommand implements Command {
      */
     public static List<DocumentElement> mirroredGroup(List<DocumentElement> elements, Direction direction,
                                                       ComponentTypeRegistry registry) {
-        MirrorElementsCommand command = new MirrorElementsCommand(List.of(), direction, registry);
         Map<DocumentElement, DocumentElement> after = new IdentityHashMap<>();
-        command.mirroredElements(elements).forEach(mirror -> after.put(mirror.before(), mirror.after()));
+        new Mirroring(direction, registry).mirroredElements(elements)
+                .forEach(mirror -> after.put(mirror.before(), mirror.after()));
         return elements.stream().map(element -> after.getOrDefault(element, element)).toList();
     }
 
     private List<Mirror> mirrored(CircuitDocument document) {
-        return mirroredElements(ids.stream().map(document::element).flatMap(Optional::stream).toList());
-    }
-
-    private List<Mirror> mirroredElements(List<DocumentElement> elements) {
-        boolean holdsAScreen = elements.stream().anyMatch(element -> element instanceof Component component
-                && !StandardComponentTypes.isMirrorable(component.typeId()));
-        Optional<Bounds> bounds = holdsAScreen ? Optional.empty() : ElementBounds.union(elements, registry);
-        if (bounds.isEmpty()) {
-            return List.of();
-        }
-        Axis axis = new Axis(direction, bounds.get());
-        List<Mirror> mirrored = new ArrayList<>();
-        for (DocumentElement element : elements) {
-            DocumentElement reflected = reflected(element, axis);
-            if (!reflected.equals(element)) {
-                mirrored.add(new Mirror(element, reflected));
-            }
-        }
-        return mirrored;
+        return mirroring.mirroredElements(ids.stream().map(document::element).flatMap(Optional::stream).toList());
     }
 
     @Override
@@ -144,39 +124,74 @@ public final class MirrorElementsCommand implements Command {
         }
     }
 
-    private DocumentElement reflected(DocumentElement element, Axis axis) {
-        return switch (element) {
-            case Component component when MultiBitOrientation.hasSide(component) ->
-                    MultiBitOrientation.mirroredAbout(component, typeOf(component), axis::reflect,
-                            axis.horizontal());
-            case Component component -> mirroredPart(component, axis);
-            case Wire wire -> wire.withEndpoints(axis.reflect(wire.start()), axis.reflect(wire.end()));
-            case TextLabel label -> label.placed(label.id(), axis.reflect(label.position()));
-            case Frame frame -> mirroredFrame(frame, axis);
-            case StickyNote note -> mirroredNote(note, axis);
-        };
-    }
+    /** What a mirror needs to know: the direction and the registry that gives the boxes of the parts. */
+    private record Mirroring(Direction direction, ComponentTypeRegistry registry) {
 
-    private Component mirroredPart(Component component, Axis axis) {
-        ComponentType type = typeOf(component);
-        Orientation after = axis.reflect(component.orientation());
-        GridPoint origin = after.originIn(axis.reflect(type.bounds(component)));
-        return component.withOrientation(after).withPosition(origin);
-    }
+        List<Mirror> mirroredElements(List<DocumentElement> elements) {
+            boolean holdsAScreen = elements.stream().anyMatch(element -> element instanceof Component component
+                    && !StandardComponentTypes.isMirrorable(component.typeId()));
+            Optional<Bounds> bounds = holdsAScreen ? Optional.empty() : boundsOf(elements);
+            if (bounds.isEmpty()) {
+                return List.of();
+            }
+            Axis axis = new Axis(direction, bounds.get());
+            List<Mirror> mirrored = new ArrayList<>();
+            for (DocumentElement element : elements) {
+                DocumentElement reflected = reflected(element, axis);
+                if (!reflected.equals(element)) {
+                    mirrored.add(new Mirror(element, reflected));
+                }
+            }
+            return mirrored;
+        }
 
-    private static Frame mirroredFrame(Frame frame, Axis axis) {
-        Bounds box = axis.reflect(new Bounds(frame.topLeft().x(), frame.topLeft().y(), frame.width(), frame.height()));
-        return frame.withRectangle(new GridPoint(box.x(), box.y()), frame.width(), frame.height());
-    }
+        /** The bounds of the group; a Switch or LED counts as {@link MultiBitOrientation#mirrorBox}. */
+        private Optional<Bounds> boundsOf(List<DocumentElement> elements) {
+            Bounds result = null;
+            for (DocumentElement element : elements) {
+                Bounds bounds = element instanceof Component component && MultiBitOrientation.hasSide(component)
+                        ? MultiBitOrientation.mirrorBox(component, typeOf(component),
+                                direction == Direction.HORIZONTAL)
+                        : ElementBounds.of(element, registry);
+                result = result == null ? bounds : result.union(bounds);
+            }
+            return Optional.ofNullable(result);
+        }
 
-    private static StickyNote mirroredNote(StickyNote note, Axis axis) {
-        Bounds box = axis.reflect(new Bounds(note.position().x(), note.position().y(), note.visibleWidth(),
-                note.visibleHeight()));
-        return note.placed(note.id(), new GridPoint(box.x(), box.y()));
-    }
+        private DocumentElement reflected(DocumentElement element, Axis axis) {
+            return switch (element) {
+                case Component component when MultiBitOrientation.hasSide(component) ->
+                        MultiBitOrientation.mirroredAbout(component, typeOf(component), axis::reflect,
+                                axis.horizontal());
+                case Component component -> mirroredPart(component, axis);
+                case Wire wire -> wire.withEndpoints(axis.reflect(wire.start()), axis.reflect(wire.end()));
+                case TextLabel label -> label.placed(label.id(), axis.reflect(label.position()));
+                case Frame frame -> mirroredFrame(frame, axis);
+                case StickyNote note -> mirroredNote(note, axis);
+            };
+        }
 
-    private ComponentType typeOf(Component component) {
-        return registry.typeOf(component);
+        private Component mirroredPart(Component component, Axis axis) {
+            ComponentType type = typeOf(component);
+            Orientation after = axis.reflect(component.orientation());
+            GridPoint origin = after.originIn(axis.reflect(type.bounds(component)));
+            return component.withOrientation(after).withPosition(origin);
+        }
+
+        private Frame mirroredFrame(Frame frame, Axis axis) {
+            Bounds box = axis.reflect(new Bounds(frame.topLeft().x(), frame.topLeft().y(), frame.width(), frame.height()));
+            return frame.withRectangle(new GridPoint(box.x(), box.y()), frame.width(), frame.height());
+        }
+
+        private StickyNote mirroredNote(StickyNote note, Axis axis) {
+            Bounds box = axis.reflect(new Bounds(note.position().x(), note.position().y(), note.visibleWidth(),
+                    note.visibleHeight()));
+            return note.placed(note.id(), new GridPoint(box.x(), box.y()));
+        }
+
+        private ComponentType typeOf(Component component) {
+            return registry.typeOf(component);
+        }
     }
 
     private record Mirror(DocumentElement before, DocumentElement after) {

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 
@@ -81,14 +82,40 @@ public final class MultiBitOrientation {
         return MultiBitLayout.defaultSideOf(component.typeId()).isPresent();
     }
 
+    private static final Map<String, String> LEFT_RIGHT = Map.of(MultiBitLayout.LEFT, MultiBitLayout.RIGHT,
+            MultiBitLayout.RIGHT, MultiBitLayout.LEFT);
+    private static final Map<String, String> TOP_BOTTOM = Map.of(MultiBitLayout.TOP, MultiBitLayout.BOTTOM,
+            MultiBitLayout.BOTTOM, MultiBitLayout.TOP);
+
     /** {@code side} mirrored left to right ({@code horizontal}) or top to bottom: the other two sides stay. */
     static String mirroredSide(String side, boolean horizontal) {
-        if (horizontal) {
-            return MultiBitLayout.LEFT.equals(side) ? MultiBitLayout.RIGHT
-                    : MultiBitLayout.RIGHT.equals(side) ? MultiBitLayout.LEFT : side;
+        return (horizontal ? LEFT_RIGHT : TOP_BOTTOM).getOrDefault(side, side);
+    }
+
+    /**
+     * The box of a Switch or LED that a mirror of a group takes into account: when the mirror runs along the side its
+     * pin is on, the part is not flipped but its pin must land on the reflected point, so its box counts as the one
+     * made symmetric about the pin in that direction (otherwise the part would creep one unit at every mirror).
+     */
+    public static Bounds mirrorBox(Component component, ComponentType type, boolean horizontal) {
+        Component upright = normalized(component, type);
+        Bounds box = type.bounds(upright);
+        String side = pinSideOf(upright, type);
+        GridPoint pin = type.pinLocation(upright, 0);
+        boolean alongSide = horizontal ? isTopOrBottom(side) : !isTopOrBottom(side);
+        if (!alongSide) {
+            return box;
         }
-        return MultiBitLayout.TOP.equals(side) ? MultiBitLayout.BOTTOM
-                : MultiBitLayout.BOTTOM.equals(side) ? MultiBitLayout.TOP : side;
+        if (horizontal) {
+            int half = Math.max(pin.x() - box.x(), box.maximumX() - pin.x());
+            return new Bounds(pin.x() - half, box.y(), 2 * half, box.height());
+        }
+        int half = Math.max(pin.y() - box.y(), box.maximumY() - pin.y());
+        return new Bounds(box.x(), pin.y() - half, box.width(), 2 * half);
+    }
+
+    private static boolean isTopOrBottom(String side) {
+        return MultiBitLayout.TOP.equals(side) || MultiBitLayout.BOTTOM.equals(side);
     }
 
     /**
