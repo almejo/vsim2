@@ -10,12 +10,14 @@ import cl.almejo.vsim.core.machine.MachineKind;
 import cl.almejo.vsim.core.machine.MachineLimits;
 import cl.almejo.vsim.core.machine.MachineNote;
 import cl.almejo.vsim.core.machine.MachineState;
+import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.MachineText;
 import cl.almejo.vsim.core.machine.MachineTransition;
 import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateColor;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.simulation.MachineProblem;
+import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.clipboard.FragmentRefusingTransferHandler;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.NoteColorNames;
@@ -115,6 +117,8 @@ final class MachineInspectorRows extends VerticalScrollPanel {
     private final transient Supplier<String> deleteKey;
     /** What each field of the rows shown would say now; run after a change that does not rebuild them. */
     private final transient List<Runnable> refreshers = new ArrayList<>();
+    /** How the saved tests did with «Comparar con» counted; its runs go apart, and it tells when they end. */
+    private final transient MachineTestsStandings testStandings = new MachineTestsStandings(this::testStandingsChanged);
     /** The fields' applies of what was typed and not applied yet, run before the rows change for another selection. */
     private final transient List<Runnable> pendingApplies = new ArrayList<>();
     private boolean disposed;
@@ -666,16 +670,30 @@ final class MachineInspectorRows extends VerticalScrollPanel {
         refreshers.add(pins::refresh);
         addHeader(Messages.text("machine.tests.row"));
         // wrapped: «2 pruebas: 2 sin valores esperados» was cut at 150 % and 200 % (fix round 4)
-        JTextArea tests = new Hint(MachineTestsText.of(machine), false);
+        JTextArea tests = new Hint(testsText(machine), false);
         add(tests, WIDE);
         testsLabel = Optional.of(tests);
-        refreshers.add(() -> canvas.machine().ifPresent(machineNow -> tests.setText(MachineTestsText.of(machineNow))));
+        refreshers.add(() -> canvas.machine().ifPresent(machineNow -> tests.setText(testsText(machineNow))));
         JButton test = new JButton(Messages.text("machine.tests.start"));
         test.setToolTipText(Messages.text(testing ? "machine.test.alreadyTesting" : "machine.palette.testHint"));
         test.addActionListener(event -> startTest.run());
         test.setEnabled(!testing);
         add(test, "span 2, left");
         testButton = Optional.of(test);
+    }
+
+    /** How the machine's tests did, a red «Comparar con» column counted as failed (the comparison runs apart). */
+    private String testsText(StateMachine machine) {
+        OpenDocument circuit = canvas.place().circuit();
+        return MachineTestsText.of(machine, testStandings.ask(circuit.registry(), circuit.document(), machine));
+    }
+
+    /** The machine's tests said again once their comparisons ended. */
+    private void testStandingsChanged(List<MachineTestOutcomes.Outcome> outcomes) {
+        if (!disposed) {
+            canvas.machine().ifPresent(machine -> testsLabel.ifPresent(
+                    label -> label.setText(MachineTestsText.of(machine, Optional.of(outcomes)))));
+        }
     }
 
     /** «1 prueba: falla ✗» in the machine's own rows; empty when another element is selected. */

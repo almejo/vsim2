@@ -57,8 +57,20 @@ final class MachinePieceRows implements PropertiesPanel.ComponentRows {
         rows.add(Messages.text("machine.properties.states"), new JLabel(statesText(machine.get())));
         rows.add(Messages.text("machine.properties.kind"), new JLabel(MachineInspectorRows.kindOf(machine.get())));
         rows.add(Messages.text("parameter.edge"), new JLabel(edgeText(machine.get())));
-        rows.add(Messages.text("machine.tests.row"), new JLabel(MachineTestsText.of(machine.get())));
+        rows.add(Messages.text("machine.tests.row"), testsLabel(machine.get()));
         rows.addWide(new JButton(Actions.of(Messages.text("machine.piece.enter"), () -> enter.accept(component))));
+    }
+
+    /**
+     * How the machine's tests did, a red «Comparar con» column counted as failed: the machine's own verdicts at once,
+     * and again when the comparisons (they run apart from the EDT) end.
+     */
+    private JLabel testsLabel(StateMachine machine) {
+        JLabel label = new JLabel();
+        MachineTestsStandings standings = new MachineTestsStandings(
+                outcomes -> label.setText(MachineTestsText.of(machine, Optional.of(outcomes))));
+        label.setText(MachineTestsText.of(machine, standings.ask(place.registry(), place.document(), machine)));
+        return label;
     }
 
     /** «x, y»; as a bus, «in[1:0] = x·0 y·1»; «—» without inputs. */

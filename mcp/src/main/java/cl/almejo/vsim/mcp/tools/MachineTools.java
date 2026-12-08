@@ -206,7 +206,7 @@ final class MachineTools {
                         + "user's test mode): inputs/expected/reset given here (not saved), else the saved test "
                         + "named, else all saved tests. Each run: verdict, the state of each column, every output "
                         + "just before each clock edge, and each expected value that did not come out (column from "
-                        + "0).",
+                        + "0); a compared component's differences also fail (comparedDifferences).",
                 Schema.object("")
                         .property("document", Common.document())
                         .property("machine", name())

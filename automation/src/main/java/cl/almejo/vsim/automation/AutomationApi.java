@@ -307,8 +307,8 @@ public final class AutomationApi {
     public MachineDetail readMachine(DocumentId id, String machine) {
         Objects.requireNonNull(machine, "machine");
         // read through the edit host: it knows which machines the user is testing
-        return edits.onCircuit(id, circuit -> MachineReader.read(circuit.document(), circuit.machinesUnderTest(),
-                machine));
+        return edits.onCircuit(id, circuit -> MachineReader.read(circuit.registry(), circuit.document(),
+                circuit.machinesUnderTest(), machine));
     }
 
     /**
@@ -321,7 +321,8 @@ public final class AutomationApi {
         Objects.requireNonNull(machine, "machine");
         Objects.requireNonNull(test, "test");
         Objects.requireNonNull(rows, "rows");
-        return edits.onCircuit(id, circuit -> MachineTestRunner.run(circuit.document(), machine, test, rows));
+        return edits.onCircuit(id, circuit -> MachineTestRunner.run(circuit.registry(), circuit.document(), machine, test,
+                rows));
     }
 
     /** The problems of circuit {@code id}'s latest simulation. */

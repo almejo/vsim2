@@ -1,6 +1,7 @@
 package cl.almejo.vsim.automation.machine;
 
 import cl.almejo.vsim.automation.read.MachineProblemViews;
+import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -10,7 +11,7 @@ import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.MachineFinding;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.MachineTest;
-import cl.almejo.vsim.core.machine.MachineTestRun;
+import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.MachineTransition;
 import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateMachine;
@@ -31,10 +32,11 @@ public final class MachineReader {
      * The machine {@code reference} names among {@code document}'s definitions; {@code underTest} holds the ids of
      * the machines the user is testing now.
      */
-    public static MachineDetail read(CircuitDocument document, Set<String> underTest, String reference) {
+    public static MachineDetail read(ComponentTypeRegistry registry, CircuitDocument document, Set<String> underTest,
+                                     String reference) {
         ComponentDefinition definition = MachineReferences.requireMachine(document, reference);
         StateMachine machine = definition.machine().orElseThrow();
-        List<MachineTestRun.TestResult> results = MachineTestRun.runAll(machine);
+        List<MachineTestOutcomes.Outcome> results = MachineTestOutcomes.runAll(registry, document, machine);
         List<MachineDetail.TestDetail> tests = new ArrayList<>();
         for (int index = 0; index < machine.tests().size(); index++) {
             tests.add(test(machine, machine.tests().get(index), results.get(index)));
@@ -78,10 +80,10 @@ public final class MachineReader {
     }
 
     private static MachineDetail.TestDetail test(StateMachine machine, MachineTest test,
-                                                 MachineTestRun.TestResult result) {
+                                                 MachineTestOutcomes.Outcome outcome) {
         return new MachineDetail.TestDetail(test.id(), test.name(), test.columns().size(),
                 MachineTestText.inputs(machine, test), MachineTestText.expected(machine, test),
-                MachineTestText.reset(test), result.verdict().name());
+                MachineTestText.reset(test), outcome.verdict().name());
     }
 
     private static MachineDetail.ProblemDetail problem(StateMachine machine, MachineFinding finding) {

@@ -72,10 +72,23 @@ final class MachineComparisonRuns {
         }
         key = asked;
         reading = Optional.empty();
-        CircuitDocument snapshot = new CircuitDocument(); // the worker reads this copy, never the circuit's document
-        circuit.definitions().forEach(snapshot::putDefinition);
-        ComponentTypeRegistry snapshotTypes = SubcircuitTypes.registryOver(registry, snapshot);
-        worker.execute(() -> finish(asked, run(snapshotTypes, snapshot, machine, compared, test)));
+        Snapshot snapshot = Snapshot.of(registry, circuit);
+        worker.execute(() -> finish(asked, run(snapshot.registry(), snapshot.document(), machine, compared, test)));
+    }
+
+    /** A copy of a circuit's definitions and its registry: a worker reads this, never the circuit's own document. */
+    record Snapshot(ComponentTypeRegistry registry, CircuitDocument document) {
+
+        static Snapshot of(ComponentTypeRegistry registry, CircuitDocument circuit) {
+            CircuitDocument copy = new CircuitDocument();
+            circuit.definitions().forEach(copy::putDefinition);
+            return new Snapshot(SubcircuitTypes.registryOver(registry, copy), copy);
+        }
+    }
+
+    /** The worker every run of «Comparar con» goes on, so only one small simulation runs at a time. */
+    static Executor sharedWorker() {
+        return WORKER;
     }
 
     /** What the last {@link #ask} gave, once its run finished; empty until then. Starts nothing. */
