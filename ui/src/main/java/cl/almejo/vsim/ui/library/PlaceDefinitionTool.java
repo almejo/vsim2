@@ -24,6 +24,8 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
@@ -44,31 +46,59 @@ public final class PlaceDefinitionTool extends PlacingTool {
     private GridPoint hover;
 
     public PlaceDefinitionTool(DefinitionBundle bundle) {
-        this(bundle, null);
+        this(bundle, Extras.NONE);
     }
 
     /**
      * What a definition made on the spot (a converted, duplicated or inferred machine) adds to placing: it exists
      * only if it is placed, so the tool says what to do while it is active and what was not added if it ends without
-     * placing. One value is shared by the tool of every pane.
-     *
-     * @param undoLabel   the message key of the undo step
-     * @param hint        what the status bar says while the tool is active
-     * @param cancelled   what the status line says when the tool ends (Esc, a right click, another tool) before placing
-     * @param enterPlaced whether the new piece's own tab opens once it is placed
-     * @param alongside   other edits that go in the same undo step as the placing, made from the document as it is
-     *                    when the click comes (a machine's tests that now compare with the new circuit)
+     * placing. One value is shared by the tool of every pane. {@link #NONE} is plain placing, of a definition that
+     * already exists.
      */
-    public record Extras(String undoLabel, String hint, String cancelled, boolean enterPlaced,
-                         AtomicBoolean settled, Function<CircuitDocument, List<Command>> alongside) {
+    public static final class Extras {
+
+        /** A piece of a definition that already exists: «Agregar» as its undo step, no hint, nothing to say on Esc. */
+        public static final Extras NONE = new Extras("command.add", "", Optional.empty(), false,
+                document -> List.of());
+
+        private final String undoLabel;
+        private final String hint;
+        private final Optional<String> cancelled;
+        private final boolean enterPlaced;
+        private final Function<CircuitDocument, List<Command>> alongside;
+        /** Whether the piece was placed or the cancel told already, by the tool of any pane. */
+        private final AtomicBoolean settled = new AtomicBoolean();
+
+        private Extras(String undoLabel, String hint, Optional<String> cancelled, boolean enterPlaced,
+                       Function<CircuitDocument, List<Command>> alongside) {
+            this.undoLabel = Objects.requireNonNull(undoLabel, "undoLabel");
+            this.hint = Objects.requireNonNull(hint, "hint");
+            this.cancelled = Objects.requireNonNull(cancelled, "cancelled");
+            this.enterPlaced = enterPlaced;
+            this.alongside = Objects.requireNonNull(alongside, "alongside");
+        }
 
         public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced) {
             return of(undoLabel, hint, cancelled, enterPlaced, document -> List.of());
         }
 
+        /**
+         * @param undoLabel   the message key of the undo step
+         * @param hint        what the status bar says while the tool is active
+         * @param cancelled   what the status line says when the tool ends (Esc, a right click, another tool) before
+         *                    placing
+         * @param enterPlaced whether the new piece's own tab opens once it is placed
+         * @param alongside   other edits that go in the same undo step as the placing, made from the document as it
+         *                    is when the click comes (a machine's tests that now compare with the new circuit)
+         */
         public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced,
                                 Function<CircuitDocument, List<Command>> alongside) {
-            return new Extras(undoLabel, hint, cancelled, enterPlaced, new AtomicBoolean(), alongside);
+            return new Extras(undoLabel, hint, Optional.of(cancelled), enterPlaced, alongside);
+        }
+
+        /** True the first time only, on whichever pane: the piece is placed, or its cancel is told, once. */
+        private boolean settle() {
+            return settled.compareAndSet(false, true);
         }
     }
 
@@ -82,7 +112,7 @@ public final class PlaceDefinitionTool extends PlacingTool {
     }
 
     public PlaceDefinitionTool(DefinitionBundle bundle, Extras extras) {
-        this.extras = extras;
+        this.extras = Objects.requireNonNull(extras, "extras");
         this.bundle = bundle;
         this.type = SubcircuitTypes.typeOf(bundle.root());
         this.definitions = new CircuitFragment(List.of(), List.of(), List.of(), bundle.all());
@@ -103,17 +133,13 @@ public final class PlaceDefinitionTool extends PlacingTool {
         OpenDocument openDocument = context.openDocument();
         Component instance = type.newComponent(openDocument.document().newComponentId(), event.snapped(), rotation,
                 Map.of(), "");
-        if (extras != null) {
-            extras.settled().set(true);
-        }
+        extras.settle();
         List<Command> steps = new ArrayList<>(List.of(new PutDefinitionsCommand(bundle.all()),
                 new AddElementsCommand(List.of(instance))));
-        if (extras != null) {
-            steps.addAll(extras.alongside().apply(openDocument.document()));
-        }
-        openDocument.execute(new CompositeCommand(extras == null ? "command.add" : extras.undoLabel(), steps));
+        steps.addAll(extras.alongside.apply(openDocument.document()));
+        openDocument.execute(new CompositeCommand(extras.undoLabel, steps));
         context.selection().select(instance.id());
-        if (extras != null && extras.enterPlaced()) {
+        if (extras.enterPlaced) {
             context.enterComponent(instance);
         }
         context.componentPlaced(type.id());
@@ -122,14 +148,12 @@ public final class PlaceDefinitionTool extends PlacingTool {
 
     @Override
     public String gesturePhrase(ToolContext context) {
-        return extras == null ? "" : extras.hint();
+        return extras.hint;
     }
 
     @Override
     public void deactivated(ToolContext context) {
-        if (extras != null && extras.settled().compareAndSet(false, true)) {
-            context.showNotice(extras.cancelled());
-        }
+        extras.cancelled.filter(notice -> extras.settle()).ifPresent(context::showNotice);
     }
 
     @Override
