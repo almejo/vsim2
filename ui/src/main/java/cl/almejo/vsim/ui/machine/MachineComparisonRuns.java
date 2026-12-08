@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.machine.ComparisonSnapshot;
 import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineTest;
+import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.StateMachine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,6 +52,11 @@ final class MachineComparisonRuns {
     /** The latest ask: written on the EDT, read by the worker too, which skips a run asked before it. */
     private volatile Key key;
     private Optional<ComponentComparison.Reading> reading = Optional.empty();
+    private Optional<String> failure = Optional.empty();
+
+    /** What a run gave: the component's reading, or why it could not compare. */
+    private record Answer(Optional<ComponentComparison.Reading> reading, Optional<String> failure) {
+    }
 
     /** Runs on the shared worker and answers on the EDT. */
     MachineComparisonRuns(Runnable changed) {
@@ -76,6 +82,7 @@ final class MachineComparisonRuns {
         }
         key = asked;
         reading = Optional.empty();
+        failure = Optional.empty();
         ComparisonSnapshot snapshot = ComparisonSnapshot.of(registry, circuit);
         worker.execute(() -> {
             if (asked == key) { // a newer ask (or forget) came before this run started: it is not wanted
@@ -94,31 +101,41 @@ final class MachineComparisonRuns {
         return reading;
     }
 
+    /** Why the last {@link #ask}'s run could not compare, once it ended so; empty otherwise. Starts nothing. */
+    Optional<String> failure() {
+        return failure;
+    }
+
     /** Forgets what was asked: the next ask runs again, and an answer on its way is dropped. */
     void forget() {
         key = null;
         reading = Optional.empty();
+        failure = Optional.empty();
     }
 
-    private static Optional<ComponentComparison.Reading> run(ComponentTypeRegistry registry, CircuitDocument snapshot,
-                                                             StateMachine machine, ComponentDefinition compared,
-                                                             MachineTest test) {
+    /**
+     * The worker's run, every failure caught here (a part nobody knows, a broken nested definition, a bug): logged and
+     * answered with why, never left running for ever.
+     */
+    private static Answer run(ComponentTypeRegistry registry, CircuitDocument snapshot, StateMachine machine,
+                              ComponentDefinition compared, MachineTest test) {
         try {
-            return ComponentComparison.prepare(registry, snapshot, machine, compared)
-                    .map(comparison -> comparison.run(test));
-        } catch (IllegalArgumentException | IllegalStateException exception) {
+            return new Answer(ComponentComparison.prepare(registry, snapshot, machine, compared)
+                    .map(comparison -> comparison.run(test)), Optional.empty());
+        } catch (RuntimeException exception) {
             LOGGER.warn("Could not compare the test with {}", compared.id(), exception);
-            return Optional.empty();
+            return new Answer(Optional.empty(), Optional.of(MachineTestOutcomes.reasonOf(exception)));
         }
     }
 
-    private void finish(Key asked, Optional<ComponentComparison.Reading> result) {
+    private void finish(Key asked, Answer result) {
         toEditor.accept(() -> answered(asked, result));
     }
 
-    private void answered(Key asked, Optional<ComponentComparison.Reading> result) {
+    private void answered(Key asked, Answer result) {
         if (asked == key) {
-            reading = result;
+            reading = result.reading();
+            failure = result.failure();
             changed.run();
         }
     }

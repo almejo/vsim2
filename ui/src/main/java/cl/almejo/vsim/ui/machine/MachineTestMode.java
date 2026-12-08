@@ -72,7 +72,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
     private final List<Runnable> removals = new ArrayList<>();
     private final Runnable ended;
     private final MachineComparisonRuns comparisonRuns = new MachineComparisonRuns(this::comparisonAnswered);
-    private final MachineTestsStandings standings = new MachineTestsStandings(outcomes -> comparisonAnswered());
+    private final MachineTestsStandings standings = new MachineTestsStandings(standing -> comparisonAnswered());
     private Optional<List<MachineTestOutcomes.Outcome>> outcomes = Optional.empty();
     /**
      * The draft as the table shows it: with the empty first test while it has none (the table's own
@@ -721,7 +721,7 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
     /** Asks how every test did with «Comparar con» counted; the answer comes apart, and the tabs are told then. */
     private void askOutcomes() {
         OpenDocument circuit = canvas.place().circuit();
-        outcomes = standings.ask(circuit.registry(), circuit.document(), shown);
+        outcomes = standings.ask(circuit.registry(), circuit.document(), shown).known();
     }
 
     @Override
@@ -759,6 +759,10 @@ final class MachineTestMode implements MachineTestSession, EditorActions.StepSou
             return new MachineTestComparison(choices, chosenId, state, Optional.empty());
         }
         comparisonRuns.ask(circuit.registry(), circuit.document(), shown, definition.orElseThrow(), chosen);
+        if (comparisonRuns.failure().isPresent()) {
+            return new MachineTestComparison(choices, chosenId, MachineTestComparison.State.FAILED, Optional.empty(),
+                    comparisonRuns.failure());
+        }
         return new MachineTestComparison(choices, chosenId, state, comparisonRuns.reading());
     }
 

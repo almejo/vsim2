@@ -2,8 +2,14 @@ package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.logic.LogicValue;
+import cl.almejo.vsim.core.machine.MachineBody;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.MachineTestOutcomes;
@@ -19,6 +25,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,7 +39,7 @@ class MachineTestsStandingsTest {
 
     private final Deque<Runnable> worker = new ArrayDeque<>();
     private final Deque<Runnable> editor = new ArrayDeque<>();
-    private final List<List<MachineTestOutcomes.Outcome>> answers = new ArrayList<>();
+    private final List<MachineTestsStanding> answers = new ArrayList<>();
     private final MachineTestsStandings standings = new MachineTestsStandings(worker::add, editor::add,
             answers::add);
     private final CircuitDocument circuit = new CircuitDocument();
@@ -77,20 +84,63 @@ class MachineTestsStandingsTest {
     }
 
     @Test
-    void theMachinesTestsSayFailsOnceTheComparisonEndsAndPassBeforeIt() {
+    void theMachinesTestsSayComparingWhileTheComparisonRunsAndFailsOnceItEnds() {
         StateMachine machine = detectorComparedWithADifferentCircuit();
 
-        Optional<List<MachineTestOutcomes.Outcome>> now = standings.ask(StandardComponentTypes.registry(), circuit,
-                machine);
+        MachineTestsStanding now = standings.ask(StandardComponentTypes.registry(), circuit, machine);
 
-        assertThat(now).as("the comparison runs apart").isEmpty();
-        assertThat(MachineTestsText.of(machine, now)).isEqualTo("2 pruebas: 2 pasan ✓");
+        assertThat(now).as("the comparison runs apart").isInstanceOf(MachineTestsStanding.Comparing.class);
+        assertThat(MachineTestsText.of(machine, now)).as("no verdict before the comparison answers")
+                .isEqualTo("2 pruebas: comparando…");
         runEverything();
         assertThat(answers).hasSize(1);
-        assertThat(MachineTestsText.of(machine, Optional.of(answers.getFirst())))
-                .isEqualTo("2 pruebas: 1 pasa ✓, 1 falla ✗");
-        assertThat(standings.ask(StandardComponentTypes.registry(), circuit, machine)).isPresent();
+        assertThat(MachineTestsText.of(machine, answers.getFirst())).isEqualTo("2 pruebas: 1 pasa ✓, 1 falla ✗");
+        assertThat(standings.ask(StandardComponentTypes.registry(), circuit, machine).known()).isPresent();
         assertThat(worker).as("the same ask runs nothing again").isEmpty();
+    }
+
+    @Test
+    void aComparisonThatCannotRunSaysWhyBesideTheMachinesOwnVerdicts() {
+        circuit.putDefinition(brokenDetector());
+        StateMachine machine = MachineFixtures.detector().withTests(List.of(
+                passing("p1").withCompareWith(Optional.of("rota")), passing("p2")));
+
+        standings.ask(StandardComponentTypes.registry(), circuit, machine);
+        runEverything();
+
+        assertThat(answers).singleElement().isInstanceOf(MachineTestsStanding.Known.class);
+        assertThat(MachineTestsText.of(machine, answers.getFirst()))
+                .isEqualTo("2 pruebas: 2 pasan ✓ · no se pudo comparar (unknown component type: tipo-que-no-existe)");
+    }
+
+    @Test
+    void aRunThatFailsAsAWholeIsAnsweredAndSaysWhyInsteadOfStayingSilent() {
+        MachineTestsStandings breaking = new MachineTestsStandings(worker::add, editor::add, prepared -> {
+            throw new UnsupportedOperationException("se rompió");
+        }, answers::add);
+        StateMachine machine = detectorComparedWithADifferentCircuit();
+
+        breaking.ask(StandardComponentTypes.registry(), circuit, machine);
+        runEverything();
+
+        assertThat(answers).singleElement().isEqualTo(new MachineTestsStanding.Failed("se rompió"));
+        assertThat(MachineTestsText.of(machine, answers.getFirst()))
+                .isEqualTo("2 pruebas: 2 pasan ✓ · no se pudo comparar (se rompió)");
+    }
+
+    /** The detector's pins with a part of a type nobody knows inside: its comparison cannot run. Id «rota». */
+    static ComponentDefinition brokenDetector() {
+        return broken(MachineFixtures.detector());
+    }
+
+    /** A circuit with {@code machine}'s pins and a part of a type nobody knows inside. Id «rota». */
+    static ComponentDefinition broken(StateMachine machine) {
+        MachineBody box = MachineBody.of(machine.withUsedNamesAdded());
+        List<Component> parts = new ArrayList<>(box.body().components());
+        parts.add(new Component(new ElementId("rara"), "tipo-que-no-existe", new GridPoint(4, 4), Rotation.R0,
+                Map.of(), ""));
+        return new ComponentDefinition("rota", "Rota", "", box.size(), box.pinout(),
+                new CircuitFragment(parts, box.body().wires(), box.body().labels()));
     }
 
     @Test
@@ -101,8 +151,8 @@ class MachineTestsStandingsTest {
         MachineTestTableModel model = MachineTestTableModel.of(machine, 1, 0);
 
         assertThat(model.tabTitle(0)).as("without the outcomes, the machine alone").isEqualTo("Prueba p1 ✓");
-        assertThat(model.tabTitle(0, Optional.of(answers.getFirst()))).isEqualTo("Prueba p1 ✗");
-        assertThat(model.tabTitle(1, Optional.of(answers.getFirst()))).isEqualTo("Prueba p2 ✓");
+        assertThat(model.tabTitle(0, answers.getFirst().known())).isEqualTo("Prueba p1 ✗");
+        assertThat(model.tabTitle(1, answers.getFirst().known())).isEqualTo("Prueba p2 ✓");
     }
 
     @Test
@@ -110,7 +160,7 @@ class MachineTestsStandingsTest {
         StateMachine machine = MachineFixtures.detector().withTests(List.of(passing("p1")));
 
         Optional<List<MachineTestOutcomes.Outcome>> now = standings.ask(StandardComponentTypes.registry(), circuit,
-                machine);
+                machine).known();
 
         assertThat(now).isPresent();
         assertThat(MachineTestOutcomes.summary(now.get())).isEqualTo(MachineTestRun.summary(machine));
@@ -141,7 +191,8 @@ class MachineTestsStandingsTest {
         circuit.putDefinition(inner.withName("Adentro cambiado"));
 
         assertThat(standings.ask(StandardComponentTypes.registry(), circuit, machine))
-                .as("the compared component changed inside: its outcomes are stale").isEmpty();
+                .as("the compared component changed inside: its outcomes are stale")
+                .isInstanceOf(MachineTestsStanding.Comparing.class);
         assertThat(worker).hasSize(1);
     }
 

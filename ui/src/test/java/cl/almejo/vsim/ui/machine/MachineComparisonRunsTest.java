@@ -134,6 +134,20 @@ class MachineComparisonRunsTest {
         assertThat(runs.reading()).isEmpty();
     }
 
+
+    @Test
+    void aComparisonThatCannotRunIsAnsweredWithWhy() {
+        ComponentDefinition broken = MachineTestsStandingsTest.brokenDetector();
+        circuit.putDefinition(broken);
+        runs.ask(StandardComponentTypes.registry(), circuit, machine, broken, test);
+
+        runEverything();
+
+        assertThat(answers).as("answered, not left running forever").isEqualTo(1);
+        assertThat(runs.reading()).isEmpty();
+        assertThat(runs.failure()).contains("unknown component type: tipo-que-no-existe");
+    }
+
     /** {@code outer} with a piece of definition {@code innerId} in its body: it uses that definition. */
     static ComponentDefinition using(ComponentDefinition outer, String innerId) {
         CircuitFragment body = outer.body();

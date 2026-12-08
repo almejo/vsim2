@@ -20,7 +20,8 @@ import java.util.stream.IntStream;
  * pass or fail, for the test table, the machine's Properties, the machine tools of the AI and anything else. A column
  * where the compared component gave other than the machine is ✗ even when every expected value came out (agreed
  * 2026-12-07). A comparison that cannot run (the component is gone, has other pins, or its run failed) counts for
- * nothing here: the test is judged by the machine alone, and the table says why it did not compare.
+ * nothing here: the test is judged by the machine alone; a run that failed says why in
+ * {@link Outcome#comparisonFailure}.
  */
 public final class MachineTestOutcomes {
 
@@ -32,11 +33,18 @@ public final class MachineTestOutcomes {
     /**
      * One test's run on the machine and, when it compares with a component that could run, what the component gave.
      */
-    public record Outcome(TestResult result, Optional<ComponentComparison.Reading> reading) {
+    public record Outcome(TestResult result, Optional<ComponentComparison.Reading> reading,
+                          Optional<String> comparisonFailure) {
 
         public Outcome {
             Objects.requireNonNull(result, "result");
             Objects.requireNonNull(reading, "reading");
+            Objects.requireNonNull(comparisonFailure, "comparisonFailure");
+        }
+
+        /** A run whose comparison, if any, did not fail. */
+        public Outcome(TestResult result, Optional<ComponentComparison.Reading> reading) {
+            this(result, reading, Optional.empty());
         }
 
         /** The machine's run alone, as when the test compares with nothing. */
@@ -100,8 +108,7 @@ public final class MachineTestOutcomes {
         public List<Outcome> run() {
             List<TestResult> results = MachineTestRun.runAll(machine);
             return IntStream.range(0, results.size())
-                    .mapToObj(index -> new Outcome(results.get(index),
-                            reading(snapshot.registry(), snapshot.document(), machine, machine.tests().get(index))))
+                    .mapToObj(index -> outcome(snapshot, machine, machine.tests().get(index), results.get(index)))
                     .toList();
         }
     }
@@ -120,6 +127,17 @@ public final class MachineTestOutcomes {
         return MachineTestRun.runAll(machine).stream().map(Outcome::ofMachine).toList();
     }
 
+    /** Why the first comparison of {@code outcomes} that failed while running could not compare; empty if none. */
+    public static Optional<String> comparisonFailure(List<Outcome> outcomes) {
+        return outcomes.stream().map(Outcome::comparisonFailure).flatMap(Optional::stream).findFirst();
+    }
+
+    /** What a failure says of itself, for a person: its message, or its kind when it has none. */
+    public static String reasonOf(RuntimeException failure) {
+        String message = failure.getMessage();
+        return message == null || message.isBlank() ? failure.getClass().getSimpleName() : message;
+    }
+
     /** How the tests of {@code outcomes} did: how many, and how many by verdict. */
     public static TestSummary summary(List<Outcome> outcomes) {
         long passing = outcomes.stream().filter(outcome -> outcome.verdict() == Verdict.PASS).count();
@@ -128,19 +146,23 @@ public final class MachineTestOutcomes {
                 outcomes.size() - (int) passing - (int) failing);
     }
 
-    private static Optional<ComponentComparison.Reading> reading(ComponentTypeRegistry registry,
-                                                                  CircuitDocument document, StateMachine machine,
-                                                                  MachineTest test) {
-        Optional<ComponentDefinition> compared = test.compareWith().flatMap(document::definition);
+    /**
+     * {@code test}'s run on the machine with what its compared component gave. A comparison that fails while it runs
+     * (a broken nested definition, a part the registry does not know, and so on) never stops the others: the test is
+     * judged by the machine alone and the outcome says why it could not compare.
+     */
+    private static Outcome outcome(ComparisonSnapshot snapshot, StateMachine machine, MachineTest test,
+                                   TestResult result) {
+        Optional<ComponentDefinition> compared = test.compareWith().flatMap(snapshot.document()::definition);
         if (compared.isEmpty()) {
-            return Optional.empty();
+            return Outcome.ofMachine(result);
         }
         try {
-            return ComponentComparison.prepare(registry, document, machine, compared.get())
-                    .map(comparison -> comparison.run(test));
-        } catch (IllegalArgumentException | IllegalStateException exception) {
-            LOGGER.warn("Could not compare the test with {}", compared.get().id(), exception);
-            return Optional.empty();
+            return new Outcome(result, ComponentComparison.prepare(snapshot.registry(), snapshot.document(), machine,
+                    compared.get()).map(comparison -> comparison.run(test)));
+        } catch (RuntimeException failure) {
+            LOGGER.warn("Could not compare the test with {}", compared.get().id(), failure);
+            return new Outcome(result, Optional.empty(), Optional.of(reasonOf(failure)));
         }
     }
 }

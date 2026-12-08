@@ -6,7 +6,6 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.MachineBody;
 import cl.almejo.vsim.core.machine.MachinePinEdits;
 import cl.almejo.vsim.core.machine.MachineState;
-import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -89,9 +88,9 @@ final class MachinePieceRows implements PropertiesPanel.ComponentRows {
         return label;
     }
 
-    private void testsAnswered(List<MachineTestOutcomes.Outcome> outcomes) {
+    private void testsAnswered(MachineTestsStanding standing) {
         testsMachine.ifPresent(machine -> testsLabel.ifPresent(
-                label -> label.setText(MachineTestsText.of(machine, Optional.of(outcomes)))));
+                label -> label.setText(MachineTestsText.of(machine, standing))));
     }
 
     /** «x, y»; as a bus, «in[1:0] = x·0 y·1»; «—» without inputs. */

@@ -10,7 +10,6 @@ import cl.almejo.vsim.core.machine.MachineKind;
 import cl.almejo.vsim.core.machine.MachineLimits;
 import cl.almejo.vsim.core.machine.MachineNote;
 import cl.almejo.vsim.core.machine.MachineState;
-import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.MachineText;
 import cl.almejo.vsim.core.machine.MachineTransition;
 import cl.almejo.vsim.core.machine.OutputAssignment;
@@ -689,10 +688,10 @@ final class MachineInspectorRows extends VerticalScrollPanel {
     }
 
     /** The machine's tests said again once their comparisons ended. */
-    private void testStandingsChanged(List<MachineTestOutcomes.Outcome> outcomes) {
+    private void testStandingsChanged(MachineTestsStanding standing) {
         if (!disposed) {
             canvas.machine().ifPresent(machine -> testsLabel.ifPresent(
-                    label -> label.setText(MachineTestsText.of(machine, Optional.of(outcomes)))));
+                    label -> label.setText(MachineTestsText.of(machine, standing))));
         }
     }
 

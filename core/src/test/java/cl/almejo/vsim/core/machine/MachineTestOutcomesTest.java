@@ -3,11 +3,18 @@ package cl.almejo.vsim.core.machine;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.logic.LogicValue;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,6 +69,25 @@ class MachineTestOutcomesTest {
 
         assertThat(summary.passing()).isEqualTo(1);
         assertThat(summary.failing()).isZero();
+    }
+
+    @Test
+    void aComparisonThatFailsWhileRunningIsCountedByTheMachineAloneAndSaysWhy() {
+        MachineBody box = MachineBody.of(detector.withUsedNamesAdded());
+        List<Component> parts = new ArrayList<>(box.body().components());
+        parts.add(new Component(new ElementId("rara"), "tipo-que-no-existe", new GridPoint(4, 4), Rotation.R0,
+                Map.of(), ""));
+        document.putDefinition(new ComponentDefinition("rota", "Rota", "", box.size(), box.pinout(),
+                new CircuitFragment(parts, box.body().wires(), box.body().labels())));
+        StateMachine machine = detector.withTests(List.of(expectingWhatTheMachineGives(detector).withCompareWith(
+                Optional.of("rota"))));
+
+        List<MachineTestOutcomes.Outcome> outcomes = MachineTestOutcomes.prepare(registry, document, machine).run();
+
+        assertThat(outcomes.getFirst().verdict()).isEqualTo(MachineTestRun.Verdict.PASS);
+        assertThat(outcomes.getFirst().comparisonFailure()).hasValueSatisfying(
+                reason -> assertThat(reason).contains("tipo-que-no-existe"));
+        assertThat(MachineTestOutcomes.comparisonFailure(outcomes)).isEqualTo(outcomes.getFirst().comparisonFailure());
     }
 
     private ComponentDefinition definition(String id, StateMachine machine) {

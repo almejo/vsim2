@@ -770,6 +770,24 @@ class MachineTestModeTest {
     }
 
     @Test
+    void aComparisonThatCannotRunSaysWhyOnTheBarInsteadOfRunningForEver() throws Exception {
+        document.document().putDefinition(MachineTestsStandingsTest.broken(real));
+        MachineTestMode test = start();
+        runForColumns(test, 3);
+
+        test.compareWith(Optional.of("rota"));
+        for (int attempt = 0; attempt < 500
+                && test.comparison().state() != MachineTestComparison.State.FAILED; attempt++) {
+            Thread.sleep(10);
+            javax.swing.SwingUtilities.invokeAndWait(() -> { });
+        }
+
+        assertThat(test.comparison().state()).isEqualTo(MachineTestComparison.State.FAILED);
+        assertThat(test.bar().message())
+                .contains("No se pudo comparar con este componente: unknown component type: tipo-que-no-existe");
+    }
+
+    @Test
     void aComponentRemovedLaterIsToldAndTheChoiceKept() throws Exception {
         addComponent("copia", real);
         MachineTestMode test = start();

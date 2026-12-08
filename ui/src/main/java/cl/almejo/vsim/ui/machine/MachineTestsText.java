@@ -25,10 +25,32 @@ final class MachineTestsText {
     }
 
     /**
-     * As above, with the tests' outcomes when «Comparar con» is counted ({@link MachineTestsStandings#ask}); the
-     * machine alone while they are not known yet.
+     * As above, with how the tests stand once «Comparar con» is counted ({@link MachineTestsStandings#ask}): «3
+     * pruebas: comparando…» while the comparisons run (no verdict that could turn out wrong), and the machine's own
+     * verdicts with «· no se pudo comparar (why)» after a comparison that could not run.
      */
-    static String of(StateMachine machine, Optional<List<MachineTestOutcomes.Outcome>> outcomes) {
+    static String of(StateMachine machine, MachineTestsStanding standing) {
+        if (machine.tests().isEmpty()) {
+            return Messages.text("machine.tests.none");
+        }
+        return switch (standing) {
+            case MachineTestsStanding.Comparing comparing -> counted(machine.tests().size(),
+                    Messages.text("machine.tests.comparing"));
+            case MachineTestsStanding.Known known -> of(machine, known.known())
+                    + MachineTestOutcomes.comparisonFailure(known.outcomes()).map(MachineTestsText::failed).orElse("");
+            case MachineTestsStanding.Failed failed -> of(machine, Optional.empty()) + failed(failed.reason());
+        };
+    }
+
+    private static String failed(String reason) {
+        return Messages.format("machine.tests.compareFailed", reason);
+    }
+
+    private static String counted(int tests, String parts) {
+        return Messages.format(tests == 1 ? "machine.tests.counted.one" : "machine.tests.counted.many", tests, parts);
+    }
+
+    private static String of(StateMachine machine, Optional<List<MachineTestOutcomes.Outcome>> outcomes) {
         if (machine.tests().isEmpty()) {
             return Messages.text("machine.tests.none");
         }
@@ -50,7 +72,6 @@ final class MachineTestsText {
             parts.add(alone ? Messages.text("machine.tests.nothing.alone")
                     : Messages.format("machine.tests.nothing.counted", summary.nothingExpected()));
         }
-        return Messages.format(alone ? "machine.tests.counted.one" : "machine.tests.counted.many", summary.tests(),
-                String.join(", ", parts));
+        return counted(summary.tests(), String.join(", ", parts));
     }
 }
