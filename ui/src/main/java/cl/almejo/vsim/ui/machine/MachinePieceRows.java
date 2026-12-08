@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.MachineBody;
 import cl.almejo.vsim.core.machine.MachinePinEdits;
 import cl.almejo.vsim.core.machine.MachineState;
+import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -14,9 +15,11 @@ import cl.almejo.vsim.ui.panels.PropertiesPanel;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import java.awt.EventQueue;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -36,11 +39,24 @@ final class MachinePieceRows implements PropertiesPanel.ComponentRows {
 
     private final OpenDocument place;
     private final Consumer<Component> enter;
+    /**
+     * How the shown piece's machine did with «Comparar con» counted: one for every build of the rows, so building them
+     * again for the same machine (Propiedades rebuilds on every selection and edit) runs nothing again.
+     */
+    private final MachineTestsStandings standings;
+    /** The «Pruebas» value of the latest rows built, and the machine it is about: the answer of a run goes there. */
+    private Optional<JLabel> testsLabel = Optional.empty();
+    private Optional<StateMachine> testsMachine = Optional.empty();
 
     /** @param enter enters a piece, as a double click on it does ({@code EditorView.enterComponent}) */
     MachinePieceRows(OpenDocument place, Consumer<Component> enter) {
+        this(place, enter, MachineComparisonRuns.sharedWorker(), EventQueue::invokeLater);
+    }
+
+    MachinePieceRows(OpenDocument place, Consumer<Component> enter, Executor worker, Consumer<Runnable> toEditor) {
         this.place = Objects.requireNonNull(place, "place");
         this.enter = Objects.requireNonNull(enter, "enter");
+        this.standings = new MachineTestsStandings(worker, toEditor, this::testsAnswered);
     }
 
     @Override
@@ -67,10 +83,15 @@ final class MachinePieceRows implements PropertiesPanel.ComponentRows {
      */
     private JLabel testsLabel(StateMachine machine) {
         JLabel label = new JLabel();
-        MachineTestsStandings standings = new MachineTestsStandings(
-                outcomes -> label.setText(MachineTestsText.of(machine, Optional.of(outcomes))));
+        testsLabel = Optional.of(label);
+        testsMachine = Optional.of(machine);
         label.setText(MachineTestsText.of(machine, standings.ask(place.registry(), place.document(), machine)));
         return label;
+    }
+
+    private void testsAnswered(List<MachineTestOutcomes.Outcome> outcomes) {
+        testsMachine.ifPresent(machine -> testsLabel.ifPresent(
+                label -> label.setText(MachineTestsText.of(machine, Optional.of(outcomes)))));
     }
 
     /** «x, y»; as a bus, «in[1:0] = x·0 y·1»; «—» without inputs. */

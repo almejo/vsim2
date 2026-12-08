@@ -43,7 +43,7 @@ class MachineTestsStandingsTest {
     }
 
     /** x = 1 1 1 on the detector gives Z = 0, 0, 1, and that is what the test expects. */
-    private static MachineTest passing(String id) {
+    static MachineTest passing(String id) {
         MachineTest test = MachineTest.empty(id, "Prueba " + id, 3);
         for (int column = 0; column < 3; column++) {
             test = MachineTests.withInput(test, column, "x", true);
@@ -59,10 +59,19 @@ class MachineTestsStandingsTest {
     }
 
     private StateMachine detectorComparedWithADifferentCircuit() {
+        circuit.putDefinition(differentDetector());
+        return comparingWithTheDifferentDetector();
+    }
+
+    /** A detector whose S1 already gives Z = 1: id «otra». */
+    static ComponentDefinition differentDetector() {
         StateMachine other = MachineFixtures.detector().withState("s1", state -> state.withOutputs(
                 List.of(new OutputAssignment("Z", true))));
-        ComponentDefinition different = MachineDefinitions.edited(MachineDefinitions.create("otra", "Otra"), other);
-        circuit.putDefinition(different);
+        return MachineDefinitions.edited(MachineDefinitions.create("otra", "Otra"), other);
+    }
+
+    /** The detector with a passing test that compares with «otra» and one that compares with nothing. */
+    static StateMachine comparingWithTheDifferentDetector() {
         return MachineFixtures.detector().withTests(List.of(passing("p1").withCompareWith(Optional.of("otra")),
                 passing("p2")));
     }
@@ -134,5 +143,19 @@ class MachineTestsStandingsTest {
         assertThat(standings.ask(StandardComponentTypes.registry(), circuit, machine))
                 .as("the compared component changed inside: its outcomes are stale").isEmpty();
         assertThat(worker).hasSize(1);
+    }
+
+    @Test
+    void aRunAskedAndSupersededBeforeItStartsRunsNothing() {
+        StateMachine machine = detectorComparedWithADifferentCircuit();
+        standings.ask(StandardComponentTypes.registry(), circuit, machine);
+        standings.ask(StandardComponentTypes.registry(), circuit, machine.withTests(List.of(passing("p3")
+                .withCompareWith(Optional.of("otra")))));
+
+        worker.poll().run();
+
+        assertThat(editor).as("the first run was no longer wanted: nothing ran, nothing answers").isEmpty();
+        runEverything();
+        assertThat(answers).hasSize(1);
     }
 }

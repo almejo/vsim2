@@ -35,7 +35,8 @@ final class MachineTestsStandings {
     private final Executor worker;
     private final Consumer<Runnable> toEditor;
     private final Consumer<List<MachineTestOutcomes.Outcome>> changed;
-    private Key key;
+    /** The latest ask: written on the EDT, read by the worker too, which skips a run asked before it. */
+    private volatile Key key;
     private Optional<List<MachineTestOutcomes.Outcome>> outcomes = Optional.empty();
 
     /** Runs on the shared worker and answers on the EDT. */
@@ -69,7 +70,11 @@ final class MachineTestsStandings {
             key = asked;
             outcomes = Optional.empty();
             MachineTestOutcomes.Prepared prepared = MachineTestOutcomes.prepare(registry, circuit, machine);
-            worker.execute(() -> finish(asked, prepared.run()));
+            worker.execute(() -> {
+                if (asked == key) { // a newer ask (or forget) came before this run started: it is not wanted
+                    finish(asked, prepared.run());
+                }
+            });
         }
         return outcomes;
     }

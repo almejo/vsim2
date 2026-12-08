@@ -48,7 +48,8 @@ final class MachineComparisonRuns {
     private final Executor worker;
     private final Consumer<Runnable> toEditor;
     private final Runnable changed;
-    private Key key;
+    /** The latest ask: written on the EDT, read by the worker too, which skips a run asked before it. */
+    private volatile Key key;
     private Optional<ComponentComparison.Reading> reading = Optional.empty();
 
     /** Runs on the shared worker and answers on the EDT. */
@@ -76,7 +77,11 @@ final class MachineComparisonRuns {
         key = asked;
         reading = Optional.empty();
         ComparisonSnapshot snapshot = ComparisonSnapshot.of(registry, circuit);
-        worker.execute(() -> finish(asked, run(snapshot.registry(), snapshot.document(), machine, compared, test)));
+        worker.execute(() -> {
+            if (asked == key) { // a newer ask (or forget) came before this run started: it is not wanted
+                finish(asked, run(snapshot.registry(), snapshot.document(), machine, compared, test));
+            }
+        });
     }
 
     /** The worker every run of «Comparar con» goes on, so only one small simulation runs at a time. */

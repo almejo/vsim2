@@ -2,8 +2,11 @@ package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.core.machine.DiagramPoint;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.machine.MachineState;
@@ -19,6 +22,7 @@ import cl.almejo.vsim.ui.library.TemplatesExtension;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.WindowCommands;
@@ -30,8 +34,12 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.swing.AbstractButton;
 import javax.swing.JLabel;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -190,5 +198,46 @@ class MachinePieceRowsTest {
         List<T> longer = new ArrayList<>(list);
         longer.add(element);
         return longer;
+    }
+
+    @Test
+    void rebuildingTheRowsOfAComparingPieceRunsItsComparisonOnceAndTheLatestLabelGetsTheAnswer() {
+        ComponentDefinition detector = document.document().definition(MachineFixtures.DEFINITION_ID).orElseThrow();
+        document.document().putDefinition(MachineTestsStandingsTest.differentDetector());
+        document.document().putDefinition(MachineDefinitions.edited(detector,
+                MachineTestsStandingsTest.comparingWithTheDifferentDetector()));
+        Deque<Runnable> worker = new ArrayDeque<>();
+        Deque<Runnable> editor = new ArrayDeque<>();
+        MachinePieceRows pieceRows = new MachinePieceRows(document, component -> { }, worker::add, editor::add);
+        Component piece = document.document().component(new ElementId(MachineFixtures.copies(document).getFirst()))
+                .orElseThrow();
+
+        pieceRows.addRows(piece, new RecordingRows());
+        RecordingRows latest = new RecordingRows();
+        pieceRows.addRows(piece, latest);
+
+        assertThat(worker).as("the second build asks the same: no second run").hasSize(1);
+        while (!worker.isEmpty() || !editor.isEmpty()) {
+            (worker.isEmpty() ? editor : worker).poll().run();
+        }
+        assertThat(latest.labels.get(Messages.text("machine.tests.row")).getText()).isEqualTo("2 pruebas: 1 pasa ✓, 1 falla ✗");
+    }
+
+    /** Rows that keep each caption's label text. */
+    private static final class RecordingRows implements PropertiesPanel.Rows {
+
+        private final Map<String, JLabel> labels = new HashMap<>();
+
+        @Override
+        public void add(String caption, java.awt.Component editor) {
+            if (editor instanceof JLabel label) {
+                labels.put(caption, label);
+            }
+        }
+
+        @Override
+        public void addWide(java.awt.Component content) {
+            // the button is not read here
+        }
     }
 }
