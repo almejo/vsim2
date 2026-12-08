@@ -410,6 +410,12 @@ class TabStripTest {
         }
     }
 
+    /** Colour distances (sum of the three channel differences) the active tab's test reads as «the same» or «other». */
+    private static final double SAME_AS_THE_EDITOR = 8;
+    private static final double A_VISIBLE_LINE = 20;
+    private static final double THE_GROUPS_BAND = 30;
+    private static final double NOT_THE_GROUPS_BAND = 60;
+
     @Test
     void theActiveTabStandsTallerAndJoinsTheEditorBelowWithoutALine() {
         model.activate("lrv"); // a circuit tab: its band is solid, not dashed
@@ -420,15 +426,18 @@ class TabStripTest {
         int bottom = TabStrip.HEIGHT - 1;
         int editor = UIManager.getColor("Panel.background").getRGB() & 0xFFFFFF;
         int below = image.getRGB(active.x + active.width / 2, bottom) & 0xFFFFFF;
-        assertThat(distance(below, editor)).as("under the active tab: the editor's background").isLessThan(8);
+        assertThat(distance(below, editor)).as("under the active tab: the editor's background")
+                .isLessThan(SAME_AS_THE_EDITOR);
         int line = image.getRGB(inactive.x + inactive.width / 2, bottom) & 0xFFFFFF;
-        assertThat(distance(line, editor)).as("under an inactive tab: the strip's line").isGreaterThan(20);
+        assertThat(distance(line, editor)).as("under an inactive tab: the strip's line")
+                .isGreaterThan(A_VISIBLE_LINE);
         int group = GroupColors.colorOf(PROCESSOR).getRGB() & 0xFFFFFF;
         int aboveActive = image.getRGB(active.x + active.width / 2, active.y - 1) & 0xFFFFFF;
         int aboveInactive = image.getRGB(inactive.x + inactive.width / 2, inactive.y - 1) & 0xFFFFFF;
-        assertThat(distance(aboveActive, group)).as("the active tab's band rises above the others").isLessThan(30);
+        assertThat(distance(aboveActive, group)).as("the active tab's band rises above the others")
+                .isLessThan(THE_GROUPS_BAND);
         assertThat(distance(aboveInactive, GroupColors.colorOf(COUNTER).getRGB() & 0xFFFFFF))
-                .as("an inactive tab keeps its height").isGreaterThan(60);
+                .as("an inactive tab keeps its height").isGreaterThan(NOT_THE_GROUPS_BAND);
     }
 
     // --- the AI's mark (fix round D, item 5n) ---

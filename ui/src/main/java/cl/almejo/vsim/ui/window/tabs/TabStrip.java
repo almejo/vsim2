@@ -1062,16 +1062,8 @@ public final class TabStrip extends JComponent implements Accessible {
         graphics.fill(shape);
         graphics.setColor(border());
         graphics.draw(shape);
-        graphics.setColor(group);
-        int bandStart = bounds.x + CORNER / 2;
-        int bandEnd = bounds.x + naturalWidth - 1 - CORNER / 2;
-        if (tab.isMain()) {
-            graphics.fillRect(bandStart, painted.y + 1, bandEnd - bandStart, BAND);
-        } else {
-            for (int dash = bandStart; dash < bandEnd; dash += 7) { // dashed: a component, not the circuit itself
-                graphics.fillRect(dash, painted.y + 1, Math.min(4, bandEnd - dash), BAND);
-            }
-        }
+        paintBand(graphics, tab, group, bounds.x + CORNER / 2, bounds.x + naturalWidth - 1 - CORNER / 2,
+                painted.y + 1);
         graphics.setStroke(new BasicStroke(1));
         Color text = active ? textColor() : mutedText();
         int iconX = bounds.x + TAB_PADDING_LEFT;
@@ -1084,12 +1076,12 @@ public final class TabStrip extends JComponent implements Accessible {
         } else {
             paintChipIcon(graphics, iconX, middle, group);
         }
-        Graphics2D title = (Graphics2D) graphics.create();
+        Graphics2D titleGraphics = (Graphics2D) graphics.create();
         try {
-            title.setFont(active ? activeTitleFont() : tabFont());
-            paintTitle(title, box, iconX + ICON_SIZE + INNER_GAP, middle, text, group);
+            titleGraphics.setFont(active ? activeTitleFont() : tabFont());
+            paintTitle(titleGraphics, box, iconX + ICON_SIZE + INNER_GAP, middle, text, group);
         } finally {
-            title.dispose();
+            titleGraphics.dispose();
         }
         box.badge().ifPresent(badge -> paintBadge(graphics, badge, group, model.group(tab.document())));
         paintClose(graphics, box.close(), tab.id().equals(hoveredTabId) && hoveredClose, text);
@@ -1105,6 +1097,18 @@ public final class TabStrip extends JComponent implements Accessible {
         }
         return new GradientPaint(0, painted.y + BAND, mix(activeFill(), group, ACTIVE_GROUP_TINT),
                 0, painted.y + painted.height, activeFill());
+    }
+
+    /** The group's band along the tab's top: solid on a circuit's tab, dashed on a component's. */
+    private static void paintBand(Graphics2D graphics, TabStripModel.Tab tab, Color group, int start, int end, int y) {
+        graphics.setColor(group);
+        if (tab.isMain()) {
+            graphics.fillRect(start, y, end - start, BAND);
+        } else {
+            for (int dash = start; dash < end; dash += 7) { // dashed: a component, not the circuit itself
+                graphics.fillRect(dash, y, Math.min(4, end - dash), BAND);
+            }
+        }
     }
 
     /** The title from {@code textX}, in the graphics' font, and the «●» after it when the circuit is unsaved. */
