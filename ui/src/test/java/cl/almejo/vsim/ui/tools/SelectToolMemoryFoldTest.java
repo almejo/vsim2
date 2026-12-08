@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.ui.paint.MemoryPainter;
 import org.junit.jupiter.api.AfterEach;
@@ -49,7 +50,7 @@ class SelectToolMemoryFoldTest {
     private static Point2D glyphOf(Component component) {
         ComponentType type = StandardComponentTypes.registry().require(StandardComponentTypes.RAM)
                 .specializedFor(component.parameters());
-        Rectangle2D local = MemoryPainter.foldToggleArea(type, component.rotation())
+        Rectangle2D local = MemoryPainter.foldToggleArea(type, component.orientation())
                 .orElseThrow();
         return toGrid(component, new Point2D.Double(local.getCenterX(), local.getCenterY()));
     }
@@ -99,8 +100,8 @@ class SelectToolMemoryFoldTest {
         Component ram = memory(Rotation.R90, new GridPoint(40, 10));
         ComponentType type = StandardComponentTypes.registry().require(StandardComponentTypes.RAM)
                 .specializedFor(ram.parameters());
-        assertThat(MemoryPainter.foldToggleArea(type, Rotation.R90)).isEmpty();
-        Rectangle2D upright = MemoryPainter.foldToggleArea(type, Rotation.R0).orElseThrow();
+        assertThat(MemoryPainter.foldToggleArea(type, Orientation.of(Rotation.R90))).isEmpty();
+        Rectangle2D upright = MemoryPainter.foldToggleArea(type, Orientation.of(Rotation.R0)).orElseThrow();
 
         click(toGrid(ram, new Point2D.Double(upright.getCenterX(), upright.getCenterY())));
 

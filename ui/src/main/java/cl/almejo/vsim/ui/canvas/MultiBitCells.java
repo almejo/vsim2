@@ -4,7 +4,7 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.MultiBitLayout;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.ui.paint.PartTransform;
 
 import java.awt.geom.Point2D;
 import java.util.Optional;
@@ -12,8 +12,8 @@ import java.util.OptionalInt;
 
 /**
  * Which bit of a multi-bit Switch or LED is under a point of the canvas: the click toggles it and the tooltip names
- * it. The body is drawn upright, so a point is mapped back into the body's own pixels (undoing the element's rotation
- * and the lead on the side of the pin) before looking for a {@link MultiBitLayout.BitCell}.
+ * it. The body is drawn upright, so a point is mapped back into the body's own pixels (undoing the element's
+ * orientation and the lead on the side of the pin) before looking for a {@link MultiBitLayout.BitCell}.
  */
 public final class MultiBitCells {
 
@@ -27,22 +27,11 @@ public final class MultiBitCells {
         }
         int width = MultiBitLayout.widthOf(type);
         String side = MultiBitLayout.sideOf(type, component.parameters());
-        Point2D local = unrotated(component.rotation(), gridPosition.getX() - component.position().x(),
-                gridPosition.getY() - component.position().y());
+        Point2D local = PartTransform.toLocal(type, component, gridPosition);
         GridPoint origin = MultiBitLayout.bodyOrigin(width, side);
         Optional<MultiBitLayout.BitCell> cell = MultiBitLayout.cellAt(width,
-                (local.getX() - origin.x()) * GridPoint.PIXELS_PER_UNIT,
-                (local.getY() - origin.y()) * GridPoint.PIXELS_PER_UNIT);
+                local.getX() - origin.x() * GridPoint.PIXELS_PER_UNIT,
+                local.getY() - origin.y() * GridPoint.PIXELS_PER_UNIT);
         return cell.map(found -> OptionalInt.of(found.bit())).orElse(OptionalInt.empty());
-    }
-
-    /** The inverse of {@link Rotation#apply}: a point of the rotated component back in its own frame. */
-    public static Point2D unrotated(Rotation rotation, double pointX, double pointY) {
-        return switch (rotation) {
-            case R0 -> new Point2D.Double(pointX, pointY);
-            case R90 -> new Point2D.Double(pointY, -pointX);
-            case R180 -> new Point2D.Double(-pointX, -pointY);
-            case R270 -> new Point2D.Double(-pointY, pointX);
-        };
     }
 }

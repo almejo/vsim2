@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.command.SetLabelCommand;
 import cl.almejo.vsim.core.command.SetLabelOffsetCommand;
 import cl.almejo.vsim.core.command.SetNoteStyleCommand;
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.LabelPlacement;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.ConstantValue;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -24,7 +25,6 @@ import cl.almejo.vsim.core.document.StickyText;
 import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import cl.almejo.vsim.core.value.Value;
@@ -119,8 +119,8 @@ public final class LabelActions {
                 ComponentType type = openDocument.registry().typeOf(component);
                 // a sideways label is drawn left of the body: its editor grows to the left, away from the body;
                 // a label above the body or one the user moved (M6.8) is drawn centred, so its editor grows both ways
-                boolean sideways = component.rotation() == Rotation.R90 || component.rotation() == Rotation.R270;
-                InlineEditRequest.Anchor anchor = component.labelOffset().isPresent() || !sideways
+                InlineEditRequest.Anchor anchor = component.labelOffset().isPresent()
+                        || !LabelPlacement.besideBody(component)
                         ? InlineEditRequest.Anchor.CENTER : InlineEditRequest.Anchor.RIGHT;
                 editor.open(new InlineEditRequest(
                         LabelLayout.componentLabelPlace(type, component, component.label()).bounds(),

@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import org.junit.jupiter.api.Test;
@@ -262,7 +263,7 @@ class MemoryPainterTest {
         ComponentType type = StandardComponentTypes.registry().require(StandardComponentTypes.RAM)
                 .specializedFor(Map.of());
         for (Rotation rotation : List.of(Rotation.R0, Rotation.R180)) {
-            Rectangle2D area = MemoryPainter.foldToggleArea(type, rotation).orElseThrow();
+            Rectangle2D area = MemoryPainter.foldToggleArea(type, Orientation.of(rotation)).orElseThrow();
             Rectangle2D tolerated = new Rectangle2D.Double(area.getX() - 1, area.getY() - 1, area.getWidth() + 2,
                     area.getHeight() + 2);
             Rectangle2D titleBar = MemoryPainter.titleBar(type);
@@ -286,9 +287,9 @@ class MemoryPainterTest {
     void aMemoryTurnedSidewaysHasNoFoldSquare() {
         ComponentType type = StandardComponentTypes.registry().require(StandardComponentTypes.ROM)
                 .specializedFor(Map.of());
-        assertThat(MemoryPainter.foldToggleArea(type, Rotation.R90)).isEmpty();
-        assertThat(MemoryPainter.foldToggleArea(type, Rotation.R270)).isEmpty();
-        assertThat(MemoryPainter.foldToggleArea(type, Rotation.R0)).isPresent();
+        assertThat(MemoryPainter.foldToggleArea(type, Orientation.of(Rotation.R90))).isEmpty();
+        assertThat(MemoryPainter.foldToggleArea(type, Orientation.of(Rotation.R270))).isEmpty();
+        assertThat(MemoryPainter.foldToggleArea(type, Orientation.of(Rotation.R0))).isPresent();
     }
 
     @Test
@@ -383,7 +384,7 @@ class MemoryPainterTest {
                 .require(StandardComponentTypes.RAM).specializedFor(Map.of()));
         assertThat(titleBar.contains(glyph)).as("inside the title bar").isTrue();
         assertThat(MemoryPainter.foldToggleArea(StandardComponentTypes.registry()
-                .require(StandardComponentTypes.RAM).specializedFor(Map.of()), Rotation.R0).orElseThrow()
+                .require(StandardComponentTypes.RAM).specializedFor(Map.of()), Orientation.UPRIGHT).orElseThrow()
                 .intersects(glyph)).as("not over the square").isFalse();
     }
 
@@ -426,7 +427,7 @@ class MemoryPainterTest {
         MemoryPainter painter = new MemoryPainter();
         for (Map.Entry<BufferedImage, String> drawing : Map.of(named, "WWWW", other, "i").entrySet()) {
             Graphics2D graphics = drawing.getKey().createGraphics();
-            ComponentDrawing.paintPlaced(graphics, component, local -> painter.paintWithLabel(local, type,
+            ComponentDrawing.paintPlaced(graphics, type, component, local -> painter.paintWithLabel(local, type,
                     component.parameters(), VisibleState.NONE, SCHEME, drawing.getValue()));
             graphics.dispose();
         }
@@ -450,7 +451,7 @@ class MemoryPainterTest {
         Graphics2D graphics = image.createGraphics();
         graphics.scale(ZOOM, ZOOM);
         MemoryPainter painter = new MemoryPainter();
-        ComponentDrawing.paintPlaced(graphics, component, local -> painter.paintWithLabel(local, type,
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> painter.paintWithLabel(local, type,
                 component.parameters(), state, SCHEME, "M", lights));
         graphics.dispose();
         Rectangle2D titleBar = MemoryPainter.titleBar(type);

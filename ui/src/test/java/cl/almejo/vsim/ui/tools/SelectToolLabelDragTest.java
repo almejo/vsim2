@@ -182,7 +182,8 @@ class SelectToolLabelDragTest {
         double middleX = (body.x() + body.width() / 2.0) * GridPoint.PIXELS_PER_UNIT;
         double middleY = (body.y() + body.height() / 2.0) * GridPoint.PIXELS_PER_UNIT;
         context.openDocument().execute(new SetLabelOffsetCommand(gate.id(),
-                Optional.of(LabelLayout.offsetFor(current(gate), middleX, middleY))));
+                Optional.of(LabelLayout.offsetFor(context.openDocument().registry().typeOf(current(gate)),
+                        current(gate), middleX, middleY))));
         Point2D centre = labelCentre(gate);
         assertThat(context.hitTester().elementAt(context.openDocument().document(), centre))
                 .contains(current(target));

@@ -62,6 +62,14 @@ class OrientationTest {
 
     @ParameterizedTest
     @MethodSource("orientations")
+    void toLocalUndoesApply(Orientation orientation) {
+        for (GridPoint point : POINTS) {
+            assertThat(orientation.toLocal(orientation.apply(point, SIZE), SIZE)).as("%s", point).isEqualTo(point);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("orientations")
     void theBoxIsTheSameMirroredOrNot(Orientation orientation) {
         Orientation unmirrored = Orientation.of(orientation.rotation());
         assertThat(orientation.bounds(ORIGIN, SIZE)).isEqualTo(unmirrored.bounds(ORIGIN, SIZE))
