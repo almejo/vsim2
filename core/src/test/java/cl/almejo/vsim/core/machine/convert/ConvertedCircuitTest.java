@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -91,6 +92,25 @@ class ConvertedCircuitTest {
 
         assertThat(check.passed()).as("%s", check).isTrue();
         assertThat(check.fromPowerOn()).as("checked from power-on too").isTrue();
+    }
+
+    @Test
+    void anInputNamedLikeABitOfTheOutputBusGetsItsOwnColumnAndTheCircuitStillWorks() {
+        // inputs a, out1 and outputs Y, W, both sides as a bus: output bit 1 would be the column «out1» too
+        StateMachine bus = ConversionMachines.bus();
+        StateMachine clashing = new StateMachine(bus.states(), List.of(
+                new MachineTransition("t1", "p", "r", "a·out1'", List.of()),
+                new MachineTransition("t2", "r", "p", "out1", List.of(new OutputAssignment("W", true)))),
+                Optional.of("p"), List.of("a", "out1"), List.of("Y", "W"), true, true, StateMachine.EDGE_FALLING,
+                List.of());
+
+        List<String> columns = new ArrayList<>();
+        ConversionColumns.inputBits(clashing).forEach(bit -> columns.add(bit.column().toLowerCase(Locale.ROOT)));
+        ConversionColumns.outputBits(clashing).forEach(bit -> columns.add(bit.column().toLowerCase(Locale.ROOT)));
+        assertThat(columns).doesNotHaveDuplicates();
+        ConversionCheck check = MachineConversion.verify(clashing, build(clashing, ConversionOptions.DEFAULTS),
+                REGISTRY);
+        assertThat(check.passed()).as("%s", check).isTrue();
     }
 
     @Test

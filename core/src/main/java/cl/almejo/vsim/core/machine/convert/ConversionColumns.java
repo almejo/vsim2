@@ -17,8 +17,10 @@ import java.util.Set;
 /**
  * The names of a converted machine's columns. An input column is a pin bit called as the conditions call it (the pin's
  * name, also for a side «Como un bus»: {@code s3}); an output column is the pin's own name or, for a side «Como un
- * bus», the bus pin's name and the bit's index ({@code out1}; bit k is the k-th name of the side). State bits and excitation columns get their usual names ({@code Q1}, {@code D1}) unless a pin already has
- * that name, ignoring case like a truth table: then a {@code _} is added until it is free.
+ * bus», the bus pin's name and the bit's index ({@code out1}; bit k is the k-th name of the side), with a {@code _}
+ * added while an input has that name. State bits and excitation columns get their usual names ({@code Q1},
+ * {@code D1}) unless a pin already has that name, ignoring case like a truth table: then a {@code _} is added until it
+ * is free.
  */
 final class ConversionColumns {
 
@@ -57,14 +59,22 @@ final class ConversionColumns {
         List<MachinePin> pins = machine.pins(side);
         boolean bus = MachineBody.isBus(machine, side);
         String busName = MachineBody.busName(machine, side);
+        // an output bus bit's column must not be an input's column (an input called out1 beside the output bus out)
+        Set<String> inputColumns = new HashSet<>();
+        machine.inputNames().forEach(name -> inputColumns.add(key(name)));
         List<PinBit> bits = new ArrayList<>();
         for (int index = 0; index < pins.size(); index++) {
             String name = pins.get(index).name();
             if (!bus) {
                 bits.add(new PinBit(name, name, 0));
+            } else if (side == MachinePinEdits.Side.INPUT) {
+                bits.add(new PinBit(name, name, index)); // called as the conditions call it (s3)
             } else {
-                // an input bit is called as the conditions call it (s3); an output bit has the bus pin's name and index
-                bits.add(new PinBit(side == MachinePinEdits.Side.INPUT ? name : busName + index, name, index));
+                String column = busName + index; // the bus pin's name and the bit's index
+                while (inputColumns.contains(key(column))) {
+                    column = column + CLASH_SUFFIX;
+                }
+                bits.add(new PinBit(column, name, index));
             }
         }
         return bits;
