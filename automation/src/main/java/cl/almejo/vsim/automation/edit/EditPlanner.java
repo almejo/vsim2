@@ -408,11 +408,14 @@ final class EditPlanner {
         BusGroupsProblems.require(type, parameters, "the new " + typeId);
         Map<String, Object> stored = StandardComponentTypes.hasBitGroups(typeId)
                 ? StandardComponentTypes.withCanonicalGroups(parameters) : parameters;
+        if (operation.mirrored() && !StandardComponentTypes.isMirrorable(typeId)) {
+            warnings.add(at() + "the " + typeId + " cannot be mirrored (what it shows is read): it was placed "
+                    + "unmirrored");
+        }
+        Orientation orientation = new Orientation(operation.rotation(), operation.mirrored());
         // A multi-bit Switch or LED asked for turned stays upright with its pin where the turn would put it.
         Component component = MultiBitOrientation.normalized(type.newComponent(candidate.newComponentId(),
-                new GridPoint(operation.x(), operation.y()), new Orientation(operation.rotation(), operation.mirrored()),
-                stored,
-                operation.label()), type);
+                new GridPoint(operation.x(), operation.y()), orientation, stored, operation.label()), type);
         place(component, alias);
     }
 

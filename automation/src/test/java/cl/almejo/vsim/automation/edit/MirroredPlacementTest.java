@@ -31,8 +31,8 @@ class MirroredPlacementTest {
         service = new EditService(host, new CopyOnWriteArrayList<>(), Duration.ofSeconds(5), Runnable::run);
     }
 
-    private void edit(EditOperation operation) {
-        service.edit(new EditRequest(new DocumentId("circuit-1"), circuit.version(), "op-" + nextOperationId++,
+    private EditReceipt edit(EditOperation operation) {
+        return service.edit(new EditRequest(new DocumentId("circuit-1"), circuit.version(), "op-" + nextOperationId++,
                 Optional.empty(), List.of(operation), false));
     }
 
@@ -52,13 +52,14 @@ class MirroredPlacementTest {
     }
 
     @Test
-    void aTerminalAskedForMirroredIsPlacedUnmirrored() {
-        edit(new PlacePart(Optional.empty(), StandardComponentTypes.TERMINAL, 10, 10, Rotation.R90, Map.of(),
+    void aTerminalAskedForMirroredIsPlacedUnmirroredAndTheReceiptSaysSo() {
+        EditReceipt receipt = edit(new PlacePart(Optional.empty(), StandardComponentTypes.TERMINAL, 10, 10, Rotation.R90, Map.of(),
                 "", true));
 
         Component placed = circuit.document().components().getFirst();
         assertThat(placed.mirrored()).isFalse();
         assertThat(placed.rotation()).isEqualTo(Rotation.R90);
+        assertThat(receipt.warnings()).singleElement().asString().contains("terminal").contains("mirrored");
     }
 
     @Test
