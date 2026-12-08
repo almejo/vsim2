@@ -4,6 +4,7 @@ import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.text.AttributedCharacterIterator;
 import java.util.ArrayList;
@@ -17,8 +18,8 @@ import java.util.List;
  */
 final class GlyphRecordingGraphics extends ForwardingGraphics {
 
-    /** A text drawn with {@code transform} (its whole linear part as the screen sees it). */
-    record GlyphRun(String text, AffineTransform transform) {
+    /** A text drawn with {@code transform} (its whole linear part as the screen sees it) at {@code anchor}, its x, y on the image. */
+    record GlyphRun(String text, AffineTransform transform, Point2D anchor) {
 
         /** True when the text comes out mirrored on screen: the transform flips it. */
         boolean mirrored() {
@@ -62,37 +63,38 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
         return new GlyphRecordingGraphics(created, glyphRuns, shapeTransforms);
     }
 
-    private void recordText(String text) {
-        glyphRuns.add(new GlyphRun(text, getTransform()));
+    private void recordText(String text, double x, double y) {
+        AffineTransform current = getTransform();
+        glyphRuns.add(new GlyphRun(text, current, current.transform(new Point2D.Double(x, y), null)));
     }
 
     @Override
     public void drawString(String text, int x, int y) {
-        recordText(text);
+        recordText(text, x, y);
         super.drawString(text, x, y);
     }
 
     @Override
     public void drawString(String text, float x, float y) {
-        recordText(text);
+        recordText(text, x, y);
         super.drawString(text, x, y);
     }
 
     @Override
     public void drawString(AttributedCharacterIterator iterator, int x, int y) {
-        recordText(textOf(iterator));
+        recordText(textOf(iterator), x, y);
         super.drawString(iterator, x, y);
     }
 
     @Override
     public void drawString(AttributedCharacterIterator iterator, float x, float y) {
-        recordText(textOf(iterator));
+        recordText(textOf(iterator), x, y);
         super.drawString(iterator, x, y);
     }
 
     @Override
     public void drawGlyphVector(GlyphVector glyphs, float x, float y) {
-        recordText("glyphs×" + glyphs.getNumGlyphs());
+        recordText("glyphs×" + glyphs.getNumGlyphs(), x, y);
         super.drawGlyphVector(glyphs, x, y);
     }
 

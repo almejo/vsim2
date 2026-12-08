@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Orientation;
 
 import java.awt.geom.AffineTransform;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,8 +49,14 @@ final class MirroredPainting {
      */
     static int assertTextsReadableInEveryOrientation(PainterRegistry painters, ComponentType type,
                                                      Map<String, Object> parameters, VisibleState state) {
+        return assertTextsReadableIn(painters, type, parameters, state, Orientation.all());
+    }
+
+    /** As {@link #assertTextsReadableInEveryOrientation} but only in {@code orientations}. */
+    static int assertTextsReadableIn(PainterRegistry painters, ComponentType type, Map<String, Object> parameters,
+                                     VisibleState state, List<Orientation> orientations) {
         int texts = 0;
-        for (Orientation orientation : Orientation.all()) {
+        for (Orientation orientation : orientations) {
             GlyphRecordingGraphics graphics = painted(painters, type, parameters, state, orientation);
             String part = type.id() + " " + parameters + " in " + orientation;
             for (GlyphRecordingGraphics.GlyphRun run : graphics.glyphRuns()) {
