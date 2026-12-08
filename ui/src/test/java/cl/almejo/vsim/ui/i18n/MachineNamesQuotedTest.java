@@ -83,9 +83,7 @@ class MachineNamesQuotedTest {
         NAMES.put("machine.convert.diagram.reset", List.of(0));
         NAMES.put("machine.convert.table.oneHotNote", List.of(0));
         NAMES.put("machine.convert.why.oneHot", List.of(0));
-        NAMES.put("machine.convert.equation.arrivals", List.of(0));
         NAMES.put("machine.convert.equation.noArrivals", List.of(0));
-        NAMES.put("machine.convert.equation.outputTerms", List.of(0));
         NAMES.put("machine.convert.equation.noOutputTerms", List.of(0));
         NAMES.put("machine.convert.equation.complementStored", List.of(0));
         NAMES.put("machine.convert.term.arrow", List.of(0));

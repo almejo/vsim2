@@ -124,8 +124,8 @@ class ConversionAssistantTest {
         assistant.model().chooseEncoding(StateEncoding.ONE_HOT);
 
         assertThat(assistant.equationsStep().showsMaps()).isFalse();
-        assertThat(assistant.equationsStep().texts()).contains("DS1", "Llegan a «S1»: desde «S0» con x.", "DS1 = QS0'·x",
-                "«Z» vale 1: en «S2».", "Z = QS2");
+        assertThat(assistant.equationsStep().texts()).contains("DS1", "Desde «S0» con x", "DS1 = QS0'·x",
+                "En «S2»", "Z = QS2");
         assertThat(assistant.equationsStep().texts()).anyMatch(text -> text.startsWith(
                 "El flip-flop de «S0» guarda el negado, para que el circuito parta en «S0» al encender"));
     }

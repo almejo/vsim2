@@ -173,15 +173,15 @@ class MachineConversionTest {
     }
 
     @Test
-    void aBusMachinesBitsAreNamedAfterItsBusPins() {
+    void aBusMachinesInputBitsAreCalledAsItsConditionsCallThemAndItsOutputBitsAfterTheBusPin() {
         StateMachine bus = ConversionMachines.bus();
         TransitionTable table = MachineConversion.table(bus, MachineConversion.codes(bus, StateEncoding.BINARY),
                 FlipFlopKind.D);
 
-        assertThat(table.inputBitNames()).containsExactly("in0", "in1");
+        assertThat(table.inputBitNames()).containsExactly("a", "b");
         assertThat(table.outputBitNames()).containsExactly("out0", "out1");
         assertThat(equations(MachineConversion.plan(bus, ConversionOptions.DEFAULTS)))
-                .containsExactly("D0 = in0·in1' + Q0·in1'", "out0 = Q0'", "out1 = Q0·in1");
+                .containsExactly("D0 = a·b' + Q0·b'", "out0 = Q0'", "out1 = Q0·b");
     }
 
     @Test

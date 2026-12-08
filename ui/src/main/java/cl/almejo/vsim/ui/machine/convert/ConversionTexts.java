@@ -157,51 +157,12 @@ public final class ConversionTexts {
 
     // --- step 4 ---
 
-    /** One column of step 4 without a map: its title, its words, its equation and why it has that shape. */
-    record EquationText(String title, List<String> words, String equation) {
-    }
-
-    /** The equations of one flip-flop per state, each term in words. */
-    static List<EquationText> readEquations(ConversionPlan plan, StateMachine machine) {
-        List<EquationText> texts = new ArrayList<>();
-        int perFlipFlop = plan.table().flipFlops().excitationPrefixes().size();
-        int excitationColumns = plan.codes().bitCount() * perFlipFlop;
-        List<MachineState> ordered = orderedStates(plan.codes(), machine);
-        for (int index = 0; index < plan.equations().size(); index++) {
-            ReadEquation equation = plan.equations().get(index);
-            List<String> words = new ArrayList<>();
-            if (index < excitationColumns) {
-                int bit = index / perFlipFlop;
-                String state = ordered.get(bit).name();
-                words.add(terms(equation, machine, "machine.convert.equation.arrivals",
-                        "machine.convert.equation.noArrivals", state));
-                shapeWords(equation, plan, bit, index % perFlipFlop, state).ifPresent(words::add);
-            } else {
-                words.add(terms(equation, machine, "machine.convert.equation.outputTerms",
-                        "machine.convert.equation.noOutputTerms", equation.column()));
-            }
-            texts.add(new EquationText(equation.column(), words,
-                    equation.column() + " = " + ExpressionText.of(equation.expression())));
-        }
-        return texts;
-    }
-
     /** The states in the order of their flip-flops. */
-    private static List<MachineState> orderedStates(StateCodes codes, StateMachine machine) {
+    static List<MachineState> orderedStates(StateCodes codes, StateMachine machine) {
         return codes.codeByStateId().keySet().stream().map(id -> machine.state(id).orElseThrow()).toList();
     }
 
-    private static String terms(ReadEquation equation, StateMachine machine, String someKey, String noneKey,
-                                String subject) {
-        if (equation.terms().isEmpty()) {
-            return Messages.format(noneKey, subject);
-        }
-        String listed = equation.terms().stream().map(term -> term(term, machine))
-                .collect(Collectors.joining(LIST_SEPARATOR));
-        return Messages.format(someKey, subject, listed);
-    }
-
-    private static String term(ReadEquation.Term term, StateMachine machine) {
+    static String term(ReadEquation.Term term, StateMachine machine) {
         String from = stateName(machine, term.fromStateId());
         String condition = ExpressionText.of(term.condition());
         return switch (term.reason()) {
@@ -214,7 +175,7 @@ public final class ConversionTexts {
     }
 
     /** Why the column is not just the sum: a complement kept, the K of a JK, the T, one condition from every state. */
-    private static Optional<String> shapeWords(ReadEquation equation, ConversionPlan plan, int bit,
+    static Optional<String> shapeWords(ReadEquation equation, ConversionPlan plan, int bit,
                                                          int pinOfFlipFlop, String state) {
         List<String> parts = new ArrayList<>();
         if (plan.codes().storesComplement(bit)) {
@@ -287,13 +248,6 @@ public final class ConversionTexts {
         }
         return Messages.format("machine.convert.term.statesOr", QuotedNames.list(
                 names.subList(0, names.size() - 1)), QuotedNames.of(names.getLast()));
-    }
-
-    /** The equations read from the arrows as cards: the words as plain lines, the equation uncoloured. */
-    static List<EquationCard> readCards(ConversionPlan plan, StateMachine machine) {
-        return readEquations(plan, machine).stream().map(equation -> new EquationCard(equation.title(),
-                new ColoredExpression(List.of(new ColoredExpression.Run(equation.equation(), -1))),
-                equation.words().stream().map(EquationCard.Line::plain).toList())).toList();
     }
 
     // --- step 5 ---
