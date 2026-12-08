@@ -372,7 +372,10 @@ public final class LogisimLayout {
             return OptionalInt.empty();
         }
 
-        /** The type of a part of {@code typeId} with {@code parameters}: its pins (unturned, from its origin) and size. */
+        /**
+         * The type of a part of {@code typeId} with {@code parameters}: its pins (unturned, from its origin) and
+         * size.
+         */
         private ComponentType shapeOf(String typeId, Map<String, Object> parameters, String label) {
             ComponentType type = registry.require(typeId);
             Component sample = type.newComponent(new ElementId("sample"), GridPoint.ORIGIN, Orientation.UPRIGHT,
@@ -473,8 +476,8 @@ public final class LogisimLayout {
         }
 
         /**
-         * The part at {@code orientation}: each pin turned (and mirrored), with its net and its Logisim end. A part with no end to meet
-         * goes where its anchor (or else its first pin) is at its Logisim location.
+         * The part at {@code orientation}: each pin turned (and mirrored), with its net and its Logisim end. A part
+         * with no end to meet goes where its anchor (or else its first pin) is at its Logisim location.
          */
         private PartPlacement.Choice choice(LogisimComponent component, PartRequest request,
                                               Orientation orientation) {
@@ -484,7 +487,8 @@ public final class LogisimLayout {
                 ends.add(new PartPlacement.End(request.pinOffset(orientation, pin), plan.net(),
                         plan.target()));
             }
-            GridPoint estimate = PartPlacement.estimate(ends, () -> anchoredAtLocation(component, request, orientation));
+            GridPoint estimate = PartPlacement.estimate(ends,
+                    () -> anchoredAtLocation(component, request, orientation));
             return new PartPlacement.Choice(ends, estimate, penalty(request.orientation(), orientation));
         }
 
@@ -494,7 +498,7 @@ public final class LogisimLayout {
             return chosen.mirrored() == own.mirrored() ? cost : cost + MIRROR_PENALTY;
         }
 
-        /** Where the part goes at {@code orientation} with no end to meet: its anchor (or first pin) on its location. */
+        /** Where the part goes at {@code orientation} with no end to meet: its anchor (or first pin) on its spot. */
         private GridPoint anchoredAtLocation(LogisimComponent component, PartRequest request,
                                              Orientation orientation) {
             GridPoint location = scaled(component.location());

@@ -142,7 +142,8 @@ public final class ResizeGestures implements SelectToolDelegate {
             reset();
             return;
         }
-        Point2D along = PartTransform.toLocalVector(grabbed.orientation(), event.gridPosition().getX() - pressPosition.getX(),
+        Point2D along = PartTransform.toLocalVector(grabbed.orientation(),
+                event.gridPosition().getX() - pressPosition.getX(),
                 event.gridPosition().getY() - pressPosition.getY());
         Map<String, Integer> next = new LinkedHashMap<>();
         for (ResizeSpec.Axis axis : resize.axes()) {

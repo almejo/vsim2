@@ -15,8 +15,9 @@ import java.util.function.UnaryOperator;
  * Where a Switch or LED points, kept in one place only: a one-bit part turns as a whole (the element's rotation, its
  * «side» at the default), a multi-bit part stays upright and moves its pin instead (rotation {@code R0}, the «side»
  * parameter), and never mirrored (a mirror becomes the side the pin is on). A part changing form keeps the side its
- * pin is on: a one-bit Switch turned down and widened to 8 bits keeps its pin below; an unturned one-bit LED (its pin below) becomes a multi-bit LED with its pin on the
- * bottom side, and narrowing it back gives the rotation that puts the pin there.
+ * pin is on: a one-bit Switch turned down and widened to 8 bits keeps its pin below; an unturned one-bit LED (its
+ * pin below) becomes a multi-bit LED with its pin on the bottom side, and narrowing it back gives the rotation that
+ * puts the pin there.
  *
  * <p>A quarter turn of a multi-bit part (see {@link #turnsBySide}) never turns its body: alone it keeps the body where
  * it is and moves the pin to the next side clockwise; in a group its pin goes where the turn takes it, so the wires

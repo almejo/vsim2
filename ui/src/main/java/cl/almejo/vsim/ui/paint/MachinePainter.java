@@ -201,7 +201,8 @@ public final class MachinePainter implements ComponentPainter {
                                                double textBottom) {
             Rectangle2D wide = area(width, titleTop, textBottom,
                     pinColumn(graphics, type, width, PinSpec::name));
-            if (clearOf(MachineFaceLayout.of(machine, wide), pinNameBoxes(graphics, type, machine, orientation, width))) {
+            List<Rectangle2D> nameBoxes = pinNameBoxes(graphics, type, machine, orientation, width);
+            if (clearOf(MachineFaceLayout.of(machine, wide), nameBoxes)) {
                 return wide;
             }
             return area(width, titleTop, textBottom, pinColumn(graphics, type, width, pin -> pinText(machine, pin)));

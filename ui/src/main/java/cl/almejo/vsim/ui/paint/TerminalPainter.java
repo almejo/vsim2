@@ -287,8 +287,7 @@ public final class TerminalPainter implements ComponentPainter {
                     PainterSupport.ALIGN_CENTER);
             return;
         }
-        boolean upsideDown = Math.abs(PainterSupport.quarterTurns(graphics)) % 4 == 2;
         PainterSupport.uprightText(graphics, name, pinX - RIGHT_PIN_NAME_INSET, pinY, PIN_NAME_SIZE, scheme.text(),
-                upsideDown ? PainterSupport.ALIGN_LEFT : PainterSupport.ALIGN_RIGHT);
+                PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_RIGHT));
     }
 }

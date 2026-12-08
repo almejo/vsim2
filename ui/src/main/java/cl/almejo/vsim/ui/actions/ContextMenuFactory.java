@@ -34,9 +34,9 @@ import java.util.Set;
 public final class ContextMenuFactory {
 
     /**
-     * Spec §6.6 for a component: Configurar…, Etiqueta…, «Rotar y espejar ▸» and Borrar, Cortar, Copiar, Duplicar (Borrar beside
-     * Rotar, the order of Editar: audit I13); on a piece of a
-     * user component «Entrar» and «Mirar adentro» come first, on their own: both look inside it (spec §4.4).
+     * Spec §6.6 for a component: Configurar…, Etiqueta…, «Rotar y espejar ▸» and Borrar, Cortar, Copiar, Duplicar
+     * (Borrar beside Rotar, the order of Editar: audit I13); on a piece of a user component «Entrar» and «Mirar
+     * adentro» come first, on their own: both look inside it (spec §4.4).
      */
     private static final List<List<ContextMenuEntry>> COMPONENT_LAYOUT = List.of(
             List.of(ContextMenuEntry.ENTER, ContextMenuEntry.LOOK_INSIDE),

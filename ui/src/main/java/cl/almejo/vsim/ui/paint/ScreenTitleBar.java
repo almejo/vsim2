@@ -42,17 +42,9 @@ final class ScreenTitleBar {
         }
     }
 
-    /**
-     * Whether the band is upside down: turned that way the part's left is the screen's right, and the texts keep
-     * their side of the bar.
-     */
-    static boolean upsideDown(Graphics2D graphics) {
-        return Math.abs(PainterSupport.quarterTurns(graphics)) % 4 == 2;
-    }
-
     /** The alignment of a text at the bar's start. */
     static double start(Graphics2D graphics) {
-        return upsideDown(graphics) ? PainterSupport.ALIGN_RIGHT : PainterSupport.ALIGN_LEFT;
+        return PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_LEFT);
     }
 
     /** The name at the bar's start, cut with «…» to leave room for {@code chip}, faint at the bar's end. */
@@ -65,6 +57,6 @@ final class ScreenTitleBar {
                 TEXT_SIZE, scheme.text(), start(graphics));
         PainterSupport.uprightText(graphics, chip, width - PADDING, middle, TEXT_SIZE,
                 PainterSupport.withAlpha(scheme.text(), CHIP_ALPHA),
-                upsideDown(graphics) ? PainterSupport.ALIGN_LEFT : PainterSupport.ALIGN_RIGHT);
+                PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_RIGHT));
     }
 }

@@ -30,6 +30,7 @@ import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
 import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -276,7 +277,7 @@ public final class SelectionActions {
     }
 
     private static boolean hasEntry(JPopupMenu menu, ContextMenuEntry entry) {
-        return java.util.Arrays.stream(menu.getComponents()).anyMatch(child -> ContextMenuEntry.of(child)
+        return Arrays.stream(menu.getComponents()).anyMatch(child -> ContextMenuEntry.of(child)
                 .filter(entry::equals).isPresent());
     }
 

@@ -97,7 +97,7 @@ public final class MirrorElementsCommand implements Command {
         return "command.mirror";
     }
 
-    /** The line of reflection: twice the coordinate of the group's centre, so that reflecting is an exact integer sum. */
+    /** The line of reflection: twice the coordinate of the group's centre, so reflecting is an exact integer sum. */
     private record Axis(Direction direction, int doubledCentre) {
 
         Axis(Direction direction, Bounds bounds) {
@@ -179,7 +179,8 @@ public final class MirrorElementsCommand implements Command {
         }
 
         private Frame mirroredFrame(Frame frame, Axis axis) {
-            Bounds box = axis.reflect(new Bounds(frame.topLeft().x(), frame.topLeft().y(), frame.width(), frame.height()));
+            Bounds box = axis.reflect(new Bounds(frame.topLeft().x(), frame.topLeft().y(), frame.width(),
+                    frame.height()));
             return frame.withRectangle(new GridPoint(box.x(), box.y()), frame.width(), frame.height());
         }
 

@@ -32,8 +32,9 @@ public final class ComponentPlacement {
     }
 
     /**
-     * Where a new {@code type} (with a preset's parameters) turned and mirrored as {@code orientation} lands when the pointer is on
-     * {@code raw}: the magnet's answer for its box (the ghost of {@link PlaceComponentTool}, a palette drop).
+     * Where a new {@code type} (with a preset's parameters) turned and mirrored as {@code orientation} lands when
+     * the pointer is on {@code raw}: the magnet's answer for its box (the ghost of {@link PlaceComponentTool}, a
+     * palette drop).
      */
     public static SnappedPlacement snapped(ToolContext context, ComponentType type, Map<String, Object> presetParameters,
                                            GridPoint raw, Orientation orientation) {

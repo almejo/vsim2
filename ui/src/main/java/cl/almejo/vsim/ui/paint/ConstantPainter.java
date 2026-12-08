@@ -70,8 +70,8 @@ public final class ConstantPainter implements ComponentPainter {
     public static Rectangle2D valueBox(ComponentType type, Component component) {
         ComponentType shaped = type.specializedFor(component.parameters());
         double boxWidth = shaped.size().width() * UNIT - LEAD;
-        return PartTransform.placement(shaped, component).createTransformedShape(new Rectangle2D.Double(0, BOX_TOP, boxWidth, BOX_HEIGHT))
-                .getBounds2D();
+        Rectangle2D box = new Rectangle2D.Double(0, BOX_TOP, boxWidth, BOX_HEIGHT);
+        return PartTransform.placement(shaped, component).createTransformedShape(box).getBounds2D();
     }
 
     /** The text written in the box for the (resolved) parameters. */

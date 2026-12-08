@@ -311,8 +311,9 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         ComponentType type = entry.get().type();
         Map<String, Object> presetParameters = entry.get().parameters();
         GridPoint raw = viewport.snap(screenPoint.x, screenPoint.y);
-        ComponentPlacement.place(this, type, presetParameters,
-                ComponentPlacement.snapped(this, type, presetParameters, raw, Orientation.UPRIGHT).position(), Orientation.UPRIGHT);
+        GridPoint position = ComponentPlacement.snapped(this, type, presetParameters, raw, Orientation.UPRIGHT)
+                .position();
+        ComponentPlacement.place(this, type, presetParameters, position, Orientation.UPRIGHT);
         useDefaultTool();
         requestFocusInWindow();
         return true;

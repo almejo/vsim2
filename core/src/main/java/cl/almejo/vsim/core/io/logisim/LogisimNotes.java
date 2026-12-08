@@ -177,7 +177,7 @@ public final class LogisimNotes {
     public static final String EXPORT_UNROUTED_PIN = "logisimExport.note.unroutedPin";
     /** A part with no free place near its VSim one: it goes apart, below the circuit. */
     public static final String EXPORT_CROWDED_PART = "logisimExport.note.crowdedPart";
-    /** A mirrored part whose Logisim one cannot be mirrored: it gets the nearest rotation, its pins in another order. */
+    /** A mirrored part whose Logisim one cannot be mirrored: the nearest rotation, its pins in another order. */
     public static final String EXPORT_MIRRORED_PART = "logisimExport.note.mirroredPart";
     /**
      * A state machine, which Logisim has not: its circuit is only its pins, an empty box that does nothing; then the

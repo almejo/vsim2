@@ -372,12 +372,16 @@ public final class SelectTool implements Tool {
                                                     Optional<DocumentElement> hit) {
         if (event.shiftDown() || event.controlDown() || hit.isEmpty()
                 || !(hit.get() instanceof Component component) || !isPushButton(component)
-                || !onPushButtonCap(context.openDocument().registry().typeOf(component), component,
+                || !onPushButtonCap(typeOf(context, component), component,
                         event.gridPosition())
                 || pinNear(context, event.gridPosition()).isPresent()) {
             return Optional.empty();
         }
         return Optional.of(component);
+    }
+
+    private static ComponentType typeOf(ToolContext context, Component component) {
+        return context.openDocument().registry().typeOf(component);
     }
 
     /**
@@ -492,7 +496,7 @@ public final class SelectTool implements Tool {
                 } else if ((component.typeId().equals(StandardComponentTypes.TERMINAL)
                         || component.typeId().equals(StandardComponentTypes.UART_16550))
                         && TerminalScreenArea.isOnScreen(
-                        context.openDocument().registry().typeOf(component), component, event.gridPosition())) {
+                        typeOf(context, component), component, event.gridPosition())) {
                     context.editTerminal(component);
                 } else if (component.typeId().equals(StandardComponentTypes.CONSTANT)
                         || InterfacePins.isBusInput(component) && !takesValueFromOutside(context, component)
@@ -1418,7 +1422,7 @@ public final class SelectTool implements Tool {
             return;
         }
         if (pressedElement instanceof Component component && isInteractive(context, component)) {
-            ComponentType type = context.openDocument().registry().typeOf(component);
+            ComponentType type = typeOf(context, component);
             if (MultiBitLayout.isMultiBit(type)) {
                 MultiBitCells.bitAt(type, component, event.gridPosition())
                         .ifPresent(bit -> context.openDocument().interactBit(component.id(), bit));
@@ -1447,7 +1451,7 @@ public final class SelectTool implements Tool {
 
     /** Folds or unfolds the content window of {@code memory} («Mostrar contenido»): one undo step. */
     private static void toggleMemoryContents(ToolContext context, Component memory) {
-        ComponentType type = context.openDocument().registry().typeOf(memory);
+        ComponentType type = typeOf(context, memory);
         Map<String, Object> parameters = new HashMap<>(type.resolveParameters(memory.parameters()));
         boolean shown = !MemoryTypes.SHOW_CONTENTS_NO.equals(parameters.get(MemoryTypes.SHOW_CONTENTS));
         parameters.put(MemoryTypes.SHOW_CONTENTS, shown ? MemoryTypes.SHOW_CONTENTS_NO : MemoryTypes.SHOW_CONTENTS_YES);
@@ -1500,14 +1504,14 @@ public final class SelectTool implements Tool {
     private static Optional<Component> busInputValueBoxAt(ToolContext context, Point2D gridPosition) {
         return topmostComponentAt(context, gridPosition, (component, documentX, documentY) ->
                 InterfacePins.isBusInput(component) && InterfacePinPainter.valueBox(
-                        context.openDocument().registry().typeOf(component), component)
+                        typeOf(context, component), component)
                         .map(box -> box.contains(documentX, documentY)).orElse(false));
     }
 
     /** The component whose drawn label holds {@code gridPosition}, if any (the topmost one when labels overlap). */
     private static Optional<Component> componentLabelAt(ToolContext context, Point2D gridPosition) {
         return topmostComponentAt(context, gridPosition, (component, documentX, documentY) ->
-                LabelLayout.componentLabel(context.openDocument().registry().typeOf(component), component)
+                LabelLayout.componentLabel(typeOf(context, component), component)
                         .map(label -> label.bounds().contains(documentX, documentY))
                         .orElse(false));
     }
@@ -1536,13 +1540,13 @@ public final class SelectTool implements Tool {
     /** An interactive part or a push button under the pointer; a multi-bit Switch only over one of its bits. */
     private boolean isClickable(ToolContext context, Component component, CanvasMouseEvent event) {
         if (isPushButton(component)) {
-            return onPushButtonCap(context.openDocument().registry().typeOf(component), component,
+            return onPushButtonCap(typeOf(context, component), component,
                     event.gridPosition());
         }
         if (!isInteractive(context, component) || takesValueFromOutside(context, component)) {
             return false;
         }
-        ComponentType type = context.openDocument().registry().typeOf(component);
+        ComponentType type = typeOf(context, component);
         return !MultiBitLayout.isMultiBit(type) || MultiBitCells.bitAt(type, component, event.gridPosition()).isPresent();
     }
 
@@ -1579,7 +1583,7 @@ public final class SelectTool implements Tool {
 
     /** M6.8: a press on a component's drawn label; a drag moves only the label, a click selects the component. */
     private void pressLabel(ToolContext context, CanvasMouseEvent event, Component component) {
-        Rectangle2D bounds = LabelLayout.componentLabel(context.openDocument().registry().typeOf(component), component)
+        Rectangle2D bounds = LabelLayout.componentLabel(typeOf(context, component), component)
                 .orElseThrow().bounds();
         labelComponent = component;
         labelPressPosition = event.gridPosition();
@@ -1594,7 +1598,7 @@ public final class SelectTool implements Tool {
             return;
         }
         double unit = GridPoint.PIXELS_PER_UNIT;
-        labelOffset = LabelLayout.offsetFor(context.openDocument().registry().typeOf(labelComponent),
+        labelOffset = LabelLayout.offsetFor(typeOf(context, labelComponent),
                 labelComponent, labelPressCentre.getX() + draggedX * unit,
                 labelPressCentre.getY() + draggedY * unit);
         showCursor(context, CanvasCursor.MOVE);
@@ -1626,7 +1630,7 @@ public final class SelectTool implements Tool {
     private void paintLabelPreview(Graphics2D graphics, ToolContext context) {
         Component moved = labelComponent.withLabelOffset(Optional.of(labelOffset));
         LabelLayout.PlacedText placed = LabelLayout.componentLabelPlace(
-                context.openDocument().registry().typeOf(moved), moved, moved.label());
+                typeOf(context, moved), moved, moved.label());
         graphics.setColor(context.scheme().selection());
         graphics.setFont(LabelLayout.font());
         graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);

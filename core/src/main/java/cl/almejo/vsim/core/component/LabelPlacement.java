@@ -49,7 +49,10 @@ public final class LabelPlacement {
         return new Box(centreX - width / 2, centreY - height / 2, width, height);
     }
 
-    /** The grid point a label moved to {@code offset} is centred on: the offset placed as the part's orientation says. */
+    /**
+     * The grid point a label moved to {@code offset} is centred on: the offset placed as the part's orientation
+     * says.
+     */
     public static GridPoint movedCentre(ComponentType type, Component component, LabelOffset offset) {
         return component.position().plus(component.orientation().apply(new GridPoint(offset.x(), offset.y()),
                 type.placedSize(component)));

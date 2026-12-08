@@ -260,7 +260,7 @@ public final class KeyboardPainter implements ComponentPainter {
         double middle = TITLE_HEIGHT / 2 + 0.5;
         if (capturing) {
             PainterSupport.uprightText(graphics, Messages.text("keyboard.painter.capturing"), TITLE_TEXT_LEFT, middle,
-                    CAPTURE_TEXT_SIZE, onTitle, along(graphics, PainterSupport.ALIGN_LEFT));
+                    CAPTURE_TEXT_SIZE, onTitle, PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_LEFT));
             return;
         }
         boolean full = keyboard.size() >= capacity;
@@ -277,16 +277,8 @@ public final class KeyboardPainter implements ComponentPainter {
         String name = label == null ? Messages.componentName(type.id()) : label;
         FontMetrics labelMetrics = graphics.getFontMetrics(PainterSupport.BASE_FONT.deriveFont(LABEL_SIZE));
         String shownName = PainterSupport.ellipsized(name, labelMetrics, chipLeft - TITLE_TEXT_LEFT - 3);
-        PainterSupport.uprightText(graphics, shownName, TITLE_TEXT_LEFT, middle, LABEL_SIZE, scheme.text(), along(graphics, PainterSupport.ALIGN_LEFT));
-    }
-
-    /**
-     * The alignment of a text anchored on a local point: turned upside down the part's left is the screen's right, so
-     * a text that grows to the part's right must grow to the screen's left to stay inside it.
-     */
-    private static double along(Graphics2D graphics, double alignment) {
-        boolean upsideDown = Math.abs(PainterSupport.quarterTurns(graphics)) % 4 == 2;
-        return upsideDown ? 1 - alignment : alignment;
+        PainterSupport.uprightText(graphics, shownName, TITLE_TEXT_LEFT, middle, LABEL_SIZE, scheme.text(),
+                PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_LEFT));
     }
 
     /** A little board with two rows of keys and a space bar, 12 × 8 px. */
@@ -318,7 +310,8 @@ public final class KeyboardPainter implements ComponentPainter {
         if (crowded) {
             int more = keys.size() - shown + keyboard.size() - keyboard.queue().size();
             PainterSupport.uprightText(graphics, "+" + more, moreLeft, KEY_TOP + (KEY_HEIGHT - LIP) / 2 + 0.5,
-                    CHIP_SIZE, PainterSupport.withAlpha(scheme.text(), MORE_ALPHA), along(graphics, PainterSupport.ALIGN_LEFT),
+                    CHIP_SIZE, PainterSupport.withAlpha(scheme.text(), MORE_ALPHA),
+                    PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_LEFT),
                     fontFor("+0", false));
         }
         if (capturing && !crowded) {
@@ -334,7 +327,7 @@ public final class KeyboardPainter implements ComponentPainter {
         graphics.draw(keyShape(KEY_LEFT + 0.5, KEY_TOP + 0.5, KEY_WIDTH, KEY_HEIGHT));
         PainterSupport.uprightText(graphics, Messages.text("keyboard.painter.empty"), KEY_LEFT + KEY_WIDTH + 5,
                 KEY_TOP + KEY_HEIGHT / 2, 7.5f, PainterSupport.withAlpha(scheme.text(), EMPTY_TEXT_ALPHA),
-                along(graphics, PainterSupport.ALIGN_LEFT), EMPTY_FONT);
+                PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_LEFT), EMPTY_FONT);
     }
 
     private static void paintKey(Graphics2D graphics, String text, double left, boolean head, ColorScheme scheme) {
@@ -392,7 +385,8 @@ public final class KeyboardPainter implements ComponentPainter {
             Color nameColor = PainterSupport.withAlpha(scheme.text(), PIN_NAME_ALPHA);
             if (pinX >= width) {
                 PainterSupport.uprightText(graphics, pin.name(), pinX - PIN_NAME_INSET, pinY + 0.5, PIN_NAME_SIZE,
-                        nameColor, along(graphics, PainterSupport.ALIGN_RIGHT), fontFor(pin.name(), false));
+                        nameColor, PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_RIGHT),
+                        fontFor(pin.name(), false));
             } else {
                 PainterSupport.uprightText(graphics, pin.name(), pinX, pinY - PIN_NAME_RISE, PIN_NAME_SIZE,
                         nameColor, PainterSupport.ALIGN_CENTER, fontFor(pin.name(), false));
