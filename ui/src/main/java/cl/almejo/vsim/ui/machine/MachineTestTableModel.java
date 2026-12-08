@@ -56,13 +56,17 @@ final class MachineTestTableModel {
     private final int chosenColumn;
     private final List<MachineTestRun.TestResult> results;
     private final Optional<ComponentComparison.Reading> comparison;
+    /** The compared component's name, for the rows and tips that say what is compared; empty when not known. */
+    private final Optional<String> comparedName;
     private final List<Row> rows;
     private final MachineTestLayout layout;
 
     private MachineTestTableModel(StateMachine machine, int chosenTest, int chosenColumn,
                                   List<MachineTestRun.TestResult> results,
-                                  Optional<ComponentComparison.Reading> comparison, MachineTestLayout layout) {
+                                  Optional<ComponentComparison.Reading> comparison, MachineTestLayout layout,
+                                  Optional<String> comparedName) {
         this.machine = machine;
+        this.comparedName = comparedName;
         this.layout = layout;
         this.comparison = comparison;
         this.unwritten = machine.tests().isEmpty();
@@ -70,7 +74,7 @@ final class MachineTestTableModel {
         this.testIndex = clamp(chosenTest, tests.size());
         this.results = results;
         this.chosenColumn = clamp(chosenColumn, test().columns().size());
-        this.rows = rowsOf(machine, layout, test().showsReset(), comparison.isPresent());
+        this.rows = rowsOf(machine, layout, test().showsReset(), comparison.isPresent(), comparedName);
     }
 
     static MachineTestTableModel of(StateMachine machine, int chosenTest, int chosenColumn) {
@@ -82,7 +86,7 @@ final class MachineTestTableModel {
                                     Optional<ComponentComparison.Reading> comparison) {
         return new MachineTestTableModel(machine, chosenTest, chosenColumn,
                 MachineTestRun.runAll(machine.withTests(shown(machine.tests()))), comparison,
-                MachineTestLayout.basic());
+                MachineTestLayout.basic(), Optional.empty());
     }
 
     /**
@@ -93,16 +97,25 @@ final class MachineTestTableModel {
                                     Optional<ComponentComparison.Reading> comparison,
                                     MachineTestTableModel previous) {
         if (previous.machine != machine) {
-            return of(machine, chosenTest, chosenColumn, comparison).withLayout(previous.layout);
+            MachineTestTableModel fresh = of(machine, chosenTest, chosenColumn, comparison).withLayout(previous.layout);
+            return previous.comparedName.map(fresh::withComparedName).orElse(fresh);
         }
         return new MachineTestTableModel(machine, chosenTest, chosenColumn, previous.results, comparison,
-                previous.layout);
+                previous.layout, previous.comparedName);
+    }
+
+    /** The same table saying the compared component is called {@code name} (its row, its tips and the summary). */
+    MachineTestTableModel withComparedName(String name) {
+        Optional<String> named = Optional.of(name);
+        return named.equals(comparedName) ? this
+                : new MachineTestTableModel(machine, testIndex, chosenColumn, results, comparison, layout, named);
     }
 
     /** The same table with its pieces sized by {@code newLayout} (the grid's, from its font and the scale). */
     MachineTestTableModel withLayout(MachineTestLayout newLayout) {
         return newLayout.equals(layout) ? this
-                : new MachineTestTableModel(machine, testIndex, chosenColumn, results, comparison, newLayout);
+                : new MachineTestTableModel(machine, testIndex, chosenColumn, results, comparison, newLayout,
+                comparedName);
     }
 
     MachineTestLayout layout() {
@@ -136,7 +149,7 @@ final class MachineTestTableModel {
     }
 
     private static List<Row> rowsOf(StateMachine machine, MachineTestLayout layout, boolean showsReset,
-                                    boolean compared) {
+                                    boolean compared, Optional<String> comparedName) {
         List<Row> rows = new ArrayList<>();
         Consumer<Row> add = rows::add;
         if (!machine.inputs().isEmpty() || showsReset) {
@@ -164,9 +177,13 @@ final class MachineTestTableModel {
                         layout.groupHeight()));
             }
             for (MachinePin pin : machine.outputs()) {
-                add.accept(new Row(Kind.OUTPUT, pin.name(), Optional.of(pin.id()), 0, layout.rowHeight()));
+                String outputLabel = compared ? Messages.format("machine.test.row.ofMachine", pin.name()) : pin.name();
+                add.accept(new Row(Kind.OUTPUT, outputLabel, Optional.of(pin.id()), 0, layout.rowHeight()));
                 if (compared) {
-                    add.accept(new Row(Kind.COMPARED, Messages.format("machine.test.row.compared", pin.name()),
+                    String comparedLabel = comparedName
+                            .map(name -> Messages.format("machine.test.row.comparedOf", pin.name(), name))
+                            .orElseGet(() -> Messages.format("machine.test.row.compared", pin.name()));
+                    add.accept(new Row(Kind.COMPARED, comparedLabel,
                             Optional.of(pin.id()), 0, layout.rowHeight()));
                 }
                 add.accept(new Row(Kind.EXPECTED, Messages.format("machine.test.row.expected", pin.name()),
@@ -428,19 +445,58 @@ final class MachineTestTableModel {
             return Messages.format("machine.test.summary.nothingExpected", name);
         }
         String counts = Messages.format("machine.test.summary.counts", name, passing, failing);
+        List<Integer> machineColumns = new ArrayList<>();
+        List<Integer> comparedColumns = new ArrayList<>();
         for (int column = 0; column < result.columns().size(); column++) {
-            MachineTestRun.ColumnResult found = result.columns().get(column);
-            Optional<String> wrong = firstMismatch(found);
-            if (wrong.isPresent()) {
-                return counts + Messages.format("machine.test.summary.failure", column + 1, pinName(wrong.get()),
-                        bit(found.outputs().get(wrong.get())));
-            }
-            List<String> red = comparedDifferences(column);
-            if (!red.isEmpty()) {
-                return counts + comparedFailure(column, red.getFirst());
+            if (firstMismatch(result.columns().get(column)).isPresent()) {
+                machineColumns.add(column);
+            } else if (!comparedDifferences(column).isEmpty()) {
+                comparedColumns.add(column);
             }
         }
+        if (!machineColumns.isEmpty() && !comparedColumns.isEmpty()) {
+            return counts + bothCauses(result, machineColumns, comparedColumns);
+        }
+        if (!machineColumns.isEmpty()) {
+            int column = machineColumns.getFirst();
+            MachineTestRun.ColumnResult found = result.columns().get(column);
+            return counts + Messages.format("machine.test.summary.failure", column + 1,
+                    pinName(firstMismatch(found).orElseThrow()),
+                    bit(found.outputs().get(firstMismatch(found).orElseThrow())));
+        }
+        if (!comparedColumns.isEmpty()) {
+            int column = comparedColumns.getFirst();
+            return counts + comparedFailure(column, comparedDifferences(column).getFirst());
+        }
         return counts;
+    }
+
+    /** « · flanco 2: la máquina dio «Z» = 1 y esperabas 0 · flancos 3–8: el circuito da distinto que la máquina». */
+    private String bothCauses(MachineTestRun.TestResult result, List<Integer> machineColumns,
+                              List<Integer> comparedColumns) {
+        MachineTestRun.ColumnResult found = result.columns().get(machineColumns.getFirst());
+        String pinId = firstMismatch(found).orElseThrow();
+        int gave = bit(found.outputs().get(pinId));
+        return Messages.format("machine.test.summary.bothMachine", edges(machineColumns), pinName(pinId), gave,
+                1 - gave) + Messages.format("machine.test.summary.bothCompared", edges(comparedColumns));
+    }
+
+    /** «flanco 2», «flancos 3–8» or «flancos 4–5, 8»: the columns as edge numbers, runs collapsed. */
+    private static String edges(List<Integer> columns) {
+        List<String> runs = new ArrayList<>();
+        int start = 0;
+        while (start < columns.size()) {
+            int end = start;
+            while (end + 1 < columns.size() && columns.get(end + 1) == columns.get(end) + 1) {
+                end++;
+            }
+            runs.add(end == start ? String.valueOf(columns.get(start) + 1)
+                    : (columns.get(start) + 1) + "–" + (columns.get(end) + 1));
+            start = end + 1;
+        }
+        boolean several = columns.size() > 1;
+        return Messages.format(several ? "machine.test.summary.edges" : "machine.test.summary.edge",
+                String.join(", ", runs));
     }
 
     /** « · en el flanco 2 el circuito dio Z = 1», that it gave neither 0 nor 1, or that the run had no time for it. */
@@ -516,10 +572,21 @@ final class MachineTestTableModel {
         return Optional.of(String.join(" · ", parts));
     }
 
+    /** What the violet rows are: what the compared component gives with the same inputs, and what red means. */
+    private String comparedTip() {
+        return comparedName.map(name -> Messages.format("machine.test.cell.comparedTipNamed", name))
+                .orElseGet(() -> Messages.text("machine.test.cell.comparedTip"));
+    }
+
+    /** What the pointer over the name of row {@code row} says besides the name: only the violet rows have one. */
+    Optional<String> rowTooltip(int row) {
+        return rows.get(row).kind() == Kind.COMPARED ? Optional.of(comparedTip()) : Optional.empty();
+    }
+
     /** What the compared component gave, and when it is not what the machine gave, both. */
     private String comparedText(int column, String pinId) {
         if (!comparedDiffers(column, pinId)) {
-            return Messages.text("machine.test.cell.comparedTip");
+            return comparedTip();
         }
         if (ranOutOfTime(column)) {
             return Messages.text("machine.test.cell.comparedOutOfTime");

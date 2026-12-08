@@ -65,6 +65,7 @@ final class CreateStep extends JPanel {
     private final JTextArea check = Paragraphs.of("");
     private final JTextArea help = Paragraphs.of(Messages.text("machine.convert.create.help"));
     private final JTextArea after = Paragraphs.of(Messages.text("machine.convert.create.after"));
+    private final JTextArea tests = Paragraphs.of(Messages.text("machine.convert.create.tests"));
     private final List<String> createdLines = new ArrayList<>();
     private Verdict verdict = Verdict.NONE;
     private boolean updating;
@@ -87,6 +88,8 @@ final class CreateStep extends JPanel {
         content.add(banner, "gaptop 12, wmin 100");
         content.add(help, "gaptop 14, wmin 100");
         content.add(after, "gaptop 4, wmin 100");
+        tests.setVisible(model.machine().tests().stream().anyMatch(test -> test.compareWith().isEmpty()));
+        content.add(tests, "gaptop 4, wmin 100");
         add(content, "growx, wmin 100, wmax " + MAXIMUM_WIDTH);
         refresh();
     }
@@ -244,6 +247,6 @@ final class CreateStep extends JPanel {
 
     /** What «Crear» does and what comes after (tests). */
     String helpText() {
-        return help.getText() + " " + after.getText();
+        return help.getText() + " " + after.getText() + (tests.isVisible() ? " " + tests.getText() : "");
     }
 }

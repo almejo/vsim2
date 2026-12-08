@@ -1,6 +1,8 @@
 package cl.almejo.vsim.ui.machine.convert;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.machine.MachineTest;
+import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.convert.ConversionCheck;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.UiTestSupport;
@@ -34,13 +36,29 @@ class CreateStepTest {
     }
 
     private static CreateStep createStep() {
-        ConversionAssistantModel model = new ConversionAssistantModel(MachineFixtures.detector(), "Detector 11",
+        return createStep(MachineFixtures.detector());
+    }
+
+    private static CreateStep createStep(StateMachine machine) {
+        ConversionAssistantModel model = new ConversionAssistantModel(machine, "Detector 11",
                 "circuito-1", "Detector 11 · circuito", name -> Optional.empty(), StandardComponentTypes.registry(),
                 Background.inline());
         ConversionAssistant assistant = new ConversionAssistant(model, definition -> { }, () -> ColorScheme.LIGHT,
                 () -> false);
         assistant.show(ConversionAssistant.Step.CREATE);
         return assistant.createStep();
+    }
+
+    @Test
+    void whenTheMachineHasTestsThatCompareWithNothingTheStepSaysTheyWillCompareWithTheNewCircuit() {
+        StateMachine tested = MachineFixtures.detector().withTests(List.of(MachineTest.empty("p1", "Uno", 2)));
+
+        assertThat(createStep(tested).helpText())
+                .contains("Las pruebas de la máquina quedan comparando con el circuito nuevo");
+        assertThat(createStep().helpText()).doesNotContain("quedan comparando");
+        StateMachine compared = MachineFixtures.detector().withTests(List.of(
+                MachineTest.empty("p1", "Uno", 2).withCompareWith(Optional.of("otro"))));
+        assertThat(createStep(compared).helpText()).doesNotContain("quedan comparando");
     }
 
     @Test

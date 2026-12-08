@@ -28,6 +28,7 @@ import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -477,7 +478,12 @@ final class MachineTestTableGrid extends JComponent {
                 return null;
             }
             MachineTestTableModel.Row found = model.rows().get(row.getAsInt());
-            return shown(found, getFontMetrics(fontOf(found))).equals(found.label()) ? null : found.label();
+            boolean cut = !shown(found, getFontMetrics(fontOf(found))).equals(found.label());
+            Optional<String> explained = model.rowTooltip(row.getAsInt());
+            if (explained.isPresent()) {
+                return cut ? found.label() + ": " + explained.get() : explained.get();
+            }
+            return cut ? found.label() : null;
         }
 
         @Override

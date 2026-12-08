@@ -1,9 +1,11 @@
 package cl.almejo.vsim.ui.library;
 
 import cl.almejo.vsim.core.command.AddElementsCommand;
+import cl.almejo.vsim.core.command.Command;
 import cl.almejo.vsim.core.command.CompositeCommand;
 import cl.almejo.vsim.core.command.PutDefinitionsCommand;
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
@@ -19,9 +21,11 @@ import cl.almejo.vsim.ui.tools.ToolContext;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import java.awt.Graphics2D;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
 /**
  * Places an instance of a user definition where the user clicks: the definitions it needs and the instance are one
@@ -52,12 +56,19 @@ public final class PlaceDefinitionTool extends PlacingTool {
      * @param hint        what the status bar says while the tool is active
      * @param cancelled   what the status line says when the tool ends (Esc, a right click, another tool) before placing
      * @param enterPlaced whether the new piece's own tab opens once it is placed
+     * @param alongside   other edits that go in the same undo step as the placing, made from the document as it is
+     *                    when the click comes (a machine's tests that now compare with the new circuit)
      */
     public record Extras(String undoLabel, String hint, String cancelled, boolean enterPlaced,
-                         AtomicBoolean settled) {
+                         AtomicBoolean settled, Function<CircuitDocument, List<Command>> alongside) {
 
         public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced) {
-            return new Extras(undoLabel, hint, cancelled, enterPlaced, new AtomicBoolean());
+            return of(undoLabel, hint, cancelled, enterPlaced, document -> List.of());
+        }
+
+        public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced,
+                                Function<CircuitDocument, List<Command>> alongside) {
+            return new Extras(undoLabel, hint, cancelled, enterPlaced, new AtomicBoolean(), alongside);
         }
     }
 
@@ -95,8 +106,12 @@ public final class PlaceDefinitionTool extends PlacingTool {
         if (extras != null) {
             extras.settled().set(true);
         }
-        openDocument.execute(new CompositeCommand(extras == null ? "command.add" : extras.undoLabel(), List.of(
-                new PutDefinitionsCommand(bundle.all()), new AddElementsCommand(List.of(instance)))));
+        List<Command> steps = new ArrayList<>(List.of(new PutDefinitionsCommand(bundle.all()),
+                new AddElementsCommand(List.of(instance))));
+        if (extras != null) {
+            steps.addAll(extras.alongside().apply(openDocument.document()));
+        }
+        openDocument.execute(new CompositeCommand(extras == null ? "command.add" : extras.undoLabel(), steps));
         context.selection().select(instance.id());
         if (extras != null && extras.enterPlaced()) {
             context.enterComponent(instance);
