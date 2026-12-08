@@ -35,6 +35,11 @@ public record Orientation(Rotation rotation, boolean mirrored) {
         return ALL;
     }
 
+    /** The four rotations, unmirrored ({@link #UPRIGHT} first): what a part that is never stored mirrored may have. */
+    public static List<Orientation> rotations() {
+        return ALL.subList(0, Rotation.values().length);
+    }
+
     private static List<Orientation> everyOrientation() {
         List<Orientation> orientations = new ArrayList<>();
         for (boolean mirror : new boolean[] {false, true}) {

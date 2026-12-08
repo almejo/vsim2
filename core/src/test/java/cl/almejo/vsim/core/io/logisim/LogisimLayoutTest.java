@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -178,5 +179,19 @@ class LogisimLayoutTest {
         registry.register(new ComponentType(FAKE_SUBCIRCUIT, ComponentCategory.GATES, new GridSize(4, 2),
                 List.of(PinSpec.input("a", 0, 1), PinSpec.output("y", 4, 1)), List.of(), parameters -> null));
         return registry;
+    }
+
+    @Test
+    void aPartThatIsNeverStoredMirroredIsOfferedOnlyTheFourRotations() {
+        Orientation own = Orientation.UPRIGHT;
+        for (String typeId : List.of(StandardComponentTypes.TERMINAL, StandardComponentTypes.KEYBOARD,
+                StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, StandardComponentTypes.LED,
+                StandardComponentTypes.SWITCH)) {
+            assertThat(LogisimLayout.orientationsFor(typeId, own, false)).as(typeId)
+                    .containsExactlyElementsOf(Orientation.rotations());
+        }
+        assertThat(LogisimLayout.orientationsFor(StandardComponentTypes.AND, own, false))
+                .containsExactlyElementsOf(Orientation.all());
+        assertThat(LogisimLayout.orientationsFor(StandardComponentTypes.AND, own, true)).containsExactly(own);
     }
 }

@@ -132,6 +132,17 @@ public final class LogisimLayout {
     private record Spot(GridPoint position, Orientation orientation) {
     }
 
+    /**
+     * The orientations a part may be tried at: its own when it stays upright, the four rotations when its type is
+     * never stored mirrored (the wiring would use pins of a mirror the part does not keep), else all eight.
+     */
+    static List<Orientation> orientationsFor(String typeId, Orientation own, boolean upright) {
+        if (upright) {
+            return List.of(own);
+        }
+        return StandardComponentTypes.storesMirror(typeId) ? Orientation.all() : Orientation.rotations();
+    }
+
     /** The work of laying out one circuit. */
     private final class Run {
         private final LogisimNetAnalysis analysis;
@@ -447,7 +458,8 @@ public final class LogisimLayout {
          * (its pins are then joined by added wires, or left unconnected and noted).
          */
         private Spot bestSpot(LogisimComponent component, PartRequest request) {
-            List<Orientation> orientations = request.upright() ? List.of(request.orientation()) : Orientation.all();
+            List<Orientation> orientations = orientationsFor(request.typeId(), request.orientation(),
+                    request.upright());
             List<PartPlacement.Choice> choices = orientations.stream()
                     .map(orientation -> choice(component, request, orientation)).toList();
             Optional<PartPlacement.Spot> free = placement.bestFree(choices);

@@ -644,6 +644,19 @@ public final class StandardComponentTypes {
         return !NEVER_MIRRORED.contains(typeId);
     }
 
+    /** The types that are never mirrored (see {@link #isMirrorable}). */
+    public static Set<String> neverMirrored() {
+        return NEVER_MIRRORED;
+    }
+
+    /**
+     * Whether a part of type {@code typeId} may be stored with a mirror: mirrorable, and not a Switch or LED, whose
+     * mirror is always the side its pin is on ({@link MultiBitOrientation}).
+     */
+    public static boolean storesMirror(String typeId) {
+        return isMirrorable(typeId) && MultiBitLayout.defaultSideOf(typeId).isEmpty();
+    }
+
     /** True for both 7-segment displays. */
     public static boolean isSevenSegmentsDisplay(String typeId) {
         return SEVEN_SEGMENTS_DISPLAY.equals(typeId) || SEVEN_SEGMENTS_DISPLAY_DOUBLE.equals(typeId);
