@@ -1,10 +1,12 @@
 package cl.almejo.vsim.ui.paint;
 
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.text.AttributedCharacterIterator;
 import java.util.ArrayList;
@@ -18,8 +20,17 @@ import java.util.List;
  */
 final class GlyphRecordingGraphics extends ForwardingGraphics {
 
-    /** A text drawn with {@code transform} (its whole linear part as the screen sees it) at {@code anchor}, its x, y on the image. */
-    record GlyphRun(String text, AffineTransform transform, Point2D anchor) {
+    /**
+     * A text drawn with {@code transform} (its whole linear part as the screen sees it) at {@code anchor}, its x, y on
+     * the image, with {@code localBounds} its estimated ink box before the transform.
+     */
+    record GlyphRun(String text, AffineTransform transform, Point2D anchor, Rectangle2D localBounds) {
+
+        /** Where the text's ink box sits on screen. */
+        Rectangle2D screenBounds() {
+            return transform.createTransformedShape(localBounds).getBounds2D();
+        }
+
 
         /** True when the text comes out mirrored on screen: the transform flips it. */
         boolean mirrored() {
@@ -64,8 +75,14 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
     }
 
     private void recordText(String text, double x, double y) {
+        FontMetrics metrics = getFontMetrics();
+        recordRun(text, x, y, new Rectangle2D.Double(x, y - metrics.getAscent(), metrics.stringWidth(text),
+                metrics.getAscent() + metrics.getDescent()));
+    }
+
+    private void recordRun(String text, double x, double y, Rectangle2D localBounds) {
         AffineTransform current = getTransform();
-        glyphRuns.add(new GlyphRun(text, current, current.transform(new Point2D.Double(x, y), null)));
+        glyphRuns.add(new GlyphRun(text, current, current.transform(new Point2D.Double(x, y), null), localBounds));
     }
 
     @Override
@@ -94,7 +111,9 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
 
     @Override
     public void drawGlyphVector(GlyphVector glyphs, float x, float y) {
-        recordText("glyphs×" + glyphs.getNumGlyphs(), x, y);
+        Rectangle2D visual = glyphs.getVisualBounds();
+        recordRun("glyphs×" + glyphs.getNumGlyphs(), x, y, new Rectangle2D.Double(x + visual.getX(), y + visual.getY(),
+                visual.getWidth(), visual.getHeight()));
         super.drawGlyphVector(glyphs, x, y);
     }
 

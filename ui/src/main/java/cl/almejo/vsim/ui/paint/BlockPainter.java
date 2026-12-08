@@ -435,12 +435,7 @@ public final class BlockPainter implements ComponentPainter {
 
     /** The local unit vector that points down on screen (the texts stack along it). */
     private static Point2D screenDown(Graphics2D graphics) {
-        return switch (PainterSupport.quarterTurns(graphics)) {
-            case 1 -> new Point2D.Double(1, 0);
-            case -1 -> new Point2D.Double(-1, 0);
-            case 2, -2 -> new Point2D.Double(0, -1);
-            default -> new Point2D.Double(0, 1);
-        };
+        return PainterSupport.localDirection(graphics, 0, 1, 1);
     }
 
     private static float fitted(Graphics2D graphics, String text, float preferred, double available) {

@@ -400,7 +400,7 @@ public final class PainterSupport {
     }
 
     /** The local vector that points like the screen vector (screenX, screenY), scaled to {@code length}. */
-    private static Point2D localDirection(Graphics2D graphics, double screenX, double screenY, double length) {
+    static Point2D localDirection(Graphics2D graphics, double screenX, double screenY, double length) {
         try {
             Point2D local = graphics.getTransform().createInverse().deltaTransform(new Point2D.Double(screenX, screenY), null);
             double norm = Math.hypot(local.getX(), local.getY());

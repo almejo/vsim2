@@ -179,7 +179,8 @@ public final class SymbolPainter {
         double anchorY = text.anchor().y() * COORDINATE_SCALE;
         // an explicit text keeps its chosen size whatever the figure or its own length: it may overflow the figure
         PainterSupport.uprightLines(graphics, lines, TextFonts.labelFont().deriveFont(Font.BOLD),
-                new PainterSupport.TextPlace(anchorX, anchorY, sizeOf(text.size()), anchorFraction(text.alignment())),
+                new PainterSupport.TextPlace(anchorX, anchorY, sizeOf(text.size()),
+                        PainterSupport.alongLocalX(graphics, anchorFraction(text.alignment()))),
                 look.letters(), look.border(), strokeWidth);
     }
 
@@ -254,7 +255,8 @@ public final class SymbolPainter {
                     sideways);
             if (isFree(area, box, bodies, obstacles)) {
                 uprightBlock(graphics, List.of(attempt.text()), font,
-                        new PainterSupport.TextPlace(anchorX, anchorY, attempt.size(), alignment), look, strokeWidth,
+                        new PainterSupport.TextPlace(anchorX, anchorY, attempt.size(),
+                                PainterSupport.alongLocalX(graphics, alignment)), look, strokeWidth,
                         box);
                 return;
             }
@@ -325,7 +327,7 @@ public final class SymbolPainter {
         if (drawing.showPinNames()) {
             visiblePinName(graphics, pin, pins, drawing, length, strokeWidth).ifPresent(name ->
                     upright(graphics, name.text(), TextFonts.labelFont(), name.anchorX(), name.anchorY(), name.size(),
-                            name.alignment(), scheme, name.slot()));
+                            PainterSupport.alongLocalX(graphics, name.alignment()), scheme, name.slot()));
         }
     }
 

@@ -5,6 +5,8 @@ import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.MachineVisibleState;
+import cl.almejo.vsim.core.geometry.Orientation;
+import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.machine.MachineBody;
 import cl.almejo.vsim.core.machine.MachinePinEdits;
@@ -114,7 +116,8 @@ public final class MachinePainter implements ComponentPainter {
                 ? Optional.of(machineState) : Optional.empty();
         Graphics2D upright = upright(graphics, type);
         try {
-            FaceFrame frame = FaceFrame.of(upright, type, machine, PainterSupport.turnedSideways(graphics));
+            FaceFrame frame = FaceFrame.of(upright, type, machine, PainterSupport.turnedSideways(graphics),
+                    PainterSupport.screenOrientation(graphics));
             upright.clip(frame.box());
             FaceLayout layout = MachineFaceLayout.of(machine, frame.area());
             Face face = new Face(upright, frame, machine, current, scheme);
@@ -129,7 +132,7 @@ public final class MachinePainter implements ComponentPainter {
 
     /** Where the miniature of {@code machine}'s face goes on an upright piece of {@code type}. */
     static Rectangle2D miniatureArea(Graphics2D graphics, ComponentType type, StateMachine machine) {
-        return FaceFrame.of(graphics, type, machine, false).area();
+        return FaceFrame.of(graphics, type, machine, false, Orientation.UPRIGHT).area();
     }
 
     /**
@@ -157,7 +160,7 @@ public final class MachinePainter implements ComponentPainter {
         double uprightWidth = sideways ? height : width;
         double uprightHeight = sideways ? width : height;
         Graphics2D upright = (Graphics2D) graphics.create();
-        upright.rotate(-PainterSupport.quarterTurns(graphics) * Math.PI / 2, width / 2, height / 2);
+        PainterSupport.turnUpright(upright, width / 2, height / 2);
         upright.translate(width / 2 - uprightWidth / 2, height / 2 - uprightHeight / 2);
         upright.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         return upright;
@@ -169,14 +172,15 @@ public final class MachinePainter implements ComponentPainter {
      */
     private record FaceFrame(Rectangle2D box, double titleY, double textY, Rectangle2D area) {
 
-        static FaceFrame of(Graphics2D graphics, ComponentType type, StateMachine machine, boolean sideways) {
+        static FaceFrame of(Graphics2D graphics, ComponentType type, StateMachine machine, boolean sideways,
+                              Orientation orientation) {
             double width = (sideways ? type.size().height() : type.size().width()) * UNIT;
             double height = (sideways ? type.size().width() : type.size().height()) * UNIT;
             double bands = sideways ? INSET + textHeight(graphics, PIN_NAME_SIZE) + GAP : 1;
             double titleTop = bands;
             double textBottom = height - bands;
             Rectangle2D area = sideways ? area(width, titleTop, textBottom, INSET)
-                    : uprightArea(graphics, type, machine, width, titleTop, textBottom);
+                    : uprightArea(graphics, type, machine, orientation, width, titleTop, textBottom);
             return new FaceFrame(new Rectangle2D.Double(1, 1, width - 2, height - 2),
                     titleTop + TITLE_ROW / 2, textBottom - TEXT_ROW / 2, area);
         }
@@ -193,10 +197,11 @@ public final class MachinePainter implements ComponentPainter {
          * an arrow would then cover a written pin name does the room shrink to the names as written.
          */
         private static Rectangle2D uprightArea(Graphics2D graphics, ComponentType type, StateMachine machine,
-                                               double width, double titleTop, double textBottom) {
+                                               Orientation orientation, double width, double titleTop,
+                                               double textBottom) {
             Rectangle2D wide = area(width, titleTop, textBottom,
                     pinColumn(graphics, type, width, PinSpec::name));
-            if (clearOf(MachineFaceLayout.of(machine, wide), pinNameBoxes(graphics, type, machine, width))) {
+            if (clearOf(MachineFaceLayout.of(machine, wide), pinNameBoxes(graphics, type, machine, orientation, width))) {
                 return wide;
             }
             return area(width, titleTop, textBottom, pinColumn(graphics, type, width, pin -> pinText(machine, pin)));
@@ -214,18 +219,25 @@ public final class MachinePainter implements ComponentPainter {
 
         /** Where the pin names are written on the upright box's left and right sides, with a little air around. */
         private static List<Rectangle2D> pinNameBoxes(Graphics2D graphics, ComponentType type, StateMachine machine,
-                                                      double width) {
+                                                      Orientation orientation, double width) {
             double textHeight = textHeight(graphics, PIN_NAME_SIZE);
             List<Rectangle2D> boxes = new ArrayList<>();
+            // The face is upright, the pins are where the part's turn and mirror put them: half a turn flips both
+            // axes, the mirror flips x once more.
+            boolean turnedHalf = orientation.rotation() == Rotation.R180;
+            boolean flipX = turnedHalf != orientation.mirrored();
+            double height = type.size().height() * UNIT;
             for (PinSpec pin : type.pins()) {
-                double pinX = pin.position().x() * UNIT;
+                double localX = pin.position().x() * UNIT;
+                double pinX = flipX ? width - localX : localX;
+                double pinY = turnedHalf ? height - pin.position().y() * UNIT : pin.position().y() * UNIT;
                 boolean left = pinX <= 0;
                 if (!left && pinX < width || pin.name().isBlank()) {
                     continue;
                 }
                 double textWidth = textWidth(graphics, pinText(machine, pin), PIN_NAME_SIZE);
                 double textLeft = left ? INSET : width - INSET - textWidth;
-                boxes.add(new Rectangle2D.Double(textLeft - GAP, pin.position().y() * UNIT - textHeight / 2 - GAP,
+                boxes.add(new Rectangle2D.Double(textLeft - GAP, pinY - textHeight / 2 - GAP,
                         textWidth + 2 * GAP, textHeight + 2 * GAP));
             }
             return boxes;
