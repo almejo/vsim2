@@ -26,9 +26,9 @@ final class MapPanel extends JPanel implements WizardStep {
         this.table = new WizardTable(model, hover, false);
         this.tabs = new OutputTabs(model, hover, false, animations);
         JPanel right = new JPanel(new MigLayout("insets 0, fill, wrap 1", "[grow, fill]", "[][grow, fill][]"));
-        right.add(new Paragraph(Messages.text("karnaugh.map.help")), "wmin 100");
+        right.add(new Paragraph(Messages.text("karnaugh.map.help")), Paragraphs.WRAP);
         right.add(tabs);
-        right.add(new Paragraph(Messages.text("karnaugh.map.note")), "wmin 100");
+        right.add(new Paragraph(Messages.text("karnaugh.map.note")), Paragraphs.WRAP);
         add(new JScrollPane(table), "growy");
         add(right);
     }

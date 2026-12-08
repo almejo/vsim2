@@ -11,6 +11,12 @@ import java.util.function.Supplier;
  */
 public final class Paragraphs {
 
+    /**
+     * The MigLayout constraint for a cell holding a paragraph: it may shrink to a narrow minimum width instead of the
+     * width of its longest line, so the text wraps rather than stretching the window.
+     */
+    public static final String WRAP = "wmin 100";
+
     private Paragraphs() {
     }
 

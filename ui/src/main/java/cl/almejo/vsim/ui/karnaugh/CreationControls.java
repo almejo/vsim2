@@ -104,7 +104,7 @@ final class CreationControls extends JPanel {
         action.add(progress, "hidemode 3, wmax 120");
         action.add(busyLabel, "hidemode 3");
         add(action, "span 2");
-        add(result, "span 2, growx, wmin 100");
+        add(result, "span 2, growx, " + Paragraphs.WRAP);
         form.addListener(this::refresh);
         refresh();
     }

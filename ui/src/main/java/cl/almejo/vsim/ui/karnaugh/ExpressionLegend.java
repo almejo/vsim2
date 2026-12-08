@@ -68,7 +68,7 @@ final class ExpressionLegend extends VerticalScrollPanel {
     ExpressionLegend(Consumer<String> insert) {
         super(new BorderLayout(0, 8), false);
         Paragraph instructions = new Paragraph(Messages.text("expressions.legend.instructions"));
-        content.add(instructions, "span 4, growx, wmin 100, gapbottom 8");
+        content.add(instructions, "span 4, growx, " + Paragraphs.WRAP + ", gapbottom 8");
         for (Row row : Row.values()) {
             JLabel name = new JLabel(Messages.text(row.nameKey));
             name.setFont(name.getFont().deriveFont(Font.BOLD));

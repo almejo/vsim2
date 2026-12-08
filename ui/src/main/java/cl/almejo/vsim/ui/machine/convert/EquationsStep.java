@@ -88,11 +88,11 @@ final class EquationsStep extends JPanel {
                 super.doLayout();
             }
         };
-        list.add(paragraph(introduction, Font.PLAIN), "wmin 100");
+        list.add(paragraph(introduction, Font.PLAIN), Paragraphs.WRAP);
         cards.clear();
         for (EquationCard card : equations) {
             list.add(new JSeparator(), "gaptop 6, gapbottom 2");
-            list.add(card, "wmin 100");
+            list.add(card, Paragraphs.WRAP);
             cards.add(card);
             texts.add(card.title());
             card.lines().forEach(line -> texts.add(line.explanation()));

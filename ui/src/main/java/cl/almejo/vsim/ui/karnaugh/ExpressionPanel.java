@@ -43,7 +43,7 @@ final class ExpressionPanel extends JPanel implements WizardStep {
         useMine.addActionListener(event -> model.setUseStudentGroups(useMine.isSelected()));
         costLabel.setFont(costLabel.getFont().deriveFont(Font.BOLD));
 
-        add(new Paragraph(Messages.text("karnaugh.expression.help")), "span 2, growx, wmin 100");
+        add(new Paragraph(Messages.text("karnaugh.expression.help")), "span 2, growx, " + Paragraphs.WRAP);
         add(expressions, "span 2");
         add(new JLabel(GateStyleCombo.labelText()));
         add(optionControls.gateCombo());

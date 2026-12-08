@@ -43,20 +43,20 @@ final class TableImportPages {
             }
         };
         helpBox.setOpaque(false);
-        helpBox.add(panel.help, "wmin 100");
-        data.add(helpBox, "wmin 100");
+        helpBox.add(panel.help, Paragraphs.WRAP);
+        data.add(helpBox, Paragraphs.WRAP);
         JPanel inputsRow = new JPanel(new MigLayout("insets 0", "[][]12[grow]"));
         inputsRow.add(new JLabel(Messages.text("tableImport.inputCount")));
         inputsRow.add(panel.inputCount);
         inputsRow.add(panel.columns);
         data.add(inputsRow);
-        data.add(panel.problems, "wmin 100");
-        data.add(panel.notice, "wmin 100");
+        data.add(panel.problems, Paragraphs.WRAP);
+        data.add(panel.notice, Paragraphs.WRAP);
         // A drawn bulb: the fonts Java finds rarely have the emoji 💡, which would show as an empty box or nothing.
         panel.wizardHint.add(new JLabel(Icons.get(TableImportPanel.HINT_ICON, Icons.MENU_SIZE)));
-        panel.wizardHint.add(panel.hintText, "wmin 100");
+        panel.wizardHint.add(panel.hintText, Paragraphs.WRAP);
         panel.wizardHint.add(panel.hintButton);
-        data.add(panel.wizardHint, "wmin 100");
+        data.add(panel.wizardHint, Paragraphs.WRAP);
         data.add(panel.preview, "grow, push, align left top");
         return data;
     }
@@ -67,7 +67,7 @@ final class TableImportPages {
                 "[][]12[][][]12[]12[]"));
         content.add(new JLabel(Messages.text("karnaugh.table.titleLabel")));
         content.add(panel.title, "growx 0, wmin 200");
-        content.add(panel.titleProblem, "skip 1, growx, wmin 100, hidemode 3");
+        content.add(panel.titleProblem, "skip 1, growx, " + Paragraphs.WRAP + ", hidemode 3");
         content.add(new JLabel(GateStyleCombo.labelText()));
         content.add(panel.optionControls.gateCombo());
         content.add(new JLabel(Messages.text("karnaugh.expression.form")));
@@ -75,7 +75,7 @@ final class TableImportPages {
         content.add(panel.optionControls.shareBox(), "span 2");
         panel.summary.setFont(panel.summary.getFont().deriveFont(Font.BOLD));
         content.add(panel.summary, "span 2");
-        content.add(panel.gateLimit, "span 2, growx, wmin 100, hidemode 3");
+        content.add(panel.gateLimit, "span 2, growx, " + Paragraphs.WRAP + ", hidemode 3");
         content.add(panel.controls, "span 2, growx");
         return content;
     }

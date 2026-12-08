@@ -35,13 +35,13 @@ final class TableStep extends JPanel {
     TableStep(ConversionAssistantModel model, Runnable toEquations) {
         super(new MigLayout("insets 12, fill, wrap 1, hidemode 3", "[grow, fill]", "[][grow, fill][]"));
         this.model = model;
-        warning.add(warningText, "wmin 100");
+        warning.add(warningText, Paragraphs.WRAP);
         warning.add(equationsButton, "right");
         equationsButton.addActionListener(event -> toEquations.run());
-        add(help, "wmin 100");
+        add(help, Paragraphs.WRAP);
         add(tableScroll);
         add(warning, "growy 0, top");
-        add(note, "wmin 100");
+        add(note, Paragraphs.WRAP);
         refresh();
     }
 

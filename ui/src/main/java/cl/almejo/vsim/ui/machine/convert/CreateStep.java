@@ -83,14 +83,14 @@ final class CreateStep extends JPanel {
 
         content.setOpaque(false);
         content.add(form(), "growx 0");
-        content.add(summary(), "gaptop 16, wmin 100");
-        banner.add(check, "wmin 100");
-        content.add(banner, "gaptop 12, wmin 100");
-        content.add(help, "gaptop 14, wmin 100");
-        content.add(after, "gaptop 4, wmin 100");
+        content.add(summary(), "gaptop 16, " + Paragraphs.WRAP);
+        banner.add(check, Paragraphs.WRAP);
+        content.add(banner, "gaptop 12, " + Paragraphs.WRAP);
+        content.add(help, "gaptop 14, " + Paragraphs.WRAP);
+        content.add(after, "gaptop 4, " + Paragraphs.WRAP);
         tests.setVisible(model.machine().tests().stream().anyMatch(test -> test.compareWith().isEmpty()));
-        content.add(tests, "gaptop 4, wmin 100");
-        add(content, "growx, wmin 100, wmax " + MAXIMUM_WIDTH);
+        content.add(tests, "gaptop 4, " + Paragraphs.WRAP);
+        add(content, "growx, " + Paragraphs.WRAP + ", wmax " + MAXIMUM_WIDTH);
         refresh();
     }
 
@@ -100,7 +100,7 @@ final class CreateStep extends JPanel {
         form.setOpaque(false);
         form.add(label("machine.convert.create.name", name));
         form.add(name, "wrap");
-        form.add(nameProblem, "skip 1, growx, wmin 100, wrap");
+        form.add(nameProblem, "skip 1, growx, " + Paragraphs.WRAP + ", wrap");
         form.add(label("machine.convert.create.flipFlops", flipFlops));
         form.add(flipFlops, "wrap");
         form.add(label("karnaugh.expression.gates", gates));
@@ -118,7 +118,7 @@ final class CreateStep extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD));
         summary.add(title);
         created.setOpaque(false);
-        summary.add(created, "gaptop 4, wmin 100");
+        summary.add(created, "gaptop 4, " + Paragraphs.WRAP);
         JPanel pinsRow = new JPanel(new MigLayout("insets 0, gap 8", "[][]", "[center]"));
         pinsRow.setOpaque(false);
         pinsRow.add(new JLabel(Messages.text("machine.convert.create.pins")));
@@ -171,7 +171,7 @@ final class CreateStep extends JPanel {
             ConversionCost cost = preview.costs().get(preview.options().encoding());
             createdLines.addAll(ConversionTexts.whatIsCreated(preview.plan(), cost, model.machine()));
         });
-        createdLines.forEach(line -> created.add(Paragraphs.of(line), "wmin 100"));
+        createdLines.forEach(line -> created.add(Paragraphs.of(line), Paragraphs.WRAP));
         created.revalidate();
     }
 

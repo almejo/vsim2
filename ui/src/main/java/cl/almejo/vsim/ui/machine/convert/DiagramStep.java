@@ -38,9 +38,9 @@ final class DiagramStep extends JPanel {
             VerticalScrollPanel list = new VerticalScrollPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow, fill]"),
                     false);
             warnings.forEach(warning -> list.add(Paragraphs.colored(warning, ReadableColors::warningText),
-                    "wmin 100"));
+                    Paragraphs.WRAP));
             JScrollPane scroll = list.inScrollPane();
-            side.add(scroll, "grow, push, hmin 60, wmin 100");
+            side.add(scroll, "grow, push, hmin 60, " + Paragraphs.WRAP);
             texts.addAll(warnings);
         }
         add(new MachineDiagramViewer(scheme, machine));
@@ -49,7 +49,7 @@ final class DiagramStep extends JPanel {
 
     private void add(String text, JPanel side, int style) {
         texts.add(text);
-        side.add(Paragraphs.of(text, style), "wmin 100, gaptop 4");
+        side.add(Paragraphs.of(text, style), Paragraphs.WRAP + ", gaptop 4");
     }
 
     /** Every text the step shows, in order (tests). */

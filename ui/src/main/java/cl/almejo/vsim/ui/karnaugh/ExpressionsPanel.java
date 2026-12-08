@@ -153,7 +153,7 @@ public final class ExpressionsPanel extends JPanel {
         content.add(linesPanel, "span 2, growx, wmin 0, gaptop 8");
         content.add(addLine, "span 2, growx 0");
         content.add(inputs, "span 2, gaptop 8");
-        content.add(tableProblems, "span 2, growx, wmin 100, hidemode 3");
+        content.add(tableProblems, "span 2, growx, " + Paragraphs.WRAP + ", hidemode 3");
 
         content.add(simplify, "span 2, gaptop 12");
 

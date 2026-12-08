@@ -34,7 +34,7 @@ final class CodesStep extends JPanel {
     CodesStep(ConversionAssistantModel model, Supplier<ColorScheme> scheme) {
         super(new MigLayout("insets 12, fill, wrap 1", "[grow, fill]", "[][][grow, fill]"));
         this.model = model;
-        add(Paragraphs.of(Messages.text("machine.convert.codes.help")), "wmin 100");
+        add(Paragraphs.of(Messages.text("machine.convert.codes.help")), Paragraphs.WRAP);
         JPanel row = new JPanel(new MigLayout("insets 0, fillx", "[grow, fill, sg card][grow, fill, sg card]"
                 + "[grow, fill, sg card]"));
         ButtonGroup group = new ButtonGroup();
@@ -47,12 +47,12 @@ final class CodesStep extends JPanel {
             card.addActionListener(event -> model.chooseEncoding(encoding));
             group.add(card);
             cards.put(encoding, card);
-            row.add(card, "wmin 100");
+            row.add(card, Paragraphs.WRAP);
         }
         add(row);
         JPanel below = new JPanel(new MigLayout("insets 0, fill", "[grow, fill][360!, fill]", "[grow, fill]"));
         below.add(new MachineDiagramViewer(scheme, model.machine()));
-        below.add(why, "aligny top, wmin 100");
+        below.add(why, "aligny top, " + Paragraphs.WRAP);
         add(below);
         refresh();
     }

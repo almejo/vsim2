@@ -97,18 +97,18 @@ final class GroupsPanel extends JPanel implements WizardStep {
 
         JPanel right = new VerticalScrollPanel(new MigLayout("insets 0 0 0 8, fillx, wrap 1, hidemode 3",
                 "[grow, fill]"), false);
-        solutionSide.add(header, "wmin 100");
-        solutionSide.add(specialCase, "wmin 100");
+        solutionSide.add(header, Paragraphs.WRAP);
+        solutionSide.add(specialCase, Paragraphs.WRAP);
         solutionSide.add(legend, "gaptop 6");
-        solutionSide.add(explanationHeader, "gaptop 8, wmin 100");
-        solutionSide.add(variables, "gaptop 4, wmin 100");
-        solutionSide.add(size, "wmin 100");
+        solutionSide.add(explanationHeader, "gaptop 8, " + Paragraphs.WRAP);
+        solutionSide.add(variables, "gaptop 4, " + Paragraphs.WRAP);
+        solutionSide.add(size, Paragraphs.WRAP);
         solutionSide.add(whyToggle, "growx 0");
-        solutionSide.add(why, "wmin 100");
+        solutionSide.add(why, Paragraphs.WRAP);
         solutionSide.add(rulesToggle, "growx 0, gaptop 8");
-        solutionSide.add(rules, "wmin 100");
+        solutionSide.add(rules, Paragraphs.WRAP);
         // The wizard's mode is fixed: only its side is in the panel (the solution wizard has no practice controls).
-        right.add(model.practice().practising() ? practicePanel : solutionSide, "wmin 100");
+        right.add(model.practice().practising() ? practicePanel : solutionSide, Paragraphs.WRAP);
         JScrollPane scroll = new JScrollPane(right);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(16);

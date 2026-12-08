@@ -28,7 +28,7 @@ final class CreatePanel extends JPanel implements WizardStep {
                 model::options, closeDialog, busyChanged, available);
         controls.setMinimization(() -> model.problem().isEmpty() && model.usingStudentGroups()
                 ? Optional.of(model.effectiveMinimization()) : Optional.empty());
-        add(new Paragraph(Messages.text("karnaugh.create.intro")), "wmin 100");
+        add(new Paragraph(Messages.text("karnaugh.create.intro")), Paragraphs.WRAP);
         add(controls);
     }
 

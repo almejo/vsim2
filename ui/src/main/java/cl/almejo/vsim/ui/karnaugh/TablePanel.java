@@ -60,8 +60,8 @@ final class TablePanel extends JPanel {
         add(inputNamesPanel, "span 3");
         add(new JLabel(Messages.text("karnaugh.table.outputNames")));
         add(outputNamesPanel, "span 3");
-        add(help, "span 4, growx, wmin 100");
-        add(new Paragraph(Messages.text("karnaugh.table.dontCare")), "span 4, growx, wmin 100");
+        add(help, "span 4, growx, " + Paragraphs.WRAP);
+        add(new Paragraph(Messages.text("karnaugh.table.dontCare")), "span 4, growx, " + Paragraphs.WRAP);
         add(new JScrollPane(table), "span 4, grow, push");
 
         rebuildNameFields();

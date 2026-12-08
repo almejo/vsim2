@@ -147,18 +147,18 @@ final class PracticePanel extends JPanel {
         reviewRow.add(new JLabel(), "growx");
         reviewRow.add(clearAllButton);
 
-        add(header, "wmin 100");
-        add(notice, "gaptop 6, wmin 100");
-        add(givenUpNote, "gaptop 6, wmin 100");
-        add(specialCase, "gaptop 6, wmin 100");
+        add(header, Paragraphs.WRAP);
+        add(notice, "gaptop 6, " + Paragraphs.WRAP);
+        add(givenUpNote, "gaptop 6, " + Paragraphs.WRAP);
+        add(specialCase, "gaptop 6, " + Paragraphs.WRAP);
         add(legend, "gaptop 6");
-        add(empty, "wmin 100");
-        add(full, "wmin 100");
-        add(counter, "gaptop 8, wmin 100");
+        add(empty, Paragraphs.WRAP);
+        add(full, Paragraphs.WRAP);
+        add(counter, "gaptop 8, " + Paragraphs.WRAP);
         add(hintRow, "gaptop 8");
-        add(hint, "wmin 100");
+        add(hint, Paragraphs.WRAP);
         add(reviewRow, "gaptop 8");
-        add(reviewText, "gaptop 4, wmin 100");
+        add(reviewText, "gaptop 4, " + Paragraphs.WRAP);
         add(solutionTitle, "gaptop 8");
         add(solutionHolder, "growx 0");
     }

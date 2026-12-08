@@ -118,11 +118,11 @@ final class EquationCard extends JPanel {
         equationScroll.getViewport().setOpaque(false);
         JPanel words = new JPanel(new MigLayout("insets 0, fillx, wrap 1, hidemode 3", "[grow, fill]"));
         words.setOpaque(false);
-        words.add(equationScroll, "wmin 100");
+        words.add(equationScroll, Paragraphs.WRAP);
         this.lines.forEach(line -> {
             JPanel row = row(line);
             lineRows.add(row);
-            words.add(row, "wmin 100, gapleft 4");
+            words.add(row, Paragraphs.WRAP + ", gapleft 4");
         });
         boolean explainable = maps.isPresent() && !this.lines.isEmpty();
         whyToggle.putClientProperty("JButton.buttonType", "borderless");
@@ -133,15 +133,15 @@ final class EquationCard extends JPanel {
         whyRow.add(whyToggle);
         words.add(whyRow, "gapleft 4");
         why.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 0));
-        words.add(why, "wmin 100");
+        words.add(why, Paragraphs.WRAP);
         this.words = words;
         if (this.maps == null) {
-            add(words, "wmin 100");
+            add(words, Paragraphs.WRAP);
         } else {
             body.setOpaque(false);
             body.add(this.maps);
             body.add(words);
-            add(body, "wmin 100, gaptop 4");
+            add(body, Paragraphs.WRAP + ", gaptop 4");
             arrangeBeside(true);
         }
         hover.addListener(this::hoverChanged);
@@ -173,12 +173,12 @@ final class EquationCard extends JPanel {
             layout.setLayoutConstraints("insets 0, fillx, gap " + MAPS_GAP + " 8");
             layout.setColumnConstraints("[][grow, fill]");
             layout.setComponentConstraints(maps, "aligny top");
-            layout.setComponentConstraints(words, "aligny top, wmin 100");
+            layout.setComponentConstraints(words, "aligny top, " + Paragraphs.WRAP);
         } else {
             layout.setLayoutConstraints("insets 0, fillx, wrap 1, gap 0 8");
             layout.setColumnConstraints("[grow, fill]");
             layout.setComponentConstraints(maps, "growx 0, alignx left");
-            layout.setComponentConstraints(words, "wmin 100");
+            layout.setComponentConstraints(words, Paragraphs.WRAP);
         }
         body.invalidate();
     }
@@ -216,7 +216,7 @@ final class EquationCard extends JPanel {
         JTextArea explanation = Paragraphs.of(line.explanation());
         explanation.setOpaque(false);
         parts.add(explanation);
-        row.add(explanation, line.colorIndex() >= 0 ? "wmin 100" : "skip 2, wmin 100");
+        row.add(explanation, line.colorIndex() >= 0 ? Paragraphs.WRAP : "skip 2, " + Paragraphs.WRAP);
         if (!line.bits().isEmpty()) {
             row.setToolTipText(line.bits());
             parts.forEach(part -> part.setToolTipText(line.bits()));
