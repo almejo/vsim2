@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The «¿Qué máquina es?» dialog's content, headless: names, problems, «Darles nombre», the dashed states. */
+/** The «¿Qué máquina es?» dialog's content, headless: names, problems, the S0… names, the dashed states. */
 class MachineInferencePanelTest {
 
     private final List<String> events = new ArrayList<>();
@@ -56,7 +56,7 @@ class MachineInferencePanelTest {
     void itShowsOneFieldForEachOutputAndReachedStateAndHidesTheUnreachableOnes() {
         assertThat(panel.outputFields()).extracting(field -> field.getText()).containsExactly("A", "B");
         assertThat(panel.inputFields()).isEmpty();
-        assertThat(visibleStateNames()).containsExactly("S00", "S01", "S10");
+        assertThat(visibleStateNames()).containsExactly("S0", "S1", "S2");
         assertThat(panel.preview().dashedStateIds()).isEmpty();
         assertThat(panel.unreachableBox().getText()).isEqualTo("Mostrar estados inalcanzables");
         assertThat(panel.unreachableBox().isSelected()).isFalse();
@@ -69,7 +69,7 @@ class MachineInferencePanelTest {
     void showingTheUnreachableStatesDashesThemAndCreatesThemToo() {
         panel.unreachableBox().doClick(0);
 
-        assertThat(visibleStateNames()).containsExactly("S00", "S01", "S10", "S11");
+        assertThat(visibleStateNames()).containsExactly("S0", "S1", "S2", "S3");
         assertThat(panel.preview().dashedStateIds()).containsExactly("s11");
         assertThat(model.machine().states()).hasSize(4);
 
@@ -182,12 +182,27 @@ class MachineInferencePanelTest {
     }
 
     @Test
-    void giveNamesFillsTheStateFieldsAndTheModel() {
+    void theStateFieldsArriveNamedAndTheUnreachableOnesContinueTheNumbering() {
+        assertThat(visibleStateNames()).containsExactly("S0", "S1", "S2");
         panel.unreachableBox().doClick(0);
-        panel.giveNamesButton().doClick(0);
 
         assertThat(panel.stateFields()).extracting(field -> field.getText()).containsExactly("S0", "S1", "S2", "S3");
         assertThat(model.stateName("s10")).isEqualTo("S2");
+    }
+
+    @Test
+    void aStateNameEditedInTheListIsTheOneCreated() {
+        panel.stateFields().get(1).setText("Espera");
+
+        assertThat(panel.problemText()).isEmpty();
+        assertThat(panel.createButton().isEnabled()).isTrue();
+        assertThat(model.machine().state("s01").orElseThrow().name()).isEqualTo("Espera");
+    }
+
+    @Test
+    void noBundleKeepsTheGiveNamesButton() {
+        assertThat(java.util.ResourceBundle.getBundle("i18n.messages", java.util.Locale.ROOT).keySet())
+                .noneMatch(key -> key.startsWith("machine.infer.giveNames"));
     }
 
     @Test

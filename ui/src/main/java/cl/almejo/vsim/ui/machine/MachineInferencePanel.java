@@ -28,7 +28,7 @@ import java.util.function.Supplier;
 /**
  * What the «¿Qué máquina es?» dialog shows (spec §1, hito 6): the inferred diagram with the unreachable states dashed,
  * the names of the inputs and outputs to change, the states to name (each with the flip-flop values it stands for),
- * «Darles nombre», «Mostrar estados inalcanzables» (off: the states the reset never reaches are left out of the
+ * the states named S0, S1…, «Mostrar estados inalcanzables» (off: the states the reset never reaches are left out of the
  * diagram, the names and the machine created), the «Reemplazar la selección por la pieza» box (off), and «Crear la máquina» / «Cancelar». A name
  * that cannot be used says why and keeps «Crear la máquina» off; everything is the {@link MachineInferenceModel}'s.
  */
@@ -59,7 +59,6 @@ final class MachineInferencePanel extends JPanel {
     private final JLabel problemLabel;
     private final JButton createButton = new JButton(Messages.text("machine.infer.create"));
     private final JButton cancelButton = new JButton(Messages.text("machine.infer.cancel"));
-    private final JButton giveNamesButton = new JButton(Messages.text("machine.infer.giveNames"));
     private final JCheckBox replaceBox = new JCheckBox(Messages.text("machine.infer.replace"));
     private final JCheckBox unreachableBox = new JCheckBox(Messages.text("machine.infer.showUnreachable"));
     private final List<JTextField> inputFields = new ArrayList<>();
@@ -83,8 +82,6 @@ final class MachineInferencePanel extends JPanel {
         add(DialogButtons.row(createButton, cancelButton), "span 2, growx");
         createButton.addActionListener(event -> create.run());
         cancelButton.addActionListener(event -> cancel.run());
-        giveNamesButton.setToolTipText(Messages.text("machine.infer.giveNames.tooltip"));
-        giveNamesButton.addActionListener(event -> giveNames());
         replaceBox.setToolTipText(Messages.text("machine.infer.replace.tooltip"));
         replaceBox.addActionListener(event -> model.setReplaceSelection(replaceBox.isSelected()));
         unreachableBox.setToolTipText(Messages.text("machine.infer.showUnreachable.tooltip"));
@@ -113,7 +110,6 @@ final class MachineInferencePanel extends JPanel {
         side.add(sectionTitle("machine.infer.states"), "span 2, gaptop 8lp");
         side.add(statesPane(), "span 2, growx");
         side.add(unreachableBox, "span 2, gaptop 4lp");
-        side.add(giveNamesButton, "span 2, gaptop 4lp");
         side.add(replaceBox, "span 2, gaptop 8lp");
         return side;
     }
@@ -203,14 +199,6 @@ final class MachineInferencePanel extends JPanel {
         refresh();
     }
 
-    private void giveNames() {
-        model.giveSimpleNames();
-        for (int index = 0; index < stateFields.size(); index++) {
-            stateFields.get(index).setText(model.stateName(stateIds.get(index)));
-        }
-        refresh();
-    }
-
     /** The diagram, the problem sentence and «Crear la máquina» follow the model. */
     private void refresh() {
         for (int index = 0; index < stateIds.size(); index++) {
@@ -229,10 +217,6 @@ final class MachineInferencePanel extends JPanel {
 
     JButton cancelButton() {
         return cancelButton;
-    }
-
-    JButton giveNamesButton() {
-        return giveNamesButton;
     }
 
     JCheckBox unreachableBox() {
