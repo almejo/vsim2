@@ -56,6 +56,8 @@ public final class HelpResource {
                 arma la máquina estado por estado. Corre sus pruebas sin cambiar nada (`vsim_run_machine_test`) \
                 y la convierte a circuito con las opciones de «Convertir a circuito…». No toca una máquina \
                 mientras la estás probando («Probar…»).
+                - Poner una pieza espejada de izquierda a derecha dentro de su caja (`mirrored`, antes de girarla): \
+                los pines cambian de lado y los textos se siguen leyendo.
                 - Convertir partes en un componente y usar los de «Mis componentes».
                 - Exportar a PDF, PNG o SVG en la carpeta de exportación de VSim, cuando se lo pides.
                 - Usar guías, imán y cuadrícula mientras trabaja (solo en esa ventana y durante la tarea), y \

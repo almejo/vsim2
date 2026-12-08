@@ -145,6 +145,25 @@ class ToolCallsTest {
                 .satisfies(connection -> assertThat(connection).containsKey("wireIds"));
     }
 
+    @Test
+    void aMirroredPartIsPlacedMirroredAndReadBackAsSuchWhileAnOldRequestIsNot() {
+        String task = beginTask();
+
+        call("vsim_edit", edit(task, 0, List.of(
+                Map.of("op", "PlacePart", "alias", "flop", "typeId", "flip-flop-data", "x", 10, "y", 10,
+                        "mirrored", true),
+                Map.of("op", "PlacePart", "alias", "plain", "typeId", "flip-flop-data", "x", 10, "y", 30))));
+
+        List<Map<String, Object>> parts = list(call("vsim_read_circuit",
+                Map.of("document", "circuit-1", "detail", "FULL")), "parts");
+        assertThat(parts).hasSize(2);
+        Map<String, Object> mirrored = parts.stream().filter(part -> Boolean.TRUE.equals(part.get("mirrored")))
+                .findFirst().orElseThrow();
+        assertThat(parts).filteredOn(part -> part != mirrored).singleElement()
+                .satisfies(plain -> assertThat(plain).doesNotContainKey("mirrored"));
+        assertThat(list(mirrored, "pins").getFirst()).containsEntry("position", Map.of("x", 14, "y", 12));
+    }
+
     /**
      * Fewer tokens (2026-10-22): a receipt leaves out what the AI never needs (defaults, empty lists, the undo key,
      * the two pins a plain Connect joined) and keeps what it goes on with: version, status, aliases and wire ids.

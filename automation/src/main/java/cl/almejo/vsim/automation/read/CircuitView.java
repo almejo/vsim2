@@ -55,15 +55,18 @@ public record CircuitView(DocumentId document, DocumentVersion version, String n
      * parameter with defaults filled in, its box, and in {@link ReadFilter.Detail#FULL} its pins where they are.
      * {@code ownShape}: only for an instance of a user component, whether it has a shape of its own («Solo esta
      * pieza») rather than its definition's. {@code machine}: only for a state machine piece, what it is (its
-     * diagram is read whole with the machine reader).
+     * diagram is read whole with the machine reader). {@code mirrored}: only when true (absent means not mirrored),
+     * the part is flipped left to right inside its box before the rotation: its box is the same, its pins are where
+     * the flip puts them (the pins list already says where).
      */
     public record PartView(String id, String typeId, String label, GridPoint position, String rotation,
                            Map<String, Object> parameters, Bounds bounds, List<PinView> pins,
-                           Optional<Boolean> ownShape, Optional<MachineView> machine) {
+                           Optional<Boolean> ownShape, Optional<MachineView> machine, Optional<Boolean> mirrored) {
 
         public PartView {
             Objects.requireNonNull(ownShape, "ownShape");
             Objects.requireNonNull(machine, "machine");
+            Objects.requireNonNull(mirrored, "mirrored");
             parameters = Map.copyOf(parameters);
             pins = List.copyOf(pins);
         }

@@ -76,6 +76,11 @@ final class EditTools {
         return Schema.enumeration("Clockwise on screen (default R0)", ROTATIONS);
     }
 
+    private static Map<String, Object> mirrored() {
+        return Schema.bool("Flip left-right inside the part's box before rotation (same box, pins swap sides; texts "
+                + "stay readable); default false");
+    }
+
     private static Map<String, Object> coordinate() {
         return Schema.integer("");
     }
@@ -112,6 +117,7 @@ final class EditTools {
                         .property("x", coordinate())
                         .property("y", coordinate())
                         .property("rotation", rotation())
+                        .property("mirrored", mirrored())
                         .property("parameters", parameters)
                         .property("label", Schema.string("Inputs, outputs and blocks should have one"))
                         .required("typeId", "x", "y").build(),
@@ -207,6 +213,7 @@ final class EditTools {
                         .property("x", coordinate())
                         .property("y", coordinate())
                         .property("rotation", rotation())
+                        .property("mirrored", mirrored())
                         .required("definition", "x", "y").build(),
                 operation("SetComponentShape", "«Cambiar forma» of a user component: one placed instance (instance, "
                         + "its own shape) or the circuit's definition (definition, instances without their own). "
@@ -247,7 +254,8 @@ final class EditTools {
         return switch (kind) {
             case "PlacePart" -> new EditOperation.PlacePart(operation.optionalString("alias"),
                     operation.string("typeId"), operation.integer("x"), operation.integer("y"), rotationOf(operation),
-                    operation.parameters("parameters"), operation.string("label", ""));
+                    operation.parameters("parameters"), operation.string("label", ""),
+                    operation.bool("mirrored", false));
             case "SetParameters" -> new EditOperation.SetParameters(operation.string("target"),
                     operation.parameters("parameters"));
             case "SetLabel" -> new EditOperation.SetLabel(operation.string("target"),
@@ -285,7 +293,7 @@ final class EditTools {
                     operation.bool("replaceSelection", false), operation.strings("keepInside"));
             case "PlaceInstance" -> new EditOperation.PlaceInstance(operation.optionalString("alias"),
                     operation.string("definition"), operation.integer("x"), operation.integer("y"),
-                    rotationOf(operation));
+                    rotationOf(operation), operation.bool("mirrored", false));
             case "SetComponentShape" -> new EditOperation.SetComponentShape(operation.optionalString("instance"),
                     operation.optionalString("definition"), operation.has("template")
                     ? Optional.of(operation.enumeration("template", SymbolTemplates.Template.class))

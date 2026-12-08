@@ -24,6 +24,7 @@ import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ExampleDefinitions;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
@@ -107,6 +108,24 @@ class CircuitReaderTest {
         assertThat(part.pins()).extracting(PinView::position)
                 .containsExactly(new GridPoint(8, 10), new GridPoint(8, 14), new GridPoint(6, 12),
                         new GridPoint(7, 14));
+    }
+
+    @Test
+    void aMirroredPartSaysSoAndItsPinsAreWhereTheMirrorPutsThem() {
+        Component upright = fixture.place(StandardComponentTypes.FLIP_FLOP_DATA, 10, 10);
+        Component mirrored = fixture.registry.require(StandardComponentTypes.FLIP_FLOP_DATA).newComponent(
+                fixture.document.newComponentId(), new GridPoint(10, 20), new Orientation(Rotation.R0, true),
+                Map.of(), "");
+        fixture.document.add(mirrored);
+
+        CircuitView view = CircuitReader.read(fixture.source(), ReadFilter.FULL, Optional.empty());
+
+        assertThat(part(view, upright.id().value()).mirrored()).isEmpty();
+        PartView part = part(view, mirrored.id().value());
+        assertThat(part.mirrored()).contains(true);
+        assertThat(part.bounds().width()).isEqualTo(part(view, upright.id().value()).bounds().width());
+        assertThat(part.pins()).extracting(PinView::position).containsExactly(new GridPoint(14, 22),
+                new GridPoint(10, 22), new GridPoint(12, 24), new GridPoint(10, 23));
     }
 
     @Test

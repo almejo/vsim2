@@ -81,6 +81,7 @@ import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.io.LegacyGateMigration;
@@ -409,7 +410,8 @@ final class EditPlanner {
                 ? StandardComponentTypes.withCanonicalGroups(parameters) : parameters;
         // A multi-bit Switch or LED asked for turned stays upright with its pin where the turn would put it.
         Component component = MultiBitOrientation.normalized(type.newComponent(candidate.newComponentId(),
-                new GridPoint(operation.x(), operation.y()), operation.rotation(), stored,
+                new GridPoint(operation.x(), operation.y()), new Orientation(operation.rotation(), operation.mirrored()),
+                stored,
                 operation.label()), type);
         place(component, alias);
     }
@@ -427,7 +429,8 @@ final class EditPlanner {
         String alias = newAlias(operation.alias());
         ComponentDefinition definition = requireDefinition(operation.definition());
         Component instance = new Component(candidate.newComponentId(), SubcircuitTypes.typeIdOf(definition.id()),
-                new GridPoint(operation.x(), operation.y()), operation.rotation(), Map.of(), "");
+                new GridPoint(operation.x(), operation.y()), operation.rotation(), Map.of(), "")
+                .withMirrored(operation.mirrored());
         place(instance, alias);
     }
 

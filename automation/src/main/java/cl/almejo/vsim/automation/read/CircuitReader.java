@@ -175,7 +175,7 @@ public final class CircuitReader {
         return new PartView(component.id().value(), component.typeId(), component.label(), component.position(),
                 component.rotation().name(), parameters, boundsOf(component, source), pins,
                 SubcircuitTypes.definitionIdOf(component.typeId()).map(definition -> component.appearance().isPresent()),
-                machine(source, component));
+                machine(source, component), component.mirrored() ? Optional.of(true) : Optional.empty());
     }
 
     /** What a state machine piece is, for the AI; empty for every other part. */

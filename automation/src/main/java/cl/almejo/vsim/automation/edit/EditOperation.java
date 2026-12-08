@@ -39,15 +39,24 @@ public sealed interface EditOperation {
         return Map.copyOf(parameters);
     }
 
-    /** Places a part of {@code typeId} with its origin at ({@code x}, {@code y}). */
+    /**
+     * Places a part of {@code typeId} with its origin at ({@code x}, {@code y}); {@code mirrored}: flipped left to
+     * right inside its own box before the rotation (its box is the same, its pins and drawing change).
+     */
     record PlacePart(Optional<String> alias, String typeId, int x, int y, Rotation rotation,
-                     Map<String, Object> parameters, String label) implements EditOperation {
+                     Map<String, Object> parameters, String label, boolean mirrored) implements EditOperation {
         public PlacePart {
             Objects.requireNonNull(alias, "alias");
             Objects.requireNonNull(typeId, "typeId");
             Objects.requireNonNull(rotation, "rotation");
             parameters = withoutNulls(parameters);
             Objects.requireNonNull(label, "label");
+        }
+
+        /** An unmirrored part. */
+        public PlacePart(Optional<String> alias, String typeId, int x, int y, Rotation rotation,
+                         Map<String, Object> parameters, String label) {
+            this(alias, typeId, x, y, rotation, parameters, label, false);
         }
     }
 
@@ -213,12 +222,17 @@ public sealed interface EditOperation {
     }
 
     /** Places an instance of the circuit's user component {@code definition}: its name, its id or {@code new:<alias>}. */
-    record PlaceInstance(Optional<String> alias, String definition, int x, int y, Rotation rotation)
-            implements EditOperation {
+    record PlaceInstance(Optional<String> alias, String definition, int x, int y, Rotation rotation,
+                         boolean mirrored) implements EditOperation {
         public PlaceInstance {
             Objects.requireNonNull(alias, "alias");
             Objects.requireNonNull(definition, "definition");
             Objects.requireNonNull(rotation, "rotation");
+        }
+
+        /** An unmirrored instance. */
+        public PlaceInstance(Optional<String> alias, String definition, int x, int y, Rotation rotation) {
+            this(alias, definition, x, y, rotation, false);
         }
     }
 
