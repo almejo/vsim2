@@ -690,8 +690,9 @@ public final class EditorView extends JPanel implements CanvasHost {
         addInspectorToggle(InspectorPanel.PROBLEMS, "problems.tab", KeyEvent.VK_4);
         addInspectorToggle(InspectorPanel.NOTES, "stickyNotes.tab", KeyEvent.VK_5);
         addInspectorToggle(InspectorPanel.MEMORY_MAP, "memory.map.tab", KeyEvent.VK_6);
-        // the checks follow the panel whatever opened, switched or closed it: a key, the strip, its own ✕, a tab
-        inspector.onStateChange(this::checkTheShownSection);
+        // the checks follow what the panel shows whatever changed it: a key, the strip, its own ✕, a tab, a section
+        // that came or went (the tutorial's moves to the tab shown)
+        inspector.onPresentationChange(this::checkTheShownSection);
         checkTheShownSection();
     }
 
@@ -1125,6 +1126,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         NewsTargets.register(leftColumn, NewsTargets.LEFT_STRIP, NewsTargets.Side.RIGHT);
         NewsTargets.register(inspector.strip(), NewsTargets.RIGHT_STRIP, NewsTargets.Side.LEFT);
         NewsTargets.register(statusBar, NewsTargets.STATUS_BAR, NewsTargets.Side.ABOVE);
+        NewsTargets.register(palette, NewsTargets.PALETTE, NewsTargets.Side.RIGHT); // «Primeros pasos» points at them
+        NewsTargets.register(canvas(), NewsTargets.CANVAS, NewsTargets.Side.BELOW);
     }
 
     private void indexMenus() {

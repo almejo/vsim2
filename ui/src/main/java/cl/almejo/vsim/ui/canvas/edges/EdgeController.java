@@ -16,8 +16,9 @@ import java.util.function.Supplier;
  * The edge handles of one canvas (one pane) and the gesture one of them is running (canvas-edges spec §4). The canvas
  * asks it first on every press after the pan gesture: the highest-priority handle whose hit area holds the point and
  * that {@link EdgeHandle#claims claims} it takes the press. A primary press starts that handle's gesture, which gets
- * every drag and the release until it ends or is cancelled; a press of another button is swallowed (the handles are
- * dead zones for the tools). Handles of any kind live here side by side (rulers and the guide lines today, the split
+ * every drag and the release until it ends or is cancelled; a right press asks the handle for its context menu, and a
+ * press of any button is swallowed (the handles are dead zones for the tools). The wheel over a handle goes to it
+ * first ({@link #wheel}). Handles of any kind live here side by side (rulers and the guide lines today, the split
  * grips later), each with its priority. EDT only.
  */
 public final class EdgeController {
@@ -81,8 +82,15 @@ public final class EdgeController {
             owner = handle.get();
             gestureCursor = owner.cursorAt(event);
             gesture = owner.press(event);
+        } else if (event.button() == CanvasMouseEvent.SECONDARY) {
+            handle.get().contextMenu(event);
         }
         return true;
+    }
+
+    /** True when the handle under {@code event} took the wheel turn: the view must not scroll or zoom for it. */
+    public boolean wheel(CanvasMouseEvent event, double rotation) {
+        return handleAt(event).map(handle -> handle.wheel(event, rotation)).orElse(false);
     }
 
     /** True when the drag belongs to an edge press (its gesture got it, if it is still running). */
@@ -136,8 +144,14 @@ public final class EdgeController {
     public boolean hover(CanvasMouseEvent event) {
         EdgeHandle now = handleAt(event).orElse(null);
         boolean changed = now != hovered;
+        if (changed && hovered != null) {
+            hovered.hoverEnded();
+        }
         hovered = now;
         hoveredCursor = now == null ? null : now.cursorAt(event);
+        if (now != null && now.hoverMoved(event)) {
+            changed = true;
+        }
         return changed;
     }
 
@@ -149,6 +163,9 @@ public final class EdgeController {
     /** The pointer left the canvas; true when a handle was hovered. */
     public boolean clearHover() {
         boolean changed = hovered != null;
+        if (changed) {
+            hovered.hoverEnded();
+        }
         hovered = null;
         hoveredCursor = null;
         return changed;
@@ -164,14 +181,16 @@ public final class EdgeController {
 
     /** The tooltip of the handle under {@code event}, if it has one. */
     public Optional<String> tooltip(CanvasMouseEvent event) {
-        return handleAt(event).map(EdgeHandle::tooltip).filter(text -> !text.isEmpty());
+        return handleAt(event).map(handle -> handle.tooltipAt(event)).filter(text -> !text.isEmpty());
     }
 
     /**
      * Paints the running gesture's preview, then every handle from the lowest priority up (the highest on top), in
-     * screen coordinates: {@code screenGraphics} has the device transform and no document transform.
+     * screen coordinates: {@code screenGraphics} has the device transform and no document transform. While
+     * {@code capturing} (the AI's picture, the window capture: Swing's {@code printAll}) the handles that are not
+     * {@link EdgeHandle#shownInCaptures() shown in captures} stay out.
      */
-    public void paint(Graphics2D screenGraphics) {
+    public void paint(Graphics2D screenGraphics, boolean capturing) {
         Dimension size = canvasSize.get();
         if (gesture != null) {
             Graphics2D preview = (Graphics2D) screenGraphics.create();
@@ -183,6 +202,9 @@ public final class EdgeController {
         }
         List<EdgeHandle> ordered = handles.stream().sorted(Comparator.comparingInt(EdgeHandle::priority)).toList();
         for (EdgeHandle handle : ordered) {
+            if (capturing && !handle.shownInCaptures()) {
+                continue;
+            }
             Graphics2D handleGraphics = (Graphics2D) screenGraphics.create();
             try {
                 handle.paint(handleGraphics, size, handle == hovered || handle == owner);

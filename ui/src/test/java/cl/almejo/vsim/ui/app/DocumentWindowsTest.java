@@ -51,6 +51,25 @@ class DocumentWindowsTest {
     }
 
     @Test
+    void anUntitledCircuitShowsUnderItsWindowNameAndReplacesTheUntouchedOnesButItself() {
+        OpenDocument untouched = newDocument();
+        windows.add(untouched, "one");
+        List<String> closed = new ArrayList<>();
+        CircuitDocument empty = new CircuitDocument();
+
+        OpenDocument shown = windows.openUntitled("one", empty, "Mi primer circuito", registry, document -> {
+            opened.add(document);
+            windows.add(document, "one");
+            return document;
+        }, (window, replaced) -> closed.add(window + " " + (replaced == untouched ? "untouched" : "itself")));
+
+        assertThat(shown.document()).isSameAs(empty);
+        assertThat(shown.displayName()).isEqualTo("Mi primer circuito");
+        assertThat(shown.path()).isEmpty();
+        assertThat(closed).containsExactly("one untouched");
+    }
+
+    @Test
     void groupsWindowsByDocumentInOpeningOrder() {
         OpenDocument first = newDocument();
         OpenDocument second = newDocument();
@@ -252,6 +271,21 @@ class DocumentWindowsTest {
         assertThat(windows.replacedBy("two")).isEmpty();
         assertThat(windows.replacedBy("ghost")).isEmpty();
         assertThat(windows.replacedBy(null)).isEmpty();
+    }
+
+    @Test
+    void aNewEmptyCircuitClosesTheUntouchedTabsButNeverItself() {
+        OpenDocument untouched = newDocument();
+        OpenDocument openedNow = newDocument(); // «Pruébalo» of an empty circuit: pristine as well
+        windows.add(untouched, "one");
+        windows.add(openedNow, "one");
+        List<String> closed = new ArrayList<>();
+
+        windows.closeReplaced("one", List.of(openedNow),
+                (window, replaced) -> closed.add(window + ":" + (replaced == untouched ? "untouched" : "new")));
+
+        // closing the new one too would leave the window empty: it closes, and with it VSim on a first launch
+        assertThat(closed).containsExactly("one:untouched");
     }
 
     @Test

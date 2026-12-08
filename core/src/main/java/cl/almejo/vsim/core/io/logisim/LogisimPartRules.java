@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.component.standard.TerminalTypes;
 import cl.almejo.vsim.core.component.standard.WiringTypes;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.memory.MemoryFileProblem;
 import cl.almejo.vsim.core.terminal.KeyEncoding;
 import cl.almejo.vsim.core.tunnel.TunnelKind;

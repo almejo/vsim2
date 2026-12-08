@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
+import cl.almejo.vsim.core.io.importing.ImportNote;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +52,7 @@ final class LogisimWiringDifferences {
                         .filter(end -> end.name().equals(difference.end()))
                         .filter(end -> analysis.isConnected(end.point()) == difference.whenConnected())
                         .findFirst()
-                        .ifPresent(end -> notes.add(ImportNote.at(ImportNote.Kind.DIFFERENT,
+                        .ifPresent(end -> notes.add(LogisimNotes.at(ImportNote.Kind.DIFFERENT,
                                 analysis.circuit().name(), component.location(), difference.messageKey(),
                                 component.name())));
             }

@@ -7,14 +7,12 @@ import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.ComponentEvents;
-import cl.almejo.vsim.ui.shortcuts.ShortcutsExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 import com.formdev.flatlaf.util.UIScale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.imageio.ImageIO;
-import javax.swing.Action;
 import javax.swing.JLayeredPane;
 import javax.swing.JRootPane;
 import javax.swing.MenuSelectionManager;
@@ -24,7 +22,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.KeyEventDispatcher;
 import java.awt.Point;
-import java.awt.event.ActionEvent;
 import java.awt.event.ComponentListener;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.HierarchyListener;
@@ -188,15 +185,9 @@ final class TipShowing {
         close();
         Optional<EditorView> tab = view.windowCommands().showUntitled(document, "");
         tip.trial().get().actionId().ifPresent(actionId -> tab.ifPresent(opened ->
-                seams.later().execute(() -> run(opened, actionId))));
+                seams.later().execute(() -> TabActions.run(opened, actionId))));
     }
 
-    private static void run(EditorView tab, String actionId) {
-        Action action = ShortcutsExtension.actionsOf(tab).get(actionId);
-        if (action != null && action.isEnabled()) {
-            action.actionPerformed(new ActionEvent(tab.canvas(), ActionEvent.ACTION_PERFORMED, actionId));
-        }
-    }
 
     // --- closing ---
 

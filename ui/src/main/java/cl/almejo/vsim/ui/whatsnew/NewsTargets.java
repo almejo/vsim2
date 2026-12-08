@@ -3,8 +3,11 @@ package cl.almejo.vsim.ui.whatsnew;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import javax.swing.JComponent;
+import javax.swing.JRootPane;
+import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -24,6 +27,9 @@ public final class NewsTargets {
     public static final String TOOLBAR_LENS = "toolbar.lens";
     public static final String TOOLBAR_WAVEFORMS = "toolbar.waveforms";
     public static final String TOOLBAR_PRESENTATION_MODE = "toolbar.presentationMode";
+    public static final String TOOLBAR_SIMULATION = "toolbar.simulation";
+    public static final String PALETTE = "palette";
+    public static final String CANVAS = "canvas";
     /** The prefix of a menu title's id: {@code menu.file}, {@code menu.view}, … (the {@code MenuId} in lower case). */
     public static final String MENU_PREFIX = "menu.";
     public static final String LEFT_STRIP = "strip.left";
@@ -51,27 +57,44 @@ public final class NewsTargets {
 
     /** The target {@code id} of {@code view}: in its menu bar, its toolbar or the view itself. */
     static Optional<JComponent> find(EditorView view, String id) {
-        for (Container root : List.<Container>of(view.menuBar(), view.toolBar(), view)) {
-            Optional<JComponent> found = findIn(root, id);
-            if (found.isPresent()) {
-                return found;
-            }
-        }
-        return Optional.empty();
+        return findAll(view, id).stream().findFirst();
     }
 
-    private static Optional<JComponent> findIn(Component component, String id) {
-        if (component instanceof JComponent candidate && id.equals(candidate.getClientProperty(ID_PROPERTY))) {
-            return Optional.of(candidate);
+    /** Every component registered as {@code id} in {@code view} (the simulation buttons share one id), in order. */
+    static List<JComponent> findAll(EditorView view, String id) {
+        List<JComponent> found = new ArrayList<>();
+        for (Container root : List.<Container>of(view.menuBar(), view.toolBar(), view)) {
+            collect(root, id, found);
+        }
+        return found;
+    }
+
+    private static void collect(Component component, String id, List<JComponent> found) {
+        if (component instanceof JComponent candidate && id.equals(candidate.getClientProperty(ID_PROPERTY))
+                && !found.contains(candidate)) {
+            found.add(candidate);
         }
         if (component instanceof Container container) {
             for (Component child : container.getComponents()) {
-                Optional<JComponent> found = findIn(child, id);
-                if (found.isPresent()) {
-                    return found;
-                }
+                collect(child, id, found);
             }
         }
-        return Optional.empty();
+    }
+
+    /**
+     * Whether {@code target} shows in {@code view}'s window now: inside its root pane, it and every container up to it
+     * visible, and part of it inside them (a toolbar button pushed past a narrow window's edge is not).
+     */
+    static boolean isShown(EditorView view, JComponent target) {
+        JRootPane root = SwingUtilities.getRootPane(view);
+        if (root == null || SwingUtilities.getRootPane(target) != root) {
+            return false;
+        }
+        for (Component component = target; component != null && component != root; component = component.getParent()) {
+            if (!component.isVisible()) {
+                return false;
+            }
+        }
+        return !target.getVisibleRect().isEmpty();
     }
 }

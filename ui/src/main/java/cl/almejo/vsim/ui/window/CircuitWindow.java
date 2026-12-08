@@ -176,6 +176,7 @@ public final class CircuitWindow extends JFrame implements WindowCommands {
     }
 
     /** Closes {@code document}'s group here, asking to save only as spec §4.5 says; false when cancelled. */
+    @Override
     public boolean closeGroup(OpenDocument document) {
         return tabs.closeGroup(document);
     }
@@ -562,6 +563,11 @@ public final class CircuitWindow extends JFrame implements WindowCommands {
         } catch (RuntimeException exception) {
             LOGGER.warn("Could not add {} to the recent files", target, exception);
         }
+    }
+
+    @Override
+    public void refreshTitles() {
+        windowsChanged();
     }
 
     private void windowsChanged() {

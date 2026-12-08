@@ -322,24 +322,7 @@ final class BubbleTour {
     }
 
     private boolean isShown(int index) {
-        return target(index).filter(this::isShown).isPresent();
-    }
-
-    /**
-     * Shown in this window now: inside its root pane, it and every container up to it visible, and part of it inside
-     * them (a toolbar button pushed past a narrow window's edge is not).
-     */
-    private boolean isShown(JComponent target) {
-        JRootPane root = SwingUtilities.getRootPane(view);
-        if (root == null || SwingUtilities.getRootPane(target) != root) {
-            return false;
-        }
-        for (Component component = target; component != null && component != root; component = component.getParent()) {
-            if (!component.isVisible()) {
-                return false;
-            }
-        }
-        return !target.getVisibleRect().isEmpty();
+        return target(index).filter(candidate -> NewsTargets.isShown(view, candidate)).isPresent();
     }
 
     private List<Integer> shownIndices() {

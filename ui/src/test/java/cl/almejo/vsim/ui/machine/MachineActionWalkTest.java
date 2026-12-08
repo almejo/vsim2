@@ -57,7 +57,7 @@ class MachineActionWalkTest {
             "view.circuitTree", "view.palette", "view.properties", "view.problems", "view.notes", "view.memoryMap",
             "view.selectTool", "view.panTool", "view.zoomIn", "view.zoomOut", "view.zoomReset", "view.zoomToFit",
             "view.zoomField", "view.centerView", "view.stickyNoteTool", "view.textTool", "view.nextProblem",
-            "view.previousProblem",
+            "view.previousProblem", "view.minimap",
             "view.presentationMode",
             "view.aiPresent", "view.showUsedShortcuts", "tools.karnaughPractice", "tools.testMachine",
             "tools.convertMachine", "tools.aiPanel",
@@ -73,8 +73,8 @@ class MachineActionWalkTest {
     /** The menu items without a catalog id that work on a machine's tab: their menu and their label's bundle key. */
     private static final Map<MenuId, List<String>> MENU_ITEMS_WITHOUT_ID = Map.of(
             MenuId.SIMULATION, List.of("action.pauseOnShortCircuit"),
-            MenuId.HELP, List.of("action.about", "action.shortcutSheet", "action.tipOfTheDay", "action.whatsNew",
-                    "action.reportProblem", "action.machineTestHelp"));
+            MenuId.HELP, List.of("action.about", "action.shortcutSheet", "action.tutorial", "action.tipOfTheDay",
+                    "action.whatsNew", "action.reportProblem", "action.machineTestHelp"));
 
     @TempDir
     Path directory;
@@ -203,6 +203,11 @@ class MachineActionWalkTest {
     @Test
     void everyActionOfAMachineTabIsDisabledWithItsReasonOrKnownToWork() {
         assertThat(strays(walk())).isEmpty();
+    }
+
+    @Test
+    void theMinimapSwitchIsEnabledOnAMachinesTab() {
+        assertThat(walk().get("view.minimap").isEnabled()).isTrue();
     }
 
     @Test

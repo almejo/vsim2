@@ -9,14 +9,18 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * What one window may show when VSim starts, for the whole application run: this release's «Qué hay de nuevo» bubbles
- * or, when they are not due, the tip of the day. Never both on the same start: the bubbles win (the user,
- * 2026-11-09); the tip never shows on a first launch ({@link #isFirstLaunch}) and at most once a calendar day.
+ * What one window may show when VSim starts, for the whole application run: the «Primeros pasos» tutorial to a new
+ * user or this release's «Qué hay de nuevo» bubbles or, when neither is due, the tip of the day. Never two on the
+ * same start: the tutorial wins over the bubbles and the tip, the bubbles over the tip (the user, 2026-11-09); the tip
+ * never shows on a first launch ({@link #isFirstLaunch}) and at most once a calendar day. A first launch makes the
+ * tutorial due ({@link AppPreferences#tutorialDue}) until the user answers its welcome: «Empezar» or «No volver a
+ * mostrar» ({@link #tutorialSeen()}); closing it («Más tarde», its close box or Esc) brings it back at every launch;
+ * a start that opened files leaves it for the next one, and the bubbles of that version never come to the new user.
  */
 final class StartupNotices {
 
     /** What a window may show at the start. */
-    enum Notice { NEWS_BUBBLES, TIP_OF_THE_DAY }
+    enum Notice { TUTORIAL, NEWS_BUBBLES, TIP_OF_THE_DAY }
 
     /** The development switch's system property: «true» shows the bubbles at every launch. */
     static final String ALWAYS_PROPERTY = "vsim.whatsNew.always";
@@ -70,6 +74,8 @@ final class StartupNotices {
     private final TipRule tipRule;
     private final Supplier<LocalDate> today;
     private final boolean firstLaunch;
+    /** {@link #tutorialSeen()} ran in this run. */
+    private boolean tutorialSeenThisRun;
     private final StartupHold hold;
     /** The window that asked first, and what it got; null until a window asks. */
     private Object claimingWindow;
@@ -96,6 +102,17 @@ final class StartupNotices {
         this.tipRule = Objects.requireNonNull(tipRule, "tipRule");
         this.today = Objects.requireNonNull(today, "today");
         this.firstLaunch = preferences.newsShownVersion().isEmpty();
+    }
+
+    /**
+     * The start of the run, right after the notices are made: on a first launch the tutorial is owed from now on, also
+     * when this run closes before it shows. Once decided it stays decided, also for a build whose version cannot be
+     * stored (each of its starts looks like a first launch).
+     */
+    void markTutorialOwedOnAFirstLaunch() {
+        if (firstLaunch && !preferences.isTutorialDueStored()) {
+            preferences.setTutorialDue(true);
+        }
     }
 
     /**
@@ -137,13 +154,31 @@ final class StartupNotices {
 
     private Optional<Notice> decide() {
         Optional<ReleaseVersion> running = ReleaseVersion.parse(runningVersion);
+        if (tutorialSeenThisRun) {
+            // started from the menu before the start's turn: nothing else comes over it (a new user's bubbles neither)
+            rememberRunningVersion(running);
+            return Optional.empty();
+        }
+        if (preferences.tutorialDue()) {
+            return decideForNewUser(running);
+        }
         if (running.isPresent() && newsDue(running.get())) {
             return Optional.of(Notice.NEWS_BUBBLES);
         }
-        if (running.isPresent() && isNewerThanStored(running.get())) {
-            preferences.setNewsShownVersion(runningVersion);
-        }
+        rememberRunningVersion(running);
         return tipDue() ? Optional.of(Notice.TIP_OF_THE_DAY) : Optional.empty();
+    }
+
+    /**
+     * A user who owes the tutorial: it comes unless this start opened files; either way this version's bubbles and
+     * the tip stay away, and the running version is stored at once (so the next start is not a first launch).
+     */
+    private Optional<Notice> decideForNewUser(Optional<ReleaseVersion> running) {
+        if (hold.startOpenedFiles()) {
+            rememberRunningVersion(running);
+            return Optional.empty();
+        }
+        return Optional.of(Notice.TUTORIAL);
     }
 
     private boolean newsDue(ReleaseVersion running) {
@@ -167,19 +202,34 @@ final class StartupNotices {
                 .map(stored -> stored.compareTo(running) < 0).orElse(true);
     }
 
+    /** Stores the running version as seen, unless the stored one is newer (an older VSim run after a newer one). */
+    private void rememberRunningVersion(Optional<ReleaseVersion> running) {
+        running.filter(this::isNewerThanStored).ifPresent(version -> preferences.setNewsShownVersion(runningVersion));
+    }
+
     /**
-     * {@code notice} was shown: the bubbles of this version never come again (once the user is done with them; an
-     * older VSim run after a newer one leaves the newer version stored), and the tip not again today in both cases.
+     * {@code notice} was shown: after the tutorial's welcome this version's bubbles never come to its new user (it
+     * stays owed until {@link #tutorialSeen()}); after the bubbles they never come again; after either, the tip not
+     * again today.
      */
     void shown(Notice notice) {
         Objects.requireNonNull(notice, "notice");
         switch (notice) {
-            case NEWS_BUBBLES -> {
-                ReleaseVersion.parse(runningVersion).filter(this::isNewerThanStored)
-                        .ifPresent(running -> preferences.setNewsShownVersion(runningVersion));
-                preferences.setTipShownDay(today.get()); // never both the same day (mockup: the bubbles win)
+            // never with the tip the same day (mockup: the bubbles win; the tutorial wins over both)
+            case TUTORIAL, NEWS_BUBBLES -> {
+                rememberRunningVersion(ReleaseVersion.parse(runningVersion));
+                preferences.setTipShownDay(today.get());
             }
             case TIP_OF_THE_DAY -> preferences.setTipShownDay(today.get());
         }
+    }
+
+    /**
+     * The user started the tutorial (the welcome's «Empezar», Ayuda ▸ «Primeros pasos») or answered «No volver a
+     * mostrar»: it is no longer owed, and a start that has not claimed yet shows nothing this run.
+     */
+    void tutorialSeen() {
+        tutorialSeenThisRun = true;
+        preferences.setTutorialDue(false);
     }
 }

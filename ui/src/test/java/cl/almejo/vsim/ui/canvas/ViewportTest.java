@@ -21,6 +21,14 @@ class ViewportTest {
     }
 
     @Test
+    void aWheelTurnZoomsByTheStepWithinTheLimits() {
+        assertThat(Viewport.zoomedBy(1.0, -1)).isCloseTo(Viewport.ZOOM_STEP, within(1e-9));
+        assertThat(Viewport.zoomedBy(1.0, 2)).isCloseTo(1 / (Viewport.ZOOM_STEP * Viewport.ZOOM_STEP), within(1e-9));
+        assertThat(Viewport.zoomedBy(Viewport.MAXIMUM_ZOOM, -1)).isEqualTo(Viewport.MAXIMUM_ZOOM);
+        assertThat(Viewport.zoomedBy(Viewport.MINIMUM_ZOOM, 3)).isEqualTo(Viewport.MINIMUM_ZOOM);
+    }
+
+    @Test
     void screenToGridIsTheInverseOfGridToScreen() {
         viewport.panBy(37, -11);
         viewport.zoomAt(100, 100, 2.0);

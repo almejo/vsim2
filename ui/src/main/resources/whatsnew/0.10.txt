@@ -1,0 +1,5 @@
+# «Qué hay de nuevo» in VSim 0.10: the bubbles shown, in this order, the first time 0.10 opens (and with Ayuda ▸ «Qué
+# hay de nuevo»). Same format as 0.8.txt: one bubble per line, four columns separated by «|»:
+#   target id (NewsTargets) | title key | text key (both bundles) | action or «-»
+menu.view | whatsNew.minimap.title | whatsNew.minimap.text | view.minimap
+menu.help | whatsNew.tutorial.title | whatsNew.tutorial.text | -

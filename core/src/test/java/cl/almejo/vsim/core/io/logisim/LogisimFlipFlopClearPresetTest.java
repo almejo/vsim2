@@ -7,6 +7,8 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.importing.ImportNote;
+import cl.almejo.vsim.core.io.importing.ImportResult;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;

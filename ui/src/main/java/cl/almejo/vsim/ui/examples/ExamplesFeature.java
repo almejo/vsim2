@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.importreport.ImportHost;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -18,7 +19,6 @@ import org.slf4j.LoggerFactory;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -47,7 +47,7 @@ public final class ExamplesFeature implements EditorExtension {
     private final BiConsumer<Component, String> failureNotice;
 
     public ExamplesFeature() {
-        this(id -> BundledExamples.open(id, BASE_REGISTRY), ExamplesFeature::windowCommandsOf,
+        this(id -> BundledExamples.open(id, BASE_REGISTRY), ImportHost::commandsOf,
                 ExamplesFeature::showFailure);
     }
 
@@ -120,12 +120,6 @@ public final class ExamplesFeature implements EditorExtension {
 
     private static String nameKey(String id) {
         return "example." + id;
-    }
-
-    /** The window commands of the window that contains {@code component}; package-private for the test. */
-    static Optional<WindowCommands> windowCommandsOf(Component component) {
-        return SwingUtilities.getWindowAncestor(component) instanceof WindowCommands commands
-                ? Optional.of(commands) : Optional.empty();
     }
 
     private static void showFailure(Component parent, String name) {

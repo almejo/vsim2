@@ -72,13 +72,18 @@ class NewsFileTest {
     void theRunningVersionHasItsNewsOrADevelopmentBuildShowsTheNextReleasesOnes() {
         assertThat(NewsFiles.forRunning("0.8")).map(NewsFile::version).contains("0.8");
         assertThat(NewsFiles.forRunning("0.7")).map(NewsFile::version).contains("0.8");
+        assertThat(NewsFiles.forRunning("0.9")).map(NewsFile::version).contains("0.9");
+        assertThat(NewsFiles.load("0.10").orElseThrow().steps()).extracting(NewsStep::textKey)
+                .contains("whatsNew.minimap.text");
         assertThat(NewsFiles.forRunning("0.1")).isEmpty();
         assertThat(NewsFiles.forRunning("unknown")).isEmpty();
     }
 
-    private static List<NewsStep> concat(NewsFile first, NewsFile second) {
-        List<NewsStep> steps = new java.util.ArrayList<>(first.steps());
-        steps.addAll(second.steps());
+    private static List<NewsStep> concat(NewsFile... files) {
+        List<NewsStep> steps = new java.util.ArrayList<>();
+        for (NewsFile file : files) {
+            steps.addAll(file.steps());
+        }
         return steps;
     }
 
@@ -100,7 +105,8 @@ class NewsFileTest {
             assertThat(next.steps()).extracting(NewsStep::textKey)
                     .contains("whatsNew.preferences.text", "whatsNew.lens.text", "whatsNew.toolsMenu.text",
                             "whatsNew.logicMenu.text", "whatsNew.shortView.text", "whatsNew.reopenTab.text", "whatsNew.stateMachines.text");
-            for (NewsStep step : concat(NewsFiles.load("0.8").orElseThrow(), next)) {
+            for (NewsStep step : concat(NewsFiles.load("0.8").orElseThrow(), next,
+                    NewsFiles.load("0.10").orElseThrow())) {
                 assertThat(NewsTargets.find(view, step.targetId())).as(step.targetId()).isPresent();
                 for (Locale locale : List.of(Locale.forLanguageTag("es"), Locale.ENGLISH)) {
                     ResourceBundle bundle = Messages.bundle(locale);

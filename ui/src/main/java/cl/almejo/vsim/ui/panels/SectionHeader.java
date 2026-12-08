@@ -36,12 +36,7 @@ final class SectionHeader extends JComponent {
     @Override
     public javax.accessibility.AccessibleContext getAccessibleContext() {
         if (accessibleContext == null) {
-            accessibleContext = new AccessibleJComponent() {
-                @Override
-                public javax.accessibility.AccessibleRole getAccessibleRole() {
-                    return javax.accessibility.AccessibleRole.LABEL;
-                }
-            };
+            accessibleContext = Accessibles.withRole(this, javax.accessibility.AccessibleRole.LABEL);
             accessibleContext.setAccessibleName(text);
         }
         return accessibleContext;

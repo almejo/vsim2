@@ -93,6 +93,11 @@ public final class FloatingSelectionTool implements Tool {
     }
 
     @Override
+    public boolean followsThePointer() {
+        return true;
+    }
+
+    @Override
     public String gesturePhrase(ToolContext context) {
         if (finished) {
             return "";

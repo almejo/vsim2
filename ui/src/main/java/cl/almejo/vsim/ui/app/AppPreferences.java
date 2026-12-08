@@ -3,8 +3,12 @@ package cl.almejo.vsim.ui.app;
 import cl.almejo.vsim.automation.present.PresentationPace;
 import cl.almejo.vsim.automation.present.PresentationSettings;
 import cl.almejo.vsim.core.io.LegacyGateMigration;
+import cl.almejo.vsim.core.io.verilog.VerilogLevel;
 import cl.almejo.vsim.core.layout.CircuitTidyOptions;
 import cl.almejo.vsim.core.wiring.TidyOptions;
+import cl.almejo.vsim.ui.minimap.MapCorner;
+import cl.almejo.vsim.ui.minimap.MapPlacement;
+import cl.almejo.vsim.ui.minimap.MapSize;
 import cl.almejo.vsim.ui.paint.TextFont;
 import cl.almejo.vsim.ui.print.PageGeometry;
 import cl.almejo.vsim.ui.print.PageOrientation;
@@ -22,6 +26,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -119,6 +124,44 @@ public final class AppPreferences {
         putFlag(HIGHLIGHT_NET_ON_HOVER, highlight);
     }
 
+    /** «Minimapa»: the map and the edge arrows while the circuit does not fit; on by default. */
+    public boolean showMinimap() {
+        return flag(SHOW_MINIMAP, true);
+    }
+
+    public void setShowMinimap(boolean show) {
+        putFlag(SHOW_MINIMAP, show);
+    }
+
+    /**
+     * Where the map sits, its size and whether it is collapsed, shared by every pane; {@link MapPlacement#DEFAULT}
+     * until the user moves it, or when a stored value is unreadable.
+     */
+    public MapPlacement minimapPlacement() {
+        MapPlacement fallback = MapPlacement.DEFAULT;
+        try {
+            return new MapPlacement(enumValue(MINIMAP_CORNER, MapCorner.class, fallback.corner()),
+                    Integer.parseInt(read(MINIMAP_OFFSET_X, Integer.toString(fallback.offsetX()))),
+                    Integer.parseInt(read(MINIMAP_OFFSET_Y, Integer.toString(fallback.offsetY()))),
+                    enumValue(MINIMAP_SIZE, MapSize.class, fallback.size()),
+                    flag(MINIMAP_COLLAPSED, fallback.collapsed()));
+        } catch (IllegalArgumentException exception) {
+            return fallback;
+        }
+    }
+
+    /** Saves the five values, then tells the listeners once: none of them sees a new corner with the old offsets. */
+    public void setMinimapPlacement(MapPlacement placement) {
+        Objects.requireNonNull(placement, "placement");
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(MINIMAP_CORNER, placement.corner().name());
+        values.put(MINIMAP_OFFSET_X, Integer.toString(placement.offsetX()));
+        values.put(MINIMAP_OFFSET_Y, Integer.toString(placement.offsetY()));
+        values.put(MINIMAP_SIZE, placement.size().name());
+        values.put(MINIMAP_COLLAPSED, Boolean.toString(placement.collapsed()));
+        putTogether(values);
+    }
+
     /** «Mostrar los atajos al usarlos»: a chip with the shortcut of each action run; off by default. */
     public boolean showUsedShortcuts() {
         return flag(SHOW_USED_SHORTCUTS, false);
@@ -184,6 +227,24 @@ public final class AppPreferences {
     public void setTipShownDay(LocalDate day) {
         Objects.requireNonNull(day, "day");
         put(TIP_SHOWN_DAY, day.toString());
+    }
+
+    /**
+     * Whether the «Primeros pasos» welcome is still owed to the user: set on a first launch and cleared once it showed
+     * (a start that opened files, or a window closed first, leaves it set for the next start); off for the users who
+     * upgrade.
+     */
+    public boolean tutorialDue() {
+        return flag(TUTORIAL_DUE, false);
+    }
+
+    public void setTutorialDue(boolean due) {
+        putFlag(TUTORIAL_DUE, due);
+    }
+
+    /** Whether {@link #tutorialDue()} was ever stored (it is from the first launch on). */
+    public boolean isTutorialDueStored() {
+        return read(TUTORIAL_DUE, null) != null;
     }
 
     /** The ids of the tips of the day already shown; empty once every tip was seen and the round starts again. */
@@ -286,8 +347,6 @@ public final class AppPreferences {
     static final String SHORTCUTS = "shortcuts";
     static final String STEP_UNITS = "simulation.stepUnits";
     static final String EXPORT_DIRECTORY = "export.directory";
-    static final String LOGISIM_REPORT_WIDTH = "logisim.reportWidth";
-    static final String LOGISIM_REPORT_HEIGHT = "logisim.reportHeight";
     static final String EXPORT_SCALE = "export.scale";
     static final String EXPORT_PRINT_BACKGROUND = "export.printBackground";
     static final String EXPORT_INCLUDE_STICKY_NOTES = "export.includeStickyNotes";
@@ -308,11 +367,18 @@ public final class AppPreferences {
     static final String HIGHLIGHT_NET_ON_HOVER = "view.highlightNet";
     static final String SHOW_SHEETS = "sheets.show";
     static final String SHOW_USED_SHORTCUTS = "shortcutEcho.show";
+    static final String SHOW_MINIMAP = "minimap.show";
+    static final String MINIMAP_CORNER = "minimap.corner";
+    static final String MINIMAP_OFFSET_X = "minimap.offsetX";
+    static final String MINIMAP_OFFSET_Y = "minimap.offsetY";
+    static final String MINIMAP_SIZE = "minimap.size";
+    static final String MINIMAP_COLLAPSED = "minimap.collapsed";
     static final String NEWS_SHOWN_VERSION = "whatsNew.shownVersion";
     static final String MACHINE_TEST_HELP_SEEN = "machine.testHelpSeen";
     static final String PREFERENCES_LAST_GROUP = "preferences.lastGroup";
     static final String SHOW_TIP_AT_START = "tip.showAtStart";
     static final String TIP_SHOWN_DAY = "tip.shownDay";
+    static final String TUTORIAL_DUE = "tutorial.due";
     static final String SEEN_TIPS = "tip.seen";
     static final String GRID_STYLE = "grid.style";
     static final String SPLIT_LAYOUTS = "splitLayouts";
@@ -333,6 +399,8 @@ public final class AppPreferences {
     static final String FIND_REGEX = "find.regex";
     static final String SIMPLIFY_EXPRESSIONS = "expressions.simplify";
     static final String EXTERNAL_EDITOR = "memory.externalEditor";
+    static final String YOSYS_COMMAND = "verilog.yosysCommand";
+    static final String VERILOG_LEVEL = "verilog.level";
     static final String PRINT_PAPER = "print.paper";
     static final String PRINT_ORIENTATION = "print.orientation";
     static final String PRINT_SCALE = "print.scale";
@@ -562,31 +630,6 @@ public final class AppPreferences {
             throw new IllegalArgumentException("step units out of range: " + units);
         }
         put(STEP_UNITS, Long.toString(units));
-    }
-
-    // --- Importar y exportar con Logisim ---
-
-    /** The smallest size of the report window that is remembered; a smaller stored one is ignored. */
-    private static final int MINIMUM_REPORT_SIDE = 200;
-    private static final int MAXIMUM_REPORT_SIDE = 10_000;
-
-    /** The size the user gave the import / export report window; empty until they resize it (or if unreadable). */
-    public Optional<java.awt.Dimension> logisimReportSize() {
-        try {
-            int width = Integer.parseInt(read(LOGISIM_REPORT_WIDTH, ""));
-            int height = Integer.parseInt(read(LOGISIM_REPORT_HEIGHT, ""));
-            boolean usable = width >= MINIMUM_REPORT_SIDE && width <= MAXIMUM_REPORT_SIDE
-                    && height >= MINIMUM_REPORT_SIDE && height <= MAXIMUM_REPORT_SIDE;
-            return usable ? Optional.of(new java.awt.Dimension(width, height)) : Optional.empty();
-        } catch (NumberFormatException exception) {
-            return Optional.empty();
-        }
-    }
-
-    public void setLogisimReportSize(java.awt.Dimension size) {
-        Objects.requireNonNull(size, "size");
-        store(LOGISIM_REPORT_WIDTH, Integer.toString(size.width));
-        store(LOGISIM_REPORT_HEIGHT, Integer.toString(size.height));
     }
 
     // --- M6.2 export image ---
@@ -980,6 +1023,31 @@ public final class AppPreferences {
         put(EXTERNAL_EDITOR, command.map(String::strip).orElse(""));
     }
 
+    // --- Importar Verilog ---
+
+    /**
+     * The command that runs Yosys (a program and its arguments, such as a Docker line); empty means VSim looks for
+     * {@code yosys}, then {@code yowasp-yosys}, in the PATH.
+     */
+    public Optional<String> yosysCommand() {
+        return optional(YOSYS_COMMAND);
+    }
+
+    public void setYosysCommand(Optional<String> command) {
+        Objects.requireNonNull(command, "command");
+        put(YOSYS_COMMAND, command.map(String::strip).orElse(""));
+    }
+
+    /** How «Importar Verilog» draws the circuit, as the user chose it last; «Bloques» at first. */
+    public VerilogLevel verilogLevel() {
+        return enumValue(VERILOG_LEVEL, VerilogLevel.class, VerilogLevel.BLOCKS);
+    }
+
+    public void setVerilogLevel(VerilogLevel level) {
+        Objects.requireNonNull(level, "level");
+        put(VERILOG_LEVEL, level.name());
+    }
+
     // --- Interface zoom and font (Preferencias, Aspecto, Ventana) ---
 
     /** The sizes «Tamaño de la interfaz» offers, in percent of the look and feel's own size. */
@@ -1296,11 +1364,23 @@ public final class AppPreferences {
         return node.get(key, fallback);
     }
 
+    /** The user's own choice in this window: it replaces what was layered there, and is saved. */
     private void put(String key, String value) {
-        // the user's own choice in this window replaces what was layered there, and is saved
-        boolean wasLayered = layer != null && layer.forget(key);
-        if (store(key, value) || wasLayered) {
-            notifyListeners(key);
+        putTogether(Map.of(key, value));
+    }
+
+    /**
+     * {@link #put} for several keys that change as one: each replaces what was layered for it in this window and is
+     * saved, and the listeners hear once, after all are.
+     */
+    private void putTogether(Map<String, String> values) {
+        boolean changed = false;
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            boolean wasLayered = layer != null && layer.forget(value.getKey());
+            changed |= store(value.getKey(), value.getValue()) || wasLayered;
+        }
+        if (changed) {
+            notifyListeners(String.join(", ", values.keySet()));
         }
     }
 

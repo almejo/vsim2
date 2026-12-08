@@ -11,7 +11,6 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.ui.paint.InterfacePinPainter;
 
-import java.awt.geom.Rectangle2D;
 import java.util.Collection;
 import java.util.Optional;
 
@@ -51,23 +50,15 @@ public final class DrawnBounds {
                     // M7: a bus pin's value box sits beside its tag
                     Bounds tag = body;
                     body = InterfacePinPainter.valueBox(type, component)
-                            .map(box -> tag.union(toGrid(box, GRID_UNIT))).orElse(tag);
+                            .map(box -> tag.union(GridAreas.covering(box, GRID_UNIT))).orElse(tag);
                 }
                 Bounds drawn = body;
                 yield LabelLayout.componentLabel(type, component)
-                        .map(label -> drawn.union(toGrid(label.bounds(), GRID_UNIT)))
+                        .map(label -> drawn.union(GridAreas.covering(label.bounds(), GRID_UNIT)))
                         .orElse(drawn);
             }
-            case TextLabel label -> toGrid(LabelLayout.gridBounds(label), 1);
+            case TextLabel label -> GridAreas.covering(LabelLayout.gridBounds(label), 1);
             default -> ElementBounds.of(element, registry);
         };
-    }
-
-    /** The smallest grid rectangle holding {@code area}, given in units of {@code unit} pixels per grid unit. */
-    private static Bounds toGrid(Rectangle2D area, double unit) {
-        int minimumX = (int) Math.floor(area.getMinX() / unit);
-        int minimumY = (int) Math.floor(area.getMinY() / unit);
-        return new Bounds(minimumX, minimumY, (int) Math.ceil(area.getMaxX() / unit) - minimumX,
-                (int) Math.ceil(area.getMaxY() / unit) - minimumY);
     }
 }

@@ -176,6 +176,20 @@ class TipsFileTest {
     }
 
     @Test
+    void theMinimapHasACircuitTipThatNamesItsMenuItem() {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("minimap"))
+                .findFirst().orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.titleKey()).isEqualTo("tip.minimap.title");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.minimap.title"))
+                .isEqualTo("Arrastra el recuadro del minimapa para moverte");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.minimap.text"))
+                .contains("{view.minimap}");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.minimap.text")).contains("{view.minimap}");
+    }
+
+    @Test
     void tipIdsAreUnique() {
         assertThatThrownBy(() -> TipsFile.parse(List.of(
                 "a | image | t | x | one.png | - | -",

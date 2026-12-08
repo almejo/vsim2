@@ -23,8 +23,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.JMenu;
-import javax.swing.JMenuItem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,25 +38,12 @@ class WhatsNewExtensionTest {
     private final Map<EditorView, Runnable> readyHooks = new HashMap<>();
     private final List<String> opened = new ArrayList<>();
     private final List<Runnable> endings = new ArrayList<>();
-    private final List<Runnable> aiListeners = new ArrayList<>();
     private int closedTours;
-    private boolean aiWorking;
     private final List<EditorView> views = new ArrayList<>();
     private final List<OpenDocument> documents = new ArrayList<>();
     private WhatsNewExtension extension;
 
-    private final WhatsNewExtension.AiActivity ai = new WhatsNewExtension.AiActivity() {
-        @Override
-        public boolean working() {
-            return aiWorking;
-        }
-
-        @Override
-        public Runnable addListener(Runnable listener) {
-            aiListeners.add(listener);
-            return () -> aiListeners.remove(listener);
-        }
-    };
+    private final TutorialFakes.FakeAi ai = new TutorialFakes.FakeAi();
 
     @BeforeEach
     void anExtensionOverFakeTours() {
@@ -97,16 +82,6 @@ class WhatsNewExtensionTest {
         return view;
     }
 
-    private static JMenuItem whatsNewItem(EditorView view) {
-        JMenu help = view.menu(MenuId.HELP);
-        for (int index = 0; index < help.getItemCount(); index++) {
-            JMenuItem item = help.getItem(index);
-            if (item != null && Messages.text("action.whatsNew").equals(item.getText())) {
-                return item;
-            }
-        }
-        throw new AssertionError("no «Qué hay de nuevo» in Ayuda: " + UiTestSupport.texts(help));
-    }
 
     @Test
     void ayudaListsWhatsNewRightAfterTheKeyboardShortcuts() {
@@ -116,7 +91,7 @@ class WhatsNewExtensionTest {
         int sheet = help.indexOf(Messages.text("action.shortcutSheet"));
         assertThat(sheet).isNotNegative();
         assertThat(help.get(sheet + 1)).isEqualTo(Messages.text("action.whatsNew"));
-        assertThat(whatsNewItem(view).getClientProperty(Actions.SEARCH_TERMS))
+        assertThat(TutorialFakes.helpItem(view, "action.whatsNew").getClientProperty(Actions.SEARCH_TERMS))
                 .isEqualTo(Messages.text("whatsNew.searchTerms"));
     }
 
@@ -125,7 +100,7 @@ class WhatsNewExtensionTest {
         preferences.setNewsShownVersion("0.8");
         EditorView view = newView();
 
-        whatsNewItem(view).doClick(0);
+        TutorialFakes.helpItem(view, "action.whatsNew").doClick(0);
 
         assertThat(opened).containsExactly("0.8");
     }
@@ -147,6 +122,7 @@ class WhatsNewExtensionTest {
 
     @Test
     void theBubblesWaitForTheStartHoldAndThenShowOnceOverTheWindowThatIsLeft() {
+        preferences.setNewsShownVersion("0.7");
         extension.startHold().hold();
         EditorView standIn = newView();
         EditorView finalWindow = newView();
@@ -158,18 +134,18 @@ class WhatsNewExtensionTest {
         extension.startHold().release();
 
         assertThat(opened).containsExactly("0.8");
-        assertThat(preferences.newsShownVersion()).isEmpty();
+        assertThat(preferences.newsShownVersion()).contains("0.7");
         endings.get(0).run();
         assertThat(preferences.newsShownVersion()).contains("0.8");
     }
 
     @Test
-    void aFirstInstallShowsThem() {
+    void aFirstInstallShowsNoBubblesTheTutorialIsTheirs() {
         EditorView view = newView();
 
         readyHooks.get(view).run();
 
-        assertThat(opened).containsExactly("0.8");
+        assertThat(opened).isEmpty();
     }
 
     @Test
@@ -184,16 +160,16 @@ class WhatsNewExtensionTest {
 
     @Test
     void theAiWorkingHoldsThemUntilItStops() {
-        aiWorking = true;
+        preferences.setNewsShownVersion("0.7");
+        ai.setWorking(true);
         EditorView view = newView();
 
         readyHooks.get(view).run();
         assertThat(opened).isEmpty();
-        aiWorking = false;
-        List.copyOf(aiListeners).forEach(Runnable::run);
+        ai.finish();
 
         assertThat(opened).containsExactly("0.8");
-        assertThat(aiListeners).isEmpty();
+        assertThat(ai.listeners()).isEmpty();
     }
 
     @Test

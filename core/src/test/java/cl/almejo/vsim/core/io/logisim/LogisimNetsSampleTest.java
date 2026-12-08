@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.io.logisim;
 
+import cl.almejo.vsim.core.io.importing.ImportNote;
+
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -76,7 +78,7 @@ class LogisimNetsSampleTest {
         tunnels.forEach((circuitName, count) -> System.out.println("   " + circuitName + ": " + count));
         System.out.println("== nets notes:");
         notes.forEach(note -> System.out.println("   " + note.kind() + " " + note.circuit() + " "
-                + note.where().map(point -> "(" + point.x() + "," + point.y() + ") ").orElse("")
+                + note.where().map(point -> point + " ").orElse("")
                 + note.messageKey() + " " + note.arguments()));
 
         assertThat(directions).containsEntry("SPLIT", 26L).containsEntry("JOIN", 12L);

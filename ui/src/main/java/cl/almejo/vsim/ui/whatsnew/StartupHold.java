@@ -17,6 +17,7 @@ public final class StartupHold {
     private static final Logger LOGGER = LoggerFactory.getLogger(StartupHold.class);
 
     private boolean held;
+    private boolean openedFiles;
     private final List<Runnable> waiting = new ArrayList<>();
 
     /** From now on, what waits in {@link #whenReleased} waits for {@link #release}. */
@@ -36,6 +37,16 @@ public final class StartupHold {
                 LOGGER.warn("A popup that waited for the start failed", exception);
             }
         }
+    }
+
+    /** The start opened files (the command line, the system): the tutorial leaves a new user's start alone. */
+    public void openedFiles() {
+        openedFiles = true;
+    }
+
+    /** Whether the start opened files ({@link #openedFiles}). */
+    public boolean startOpenedFiles() {
+        return openedFiles;
     }
 
     /** {@code action} runs now, or at the release when the start is holding. */

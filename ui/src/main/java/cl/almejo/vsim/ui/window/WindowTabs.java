@@ -924,7 +924,16 @@ public final class WindowTabs extends JPanel {
                 .flatMap(document -> document.path().stream()).toList();
         Set<String> panels = foldedPanels.stream().map(WindowTabs::sessionName).collect(Collectors.toSet());
         return Optional.of(new WindowSession(bounds, tabs, activeTab, folded, panels,
-                Optional.of(inspectorState)));
+                Optional.of(lastingInspectorState())));
+    }
+
+    /**
+     * The window's right panel as a session keeps it: as it was before a section that only borrows it (the tutorial)
+     * took it over, while that section is in one of the tabs; else as it is.
+     */
+    private InspectorState lastingInspectorState() {
+        return entries.values().stream().map(entry -> entry.view.inspector().lastingState())
+                .flatMap(Optional::stream).findFirst().orElse(inspectorState);
     }
 
     private static TabState tabState(TabEntry entry, Path path) {

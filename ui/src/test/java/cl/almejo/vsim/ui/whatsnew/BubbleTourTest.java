@@ -139,6 +139,14 @@ class BubbleTourTest {
         return found;
     }
 
+    /**
+     * Hiding a component off the EDT queues a revalidation that the EDT lays out on its own time, while this thread reads
+     * the toolbar's buttons: wait for it before asking the tour about the targets.
+     */
+    private static void settle() throws Exception {
+        UiTestSupport.onEditor(() -> null);
+    }
+
     private JComponent target(String id) {
         return NewsTargets.find(view, id).orElseThrow();
     }
@@ -208,8 +216,9 @@ class BubbleTourTest {
     }
 
     @Test
-    void aHiddenTargetIsSkippedAndNotCounted() {
+    void aHiddenTargetIsSkippedAndNotCounted() throws Exception {
         target(NewsTargets.TOOLBAR_WAVEFORMS).setVisible(false);
+        settle();
         BubbleTour tour = start();
 
         assertThat(tour.count()).isEqualTo("1 de 7");
@@ -221,13 +230,14 @@ class BubbleTourTest {
     }
 
     @Test
-    void aTargetThatVanishesMidTourPassesToTheNextOne() {
+    void aTargetThatVanishesMidTourPassesToTheNextOne() throws Exception {
         BubbleTour tour = start();
         tour.next();
         tour.next();
         assertThat(tour.title()).isEqualTo(Messages.text("whatsNew.waveforms.title"));
 
         target(NewsTargets.TOOLBAR_WAVEFORMS).setVisible(false);
+        settle();
         tour.targetsChanged();
 
         assertThat(tour.title()).isEqualTo(Messages.text("whatsNew.presentationMode.title"));

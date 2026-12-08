@@ -122,13 +122,14 @@ class ApplicationExtensionsTest {
     }
 
     @Test
-    void theHelpMenuListsWhatsNewRightAfterTheKeyboardShortcuts() {
+    void theHelpMenuListsTheTutorialRightAfterTheKeyboardShortcutsThenWhatsNew() {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
             List<String> help = texts(view.menu(MenuId.HELP));
             int sheet = help.indexOf(Messages.text("action.shortcutSheet"));
             assertThat(sheet).isNotNegative();
-            assertThat(help.get(sheet + 1)).isEqualTo(Messages.text("action.whatsNew"));
+            assertThat(help.get(sheet + 1)).isEqualTo(Messages.text("action.tutorial"));
+            assertThat(help.get(sheet + 2)).isEqualTo(Messages.text("action.whatsNew"));
         } finally {
             view.dispose();
         }
@@ -147,7 +148,7 @@ class ApplicationExtensionsTest {
                     "PDF…", "Circuito de Logisim (.circ) (beta)…");
             JMenu importMenu = ImportMenu.find(view.menu(MenuId.FILE)).orElseThrow();
             assertThat(texts(importMenu)).containsExactly("Componente…", "Tabla de verdad desde Excel/CSV…",
-                    "Memoria desde archivo…", "Circuito de Logisim (.circ) (beta)…");
+                    "Memoria desde archivo…", "Circuito de Logisim (.circ) (beta)…", "Verilog (beta)…");
             assertThat(view.shortcutActions().get("file.importTruthTable"))
                     .isSameAs(importMenu.getItem(1).getAction());
             assertThat(texts(view.menu(MenuId.EDIT))).containsSubsequence("Deshacer", "Rehacer", "Cortar", "Copiar", "Pegar",
@@ -190,18 +191,18 @@ class ApplicationExtensionsTest {
                     "Ajustar a", "---", "Mostrar guías", "Agregar guía horizontal", "Agregar guía vertical",
                     "Borrar guías");
             assertThat(texts(submenu(viewMenu, MenuSlot.SHOW))).containsExactly("Valores de los buses",
-                    "Resaltar la red al pasar", "Hojas de impresión");
+                    "Resaltar la red al pasar", "Hojas de impresión", "Minimapa");
             assertThat(texts(submenu(viewMenu, MenuSlot.PRESENT))).containsExactly("Presentar lo que hace la IA",
                     "Ritmo de Presentar", "---", "Mostrar los atajos al usarlos");
             assertThat(view.shortcutActions()).containsKeys("view.cycleGrid", "view.snap", "view.snapToParts",
                     "view.snapToGuides", "view.snapToGridLines", "view.showGuides", "view.addHorizontalGuide",
                     "view.addVerticalGuide", "view.clearGuides", "view.showSheets", "view.busValues",
-                    "view.highlightNet", "view.magnifier", "view.lens", "view.aiPresent", "view.presentationMode",
+                    "view.highlightNet", "view.minimap", "view.magnifier", "view.lens", "view.aiPresent", "view.presentationMode",
                     "view.showUsedShortcuts");
             assertThat(view.shortcutActions().get("view.snap").getValue(Action.ACCELERATOR_KEY)).isEqualTo(
                     KeyStroke.getKeyStroke(KeyEvent.VK_M, ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK));
             assertThat(view.bottomDock().content()).isPresent();
-            assertThat(view.canvas().edgeHandles()).hasSize(6); // the rulers, corner and grab; the two split grips
+            assertThat(view.canvas().edgeHandles()).hasSize(8); // rulers, corner, grab; two split grips; arrows; map
         } finally {
             view.dispose();
         }

@@ -97,6 +97,7 @@ public final class MachineMode {
         Runnable stopFeedingThePanes = canvas.addFrameListener(
                 () -> view.panes().forEach(CircuitCanvas::refreshSnapshot));
         MachineEditing editing = MachineEditing.install(view, canvas, palette);
+        Runnable removeMinimap = MachineMinimap.install(canvas, view.services().preferences());
         Runnable showProbes = MachineWaveStrip.install(view, place, machineId.get(), canvas);
         // what the window's Buscar and Lupa work on while the diagram takes the panes' place
         Runnable offerFind = ContentSlot.of(view, ContentFind.class).provide(new MachineFind(canvas));
@@ -115,7 +116,7 @@ public final class MachineMode {
             barTest.setEnabled(!mode.isTesting());
         });
         view.putClientProperty(MachineMode.class, mode);
-        List<Runnable> undos = List.of(hideBarActions, offerFind, offerLens, offerPicture, showProbes, editing::uninstall,
+        List<Runnable> undos = List.of(hideBarActions, offerFind, offerLens, offerPicture, showProbes, removeMinimap, editing::uninstall,
                 stopFeedingThePanes,
                 enableCircuitActions, showPalette, showDiagram, canvas::dispose);
         return () -> mode.uninstall(undos);

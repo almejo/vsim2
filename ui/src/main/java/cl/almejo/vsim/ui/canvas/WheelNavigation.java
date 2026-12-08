@@ -27,7 +27,7 @@ public final class WheelNavigation {
     public static Move wheel(Viewport viewport, MouseWheelEvent event) {
         double rotation = event.getPreciseWheelRotation();
         if (event.isControlDown()) {
-            viewport.zoomAt(event.getX(), event.getY(), viewport.zoom() * Math.pow(Viewport.ZOOM_STEP, -rotation));
+            viewport.zoomAt(event.getX(), event.getY(), Viewport.zoomedBy(viewport.zoom(), rotation));
             return Move.ZOOMED;
         }
         if (event.isShiftDown()) {

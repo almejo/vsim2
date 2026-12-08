@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.netlist.PinRef;
 
 import java.util.List;

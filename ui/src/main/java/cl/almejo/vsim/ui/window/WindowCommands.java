@@ -56,6 +56,19 @@ public interface WindowCommands {
         return Optional.empty();
     }
 
+    /** The name of a document of this window changed outside an edit (a new circuit named by the tutorial): retitle. */
+    default void refreshTitles() {
+    }
+
+    /**
+     * Closes {@code document}'s group of tabs in this window as the user would (it asks to save when this is its last
+     * holder); true when it is closed or is not here. The window's only group closes the window. Outside a real window
+     * nothing closes, and it says false.
+     */
+    default boolean closeGroup(OpenDocument document) {
+        return false;
+    }
+
     /**
      * «Circuito desde tabla de verdad» ▸ Crear (circuito nuevo): a new window with an untitled document named
      * {@code name} whose first undo step is {@code creation}, with {@code notice} in its status bar (none when empty).
@@ -146,8 +159,8 @@ public interface WindowCommands {
     }
 
     /**
-     * Whether {@code view}'s tab is the one this window shows now: after {@link #showPlace} it is not when the tab shown
-     * before kept the front (a draft's «Seguir probando», hito 4 of the machines), and the caller must not act on the
+     * Whether {@code view}'s tab is the one this window shows now: after {@link #showPlace} it is not when the tab
+     * shown before kept the front (a draft's «Seguir probando», hito 4 of the machines), and the caller must not act on the
      * hidden tab. True outside a real window, where the caller works on what it has.
      */
     default boolean isShown(EditorView view) {

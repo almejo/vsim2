@@ -6,7 +6,6 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.panels.MouseClicks;
-import cl.almejo.vsim.ui.theme.ThemeColors;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
@@ -15,7 +14,6 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Component;
@@ -83,8 +81,10 @@ final class TipCard extends JComponent {
     private final JButton closeButton = new JButton(Icons.get(CardLook.CLOSE_ICON, CLOSE_ICON_SIZE));
     private final TipPicture picture;
     /** The title wraps like the text, so a long one in any language is never cut. */
-    private final TextView titleView = new TextView(TipCard::titleFont);
-    private final TextView textView = new TextView(TipCard::textFont);
+    private final FlowTextView titleView = new FlowTextView(TipCard::titleFont, TipCard::innerWidth,
+            this::measureAgain);
+    private final FlowTextView textView = new FlowTextView(TipCard::textFont, TipCard::innerWidth,
+            this::measureAgain);
     private final JCheckBox showAtStartBox = new JCheckBox(Messages.text("tip.showAtStart"));
     private final JButton tryButton = new JButton(Messages.text("tip.try"));
     private final JButton previousButton = new JButton(PREVIOUS_ARROW);
@@ -143,7 +143,7 @@ final class TipCard extends JComponent {
     }
 
     /** A text's cell: the card's inner width and the height its text takes now (the title a little apart). */
-    private static String textConstraints(TextView view, boolean title) {
+    private static String textConstraints(FlowTextView view, boolean title) {
         return "w " + innerWidth() + "!, h " + view.getPreferredSize().height + "!"
                 + (title ? ", gaptop " + UIScale.scale(2) : "");
     }
@@ -299,52 +299,5 @@ final class TipCard extends JComponent {
 
     JCheckBox showAtStartBox() {
         return showAtStartBox;
-    }
-
-    /** A text of the card (its title or the tip's text), wrapped in the card's width, keys as light keycaps. */
-    private final class TextView extends JComponent {
-
-        private final Supplier<Font> font;
-        private FlowText flow = new FlowText(List.of());
-        /**
-         * The height the text took when it was last painted, -1 before: on a scaled screen the painter may wrap a
-         * word differently than the measure ahead of it, and then the card takes the painted height.
-         */
-        private int paintedHeight = -1;
-
-        TextView(Supplier<Font> font) {
-            this.font = font;
-        }
-
-        void show(FlowText shown) {
-            flow = shown;
-            paintedHeight = -1;
-            invalidate();
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            int width = innerWidth();
-            return new Dimension(width, paintedHeight >= 0 ? paintedHeight : flow.height(this, font.get(), width));
-        }
-
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D painter = (Graphics2D) graphics.create();
-            try {
-                painter.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                painter.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                Color ink = TipPicture.inkColour();
-                int bottom = flow.paintOutlined(painter, font.get(), 0, 0, getWidth(), ink, ThemeColors.accent(),
-                        ink);
-                if (bottom != getHeight()) {
-                    paintedHeight = bottom;
-                    SwingUtilities.invokeLater(TipCard.this::measureAgain);
-                }
-            } finally {
-                painter.dispose();
-            }
-        }
     }
 }

@@ -64,7 +64,11 @@ final class TipCircuit {
 
     /** A fresh document read from the resource {@code name}: what «Probarlo» opens, never shared. */
     static CircuitDocument read(String name) throws CircuitFormatException {
-        String resource = TipsFile.FOLDER + name;
+        return readResource(TipsFile.FOLDER + name);
+    }
+
+    /** A fresh document read from the classpath resource {@code resource} (the tips' and the tutorial's circuits). */
+    static CircuitDocument readResource(String resource) throws CircuitFormatException {
         try (InputStream stream = TipCircuit.class.getResourceAsStream(resource)) {
             if (stream == null) {
                 throw new CircuitFormatException(CircuitFormatException.Reason.READ_ERROR, resource);

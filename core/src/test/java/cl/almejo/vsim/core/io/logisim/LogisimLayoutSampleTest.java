@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

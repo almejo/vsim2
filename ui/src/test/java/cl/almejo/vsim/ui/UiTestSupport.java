@@ -28,6 +28,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Container;
+import java.awt.SecondaryLoop;
+import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.io.IOException;
@@ -165,6 +167,23 @@ public final class UiTestSupport {
     /** Runs {@code action} as if its button had been clicked. */
     public static void perform(Action action) {
         action.actionPerformed(new ActionEvent(new Object(), ActionEvent.ACTION_PERFORMED, ""));
+    }
+
+    /**
+     * Lets the Swing thread run what is waiting for it, twice over (what that work queues in turn, such as a resize's
+     * event and then the refresh it asks for). From the Swing thread itself (a test {@link OnTheSwingThread}) it
+     * dispatches the queued events in place; from another thread it waits for them.
+     */
+    public static void settle() throws Exception {
+        for (int round = 0; round < 2; round++) {
+            if (SwingUtilities.isEventDispatchThread()) {
+                SecondaryLoop loop = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+                SwingUtilities.invokeLater(loop::exit);
+                loop.enter();
+            } else {
+                SwingUtilities.invokeAndWait(() -> { });
+            }
+        }
     }
 
     /** Runs {@code work} on the Swing thread and returns its result; its exception is rethrown here. */

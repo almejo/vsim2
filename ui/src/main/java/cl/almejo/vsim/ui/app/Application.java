@@ -34,6 +34,7 @@ import cl.almejo.vsim.ui.appearance.AppearanceExtension;
 import cl.almejo.vsim.ui.examples.ExamplesFeature;
 import cl.almejo.vsim.ui.logisim.LogisimExportExtension;
 import cl.almejo.vsim.ui.logisim.LogisimImportExtension;
+import cl.almejo.vsim.ui.verilog.VerilogImportExtension;
 import cl.almejo.vsim.ui.capture.CaptureButtonExtension;
 import cl.almejo.vsim.ui.capture.WindowExportExtension;
 import cl.almejo.vsim.ui.export.ExportImageExtension;
@@ -56,6 +57,7 @@ import cl.almejo.vsim.ui.grid.GridExtension;
 import cl.almejo.vsim.ui.busvalues.BusValuesExtension;
 import cl.almejo.vsim.ui.lens.LensExtension;
 import cl.almejo.vsim.ui.magnifier.MagnifierExtension;
+import cl.almejo.vsim.ui.minimap.MinimapExtension;
 import cl.almejo.vsim.ui.netcard.NetCardExtension;
 import cl.almejo.vsim.ui.guides.GuidesExtension;
 import cl.almejo.vsim.ui.snap.SnapExtension;
@@ -108,6 +110,7 @@ import cl.almejo.vsim.ui.waveform.WaveformsExtension;
 import cl.almejo.vsim.ui.waveform.WaveformsToolbarExtension;
 import cl.almejo.vsim.ui.whatsnew.StartupHold;
 import cl.almejo.vsim.ui.whatsnew.TipOfTheDayExtension;
+import cl.almejo.vsim.ui.whatsnew.TutorialExtension;
 import cl.almejo.vsim.ui.whatsnew.WhatsNewExtension;
 import cl.almejo.vsim.ui.window.CircuitWindow;
 import cl.almejo.vsim.ui.window.CloseSequence;
@@ -339,6 +342,8 @@ public final class Application {
         editorExtensions.add(new BusValuesExtension());
         editorExtensions.add(new MagnifierExtension()); // its Ver item right after «Valores de los buses»
         editorExtensions.add(new NetCardExtension()); // «Resaltar la red al pasar» right after «Valores de los buses»
+        // «Minimapa»: the arrows and the map in every pane, last in Ver ▸ Mostrar; the map keeps clear of «Presentar»
+        editorExtensions.add(new MinimapExtension(presentation::panelOver));
         editorExtensions.add(new LensExtension()); // «Lupa» right after «Mirar adentro»
         editorExtensions.add(new SplitViewsExtension());
         editorExtensions.add(new KarnaughExtension(libraryService, startDirectory, chosen));
@@ -353,6 +358,9 @@ public final class Application {
         editorExtensions.add(whatsNew);
         // «Consejo del día»: its Ayuda item after «Qué hay de nuevo»; asks the same startup notices (the bubbles win)
         editorExtensions.add(new TipOfTheDayExtension(whatsNew, ai.server()));
+        // «Primeros pasos»: its Ayuda item right after «Atajos de teclado» (so before «Qué hay de nuevo»); to a new
+        // user its welcome comes at the start and wins over the bubbles and the tip
+        editorExtensions.add(new TutorialExtension(whatsNew, ai.server()));
         editorExtensions.add(ai); // IA.1: last in Herramientas, before the shortcuts see its item
         editorExtensions.add(presentation); // IA.2: last in Ver and the toolbar, before the icons and shortcuts
         editorExtensions.add(new WaveformsToolbarExtension()); // the «Formas de onda» toggle, right after «Presentar»
@@ -364,7 +372,8 @@ public final class Application {
         editorExtensions.add(new PreferencesFeature(ai.server()));
         editorExtensions.add(new RecentFilesFeature());
         editorExtensions.add(new ExamplesFeature());
-        editorExtensions.add(new LogisimImportExtension(startDirectory, chosen)); // the last item of Importar
+        editorExtensions.add(new LogisimImportExtension(startDirectory, chosen));
+        editorExtensions.add(new VerilogImportExtension(startDirectory, chosen)); // the last item of Importar
         editorExtensions.add(new ShortcutEchoExtension()); // after every menu item and button, before the strokes
         editorExtensions.add(new ShortcutsExtension());
         // a machine's tab: last, so it sees every menu item, button and shortcut it disables
@@ -432,6 +441,7 @@ public final class Application {
      * and autosave running ({@link StartupSteps}).
      */
     private void finishStart(List<Path> files, Optional<RecoveryChoices<RecoveryCopy>> choices) {
+        noteOpenedFiles(files);
         List<Path> components = files.stream().filter(LibraryDirectory::isComponentFile).toList();
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         List<RecoveryCopy> reopened = new ArrayList<>();
@@ -529,10 +539,21 @@ public final class Application {
     }
 
     /**
+     * The start (command line) or the system opened {@code files}: a new user's start with files is theirs, so the
+     * tutorial waits for the next one.
+     */
+    private void noteOpenedFiles(List<Path> files) {
+        if (!files.isEmpty()) {
+            startHold.openedFiles();
+        }
+    }
+
+    /**
      * The window system asks to open these files (macOS Finder double click, drop on the Dock icon): the same path as
      * the command line. Component files are imported into the library; with no window left one is made first.
      */
     void openFromSystem(List<Path> files) {
+        noteOpenedFiles(files);
         List<Path> components = files.stream().filter(LibraryDirectory::isComponentFile).toList();
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         StartupSteps.openEach(circuits, file -> openPaths(List.of(file), null));
@@ -660,9 +681,7 @@ public final class Application {
 
     /** The pristine documents of {@code requester} go once something was opened from it (Abrir, Ejemplos). */
     private void closeReplaced(CircuitWindow requester) {
-        for (OpenDocument replaced : windows.replacedBy(requester)) {
-            windows.windowsOf(replaced).forEach(window -> window.closeGroup(replaced));
-        }
+        windows.closeReplaced(requester, List.of(), CircuitWindow::closeGroup);
     }
 
     /**
@@ -698,11 +717,8 @@ public final class Application {
      * document is saved instead of the circuit's own name (an import shows its file's name); blank shows the circuit's.
      */
     public EditorView openUntitled(CircuitDocument document, String windowName, CircuitWindow requester) {
-        OpenDocument opened = new OpenDocument(document, registry, null, false);
-        opened.showUntitledAs(windowName);
-        EditorView view = showIn(Optional.ofNullable(requester), opened, Optional.empty());
-        closeReplaced(requester);
-        return view;
+        return windows.openUntitled(requester, document, windowName, registry,
+                opened -> showIn(Optional.ofNullable(requester), opened, Optional.empty()), CircuitWindow::closeGroup);
     }
 
     /** Asks once per modified document; true when all windows were closed. The session is remembered first. */

@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.actions.KeyboardFocus;
 import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
+import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 import com.formdev.flatlaf.util.UIScale;
 
@@ -61,11 +62,14 @@ public final class InspectorPanel extends JPanel {
     public static final String NOTES_ICON = "sticky-note-tool";
     public static final String MEMORY_MAP_ICON = "inspector-memory-map";
     static final String CLOSE_ICON = "panel-close";
+    /** The header's close button while a section with its own closing shows: a plain ×, it ends that section. */
+    static final String SECTION_CLOSE_ICON = CardLook.CLOSE_ICON;
     static final String OPEN_ICON = "panel-open";
 
     /** Every icon the panel and its strip use, by file name under {@code icons/}. */
     public static List<String> iconNames() {
-        return List.of(PROPERTIES_ICON, PROBLEMS_ICON, NOTES_ICON, MEMORY_MAP_ICON, CLOSE_ICON, OPEN_ICON);
+        return List.of(PROPERTIES_ICON, PROBLEMS_ICON, NOTES_ICON, MEMORY_MAP_ICON, CLOSE_ICON, SECTION_CLOSE_ICON,
+                OPEN_ICON);
     }
 
     /** How a badge reads: errors red, warnings amber, a plain count (the notes) grey. */
@@ -81,12 +85,29 @@ public final class InspectorPanel extends JPanel {
         }
     }
 
+    /**
+     * A section that ends by itself and only borrows the panel while it lasts («Primeros pasos»): the header's close
+     * button runs {@code action} instead of closing the panel, with {@code tooltip} as its tooltip and accessible name;
+     * {@code lasting} is the panel as it was before the section took it, what a saved session keeps while the section
+     * is there ({@link #lastingState()}).
+     */
+    public record Closing(String tooltip, Runnable action, InspectorState lasting) {
+        public Closing {
+            Objects.requireNonNull(tooltip, "tooltip");
+            Objects.requireNonNull(action, "action");
+            Objects.requireNonNull(lasting, "lasting");
+        }
+    }
+
     private record Section(String id, String title, String iconName, JComponent content) { }
 
     private final KeyboardFocus focus;
     private final Runnable focusCanvas;
     private final Map<String, Section> sections = new LinkedHashMap<>();
     private final Map<String, ShownBadge> badges = new HashMap<>();
+    /** The header titles of the sections that show another one than their name («Primeros pasos · 2 de 5»). */
+    private final Map<String, String> headerTitles = new HashMap<>();
+    private final Map<String, Closing> closings = new HashMap<>();
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cards = new JPanel(cardLayout);
     private final Header header = new Header();
@@ -122,6 +143,39 @@ public final class InspectorPanel extends JPanel {
         sections.put(id, new Section(id, title, iconName, content));
         cards.add(content, id);
         strip.addSection(id, title, iconName);
+        refresh();
+    }
+
+    /**
+     * Like {@link #addTab(String, String, String, JComponent)}, with a header close button of its own while it shows:
+     * {@code closing} runs instead of closing the panel.
+     */
+    public void addTab(String id, String title, String iconName, JComponent content, Closing closing) {
+        Objects.requireNonNull(closing, "closing");
+        addTab(id, title, iconName, content);
+        closings.put(id, closing);
+        refresh();
+    }
+
+    /**
+     * Takes section {@code id} away, with its icon, badge, header title and closing; the panel shows the section the
+     * state names, or the first one. The state is not changed: a section that comes back is shown again as asked.
+     */
+    public void removeTab(String id) {
+        Section removed = section(id);
+        sections.remove(id);
+        badges.remove(id);
+        headerTitles.remove(id);
+        closings.remove(id);
+        cards.remove(removed.content());
+        strip.removeSection(id);
+        refresh();
+    }
+
+    /** The header shows {@code headerTitle} instead of the title of section {@code id}; the strip keeps the title. */
+    public void setHeaderTitle(String id, String headerTitle) {
+        section(id);
+        headerTitles.put(id, Objects.requireNonNull(headerTitle, "headerTitle"));
         refresh();
     }
 
@@ -227,6 +281,14 @@ public final class InspectorPanel extends JPanel {
         return state;
     }
 
+    /**
+     * The panel as a saved session keeps it while a section that only borrows it is here (its {@link Closing#lasting});
+     * empty when there is none, and the panel lasts as {@link #state()} says.
+     */
+    public Optional<InspectorState> lastingState() {
+        return closings.values().stream().findFirst().map(Closing::lasting);
+    }
+
     /** Takes {@code restored} as it is (a session, another tab of the window); moves no focus. */
     public void restore(InspectorState restored) {
         setState(Objects.requireNonNull(restored, "restored"));
@@ -273,6 +335,24 @@ public final class InspectorPanel extends JPanel {
 
     void clickHeaderClose() {
         header.close.doClick();
+    }
+
+    String headerCloseTooltip() {
+        return header.close.getToolTipText();
+    }
+
+    String headerCloseIconName() {
+        return header.closeIconName;
+    }
+
+    /** What the header's close button does now: the shown section's own closing, else closing the panel. */
+    private void closeFromTheHeader() {
+        Closing closing = selectedTab().map(closings::get).orElse(null);
+        if (closing == null) {
+            close();
+        } else {
+            closing.action().run();
+        }
     }
 
     @Override
@@ -373,24 +453,37 @@ public final class InspectorPanel extends JPanel {
 
         private final JLabel title = new JLabel();
         private final JButton close = new JButton();
+        private String closeIconName;
 
         Header() {
             super(new BorderLayout());
             title.setIconTextGap(UIScale.scale(ICON_GAP));
             close.putClientProperty("JButton.buttonType", "toolBarButton");
-            close.setIcon(Icons.get(CLOSE_ICON, ICON_SIZE));
+            showTheClose(CLOSE_ICON);
             close.setFocusable(false);
-            close.setToolTipText(Messages.text("inspector.close"));
-            close.getAccessibleContext().setAccessibleName(Messages.text("inspector.close"));
-            close.addActionListener(event -> InspectorPanel.this.close());
+            close.addActionListener(event -> closeFromTheHeader());
             add(title, BorderLayout.CENTER);
             add(close, BorderLayout.EAST);
+            nameTheClose(Messages.text("inspector.close"));
             applyFont();
         }
 
         void show(Section section) {
-            title.setText(section.title());
+            title.setText(headerTitles.getOrDefault(section.id(), section.title()));
             title.setIcon(Icons.get(section.iconName(), ICON_SIZE));
+            Closing closing = closings.get(section.id());
+            nameTheClose(closing == null ? Messages.text("inspector.close") : closing.tooltip());
+            showTheClose(closing == null ? CLOSE_ICON : SECTION_CLOSE_ICON);
+        }
+
+        private void showTheClose(String iconName) {
+            closeIconName = iconName;
+            close.setIcon(Icons.get(iconName, ICON_SIZE));
+        }
+
+        private void nameTheClose(String name) {
+            close.setToolTipText(name);
+            close.getAccessibleContext().setAccessibleName(name);
         }
 
         @Override

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -101,7 +102,7 @@ final class PartDraft {
     }
 
     PartDraft note(ImportNote.Kind kind, String messageKey, String... arguments) {
-        notes.add(ImportNote.at(kind, context.circuit(), component.location(), messageKey, arguments));
+        notes.add(LogisimNotes.at(kind, context.circuit(), component.location(), messageKey, arguments));
         return this;
     }
 

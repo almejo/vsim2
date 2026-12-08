@@ -13,6 +13,7 @@ import cl.almejo.vsim.core.component.appearance.TextSize;
 import cl.almejo.vsim.core.document.NoteColor;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.logisim.ConvertedAppearance.ConvertedPin;
 import cl.almejo.vsim.core.io.logisim.LogisimAppearance.Anchor;
 import cl.almejo.vsim.core.io.logisim.LogisimAppearance.Curve;
@@ -147,7 +148,7 @@ public final class LogisimAppearanceConverter {
                 if (shape instanceof Port port) {
                     Integer index = byLocation.get(port.pin());
                     if (index == null) {
-                        notes.add(ImportNote.at(ImportNote.Kind.INVALID, circuit, port.pin(),
+                        notes.add(LogisimNotes.at(ImportNote.Kind.INVALID, circuit, port.pin(),
                                 LogisimNotes.PORT_WITHOUT_PIN, port.pin().x() + "," + port.pin().y()));
                     } else if (portCentres[index] == null) {
                         portCentres[index] = new double[] {port.x() + port.width() / 2.0,
@@ -218,7 +219,7 @@ public final class LogisimAppearanceConverter {
                 if (portCentres[index] != null && positions[index] == null) {
                     positions[index] = nearestFree(scaledX(index), scaledY(index), taken);
                     taken.add(positions[index]);
-                    notes.add(ImportNote.at(ImportNote.Kind.APPROXIMATED, circuit, pins.get(index).location(),
+                    notes.add(LogisimNotes.at(ImportNote.Kind.APPROXIMATED, circuit, pins.get(index).location(),
                             LogisimNotes.PORT_MOVED, names.get(index)));
                 }
             }
@@ -227,7 +228,7 @@ public final class LogisimAppearanceConverter {
                     // just inside the top corner of the pin's side: the nearest free point is the first one down it
                     positions[index] = nearestFree(pins.get(index).output() ? width : 0, 0.5, taken);
                     taken.add(positions[index]);
-                    notes.add(ImportNote.at(ImportNote.Kind.APPROXIMATED, circuit, pins.get(index).location(),
+                    notes.add(LogisimNotes.at(ImportNote.Kind.APPROXIMATED, circuit, pins.get(index).location(),
                             LogisimNotes.PIN_WITHOUT_PORT, names.get(index)));
                 }
             }

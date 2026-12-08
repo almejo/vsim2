@@ -261,6 +261,17 @@ class PresentationPanelLayoutTest {
         assertThat(features().placement().coveredIn(view.canvas())).isEmpty();
     }
 
+    @Test
+    void theExtensionTellsOtherFeaturesWhereThePanelCoversAPane() {
+        Rectangle covered = features().placement().coveredIn(view.canvas()).orElseThrow();
+        assertThat(extension.panelOver(view.canvas())).contains(covered);
+
+        events.stop(TASK);
+        runEditorThread();
+        panel().closeButton().doClick();
+        assertThat(extension.panelOver(view.canvas())).isEmpty();
+    }
+
     private void drag(JComponent handle, int deltaX, int deltaY) {
         Point start = new Point(5, 5);
         Point screen = new Point(1000, 1000);

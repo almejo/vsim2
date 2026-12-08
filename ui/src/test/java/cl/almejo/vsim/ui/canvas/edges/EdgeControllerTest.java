@@ -40,6 +40,9 @@ class EdgeControllerTest {
         final List<String> log;
         Predicate<CanvasMouseEvent> claims = event -> true;
         int painted;
+        boolean takesWheel = true;
+        boolean hoverChangesLook;
+        boolean inCaptures = true;
 
         RecordingHandle(String name, Rectangle area, int priority, List<String> log) {
             this.name = name;
@@ -53,11 +56,34 @@ class EdgeControllerTest {
         @Override public Cursor cursor() { return Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR); }
         @Override public String tooltip() { return name + " tip"; }
         @Override public boolean claims(CanvasMouseEvent event) { return claims.test(event); }
+        @Override public boolean shownInCaptures() { return inCaptures; }
 
         @Override
         public void paint(Graphics2D screenGraphics, Dimension canvasSize, boolean hovered) {
             painted++;
             log.add("paint " + name + (hovered ? " hovered" : ""));
+        }
+
+        @Override
+        public void contextMenu(CanvasMouseEvent event) {
+            log.add("menu " + name);
+        }
+
+        @Override
+        public boolean hoverMoved(CanvasMouseEvent event) {
+            log.add("hover " + name);
+            return hoverChangesLook;
+        }
+
+        @Override
+        public void hoverEnded() {
+            log.add("hover ended " + name);
+        }
+
+        @Override
+        public boolean wheel(CanvasMouseEvent event, double rotation) {
+            log.add("wheel " + name + " " + rotation);
+            return takesWheel;
         }
 
         @Override
@@ -118,12 +144,42 @@ class EdgeControllerTest {
     void anotherButtonOnAHandleIsSwallowedWithoutAGesture() {
         controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
 
-        assertThat(controller.press(at(50, 5, CanvasMouseEvent.SECONDARY))).isTrue();
+        assertThat(controller.press(at(50, 5, CanvasMouseEvent.MIDDLE))).isTrue();
         assertThat(controller.isActive()).isFalse();
         assertThat(controller.drag(at(50, 50))).isTrue();
         assertThat(controller.release(at(50, 50))).isTrue();
         assertThat(log).isEmpty();
         assertThat(controller.release(at(50, 50))).isFalse();
+    }
+
+    @Test
+    void aRightPressOnAHandleAsksItForItsMenuWithoutAGesture() {
+        controller.add(new RecordingHandle("map", new Rectangle(0, 0, 200, 10), 1, log));
+
+        assertThat(controller.press(at(50, 5, CanvasMouseEvent.SECONDARY))).isTrue();
+        assertThat(controller.isActive()).isFalse();
+        assertThat(controller.release(at(50, 5))).isTrue();
+        assertThat(log).containsExactly("menu map");
+    }
+
+    @Test
+    void theWheelGoesToTheHandleUnderThePointerWhenItTakesIt() {
+        RecordingHandle map = new RecordingHandle("map", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(map);
+
+        assertThat(controller.wheel(at(50, 50), 1.0)).isFalse();
+        assertThat(controller.wheel(at(50, 5), -1.0)).isTrue();
+        map.takesWheel = false;
+        assertThat(controller.wheel(at(50, 5), 1.0)).isFalse();
+        assertThat(log).containsExactly("wheel map -1.0", "wheel map 1.0");
+    }
+
+    @Test
+    void aHandleTakesNoWheelByDefault() {
+        EdgeHandle plain = new StubEdgeHandle(new Rectangle(0, 0, 200, 10), 1);
+        controller.add(plain);
+
+        assertThat(controller.wheel(at(50, 5), 1.0)).isFalse();
     }
 
     @Test
@@ -165,6 +221,40 @@ class EdgeControllerTest {
     }
 
     @Test
+    void aHandleIsToldWhereThePointerMovesOverItAndWhenItLeaves() {
+        RecordingHandle ruler = new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(ruler);
+
+        controller.hover(at(50, 5));
+        controller.hover(at(60, 5));
+        controller.hover(at(60, 50));
+
+        assertThat(log).containsExactly("hover ruler", "hover ruler", "hover ended ruler");
+    }
+
+    @Test
+    void movingWithinAHandleRepaintsWhenTheHandleSaysItsLookChanged() {
+        RecordingHandle ruler = new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log);
+        controller.add(ruler);
+        controller.hover(at(50, 5));
+
+        assertThat(controller.hover(at(60, 5))).isFalse();
+        ruler.hoverChangesLook = true;
+        assertThat(controller.hover(at(70, 5))).isTrue();
+    }
+
+    @Test
+    void leavingTheCanvasEndsTheHoverOfTheHoveredHandle() {
+        controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
+        controller.hover(at(50, 5));
+        log.clear();
+
+        controller.clearHover();
+
+        assertThat(log).containsExactly("hover ended ruler");
+    }
+
+    @Test
     void handlesPaintByPriorityWithTheHoveredOneMarkedAndTheGestureOnTop() {
         controller.add(new RecordingHandle("high", new Rectangle(0, 0, 10, 10), 5, log));
         controller.add(new RecordingHandle("low", new Rectangle(0, 0, 200, 10), 1, log));
@@ -174,9 +264,27 @@ class EdgeControllerTest {
 
         BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
-        controller.paint(graphics);
+        controller.paint(graphics, false);
         graphics.dispose();
 
         assertThat(log).containsExactly("gesture low", "paint low hovered", "paint high");
+    }
+
+    @Test
+    void capturingLeavesOutTheHandlesNotShownInCapturesAndKeepsTheRest() {
+        controller.add(new RecordingHandle("ruler", new Rectangle(0, 0, 200, 10), 1, log));
+        RecordingHandle minimap = new RecordingHandle("minimap", new Rectangle(0, 0, 10, 10), 2, log);
+        minimap.inCaptures = false;
+        controller.add(minimap);
+
+        BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        controller.paint(graphics, true);
+        assertThat(log).containsExactly("paint ruler");
+        log.clear();
+        controller.paint(graphics, false);
+        graphics.dispose();
+
+        assertThat(log).containsExactly("paint ruler", "paint minimap");
     }
 }

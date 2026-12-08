@@ -1,120 +1,41 @@
 package cl.almejo.vsim.ui.truthtable;
 
 import cl.almejo.vsim.core.truthtable.TruthTable;
-import cl.almejo.vsim.core.truthtable.TruthTableText;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.panels.WindowEvents;
 import cl.almejo.vsim.ui.window.EditorView;
-import net.miginfocom.swing.MigLayout;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComponent;
 import javax.swing.JDialog;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import javax.swing.WindowConstants;
-import javax.swing.table.DefaultTableCellRenderer;
-import java.awt.Color;
-import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Toolkit;
-import java.awt.datatransfer.StringSelection;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * The non-modal «Tabla de verdad — …» window (spec §5.1): feedback banner, summary, progress with «Cancelar», the
- * table (monospaced, a thicker line before the outputs, unsettled rows tinted with a tooltip) and «Copiar»,
- * «Exportar CSV…», «Recalcular», «Cerrar». Never created in tests: the feature talks to {@link TruthTableDisplay}.
+ * The non-modal «Tabla de verdad — …» window (spec §5.1) around its {@link TruthTablePanel}: it sizes itself to the
+ * first table and grows when a button or the hint arrives. Never created in tests: the feature talks to
+ * {@link TruthTableDisplay}.
  */
 final class TruthTableWindow extends JDialog implements TruthTableDisplay {
 
     private final EditorView view;
-    /** The warning; its color is read from the look and feel at each paint, so a theme change applies at once. */
-    private final JLabel banner = new JLabel(TruthTableMessages.feedbackBanner()) {
-        @Override
-        public Color getForeground() {
-            Color warning = UIManager.getColor("Component.warning.focusedBorderColor");
-            return warning != null ? warning : UIManager.getColor("Label.foreground");
-        }
-    };
-    private final JLabel summary = new JLabel(" ");
-    private final JLabel status = new JLabel(" ");
-    private final JLabel tryHint = new JLabel(TruthTableMessages.tryHint());
-    private final JButton cancel = new JButton(Messages.text("truthTable.cancel"));
-    private final JTable grid = new JTable();
-    private final JButton copy = new JButton(Messages.text("truthTable.copy"));
-    private final JButton export = new JButton(Messages.text("truthTable.exportCsv"));
-    private final JButton wizard = new JButton(Messages.text("truthTable.openInWizard"));
-    private TruthTable shown;
-    private boolean tryingAllowed;
+    private final TruthTablePanel content;
     private boolean closing;
     private boolean packed;
 
     private TruthTableWindow(EditorView view, String title, Controls controls) {
         super(SwingUtilities.getWindowAncestor(view), title, ModalityType.MODELESS);
         this.view = view;
+        this.content = new TruthTablePanel(controls, this::exportTable, this::dispose);
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        JPanel content = new JPanel(new MigLayout("insets dialog, fill, wrap 1", "[grow, fill]",
-                "[][][][grow, fill][][]"));
-        banner.setVisible(false);
-        content.add(banner, "hidemode 3");
-        content.add(summary);
-        JPanel progress = new JPanel(new MigLayout("insets 0", "[grow, fill][]"));
-        progress.add(status);
-        progress.add(cancel);
-        content.add(progress);
-        grid.setFont(new Font(Font.MONOSPACED, Font.PLAIN, grid.getFont().getSize()));
-        grid.setDefaultRenderer(String.class, new CellRenderer());
-        grid.getTableHeader().setReorderingAllowed(false);
-        grid.setFillsViewportHeight(true);
-        content.add(new JScrollPane(grid), "width 240:420:, height 160:360:");
-        tryHint.setVisible(false);
-        content.add(tryHint, "hidemode 3");
-        JPanel buttons = new JPanel(new MigLayout("insets 0", "[][][]push[][]"));
-        JButton recalculate = new JButton(Messages.text("truthTable.recalculate"));
-        JButton close = new JButton(Messages.text("truthTable.close"));
-        buttons.add(copy);
-        buttons.add(export);
-        buttons.add(wizard, "hidemode 3");
-        buttons.add(recalculate);
-        buttons.add(close);
-        content.add(buttons);
         setContentPane(content);
-        copy.setEnabled(false);
-        export.setEnabled(false);
-        cancel.setVisible(false);
-        cancel.addActionListener(event -> controls.cancel());
-        copy.addActionListener(event -> copyTable());
-        export.addActionListener(event -> exportTable());
-        wizard.setVisible(false);
-        wizard.addActionListener(event -> controls.openInWizard());
-        recalculate.addActionListener(event -> controls.recalculate());
-        close.addActionListener(event -> dispose());
-        getRootPane().setDefaultButton(close);
+        getRootPane().setDefaultButton(content.closeButton());
         ModalDialogs.closeOnEscape(getRootPane(), this::dispose);
-        grid.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent event) {
-                int row = grid.rowAtPoint(event.getPoint());
-                if (tryingAllowed && event.getClickCount() == 2 && row >= 0) {
-                    controls.tryRow(grid.convertRowIndexToModel(row));
-                }
-            }
-        });
         addWindowListener(WindowEvents.onClosed(() -> closedOnce(controls)));
     }
 
@@ -136,21 +57,12 @@ final class TruthTableWindow extends JDialog implements TruthTableDisplay {
 
     @Override
     public void showProgress(int percent) {
-        status.setText(Messages.format("truthTable.progress", percent));
-        cancel.setVisible(percent < 100);
+        content.showProgress(percent);
     }
 
     @Override
     public void showTable(TruthTable table) {
-        shown = table;
-        TruthTableModel model = new TruthTableModel(table);
-        grid.setModel(model);
-        banner.setVisible(table.hasFeedback());
-        summary.setText(TruthTableMessages.summary(table));
-        status.setText(" ");
-        cancel.setVisible(false);
-        copy.setEnabled(true);
-        export.setEnabled(true);
+        content.showTable(table);
         if (!packed) {
             packed = true; // the first table sizes the window; «Recalcular» keeps what the user chose
             pack();
@@ -159,30 +71,23 @@ final class TruthTableWindow extends JDialog implements TruthTableDisplay {
 
     @Override
     public void showMessage(String message) {
-        status.setText(message);
-        cancel.setVisible(false);
+        content.showMessage(message);
     }
 
     @Override
     public void showCurrentRow(OptionalInt row) {
-        if (grid.getModel() instanceof TruthTableModel model) {
-            model.setCurrentRow(row);
-            row.ifPresent(index -> grid.scrollRectToVisible(grid.getCellRect(index, 0, true)));
-        }
+        content.showCurrentRow(row);
     }
 
     @Override
     public void allowTryingRows(boolean allowed) {
-        tryingAllowed = allowed;
-        tryHint.setVisible(allowed);
+        content.allowTryingRows(allowed);
         growToFit();
     }
 
     @Override
     public void offerWizard(Optional<String> refusal) {
-        wizard.setVisible(true);
-        wizard.setEnabled(refusal.isEmpty());
-        wizard.setToolTipText(refusal.orElse(null));
+        content.offerWizard(refusal);
         growToFit(); // the button arrives after the table sized the window: without this it is cut off
     }
 
@@ -204,11 +109,6 @@ final class TruthTableWindow extends JDialog implements TruthTableDisplay {
         dispose();
     }
 
-    private void copyTable() {
-        Toolkit.getDefaultToolkit().getSystemClipboard()
-                .setContents(new StringSelection(TruthTableText.tabSeparated(shown)), null);
-    }
-
     private void exportTable() {
         Path directory = view.openDocument().startDirectory(Optional.empty());
         TruthTableExport.choose(this, directory, view.openDocument().displayName()).ifPresent(this::writeExport);
@@ -216,46 +116,10 @@ final class TruthTableWindow extends JDialog implements TruthTableDisplay {
 
     private void writeExport(Path target) {
         try {
-            TruthTableExport.write(target, shown);
+            TruthTableExport.write(target, content.shown());
         } catch (IOException exception) {
             JOptionPane.showMessageDialog(this, Messages.format("truthTable.exportFailed", target.getFileName(),
                     exception.getMessage()), getTitle(), JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
-    /**
-     * Centered monospaced cells; a thicker line before the first output; unsettled rows tinted, with a tooltip; the
-     * row of the live inputs in the selection color, read from the table at each paint.
-     */
-    private static final class CellRenderer extends DefaultTableCellRenderer {
-
-        CellRenderer() {
-            setHorizontalAlignment(SwingConstants.CENTER);
-        }
-
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JComponent cell = (JComponent) super.getTableCellRendererComponent(table, value, isSelected, hasFocus,
-                    row, column);
-            TruthTableModel model = (TruthTableModel) table.getModel();
-            boolean settled = model.isSettled(row);
-            if (!isSelected && model.isCurrent(row)) {
-                cell.setBackground(table.getSelectionBackground());
-                cell.setForeground(table.getSelectionForeground());
-            } else if (!isSelected) {
-                cell.setBackground(settled ? table.getBackground() : mix(table.getBackground(), Color.ORANGE));
-            }
-            cell.setToolTipText(settled ? null : TruthTableMessages.unsettledTooltip());
-            cell.setBorder(column == model.firstOutputColumn()
-                    ? BorderFactory.createMatteBorder(0, 2, 0, 0, table.getGridColor())
-                    : BorderFactory.createEmptyBorder(0, 2, 0, 0));
-            return cell;
-        }
-
-        private static Color mix(Color base, Color tint) {
-            return new Color((base.getRed() * 3 + tint.getRed()) / 4, (base.getGreen() * 3 + tint.getGreen()) / 4,
-                    (base.getBlue() * 3 + tint.getBlue()) / 4);
         }
     }
 }

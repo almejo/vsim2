@@ -131,13 +131,16 @@ public final class WhatsNewExtension implements EditorExtension {
     }
 
     /**
-     * The run's notices, made with the first view's preferences; the tip of the day ({@link TipOfTheDayExtension})
+     * The run's notices, made with the first view's preferences and started at once (a first launch owes the tutorial
+     * from then on); the tip of the day ({@link TipOfTheDayExtension})
      * asks the same ones, so the bubbles and the tip never come on the same start.
      */
     StartupNotices noticesFor(AppPreferences preferences) {
         if (notices == null) {
             notices = new StartupNotices(preferences, seams.runningVersion(),
-                    version -> seams.news().apply(version).isPresent(), seams.rule(), seams.tipRule(), seams.today(), startHold);
+                    version -> seams.news().apply(version).isPresent(), seams.rule(), seams.tipRule(), seams.today(),
+                    startHold);
+            notices.markTutorialOwedOnAFirstLaunch();
         }
         return notices;
     }

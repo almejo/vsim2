@@ -43,7 +43,7 @@ final class MachineActionPolicy {
     /** The window features that act on the window, the simulation or the settings, never on the circuit's parts. */
     private static final Set<String> KEPT_IDS = Set.of("waveforms.toggle", "view.presentationMode", "view.aiPresent",
             "view.showUsedShortcuts", "view.stickyNoteTool", "view.textTool", "tools.karnaughPractice", "help.findAction",
-            "tools.aiPanel", "file.preferences", "file.exportWindowImage", "edit.find", "edit.findNext",
+            "tools.aiPanel", "file.preferences", "file.exportWindowImage", "view.minimap", "edit.find", "edit.findNext",
             "edit.findPrevious", "view.lens", "file.exportImage", "file.exportPdf", "file.print", "edit.copyCapture",
             MachineTestEntries.SHORTCUT_ID, MachineConvertEntries.SHORTCUT_ID);
     /** Items of the kept menus that act on the circuit's parts. */

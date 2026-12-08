@@ -26,6 +26,7 @@ import cl.almejo.vsim.ui.app.AppPreferences.GridStyle;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.edges.EdgeController;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
+import cl.almejo.vsim.ui.canvas.edges.ToolPointerGate;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.panels.PaletteEntry;
 import cl.almejo.vsim.ui.panels.PaletteTransfer;
@@ -203,8 +204,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     private boolean pannedWithSpace;
     private Point panAnchor;
     private GridPoint mousePoint;
-    /** The pointer is over an edge handle and the tool was already told it left. */
-    private boolean toolSeesPointerGone;
+    private final ToolPointerGate toolGate = new ToolPointerGate();
     private Cursor toolCursor = Cursor.getDefaultCursor();
     private boolean disposed;
     /** {@link #tunnelColors()} as last worked out, and the document and revision it was worked out for. */
@@ -1868,7 +1868,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         paintScene(graphics, viewport);
         Graphics2D screen = (Graphics2D) graphics.create(); // logical pixels: the device transform only
         try {
-            edgeController.paint(screen);
+            edgeController.paint(screen, isPaintingForPrint());
             paintEmptyHint(screen);
             for (ScreenOverlay overlay : screenOverlays) {
                 overlay.paint(screen, this);
@@ -2013,11 +2013,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
 
     /** {@code event}'s buttons and keys with the pointer at ({@code x}, {@code y}) of this canvas. */
     private CanvasMouseEvent convert(MouseEvent event, int x, int y) {
-        int button = SwingUtilities.isRightMouseButton(event) ? CanvasMouseEvent.SECONDARY
-                : SwingUtilities.isMiddleMouseButton(event) ? CanvasMouseEvent.MIDDLE
-                : CanvasMouseEvent.PRIMARY;
-        return new CanvasMouseEvent(viewport.screenToGrid(x, y), viewport.snap(x, y), new Point2D.Double(x, y),
-                button, event.isShiftDown(), event.isControlDown(), event.isAltDown(), event.getClickCount());
+        return CanvasMouseEvents.of(viewport, event, x, y);
     }
 
     private final class MouseHandler extends MouseAdapter {
@@ -2189,17 +2185,8 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             if (edgeController.hover(converted)) {
                 repaint();
             }
-            if (edgeController.hovering()) {
-                // over a ruler (or a guide the select tool would grab) a press is the handle's: for the tool the
-                // pointer is gone, so a placement ghost or a hover ring never shows there
-                if (!toolSeesPointerGone) {
-                    toolSeesPointerGone = true;
-                    tool.mouseExited(CircuitCanvas.this);
-                }
-            } else {
-                toolSeesPointerGone = false;
-                pointerMovedTo(event);
-            }
+            toolGate.pointerMoved(edgeController.hovering(), () -> tool.mouseExited(CircuitCanvas.this),
+                    () -> pointerMovedTo(event));
             autoscroll.followHover(event);
             showCursor();
         }
@@ -2209,7 +2196,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             mousePoint = null;
             pointerEvent = null;
             autoscroll.stopHoverAutoscroll();
-            toolSeesPointerGone = false;
+            toolGate.pointerLeft();
             if (edgeController.clearHover()) {
                 showCursor();
                 repaint();
@@ -2227,6 +2214,9 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         @Override
         public void mouseWheelMoved(MouseWheelEvent event) {
             track(event); // where the pointer is when the view moves under it
+            if (edgeController.wheel(convert(event), event.getPreciseWheelRotation())) {
+                return; // a handle under the pointer took the wheel (the minimap zooms at its own point)
+            }
             if (WheelNavigation.wheel(viewport, event) == WheelNavigation.Move.ZOOMED) {
                 viewChanged();
             } else {

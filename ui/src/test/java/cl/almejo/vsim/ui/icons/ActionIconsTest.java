@@ -91,6 +91,7 @@ class ActionIconsTest {
         used.addAll(cl.almejo.vsim.ui.appearance.ShapeEditorIcons.names());
         used.addAll(cl.almejo.vsim.ui.panels.ParameterIcons.names());
         used.addAll(cl.almejo.vsim.ui.window.InspectorPanel.iconNames());
+        used.add(cl.almejo.vsim.ui.whatsnew.TutorialExtension.ICON); // the right panel's «Primeros pasos» section
         used.add(cl.almejo.vsim.ui.karnaugh.TableImportPanel.HINT_ICON);
         used.add("netcard-pin"); // the red 📌 of the signal card (netcard.SignalCard, package-private)
         assertThat(used).containsExactlyElementsOf(IconsTest.iconNames());
