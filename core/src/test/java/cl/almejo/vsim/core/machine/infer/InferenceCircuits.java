@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 
@@ -51,7 +52,7 @@ final class InferenceCircuits {
     Component join(String netName, Component component, int pinIndex) {
         GridPoint pin = registry.typeOf(component).pinLocation(component, pinIndex);
         Component tunnel = registry.require(StandardComponentTypes.TUNNEL_ENTRANCE).newComponentWithPinOn(
-                document.newComponentId(), pin, Rotation.R0, Map.of(Tunnels.NAME, netName), "");
+                document.newComponentId(), pin, Orientation.UPRIGHT, Map.of(Tunnels.NAME, netName), "");
         document.add(tunnel);
         return tunnel;
     }

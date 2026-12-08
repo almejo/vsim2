@@ -8,7 +8,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.Net;
@@ -148,7 +148,7 @@ final class SelectionCopy {
         Component part = document.component(touched.componentId()).orElseThrow();
         ComponentType type = registry.require(typeId);
         copy.add(type.newComponentWithPinOn(copy.newComponentId(),
-                registry.typeOf(part).pinLocation(part, touched.pinIndex()), Rotation.R0,
+                registry.typeOf(part).pinLocation(part, touched.pinIndex()), Orientation.UPRIGHT,
                 Map.of(InterfacePins.WIDTH, width), label));
     }
 }

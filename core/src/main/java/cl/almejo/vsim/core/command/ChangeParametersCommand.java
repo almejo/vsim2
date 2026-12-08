@@ -9,7 +9,7 @@ import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.document.ProbeTarget;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.geometry.Orientation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +33,7 @@ public final class ChangeParametersCommand implements Command {
     private final String description;
     private Map<String, Object> previousParameters;
     private GridPoint previousPosition;
-    private Rotation previousRotation;
+    private Orientation previousOrientation;
     private List<Probe> previousProbes;
 
     /** Normalizes {@code rawParameters} with {@code type}; invalid values throw IllegalArgumentException here. */
@@ -62,7 +62,7 @@ public final class ChangeParametersCommand implements Command {
         }
         previousParameters = component.parameters();
         previousPosition = component.position();
-        previousRotation = component.rotation();
+        previousOrientation = component.orientation();
         document.replace(MultiBitOrientation.withParameters(component, parameters, type));
         previousProbes = document.probes();
         List<Probe> retargeted = retargetedProbes(previousProbes, component.parameters(), parameters);
@@ -103,7 +103,7 @@ public final class ChangeParametersCommand implements Command {
     @Override
     public void revert(CircuitDocument document) {
         document.replace(document.component(id).orElseThrow().withParameters(previousParameters)
-                .withPosition(previousPosition).withRotation(previousRotation));
+                .withPosition(previousPosition).withOrientation(previousOrientation));
         document.setProbes(previousProbes);
     }
 

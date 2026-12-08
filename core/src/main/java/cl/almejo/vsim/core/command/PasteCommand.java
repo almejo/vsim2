@@ -74,9 +74,7 @@ public final class PasteCommand implements Command {
         // An entrada whose name the target already has gets a free one, so a paste never makes a second entrada.
         List<Component> components = Tunnels.renamedEntrancesApart(document, fragment.components(), TUNNEL_TYPES);
         for (Component component : components) {
-            Component placed = new Component(document.newComponentId(), component.typeId(),
-                    component.position().plus(at), component.rotation(), component.parameters(), component.label(),
-                    component.labelOffset(), component.appearance(), component.memoryContents());
+            Component placed = component.withId(document.newComponentId()).withPosition(component.position().plus(at));
             elements.add(placed);
             ids.add(placed.id());
         }

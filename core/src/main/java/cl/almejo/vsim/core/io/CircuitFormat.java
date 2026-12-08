@@ -73,7 +73,9 @@ public final class CircuitFormat {
      * machine pin written as {@code {"id", "name"}} once renamed (a plain name otherwise), a state's {@code color} and
      * the diagram's {@code notes}; and (hito 4) a machine test's {@code id}, {@code columns} and its {@code inputs} and
      * {@code expected} values, one string per pin id ({@link MachineTestEntries}; an entry with only {@code name}, the
-     * earlier placeholder, reads as one empty column).
+     * earlier placeholder, reads as one empty column). Added to 7 after its release (optional, no bump, the user's
+     * decision of 2026-12-02): a part's {@code "mirrored": true}, written only for a mirrored part; an older VSim
+     * ignores it and opens that part unmirrored.
      * <p>
      * Format 7 is frozen as of release 0.9 ({@code MachineFormatFrozenTest} and its files in
      * {@code machine-format-7}). Later milestones may only add optional fields: a field that is absent means what it
@@ -87,9 +89,11 @@ public final class CircuitFormat {
 
     /**
      * A component; {@code labelOffset} is written only when the user moved the label (M6.8), {@code memoryContents}
-     * only for a piece that keeps its own memory contents (spec §6.6b), sorted by path.
+     * only for a piece that keeps its own memory contents (spec §6.6b), sorted by path; {@code mirrored} only when
+     * true (an optional field of format 7: absent means unmirrored, so files without mirrored parts are unchanged).
      */
-    record ComponentEntry(String id, String type, int x, int y, int rotation, String label,
+    record ComponentEntry(String id, String type, int x, int y, int rotation,
+                          @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean mirrored, String label,
                           Map<String, Object> parameters,
                           @JsonInclude(JsonInclude.Include.NON_NULL) LabelOffsetEntry labelOffset,
                           @JsonInclude(JsonInclude.Include.NON_NULL) AppearanceEntries.AppearanceEntry appearance,
@@ -188,7 +192,8 @@ public final class CircuitFormat {
 
     static ComponentEntry componentEntry(Component component) {
         return new ComponentEntry(component.id().value(), component.typeId(), component.position().x(),
-                component.position().y(), component.rotation().quarterTurns(), component.label(),
+                component.position().y(), component.rotation().quarterTurns(), component.mirrored(),
+                component.label(),
                 writtenParameters(component),
                 component.labelOffset().map(offset -> new LabelOffsetEntry(offset.x(), offset.y())).orElse(null),
                 component.appearance().map(AppearanceEntries::entry).orElse(null),
@@ -531,7 +536,7 @@ public final class CircuitFormat {
     /** The component {@code entry} describes, with {@code parameters} (call {@link #requireRotation} first). */
     static Component component(ComponentEntry entry, Map<String, Object> parameters) {
         return new Component(new ElementId(entry.id()), entry.type(), new GridPoint(entry.x(), entry.y()),
-                Rotation.fromQuarterTurns(entry.rotation()), parameters, entry.label(),
+                Rotation.fromQuarterTurns(entry.rotation()), entry.mirrored(), parameters, entry.label(),
                 Optional.ofNullable(entry.labelOffset()).map(offset -> new LabelOffset(offset.x(), offset.y())),
                 Optional.ofNullable(entry.appearance()).map(AppearanceEntries::appearance),
                 Optional.ofNullable(entry.memoryContents()).orElse(Map.of()));

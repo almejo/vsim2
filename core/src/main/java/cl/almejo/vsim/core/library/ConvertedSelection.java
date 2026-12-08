@@ -355,10 +355,11 @@ public final class ConvertedSelection {
             partPins.get(part.id()).add(pin.id());
         }
 
-        /** A new {@code typeId} with {@code source}'s rotation whose (only) pin is on {@code pinPoint}. */
+        /** A new {@code typeId} with {@code source}'s orientation whose (only) pin is on {@code pinPoint}. */
         private Component placed(String typeId, ElementId id, GridPoint pinPoint, Component source,
                                  Map<String, Object> parameters, String label) {
-            return registry.require(typeId).newComponentWithPinOn(id, pinPoint, source.rotation(), parameters, label);
+            return registry.require(typeId).newComponentWithPinOn(id, pinPoint, source.orientation(), parameters,
+                    label);
         }
 
         private void add(Component component) {

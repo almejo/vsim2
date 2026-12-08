@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -83,7 +84,7 @@ final class InferenceFixtures {
         CircuitDocument document = openDocument.document();
         GridPoint pin = openDocument.registry().typeOf(component).pinLocation(component, pinIndex);
         document.add(openDocument.registry().require(StandardComponentTypes.TUNNEL_ENTRANCE)
-                .newComponentWithPinOn(document.newComponentId(), pin, Rotation.R0,
+                .newComponentWithPinOn(document.newComponentId(), pin, Orientation.UPRIGHT,
                         Map.of(Tunnels.NAME, netName), ""));
     }
 }

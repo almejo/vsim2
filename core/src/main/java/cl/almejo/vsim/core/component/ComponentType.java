@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 
@@ -313,21 +314,30 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         return new Component(id, this.id, position, rotation, resolveParameters(rawParameters), label);
     }
 
+    /** {@link #newComponent} in {@code orientation} (mirrored or not). */
+    public Component newComponent(ElementId id, GridPoint position, Orientation orientation,
+                                  Map<String, Object> rawParameters, String label) {
+        return newComponent(id, position, orientation.rotation(), rawParameters, label)
+                .withMirrored(orientation.mirrored());
+    }
+
     /**
      * {@link #newComponent} placed so that its pin 0 is on {@code pinPoint}: a pin put on another part's pin joins it
-     * without a wire (a test part turned into an interface pin, a wire crossing a selection).
+     * without a wire (a test part turned into an interface pin, a wire crossing a selection). The new part takes
+     * {@code orientation}: a part that replaces another keeps the look of the one it replaces, its mirror included.
      */
-    public Component newComponentWithPinOn(ElementId id, GridPoint pinPoint, Rotation rotation,
+    public Component newComponentWithPinOn(ElementId id, GridPoint pinPoint, Orientation orientation,
                                            Map<String, Object> rawParameters, String label) {
-        Component atOrigin = newComponent(id, GridPoint.ORIGIN, rotation, rawParameters, label);
+        Component atOrigin = newComponent(id, GridPoint.ORIGIN, orientation, rawParameters, label);
         GridPoint offset = pinLocation(atOrigin, 0);
         return atOrigin.translate(pinPoint.x() - offset.x(), pinPoint.y() - offset.y());
     }
 
     /** Where pin {@code pinIndex} of {@code component} is, with the pins {@code component}'s parameters give. */
     public GridPoint pinLocation(Component component, int pinIndex) {
-        PinSpec pin = hasOwnShape(component) ? pins.get(pinIndex) : shapeOf(component).pins().get(pinIndex);
-        return component.position().plus(component.rotation().apply(pin.position()));
+        ComponentShape shape = placedShape(component);
+        GridPoint local = shape.pins().get(pinIndex).position();
+        return component.position().plus(component.orientation().apply(local, shape.size()));
     }
 
     /** Where every pin of {@code component} is, in pin index order (see {@link #pinLocation}). */
@@ -339,10 +349,14 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         return locations;
     }
 
-    /** The box of {@code component}, with the size its parameters give. */
+    /** The box of {@code component}, with the size its parameters give; a mirror never changes it. */
     public Bounds bounds(Component component) {
-        GridSize componentSize = hasOwnShape(component) ? size : shapeOf(component).size();
-        return Bounds.rotated(component.position(), componentSize, component.rotation());
+        return component.orientation().bounds(component.position(), placedShape(component).size());
+    }
+
+    /** The size and pins {@code component} has: this type's own, or the ones its parameters give. */
+    private ComponentShape placedShape(Component component) {
+        return hasOwnShape(component) ? new ComponentShape(size, pins) : shapeOf(component);
     }
 
     /** A fixed type, or one already specialized for {@code component}'s parameters: its own size and pins apply. */

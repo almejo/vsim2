@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.Netlist;
@@ -507,6 +508,27 @@ class ConvertedSelectionTest {
         assertThat(netOf(compile(), input, 0).pins())
                 .contains(new PinRef(instance.id(), pinIndex(definition, "A")));
         assertThat(gate).isNotNull();
+    }
+
+    @Test
+    void aMirroredSwitchBecomesAnInputPinMirroredTheSameWayOnTheSamePoint() {
+        Orientation flipped = new Orientation(Rotation.R180, true);
+        Component input = registry.require(StandardComponentTypes.SWITCH).newComponentWithPinOn(
+                document.newComponentId(), new GridPoint(4, 2), flipped, Map.of("value", "1"), "Cin");
+        document.add(input);
+        selection.add(input.id());
+        wire(4, 2, 6, 2);
+        place(StandardComponentTypes.BUFFER, 6, 0, "");
+        wire(10, 2, 12, 2);
+        place(StandardComponentTypes.LED, 11, -1, "S");
+
+        ConvertedSelection converted = convert(allParts());
+
+        assertThat(input.orientation()).isEqualTo(flipped);
+        assertThat(selected(converted, InterfacePins.INPUT_PIN)).singleElement().satisfies(pin -> {
+            assertThat(pin.orientation()).isEqualTo(flipped);
+            assertThat(pinPoint(pin, 0)).isEqualTo(new GridPoint(4, 2));
+        });
     }
 
     @Test

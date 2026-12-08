@@ -162,9 +162,7 @@ final class ConvertedCircuit {
     }
 
     private static Component renamed(Component component, ElementId id) {
-        return new Component(id, component.typeId(), component.position(), component.rotation(),
-                component.parameters(), component.label(), component.labelOffset(), component.appearance(),
-                component.memoryContents());
+        return component.withId(id);
     }
 
     // --- the flip-flops ---
