@@ -54,6 +54,16 @@ public record Orientation(Rotation rotation, boolean mirrored) {
         return rotation.apply(flipped);
     }
 
+    /**
+     * The inverse of {@link #apply}: the point of a part of {@code size}, in its own unturned and unmirrored frame,
+     * that lands on {@code placed} (relative to the part's position). A label moved by the user is kept this way, so
+     * it follows the part when it turns or mirrors.
+     */
+    public GridPoint toLocal(GridPoint placed, GridSize size) {
+        GridPoint unturned = Rotation.fromQuarterTurns(-rotation.quarterTurns()).apply(placed);
+        return mirrored ? new GridPoint(size.width() - unturned.x(), unturned.y()) : unturned;
+    }
+
     /** The box of a part of {@code size} at {@code origin}: the rotated box, the same whether mirrored or not. */
     public Bounds bounds(GridPoint origin, GridSize size) {
         return Bounds.rotated(origin, size, rotation);

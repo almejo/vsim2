@@ -4,6 +4,8 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
+import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.value.Value;
 
 import java.awt.BasicStroke;
@@ -175,10 +177,13 @@ public final class PainterSupport {
     }
 
     /**
-     * Draws {@code text} upright on screen whatever the rotation, vertically centered on the local anchor point.
+     * Draws {@code text} upright on screen whatever the orientation, vertically centered on the local anchor point.
      * {@code alignment} is the part of the text, measured along the screen's horizontal, that sits on the anchor:
-     * {@link #ALIGN_LEFT} its left end, {@link #ALIGN_CENTER} its middle, {@link #ALIGN_RIGHT} its right end. Painters
-     * must draw every text through this method so no text is ever upside down.
+     * {@link #ALIGN_LEFT} its left end, {@link #ALIGN_CENTER} its middle, {@link #ALIGN_RIGHT} its right end. On a
+     * mirrored part left and right swap ({@code onScreen}), so a text keeps running away from the side it ran away
+     * from unmirrored (a pin name stays inside the body); a turn alone keeps the screen's meaning, and a painter that
+     * anchors a text on a local edge turned half a turn uses {@link #alongLocalX}. Painters must draw every text
+     * through this method (or the other upright helpers) so no text is ever upside down or mirrored.
      */
     static void uprightText(Graphics2D graphics, String text, double anchorX, double anchorY, float size, Color color,
                             double alignment) {
@@ -188,15 +193,15 @@ public final class PainterSupport {
     /** Upright text using an explicitly supplied current or export-frozen font. */
     static void uprightText(Graphics2D graphics, String text, double anchorX, double anchorY, float size, Color color,
                             double alignment, Font font) {
-        int quarterTurns = quarterTurns(graphics);
+        double screenAlignment = onScreen(graphics, alignment);
         Graphics2D upright = (Graphics2D) graphics.create();
         try {
-            upright.rotate(-quarterTurns * Math.PI / 2, anchorX, anchorY);
+            turnUpright(upright, anchorX, anchorY);
             upright.setFont(font.deriveFont(size));
             upright.setColor(color);
             FontMetrics metrics = upright.getFontMetrics();
             double textWidth = FallbackText.width(metrics, text, upright);
-            FallbackText.draw(upright, text, (float) (anchorX - textWidth * alignment),
+            FallbackText.draw(upright, text, (float) (anchorX - textWidth * screenAlignment),
                     (float) (anchorY + (metrics.getAscent() - metrics.getDescent()) / 2.0));
         } finally {
             upright.dispose();
@@ -229,13 +234,12 @@ public final class PainterSupport {
      */
     static void uprightGlyphs(Graphics2D graphics, GlyphVector glyphs, float left, float baseline, double centerX,
                               double centerY) {
-        int quarterTurns = quarterTurns(graphics);
-        if (quarterTurns == 0) {
+        if (screenOrientation(graphics).equals(Orientation.UPRIGHT)) {
             graphics.drawGlyphVector(glyphs, left, baseline);
             return;
         }
         AffineTransform saved = graphics.getTransform();
-        graphics.rotate(-quarterTurns * Math.PI / 2, centerX, centerY);
+        turnUpright(graphics, centerX, centerY);
         graphics.drawGlyphVector(glyphs, left, baseline);
         graphics.setTransform(saved);
     }
@@ -257,9 +261,10 @@ public final class PainterSupport {
      */
     static void uprightLines(Graphics2D graphics, List<String> lines, Font font, TextPlace place, Color color,
                              Optional<Color> border, float borderWidth) {
+        double alignment = onScreen(graphics, place.alignment());
         Graphics2D upright = (Graphics2D) graphics.create();
         try {
-            upright.rotate(-quarterTurns(graphics) * Math.PI / 2, place.anchorX(), place.anchorY());
+            turnUpright(upright, place.anchorX(), place.anchorY());
             upright.setFont(font.deriveFont(place.size()));
             FontMetrics metrics = upright.getFontMetrics();
             double lineHeight = place.size() * LINE_HEIGHT;
@@ -267,13 +272,13 @@ public final class PainterSupport {
             double widest = lines.stream().mapToDouble(line -> FallbackText.width(metrics, line, upright))
                     .max().orElse(0);
             border.ifPresent(borderColor -> drawTextBorder(upright, borderColor, borderWidth,
-                    new Rectangle2D.Double(place.anchorX() - widest * place.alignment() - BORDER_PADDING,
+                    new Rectangle2D.Double(place.anchorX() - widest * alignment - BORDER_PADDING,
                             top - BORDER_PADDING, widest + 2 * BORDER_PADDING,
                             lines.size() * lineHeight + 2 * BORDER_PADDING)));
             upright.setColor(color);
             for (int index = 0; index < lines.size(); index++) {
                 double width = FallbackText.width(metrics, lines.get(index), upright);
-                FallbackText.draw(upright, lines.get(index), (float) (place.anchorX() - width * place.alignment()),
+                FallbackText.draw(upright, lines.get(index), (float) (place.anchorX() - width * alignment),
                         (float) (top + (index + 0.5) * lineHeight + (metrics.getAscent() - metrics.getDescent()) / 2.0));
             }
         } finally {
@@ -291,7 +296,7 @@ public final class PainterSupport {
         double centerY = box.getCenterY();
         Graphics2D along = (Graphics2D) graphics.create();
         try {
-            along.rotate(-quarterTurns(graphics) * Math.PI / 2, centerX, centerY);
+            turnUpright(along, centerX, centerY);
             if (turnedSideways(graphics)) {
                 along.rotate(-Math.PI / 2, centerX, centerY);
             }
@@ -310,15 +315,62 @@ public final class PainterSupport {
         }
     }
 
-    /** The rotation of {@code graphics}' transform in quarter turns, from -2 to 2 (0 and ±2: texts run along local x). */
+    /**
+     * How the axes of {@code graphics} sit on screen: the turn and mirror of the part being painted, together with any
+     * the view adds (a print rotated to landscape). Read from the whole linear part of the transform
+     * ({@link PartTransform#orientationOf}), so a mirror is never taken for half a turn.
+     */
+    static Orientation screenOrientation(Graphics2D graphics) {
+        return PartTransform.orientationOf(graphics.getTransform());
+    }
+
+    /**
+     * The turn of {@code graphics}' axes on screen in quarter turns, from -1 to 2 (0 and 2: texts run along local x),
+     * with any mirror taken out first ({@link #screenOrientation}). A painter that only asks whether the part is
+     * sideways or upside down may use it; one that turns a copy upright uses {@link #turnUpright}, which also undoes
+     * the mirror.
+     */
     static int quarterTurns(Graphics2D graphics) {
-        AffineTransform transform = graphics.getTransform();
-        return (int) Math.round(Math.atan2(transform.getShearY(), transform.getScaleX()) / (Math.PI / 2));
+        int quarterTurns = screenOrientation(graphics).rotation().quarterTurns();
+        return quarterTurns == Rotation.R270.quarterTurns() ? -1 : quarterTurns;
     }
 
     /** True when the local x axis is vertical on screen (R90, R270), so an upright text runs along local y. */
     static boolean turnedSideways(Graphics2D graphics) {
         return Math.abs(quarterTurns(graphics)) % 2 == 1;
+    }
+
+    /** True when what is drawn through {@code graphics} comes out mirrored on screen (the part is mirrored). */
+    static boolean mirroredOnScreen(Graphics2D graphics) {
+        return screenOrientation(graphics).mirrored();
+    }
+
+    /**
+     * Turns and unmirrors {@code graphics} about the local point ({@code centerX}, {@code centerY}): from here on its
+     * local x and y run like the screen's (left to right, top to bottom) and that point stays where it was, so what is
+     * drawn there reads upright. The one way a painter turns a copy upright; a plain {@code rotate} by
+     * {@link #quarterTurns} would leave a mirrored part's texts mirrored.
+     */
+    static void turnUpright(Graphics2D graphics, double centerX, double centerY) {
+        graphics.transform(PartTransform.uprightAbout(screenOrientation(graphics), centerX, centerY));
+    }
+
+    /**
+     * {@code alignment} as the upright helpers apply it on screen: left and right swap when the part is mirrored, so
+     * a mirrored part's text extends to the same side of its anchor, in the part's own frame, as unmirrored.
+     */
+    private static double onScreen(Graphics2D graphics, double alignment) {
+        return mirroredOnScreen(graphics) ? 1 - alignment : alignment;
+    }
+
+    /**
+     * The alignment to give the upright helpers for a text that must extend along the part's own x axis from its
+     * anchor ({@code alignment} as if the part were upright): swapped when the part is upside down, where the local
+     * x axis runs right to left on screen. The helpers add the swap for a mirror, so the text extends the same way in
+     * all eight orientations (a title at a bar's start, a name inset from a pin).
+     */
+    static double alongLocalX(Graphics2D graphics, double alignment) {
+        return screenOrientation(graphics).rotation() == Rotation.R180 ? 1 - alignment : alignment;
     }
 
     /** Like {@link #centeredText} but nothing is drawn outside {@code area} (local coordinates). */

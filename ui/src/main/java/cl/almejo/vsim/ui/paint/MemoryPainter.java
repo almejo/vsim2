@@ -5,7 +5,7 @@ import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.memory.MemoryKind;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -18,9 +18,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Shape;
-import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
-import java.awt.geom.NoninvertibleTransformException;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
@@ -218,44 +216,32 @@ public final class MemoryPainter implements ComponentPainter {
 
     /**
      * Where a click on the ▾ / ▸ square folds or unfolds the window, in the part's local coordinates (before its
-     * rotation and place): the square and a little around it. Empty turned a quarter, where the part is always folded.
+     * orientation and place): the square and a little around it. The title bar is drawn upright about its centre, so
+     * the square sits at its screen-right end whatever the orientation: in local coordinates it is the upright area
+     * taken back through the orientation about the bar's centre (at the other end upside down or mirrored). Empty
+     * turned a quarter, where the part is always folded.
      */
-    public static Optional<Rectangle2D> foldToggleArea(ComponentType specialized, Rotation rotation) {
-        if (rotation.quarterTurns() % 2 != 0) {
+    public static Optional<Rectangle2D> foldToggleArea(ComponentType specialized, Orientation orientation) {
+        if (orientation.rotation().quarterTurns() % 2 != 0) {
             return Optional.empty();
         }
         Rectangle2D titleBar = titleBar(bodyBox(specialized));
         Rectangle2D square = toggleSquare(titleBar);
         Rectangle2D area = new Rectangle2D.Double(square.getX() - TOGGLE_HIT_MARGIN, square.getY() - TOGGLE_HIT_MARGIN,
                 square.getWidth() + 2 * TOGGLE_HIT_MARGIN, square.getHeight() + 2 * TOGGLE_HIT_MARGIN);
-        if (rotation == Rotation.R0) {
-            return Optional.of(area);
-        }
-        // Upside down the title bar is drawn turned about its centre: the square sits at its other end.
-        return Optional.of(new Rectangle2D.Double(2 * titleBar.getCenterX() - area.getMaxX(),
-                2 * titleBar.getCenterY() - area.getMaxY(), area.getWidth(), area.getHeight()));
+        return Optional.of(PartTransform.uprightAbout(orientation, titleBar.getCenterX(), titleBar.getCenterY())
+                .createTransformedShape(area).getBounds2D());
     }
 
     /**
      * Whether {@code gridPosition} (grid units) is on the fold square of the memory {@code component} of {@code type}
-     * as it is drawn on the canvas (the inverse of {@link ComponentDrawing#paintPlaced}).
+     * as it is drawn on the canvas (through {@link PartTransform#toLocal}, the inverse of how it is placed).
      */
     public static boolean isOnFoldToggle(ComponentType type, Component component, Point2D gridPosition) {
-        Optional<Rectangle2D> area = foldToggleArea(type.specializedFor(component.parameters()),
-                component.rotation());
-        if (area.isEmpty()) {
-            return false;
-        }
-        AffineTransform placed = new AffineTransform();
-        placed.translate(component.position().x() * UNIT, component.position().y() * UNIT);
-        placed.rotate(component.rotation().quarterTurns() * Math.PI / 2);
-        try {
-            Point2D local = placed.inverseTransform(new Point2D.Double(gridPosition.getX() * UNIT,
-                    gridPosition.getY() * UNIT), null);
-            return area.get().contains(local);
-        } catch (NoninvertibleTransformException exception) {
-            throw new IllegalStateException("a rotation and a translation are always invertible", exception);
-        }
+        ComponentType specialized = type.specializedFor(component.parameters());
+        return foldToggleArea(specialized, component.orientation())
+                .filter(area -> area.contains(PartTransform.toLocal(specialized, component, gridPosition)))
+                .isPresent();
     }
 
     /** The title bar of a memory of the (specialized) type, in local coordinates. */
@@ -719,7 +705,7 @@ public final class MemoryPainter implements ComponentPainter {
      */
     private static Graphics2D uprightAbout(Graphics2D graphics, double centerX, double centerY) {
         Graphics2D upright = (Graphics2D) graphics.create();
-        upright.rotate(-PainterSupport.quarterTurns(graphics) * Math.PI / 2, centerX, centerY);
+        PainterSupport.turnUpright(upright, centerX, centerY);
         return upright;
     }
 

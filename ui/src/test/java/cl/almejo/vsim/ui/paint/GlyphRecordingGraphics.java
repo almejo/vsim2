@@ -1,0 +1,120 @@
+package cl.almejo.vsim.ui.paint;
+
+import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.font.GlyphVector;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
+import java.text.AttributedCharacterIterator;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A graphics that paints into an image and remembers, for every text it draws (a «glyph run»: one drawString or
+ * drawGlyphVector call) and every shape it fills or outlines, the transform it was drawn with. Every graphics
+ * {@link #create()}d from it records into the same lists, so a painter's turned copies are seen too. The mirror
+ * check uses it: a text drawn with a transform whose determinant is negative comes out mirrored on screen.
+ */
+final class GlyphRecordingGraphics extends ForwardingGraphics {
+
+    /** A text drawn with {@code transform} (its whole linear part as the screen sees it). */
+    record GlyphRun(String text, AffineTransform transform) {
+
+        /** True when the text comes out mirrored on screen: the transform flips it. */
+        boolean mirrored() {
+            return transform.getDeterminant() < 0;
+        }
+
+        /** True when the text runs left to right on screen and is not mirrored (neither turned nor upside down). */
+        boolean upright() {
+            return !mirrored() && transform.getScaleX() > 0 && Math.abs(transform.getShearY()) < 1e-9;
+        }
+    }
+
+    private final List<GlyphRun> glyphRuns;
+    private final List<AffineTransform> shapeTransforms;
+
+    private GlyphRecordingGraphics(Graphics2D delegate, List<GlyphRun> glyphRuns,
+                                   List<AffineTransform> shapeTransforms) {
+        super(delegate);
+        this.glyphRuns = glyphRuns;
+        this.shapeTransforms = shapeTransforms;
+    }
+
+    /** A recorder painting into a fresh image of {@code width} × {@code height} pixels. */
+    static GlyphRecordingGraphics onImage(int width, int height) {
+        Graphics2D image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB).createGraphics();
+        return new GlyphRecordingGraphics(image, new ArrayList<>(), new ArrayList<>());
+    }
+
+    /** Every text drawn so far, by this graphics and every graphics created from it, in drawing order. */
+    List<GlyphRun> glyphRuns() {
+        return List.copyOf(glyphRuns);
+    }
+
+    /** The transform of every shape filled or outlined so far (the body, leads, pin dots...). */
+    List<AffineTransform> shapeTransforms() {
+        return List.copyOf(shapeTransforms);
+    }
+
+    @Override
+    protected Graphics2D wrap(Graphics2D created) {
+        return new GlyphRecordingGraphics(created, glyphRuns, shapeTransforms);
+    }
+
+    private void recordText(String text) {
+        glyphRuns.add(new GlyphRun(text, getTransform()));
+    }
+
+    @Override
+    public void drawString(String text, int x, int y) {
+        recordText(text);
+        super.drawString(text, x, y);
+    }
+
+    @Override
+    public void drawString(String text, float x, float y) {
+        recordText(text);
+        super.drawString(text, x, y);
+    }
+
+    @Override
+    public void drawString(AttributedCharacterIterator iterator, int x, int y) {
+        recordText(textOf(iterator));
+        super.drawString(iterator, x, y);
+    }
+
+    @Override
+    public void drawString(AttributedCharacterIterator iterator, float x, float y) {
+        recordText(textOf(iterator));
+        super.drawString(iterator, x, y);
+    }
+
+    @Override
+    public void drawGlyphVector(GlyphVector glyphs, float x, float y) {
+        recordText("glyphs×" + glyphs.getNumGlyphs());
+        super.drawGlyphVector(glyphs, x, y);
+    }
+
+    @Override
+    public void fill(Shape shape) {
+        shapeTransforms.add(getTransform());
+        super.fill(shape);
+    }
+
+    @Override
+    public void draw(Shape shape) {
+        shapeTransforms.add(getTransform());
+        super.draw(shape);
+    }
+
+    private static String textOf(AttributedCharacterIterator iterator) {
+        StringBuilder text = new StringBuilder();
+        for (char character = iterator.first(); character != AttributedCharacterIterator.DONE;
+             character = iterator.next()) {
+            text.append(character);
+        }
+        iterator.first();
+        return text.toString();
+    }
+}

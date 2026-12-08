@@ -1,5 +1,7 @@
 package cl.almejo.vsim.ui.paint;
 
+import cl.almejo.vsim.core.geometry.Orientation;
+import cl.almejo.vsim.core.geometry.Rotation;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
@@ -64,6 +66,66 @@ class PainterSupportTest {
                 }
             }
             assertThat(written).as("quarter turns %d", quarterTurns).isGreaterThan(10);
+        }
+    }
+
+    /** {@code graphics} turned and mirrored as {@code orientation} about the image's centre. */
+    private static void orient(Graphics2D graphics, Orientation orientation) {
+        graphics.translate(CENTER, CENTER);
+        graphics.transform(PartTransform.oriented(orientation, 0));
+        graphics.translate(-CENTER, -CENTER);
+    }
+
+    private static BufferedImage renderText(Orientation orientation, String text, double alignment) {
+        BufferedImage image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.BLACK);
+        graphics.fillRect(0, 0, SIZE, SIZE);
+        orient(graphics, orientation);
+        PainterSupport.uprightText(graphics, text, CENTER, CENTER, 16f, Color.WHITE, alignment);
+        graphics.dispose();
+        return image;
+    }
+
+    @Test
+    void textReadsUprightInEveryOrientationMirrorIncluded() {
+        BufferedImage upright = renderText(Orientation.UPRIGHT, "F", PainterSupport.ALIGN_CENTER);
+        for (Orientation orientation : Orientation.all()) {
+            assertSameImage(renderText(orientation, "F", PainterSupport.ALIGN_CENTER), upright);
+        }
+    }
+
+    @Test
+    void onAMirroredPartALeftAlignedTextGrowsToTheLeftOfItsAnchorLikeItsOwnXAxisDoesUpright() {
+        for (Orientation orientation : Orientation.all()) {
+            if (!orientation.mirrored()) {
+                continue;
+            }
+            BufferedImage image = renderText(orientation, "FF", PainterSupport.ALIGN_LEFT);
+            int written = 0;
+            for (int y = 0; y < SIZE; y++) {
+                for (int x = 0; x < SIZE; x++) {
+                    if (image.getRGB(x, y) != Color.BLACK.getRGB()) {
+                        written++;
+                        assertThat(x).as("%s, pixel %d,%d", orientation, x, y).isLessThanOrEqualTo((int) CENTER + 1);
+                    }
+                }
+            }
+            assertThat(written).as("%s", orientation).isGreaterThan(10);
+        }
+    }
+
+    @Test
+    void alongLocalXSwapsOnlyUpsideDownBecauseTheHelpersSwapForTheMirror() {
+        for (Orientation orientation : Orientation.all()) {
+            Graphics2D graphics = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+            orient(graphics, orientation);
+            double expected = orientation.rotation() == Rotation.R180 ? PainterSupport.ALIGN_RIGHT
+                    : PainterSupport.ALIGN_LEFT;
+            assertThat(PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_LEFT)).as("%s", orientation)
+                    .isEqualTo(expected);
+            assertThat(PainterSupport.screenOrientation(graphics)).isEqualTo(orientation);
+            graphics.dispose();
         }
     }
 

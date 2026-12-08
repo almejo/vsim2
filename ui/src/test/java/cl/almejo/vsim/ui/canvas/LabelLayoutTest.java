@@ -175,7 +175,7 @@ class LabelLayoutTest {
             LabelOffset offset = new LabelOffset(-3, 7);
             Rectangle2D label = LabelLayout.componentLabel(type, gate.withLabelOffset(Optional.of(offset)))
                     .orElseThrow().bounds();
-            assertThat(LabelLayout.offsetFor(gate, label.getCenterX() + 2.5, label.getCenterY() - 3.1))
+            assertThat(LabelLayout.offsetFor(type, gate, label.getCenterX() + 2.5, label.getCenterY() - 3.1))
                     .isEqualTo(offset);
         }
     }

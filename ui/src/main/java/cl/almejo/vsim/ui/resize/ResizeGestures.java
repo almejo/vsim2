@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.wiring.FollowPlan;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.paint.PartTransform;
 import cl.almejo.vsim.ui.tools.CanvasCursor;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import cl.almejo.vsim.ui.tools.SelectToolDelegate;
@@ -120,7 +121,7 @@ public final class ResizeGestures implements SelectToolDelegate {
      */
     private static CanvasCursor cursorFor(Component component, ResizeSpec spec) {
         if (spec.isCorner()) {
-            Point2D outwards = ResizeGrip.toDocumentVector(component, 1, 1);
+            Point2D outwards = PartTransform.toDocumentVector(component.orientation(), 1, 1);
             boolean east = outwards.getX() > 0;
             if (outwards.getY() > 0) {
                 return east ? CanvasCursor.RESIZE_SOUTH_EAST : CanvasCursor.RESIZE_SOUTH_WEST;
@@ -141,7 +142,7 @@ public final class ResizeGestures implements SelectToolDelegate {
             reset();
             return;
         }
-        Point2D along = ResizeGrip.toLocalVector(grabbed, event.gridPosition().getX() - pressPosition.getX(),
+        Point2D along = PartTransform.toLocalVector(grabbed.orientation(), event.gridPosition().getX() - pressPosition.getX(),
                 event.gridPosition().getY() - pressPosition.getY());
         Map<String, Integer> next = new LinkedHashMap<>();
         for (ResizeSpec.Axis axis : resize.axes()) {
@@ -208,7 +209,7 @@ public final class ResizeGestures implements SelectToolDelegate {
         }
         resizableSelection(context).ifPresent(component -> {
             ComponentType type = typeOf(context, component);
-            ResizeGripPainter.paintTab(graphics, component, ResizeGrip.localBounds(component, type),
+            ResizeGripPainter.paintTab(graphics, type, component, ResizeGrip.localBounds(component, type),
                     type.resize().orElseThrow().isCorner(), false, context.scheme());
         });
     }
@@ -227,8 +228,9 @@ public final class ResizeGestures implements SelectToolDelegate {
         Component shown = resized();
         ComponentType shownType = typeOf(context, shown);
         Rectangle2D tab = ResizeGrip.localBounds(shown, shownType);
-        ResizeGripPainter.paintTab(graphics, shown, tab, resize.isCorner(), true, context.scheme());
-        Point2D tabTop = ResizeGrip.toDocumentGrid(shown, new Point2D.Double(tab.getCenterX(), tab.getMinY()));
+        ResizeGripPainter.paintTab(graphics, shownType, shown, tab, resize.isCorner(), true, context.scheme());
+        Point2D tabTop = PartTransform.toDocumentGrid(shownType, shown,
+                new Point2D.Double(tab.getCenterX(), tab.getMinY()));
         ResizeGripPainter.paintTag(graphics, ResizeTag.text(shownType, shown.parameters()),
                 new Point2D.Double(tabTop.getX() * GridPoint.PIXELS_PER_UNIT,
                         tabTop.getY() * GridPoint.PIXELS_PER_UNIT),

@@ -5,7 +5,7 @@ import cl.almejo.vsim.core.component.ResizeSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
-import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.ui.paint.PartTransform;
 
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
@@ -64,7 +64,7 @@ final class ResizeGrip {
     /** True when {@code gridPosition} (document grid units) is on the tab or within 3 px of it. */
     static boolean hits(Component component, ComponentType type, Point2D gridPosition) {
         Rectangle2D tab = localBounds(component, type);
-        Point2D local = toLocalPixels(component, gridPosition);
+        Point2D local = PartTransform.toLocal(type, component, gridPosition);
         return local.getX() >= tab.getMinX() - HIT_MARGIN && local.getX() <= tab.getMaxX() + HIT_MARGIN
                 && local.getY() >= tab.getMinY() - HIT_MARGIN && local.getY() <= tab.getMaxY() + HIT_MARGIN;
     }
@@ -72,43 +72,6 @@ final class ResizeGrip {
     /** The tab's centre in document grid units. */
     static Point2D centre(Component component, ComponentType type) {
         Rectangle2D tab = localBounds(component, type);
-        return toDocumentGrid(component, new Point2D.Double(tab.getCenterX(), tab.getCenterY()));
-    }
-
-    /** {@code gridPosition} (document grid units) in {@code component}'s own unrotated pixels. */
-    static Point2D toLocalPixels(Component component, Point2D gridPosition) {
-        Point2D offset = new Point2D.Double(gridPosition.getX() - component.position().x(),
-                gridPosition.getY() - component.position().y());
-        Point2D local = turned(Rotation.fromQuarterTurns(-component.rotation().quarterTurns()), offset);
-        return new Point2D.Double(local.getX() * UNIT, local.getY() * UNIT);
-    }
-
-    /** A vector of the document (grid units) along {@code component}'s own unrotated axes. */
-    static Point2D toLocalVector(Component component, double deltaX, double deltaY) {
-        return turned(Rotation.fromQuarterTurns(-component.rotation().quarterTurns()),
-                new Point2D.Double(deltaX, deltaY));
-    }
-
-    /** A vector along {@code component}'s own unrotated axes, as the document shows it. */
-    static Point2D toDocumentVector(Component component, double deltaX, double deltaY) {
-        return turned(component.rotation(), new Point2D.Double(deltaX, deltaY));
-    }
-
-    /** A point in {@code component}'s own pixels, in document grid units. */
-    static Point2D toDocumentGrid(Component component, Point2D localPixels) {
-        Point2D turned = turned(component.rotation(),
-                new Point2D.Double(localPixels.getX() / UNIT, localPixels.getY() / UNIT));
-        return new Point2D.Double(component.position().x() + turned.getX(),
-                component.position().y() + turned.getY());
-    }
-
-    /** {@link Rotation#apply} for a point that need not be on the grid. */
-    private static Point2D turned(Rotation rotation, Point2D point) {
-        return switch (rotation) {
-            case R0 -> point;
-            case R90 -> new Point2D.Double(-point.getY(), point.getX());
-            case R180 -> new Point2D.Double(-point.getX(), -point.getY());
-            case R270 -> new Point2D.Double(point.getY(), -point.getX());
-        };
+        return PartTransform.toDocumentGrid(type, component, new Point2D.Double(tab.getCenterX(), tab.getCenterY()));
     }
 }

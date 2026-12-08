@@ -9,7 +9,6 @@ import java.awt.BasicStroke;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
@@ -71,10 +70,7 @@ public final class ConstantPainter implements ComponentPainter {
     public static Rectangle2D valueBox(ComponentType type, Component component) {
         ComponentType shaped = type.specializedFor(component.parameters());
         double boxWidth = shaped.size().width() * UNIT - LEAD;
-        AffineTransform placement = new AffineTransform();
-        placement.translate(component.position().x() * UNIT, component.position().y() * UNIT);
-        placement.rotate(component.rotation().quarterTurns() * Math.PI / 2);
-        return placement.createTransformedShape(new Rectangle2D.Double(0, BOX_TOP, boxWidth, BOX_HEIGHT))
+        return PartTransform.placement(shaped, component).createTransformedShape(new Rectangle2D.Double(0, BOX_TOP, boxWidth, BOX_HEIGHT))
                 .getBounds2D();
     }
 

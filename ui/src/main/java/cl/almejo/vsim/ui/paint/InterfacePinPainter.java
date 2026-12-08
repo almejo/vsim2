@@ -18,8 +18,6 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.Map;
 import java.util.Optional;
 
-import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
-
 /**
  * {@code input-pin} and {@code output-pin}: a tag pointing right, tinted with the value it carries. A pin of more than
  * one bit also writes its value, in its «Mostrar como» (M7), in a value box on the free side of the tag (left of an
@@ -76,7 +74,7 @@ public final class InterfacePinPainter implements ComponentPainter {
         Graphics2D upright = (Graphics2D) graphics.create();
         try {
             // turn back around the anchor: from here on local x and y run like the screen's
-            upright.rotate(-PainterSupport.quarterTurns(graphics) * Math.PI / 2, anchor.getX(), anchor.getY());
+            PainterSupport.turnUpright(upright, anchor.getX(), anchor.getY());
             Rectangle2D box = boxBeside(anchor.getX(), anchor.getY(), screenDirection,
                     boxWidth(type.pin(0).width(), format, fraction));
             PainterSupport.body(upright, new RoundRectangle2D.Double(box.getX(), box.getY(), box.getWidth(),
@@ -104,9 +102,7 @@ public final class InterfacePinPainter implements ComponentPainter {
         if (shaped.pin(0).width() <= 1) {
             return Optional.empty();
         }
-        AffineTransform placement = new AffineTransform();
-        placement.translate(component.position().x() * UNIT, component.position().y() * UNIT);
-        placement.rotate(component.rotation().quarterTurns() * Math.PI / 2);
+        AffineTransform placement = PartTransform.placement(shaped, component);
         Point2D anchor = placement.transform(anchor(shaped), null);
         Point2D direction = placement.deltaTransform(localDirection(shaped), null);
         return Optional.of(boxBeside(anchor.getX(), anchor.getY(), direction,

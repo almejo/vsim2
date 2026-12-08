@@ -9,9 +9,8 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.terminal.CellPosition;
 import cl.almejo.vsim.core.terminal.TerminalFontSize;
 import cl.almejo.vsim.core.terminal.TerminalGeometry;
+import cl.almejo.vsim.ui.paint.PartTransform;
 
-import java.awt.geom.AffineTransform;
-import java.awt.geom.NoninvertibleTransformException;
 import java.awt.geom.Point2D;
 import java.util.Map;
 import java.util.Optional;
@@ -47,7 +46,7 @@ public final class TerminalScreenArea {
             return Optional.empty();
         }
         TerminalFontSize fontSize = TerminalTypes.fontSize(resolved);
-        Point2D local = local(component, gridPosition);
+        Point2D local = PartTransform.toLocal(type, component, gridPosition);
         double column = Math.floor((local.getX() - screen.get().getX()) / fontSize.cellWidth());
         double row = Math.floor((local.getY() - screen.get().getY()) / fontSize.cellHeight());
         int rows = (Integer) resolved.get(TerminalTypes.ROWS);
@@ -64,18 +63,5 @@ public final class TerminalScreenArea {
             return Optional.of(TERMINAL_SCREEN);
         }
         return UartTypes.isIntegrated(resolved) ? Optional.of(UART_SCREEN) : Optional.empty();
-    }
-
-    /** {@code gridPosition} in the part's own pixels, before its rotation, as the painter draws. */
-    private static Point2D local(Component component, Point2D gridPosition) {
-        AffineTransform placed = new AffineTransform();
-        placed.translate(component.position().x() * UNIT, component.position().y() * UNIT);
-        placed.rotate(component.rotation().quarterTurns() * Math.PI / 2);
-        try {
-            return placed.inverseTransform(new Point2D.Double(gridPosition.getX() * UNIT,
-                    gridPosition.getY() * UNIT), null);
-        } catch (NoninvertibleTransformException exception) {
-            throw new IllegalStateException("a rotation and a translation are always invertible", exception);
-        }
     }
 }

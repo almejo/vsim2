@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.resize;
 
+import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ComponentDrawing;
@@ -53,9 +54,10 @@ final class ResizeGripPainter {
      * The tab of {@code component} (as shown: during a drag, at its new size), at {@code tab} in its own pixels; a
      * corner's tab shows «⤡».
      */
-    static void paintTab(Graphics2D graphics, Component component, Rectangle2D tab, boolean corner, boolean dragging,
-                         ColorScheme scheme) {
-        ComponentDrawing.paintPlaced(graphics, component, local -> paintLocalTab(local, tab, corner, dragging, scheme));
+    static void paintTab(Graphics2D graphics, ComponentType type, Component component, Rectangle2D tab, boolean corner,
+                         boolean dragging, ColorScheme scheme) {
+        ComponentDrawing.paintPlaced(graphics, type, component,
+                local -> paintLocalTab(local, tab, corner, dragging, scheme));
     }
 
     private static void paintLocalTab(Graphics2D local, Rectangle2D tab, boolean corner, boolean dragging,

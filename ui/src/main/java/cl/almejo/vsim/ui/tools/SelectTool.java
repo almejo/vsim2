@@ -34,6 +34,7 @@ import cl.almejo.vsim.ui.canvas.MultiBitCells;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.InterfacePinPainter;
+import cl.almejo.vsim.ui.paint.PartTransform;
 import cl.almejo.vsim.ui.paint.PainterSupport;
 import cl.almejo.vsim.ui.paint.PushButtonPainter;
 import cl.almejo.vsim.ui.paint.TextFonts;
@@ -371,7 +372,8 @@ public final class SelectTool implements Tool {
                                                     Optional<DocumentElement> hit) {
         if (event.shiftDown() || event.controlDown() || hit.isEmpty()
                 || !(hit.get() instanceof Component component) || !isPushButton(component)
-                || !onPushButtonCap(component, event.gridPosition())
+                || !onPushButtonCap(context.openDocument().registry().typeOf(component), component,
+                        event.gridPosition())
                 || pinNear(context, event.gridPosition()).isPresent()) {
             return Optional.empty();
         }
@@ -382,13 +384,12 @@ public final class SelectTool implements Tool {
      * Whether {@code gridPosition} is over the cap area of the push button {@code component}: the square right of its
      * grip. The grip and the lead are not pressable, so the part moves like any other from there.
      */
-    static boolean onPushButtonCap(Component component, Point2D gridPosition) {
-        Point2D local = MultiBitCells.unrotated(component.rotation(), gridPosition.getX() - component.position().x(),
-                gridPosition.getY() - component.position().y());
-        double capStart = PushButtonPainter.GRIP_UNITS;
-        double capEnd = capStart + PushButtonPainter.CAP_AREA_UNITS;
+    static boolean onPushButtonCap(ComponentType type, Component component, Point2D gridPosition) {
+        Point2D local = PartTransform.toLocal(type, component, gridPosition);
+        double capStart = PushButtonPainter.GRIP_UNITS * GridPoint.PIXELS_PER_UNIT;
+        double capEnd = capStart + PushButtonPainter.CAP_AREA_UNITS * GridPoint.PIXELS_PER_UNIT;
         return local.getX() >= capStart && local.getX() <= capEnd && local.getY() >= 0
-                && local.getY() <= PushButtonPainter.CAP_AREA_UNITS;
+                && local.getY() <= PushButtonPainter.CAP_AREA_UNITS * GridPoint.PIXELS_PER_UNIT;
     }
 
     private static boolean isPushButton(Component component) {
@@ -1535,7 +1536,8 @@ public final class SelectTool implements Tool {
     /** An interactive part or a push button under the pointer; a multi-bit Switch only over one of its bits. */
     private boolean isClickable(ToolContext context, Component component, CanvasMouseEvent event) {
         if (isPushButton(component)) {
-            return onPushButtonCap(component, event.gridPosition());
+            return onPushButtonCap(context.openDocument().registry().typeOf(component), component,
+                    event.gridPosition());
         }
         if (!isInteractive(context, component) || takesValueFromOutside(context, component)) {
             return false;
@@ -1592,7 +1594,8 @@ public final class SelectTool implements Tool {
             return;
         }
         double unit = GridPoint.PIXELS_PER_UNIT;
-        labelOffset = LabelLayout.offsetFor(labelComponent, labelPressCentre.getX() + draggedX * unit,
+        labelOffset = LabelLayout.offsetFor(context.openDocument().registry().typeOf(labelComponent),
+                labelComponent, labelPressCentre.getX() + draggedX * unit,
                 labelPressCentre.getY() + draggedY * unit);
         showCursor(context, CanvasCursor.MOVE);
         context.repaint();

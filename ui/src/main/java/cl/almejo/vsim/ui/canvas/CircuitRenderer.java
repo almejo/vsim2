@@ -45,6 +45,7 @@ import cl.almejo.vsim.ui.paint.TerminalPainter;
 import cl.almejo.vsim.ui.paint.TerminalScreenRaster;
 import cl.almejo.vsim.ui.paint.TextFonts;
 import cl.almejo.vsim.ui.paint.TunnelPainter;
+import cl.almejo.vsim.ui.paint.TunnelShape;
 import cl.almejo.vsim.ui.paint.UartPainter;
 import cl.almejo.vsim.ui.paint.WireState;
 import cl.almejo.vsim.ui.sticky.StickyNoteLayout;
@@ -405,7 +406,7 @@ public final class CircuitRenderer {
             }
             if (painters.painterFor(type.id()) instanceof TunnelPainter tunnelPainter) {
                 TunnelPainter.Look look = tunnelLook(component, state, tunnelColors, scheme);
-                ComponentDrawing.paintPlaced(graphics, component,
+                ComponentDrawing.paintPlaced(graphics, TunnelShape.placement(component),
                         local -> tunnelPainter.paint(local, component, look, scheme));
             } else if (painters.painterFor(type.id()) instanceof MemoryPainter memoryPainter) {
                 // The name sits in the memory's title bar (RAM1, ROM1... per kind when it has no label).
@@ -414,15 +415,15 @@ public final class CircuitRenderer {
                 MemoryLights lights = memoryActivity.lights(component.id().value(), memoryState,
                         state.snapshot().time());
                 Map<String, Object> parameters = withPieceContents(component, state);
-                ComponentDrawing.paintPlaced(graphics, component, local -> memoryPainter.paintWithLabel(local, type,
-                        parameters, memoryState, scheme, name, lights));
+                ComponentDrawing.paintPlaced(graphics, type, component, local -> memoryPainter.paintWithLabel(local,
+                        type, parameters, memoryState, scheme, name, lights));
             } else if (painters.painterFor(type.id()) instanceof TerminalPainter terminalPainter) {
                 paintTerminal(graphics, state, scheme, component, type, terminalPainter, animation);
             } else if (painters.painterFor(type.id()) instanceof KeyboardPainter keyboardPainter) {
                 VisibleState keyboardState = state.snapshot().componentState(component.id().value());
                 boolean capturing = state.capturingPart().filter(component.id()::equals).isPresent();
                 String label = component.label().isBlank() ? null : component.label();
-                ComponentDrawing.paintPlaced(graphics, component, local -> keyboardPainter.paintWithCapture(local,
+                ComponentDrawing.paintPlaced(graphics, type, component, local -> keyboardPainter.paintWithCapture(local,
                         type, component.parameters(), keyboardState, scheme, label, capturing));
             } else if (painters.painterFor(type.id()) instanceof UartPainter uartPainter) {
                 paintUart(graphics, state, scheme, component, type, uartPainter, animation);
@@ -465,7 +466,7 @@ public final class CircuitRenderer {
         VisibleState.LedMatrixState matrixState = (VisibleState.LedMatrixState) state.snapshot()
                 .componentState(component.id().value());
         double[][] levels = ledMatrixGlow.levels(component.id().value(), matrixState);
-        ComponentDrawing.paintPlaced(graphics, component, local -> painter.paintWithLevels(local, type,
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> painter.paintWithLevels(local, type,
                 component.parameters(), matrixState, scheme, levels));
         if (LedMatrixGlow.fading(levels)) {
             terminalMotions.put(component.id(), new TerminalMotion(outline(type, component), terminalActivity.now()));
@@ -526,7 +527,7 @@ public final class CircuitRenderer {
                                ComponentType type, TerminalPainter painter, TerminalAnimation animation) {
         ScreenPart part = screenPart(state, component, type, animation);
         AffineTransform documentToDevice = graphics.getTransform();
-        ComponentDrawing.paintPlaced(graphics, component,
+        ComponentDrawing.paintPlaced(graphics, type, component,
                 local -> paintTerminalPlaced(local, component, type, painter, animation, part, scheme,
                         documentToDevice));
     }
@@ -563,8 +564,8 @@ public final class CircuitRenderer {
         boolean animated = animation != TerminalAnimation.EXPORT
                 && VisibleState.terminalScreen(uartState).isPresent();
         AffineTransform documentToDevice = graphics.getTransform();
-        ComponentDrawing.paintPlaced(graphics, component, local -> paintUartPlaced(local, component, type, painter,
-                uartState, scheme, partLook, moment, label, capturing, animated, documentToDevice));
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> paintUartPlaced(local, component, type,
+                painter, uartState, scheme, partLook, moment, label, capturing, animated, documentToDevice));
     }
 
     private void paintUartPlaced(Graphics2D local, Component component, ComponentType type, UartPainter painter,
@@ -826,7 +827,8 @@ public final class CircuitRenderer {
         int colorIndex = TunnelPainter.colorIndex(tunnel, tunnelColors);
         TunnelPainter.Look look = new TunnelPainter.Look(
                 scheme.tunnelColor(colorIndex == Tunnels.NO_COLOR ? 0 : colorIndex), scheme.componentStroke(), false);
-        ComponentDrawing.paintPlaced(graphics, tunnel, local -> tunnelPainter.paint(local, tunnel, look, scheme));
+        ComponentDrawing.paintPlaced(graphics, TunnelShape.placement(tunnel),
+                local -> tunnelPainter.paint(local, tunnel, look, scheme));
     }
 
     private void paintComponentLabels(Graphics2D graphics, RenderState state, ColorScheme scheme,

@@ -1,12 +1,11 @@
 package cl.almejo.vsim.automation.check;
 
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.LabelPlacement;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.document.LabelOffset;
 import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
 
 import java.util.Optional;
 
@@ -55,19 +54,17 @@ public interface TextMeasure {
                 return Optional.empty();
             }
             double width = component.label().length() * CHARACTER_WIDTH;
+            LabelPlacement.Box placed;
             if (component.labelOffset().isPresent()) {
-                LabelOffset offset = component.labelOffset().get();
-                GridPoint centre = component.position().plus(
-                        component.rotation().apply(new GridPoint(offset.x(), offset.y())));
-                return Optional.of(new TextBox(centre.x() - width / 2, centre.y() - LINE_HEIGHT / 2, width,
-                        LINE_HEIGHT));
+                GridPoint centre = LabelPlacement.movedCentre(type, component, component.labelOffset().get());
+                placed = LabelPlacement.centredOn(centre.x(), centre.y(), width, LINE_HEIGHT);
+            } else {
+                Bounds body = type.bounds(component);
+                placed = LabelPlacement.nextToBody(component,
+                        new LabelPlacement.Box(body.x(), body.y(), body.width(), body.height()), width, LINE_HEIGHT,
+                        LABEL_GAP);
             }
-            Bounds body = type.bounds(component);
-            boolean sideways = component.rotation() == Rotation.R90 || component.rotation() == Rotation.R270;
-            double left = sideways ? body.x() - LABEL_GAP - width : body.x() + body.width() / 2.0 - width / 2;
-            double top = sideways ? body.y() + body.height() / 2.0 - LINE_HEIGHT / 2
-                    : body.y() - LABEL_GAP - LINE_HEIGHT;
-            return Optional.of(new TextBox(left, top, width, LINE_HEIGHT));
+            return Optional.of(new TextBox(placed.left(), placed.top(), placed.width(), placed.height()));
         }
 
         @Override

@@ -351,7 +351,15 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
 
     /** The box of {@code component}, with the size its parameters give; a mirror never changes it. */
     public Bounds bounds(Component component) {
-        return component.orientation().bounds(component.position(), placedShape(component).size());
+        return component.orientation().bounds(component.position(), placedSize(component));
+    }
+
+    /**
+     * The unturned size of {@code component}: this type's own, or the one its parameters give. A mirror flips the part
+     * inside a box of this size ({@link Orientation#apply}), so painting and hit areas need it.
+     */
+    public GridSize placedSize(Component component) {
+        return placedShape(component).size();
     }
 
     /** The size and pins {@code component} has: this type's own, or the ones its parameters give. */

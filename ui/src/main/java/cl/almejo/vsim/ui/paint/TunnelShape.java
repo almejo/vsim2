@@ -63,13 +63,12 @@ public final class TunnelShape {
         return new TunnelShape(kind, Tunnels.nameOf(component));
     }
 
-    /** From local pixels to document pixels for {@code component}: its position, then its rotation. */
+    /**
+     * From local pixels to document pixels for {@code component}: its position, then its orientation, a mirror
+     * flipping the tunnel inside its whole width (pin unit and tag), as {@link PartTransform} does for every part.
+     */
     public static AffineTransform placement(Component component) {
-        AffineTransform placement = AffineTransform.getTranslateInstance(component.position().x() * UNIT,
-                component.position().y() * UNIT);
-        // Rotation.apply matches Java2D's rotate(+90°) on a y-down screen, as ComponentDrawing does
-        placement.rotate(component.rotation().quarterTurns() * Math.PI / 2);
-        return placement;
+        return PartTransform.placement(component, of(component).width);
     }
 
     /** True when the tag stands vertical (90°, 270°): the name is then drawn sideways, reading bottom to top. */

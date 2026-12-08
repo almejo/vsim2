@@ -1,12 +1,12 @@
 package cl.almejo.vsim.ui.canvas;
 
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.LabelPlacement;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.LabelOffset;
 import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.ui.paint.ComponentDrawing;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.TextFonts;
@@ -115,41 +115,28 @@ public final class LabelLayout {
      * moved (M6.8, {@code Component.labelOffset}) is centred on its place and stays horizontal.
      */
     public static PlacedText componentLabelPlace(ComponentType type, Component component, String text) {
-        if (component.labelOffset().isPresent()) {
-            return movedLabelPlace(component, component.labelOffset().get(), text);
-        }
-        Rectangle2D body = ComponentDrawing.documentBounds(type, component);
         PlacedText measured = measure(text);
-        boolean sideways = component.rotation() == Rotation.R90 || component.rotation() == Rotation.R270;
-        double left = sideways ? body.getMinX() - GAP - measured.width()
-                : body.getCenterX() - measured.width() / 2;
-        double top = sideways ? body.getCenterY() - measured.height() / 2
-                : body.getMinY() - GAP - measured.height();
-        return measured.movedTo(left, top, measured.width());
-    }
-
-    /** The centre of a label moved to {@code offset}: the position plus the offset turned with the component. */
-    public static GridPoint movedLabelCentre(Component component, LabelOffset offset) {
-        return component.position().plus(component.rotation().apply(new GridPoint(offset.x(), offset.y())));
+        LabelPlacement.Box placed;
+        if (component.labelOffset().isPresent()) {
+            GridPoint centre = LabelPlacement.movedCentre(type, component, component.labelOffset().get());
+            placed = LabelPlacement.centredOn(centre.x() * UNIT, centre.y() * UNIT, measured.width(),
+                    measured.height());
+        } else {
+            Rectangle2D body = ComponentDrawing.documentBounds(type, component);
+            placed = LabelPlacement.nextToBody(component, new LabelPlacement.Box(body.getX(), body.getY(),
+                    body.getWidth(), body.getHeight()), measured.width(), measured.height(), GAP);
+        }
+        return measured.movedTo(placed.left(), placed.top(), measured.width());
     }
 
     /**
      * The label offset of {@code component} whose drawn centre is nearest to ({@code centreX}, {@code centreY}), in
-     * document pixels: the centre snapped to a grid point, relative to the position, turned back into the
-     * component's own unrotated frame (the inverse of {@link Rotation#apply}).
+     * document pixels: the centre snapped to a grid point, taken back into the component's own unturned and unmirrored
+     * frame ({@link LabelPlacement#offsetAt}).
      */
-    public static LabelOffset offsetFor(Component component, double centreX, double centreY) {
-        GridPoint relative = new GridPoint((int) Math.round(centreX / UNIT) - component.position().x(),
-                (int) Math.round(centreY / UNIT) - component.position().y());
-        GridPoint local = Rotation.fromQuarterTurns(-component.rotation().quarterTurns()).apply(relative);
-        return new LabelOffset(local.x(), local.y());
-    }
-
-    private static PlacedText movedLabelPlace(Component component, LabelOffset offset, String text) {
-        GridPoint centre = movedLabelCentre(component, offset);
-        PlacedText measured = measure(text);
-        return measured.movedTo(centre.x() * UNIT - measured.width() / 2, centre.y() * UNIT - measured.height() / 2,
-                measured.width());
+    public static LabelOffset offsetFor(ComponentType type, Component component, double centreX, double centreY) {
+        return LabelPlacement.offsetAt(type, component,
+                new GridPoint((int) Math.round(centreX / UNIT), (int) Math.round(centreY / UNIT)));
     }
 
     /**
