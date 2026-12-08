@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.whatsnew;
 
+import cl.almejo.vsim.core.command.MirrorElementsCommand;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.BreakpointTypes;
 import cl.almejo.vsim.core.component.standard.ConstantValue;
@@ -76,6 +77,8 @@ final class TipCircuits {
         builders.put("split-view.vsim", TipCircuits::splitView);
         builders.put("place-several-before.vsim", () -> placeSeveral(1));
         builders.put("place-several-after.vsim", () -> placeSeveral(4));
+        builders.put("mirror-before.vsim", () -> mirrorParts(false));
+        builders.put("mirror-after.vsim", () -> mirrorParts(true));
         builders.put("slide-wire-before.vsim", () -> slideWire(8));
         builders.put("slide-wire-after.vsim", () -> slideWire(12));
         builders.put("tunnels.vsim", TipCircuits::tunnels);
@@ -487,6 +490,27 @@ final class TipCircuits {
             if (row < leds) {
                 builder.ledTurnedAt(12, pinRow);
             }
+        }
+        return builder.document;
+    }
+
+    /**
+     * «Espejar»: a clock and an enable switch on a 4-bit counter, its count leaving by a wire; after, the whole group
+     * mirrored left to right with {@code edit.mirrorHorizontal}, as the command does it: the pins and wires on the
+     * other side, every text still readable.
+     */
+    private static CircuitDocument mirrorParts(boolean mirrored) {
+        Builder builder = new Builder("Espejar piezas");
+        builder.counterAt(10, 3);
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(10, 14), 0, NO_PARAMETERS, "");
+        builder.wire(10, 14, 20, 14, 20, 10);
+        builder.switchAt(2, 12, "EN", true);
+        builder.wire(6, 13, 16, 13, 16, 10);
+        builder.wire(22, 5, 26, 5);
+        if (mirrored) {
+            List<ElementId> everything = builder.document.elements().stream().map(DocumentElement::id).toList();
+            new MirrorElementsCommand(everything, MirrorElementsCommand.Direction.HORIZONTAL, builder.registry)
+                    .apply(builder.document);
         }
         return builder.document;
     }

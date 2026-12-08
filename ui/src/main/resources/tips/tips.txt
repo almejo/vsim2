@@ -26,6 +26,7 @@ find                | circuit      | tip.find.title              | tip.find.text
 find-action         | image        | tip.findAction.title        | tip.findAction.text        | find-action.png                                   | help.findAction      | find-action.vsim help.findAction
 split-view          | split        | tip.splitView.title         | tip.splitView.text         | split-view.vsim                                   | window.splitVertical | circuit window.splitVertical
 place-several       | before-after | tip.placeSeveral.title      | tip.placeSeveral.text      | place-several-before.vsim, place-several-after.vsim | edit.rotateClockwise | circuit
+mirror-parts        | before-after | tip.mirrorParts.title       | tip.mirrorParts.text       | mirror-before.vsim, mirror-after.vsim             | edit.mirrorHorizontal | circuit
 slide-wire          | before-after | tip.slideWire.title         | tip.slideWire.text         | slide-wire-before.vsim, slide-wire-after.vsim     | alt                  | circuit
 tunnels             | circuit      | tip.tunnels.title           | tip.tunnels.text           | tunnels.vsim                                      | -                    | circuit
 zoom-to-fit         | circuit      | tip.zoomToFit.title         | tip.zoomToFit.text         | zoom-to-fit.vsim                                  | view.zoomToFit       | circuit
