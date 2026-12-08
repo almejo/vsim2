@@ -13,8 +13,8 @@ import java.util.function.UnaryOperator;
 /**
  * Where a Switch or LED points, kept in one place only: a one-bit part turns as a whole (the element's rotation, its
  * «side» at the default), a multi-bit part stays upright and moves its pin instead (rotation {@code R0}, the «side»
- * parameter). A part changing form keeps the side its pin is on: a one-bit Switch turned down and widened to 8 bits
- * keeps its pin below; an unturned one-bit LED (its pin below) becomes a multi-bit LED with its pin on the
+ * parameter), and never mirrored (a mirror becomes the side the pin is on). A part changing form keeps the side its
+ * pin is on: a one-bit Switch turned down and widened to 8 bits keeps its pin below; an unturned one-bit LED (its pin below) becomes a multi-bit LED with its pin on the
  * bottom side, and narrowing it back gives the rotation that puts the pin there.
  *
  * <p>A quarter turn of a multi-bit part (see {@link #turnsBySide}) never turns its body: alone it keeps the body where
@@ -66,12 +66,42 @@ public final class MultiBitOrientation {
     private static String pinSideOf(Component component, ComponentType type) {
         String side = MultiBitLayout.sideOf(type, component.parameters());
         int rotationTurns = component.rotation().quarterTurns();
-        if (turnsBySide(component, type)) {
-            return turned(side, rotationTurns);
+        String local = side;
+        if (!turnsBySide(component, type)) {
+            String defaultSide = MultiBitLayout.defaultSideOf(component.typeId()).orElseThrow();
+            String oneBitSide = MultiBitLayout.oneBitSideOf(component.typeId()).orElseThrow();
+            local = turned(oneBitSide, quarterTurnsBetween(defaultSide, side));
         }
-        String defaultSide = MultiBitLayout.defaultSideOf(component.typeId()).orElseThrow();
-        String oneBitSide = MultiBitLayout.oneBitSideOf(component.typeId()).orElseThrow();
-        return turned(oneBitSide, quarterTurnsBetween(defaultSide, side) + rotationTurns);
+        // The mirror sits inside the part's box, before its rotation: it swaps the left and right sides.
+        return turned(component.mirrored() ? mirroredSide(local, true) : local, rotationTurns);
+    }
+
+    /** Whether {@code component} is a Switch or LED, the types whose direction is kept in a «side» or a rotation. */
+    public static boolean hasSide(Component component) {
+        return MultiBitLayout.defaultSideOf(component.typeId()).isPresent();
+    }
+
+    /** {@code side} mirrored left to right ({@code horizontal}) or top to bottom: the other two sides stay. */
+    static String mirroredSide(String side, boolean horizontal) {
+        if (horizontal) {
+            return MultiBitLayout.LEFT.equals(side) ? MultiBitLayout.RIGHT
+                    : MultiBitLayout.RIGHT.equals(side) ? MultiBitLayout.LEFT : side;
+        }
+        return MultiBitLayout.TOP.equals(side) ? MultiBitLayout.BOTTOM
+                : MultiBitLayout.BOTTOM.equals(side) ? MultiBitLayout.TOP : side;
+    }
+
+    /**
+     * A Switch or LED mirrored with a group by {@code reflect}, left to right ({@code horizontal}) or top to bottom:
+     * never mirrored itself, its pin goes to the side the reflection takes it (a multi-bit part swaps its «side», a
+     * one-bit one turns) and lands on the reflected point, so the wires reflected with it stay on it.
+     */
+    public static Component mirroredAbout(Component component, ComponentType type, UnaryOperator<GridPoint> reflect,
+                                          boolean horizontal) {
+        Component upright = normalized(component, type);
+        GridPoint reflectedPin = reflect.apply(type.pinLocation(upright, 0));
+        String pinSide = mirroredSide(pinSideOf(upright, type), horizontal);
+        return keepingPin(inFormOfWidth(upright, type, pinSide), type, reflectedPin);
     }
 
     /** {@code component} in the form its width asks for, with its pin on {@code pinSide}. */
@@ -82,10 +112,12 @@ public final class MultiBitOrientation {
         Rotation rotation = multiBit ? Rotation.R0
                 : Rotation.fromQuarterTurns(quarterTurnsBetween(oneBitSide, pinSide));
         String normalSide = multiBit ? pinSide : defaultSide;
-        if (rotation == component.rotation() && normalSide.equals(MultiBitLayout.sideOf(type, component.parameters()))) {
+        boolean sameSide = normalSide.equals(MultiBitLayout.sideOf(type, component.parameters()));
+        if (rotation == component.rotation() && sameSide && !component.mirrored()) {
             return component;
         }
-        Component reoriented = withSide(component, normalSide).withRotation(rotation);
+        Component reoriented = (sameSide ? component : withSide(component, normalSide))
+                .withRotation(rotation).withMirrored(false);
         return keepingPin(reoriented, type, type.pinLocation(component, 0));
     }
 
