@@ -118,4 +118,21 @@ class MachineTestsStandingsTest {
 
         assertThat(answers).isEmpty();
     }
+
+    @Test
+    void editingADefinitionNestedInTheComparedOneRunsAgain() {
+        StateMachine machine = detectorComparedWithADifferentCircuit();
+        ComponentDefinition inner = MachineDefinitions.edited(MachineDefinitions.create("adentro", "Adentro"),
+                MachineFixtures.detector());
+        circuit.putDefinition(inner);
+        circuit.putDefinition(MachineComparisonRunsTest.using(circuit.definition("otra").orElseThrow(), "adentro"));
+        standings.ask(StandardComponentTypes.registry(), circuit, machine);
+        runEverything();
+
+        circuit.putDefinition(inner.withName("Adentro cambiado"));
+
+        assertThat(standings.ask(StandardComponentTypes.registry(), circuit, machine))
+                .as("the compared component changed inside: its outcomes are stale").isEmpty();
+        assertThat(worker).hasSize(1);
+    }
 }

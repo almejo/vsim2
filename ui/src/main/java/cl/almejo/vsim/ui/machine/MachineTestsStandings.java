@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.MachineTestOutcomes;
 import cl.almejo.vsim.core.machine.StateMachine;
 
@@ -23,8 +24,12 @@ import java.util.function.Consumer;
  */
 final class MachineTestsStandings {
 
-    /** What an answer depends on: the machine and the components its tests compare with. */
-    private record Key(StateMachine machine, List<Optional<ComponentDefinition>> compared) {
+    /**
+     * What an answer depends on: the machine and, per test, the component it compares with and every definition that
+     * one uses ({@link ComponentComparison#dependencies}; empty for a test that compares with nothing), so an edit
+     * nested deep in a compared component asks again.
+     */
+    private record Key(StateMachine machine, List<List<ComponentDefinition>> compared) {
     }
 
     private final Executor worker;
@@ -58,7 +63,8 @@ final class MachineTestsStandings {
             outcomes = Optional.empty();
             return Optional.of(MachineTestOutcomes.ofMachine(machine));
         }
-        Key asked = new Key(machine, compared);
+        Key asked = new Key(machine, compared.stream().map(definition -> definition
+                .map(found -> ComponentComparison.dependencies(circuit, found)).orElse(List.of())).toList());
         if (!asked.equals(key)) {
             key = asked;
             outcomes = Optional.empty();

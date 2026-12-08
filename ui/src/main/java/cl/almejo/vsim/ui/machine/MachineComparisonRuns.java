@@ -37,8 +37,11 @@ final class MachineComparisonRuns {
         return thread;
     });
 
-    /** What a run depends on: the component and the machine's pins and edge, and the test's columns. */
-    private record Key(ComponentDefinition compared, List<MachinePin> inputs, List<MachinePin> outputs,
+    /**
+     * What a run depends on: the component with every definition it uses ({@link ComponentComparison#dependencies}),
+     * the machine's pins and edge, and the test's columns.
+     */
+    private record Key(List<ComponentDefinition> compared, List<MachinePin> inputs, List<MachinePin> outputs,
                        boolean inputsAsBus, boolean outputsAsBus, String edge, MachineTest test) {
     }
 
@@ -65,8 +68,8 @@ final class MachineComparisonRuns {
      */
     void ask(ComponentTypeRegistry registry, CircuitDocument circuit, StateMachine machine,
              ComponentDefinition compared, MachineTest test) {
-        Key asked = new Key(compared, machine.inputs(), machine.outputs(), machine.inputsAsBus(),
-                machine.outputsAsBus(), machine.edge(), test);
+        Key asked = new Key(ComponentComparison.dependencies(circuit, compared), machine.inputs(), machine.outputs(),
+                machine.inputsAsBus(), machine.outputsAsBus(), machine.edge(), test);
         if (asked.equals(key)) {
             return;
         }

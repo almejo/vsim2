@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.machine;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.library.DefinitionGraph;
 import cl.almejo.vsim.core.library.DefinitionPin;
 import cl.almejo.vsim.core.value.BitState;
 import cl.almejo.vsim.core.value.Value;
@@ -95,6 +96,22 @@ public final class ComponentComparison {
     private static Set<String> pinKeys(List<DefinitionPin> pinout) {
         return pinout.stream().map(pin -> pin.spec().direction() + " " + pin.spec().name() + " "
                 + pin.spec().width()).collect(Collectors.toSet());
+    }
+
+    /**
+     * What a comparison with {@code compared} depends on in {@code document}: {@code compared} itself and every
+     * definition it uses, nested ones included (a run flattens them all). An edit of any of them changes this list,
+     * so it keys a cached run. A cycle (which flattening refuses anyway) gives {@code compared} alone.
+     */
+    public static List<ComponentDefinition> dependencies(CircuitDocument document, ComponentDefinition compared) {
+        List<ComponentDefinition> dependencies = new ArrayList<>();
+        dependencies.add(compared);
+        try {
+            dependencies.addAll(DefinitionGraph.knownClosure(compared.usedDefinitionIds(), document::definition));
+        } catch (IllegalArgumentException cycle) {
+            return List.of(compared);
+        }
+        return List.copyOf(dependencies);
     }
 
     /**

@@ -3,6 +3,12 @@ package cl.almejo.vsim.ui.machine;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.CircuitFragment;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.core.machine.MachineTest;
@@ -11,7 +17,10 @@ import cl.almejo.vsim.core.machine.StateMachine;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -107,5 +116,31 @@ class MachineComparisonRunsTest {
 
         assertThat(liveLookups).as("the document's resolver is EDT-only").hasValue(0);
         assertThat(runs.reading()).isPresent();
+    }
+
+    @Test
+    void editingADefinitionNestedInTheComparedOneRunsAgain() {
+        ComponentDefinition inner = MachineDefinitions.edited(MachineDefinitions.create("adentro", "Adentro"), machine);
+        ComponentDefinition compared = using(copy, "adentro");
+        circuit.putDefinition(inner);
+        circuit.putDefinition(compared);
+        runs.ask(StandardComponentTypes.registry(), circuit, machine, compared, test);
+        runEverything();
+
+        circuit.putDefinition(inner.withName("Adentro cambiado"));
+        runs.ask(StandardComponentTypes.registry(), circuit, machine, compared, test);
+
+        assertThat(worker).as("the compared component changed inside: its run is stale").hasSize(1);
+        assertThat(runs.reading()).isEmpty();
+    }
+
+    /** {@code outer} with a piece of definition {@code innerId} in its body: it uses that definition. */
+    static ComponentDefinition using(ComponentDefinition outer, String innerId) {
+        CircuitFragment body = outer.body();
+        List<Component> components = new ArrayList<>(body.components());
+        components.add(new Component(new ElementId("nested"), SubcircuitTypes.typeIdOf(innerId),
+                new GridPoint(40, 40), Rotation.R0, Map.of(), ""));
+        return outer.withBody(new CircuitFragment(components, body.wires(), body.labels(), body.definitions(),
+                body.frames(), body.stickyNotes()));
     }
 }
