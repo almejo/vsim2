@@ -698,11 +698,19 @@ class MachineTestModeTest {
                 MachineDefinitions.create(id, "Circuito " + id), machine));
     }
 
+    /**
+     * Waits, without polling, for every comparison run asked so far: a barrier task on the one worker they all go on
+     * ends after them, and an empty turn on the EDT runs after their answers (queued by each run before it ended).
+     */
+    private static void awaitComparisons() throws Exception {
+        java.util.concurrent.CompletableFuture<Void> barrier = new java.util.concurrent.CompletableFuture<>();
+        MachineComparisonRuns.sharedWorker().execute(() -> barrier.complete(null));
+        barrier.get(30, java.util.concurrent.TimeUnit.SECONDS);
+        javax.swing.SwingUtilities.invokeAndWait(() -> { });
+    }
+
     private static MachineTestComparison awaitReading(MachineTestSession session) throws Exception {
-        for (int attempt = 0; attempt < 500 && session.comparison().reading().isEmpty(); attempt++) {
-            Thread.sleep(10);
-            javax.swing.SwingUtilities.invokeAndWait(() -> { });
-        }
+        awaitComparisons();
         return session.comparison();
     }
 
@@ -776,12 +784,7 @@ class MachineTestModeTest {
         runForColumns(test, 3);
 
         test.compareWith(Optional.of("rota"));
-        for (int attempt = 0; attempt < 500
-                && test.comparison().state() != MachineTestComparison.State.FAILED; attempt++) {
-            Thread.sleep(10);
-            javax.swing.SwingUtilities.invokeAndWait(() -> { });
-        }
-        javax.swing.SwingUtilities.invokeAndWait(() -> { }); // the answer's turn on the EDT ends: the bar is told too
+        awaitComparisons();
 
         assertThat(test.comparison().state()).isEqualTo(MachineTestComparison.State.FAILED);
         assertThat(test.bar().message())
