@@ -203,6 +203,30 @@ class FloatingSelectionToolTest {
     }
 
     @Test
+    void theMirrorKeysMirrorTheFloatingGroupAboutItsCentre() {
+        FloatingSelectionTool tool = floatingGroup(3, 3);
+        Component before = tool.fragment().components().get(0);
+        cl.almejo.vsim.core.document.Wire wireBefore = tool.fragment().wires().get(0);
+        assertThat(tool.keyStrokePressed(context, mirrorStroke(0))).isTrue();
+        Component mirrored = tool.fragment().components().get(0);
+        assertThat(mirrored.mirrored()).isTrue();
+        // the wire that ran right of the gate now runs on its left, and the group still starts at (0, 0)
+        cl.almejo.vsim.core.document.Wire wire = tool.fragment().wires().get(0);
+        assertThat(Math.min(wire.start().x(), wire.end().x())).isLessThan(mirrored.position().x());
+        assertThat(wire.start().y()).isEqualTo(wireBefore.start().y());
+        assertThat(tool.fragment().bounds(registry).x()).isZero();
+        assertThat(tool.keyStrokePressed(context, mirrorStroke(java.awt.event.InputEvent.SHIFT_DOWN_MASK))).isTrue();
+        assertThat(tool.fragment().components().get(0).mirrored()).isFalse();
+        assertThat(before.mirrored()).isFalse();
+        assertThat(document.isEmpty()).isTrue();
+        assertThat(history.canUndo()).isFalse();
+    }
+
+    private static javax.swing.KeyStroke mirrorStroke(int modifiers) {
+        return javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_M, modifiers);
+    }
+
+    @Test
     void droppingARotatedGroupIsOneUndoStep() {
         FloatingSelectionTool tool = floatingGroup(3, 3);
         tool.keyStrokePressed(context, stroke(0));

@@ -304,6 +304,82 @@ class EditorViewTest {
     }
 
     @Test
+    void mirrorActionsMirrorTheSelectionInOneUndoStep() {
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        view.canvas().selection().select(gate.id());
+        perform(view.actions().mirrorHorizontal());
+        assertThat(openDocument.document().component(gate.id()).orElseThrow().mirrored()).isTrue();
+        assertThat(openDocument.history().undoDescription()).contains("command.mirror");
+        perform(view.actions().mirrorVertical());
+        Component both = openDocument.document().component(gate.id()).orElseThrow();
+        assertThat(both.mirrored()).isFalse();
+        assertThat(both.rotation()).isEqualTo(Rotation.R180);
+        openDocument.history().undo();
+        assertThat(openDocument.document().component(gate.id()).orElseThrow().mirrored()).isTrue();
+        openDocument.history().undo();
+        assertThat(openDocument.document().component(gate.id())).contains(gate);
+    }
+
+    @Test
+    void mirrorKeysAreBoundOnTheCanvasToTheirActions() {
+        var canvasKeys = view.canvas().getInputMap(JComponent.WHEN_FOCUSED);
+        assertThat(canvasKeys.get(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0))).isEqualTo("mirrorHorizontal");
+        assertThat(canvasKeys.get(KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.SHIFT_DOWN_MASK)))
+                .isEqualTo("mirrorVertical");
+        assertThat(view.actions().mirrorHorizontal().getValue(Action.ACCELERATOR_KEY)).isNull();
+    }
+
+    @Test
+    void mirrorIsDisabledNeverHiddenWithNothingSelectedAndExplainsItself() {
+        assertThat(view.actions().mirrorHorizontal().isEnabled()).isFalse();
+        assertThat(view.actions().mirrorVertical().isEnabled()).isFalse();
+        assertThat(cl.almejo.vsim.ui.actions.Actions.disabledReason(view.actions().mirrorHorizontal()))
+                .contains("Selecciona algo primero");
+        assertThat(transformMenu().getItemCount()).isEqualTo(5);
+    }
+
+    @Test
+    void aSelectionWithATerminalCannotBeMirroredAndTheTooltipNamesIt() {
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of());
+        Component terminal = place(openDocument, StandardComponentTypes.TERMINAL, 20, 0, Map.of());
+        view.canvas().selection().set(List.of(gate.id(), terminal.id()));
+        assertThat(view.actions().mirrorHorizontal().isEnabled()).isFalse();
+        assertThat(view.actions().mirrorVertical().isEnabled()).isFalse();
+        assertThat(view.actions().rotateClockwise().isEnabled()).isTrue();
+        assertThat(cl.almejo.vsim.ui.actions.Actions.disabledReason(view.actions().mirrorHorizontal()))
+                .contains("El Terminal no se espeja: su pantalla se lee");
+        perform(view.actions().mirrorHorizontal());
+        assertThat(openDocument.document().component(gate.id()).orElseThrow().mirrored()).isFalse();
+        view.canvas().selection().select(gate.id());
+        assertThat(view.actions().mirrorHorizontal().isEnabled()).isTrue();
+    }
+
+    @Test
+    void memoriesCanBeMirrored() {
+        Component ram = place(openDocument, StandardComponentTypes.RAM, 0, 0, Map.of());
+        view.canvas().selection().select(ram.id());
+        assertThat(view.actions().mirrorHorizontal().isEnabled()).isTrue();
+    }
+
+    @Test
+    void editHoldsOneSubmenuWithTheFourTurnAndMirrorItems() {
+        javax.swing.JMenu submenu = transformMenu();
+        assertThat(submenu.getText()).isEqualTo("Rotar y espejar");
+        assertThat(texts(submenu)).containsExactly("Rotar ↻", "Rotar ↺", "---", "Espejar ↔ (izquierda y derecha)",
+                "Espejar ↕ (arriba y abajo)");
+        assertThat(texts(view.menu(MenuId.EDIT))).doesNotContain("Rotar ↻", "Rotar ↺");
+    }
+
+    private javax.swing.JMenu transformMenu() {
+        for (java.awt.Component child : view.menu(MenuId.EDIT).getMenuComponents()) {
+            if (child instanceof javax.swing.JMenu submenu && "Rotar y espejar".equals(submenu.getText())) {
+                return submenu;
+            }
+        }
+        throw new AssertionError("no «Rotar y espejar» submenu in Editar");
+    }
+
+    @Test
     void configureIsEnabledOnlyForOneComponentWithParameters() {
         Component display = place(openDocument, StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, 0, 0, Map.of());
         Component clock = place(openDocument, StandardComponentTypes.CLOCK, 20, 0, Map.of());

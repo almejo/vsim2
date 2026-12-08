@@ -75,6 +75,22 @@ class MirrorElementsCommandTest {
     }
 
     @Test
+    void aGroupHoldingAPartThatCannotBeMirroredStaysAsItIs() {
+        Component gate = place(StandardComponentTypes.BUFFER, 0, 0, Orientation.UPRIGHT, Map.of());
+        Component terminal = place(StandardComponentTypes.TERMINAL, 20, 0, Orientation.UPRIGHT, Map.of());
+        MirrorElementsCommand command = new MirrorElementsCommand(List.of(gate.id(), terminal.id()),
+                Direction.HORIZONTAL, registry);
+        assertThat(command.changes(document)).isFalse();
+        command.apply(document);
+        assertThat(current(gate.id())).isEqualTo(gate);
+        assertThat(current(terminal.id())).isEqualTo(terminal);
+        assertThat(MirrorElementsCommand.mirroredGroup(List.of(gate, terminal), Direction.VERTICAL, registry))
+                .containsExactly(gate, terminal);
+        assertThat(StandardComponentTypes.isMirrorable(StandardComponentTypes.TERMINAL)).isFalse();
+        assertThat(StandardComponentTypes.isMirrorable(StandardComponentTypes.RAM)).isTrue();
+    }
+
+    @Test
     void aLonePartMirroredHasEveryPinReflectedInItsBoxInEveryOrientationAndDirection() {
         ComponentType adder = registry.require(StandardComponentTypes.ADDER);
         for (Direction direction : Direction.values()) {

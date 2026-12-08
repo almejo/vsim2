@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.document;
 
 import cl.almejo.vsim.core.component.appearance.ComponentAppearance;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
@@ -54,6 +55,8 @@ public record Component(ElementId id, String typeId, GridPoint position, Rotatio
         Objects.requireNonNull(typeId, "typeId");
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(rotation, "rotation");
+        // a screen, table or display is never mirrored, whichever way it came (a file, a paste, the AI)
+        mirrored = mirrored && StandardComponentTypes.isMirrorable(typeId);
         parameters = parameters == null ? Map.of() : Map.copyOf(parameters);
         label = label == null ? "" : label;
         labelOffset = labelOffset == null ? Optional.empty() : labelOffset;

@@ -82,6 +82,13 @@ class ShortcutsExtensionTest {
             if (item != null && item.getAction() == action) {
                 return item;
             }
+            if (item instanceof JMenu submenu) {
+                try {
+                    return itemOf(submenu, action);
+                } catch (AssertionError notInThisSubmenu) {
+                    continue; // look in the next item
+                }
+            }
         }
         throw new AssertionError("no menu item for " + action.getValue(Action.NAME));
     }

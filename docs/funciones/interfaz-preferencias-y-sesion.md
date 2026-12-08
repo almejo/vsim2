@@ -165,10 +165,11 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
 - **Herramientas** tiene las herramientas del editor: Selección, Marco, Nota adhesiva, Texto, Mover vista y Zoom (Z).
   Son botones de radio: el punto marca la herramienta activa, la elijas desde el menú, la barra, una tecla o Esc (útil
   en el modo presentación, sin la barra).
-- **Editar** junta cada grupo: Deshacer y Rehacer; Configurar…, Etiqueta…, Rotar ↻, Rotar ↺ y Borrar; Cortar, Copiar,
+- **Editar** junta cada grupo: Deshacer y Rehacer; Configurar…, Etiqueta…, «Rotar y espejar ▸» y Borrar; Cortar, Copiar,
   Pegar, Duplicar y Copiar captura; Seleccionar todo; los de buscar; los de problemas; Enmarcar selección; los de
   componentes propios y los de cables. El clic derecho sobre un componente sigue el mismo orden (Configurar…,
-  Etiqueta…; Rotar ↻, Rotar ↺, Borrar; Cortar, Copiar, Duplicar).
+  Etiqueta…; «Rotar y espejar ▸», Borrar; Cortar, Copiar, Duplicar; el submenú tiene Rotar ↻, Rotar ↺, Espejar ↔ y
+  Espejar ↕).
 - **Lógica**, después de Simulación: Tabla de verdad…, Circuito desde tabla de verdad…, Circuito desde expresiones… y
   Practicar Karnaugh….
 - «Siguiente problema» (F8) y «Problema anterior» (Mayús+F8) están en Editar, después de «Buscar anterior»; «IA
@@ -176,7 +177,7 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
 - Los atajos son los mismos de antes, también los que hayas asignado tú en Atajos de teclado, que muestra cada acción
   bajo su menú nuevo (igual que «Buscar una acción…», Ctrl+K).
 - Las teclas del lienzo también se ven en los menús, a la derecha del ítem como las demás: Borrar (Supr), Rotar ↻ (R),
-  Rotar ↺ (Mayús+R), Etiqueta… (F2), Siguiente problema (F8), Problema anterior (Mayús+F8), Ver todo el circuito
+  Rotar ↺ (Mayús+R), Espejar ↔ (M), Espejar ↕ (Mayús+M), Etiqueta… (F2), Siguiente problema (F8), Problema anterior (Mayús+F8), Ver todo el circuito
   (Mayús+1), Zoom a la selección (Mayús+2) y Herramientas ▸ Zoom (Z). Si cambias una en Atajos de teclado, el menú y la
   ayuda del ítem muestran la nueva. Siguen siendo teclas del lienzo: actúan con el foco en el circuito y no al escribir
   en un campo de texto, y una pulsación hace la acción una sola vez.

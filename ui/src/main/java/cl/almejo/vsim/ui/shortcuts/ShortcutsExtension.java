@@ -81,6 +81,8 @@ public final class ShortcutsExtension implements EditorExtension {
         map.put("edit.delete", actions.delete());
         map.put("edit.rotateClockwise", actions.rotateClockwise());
         map.put("edit.rotateCounterClockwise", actions.rotateCounterClockwise());
+        map.put("edit.mirrorHorizontal", actions.mirrorHorizontal());
+        map.put("edit.mirrorVertical", actions.mirrorVertical());
         map.put("edit.configure", actions.configure());
         map.put("edit.cut", selection.cut());
         map.put("edit.copy", selection.copy());

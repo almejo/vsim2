@@ -119,6 +119,19 @@ class PlaceDefinitionToolTest {
     }
 
     @Test
+    void mMirrorsTheGhostAndThePlacedInstance() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter);
+            context.setTool(tool);
+            assertThat(tool.keyStrokePressed(context, javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_M, 0))).isTrue();
+            assertThat(tool.orientation().mirrored()).isTrue();
+            tool.mousePressed(context, TestToolContext.at(0, 0));
+            assertThat(context.openDocument().document().components()).singleElement()
+                    .satisfies(placed -> assertThat(placed.mirrored()).isTrue());
+        }
+    }
+
+    @Test
     void rotatesWithTheUsersBindingNotAFixedR() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
             PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter);

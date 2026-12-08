@@ -87,6 +87,8 @@ class CatalogMatchesEditorTest {
         actions.put("edit.delete", view.actions().delete());
         actions.put("edit.rotateClockwise", view.actions().rotateClockwise());
         actions.put("edit.rotateCounterClockwise", view.actions().rotateCounterClockwise());
+        actions.put("edit.mirrorHorizontal", view.actions().mirrorHorizontal());
+        actions.put("edit.mirrorVertical", view.actions().mirrorVertical());
         actions.put("edit.label", view.labelFeatures().actions().editLabel());
         actions.putAll(view.actions().moveActions());
         actions.put("view.zoomTool", view.actions().zoomTool());

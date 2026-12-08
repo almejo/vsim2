@@ -12,7 +12,7 @@ import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Guide;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.io.FragmentFormat;
@@ -312,7 +312,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         Map<String, Object> presetParameters = entry.get().parameters();
         GridPoint raw = viewport.snap(screenPoint.x, screenPoint.y);
         ComponentPlacement.place(this, type, presetParameters,
-                ComponentPlacement.snapped(this, type, presetParameters, raw, Rotation.R0).position(), Rotation.R0);
+                ComponentPlacement.snapped(this, type, presetParameters, raw, Orientation.UPRIGHT).position(), Orientation.UPRIGHT);
         useDefaultTool();
         requestFocusInWindow();
         return true;

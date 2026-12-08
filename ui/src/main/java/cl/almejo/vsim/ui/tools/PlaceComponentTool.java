@@ -5,7 +5,9 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Guide;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.ui.actions.MirrorRules;
 import cl.almejo.vsim.core.wiring.NewContact;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.snap.AlignmentLinesPainter;
@@ -35,7 +37,7 @@ public final class PlaceComponentTool extends PlacingTool {
     private final ComponentType type;
     /** A palette preset's parameters (NAND: {@code negate}) on top of the type's defaults; empty for a type. */
     private final Map<String, Object> presetParameters;
-    private Rotation rotation = Rotation.R0;
+    private Orientation orientation = Orientation.UPRIGHT;
     private GridPoint hover;
     /** The grid point under the pointer before the magnet. */
     private GridPoint rawHover;
@@ -55,7 +57,11 @@ public final class PlaceComponentTool extends PlacingTool {
     }
 
     public Rotation rotation() {
-        return rotation;
+        return orientation.rotation();
+    }
+
+    public Orientation orientation() {
+        return orientation;
     }
 
     @Override
@@ -92,7 +98,7 @@ public final class PlaceComponentTool extends PlacingTool {
     }
 
     private void snapHover(ToolContext context) {
-        snapped = ComponentPlacement.snapped(context, type, presetParameters, rawHover, rotation);
+        snapped = ComponentPlacement.snapped(context, type, presetParameters, rawHover, orientation);
         hover = snapped.position();
     }
 
@@ -102,16 +108,17 @@ public final class PlaceComponentTool extends PlacingTool {
             rawHover = event.snapped();
             snapHover(context);
         }
-        ComponentPlacement.place(context, type, presetParameters, hover, rotation);
+        ComponentPlacement.place(context, type, presetParameters, hover, orientation);
     }
 
     @Override
     public boolean keyStrokePressed(ToolContext context, javax.swing.KeyStroke stroke) {
-        Optional<Rotation> turned = RotateShortcuts.turned(context, stroke, rotation);
+        Optional<Orientation> turned = RotateShortcuts.reoriented(context, stroke, orientation,
+                MirrorRules.mirrorable(type.id()));
         if (turned.isEmpty()) {
             return false;
         }
-        rotation = turned.get();
+        orientation = turned.get();
         if (rawHover != null) {
             snapHover(context);
         }
@@ -129,7 +136,7 @@ public final class PlaceComponentTool extends PlacingTool {
     }
 
     private Component ghost(ToolContext context) {
-        return type.newComponent(PREVIEW_ID, hover, rotation,
+        return type.newComponent(PREVIEW_ID, hover, orientation,
                 ComponentPlacement.startingParameters(context, type, presetParameters), "");
     }
 

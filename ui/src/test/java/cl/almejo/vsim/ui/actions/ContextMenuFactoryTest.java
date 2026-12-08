@@ -57,7 +57,28 @@ class ContextMenuFactoryTest {
         Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().select(gate.id());
         assertThat(texts(contextMenu(Optional.of(gate), CLICK)))
-                .containsExactly("Configurar…", "---", "Rotar ↻", "Rotar ↺", "Borrar");
+                .containsExactly("Configurar…", "---", "Rotar y espejar", "Borrar");
+    }
+
+    @Test
+    void theTransformSubmenuHoldsTheFourItemsInTheComponentAndMultiSelectionMenus() {
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of());
+        Component other = place(openDocument, StandardComponentTypes.BUFFER, 10, 0, Map.of());
+        List<String> four = List.of("Rotar ↻", "Rotar ↺", "---", "Espejar ↔ (izquierda y derecha)",
+                "Espejar ↕ (arriba y abajo)");
+        view.canvas().selection().select(gate.id());
+        assertThat(texts(submenuOf(contextMenu(Optional.of(gate), CLICK)))).containsExactlyElementsOf(four);
+        view.canvas().selection().set(List.of(gate.id(), other.id()));
+        assertThat(texts(submenuOf(view.contextMenu(Optional.of(gate), CLICK)))).containsExactlyElementsOf(four);
+    }
+
+    private static javax.swing.JMenu submenuOf(JPopupMenu menu) {
+        for (java.awt.Component child : menu.getComponents()) {
+            if (child instanceof javax.swing.JMenu submenu && "Rotar y espejar".equals(submenu.getText())) {
+                return submenu;
+            }
+        }
+        throw new AssertionError("no «Rotar y espejar» submenu");
     }
 
     @Test
@@ -135,7 +156,7 @@ class ContextMenuFactoryTest {
         assertThat(texts(contextMenu(Optional.of(first), CLICK))).containsExactly("Uno");
         Component outsider = place(openDocument, StandardComponentTypes.BUFFER, 20, 0, Map.of(StandardComponentTypes.NEGATE, true));
         assertThat(texts(contextMenu(Optional.of(outsider), CLICK)))
-                .containsExactly("Configurar…", "---", "Rotar ↻", "Rotar ↺", "Borrar", "---", "Uno");
+                .containsExactly("Configurar…", "---", "Rotar y espejar", "Borrar", "---", "Uno");
     }
 
     @Test
@@ -148,7 +169,7 @@ class ContextMenuFactoryTest {
         Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().select(gate.id());
         assertThat(texts(contextMenu(Optional.of(gate), CLICK)))
-                .containsExactly("Configurar…", "---", "Rotar ↻", "Rotar ↺", "Borrar");
+                .containsExactly("Configurar…", "---", "Rotar y espejar", "Borrar");
         Component other = place(openDocument, StandardComponentTypes.BUFFER, 10, 0, Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().set(List.of(gate.id(), other.id()));
         assertThat(texts(contextMenu(Optional.of(gate), CLICK))).containsExactly("Borrar", "Rotar ↻");
@@ -170,7 +191,7 @@ class ContextMenuFactoryTest {
         Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().select(gate.id());
         assertThat(texts(view.contextMenu(Optional.of(gate), CLICK)))
-                .containsExactly("Configurar…", "Etiqueta…", "---", "Rotar ↻", "Rotar ↺", "Borrar",
+                .containsExactly("Configurar…", "Etiqueta…", "---", "Rotar y espejar", "Borrar",
                         "---", "Cortar", "Copiar", "Duplicar");
     }
 
@@ -183,8 +204,8 @@ class ContextMenuFactoryTest {
         Component moved = openDocument.document().component(gate.id()).orElseThrow();
         view.canvas().selection().select(gate.id());
         assertThat(texts(view.contextMenu(Optional.of(moved), CLICK)))
-                .containsExactly("Configurar…", "Etiqueta…", "Restaurar posición de la etiqueta", "---", "Rotar ↻",
-                        "Rotar ↺", "Borrar", "---", "Cortar", "Copiar", "Duplicar");
+                .containsExactly("Configurar…", "Etiqueta…", "Restaurar posición de la etiqueta", "---",
+                        "Rotar y espejar", "Borrar", "---", "Cortar", "Copiar", "Duplicar");
     }
 
     @Test

@@ -22,7 +22,8 @@ class ShortcutCatalogTest {
      */
     static final List<String> TRACK_C_IDS = List.of("file.new", "file.open", "file.save", "file.saveAs",
             "file.preferences", "file.exit", "edit.undo", "edit.redo", "edit.delete",
-            "edit.rotateClockwise", "edit.rotateCounterClockwise", "edit.configure", "edit.cut", "edit.copy",
+            "edit.rotateClockwise", "edit.rotateCounterClockwise", "edit.mirrorHorizontal", "edit.mirrorVertical",
+            "edit.configure", "edit.cut", "edit.copy",
             "edit.paste", "edit.duplicate", "edit.selectAll", "view.nextProblem", "view.previousProblem",
             "edit.label", "view.circuitTree", "view.palette",
             "view.properties", "view.problems", "view.notes", "view.memoryMap",
@@ -45,10 +46,10 @@ class ShortcutCatalogTest {
     }
 
     @Test
-    void noTwoEntriesShareADefaultStrokeAndSixtyFiveHaveOne() {
+    void noTwoEntriesShareADefaultStrokeAndSixtySevenHaveOne() {
         List<KeyStroke> defaults = ShortcutCatalog.entries().stream()
                 .map(ShortcutEntry::defaultStroke).flatMap(Optional::stream).toList();
-        assertThat(defaults).doesNotHaveDuplicates().hasSize(65);
+        assertThat(defaults).doesNotHaveDuplicates().hasSize(67);
         assertThat(defaults).noneMatch(KeyBindings::isReserved);
         assertThat(ids()).containsSubsequence("edit.copy", "edit.copyCapture", "edit.paste");
     }
@@ -122,6 +123,10 @@ class ShortcutCatalogTest {
                         Optional.of(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0))));
         assertThat(ShortcutCatalog.find("edit.rotateCounterClockwise").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK));
+        assertThat(ShortcutCatalog.find("edit.mirrorHorizontal").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0));
+        assertThat(ShortcutCatalog.find("edit.mirrorVertical").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.SHIFT_DOWN_MASK));
         assertThat(ShortcutCatalog.find("edit.label").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0));
         assertThat(ShortcutCatalog.find("view.previousProblem").orElseThrow().defaultStroke())

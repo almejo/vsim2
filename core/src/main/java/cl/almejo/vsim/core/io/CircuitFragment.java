@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.io;
 
+import cl.almejo.vsim.core.command.MirrorElementsCommand;
 import cl.almejo.vsim.core.command.RotateElementsCommand;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
@@ -119,17 +120,29 @@ public record CircuitFragment(List<Component> components, List<Wire> wires, List
      * and moved so its bounds start again at (0,0). A fragment of one lone text label comes back as it was.
      */
     public CircuitFragment rotated(boolean clockwise, ComponentTypeRegistry registry) {
-        List<DocumentElement> turned = RotateElementsCommand.turnedGroup(elements(), clockwise, registry);
+        return fromGroup(RotateElementsCommand.turnedGroup(elements(), clockwise, registry), registry);
+    }
+
+    /**
+     * This fragment mirrored as a group, like Espejar mirrors a selection ({@link MirrorElementsCommand}), and moved so
+     * its bounds start again at (0,0).
+     */
+    public CircuitFragment mirrored(MirrorElementsCommand.Direction direction, ComponentTypeRegistry registry) {
+        return fromGroup(MirrorElementsCommand.mirroredGroup(elements(), direction, registry), registry);
+    }
+
+    /** The fragment of {@code group} (this fragment's elements changed, in {@link #elements} order), back at (0,0). */
+    private CircuitFragment fromGroup(List<DocumentElement> group, ComponentTypeRegistry registry) {
         int componentCount = components.size();
         int wireCount = componentCount + wires.size();
         int labelCount = wireCount + labels.size();
         int frameCount = labelCount + frames.size();
         CircuitFragment result = new CircuitFragment(
-                turned.subList(0, componentCount).stream().map(Component.class::cast).toList(),
-                turned.subList(componentCount, wireCount).stream().map(Wire.class::cast).toList(),
-                turned.subList(wireCount, labelCount).stream().map(TextLabel.class::cast).toList(), definitions,
-                turned.subList(labelCount, frameCount).stream().map(Frame.class::cast).toList(),
-                turned.subList(frameCount, turned.size()).stream().map(StickyNote.class::cast).toList());
+                group.subList(0, componentCount).stream().map(Component.class::cast).toList(),
+                group.subList(componentCount, wireCount).stream().map(Wire.class::cast).toList(),
+                group.subList(wireCount, labelCount).stream().map(TextLabel.class::cast).toList(), definitions,
+                group.subList(labelCount, frameCount).stream().map(Frame.class::cast).toList(),
+                group.subList(frameCount, group.size()).stream().map(StickyNote.class::cast).toList());
         Bounds bounds = result.bounds(registry);
         return result.translate(-bounds.x(), -bounds.y());
     }

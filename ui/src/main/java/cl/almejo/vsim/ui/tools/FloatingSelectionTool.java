@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.tools;
 
+import cl.almejo.vsim.core.command.MirrorElementsCommand;
 import cl.almejo.vsim.core.command.PasteCommand;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
@@ -12,6 +13,7 @@ import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.tunnel.TunnelKind;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import cl.almejo.vsim.core.wiring.NewContact;
+import cl.almejo.vsim.ui.actions.MirrorRules;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.snap.AlignmentLinesPainter;
 import cl.almejo.vsim.ui.snap.ContactCache;
@@ -217,7 +219,8 @@ public final class FloatingSelectionTool implements Tool {
 
     /**
      * The user's rotate shortcuts turn the whole floating fragment a quarter turn, the way Girar turns a selection (it
-     * keeps its top-left where it was); nothing reaches the document until it is dropped, so it is still one undo step.
+     * keeps its top-left where it was), and the mirror shortcuts mirror it as a group (nothing happens while it holds a
+     * part that cannot be mirrored); nothing reaches the document until it is dropped, so it is still one undo step.
      */
     @Override
     public boolean keyStrokePressed(ToolContext context, javax.swing.KeyStroke stroke) {
@@ -225,10 +228,17 @@ public final class FloatingSelectionTool implements Tool {
             return false;
         }
         Optional<Boolean> clockwise = RotateShortcuts.clockwise(context, stroke);
-        if (clockwise.isEmpty()) {
+        Optional<MirrorElementsCommand.Direction> mirror = RotateShortcuts.mirror(context, stroke);
+        if (clockwise.isEmpty() && mirror.isEmpty()) {
             return false;
         }
-        fragment = fragment.rotated(clockwise.get(), types(context));
+        if (clockwise.isPresent()) {
+            fragment = fragment.rotated(clockwise.get(), types(context));
+        } else if (MirrorRules.mirrorable(fragment.components())) {
+            fragment = fragment.mirrored(mirror.get(), types(context));
+        } else {
+            return true; // a screen in the group cannot be mirrored: the key does nothing
+        }
         place(context);
         context.repaint();
         return true;

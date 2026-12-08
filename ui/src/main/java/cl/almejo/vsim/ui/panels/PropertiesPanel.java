@@ -552,6 +552,8 @@ public final class PropertiesPanel extends VerticalScrollPanel {
                 () -> labelCommand(id, field).ifPresent(openDocument::execute));
         listenForCommit(field, applyLabel);
         textField = field;
+        OrientationText.of(component.orientation())
+                .ifPresent(text -> addRow(Messages.text("properties.orientation"), new JLabel(text)));
         if (type.parameters().isEmpty()) {
             pendingEdits = applyLabel;
             addExtensionRows(component);

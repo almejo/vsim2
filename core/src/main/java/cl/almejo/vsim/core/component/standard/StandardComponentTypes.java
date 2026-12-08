@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 /** The built-in components, with VSim's geometry converted to grid units. */
@@ -628,6 +629,19 @@ public final class StandardComponentTypes {
      */
     public static boolean isSwitchOrPushButton(String typeId) {
         return SWITCH.equals(typeId) || PUSH_BUTTON.equals(typeId);
+    }
+
+    /**
+     * The parts whose body is something to read (a screen, a table, a keyboard, a diagram, a display) and that are
+     * never mirrored: they are also the ones the user can resize, and a mirror would grow their box away from the grip.
+     * A {@link cl.almejo.vsim.core.document.Component} of one of these is always unmirrored, whatever route made it.
+     */
+    private static final Set<String> NEVER_MIRRORED = Set.of(TERMINAL, KEYBOARD, UART_16550, TIME_DIAGRAM,
+            SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX);
+
+    /** Whether a part of type {@code typeId} can be mirrored (every part but those of {@link #NEVER_MIRRORED}). */
+    public static boolean isMirrorable(String typeId) {
+        return !NEVER_MIRRORED.contains(typeId);
     }
 
     /** True for both 7-segment displays. */

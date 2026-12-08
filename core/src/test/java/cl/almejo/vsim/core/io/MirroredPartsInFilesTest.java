@@ -69,6 +69,17 @@ class MirroredPartsInFilesTest {
     }
 
     @Test
+    void aHandWrittenMirrorOnAPartThatCannotBeMirroredIsReadUnmirrored() throws CircuitFormatException {
+        CircuitDocument read = format.read("""
+                {"formatVersion":7,"kind":"circuit","components":[{"id":"c1","type":"terminal","x":1,"y":1,
+                 "rotation":1,"mirrored":true}]}
+                """);
+        Component terminal = read.components().getFirst();
+        assertThat(terminal.mirrored()).isFalse();
+        assertThat(terminal.rotation()).isEqualTo(Rotation.R90);
+    }
+
+    @Test
     void aHandWrittenMirrorIsRead() throws CircuitFormatException {
         CircuitDocument read = format.read("""
                 {"formatVersion":7,"kind":"circuit","components":[{"id":"c1","type":"buffer","x":1,"y":1,

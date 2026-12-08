@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.ElementBounds;
 import cl.almejo.vsim.core.component.standard.MultiBitOrientation;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
@@ -89,7 +90,9 @@ public final class MirrorElementsCommand implements Command {
     }
 
     private List<Mirror> mirroredElements(List<DocumentElement> elements) {
-        Optional<Bounds> bounds = ElementBounds.union(elements, registry);
+        boolean holdsAScreen = elements.stream().anyMatch(element -> element instanceof Component component
+                && !StandardComponentTypes.isMirrorable(component.typeId()));
+        Optional<Bounds> bounds = holdsAScreen ? Optional.empty() : ElementBounds.union(elements, registry);
         if (bounds.isEmpty()) {
             return List.of();
         }
