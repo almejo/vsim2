@@ -165,16 +165,30 @@ final class ExportDraft {
         return List.copyOf(notes);
     }
 
+    /** Logisim's attribute for the side a part faces. */
+    static final String FACING_ATTRIBUTE = "facing";
+    /** Logisim's attribute for where a select (or a decoder's row) sits, and its value for the bottom-right side. */
+    private static final String SELECT_LOCATION_ATTRIBUTE = "selloc";
+    private static final String SELECT_AT_BOTTOM_RIGHT = "tr";
+
+    /**
+     * The rotation a part is written with: a mirrored part counts as a half turn more, the turn that keeps the sides
+     * its pins are on (Logisim has no mirror for most parts; the difference is noted).
+     */
+    static Rotation exportedRotation(Component component) {
+        return component.mirrored() ? component.rotation().clockwise().clockwise() : component.rotation();
+    }
+
     /** The Logisim part, unless the rule left it out (or never named one). */
     Optional<ExportedPart> result() {
         if (leftOut || name.isEmpty()) {
             return Optional.empty();
         }
         Map<String, String> finalAttributes = new LinkedHashMap<>();
-        Rotation turn = component.mirrored() ? component.rotation().clockwise().clockwise() : component.rotation();
-        naturalFacing.ifPresent(natural -> finalAttributes.put("facing", natural.turnedBy(turn).text()));
+        Rotation turn = exportedRotation(component);
+        naturalFacing.ifPresent(natural -> finalAttributes.put(FACING_ATTRIBUTE, natural.turnedBy(turn).text()));
         if (keepsMirror && component.mirrored()) {
-            finalAttributes.put("selloc", "tr");
+            finalAttributes.put(SELECT_LOCATION_ATTRIBUTE, SELECT_AT_BOTTOM_RIGHT);
         }
         finalAttributes.putAll(attributes);
         if (labelled && !component.label().isBlank()) {
