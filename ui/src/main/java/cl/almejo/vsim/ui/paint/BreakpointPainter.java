@@ -54,7 +54,7 @@ public final class BreakpointPainter implements ComponentPainter {
         double anchor = across ? VALUE_LEFT + VALUE_SIZE / 2 : VALUE_LEFT;
         PainterSupport.uprightText(graphics, ellipsized(shownValue(resolved), available), anchor, middle,
                 VALUE_SIZE, active ? scheme.text() : scheme.wireHighImpedance(),
-                across ? PainterSupport.ALIGN_CENTER : PainterSupport.ALIGN_LEFT);
+                across ? PainterSupport.ALIGN_CENTER : PainterSupport.alongLocalX(graphics, PainterSupport.ALIGN_LEFT));
         PainterSupport.pinDots(graphics, shaped, scheme);
     }
 

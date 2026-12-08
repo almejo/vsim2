@@ -1,9 +1,11 @@
 package cl.almejo.vsim.ui.paint;
 
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.text.AttributedCharacterIterator;
 import java.util.ArrayList;
@@ -18,7 +20,13 @@ import java.util.List;
 final class GlyphRecordingGraphics extends ForwardingGraphics {
 
     /** A text drawn with {@code transform} (its whole linear part as the screen sees it). */
-    record GlyphRun(String text, AffineTransform transform) {
+    record GlyphRun(String text, AffineTransform transform, Rectangle2D localBounds) {
+
+        /** Where the text's ink box sits on screen. */
+        Rectangle2D screenBounds() {
+            return transform.createTransformedShape(localBounds).getBounds2D();
+        }
+
 
         /** True when the text comes out mirrored on screen: the transform flips it. */
         boolean mirrored() {
@@ -62,37 +70,41 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
         return new GlyphRecordingGraphics(created, glyphRuns, shapeTransforms);
     }
 
-    private void recordText(String text) {
-        glyphRuns.add(new GlyphRun(text, getTransform()));
+    private void recordText(String text, double x, double y) {
+        FontMetrics metrics = getFontMetrics();
+        glyphRuns.add(new GlyphRun(text, getTransform(), new Rectangle2D.Double(x, y - metrics.getAscent(),
+                metrics.stringWidth(text), metrics.getAscent() + metrics.getDescent())));
     }
 
     @Override
     public void drawString(String text, int x, int y) {
-        recordText(text);
+        recordText(text, x, y);
         super.drawString(text, x, y);
     }
 
     @Override
     public void drawString(String text, float x, float y) {
-        recordText(text);
+        recordText(text, x, y);
         super.drawString(text, x, y);
     }
 
     @Override
     public void drawString(AttributedCharacterIterator iterator, int x, int y) {
-        recordText(textOf(iterator));
+        recordText(textOf(iterator), x, y);
         super.drawString(iterator, x, y);
     }
 
     @Override
     public void drawString(AttributedCharacterIterator iterator, float x, float y) {
-        recordText(textOf(iterator));
+        recordText(textOf(iterator), x, y);
         super.drawString(iterator, x, y);
     }
 
     @Override
     public void drawGlyphVector(GlyphVector glyphs, float x, float y) {
-        recordText("glyphs×" + glyphs.getNumGlyphs());
+        glyphRuns.add(new GlyphRun("glyphs×" + glyphs.getNumGlyphs(), getTransform(),
+                new Rectangle2D.Double(x + glyphs.getVisualBounds().getX(), y + glyphs.getVisualBounds().getY(),
+                        glyphs.getVisualBounds().getWidth(), glyphs.getVisualBounds().getHeight())));
         super.drawGlyphVector(glyphs, x, y);
     }
 

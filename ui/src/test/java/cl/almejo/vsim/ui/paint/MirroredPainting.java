@@ -8,6 +8,8 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Orientation;
 
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +41,21 @@ final class MirroredPainting {
             graphics.dispose();
         }
         return graphics;
+    }
+
+    /** The box of {@code type} placed as {@link #painted} places it, in the image's pixels. */
+    static Rectangle2D placedBox(ComponentType type, Map<String, Object> parameters, Orientation orientation) {
+        Component component = type.newComponent(new ElementId("mirror-check"), POSITION, orientation, parameters,
+                "");
+        return ComponentDrawing.documentBounds(type, component);
+    }
+
+    /** Where the local point ({@code localX}, {@code localY}), in pixels, of the placed part lands in the image. */
+    static Point2D placedPoint(ComponentType type, Map<String, Object> parameters, Orientation orientation,
+                               double localX, double localY) {
+        Component component = type.newComponent(new ElementId("mirror-check"), POSITION, orientation, parameters,
+                "");
+        return PartTransform.placement(type, component).transform(new Point2D.Double(localX, localY), null);
     }
 
     /**
