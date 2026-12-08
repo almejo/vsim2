@@ -60,7 +60,7 @@ final class EquationsStep extends JPanel {
                     minimization.get(), animations)));
         } else {
             add(equations(Messages.text("machine.convert.equations.oneHot"),
-                    ConversionTexts.readCards(shown, model.machine())));
+                    ReadCards.of(shown, model.machine())));
         }
         revalidate();
         repaint();

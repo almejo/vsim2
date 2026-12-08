@@ -15,9 +15,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The names of a converted machine's columns. An input or output column is a pin bit: the pin's own name, or for a
- * side «Como un bus» the bus pin's name and the bit's index ({@code in0}, {@code out1}; bit k is the k-th name of the
- * side). State bits and excitation columns get their usual names ({@code Q1}, {@code D1}) unless a pin already has
+ * The names of a converted machine's columns. An input column is a pin bit called as the conditions call it (the pin's
+ * name, also for a side «Como un bus»: {@code s3}); an output column is the pin's own name or, for a side «Como un
+ * bus», the bus pin's name and the bit's index ({@code out1}; bit k is the k-th name of the side). State bits and excitation columns get their usual names ({@code Q1}, {@code D1}) unless a pin already has
  * that name, ignoring case like a truth table: then a {@code _} is added until it is free.
  */
 final class ConversionColumns {
@@ -60,7 +60,12 @@ final class ConversionColumns {
         List<PinBit> bits = new ArrayList<>();
         for (int index = 0; index < pins.size(); index++) {
             String name = pins.get(index).name();
-            bits.add(bus ? new PinBit(busName + index, name, index) : new PinBit(name, name, 0));
+            if (!bus) {
+                bits.add(new PinBit(name, name, 0));
+            } else {
+                // an input bit is called as the conditions call it (s3); an output bit has the bus pin's name and index
+                bits.add(new PinBit(side == MachinePinEdits.Side.INPUT ? name : busName + index, name, index));
+            }
         }
         return bits;
     }

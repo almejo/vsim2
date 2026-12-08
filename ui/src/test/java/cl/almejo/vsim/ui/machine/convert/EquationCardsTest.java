@@ -273,4 +273,83 @@ class EquationCardsTest {
 
         assertThat(maps.explainedGroup()).isZero();
     }
+
+    private static EquationCard card(EquationsStep step, String title) {
+        return step.equationCards().stream().filter(card -> card.title().equals(title)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void aOneFlipFlopCardGivesEachTermItsOwnColourAndALineWithAMatchingPill() {
+        EquationCard card = card(assistant(StateEncoding.ONE_HOT).equationsStep(), "DVerde");
+
+        List<EquationCard.Line> termLines = card.lines().stream().filter(line -> line.colorIndex() >= 0).toList();
+        List<Integer> colours = card.equation().runs().stream().map(ColoredExpression.Run::colorIndex)
+                .filter(colour -> colour >= 0).toList();
+
+        assertThat(termLines).hasSize(2);
+        assertThat(colours).containsExactly(0, 1);
+        assertThat(termLines).extracting(EquationCard.Line::colorIndex).containsExactlyElementsOf(colours);
+        assertThat(termLines).extracting(EquationCard.Line::term).allSatisfy(term -> assertThat(card.equation().text())
+                .contains(term));
+        assertThat(termLines.getFirst().explanation()).contains("Rojo").contains("N");
+        assertThat(card.equation().text()).startsWith("DVerde = ");
+    }
+
+    @Test
+    void hoveringATermOfAOneFlipFlopCardLightsItsLineAndHoveringALineLightsItsTerm() {
+        EquationCard card = card(assistant(StateEncoding.ONE_HOT).equationsStep(), "DVerde");
+        assertThat(card.highlightedLine()).isEqualTo(-1);
+
+        card.hover().setGroup(1);
+
+        assertThat(card.highlightedLine()).isEqualTo(card.lines().indexOf(card.lines().stream()
+                .filter(line -> line.colorIndex() == 1).findFirst().orElseThrow()));
+        assertThat(card.equation().emphasized()).isEqualTo(1);
+
+        card.hover().setGroup(-1);
+        card.pointAtLine(card.lines().indexOf(card.lines().stream().filter(line -> line.colorIndex() == 0)
+                .findFirst().orElseThrow()));
+
+        assertThat(card.equation().emphasized()).isZero();
+        card.hover().togglePin(0);
+        assertThat(card.hover().pinnedGroup()).isZero();
+    }
+
+    @Test
+    void theComplementOfAnInitialStatesSumKeepsItsTermsColouredInsideTheParentheses() {
+        EquationCard card = card(assistant(StateEncoding.ONE_HOT).equationsStep(), "DRojo");
+
+        assertThat(card.equation().runs()).extracting(ColoredExpression.Run::colorIndex).contains(0, 1);
+        assertThat(card.equation().text()).endsWith(")'");
+        assertThat(card.lines().stream().filter(line -> line.colorIndex() >= 0)).hasSize(2);
+    }
+
+    @Test
+    void anOutputReadFromTheStatesFollowsTheSameShape() {
+        EquationCard card = card(assistant(StateEncoding.ONE_HOT).equationsStep(), "R");
+
+        assertThat(card.equation().text()).isEqualTo("R = QRojo'");
+        assertThat(card.equation().runs()).extracting(ColoredExpression.Run::colorIndex).contains(0);
+        assertThat(card.lines().getFirst().colorIndex()).isZero();
+        assertThat(card.lines().getFirst().explanation()).contains("Rojo");
+    }
+
+    /** Two states and a bus of inputs s0, s1 whose conditions read the bits by name. */
+    private static StateMachine busMachine() {
+        List<MachineState> states = List.of(state("n", "Normal", 0, ""), state("a", "Alarma", 100, "S"));
+        List<MachineTransition> arrows = List.of(arrow("t1", "n", "a", "s0 + s1"), arrow("t2", "a", "n", "s0'"));
+        return new StateMachine(states, arrows, Optional.of("n"), List.of("s0", "s1"), List.of("S"), true, false,
+                StateMachine.EDGE_RISING, List.of());
+    }
+
+    @Test
+    void aBusInputsBitsAreCalledAsTheConditionsCallThemInEveryEquation() {
+        for (StateEncoding encoding : List.of(StateEncoding.ONE_HOT, StateEncoding.BINARY, StateEncoding.GRAY)) {
+            ConversionAssistant assistant = assistant(busMachine(), encoding);
+            List<String> texts = assistant.equationsStep().texts();
+            String all = String.join("\n", texts);
+
+            assertThat(all).as(encoding.name()).contains("s0").doesNotContain("in0").doesNotContain("in1");
+        }
+    }
 }

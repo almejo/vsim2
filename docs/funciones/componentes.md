@@ -462,8 +462,11 @@ máquina sigue sin poder, y su aviso dice que «Convertir a circuito…» la pas
    las tres cosas: al pasar el puntero por un grupo del mapa, un término de la ecuación o una línea se marcan los
    otros dos, y un clic lo deja fijo; «¿Por qué?» muestra el álgebra del grupo, como en «Circuito desde tabla de
    verdad». Con 6 variables o más la tarjeta va sin mapa y arriba se dice por qué. Con un flip-flop por estado no hace
-   falta Karnaugh: cada ecuación se lee de las flechas que llegan al estado («Llegan a S1: desde S0 con x.»), y se
-   explica por qué la del estado inicial va negada.
+   falta Karnaugh: cada ecuación se lee de las flechas que llegan al estado, y la tarjeta es de la misma familia, sin
+   mapa: cada término de la ecuación (una flecha, o quedarse en el estado) tiene su color y debajo su línea con una
+   pastilla de ese color («Desde S0 con x»); al pasar el puntero por un término o por su línea se marcan los dos, y un
+   clic lo deja fijo. Las salidas («Z = QS1») van igual, y se explica por qué la del estado inicial va negada. Las
+   entradas de un bus se llaman en las ecuaciones como en las condiciones (`s0`, `s1`…), no `in0`, `in1`.
 5. **Crear**: arriba un formulario corto, con las etiquetas alineadas a la derecha en una columna: el nombre del
    componente nuevo («Detector 11 · circuito»), los flip-flops (D, JK o T), las compuertas (AND / OR / NOT, Solo NAND
    o Solo NOR, también con un flip-flop por estado) y el código del paso 2. Debajo, en un recuadro suave, «Lo que se
