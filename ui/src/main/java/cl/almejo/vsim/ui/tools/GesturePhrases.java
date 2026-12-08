@@ -2,11 +2,16 @@ package cl.almejo.vsim.ui.tools;
 
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.wiring.InvertModifierNames;
 import cl.almejo.vsim.ui.wiring.WiresFollow;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The texts of {@link Tool#gesturePhrase}: one line per gesture saying what the next click and the keys that act right
@@ -51,44 +56,52 @@ final class GesturePhrases {
 
     /** A copied fragment following the pointer. */
     static String pasting(ToolContext context) {
-        return withRotateKeys(context, "gesture.pasting", "gesture.pastingNoRotate");
+        return withKeys(context, true, "gesture.pasting", "gesture.pastingNoRotate");
     }
 
     /** A fragment dragged out of the palette (a user component) following the pointer. */
     static String dropping(String componentName, ToolContext context) {
-        return withRotateKeys(context, "gesture.dropping", "gesture.droppingNoRotate", componentName);
+        return withKeys(context, true, "gesture.dropping", "gesture.droppingNoRotate", componentName);
     }
 
     /** A part from the palette following the pointer. */
     static String placing(String componentName, ToolContext context) {
-        return withRotateKeys(context, "gesture.placing", "gesture.placingNoRotate", componentName);
+        return withKeys(context, true, "gesture.placing", "gesture.placingNoRotate", componentName);
+    }
+
+    /** A part that cannot be mirrored (a screen) following the pointer: only the rotate keys are offered. */
+    static String placingWithoutMirror(String componentName, ToolContext context) {
+        return withKeys(context, false, "gesture.placing", "gesture.placingNoRotate", componentName);
     }
 
     /**
-     * {@code key} with the user's rotate and mirror keys, as one phrase, as the last argument, or {@code keyWithoutKeys} when both are unbound;
-     * {@code leading} come first.
+     * {@code key} with the user's rotate keys and, when {@code mirrorable}, mirror keys, as one phrase, as the last
+     * argument, or {@code keyWithoutKeys} when none is bound; {@code leading} come first.
      */
-    private static String withRotateKeys(ToolContext context, String key, String keyWithoutKeys, Object... leading) {
-        java.util.List<String> phrases = new java.util.ArrayList<>();
+    private static String withKeys(ToolContext context, boolean mirrorable, String key, String keyWithoutKeys,
+                                   Object... leading) {
+        List<String> phrases = new ArrayList<>();
         keysOf(context, "edit.rotateClockwise", "edit.rotateCounterClockwise")
                 .ifPresent(keys -> phrases.add(Messages.format("gesture.rotateKeys", keys)));
-        keysOf(context, "edit.mirrorHorizontal", "edit.mirrorVertical")
-                .ifPresent(keys -> phrases.add(Messages.format("gesture.mirrorKeys", keys)));
+        if (mirrorable) {
+            keysOf(context, "edit.mirrorHorizontal", "edit.mirrorVertical")
+                    .ifPresent(keys -> phrases.add(Messages.format("gesture.mirrorKeys", keys)));
+        }
         if (phrases.isEmpty()) {
             return Messages.format(keyWithoutKeys, leading);
         }
-        Object[] arguments = java.util.Arrays.copyOf(leading, leading.length + 1);
+        Object[] arguments = Arrays.copyOf(leading, leading.length + 1);
         arguments[leading.length] = String.join(Messages.text("gesture.separator"), phrases);
         return Messages.format(key, arguments);
     }
 
     /** The user's keys for the catalog entries {@code ids} joined with «/», empty when none is bound. */
-    private static java.util.Optional<String> keysOf(ToolContext context, String... ids) {
-        String keys = java.util.stream.Stream.of(ids)
+    private static Optional<String> keysOf(ToolContext context, String... ids) {
+        String keys = Stream.of(ids)
                 .map(context::shortcut)
-                .flatMap(java.util.Optional::stream)
-                .map(cl.almejo.vsim.ui.shortcuts.KeyNames::describe)
-                .collect(java.util.stream.Collectors.joining(" / "));
-        return keys.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(keys);
+                .flatMap(Optional::stream)
+                .map(KeyNames::describe)
+                .collect(Collectors.joining(" / "));
+        return keys.isEmpty() ? Optional.empty() : Optional.of(keys);
     }
 }

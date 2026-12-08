@@ -175,6 +175,13 @@ class GesturePhraseTest {
     }
 
     @Test
+    void placingAPartThatCannotBeMirroredDoesNotOfferTheMirrorKeys() {
+        ComponentType terminal = context.openDocument().registry().require(StandardComponentTypes.TERMINAL);
+
+        assertThat(phrase(new PlaceComponentTool(terminal))).contains("R / Mayús+R: gira").doesNotContain("espeja");
+    }
+
+    @Test
     void placingAPartNamesTheRotationKeysTheUserChose() {
         ComponentType clock = context.openDocument().registry().require(StandardComponentTypes.CLOCK);
         context.keyBindings.assign("edit.rotateClockwise", javax.swing.KeyStroke.getKeyStroke(

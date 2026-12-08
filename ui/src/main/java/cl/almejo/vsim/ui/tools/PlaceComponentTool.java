@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.snap.ContactDots;
 import cl.almejo.vsim.ui.snap.MatchedGuides;
 import cl.almejo.vsim.ui.snap.SnappedPlacement;
 
+import javax.swing.KeyStroke;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
 import java.util.List;
@@ -66,7 +67,9 @@ public final class PlaceComponentTool extends PlacingTool {
 
     @Override
     public String gesturePhrase(ToolContext context) {
-        return GesturePhrases.placing(Messages.componentName(type, presetParameters), context);
+        String name = Messages.componentName(type, presetParameters);
+        return StandardComponentTypes.isMirrorable(type.id()) ? GesturePhrases.placing(name, context)
+                : GesturePhrases.placingWithoutMirror(name, context);
     }
 
     @Override
@@ -112,7 +115,7 @@ public final class PlaceComponentTool extends PlacingTool {
     }
 
     @Override
-    public boolean keyStrokePressed(ToolContext context, javax.swing.KeyStroke stroke) {
+    public boolean keyStrokePressed(ToolContext context, KeyStroke stroke) {
         // A part that cannot be mirrored (a screen) takes the mirror keys and keeps its orientation.
         Optional<Orientation> turned = RotateShortcuts.turned(context, stroke, orientation).or(
                 () -> RotateShortcuts.mirrored(context, stroke, orientation)
