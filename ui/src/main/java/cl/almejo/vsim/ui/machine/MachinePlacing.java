@@ -9,7 +9,9 @@ import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * What «Convertir a circuito…», «Duplicar como otra máquina» and «¿Qué máquina es?» do with the component they make:
@@ -49,11 +51,18 @@ final class MachinePlacing {
     /** As above; {@code alongside} gives the edits that join the placing's undo step when the click comes. */
     static void arm(EditorView shown, ComponentDefinition definition, Kind kind,
                     Function<CircuitDocument, List<Command>> alongside) {
+        arm(shown, definition, kind, alongside, Optional::empty);
+    }
+
+    /** As above; {@code refusal}, asked at the click, may refuse the placing with its reason. */
+    static void arm(EditorView shown, ComponentDefinition definition, Kind kind,
+                    Function<CircuitDocument, List<Command>> alongside, Supplier<Optional<String>> refusal) {
         DefinitionBundle bundle = DefinitionBundle.of(definition,
                 shown.openDocument().circuit().document()::definition);
         PlaceDefinitionTool.Extras extras = PlaceDefinitionTool.Extras.of(kind.undoLabel,
                 Messages.format("machine.place.hint", definition.name()),
-                Messages.format(kind.cancelledKey, definition.name()), kind.enterPlaced, alongside);
+                Messages.format(kind.cancelledKey, definition.name()), kind.enterPlaced, alongside)
+                .refusingWhen(refusal);
         PlaceDefinitionTool.arm(shown, bundle, extras);
     }
 }

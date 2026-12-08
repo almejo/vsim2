@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Where «Convertir a circuito…» starts (decision 5 of hitos 5–7): one action, the same everywhere — Lógica ▸
@@ -218,19 +219,29 @@ final class MachineConvertEntries {
      */
     void create(Target target, ComponentDefinition definition) {
         OpenDocument place = target.place();
-        boolean same = place.circuit().document().definition(target.machine().id())
-                .flatMap(ComponentDefinition::machine).filter(target.stateMachine()::equals).isPresent();
-        if (!same) {
-            view.showNotice(Messages.text("machine.convert.stale"));
+        Optional<String> refused = stale(target);
+        if (refused.isPresent()) {
+            view.showNotice(refused.get());
             return;
         }
+        Supplier<Optional<String>> refusal = () -> stale(target);
         if (place == view.openDocument()) {
-            MachinePlacing.arm(view, definition, MachinePlacing.Kind.CONVERT, comparing(target, definition));
+            MachinePlacing.arm(view, definition, MachinePlacing.Kind.CONVERT, comparing(target, definition), refusal);
             return;
         }
         view.windowCommands().showPlace(place, Optional.empty(), Optional.empty())
                 .ifPresent(shown -> MachinePlacing.arm(shown, definition, MachinePlacing.Kind.CONVERT,
-                        comparing(target, definition)));
+                        comparing(target, definition), refusal));
+    }
+
+    /**
+     * Why the circuit made from {@code target} may not be created: the machine is no longer the one the assistant
+     * converted (the AI may edit it while the assistant is open, or between «Crear» and the click that places).
+     */
+    private static Optional<String> stale(Target target) {
+        boolean same = target.place().circuit().document().definition(target.machine().id())
+                .flatMap(ComponentDefinition::machine).filter(target.stateMachine()::equals).isPresent();
+        return same ? Optional.empty() : Optional.of(Messages.text("machine.convert.stale"));
     }
 
     /**

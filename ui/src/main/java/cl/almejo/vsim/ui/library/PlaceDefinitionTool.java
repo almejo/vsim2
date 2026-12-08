@@ -28,6 +28,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Places an instance of a user definition where the user clicks: the definitions it needs and the instance are one
@@ -59,23 +60,26 @@ public final class PlaceDefinitionTool extends PlacingTool {
 
         /** A piece of a definition that already exists: «Agregar» as its undo step, no hint, nothing to say on Esc. */
         public static final Extras NONE = new Extras("command.add", "", Optional.empty(), false,
-                document -> List.of());
+                document -> List.of(), Optional::empty);
 
         private final String undoLabel;
         private final String hint;
         private final Optional<String> cancelled;
         private final boolean enterPlaced;
         private final Function<CircuitDocument, List<Command>> alongside;
+        /** Asked at the click: why the piece may no longer be placed (what it was made from changed meanwhile). */
+        private final Supplier<Optional<String>> refusal;
         /** Whether the piece was placed or the cancel told already, by the tool of any pane. */
         private final AtomicBoolean settled = new AtomicBoolean();
 
         private Extras(String undoLabel, String hint, Optional<String> cancelled, boolean enterPlaced,
-                       Function<CircuitDocument, List<Command>> alongside) {
+                       Function<CircuitDocument, List<Command>> alongside, Supplier<Optional<String>> refusal) {
             this.undoLabel = Objects.requireNonNull(undoLabel, "undoLabel");
             this.hint = Objects.requireNonNull(hint, "hint");
             this.cancelled = Objects.requireNonNull(cancelled, "cancelled");
             this.enterPlaced = enterPlaced;
             this.alongside = Objects.requireNonNull(alongside, "alongside");
+            this.refusal = Objects.requireNonNull(refusal, "refusal");
         }
 
         public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced) {
@@ -93,7 +97,15 @@ public final class PlaceDefinitionTool extends PlacingTool {
          */
         public static Extras of(String undoLabel, String hint, String cancelled, boolean enterPlaced,
                                 Function<CircuitDocument, List<Command>> alongside) {
-            return new Extras(undoLabel, hint, Optional.of(cancelled), enterPlaced, alongside);
+            return new Extras(undoLabel, hint, Optional.of(cancelled), enterPlaced, alongside, Optional::empty);
+        }
+
+        /**
+         * These extras, the click asking {@code newRefusal} first: when it gives a reason, nothing is placed, the
+         * reason is told and the tool ends (a converted machine edited between «Crear» and the click).
+         */
+        public Extras refusingWhen(Supplier<Optional<String>> newRefusal) {
+            return new Extras(undoLabel, hint, cancelled, enterPlaced, alongside, newRefusal);
         }
 
         /** True the first time only, on whichever pane: the piece is placed, or its cancel is told, once. */
@@ -133,7 +145,13 @@ public final class PlaceDefinitionTool extends PlacingTool {
         OpenDocument openDocument = context.openDocument();
         Component instance = type.newComponent(openDocument.document().newComponentId(), event.snapped(), rotation,
                 Map.of(), "");
+        Optional<String> refused = extras.refusal.get();
         extras.settle();
+        if (refused.isPresent()) {
+            context.showNotice(refused.get());
+            context.useDefaultTool();
+            return;
+        }
         List<Command> steps = new ArrayList<>(List.of(new PutDefinitionsCommand(bundle.all()),
                 new AddElementsCommand(List.of(instance))));
         steps.addAll(extras.alongside.apply(openDocument.document()));

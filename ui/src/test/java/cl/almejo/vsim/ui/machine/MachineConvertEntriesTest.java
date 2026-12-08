@@ -230,6 +230,31 @@ class MachineConvertEntriesTest {
     }
 
     @Test
+    void aMachineChangedBetweenCreateAndTheClickIsNotPlacedFromItsOldDiagram() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            EditorView circuitView = circuitViewOf(fixture);
+            entriesOf(circuitView);
+            saveTests(fixture, List.of(MachineTest.empty("p1", "Uno", 2)));
+            armedCreation(fixture, circuitView);
+            int definitions = fixture.document.document().definitions().size();
+            StateMachine changed = fixture.document.document().definition(MachineFixtures.DEFINITION_ID)
+                    .flatMap(ComponentDefinition::machine).orElseThrow().withInitialStateId(Optional.of("s1"));
+            // as the AI would, after «Crear» and before the click
+            fixture.document.execute(new EditMachineCommand(MachineFixtures.DEFINITION_ID, changed));
+
+            try (TestToolContext context = new TestToolContext(fixture.document)) {
+                ((PlaceDefinitionTool) circuitView.canvas().tool())
+                        .mousePressed(context, TestToolContext.at(70, 90));
+                assertThat(context.notices).containsExactly(Messages.text("machine.convert.stale"));
+            }
+
+            assertThat(fixture.document.document().definitions()).hasSize(definitions);
+            assertThat(testsOf(fixture)).extracting(test -> test.compareWith().isPresent()).containsExactly(false);
+            circuitView.dispose();
+        }
+    }
+
+    @Test
     void cancellingThePlacingLeavesTheTestsAsTheyWere() {
         try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
             EditorView circuitView = circuitViewOf(fixture);
