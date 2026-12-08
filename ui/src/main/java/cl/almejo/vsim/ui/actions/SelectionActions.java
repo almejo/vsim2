@@ -269,9 +269,15 @@ public final class SelectionActions {
         addOnce(menu, duplicate, ContextMenuEntry.DUPLICATE);
         if (multiple) {
             addOnce(menu, editorActions.delete(), ContextMenuEntry.DELETE);
-            addOnce(menu, editorActions.rotateClockwise(), ContextMenuEntry.ROTATE_CLOCKWISE);
-            addOnce(menu, editorActions.rotateCounterClockwise(), ContextMenuEntry.ROTATE_COUNTER_CLOCKWISE);
+            if (!hasEntry(menu, ContextMenuEntry.TRANSFORM)) {
+                menu.add(TransformMenu.create(editorActions));
+            }
         }
+    }
+
+    private static boolean hasEntry(JPopupMenu menu, ContextMenuEntry entry) {
+        return java.util.Arrays.stream(menu.getComponents()).anyMatch(child -> ContextMenuEntry.of(child)
+                .filter(entry::equals).isPresent());
     }
 
     private static void addOnce(JPopupMenu menu, Action action, ContextMenuEntry entry) {

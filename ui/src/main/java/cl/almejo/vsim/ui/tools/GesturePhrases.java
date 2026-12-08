@@ -65,20 +65,30 @@ final class GesturePhrases {
     }
 
     /**
-     * {@code key} with the user's rotate keys as the last argument, or {@code keyWithoutKeys} when both are unbound;
+     * {@code key} with the user's rotate and mirror keys, as one phrase, as the last argument, or {@code keyWithoutKeys} when both are unbound;
      * {@code leading} come first.
      */
     private static String withRotateKeys(ToolContext context, String key, String keyWithoutKeys, Object... leading) {
-        String rotateKeys = java.util.stream.Stream.of("edit.rotateClockwise", "edit.rotateCounterClockwise")
+        java.util.List<String> phrases = new java.util.ArrayList<>();
+        keysOf(context, "edit.rotateClockwise", "edit.rotateCounterClockwise")
+                .ifPresent(keys -> phrases.add(Messages.format("gesture.rotateKeys", keys)));
+        keysOf(context, "edit.mirrorHorizontal", "edit.mirrorVertical")
+                .ifPresent(keys -> phrases.add(Messages.format("gesture.mirrorKeys", keys)));
+        if (phrases.isEmpty()) {
+            return Messages.format(keyWithoutKeys, leading);
+        }
+        Object[] arguments = java.util.Arrays.copyOf(leading, leading.length + 1);
+        arguments[leading.length] = String.join(Messages.text("gesture.separator"), phrases);
+        return Messages.format(key, arguments);
+    }
+
+    /** The user's keys for the catalog entries {@code ids} joined with «/», empty when none is bound. */
+    private static java.util.Optional<String> keysOf(ToolContext context, String... ids) {
+        String keys = java.util.stream.Stream.of(ids)
                 .map(context::shortcut)
                 .flatMap(java.util.Optional::stream)
                 .map(cl.almejo.vsim.ui.shortcuts.KeyNames::describe)
                 .collect(java.util.stream.Collectors.joining(" / "));
-        if (rotateKeys.isEmpty()) {
-            return Messages.format(keyWithoutKeys, leading);
-        }
-        Object[] arguments = java.util.Arrays.copyOf(leading, leading.length + 1);
-        arguments[leading.length] = rotateKeys;
-        return Messages.format(key, arguments);
+        return keys.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(keys);
     }
 }

@@ -10,6 +10,7 @@ import cl.almejo.vsim.ui.canvas.Selection;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import javax.swing.Action;
+import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JSeparator;
@@ -33,7 +34,7 @@ import java.util.Set;
 public final class ContextMenuFactory {
 
     /**
-     * Spec §6.6 for a component: Configurar…, Etiqueta…, Rotar ↻ / ↺ and Borrar, Cortar, Copiar, Duplicar (Borrar beside
+     * Spec §6.6 for a component: Configurar…, Etiqueta…, «Rotar y espejar ▸» and Borrar, Cortar, Copiar, Duplicar (Borrar beside
      * Rotar, the order of Editar: audit I13); on a piece of a
      * user component «Entrar» and «Mirar adentro» come first, on their own: both look inside it (spec §4.4).
      */
@@ -41,8 +42,7 @@ public final class ContextMenuFactory {
             List.of(ContextMenuEntry.ENTER, ContextMenuEntry.LOOK_INSIDE),
             List.of(ContextMenuEntry.VALUE, ContextMenuEntry.CONFIGURE, ContextMenuEntry.LABEL,
                     ContextMenuEntry.RESET_LABEL_POSITION),
-            List.of(ContextMenuEntry.ROTATE_CLOCKWISE, ContextMenuEntry.ROTATE_COUNTER_CLOCKWISE,
-                    ContextMenuEntry.DELETE),
+            List.of(ContextMenuEntry.TRANSFORM, ContextMenuEntry.DELETE),
             List.of(ContextMenuEntry.CUT, ContextMenuEntry.COPY, ContextMenuEntry.DUPLICATE));
     /** Spec §6.6 for the empty canvas: Pegar, Agregar texto aquí, Seleccionar todo, Centrar vista. */
     private static final List<List<ContextMenuEntry>> EMPTY_CANVAS_LAYOUT = List.of(
@@ -88,7 +88,13 @@ public final class ContextMenuFactory {
     private static void removeDuplicateActions(JPopupMenu menu, int firstNew) {
         Set<Action> present = Collections.newSetFromMap(new IdentityHashMap<>());
         for (int index = 0; index < firstNew; index++) {
-            if (menu.getComponent(index) instanceof JMenuItem item && item.getAction() != null) {
+            if (menu.getComponent(index) instanceof JMenu submenu) {
+                for (java.awt.Component child : submenu.getMenuComponents()) {
+                    if (child instanceof JMenuItem item && item.getAction() != null) {
+                        present.add(item.getAction());
+                    }
+                }
+            } else if (menu.getComponent(index) instanceof JMenuItem item && item.getAction() != null) {
                 present.add(item.getAction());
             }
         }
@@ -110,9 +116,7 @@ public final class ContextMenuFactory {
         switch (target.get()) {
             case Component component -> {
                 menu.add(ContextMenuEntry.CONFIGURE.tag(new JMenuItem(actions.configure())));
-                menu.add(ContextMenuEntry.ROTATE_CLOCKWISE.tag(new JMenuItem(actions.rotateClockwise())));
-                menu.add(ContextMenuEntry.ROTATE_COUNTER_CLOCKWISE.tag(
-                        new JMenuItem(actions.rotateCounterClockwise())));
+                menu.add(TransformMenu.create(actions));
                 menu.add(ContextMenuEntry.DELETE.tag(new JMenuItem(actions.delete())));
             }
             case Wire wire -> {

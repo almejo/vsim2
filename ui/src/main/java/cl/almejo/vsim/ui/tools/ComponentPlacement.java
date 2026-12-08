@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.ui.snap.SnappedPlacement;
 import cl.almejo.vsim.ui.tunnel.NewTunnels;
@@ -30,19 +31,19 @@ public final class ComponentPlacement {
     }
 
     /**
-     * Where a new {@code type} (with a preset's parameters) turned by {@code rotation} lands when the pointer is on
+     * Where a new {@code type} (with a preset's parameters) turned and mirrored as {@code orientation} lands when the pointer is on
      * {@code raw}: the magnet's answer for its box (the ghost of {@link PlaceComponentTool}, a palette drop).
      */
     public static SnappedPlacement snapped(ToolContext context, ComponentType type, Map<String, Object> presetParameters,
-                                           GridPoint raw, Rotation rotation) {
-        Component atOrigin = type.newComponent(PREVIEW_ID, GridPoint.ORIGIN, rotation,
+                                           GridPoint raw, Orientation orientation) {
+        Component atOrigin = type.newComponent(PREVIEW_ID, GridPoint.ORIGIN, orientation,
                 startingParameters(context, type, presetParameters), "");
         return SnappedPlacement.ofBox(context, Optional.of(type.bounds(atOrigin)), context.openDocument().registry(),
                 raw);
     }
 
     public static Component place(ToolContext context, ComponentType type, GridPoint position, Rotation rotation) {
-        return place(context, type, Map.of(), position, rotation);
+        return place(context, type, Map.of(), position, Orientation.of(rotation));
     }
 
     /**
@@ -50,9 +51,9 @@ public final class ComponentPlacement {
      * with {@code negate}); «Recientes» counts it by the entry it came from ({@code nand}).
      */
     public static Component place(ToolContext context, ComponentType type, Map<String, Object> presetParameters,
-                                  GridPoint position, Rotation rotation) {
+                                  GridPoint position, Orientation orientation) {
         Component component = type.newComponent(context.openDocument().document().newComponentId(), position,
-                rotation, startingParameters(context, type, presetParameters), "");
+                orientation, startingParameters(context, type, presetParameters), "");
         WidthsFollowConnectionCommand command = WidthsFollowConnectionCommand.placing(
                 new AddElementsCommand(List.of(component)), Set.of(component.id()), context.openDocument().registry(),
                 context.openDocument()::compiledNetlistOf);

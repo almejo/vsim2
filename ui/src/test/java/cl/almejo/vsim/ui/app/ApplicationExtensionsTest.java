@@ -314,7 +314,7 @@ class ApplicationExtensionsTest {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
             assertThat(texts(view.menu(MenuId.EDIT))).containsExactly("Deshacer", "Rehacer", "---",
-                    "Configurar…", "Etiqueta…", "Rotar ↻", "Rotar ↺", "Borrar", "---",
+                    "Configurar…", "Etiqueta…", "Rotar y espejar", "Borrar", "---",
                     "Cortar", "Copiar", "Pegar", "Duplicar", "Copiar captura", "---",
                     "Seleccionar todo", "---",
                     "Buscar…", "Buscar siguiente", "Buscar anterior", "---",

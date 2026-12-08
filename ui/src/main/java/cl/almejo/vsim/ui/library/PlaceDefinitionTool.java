@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -33,7 +34,7 @@ import java.util.function.Supplier;
 /**
  * Places an instance of a user definition where the user clicks: the definitions it needs and the instance are one
  * undo step (overview M4-A). A definition the document already has is kept (M4-0 {@code PutDefinitionsCommand}).
- * Shift keeps placing; R / Shift+R rotate; Esc or a right click return to the default tool.
+ * Shift keeps placing; R / Shift+R rotate, M / Shift+M mirror; Esc or a right click return to the default tool.
  */
 public final class PlaceDefinitionTool extends PlacingTool {
 
@@ -43,7 +44,7 @@ public final class PlaceDefinitionTool extends PlacingTool {
     private final ComponentType type;
     private final CircuitFragment definitions;
     private final Extras extras;
-    private Rotation rotation = Rotation.R0;
+    private Orientation orientation = Orientation.UPRIGHT;
     private GridPoint hover;
 
     public PlaceDefinitionTool(DefinitionBundle bundle) {
@@ -143,7 +144,7 @@ public final class PlaceDefinitionTool extends PlacingTool {
     @Override
     protected void place(ToolContext context, CanvasMouseEvent event) {
         OpenDocument openDocument = context.openDocument();
-        Component instance = type.newComponent(openDocument.document().newComponentId(), event.snapped(), rotation,
+        Component instance = type.newComponent(openDocument.document().newComponentId(), event.snapped(), orientation,
                 Map.of(), "");
         Optional<String> refused = extras.refusal.get();
         extras.settle();
@@ -176,23 +177,27 @@ public final class PlaceDefinitionTool extends PlacingTool {
 
     @Override
     public boolean keyStrokePressed(ToolContext context, javax.swing.KeyStroke stroke) {
-        java.util.Optional<Rotation> turned = RotateShortcuts.turned(context, stroke, rotation);
+        java.util.Optional<Orientation> turned = RotateShortcuts.reoriented(context, stroke, orientation, true);
         if (turned.isEmpty()) {
             return false;
         }
-        rotation = turned.get();
+        orientation = turned.get();
         context.repaint();
         return true;
     }
 
     public Rotation rotation() {
-        return rotation;
+        return orientation.rotation();
+    }
+
+    public Orientation orientation() {
+        return orientation;
     }
 
     @Override
     public void paintOverlay(Graphics2D graphics, ToolContext context) {
         if (hover != null) {
-            context.paintGhost(graphics, type.newComponent(PREVIEW_ID, hover, rotation, Map.of(), ""),
+            context.paintGhost(graphics, type.newComponent(PREVIEW_ID, hover, orientation, Map.of(), ""),
                     definitions.registryFor(context.openDocument().registry()));
         }
     }

@@ -1456,6 +1456,9 @@ public final class EditorView extends JPanel implements CanvasHost {
         bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_R, 0), "rotateClockwise", actions.rotateClockwise());
         bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK),
                 "rotateCounterClockwise", actions.rotateCounterClockwise());
+        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "mirrorHorizontal", actions.mirrorHorizontal());
+        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.SHIFT_DOWN_MASK),
+                "mirrorVertical", actions.mirrorVertical());
         Map<String, Action> canvasKeys = new LinkedHashMap<>(actions.moveActions());
         canvasKeys.put("view.zoomTool", actions.zoomTool());
         canvasKeys.put("view.zoomToFit", actions.zoomToFit());

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.command.Command;
 import cl.almejo.vsim.core.command.History;
 import cl.almejo.vsim.core.command.HistoryListener;
 import cl.almejo.vsim.core.command.RemoveElementsCommand;
+import cl.almejo.vsim.core.command.MirrorElementsCommand;
 import cl.almejo.vsim.core.command.RotateElementsCommand;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.ConstantFormatChange;
@@ -93,6 +94,8 @@ public final class EditorActions {
     private final Map<String, Action> moveActions = new LinkedHashMap<>();
     private final Action rotateClockwise;
     private final Action rotateCounterClockwise;
+    private final Action mirrorHorizontal;
+    private final Action mirrorVertical;
     private final Action configure;
     private final Action selectTool;
     private final Action panTool;
@@ -176,9 +179,15 @@ public final class EditorActions {
         rotateClockwise = Actions.of(Messages.text("action.rotateClockwise"), null, () -> rotateSelection(true));
         rotateCounterClockwise = Actions.of(Messages.text("action.rotateCounterClockwise"), null,
                 () -> rotateSelection(false));
+        mirrorHorizontal = Actions.of(Messages.text("action.mirrorHorizontal"), null,
+                () -> mirrorSelection(MirrorElementsCommand.Direction.HORIZONTAL));
+        mirrorVertical = Actions.of(Messages.text("action.mirrorVertical"), null,
+                () -> mirrorSelection(MirrorElementsCommand.Direction.VERTICAL));
         explainSelectionAction(delete, "tooltip.delete");
         explainSelectionAction(rotateClockwise, "tooltip.rotateClockwise");
         explainSelectionAction(rotateCounterClockwise, "tooltip.rotateCounterClockwise");
+        explainMirrorAction(mirrorHorizontal, "tooltip.mirrorHorizontal");
+        explainMirrorAction(mirrorVertical, "tooltip.mirrorVertical");
         addMoveActions("edit.moveLeft", "action.moveLeft", -1, 0);
         addMoveActions("edit.moveRight", "action.moveRight", 1, 0);
         addMoveActions("edit.moveUp", "action.moveUp", 0, -1);
@@ -391,6 +400,8 @@ public final class EditorActions {
     public Map<String, Action> moveActions() { return moveActions; }
     public Action rotateClockwise() { return rotateClockwise; }
     public Action rotateCounterClockwise() { return rotateCounterClockwise; }
+    public Action mirrorHorizontal() { return mirrorHorizontal; }
+    public Action mirrorVertical() { return mirrorVertical; }
     public Action configure() { return configure; }
     public Action selectTool() { return selectTool; }
     public Action panTool() { return panTool; }
@@ -476,8 +487,7 @@ public final class EditorActions {
         // the order of the context menu (I13): «Etiqueta…» comes right after «Configurar…» (LabelFeatures); the canvas
         // keys (Supr, R, Mayús+R) shown, never bound: the canvas binding is the one that fires (I1)
         edit.add(configure);
-        edit.add(new ShownAcceleratorItem(rotateClockwise));
-        edit.add(new ShownAcceleratorItem(rotateCounterClockwise));
+        edit.add(TransformMenu.create(this));
         edit.add(new ShownAcceleratorItem(delete));
         // Ver, Herramientas and Lógica are laid out by their slots (MenuSlot): EditorView and the extensions fill them
         JMenu view = tagged(new JMenu(Messages.text("menu.view")), MenuId.VIEW);
@@ -625,6 +635,9 @@ public final class EditorActions {
         delete.setEnabled(contentDeletion.map(ContentDeletion::canDelete).orElse(actsOnSelection));
         rotateClockwise.setEnabled(actsOnSelection);
         rotateCounterClockwise.setEnabled(actsOnSelection);
+        boolean mirrors = actsOnSelection && mirrorRefusal().isEmpty();
+        mirrorHorizontal.setEnabled(mirrors);
+        mirrorVertical.setEnabled(mirrors);
         moveActions.values().forEach(move -> move.setEnabled(actsOnSelection));
         zoomToSelection.setEnabled(contentZoom.map(ContentZoom::hasSelection).orElse(!selected.isEmpty()));
         configure.setEnabled(singleConfigurable().isPresent());
@@ -726,6 +739,19 @@ public final class EditorActions {
                 : "reason.needsSelection"));
     }
 
+    /** {@link #explainSelectionAction} whose reason, with a selection, is the part that cannot be mirrored. */
+    private void explainMirrorAction(Action action, String tooltipKey) {
+        AcceleratorTooltip.install(action, () -> Messages.text(tooltipKey));
+        Actions.disabledBecause(action, this::whyNotMirror);
+    }
+
+    private String whyNotMirror() {
+        if (drawsBetweenClicks()) {
+            return Messages.text("reason.finishTheWire");
+        }
+        return selection.ids().isEmpty() ? Messages.text("reason.needsSelection") : mirrorRefusal().orElse("");
+    }
+
     private void deleteSelection() {
         if (contentDeletion.isPresent()) {
             contentDeletion.get().delete();
@@ -787,6 +813,25 @@ public final class EditorActions {
         if (rotate.changes(openDocument.document())) {
             openDocument.execute(rotate);
         }
+    }
+
+    private void mirrorSelection(MirrorElementsCommand.Direction direction) {
+        if (mirrorRefusal().isPresent()) {
+            return;
+        }
+        MirrorElementsCommand mirror = new MirrorElementsCommand(selection.effectiveIds(), direction,
+                openDocument.registry());
+        if (mirror.changes(openDocument.document())) {
+            openDocument.execute(mirror);
+        }
+    }
+
+    /** Why the selection cannot be mirrored (it holds a screen, a table…): the part named, empty when it can. */
+    private Optional<String> mirrorRefusal() {
+        return MirrorRules.reason(selection.effectiveIds().stream()
+                .map(id -> openDocument.document().component(id))
+                .flatMap(Optional::stream)
+                .toList());
     }
 
     private List<Component> selectedComponents() {

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.geometry.Rotation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -68,6 +69,37 @@ class PlaceComponentToolTest {
         assertThat(tool.rotation()).isEqualTo(Rotation.R270);
         tool.mousePressed(context, TestToolContext.at(0, 0));
         assertThat(context.openDocument().document().components().get(0).rotation()).isEqualTo(Rotation.R270);
+    }
+
+    @Test
+    void mKeysMirrorThePreviewAndTheNextPlacement() {
+        assertThat(tool.keyStrokePressed(context, plainM())).isTrue();
+        assertThat(tool.orientation()).isEqualTo(new Orientation(Rotation.R0, true));
+        tool.mouseMoved(context, TestToolContext.at(2, 2));
+        tool.paintOverlay(TestToolContext.scratchGraphics(), context);
+        assertThat(context.ghosts).singleElement().isInstanceOfSatisfying(Component.class,
+                ghost -> assertThat(ghost.mirrored()).isTrue());
+        tool.keyStrokePressed(context, shiftM());
+        assertThat(tool.orientation()).isEqualTo(new Orientation(Rotation.R180, false));
+        tool.keyStrokePressed(context, plainM());
+        tool.mousePressed(context, TestToolContext.at(0, 0));
+        assertThat(context.openDocument().document().components().get(0).mirrored()).isTrue();
+    }
+
+    @Test
+    void aPartWithAReadableScreenIgnoresTheMirrorKeys() {
+        PlaceComponentTool terminalTool = new PlaceComponentTool(
+                context.openDocument().registry().require(StandardComponentTypes.TERMINAL));
+        assertThat(terminalTool.keyStrokePressed(context, plainM())).isTrue();
+        assertThat(terminalTool.orientation()).isEqualTo(Orientation.UPRIGHT);
+    }
+
+    private static javax.swing.KeyStroke plainM() {
+        return javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_M, 0);
+    }
+
+    private static javax.swing.KeyStroke shiftM() {
+        return javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_M, java.awt.event.InputEvent.SHIFT_DOWN_MASK);
     }
 
     @Test

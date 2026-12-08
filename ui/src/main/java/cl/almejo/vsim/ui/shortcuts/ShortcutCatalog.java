@@ -64,6 +64,8 @@ public final class ShortcutCatalog {
         canvas(entries, "edit.delete", "action.delete", stroke(KeyEvent.VK_DELETE, 0));
         canvas(entries, "edit.rotateClockwise", "action.rotateClockwise", stroke(KeyEvent.VK_R, 0));
         canvas(entries, "edit.rotateCounterClockwise", "action.rotateCounterClockwise", stroke(KeyEvent.VK_R, shift));
+        canvas(entries, "edit.mirrorHorizontal", "action.mirrorHorizontal", stroke(KeyEvent.VK_M, 0));
+        canvas(entries, "edit.mirrorVertical", "action.mirrorVertical", stroke(KeyEvent.VK_M, shift));
         window(entries, "edit.configure", "action.configure", MenuId.EDIT, null);
         window(entries, "edit.cut", "action.cut", MenuId.EDIT, stroke(KeyEvent.VK_X, menu));
         window(entries, "edit.copy", "action.copy", MenuId.EDIT, stroke(KeyEvent.VK_C, menu));

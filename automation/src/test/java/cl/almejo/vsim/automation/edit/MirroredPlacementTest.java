@@ -52,6 +52,16 @@ class MirroredPlacementTest {
     }
 
     @Test
+    void aTerminalAskedForMirroredIsPlacedUnmirrored() {
+        edit(new PlacePart(Optional.empty(), StandardComponentTypes.TERMINAL, 10, 10, Rotation.R90, Map.of(),
+                "", true));
+
+        Component placed = circuit.document().components().getFirst();
+        assertThat(placed.mirrored()).isFalse();
+        assertThat(placed.rotation()).isEqualTo(Rotation.R90);
+    }
+
+    @Test
     void aRequestWithoutTheFieldPlacesItUnmirrored() {
         edit(new PlacePart(Optional.empty(), StandardComponentTypes.FLIP_FLOP_DATA, 10, 10, Rotation.R0, Map.of(),
                 ""));

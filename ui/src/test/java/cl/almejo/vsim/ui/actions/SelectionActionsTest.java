@@ -422,12 +422,11 @@ class SelectionActionsTest {
         openDocument.execute(new AddWireCommand(wire));
         view.canvas().selection().set(List.of(gate.id(), wire.id()));
         assertThat(texts(contribute(new JPopupMenu(), Optional.of(wire))))
-                .containsExactly("Cortar", "Copiar", "Duplicar", "Borrar", "Rotar ↻", "Rotar ↺");
+                .containsExactly("Cortar", "Copiar", "Duplicar", "Borrar", "Rotar y espejar");
         JPopupMenu withM2Entries = new JPopupMenu();
-        withM2Entries.add(new JMenuItem(view.actions().rotateClockwise()));
-        withM2Entries.add(new JMenuItem(view.actions().rotateCounterClockwise()));
+        withM2Entries.add(TransformMenu.create(view.actions()));
         withM2Entries.add(new JMenuItem(view.actions().delete()));
         assertThat(texts(contribute(withM2Entries, Optional.of(gate))))
-                .containsExactly("Rotar ↻", "Rotar ↺", "Borrar", "Cortar", "Copiar", "Duplicar");
+                .containsExactly("Rotar y espejar", "Borrar", "Cortar", "Copiar", "Duplicar");
     }
 }
