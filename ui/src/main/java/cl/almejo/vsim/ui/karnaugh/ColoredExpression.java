@@ -13,8 +13,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
@@ -46,23 +44,7 @@ public final class ColoredExpression extends JComponent {
      */
     public void link(HoverState linkedHover) {
         hover = linkedHover;
-        MouseAdapter mouse = new MouseAdapter() {
-            @Override
-            public void mouseMoved(MouseEvent event) {
-                int colorIndex = colorIndexAt(event.getX());
-                if (colorIndex >= 0) {
-                    linkedHover.setGroup(colorIndex);
-                }
-            }
-
-            @Override
-            public void mousePressed(MouseEvent event) {
-                int colorIndex = colorIndexAt(event.getX());
-                if (colorIndex >= 0) {
-                    linkedHover.togglePin(colorIndex);
-                }
-            }
-        };
+        GroupPointer mouse = new GroupPointer(linkedHover, event -> colorIndexAt(event.getX()));
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
         linkedHover.addListener(this::repaint);

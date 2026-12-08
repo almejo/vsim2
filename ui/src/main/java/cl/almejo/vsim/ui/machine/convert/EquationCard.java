@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.karnaugh.GroupChip;
 import cl.almejo.vsim.ui.karnaugh.GroupPalette;
 import cl.almejo.vsim.ui.karnaugh.HoverState;
 import cl.almejo.vsim.ui.karnaugh.KarnaughMaps;
+import cl.almejo.vsim.ui.karnaugh.GroupPointer;
 import cl.almejo.vsim.ui.karnaugh.Paragraphs;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
@@ -23,8 +24,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -222,17 +221,7 @@ final class EquationCard extends JPanel {
             parts.forEach(part -> part.setToolTipText(line.bits()));
         }
         if (line.colorIndex() >= 0) {
-            MouseAdapter mouse = new MouseAdapter() {
-                @Override
-                public void mouseEntered(MouseEvent event) {
-                    pointAtLine(lines.indexOf(line));
-                }
-
-                @Override
-                public void mousePressed(MouseEvent event) {
-                    hover.togglePin(line.colorIndex());
-                }
-            };
+            GroupPointer mouse = new GroupPointer(hover, event -> line.colorIndex());
             row.addMouseListener(mouse);
             parts.forEach(part -> part.addMouseListener(mouse));
         }
