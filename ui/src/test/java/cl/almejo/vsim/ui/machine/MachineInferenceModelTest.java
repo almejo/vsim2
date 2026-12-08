@@ -22,6 +22,7 @@ class MachineInferenceModelTest {
 
     private OpenDocument openDocument;
     private MachineInferenceModel model;
+    private InferredMachine inferredCounter;
 
     @BeforeEach
     void inferTheCounter() {
@@ -31,6 +32,7 @@ class MachineInferenceModelTest {
         InferenceResult result = MachineInference.infer(openDocument.document(), Set.of(), openDocument.registry(),
                 InferenceNames.DEFAULTS);
         InferredMachine inferred = ((InferenceResult.Inferred) result).machine();
+        inferredCounter = inferred;
         model = new MachineInferenceModel(inferred);
     }
 
@@ -41,7 +43,7 @@ class MachineInferenceModelTest {
 
     @Test
     void itStartsAsTheInferredMachineWithItsDefaultNames() {
-        assertThat(model.machine().states()).extracting(MachineState::name).containsExactly("S00", "S01", "S10", "S11");
+        assertThat(model.machine().states()).extracting(MachineState::name).containsExactly("S0", "S1", "S2", "S3");
         assertThat(model.outputDefaults()).containsExactly("A", "B");
         assertThat(model.outputName("A")).isEqualTo("A");
         assertThat(model.inputDefaults()).isEmpty();
@@ -95,7 +97,7 @@ class MachineInferenceModelTest {
         model.setStateName(stateId, "  ");
         assertThat(model.problem()).isPresent();
 
-        model.setStateName(stateId, "S00");
+        model.setStateName(stateId, "S0");
         assertThat(model.problem()).isPresent();
 
         model.setStateName(stateId, "Uno");
@@ -103,11 +105,35 @@ class MachineInferenceModelTest {
     }
 
     @Test
-    void giveSimpleNamesCallsTheStatesS0S1AndSoOnFollowingTheOrderOfTheCodes() {
-        model.giveSimpleNames();
-
+    void theStatesArriveNamedS0S1AndSoOnInTheOrderTheyAreReached() {
         assertThat(model.machine().states()).extracting(MachineState::name).containsExactly("S0", "S1", "S2", "S3");
         assertThat(model.problem()).isEmpty();
+    }
+
+    @Test
+    void aJohnsonCounterNamesItsStatesInTheOrderTheResetReachesThem() throws Exception {
+        var registry = StandardComponentTypes.registry();
+        var document = cl.almejo.vsim.core.bundled.BundledExamples.open("johnson-counter", registry);
+        InferenceResult result = MachineInference.infer(document, Set.of(), registry, InferenceNames.DEFAULTS);
+        MachineInferenceModel johnson = new MachineInferenceModel(((InferenceResult.Inferred) result).machine());
+
+        List<String> reached = new java.util.ArrayList<>();
+        String current = johnson.machine().initialStateId().orElseThrow();
+        for (int step = 0; step < johnson.machine().states().size(); step++) {
+            reached.add(johnson.stateName(current));
+            current = johnson.machine().transitionsFrom(current).getFirst().toId();
+        }
+
+        assertThat(reached).containsExactly("S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7");
+    }
+
+    @Test
+    void theUnreachableStatesContinueTheNumberingAfterTheReachedOnes() {
+        InferredMachine counter = inferredCounter;
+        MachineInferenceModel withUnreachable = new MachineInferenceModel(new InferredMachine(counter.machine(),
+                Set.of("s11"), counter.inputNames(), counter.outputNames(), counter.stateBitNames()));
+
+        assertThat(withUnreachable.stateName("s11")).isEqualTo("S3");
     }
 
     @Test
@@ -115,8 +141,7 @@ class MachineInferenceModelTest {
         String stateId = model.machine().states().get(2).id();
 
         assertThat(model.codeOf(stateId)).isEqualTo("Q1 Q0 = 10");
-        model.giveSimpleNames();
-        assertThat(model.codeOf(stateId)).as("renaming does not lose it").isEqualTo("Q1 Q0 = 10");
+        assertThat(model.codeOf(stateId)).as("naming does not lose it").isEqualTo("Q1 Q0 = 10");
     }
 
     @Test

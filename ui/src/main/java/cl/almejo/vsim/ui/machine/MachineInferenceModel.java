@@ -34,6 +34,7 @@ final class MachineInferenceModel {
     private final Map<String, String> inputTexts = new HashMap<>();
     private final Map<String, String> outputTexts = new HashMap<>();
     private final Map<String, String> stateTexts = new HashMap<>();
+    private final Map<String, String> simpleNames;
     private boolean replaceSelection;
     private boolean showUnreachable;
     private Optional<Computed> computed = Optional.empty();
@@ -44,6 +45,7 @@ final class MachineInferenceModel {
 
     MachineInferenceModel(InferredMachine inferred) {
         this.inferred = Objects.requireNonNull(inferred, "inferred");
+        this.simpleNames = simpleNames(inferred.machine());
     }
 
     /** The machine as it would be created now. */
@@ -82,7 +84,7 @@ final class MachineInferenceModel {
 
     /** What the state {@code stateId} is called now, as typed. */
     String stateName(String stateId) {
-        return stateTexts.getOrDefault(stateId, inferred.machine().state(stateId).orElseThrow().name());
+        return stateTexts.getOrDefault(stateId, simpleNames.get(stateId));
     }
 
     void setStateName(String stateId, String text) {
@@ -91,20 +93,20 @@ final class MachineInferenceModel {
     }
 
     /**
-     * «Darles nombre»: the states become S0, S1, … in the order the machine reaches them from its initial state, then
-     * the ones it never reaches, so no name clashes with a code.
+     * The names the states arrive with: S0, S1, … in the order the machine reaches them from its initial state, then
+     * the ones it never reaches (so the unreachable states continue the numbering), so no name clashes with a code.
      */
-    void giveSimpleNames() {
+    private static Map<String, String> simpleNames(StateMachine machine) {
+        Map<String, String> names = new HashMap<>();
         int number = 0;
-        for (String stateId : reachingOrder()) {
-            stateTexts.put(stateId, "S" + number++);
+        for (String stateId : reachingOrder(machine)) {
+            names.put(stateId, "S" + number++);
         }
-        computed = Optional.empty();
+        return names;
     }
 
     /** The states in the order a walk from the initial one meets them (arrows in order), then the unreached. */
-    private List<String> reachingOrder() {
-        StateMachine machine = inferred.machine();
+    private static List<String> reachingOrder(StateMachine machine) {
         Set<String> order = new LinkedHashSet<>();
         Deque<String> pending = new ArrayDeque<>();
         machine.initialStateId().ifPresent(initial -> {
@@ -179,7 +181,7 @@ final class MachineInferenceModel {
         List<String> problems = new ArrayList<>();
         Set<String> taken = new HashSet<>();
         for (MachineState state : machine.states()) {
-            String wanted = stateTexts.getOrDefault(state.id(), state.name()).strip();
+            String wanted = stateName(state.id()).strip();
             Optional<String> key = wanted.isEmpty() ? Optional.of("machine.stateName.blank")
                     : taken.contains(wanted) ? Optional.of("machine.stateName.taken") : Optional.empty();
             if (key.isPresent()) {
