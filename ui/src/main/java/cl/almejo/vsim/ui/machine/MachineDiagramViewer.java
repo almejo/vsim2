@@ -35,8 +35,9 @@ import java.util.function.Supplier;
 
 /**
  * A machine's diagram, read-only, drawn exactly as the machine tab draws it ({@link MachineScenePainter}: the same
- * colours, problems' glows, labels, notes and fonts, without the editing chrome) and moved like the tab: the same {@link Viewport} and {@link WheelNavigation} (Ctrl+wheel zooms around the pointer, the wheel
- * and a touchpad pan, the middle button drags), plus a left drag to pan, a double click to see everything and the
+ * colours, problems' glows, labels, notes and fonts, without the editing chrome) and moved like the tab: the same
+ * {@link Viewport} and {@link WheelNavigation} (Ctrl+wheel zooms around the pointer, the wheel and a touchpad pan, the
+ * middle button drags), plus a left drag to pan, a double click to see everything and the
  * keys «+», «−» and «0». Nothing can be edited. It is the one component behind the conversion steps, the
  * «¿Qué máquina es?» preview and the Moore ⇄ Mealy miniatures, so a diagram too big for its room is never shrunk
  * into letters nobody reads.
@@ -298,7 +299,10 @@ public class MachineDiagramViewer extends JComponent {
         }
     }
 
-    /** Takes the view of the viewer that moves with this one: {@code zoom}, with grid point {@code centre} in the middle. */
+    /**
+     * Takes the view of the viewer that moves with this one: {@code zoom}, with grid point {@code centre} in the
+     * middle.
+     */
     private void follow(double zoom, Point2D centre) {
         moved = true;
         if (hasRoom()) {

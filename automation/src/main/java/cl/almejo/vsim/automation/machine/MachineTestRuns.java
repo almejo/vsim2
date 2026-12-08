@@ -39,11 +39,16 @@ public record MachineTestRuns(String machine, List<Run> runs) {
         }
     }
 
-    /** Column {@code column} (from 0) expected {@code expected} of {@code output} and the machine gave {@code actual}. */
+    /**
+     * Column {@code column} (from 0) expected {@code expected} of {@code output} and the machine gave {@code actual}.
+     */
     public record Mismatch(int column, String output, int expected, int actual) {
     }
 
-    /** Column {@code column} (from 0): the machine gave {@code machine} on {@code output}, the component {@code component}. */
+    /**
+     * Column {@code column} (from 0): the machine gave {@code machine} on {@code output}, the component
+     * {@code component}.
+     */
     public record ComparedDifference(int column, String output, int machine, String component) {
     }
 

@@ -35,7 +35,8 @@ final class DiagramStep extends JPanel {
         if (!warnings.isEmpty()) {
             add(Messages.text("machine.convert.diagram.warnings"), side, Font.BOLD);
             // a machine can have dozens of warnings: they are a list by nature and scroll in their own area
-            VerticalScrollPanel list = new VerticalScrollPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow, fill]"), false);
+            VerticalScrollPanel list = new VerticalScrollPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow, fill]"),
+                    false);
             warnings.forEach(warning -> list.add(Paragraphs.colored(warning, ReadableColors::warningText),
                     "wmin 100"));
             JScrollPane scroll = list.inScrollPane();

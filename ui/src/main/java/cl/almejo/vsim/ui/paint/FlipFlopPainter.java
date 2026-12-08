@@ -28,7 +28,10 @@ public final class FlipFlopPainter implements ComponentPainter {
     private static final String CLOCK_PIN = "clock";
     /** How far beside its pin's lead the name of PRE or CLR starts. */
     private static final double EDGE_LABEL_GAP = 3;
-    /** How far outside the body's top edge the name of PRE is centred; CLR the same distance below the body edge, past its 2 px lead. */
+    /**
+     * How far outside the body's top edge the name of PRE is centred; CLR the same distance below the body edge, past
+     * its 2 px lead.
+     */
     private static final double EDGE_LABEL_OUTSET = 1.5;
     private static final float EDGE_LABEL_SIZE = 4.5f;
     private static final String NOT_OUTPUT_LABEL = "Q̅";

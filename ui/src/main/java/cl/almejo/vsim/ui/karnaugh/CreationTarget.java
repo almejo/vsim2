@@ -9,8 +9,8 @@ import java.util.Set;
 
 /**
  * Where a circuit built from a table goes (spec §3 step 5, §6): a new circuit window, or floating over the circuit the
- * wizard or the import came from; and the component library or this circuit's components for «Crear también como componente». The application's is
- * {@link ViewCreationTarget}; tests use a fake. Every method runs on the EDT.
+ * wizard or the import came from; and the component library or this circuit's components for «Crear también como
+ * componente». The application's is {@link ViewCreationTarget}; tests use a fake. Every method runs on the EDT.
  */
 public interface CreationTarget {
 

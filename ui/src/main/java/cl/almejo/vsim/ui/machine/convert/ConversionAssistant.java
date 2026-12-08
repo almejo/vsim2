@@ -28,8 +28,9 @@ import java.util.function.Supplier;
  * 2 Código de estados · 3 Tabla de transición · 4 Ecuaciones · 5 Crear» — with «Atrás» · «Siguiente» · «Crear» ·
  * «Cerrar». Every step shows the {@link ConversionAssistantModel}, so a choice in step 2 or 5 changes the others.
  * «Crear» hands the new component to the caller ({@code creator}), which puts it in the circuit in one undo step, and
- * closes. The window never scrolls as a whole: each step gets the room between the step bar and the buttons, under the step bar and above
- * the buttons. The panel is shown by {@link #showDialog}, reached through an {@link Opener} so tests never show it.
+ * closes. The window never scrolls as a whole: each step gets the room between the step bar and the buttons, under the
+ * step bar and above the buttons. The panel is shown by {@link #showDialog}, reached through an {@link Opener} so
+ * tests never show it.
  */
 public final class ConversionAssistant extends JPanel {
 

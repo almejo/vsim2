@@ -15,7 +15,8 @@ import java.util.Optional;
 /**
  * Step 3 «Tabla de transición»: one row per code and input combination, where the machine goes and, with JK or T, what
  * each flip-flop needs; the note under it says what the unused codes are, or why one flip-flop per state lists only
- * its states. A table too long to list is not drawn: an amber warning says so, with a button to step 4, which has its equations.
+ * its states. A table too long to list is not drawn: an amber warning says so, with a button to step 4, which has its
+ * equations.
  */
 final class TableStep extends JPanel {
 
