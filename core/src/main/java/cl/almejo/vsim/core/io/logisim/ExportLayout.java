@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.placement.GridOccupancy;
 import cl.almejo.vsim.core.io.placement.PartPlacement;
@@ -225,7 +226,11 @@ final class ExportLayout {
         /** An instance of an exported custom component: turned like the VSim one; each end named by its inner pin. */
         private ExportDraft.ExportedPart instance(Component component, SubcircuitExport made) {
             Map<String, String> attributes = new LinkedHashMap<>();
-            attributes.put("facing", LogisimFacing.EAST.turnedBy(component.rotation()).text());
+            Rotation turn = component.mirrored() ? component.rotation().clockwise().clockwise() : component.rotation();
+            attributes.put("facing", LogisimFacing.EAST.turnedBy(turn).text());
+            if (component.mirrored()) {
+                notes.add(partNote(ImportNote.Kind.APPROXIMATED, LogisimNotes.EXPORT_MIRRORED_PART, component));
+            }
             if (!component.label().isBlank()) {
                 attributes.put("label", component.label());
             }

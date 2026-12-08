@@ -11,7 +11,8 @@ import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.io.importing.ImportNote;
 import cl.almejo.vsim.core.io.placement.GridOccupancy;
 import cl.almejo.vsim.core.io.placement.PartPlacement;
@@ -65,6 +66,8 @@ public final class LogisimLayout {
     private static final int BASELINE_UNITS = 1;
     /** What turning a part away from its Logisim facing costs, in units of pin distance. */
     private static final int ROTATION_PENALTY = 3;
+    /** A mirror the part did not come with costs less than a turn: it is the same drawing, not a different one. */
+    private static final int MIRROR_PENALTY = 1;
 
     private final ComponentTypeRegistry registry;
     private final LogisimPartMapper mapper;
@@ -110,18 +113,23 @@ public final class LogisimLayout {
      * the unturned part (from its origin) that its Logisim location stands for, and whether it must keep its rotation
      * ({@code MappedPart.Extras.upright}).
      */
-    private record PartRequest(String typeId, Map<String, Object> parameters, Rotation rotation, String label,
-                               List<PinSpec> pins, List<PinPlan> plans, Optional<GridPoint> anchor,
+    private record PartRequest(String typeId, Map<String, Object> parameters, Orientation orientation, String label,
+                               List<PinSpec> pins, GridSize size, List<PinPlan> plans, Optional<GridPoint> anchor,
                                boolean upright) {
         PartRequest {
             parameters = Map.copyOf(parameters);
             pins = List.copyOf(pins);
             plans = List.copyOf(plans);
         }
+
+        /** Where pin {@code pin} lands from the part's position when it sits as {@code orientation}. */
+        GridPoint pinOffset(Orientation orientation, int pin) {
+            return orientation.apply(pins.get(pin).position(), size);
+        }
     }
 
-    /** Where a part goes: its position and rotation. */
-    private record Spot(GridPoint position, Rotation rotation) {
+    /** Where a part goes: its position and orientation. */
+    private record Spot(GridPoint position, Orientation orientation) {
     }
 
     /** The work of laying out one circuit. */
@@ -244,7 +252,8 @@ public final class LogisimLayout {
         }
 
         private void placeMappedPart(LogisimComponent component, MappedPart part) {
-            List<PinSpec> pins = pinsOf(part.typeId(), part.parameters(), part.label());
+            ComponentType shape = shapeOf(part.typeId(), part.parameters(), part.label());
+            List<PinSpec> pins = shape.pins();
             List<PinPlan> plans = plansFor(component, pins, (end, index) -> pinOf(part, pins, end, index));
             Map<Integer, Integer> negatedPins = new HashMap<>();
             for (int input : part.extras().notInFront()) {
@@ -254,8 +263,8 @@ public final class LogisimLayout {
                     plans.set(pin, new PinPlan(net, Optional.empty()));
                 });
             }
-            PartRequest request = new PartRequest(part.typeId(), coloured(part), part.rotation(), part.label(),
-                    pins, plans, Optional.empty(), part.extras().upright());
+            PartRequest request = new PartRequest(part.typeId(), coloured(part), Orientation.of(part.rotation()),
+                    part.label(), pins, shape.size(), plans, Optional.empty(), part.extras().upright());
             Component placed = placePart(component, request);
             parts.put(component, placed.id());
             negatedPins.forEach((input, pin) -> placeNotInFront(component, part, placed, request, input, pin));
@@ -270,9 +279,9 @@ public final class LogisimLayout {
             Map<String, Object> parameters = Map.of(StandardComponentTypes.WIDTH,
                     gate.parameters().get(StandardComponentTypes.WIDTH), StandardComponentTypes.NEGATE, true,
                     "delay", LogisimTiming.GATE);
-            List<PinSpec> pins = pinsOf(StandardComponentTypes.BUFFER, parameters, "");
-            GridPoint gatePin = placedGate.position().plus(placedGate.rotation()
-                    .apply(gateRequest.pins().get(pin).position()));
+            ComponentType shape = shapeOf(StandardComponentTypes.BUFFER, parameters, "");
+            List<PinSpec> pins = shape.pins();
+            GridPoint gatePin = placedGate.position().plus(gateRequest.pinOffset(placedGate.orientation(), pin));
             LogisimEnd end = analysis.ends(component).stream().filter(candidate -> candidate.name()
                     .equals("in" + input)).findFirst().orElseThrow();
             occupancy.anchor(gatePin, gateRequest.plans().get(pin).net());
@@ -281,19 +290,20 @@ public final class LogisimLayout {
                 plans.add(notPin.isInput() ? planFor(end) : new PinPlan(gateRequest.plans().get(pin).net(),
                         Optional.of(gatePin)));
             }
-            placePart(component, new PartRequest(StandardComponentTypes.BUFFER, parameters, placedGate.rotation(),
-                    "", pins, plans, Optional.empty(), false));
+            placePart(component, new PartRequest(StandardComponentTypes.BUFFER, parameters, placedGate.orientation(),
+                    "", pins, shape.size(), plans, Optional.empty(), false));
         }
 
         private void placeSubcircuit(LogisimComponent component, MappedSubcircuit subcircuit, SubcircuitPart made) {
-            List<PinSpec> pins = pinsOf(made.typeId(), made.parameters(), subcircuit.label());
+            ComponentType shape = shapeOf(made.typeId(), made.parameters(), subcircuit.label());
+            List<PinSpec> pins = shape.pins();
             List<PinPlan> plans = plansFor(component, pins, (end, index) -> {
                 Integer pin = made.pinOfInnerPin().get(LogisimPoint.parse(end.name()));
                 return pin == null ? OptionalInt.empty() : OptionalInt.of(pin);
             });
-            Rotation rotation = made.rotationFor(subcircuit.facing());
-            Component placed = placePart(component, new PartRequest(made.typeId(), made.parameters(), rotation,
-                    subcircuit.label(), pins, plans, made.anchor(), false));
+            Orientation orientation = Orientation.of(made.rotationFor(subcircuit.facing()));
+            Component placed = placePart(component, new PartRequest(made.typeId(), made.parameters(), orientation,
+                    subcircuit.label(), pins, shape.size(), plans, made.anchor(), false));
             parts.put(component, placed.id());
         }
 
@@ -351,12 +361,12 @@ public final class LogisimLayout {
             return OptionalInt.empty();
         }
 
-        /** The pins a part of {@code typeId} has with {@code parameters} (at rotation 0, from its origin). */
-        private List<PinSpec> pinsOf(String typeId, Map<String, Object> parameters, String label) {
+        /** The type of a part of {@code typeId} with {@code parameters}: its pins (unturned, from its origin) and size. */
+        private ComponentType shapeOf(String typeId, Map<String, Object> parameters, String label) {
             ComponentType type = registry.require(typeId);
-            Component sample = type.newComponent(new ElementId("sample"), GridPoint.ORIGIN, Rotation.R0, parameters,
-                    label);
-            return registry.typeOf(sample).forComponent(sample).pins();
+            Component sample = type.newComponent(new ElementId("sample"), GridPoint.ORIGIN, Orientation.UPRIGHT,
+                    parameters, label);
+            return registry.typeOf(sample).forComponent(sample);
         }
 
         /**
@@ -377,18 +387,18 @@ public final class LogisimLayout {
         /** Puts the part at its best spot, joins its pins to their nets and returns it. */
         private Component placePart(LogisimComponent component, PartRequest request) {
             Spot spot = bestSpot(component, request);
-            if (spot.rotation() != request.rotation()) {
+            if (spot.orientation().rotation() != request.orientation().rotation()) {
                 turnedParts++;
             }
             // A new part made from the request's parameters, not a placed one looked up (TypeLookupRuleTest).
             String typeId = request.typeId();
             Component placed = registry.require(typeId).newComponent(document.newComponentId(), spot.position(),
-                    spot.rotation(), request.parameters(), request.label());
+                    spot.orientation(), request.parameters(), request.label());
             document.add(placed);
             List<GridPoint> points = new ArrayList<>();
             List<Boolean> alreadyJoined = new ArrayList<>();
             for (int pin = 0; pin < request.pins().size(); pin++) {
-                GridPoint point = pinPoint(spot, request.pins().get(pin));
+                GridPoint point = pinPoint(spot, request, pin);
                 points.add(point);
                 alreadyJoined.add(occupancy.isAnchored(point, request.plans().get(pin).net()));
             }
@@ -431,49 +441,58 @@ public final class LogisimLayout {
 
         /**
          * The rotation and position whose pins come nearest their Logisim ends without touching another net
-         * ({@link PartPlacement}); a rotation other than the part's own costs {@link #ROTATION_PENALTY}. With no spot
+         * ({@link PartPlacement}) among the eight orientations; a rotation other than the part's own costs
+         * {@link #ROTATION_PENALTY} and a mirror other than its own {@link #MIRROR_PENALTY}. With no spot
          * free the part goes apart, below everything drawn so far, noted: never where a pin would join another net
          * (its pins are then joined by added wires, or left unconnected and noted).
          */
         private Spot bestSpot(LogisimComponent component, PartRequest request) {
-            List<Rotation> rotations = request.upright() ? List.of(request.rotation()) : List.of(Rotation.values());
-            List<PartPlacement.Choice> choices = rotations.stream()
-                    .map(rotation -> choice(component, request, rotation)).toList();
+            List<Orientation> orientations = request.upright() ? List.of(request.orientation()) : Orientation.all();
+            List<PartPlacement.Choice> choices = orientations.stream()
+                    .map(orientation -> choice(component, request, orientation)).toList();
             Optional<PartPlacement.Spot> free = placement.bestFree(choices);
             if (free.isPresent()) {
-                return new Spot(free.get().position(), rotations.get(free.get().choice()));
+                return new Spot(free.get().position(), orientations.get(free.get().choice()));
             }
             notes.add(LogisimNotes.at(ImportNote.Kind.APPROXIMATED, analysis.circuit().name(), component.location(),
                     LogisimNotes.CROWDED_PART, component.name()));
-            Rotation own = request.rotation();
+            Orientation own = request.orientation();
             return new Spot(placement.apart(choice(component, request, own)), own);
         }
 
         /**
-         * The part at {@code rotation}: each pin turned, with its net and its Logisim end. A part with no end to meet
+         * The part at {@code orientation}: each pin turned (and mirrored), with its net and its Logisim end. A part with no end to meet
          * goes where its anchor (or else its first pin) is at its Logisim location.
          */
-        private PartPlacement.Choice choice(LogisimComponent component, PartRequest request, Rotation rotation) {
+        private PartPlacement.Choice choice(LogisimComponent component, PartRequest request,
+                                              Orientation orientation) {
             List<PartPlacement.End> ends = new ArrayList<>();
             for (int pin = 0; pin < request.pins().size(); pin++) {
                 PinPlan plan = request.plans().get(pin);
-                ends.add(new PartPlacement.End(rotation.apply(request.pins().get(pin).position()), plan.net(),
+                ends.add(new PartPlacement.End(request.pinOffset(orientation, pin), plan.net(),
                         plan.target()));
             }
-            GridPoint estimate = PartPlacement.estimate(ends, () -> anchoredAtLocation(component, request, rotation));
-            return new PartPlacement.Choice(ends, estimate, rotation == request.rotation() ? 0 : ROTATION_PENALTY);
+            GridPoint estimate = PartPlacement.estimate(ends, () -> anchoredAtLocation(component, request, orientation));
+            return new PartPlacement.Choice(ends, estimate, penalty(request.orientation(), orientation));
         }
 
-        /** Where the part goes at {@code rotation} with no end to meet: its anchor (or first pin) on its location. */
-        private GridPoint anchoredAtLocation(LogisimComponent component, PartRequest request, Rotation rotation) {
+        /** What choosing {@code chosen} costs over the part's own orientation: a mirror is cheaper than a turn. */
+        private static int penalty(Orientation own, Orientation chosen) {
+            int cost = chosen.rotation() == own.rotation() ? 0 : ROTATION_PENALTY;
+            return chosen.mirrored() == own.mirrored() ? cost : cost + MIRROR_PENALTY;
+        }
+
+        /** Where the part goes at {@code orientation} with no end to meet: its anchor (or first pin) on its location. */
+        private GridPoint anchoredAtLocation(LogisimComponent component, PartRequest request,
+                                             Orientation orientation) {
             GridPoint location = scaled(component.location());
-            GridPoint offset = request.anchor().map(rotation::apply).orElseGet(() -> request.pins().isEmpty()
-                    ? GridPoint.ORIGIN : rotation.apply(request.pins().getFirst().position()));
+            GridPoint offset = request.anchor().map(anchor -> orientation.apply(anchor, request.size()))
+                    .orElseGet(() -> request.pins().isEmpty() ? GridPoint.ORIGIN : request.pinOffset(orientation, 0));
             return location.translate(-offset.x(), -offset.y());
         }
 
-        private GridPoint pinPoint(Spot spot, PinSpec pin) {
-            return spot.position().plus(spot.rotation().apply(pin.position()));
+        private GridPoint pinPoint(Spot spot, PartRequest request, int pin) {
+            return spot.position().plus(request.pinOffset(spot.orientation(), pin));
         }
 
         // --- Wires and texts ---
