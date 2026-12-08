@@ -72,11 +72,35 @@ class LogisimLayoutTest {
     }
 
     @Test
-    void aMultiplexerWithItsSelectOnTopKeepsItsRotationAndItsNets() {
+    void aMultiplexerWithItsSelectOnTopKeepsItsNets() {
         LaidOutCircuit laidOut = layOut("mux");
 
         assertThat(NetEquivalence.mismatches(laidOut, REGISTRY)).isEmpty();
-        assertThat(component(laidOut, "mux").rotation()).isEqualTo(Rotation.R0);
+    }
+
+    @Test
+    void aMultiplexerWithItsSelectOnTopIsNotMirroredWhenThatWouldCrossItsDataInputs() {
+        // VSim's mirror puts D0 at the bottom while Logisim's selloc keeps it on top: mirroring adds wires here.
+        LaidOutCircuit laidOut = layOut("mux");
+
+        assertThat(component(laidOut, "mux").mirrored()).isFalse();
+        assertThat(laidOut.statistics().addedWires()).isLessThanOrEqualTo(3);
+    }
+
+    @Test
+    void aMultiplexerWithItsSelectBelowStaysUnmirrored() {
+        LaidOutCircuit laidOut = layOut("gate-mux");
+
+        assertThat(NetEquivalence.mismatches(laidOut, REGISTRY)).isEmpty();
+        assertThat(component(laidOut, "mux").mirrored()).isFalse();
+    }
+
+    @Test
+    void splittersAreMirroredWhenThatTakesAddedWiresAway() {
+        LaidOutCircuit laidOut = layOut("splitters");
+
+        assertThat(laidOut.document().components()).filteredOn(Component::mirrored).hasSize(2);
+        assertThat(laidOut.statistics().addedWires()).isLessThan(8);
     }
 
     @Test

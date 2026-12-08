@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.io.logisim;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.io.importing.ImportNote;
 
 import java.util.ArrayList;
@@ -34,6 +35,7 @@ final class ExportDraft {
     private Optional<LogisimFacing> naturalFacing = Optional.empty();
     private boolean labelled;
     private boolean leftOut;
+    private boolean keepsMirror;
 
     ExportDraft(Component component, ComponentType type, ExportContext context) {
         this.component = component;
@@ -70,6 +72,23 @@ final class ExportDraft {
     ExportDraft facing(LogisimFacing natural) {
         naturalFacing = Optional.of(natural);
         return this;
+    }
+
+    /**
+     * The Logisim part can be mirrored: a mirrored VSim part writes {@code selloc=tr} (the select, or a decoder's row,
+     * on the other edge). Without it a mirrored part takes the nearest rotation (the half turn that keeps the sides
+     * its pins are on) and the export notes it.
+     */
+    ExportDraft keepsMirror() {
+        keepsMirror = true;
+        return this;
+    }
+
+    /** A mirrored part exported by its nearest rotation ({@link #keepsMirror}) is noted, unless it was left out. */
+    void noteLostMirror() {
+        if (component.mirrored() && !keepsMirror && !leftOut) {
+            approximated(LogisimNotes.EXPORT_MIRRORED_PART);
+        }
     }
 
     /** The Logisim part shows the VSim label. */
@@ -152,8 +171,11 @@ final class ExportDraft {
             return Optional.empty();
         }
         Map<String, String> finalAttributes = new LinkedHashMap<>();
-        naturalFacing.ifPresent(natural -> finalAttributes.put("facing",
-                natural.turnedBy(component.rotation()).text()));
+        Rotation turn = component.mirrored() ? component.rotation().clockwise().clockwise() : component.rotation();
+        naturalFacing.ifPresent(natural -> finalAttributes.put("facing", natural.turnedBy(turn).text()));
+        if (keepsMirror && component.mirrored()) {
+            finalAttributes.put("selloc", "tr");
+        }
         finalAttributes.putAll(attributes);
         if (labelled && !component.label().isBlank()) {
             finalAttributes.put("label", component.label());

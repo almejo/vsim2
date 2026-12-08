@@ -55,6 +55,7 @@ final class LogisimExportRules {
             return;
         }
         rule.accept(draft);
+        draft.noteLostMirror();
     }
 
     private static Map<String, Consumer<ExportDraft>> rules() {
@@ -215,16 +216,19 @@ final class LogisimExportRules {
     private static void plexers(Map<String, Consumer<ExportDraft>> rules) {
         rules.put(StandardComponentTypes.MUX, draft -> draft.part(LogisimLibraries.PLEXERS, "Multiplexer")
                 .facing(LogisimFacing.EAST)
+                .keepsMirror()
                 .attribute("select", log2(draft.integer("inputs")))
                 .attribute("width", draft.integer(StandardComponentTypes.WIDTH))
                 .attribute("enable", false));
         rules.put(LogisimPartRules.DEMUX, draft -> draft.part(LogisimLibraries.PLEXERS, "Demultiplexer")
                 .facing(LogisimFacing.EAST)
+                .keepsMirror()
                 .attribute("select", log2(draft.integer("outputs")))
                 .attribute("width", draft.integer(StandardComponentTypes.WIDTH))
                 .attribute("enable", false));
         rules.put(StandardComponentTypes.DECODER, draft -> draft.part(LogisimLibraries.PLEXERS, "Decoder")
                 .facing(LogisimFacing.EAST)
+                .keepsMirror()
                 .attribute("select", draft.integer("inputBits"))
                 .attribute("enable", true));
         rules.put(LogisimPartRules.PRIORITY_ENCODER, draft -> draft.part(LogisimLibraries.PLEXERS,

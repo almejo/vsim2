@@ -196,6 +196,64 @@ class LogisimExporterTest {
     }
 
     @Test
+    void aMirroredMultiplexerExportsWithItsSelectOnTop() {
+        LogisimComponent mux = onlyComponent(LogisimExporter.exportDocument(mirroredPart(
+                StandardComponentTypes.MUX, Rotation.R180, Map.of("inputs", "2")), REGISTRY));
+
+        assertThat(mux.name()).isEqualTo("Multiplexer");
+        assertThat(mux.attributes().asMap()).containsEntry("selloc", "tr").containsEntry("facing", "east");
+    }
+
+    @Test
+    void anUnmirroredMultiplexerKeepsTheDefaultSelectLocation() {
+        LogisimComponent mux = onlyComponent(LogisimExporter.exportDocument(mirroredPart(
+                StandardComponentTypes.MUX, Rotation.R0, Map.of("inputs", "2"), false), REGISTRY));
+
+        assertThat(mux.attributes().asMap()).containsEntry("selloc", "bl").containsEntry("facing", "east");
+    }
+
+    @Test
+    void aMirroredAdderExportsWithTheNearestRotationAndANote() {
+        CircuitDocument document = mirroredPart(StandardComponentTypes.ADDER, Rotation.R0, Map.of());
+
+        ExportResult result = LogisimExporter.exportDocument(document, REGISTRY);
+
+        assertThat(onlyComponent(result).attributes().asMap()).doesNotContainKey("selloc");
+        assertThat(result.notes()).extracting(ImportNote::messageKey)
+                .containsExactly(LogisimNotes.EXPORT_MIRRORED_PART);
+    }
+
+    @Test
+    void aMirroredGateTakesTheNearestRotationAndANote() {
+        CircuitDocument document = mirroredPart(StandardComponentTypes.AND, Rotation.R0, Map.of());
+
+        ExportResult result = LogisimExporter.exportDocument(document, REGISTRY);
+
+        assertThat(onlyComponent(result).attributes().asMap()).containsEntry("facing", "west");
+        assertThat(result.notes()).extracting(ImportNote::messageKey)
+                .containsExactly(LogisimNotes.EXPORT_MIRRORED_PART);
+    }
+
+    @Test
+    void anUnmirroredPartExportsWithoutTheMirrorNote() {
+        CircuitDocument document = mirroredPart(StandardComponentTypes.AND, Rotation.R0, Map.of(), false);
+
+        assertThat(LogisimExporter.exportDocument(document, REGISTRY).notes()).isEmpty();
+    }
+
+    private static CircuitDocument mirroredPart(String typeId, Rotation rotation, Map<String, Object> parameters) {
+        return mirroredPart(typeId, rotation, parameters, true);
+    }
+
+    private static CircuitDocument mirroredPart(String typeId, Rotation rotation, Map<String, Object> parameters,
+                                                boolean mirrored) {
+        CircuitBuilder builder = new CircuitBuilder("espejo");
+        Component part = builder.placeByBox(typeId, 10, 10, rotation, parameters, "");
+        builder.document().replace(part.withMirrored(mirrored));
+        return builder.document();
+    }
+
+    @Test
     void aRegisterKeepsItsLatchTrigger() {
         CircuitBuilder builder = new CircuitBuilder("registro");
         builder.placeByBox(StandardComponentTypes.REGISTER, 10, 10, Rotation.R0,

@@ -177,6 +177,8 @@ public final class LogisimNotes {
     public static final String EXPORT_UNROUTED_PIN = "logisimExport.note.unroutedPin";
     /** A part with no free place near its VSim one: it goes apart, below the circuit. */
     public static final String EXPORT_CROWDED_PART = "logisimExport.note.crowdedPart";
+    /** A mirrored part whose Logisim one cannot be mirrored: it gets the nearest rotation, its pins in another order. */
+    public static final String EXPORT_MIRRORED_PART = "logisimExport.note.mirroredPart";
     /**
      * A state machine, which Logisim has not: its circuit is only its pins, an empty box that does nothing; then the
      * machine's name.
@@ -195,7 +197,7 @@ public final class LogisimNotes {
             EXPORT_MEMORY_WORDS, EXPORT_SIGNEDNESS, EXPORT_CHARACTER_WIDTH, EXPORT_SWITCH_AS_CONSTANT,
             EXPORT_SWITCH_VALUE, EXPORT_TERMINAL_SIZE, EXPORT_KEYBOARD_BUFFER, EXPORT_LOOSE_WRITE_ENABLE,
             EXPORT_RAM_WITHOUT_WRITE_ENABLE, EXPORT_COUNTER_LOAD, EXPORT_LOOSE_BUFFER_CONTROL, EXPORT_UNROUTED_PIN,
-            EXPORT_CROWDED_PART);
+            EXPORT_CROWDED_PART, EXPORT_MIRRORED_PART);
 
     /** Every key above, for the bundle check. */
     public static final List<String> MESSAGE_KEYS = List.of(UNKNOWN_LIBRARY, MISSING_LIBRARY, BAD_COMPONENT, BAD_WIRE,
@@ -212,7 +214,7 @@ public final class LogisimNotes {
             EXPORT_SIGNEDNESS, EXPORT_CHARACTER_WIDTH, EXPORT_SWITCH_AS_CONSTANT, EXPORT_SWITCH_VALUE,
             EXPORT_TERMINAL_SIZE, EXPORT_KEYBOARD_BUFFER, EXPORT_LOOSE_WRITE_ENABLE, EXPORT_RAM_WITHOUT_WRITE_ENABLE,
             EXPORT_COUNTER_LOAD, EXPORT_LOOSE_BUFFER_CONTROL, EXPORT_UNROUTED_PIN, EXPORT_CROWDED_PART,
-            EXPORT_STATE_MACHINE, EXPORT_ANNOTATIONS);
+            EXPORT_STATE_MACHINE, EXPORT_ANNOTATIONS, EXPORT_MIRRORED_PART);
 
     private LogisimNotes() {
     }

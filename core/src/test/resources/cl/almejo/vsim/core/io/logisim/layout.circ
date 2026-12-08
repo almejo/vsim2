@@ -28,6 +28,17 @@
     <comp lib="2" loc="(200,100)" name="Multiplexer"><a name="selloc" val="tr"/><a name="enable" val="false"/></comp>
     <comp lib="0" loc="(300,100)" name="Pin"><a name="facing" val="west"/><a name="output" val="true"/></comp>
   </circuit>
+  <circuit name="gate-mux">
+    <wire from="(100,90)" to="(170,90)"/>
+    <wire from="(100,110)" to="(170,110)"/>
+    <wire from="(180,120)" to="(180,160)"/>
+    <wire from="(200,100)" to="(300,100)"/>
+    <comp lib="0" loc="(100,90)" name="Pin"/>
+    <comp lib="0" loc="(100,110)" name="Pin"/>
+    <comp lib="0" loc="(180,160)" name="Pin"><a name="facing" val="north"/></comp>
+    <comp lib="2" loc="(200,100)" name="Multiplexer"><a name="enable" val="false"/></comp>
+    <comp lib="0" loc="(300,100)" name="Pin"><a name="facing" val="west"/><a name="output" val="true"/></comp>
+  </circuit>
   <circuit name="splitters">
     <wire from="(100,100)" to="(200,100)"/>
     <wire from="(220,80)" to="(300,80)"/>
