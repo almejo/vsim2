@@ -136,14 +136,23 @@ public final class MachineTestTable extends JPanel {
     }
 
     private MachineTestTableModel currentModel() {
-        return MachineTestTableModel.of(session.machine(), session.chosenTest(), session.chosenColumn(),
-                session.comparison().reading());
+        return named(MachineTestTableModel.of(session.machine(), session.chosenTest(), session.chosenColumn(),
+                session.comparison().reading()));
+    }
+
+    /** The model saying which component the violet rows are (its name in the combo), once there is one. */
+    private MachineTestTableModel named(MachineTestTableModel model) {
+        MachineTestComparison comparison = session.comparison();
+        return comparison.chosenId()
+                .flatMap(chosen -> comparison.choices().stream()
+                        .filter(choice -> choice.definitionId().equals(chosen)).findFirst())
+                .map(choice -> model.withComparedName(choice.name())).orElse(model);
     }
 
     /** Runs the tests again and shows them: after every change of the draft, its tests or the choices. */
     private void refresh() {
-        MachineTestTableModel model = MachineTestTableModel.of(session.machine(), session.chosenTest(),
-                session.chosenColumn(), session.comparison().reading(), grid.model());
+        MachineTestTableModel model = named(MachineTestTableModel.of(session.machine(), session.chosenTest(),
+                session.chosenColumn(), session.comparison().reading(), grid.model()));
         grid.setModel(model);
         scrollBars.getHorizontalScrollBar().setUnitIncrement(grid.model().layout().columnWidth());
         scrollBars.getVerticalScrollBar().setUnitIncrement(grid.model().layout().rowHeight());

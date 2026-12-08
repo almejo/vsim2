@@ -1,10 +1,15 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.command.Command;
+import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
 import cl.almejo.vsim.ui.window.EditorView;
+
+import java.util.List;
+import java.util.function.Function;
 
 /**
  * What «Convertir a circuito…», «Duplicar como otra máquina» and «¿Qué máquina es?» do with the component they make:
@@ -38,11 +43,17 @@ final class MachinePlacing {
 
     /** Arms placing a piece of {@code definition} in {@code shown}'s circuit. */
     static void arm(EditorView shown, ComponentDefinition definition, Kind kind) {
+        arm(shown, definition, kind, document -> List.of());
+    }
+
+    /** As above; {@code alongside} gives the edits that join the placing's undo step when the click comes. */
+    static void arm(EditorView shown, ComponentDefinition definition, Kind kind,
+                    Function<CircuitDocument, List<Command>> alongside) {
         DefinitionBundle bundle = DefinitionBundle.of(definition,
                 shown.openDocument().circuit().document()::definition);
         PlaceDefinitionTool.Extras extras = PlaceDefinitionTool.Extras.of(kind.undoLabel,
                 Messages.format("machine.place.hint", definition.name()),
-                Messages.format(kind.cancelledKey, definition.name()), kind.enterPlaced);
+                Messages.format(kind.cancelledKey, definition.name()), kind.enterPlaced, alongside);
         PlaceDefinitionTool.arm(shown, bundle, extras);
     }
 }

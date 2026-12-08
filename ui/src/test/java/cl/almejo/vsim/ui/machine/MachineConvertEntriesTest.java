@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -176,6 +177,87 @@ class MachineConvertEntriesTest {
             assertThat(fixture.document.document().definitions()).hasSize(definitions + 1);
             assertThat(fixture.document.history().undoDescription()).contains("command.convertMachine");
             window.circuitView.dispose();
+        }
+    }
+
+    private static void saveTests(MachineViewFixture fixture, List<MachineTest> tests) {
+        StateMachine machine = fixture.document.document().definition(MachineFixtures.DEFINITION_ID)
+                .flatMap(ComponentDefinition::machine).orElseThrow();
+        fixture.document.execute(new EditMachineCommand(MachineFixtures.DEFINITION_ID, machine.withTests(tests)));
+    }
+
+    private static List<MachineTest> testsOf(MachineViewFixture fixture) {
+        return fixture.document.document().definition(MachineFixtures.DEFINITION_ID)
+                .flatMap(ComponentDefinition::machine).orElseThrow().tests();
+    }
+
+    private ConversionAssistant armedCreation(MachineViewFixture fixture, EditorView circuitView) {
+        circuitView.selection().select(new ElementId(MachineFixtures.copies(fixture.document).getFirst()));
+        logicItem(circuitView).doClick();
+        opened.getFirst().show(ConversionAssistant.Step.CREATE);
+        opened.getFirst().create();
+        return opened.getFirst();
+    }
+
+    @Test
+    void placingTheCircuitMakesTheTestsThatCompareWithNothingCompareWithItInOneUndoStep() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            EditorView circuitView = circuitViewOf(fixture);
+            entriesOf(circuitView);
+            saveTests(fixture, List.of(MachineTest.empty("p1", "Uno", 2),
+                    MachineTest.empty("p2", "Dos", 2).withCompareWith(Optional.of("otro")),
+                    MachineTest.empty("p3", "Tres", 2)));
+            armedCreation(fixture, circuitView);
+            String circuitId = ((PlaceDefinitionTool) circuitView.canvas().tool()).bundle().root().id();
+            int undoSteps = fixture.document.history().undoDescription().isPresent() ? 1 : 0;
+
+            try (TestToolContext context = new TestToolContext(fixture.document)) {
+                ((PlaceDefinitionTool) circuitView.canvas().tool())
+                        .mousePressed(context, TestToolContext.at(70, 90));
+            }
+
+            assertThat(testsOf(fixture)).extracting(test -> test.compareWith().orElse("-"))
+                    .containsExactly(circuitId, "otro", circuitId);
+            assertThat(fixture.document.history().undoDescription()).contains("command.convertMachine");
+
+            fixture.document.history().undo();
+
+            assertThat(testsOf(fixture)).extracting(test -> test.compareWith().orElse("-"))
+                    .containsExactly("-", "otro", "-");
+            assertThat(undoSteps).isEqualTo(1);
+            circuitView.dispose();
+        }
+    }
+
+    @Test
+    void cancellingThePlacingLeavesTheTestsAsTheyWere() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            EditorView circuitView = circuitViewOf(fixture);
+            entriesOf(circuitView);
+            saveTests(fixture, List.of(MachineTest.empty("p1", "Uno", 2)));
+            armedCreation(fixture, circuitView);
+
+            circuitView.useDefaultToolOnEveryPane();
+
+            assertThat(testsOf(fixture)).extracting(test -> test.compareWith().isPresent()).containsExactly(false);
+            circuitView.dispose();
+        }
+    }
+
+    @Test
+    void aMachineWithoutTestsIsPlacedAsBefore() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            EditorView circuitView = circuitViewOf(fixture);
+            entriesOf(circuitView);
+            armedCreation(fixture, circuitView);
+
+            try (TestToolContext context = new TestToolContext(fixture.document)) {
+                ((PlaceDefinitionTool) circuitView.canvas().tool())
+                        .mousePressed(context, TestToolContext.at(70, 90));
+            }
+
+            assertThat(testsOf(fixture)).isEmpty();
+            circuitView.dispose();
         }
     }
 

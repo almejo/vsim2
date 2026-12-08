@@ -1,10 +1,14 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.command.Command;
+import cl.almejo.vsim.core.command.EditMachineCommand;
+import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionNames;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.DiagramPoint;
+import cl.almejo.vsim.core.machine.MachineTest;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.convert.MachineConversion;
 import cl.almejo.vsim.ui.actions.Actions;
@@ -32,6 +36,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Where «Convertir a circuito…» starts (decision 5 of hitos 5–7): one action, the same everywhere — Lógica ▸
@@ -220,11 +225,32 @@ final class MachineConvertEntries {
             return;
         }
         if (place == view.openDocument()) {
-            MachinePlacing.arm(view, definition, MachinePlacing.Kind.CONVERT);
+            MachinePlacing.arm(view, definition, MachinePlacing.Kind.CONVERT, comparing(target, definition));
             return;
         }
         view.windowCommands().showPlace(place, Optional.empty(), Optional.empty())
-                .ifPresent(shown -> MachinePlacing.arm(shown, definition, MachinePlacing.Kind.CONVERT));
+                .ifPresent(shown -> MachinePlacing.arm(shown, definition, MachinePlacing.Kind.CONVERT,
+                        comparing(target, definition)));
+    }
+
+    /**
+     * The edit that goes with the placing: every saved test of the machine that compares with nothing now compares
+     * with {@code definition} (tests already comparing with something keep theirs). Read from the machine as it is
+     * when the click comes; none when no test is left to change.
+     */
+    private static Function<CircuitDocument, List<Command>> comparing(Target target, ComponentDefinition definition) {
+        return document -> comparingEdits(document, target.machine().id(), definition.id());
+    }
+
+    private static List<Command> comparingEdits(CircuitDocument document, String machineId, String circuitId) {
+        Optional<StateMachine> machine = document.definition(machineId).flatMap(ComponentDefinition::machine);
+        if (machine.isEmpty() || machine.get().tests().stream().noneMatch(test -> test.compareWith().isEmpty())) {
+            return List.of();
+        }
+        List<MachineTest> compared = machine.get().tests().stream()
+                .map(test -> test.compareWith().isEmpty() ? test.withCompareWith(Optional.of(circuitId)) : test)
+                .toList();
+        return List.of(new EditMachineCommand(machineId, machine.get().withTests(compared)));
     }
 
     /** «Convertir a circuito…» on the right-click menu of a machine's piece. */
