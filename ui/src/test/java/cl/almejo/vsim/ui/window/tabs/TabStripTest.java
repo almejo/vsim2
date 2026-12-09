@@ -3,6 +3,8 @@ package cl.almejo.vsim.ui.window.tabs;
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
+import cl.almejo.vsim.ui.theme.FlatLafInstaller;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +21,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.KeyStroke;
+import javax.swing.LookAndFeel;
 import javax.swing.UIManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,9 +33,13 @@ class TabStripTest {
 
     private final TabStripModel model = new TabStripModel();
     private TabStrip strip;
+    private LookAndFeel previousLookAndFeel;
 
     @BeforeEach
-    void create() {
+    void create() throws Exception {
+        // the strip reads its colours from the look and feel: pin a light one, whatever an earlier test of this JVM left
+        previousLookAndFeel = UIManager.getLookAndFeel();
+        UIManager.setLookAndFeel(FlatLafInstaller.lookAndFeel("linux", false));
         Messages.initialize(Messages.SPANISH);
         model.add(new TabStripModel.Tab("lrv", PROCESSOR, Optional.empty(), "lrv32im", true));
         model.add(new TabStripModel.Tab("ram", PROCESSOR, Optional.of("ram"), "Ram", false));
@@ -40,6 +47,11 @@ class TabStripTest {
         strip = new TabStrip(model, () -> false);
         strip.setSize(600, TabStrip.HEIGHT);
         strip.doLayout();
+    }
+
+    @AfterEach
+    void restoreLookAndFeel() throws Exception {
+        UIManager.setLookAndFeel(previousLookAndFeel);
     }
 
     private Rectangle bounds(String tabId) {
