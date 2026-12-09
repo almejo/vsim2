@@ -22,12 +22,10 @@ import java.awt.Dialog;
 import java.awt.Window;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
-import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 /**
  * Modal "Configure…" dialog. An OK with invalid values keeps it open and shows the error under the form.
@@ -49,7 +47,8 @@ public final class ConfigureDialog {
         JLabel error = newErrorLabel();
         JPanel content = content(form, error);
 
-        JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
+        OptionPane options = OptionPane.of(content);
+        JOptionPane pane = options.pane();
         Window window = owner == null ? null : SwingUtilities.getWindowAncestor(owner);
         JDialog dialog = new JDialog(window, Messages.format("dialog.configure.title",
                 Messages.componentName(type, component.parameters())), Dialog.ModalityType.APPLICATION_MODAL);
@@ -58,9 +57,8 @@ public final class ConfigureDialog {
         dialog.addWindowListener(WindowEvents.onClosing(() -> pane.setValue(JOptionPane.CLOSED_OPTION)));
         pane.addPropertyChangeListener(JOptionPane.VALUE_PROPERTY,
                 event -> choiceMade(pane, dialog, form, error, refusal));
-        JButton ok = okButton(pane);
-        dialog.getRootPane().setDefaultButton(ok);
-        enterPresses(ok, form);
+        dialog.getRootPane().setDefaultButton(options.ok());
+        enterPresses(options.ok(), form);
         packKeepingEverythingInSight(dialog);
         dialog.setLocationRelativeTo(owner);
         dialog.setVisible(true);
@@ -92,41 +90,61 @@ public final class ConfigureDialog {
         dialog.setMinimumSize(dialog.getSize());
     }
 
-    /** The pane's «Aceptar» button, the one Enter presses. */
-    static JButton okButton(JOptionPane pane) {
-        String okText = UIManager.getString("OptionPane.okButtonText", pane.getLocale());
-        return buttonsIn(pane).filter(button -> button.getText().equals(okText)).findFirst()
-                .orElseThrow(() -> new IllegalStateException("The option pane has no OK button"));
-    }
+    /**
+     * The dialog's option pane with its two buttons made here, so the dialog holds its «Aceptar» (the one Enter presses)
+     * without looking for it; each button sets the pane's value as the pane's own OK and Cancel would.
+     */
+    record OptionPane(JOptionPane pane, JButton ok) {
 
-    private static Stream<JButton> buttonsIn(Container container) {
-        return Arrays.stream(container.getComponents()).flatMap(child -> {
-            Stream<JButton> inside = child instanceof Container inner ? buttonsIn(inner) : Stream.empty();
-            return child instanceof JButton button ? Stream.concat(Stream.of(button), inside) : inside;
-        });
+        static OptionPane of(JPanel content) {
+            JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
+            JButton ok = choiceButton(pane, "OptionPane.okButtonText", JOptionPane.OK_OPTION);
+            JButton cancel = choiceButton(pane, "OptionPane.cancelButtonText", JOptionPane.CANCEL_OPTION);
+            pane.setOptions(new Object[] {ok, cancel});
+            return new OptionPane(pane, ok);
+        }
+
+        private static JButton choiceButton(JOptionPane pane, String textKey, int option) {
+            JButton button = new JButton(UIManager.getString(textKey, pane.getLocale()));
+            button.addActionListener(event -> pane.setValue(option));
+            return button;
+        }
     }
 
     /**
      * Enter in a one-line field of the form presses {@code ok} at once, even right after typing: a number field would
      * otherwise take the first Enter to commit its own text (OK reads the typed text anyway). The rest of the editors
      * (switches, closed lists, the buttons themselves) leave Enter to the dialog's default button; a multi-line text keeps
-     * Enter for its new lines.
+     * Enter for its new lines. A key listener, not a key binding: it runs before the number field's own Enter binding.
+     * ({@code java.awt.Component} is written whole: {@code Component} here is the document's part.)
      */
     static void enterPresses(JButton ok, Container form) {
         for (java.awt.Component child : form.getComponents()) {
             if (child instanceof JTextField field) {
-                field.addKeyListener(new KeyAdapter() {
-                    @Override
-                    public void keyPressed(KeyEvent event) {
-                        if (event.getKeyCode() == KeyEvent.VK_ENTER && event.getModifiersEx() == 0
-                                && !inOpenList(field)) {
-                            event.consume();
-                            ok.doClick(0);
-                        }
-                    }
-                });
+                field.addKeyListener(new EnterPressesOk(field, ok));
             } else if (child instanceof Container inner) {
                 enterPresses(ok, inner);
+            }
+        }
+    }
+
+    /** A plain Enter in {@code field} presses {@code ok}, unless the field edits a list whose choices are showing. */
+    private static final class EnterPressesOk extends KeyAdapter {
+
+        private final JTextField field;
+        private final JButton ok;
+
+        EnterPressesOk(JTextField field, JButton ok) {
+            this.field = field;
+            this.ok = ok;
+        }
+
+        @Override
+        public void keyPressed(KeyEvent event) {
+            boolean plainEnter = event.getKeyCode() == KeyEvent.VK_ENTER && event.getModifiersEx() == 0;
+            if (plainEnter && !inOpenList(field)) {
+                event.consume();
+                ok.doClick(0);
             }
         }
     }

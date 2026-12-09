@@ -6,7 +6,7 @@ import cl.almejo.vsim.ui.theme.FlatLafInstaller;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.JCheckBox;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -111,54 +111,60 @@ class ConfigureDialogTest {
         }
     }
 
-    private static JOptionPane paneWith(ParameterForm form) {
-        return new JOptionPane(ConfigureDialog.content(form, ConfigureDialog.newErrorLabel()),
-                JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
+    private static ConfigureDialog.OptionPane optionsWith(ParameterForm form) {
+        return ConfigureDialog.OptionPane.of(ConfigureDialog.content(form, ConfigureDialog.newErrorLabel()));
+    }
+
+    /** The options of a dialog around {@code form}, with Enter in its one-line fields wired to «Aceptar». */
+    private static ConfigureDialog.OptionPane enterWired(ParameterForm form) {
+        ConfigureDialog.OptionPane options = optionsWith(form);
+        ConfigureDialog.enterPresses(options.ok(), form);
+        return options;
+    }
+
+    private static JTextField delayField(ParameterForm form) {
+        return ((JSpinner.DefaultEditor) ((JSpinner) form.editor("delay")).getEditor()).getTextField();
     }
 
     /** Hands the key to the field's listeners (headless, a dispatched key would go to the focus owner, none). */
     private static void pressEnter(Component target, int modifiers) {
-        KeyEvent enter = new KeyEvent(target, KeyEvent.KEY_PRESSED, 0L,
-                modifiers, KeyEvent.VK_ENTER, '\n');
+        KeyEvent enter = new KeyEvent(target, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), modifiers,
+                KeyEvent.VK_ENTER, KeyEvent.CHAR_UNDEFINED);
         for (KeyListener listener : target.getKeyListeners()) {
             listener.keyPressed(enter);
         }
     }
 
     @Test
-    void theOkButtonIsTheOneThatAccepts() {
-        JOptionPane pane = paneWith(notForm());
+    void theOkButtonAcceptsAndTheOtherCancels() {
+        ConfigureDialog.OptionPane options = optionsWith(notForm());
+        options.ok().doClick(0);
+        assertThat(options.pane().getValue()).isEqualTo(JOptionPane.OK_OPTION);
 
-        ConfigureDialog.okButton(pane).doClick(0);
-
-        assertThat(pane.getValue()).isEqualTo(JOptionPane.OK_OPTION);
+        ConfigureDialog.OptionPane other = optionsWith(notForm());
+        ((JButton) other.pane().getOptions()[1]).doClick(0);
+        assertThat(other.pane().getValue()).isEqualTo(JOptionPane.CANCEL_OPTION);
     }
 
     @Test
     void enterInANumberJustTypedAcceptsTheDialogAtOnce() {
         ParameterForm form = notForm();
-        JOptionPane pane = paneWith(form);
-        ConfigureDialog.enterPresses(ConfigureDialog.okButton(pane), form);
-        JTextField delay = ((JSpinner.DefaultEditor) ((JSpinner) form.editor("delay")).getEditor())
-                .getTextField();
-        delay.setText("7");
+        ConfigureDialog.OptionPane options = enterWired(form);
+        delayField(form).setText("7");
 
-        pressEnter(delay, 0);
+        pressEnter(delayField(form), 0);
 
-        assertThat(pane.getValue()).isEqualTo(JOptionPane.OK_OPTION);
+        assertThat(options.pane().getValue()).isEqualTo(JOptionPane.OK_OPTION);
         assertThat(form.rawValues()).containsEntry("delay", 7);
     }
 
     @Test
     void enterWithAModifierDoesNotAccept() {
         ParameterForm form = notForm();
-        JOptionPane pane = paneWith(form);
-        ConfigureDialog.enterPresses(ConfigureDialog.okButton(pane), form);
-        JTextField delay = ((JSpinner.DefaultEditor) ((JSpinner) form.editor("delay")).getEditor())
-                .getTextField();
+        ConfigureDialog.OptionPane options = enterWired(form);
 
-        pressEnter(delay, InputEvent.SHIFT_DOWN_MASK);
+        pressEnter(delayField(form), InputEvent.SHIFT_DOWN_MASK);
 
-        assertThat(pane.getValue()).isEqualTo(JOptionPane.UNINITIALIZED_VALUE);
+        assertThat(options.pane().getValue()).isEqualTo(JOptionPane.UNINITIALIZED_VALUE);
     }
 }
