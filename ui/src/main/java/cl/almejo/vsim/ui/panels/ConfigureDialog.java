@@ -6,19 +6,28 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.theme.ErrorTextLabel;
 
+import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
+import java.awt.Container;
 import java.awt.Dialog;
 import java.awt.Window;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Modal "Configure…" dialog. An OK with invalid values keeps it open and shows the error under the form.
@@ -49,7 +58,10 @@ public final class ConfigureDialog {
         dialog.addWindowListener(WindowEvents.onClosing(() -> pane.setValue(JOptionPane.CLOSED_OPTION)));
         pane.addPropertyChangeListener(JOptionPane.VALUE_PROPERTY,
                 event -> choiceMade(pane, dialog, form, error, refusal));
-        dialog.pack();
+        JButton ok = okButton(pane);
+        dialog.getRootPane().setDefaultButton(ok);
+        enterPresses(ok, form);
+        packKeepingEverythingInSight(dialog);
         dialog.setLocationRelativeTo(owner);
         dialog.setVisible(true);
         dialog.dispose();
@@ -66,8 +78,63 @@ public final class ConfigureDialog {
             dialog.setVisible(false);
         } else {
             pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
-            dialog.pack();
+            packKeepingEverythingInSight(dialog);
         }
+    }
+
+    /**
+     * Packs the dialog and makes that size its minimum: shrinking it by hand never hides a field or the OK and Cancel
+     * buttons (the user, 2026-12-08). Called again when the error line appears.
+     */
+    private static void packKeepingEverythingInSight(JDialog dialog) {
+        dialog.setMinimumSize(null);
+        dialog.pack();
+        dialog.setMinimumSize(dialog.getSize());
+    }
+
+    /** The pane's «Aceptar» button, the one Enter presses. */
+    static JButton okButton(JOptionPane pane) {
+        String okText = UIManager.getString("OptionPane.okButtonText", pane.getLocale());
+        return buttonsIn(pane).filter(button -> button.getText().equals(okText)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("The option pane has no OK button"));
+    }
+
+    private static Stream<JButton> buttonsIn(Container container) {
+        return Arrays.stream(container.getComponents()).flatMap(child -> {
+            Stream<JButton> inside = child instanceof Container inner ? buttonsIn(inner) : Stream.empty();
+            return child instanceof JButton button ? Stream.concat(Stream.of(button), inside) : inside;
+        });
+    }
+
+    /**
+     * Enter in a one-line field of the form presses {@code ok} at once, even right after typing: a number field would
+     * otherwise take the first Enter to commit its own text (OK reads the typed text anyway). The rest of the editors
+     * (switches, closed lists, the buttons themselves) leave Enter to the dialog's default button; a multi-line text keeps
+     * Enter for its new lines.
+     */
+    static void enterPresses(JButton ok, Container form) {
+        for (java.awt.Component child : form.getComponents()) {
+            if (child instanceof JTextField field) {
+                field.addKeyListener(new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent event) {
+                        if (event.getKeyCode() == KeyEvent.VK_ENTER && event.getModifiersEx() == 0
+                                && !inOpenList(field)) {
+                            event.consume();
+                            ok.doClick(0);
+                        }
+                    }
+                });
+            } else if (child instanceof Container inner) {
+                enterPresses(ok, inner);
+            }
+        }
+    }
+
+    /** True when {@code field} edits a list whose choices are showing: there Enter picks the choice. */
+    private static boolean inOpenList(JTextField field) {
+        return SwingUtilities.getAncestorOfClass(JComboBox.class, field) instanceof JComboBox<?> list
+                && list.isPopupVisible();
     }
 
     /**
