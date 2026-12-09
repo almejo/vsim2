@@ -84,6 +84,7 @@ public final class WaveformPanel extends JPanel {
     private final Blink rowBlink;
     private BooleanSupplier animations = () -> true;
     private BooleanSupplier showing = this::isShowing;
+    private BooleanSupplier selectionFocus = () -> names().isFocusOwner() || plot().isFocusOwner();
     private WaveformSnapshot displayed = WaveformSnapshot.EMPTY;
     private final ChannelSelection selection = new ChannelSelection();
     private String blinkingProbe;
@@ -425,7 +426,13 @@ public final class WaveformPanel extends JPanel {
 
     /** Whether the names or the plot has the focus: the selection is drawn in the selection color, else neutral. */
     boolean selectionFocused() {
-        return names.isFocusOwner() || plot.isFocusOwner();
+        return selectionFocus.getAsBoolean();
+    }
+
+    /** Tests and the tip's pictures: whether the selection is drawn as focused, without a shown window. */
+    void overrideSelectionFocused(BooleanSupplier focused) {
+        selectionFocus = focused;
+        names.repaint();
     }
 
     /** The names or the plot gained or lost the focus. */

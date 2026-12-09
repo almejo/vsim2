@@ -200,7 +200,7 @@ class TipsFileTest {
 
     @Test
     void theFixedKeysAreTheKeysOfGestures() {
-        for (String name : List.of("alt", "shift", "space", "escape", "backspace", "enter")) {
+        for (String name : List.of("alt", "shift", "space", "escape", "backspace", "enter", "delete", "control")) {
             assertThat(NewsText.isKnown(name)).as(name).isTrue();
             assertThat(NewsText.strokeOf(name, new KeyBindings(AppPreferences.inMemory()))).as(name).isPresent();
         }

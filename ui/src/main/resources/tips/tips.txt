@@ -12,7 +12,7 @@
 #           («circuit»: the tip's first circuit picture; or a .vsim of its own, for an image tip) and a ShortcutCatalog
 #           id (e.g. the dialog the tip is about). An action alone runs on a new empty circuit.
 # Texts (both bundles, «# --- Consejo del día ---») may name keys as {alt}, {shift}, {space}, {escape}, {backspace},
-# {enter} or {<catalog id>}: the user's own key, or the action's place in the menus when it has none.
+# {enter}, {delete}, {control} (Ctrl, ⌘ on macOS) or {<catalog id>}: the user's own key, or the action's place in the menus when it has none.
 # TipsFileTest checks all of it.
 look-inside         | image        | tip.lookInside.title        | tip.lookInside.text        | look-inside.png                                   | alt                  | look-inside.vsim
 tidy-circuit        | before-after | tip.tidyCircuit.title       | tip.tidyCircuit.text       | tidy-circuit-before.vsim, tidy-circuit-after.vsim | edit.tidyWires       | circuit
@@ -44,6 +44,7 @@ breakpoint          | circuit      | tip.breakpoint.title        | tip.breakpoin
 short-circuit       | circuit      | tip.shortCircuit.title      | tip.shortCircuit.text      | short-circuit.vsim                                | -                    | circuit
 waveform-chain      | image        | tip.waveformChain.title     | tip.waveformChain.text     | waveform-chain.png                                | -                    | step-by-step.vsim
 waveform-delays     | image        | tip.waveformDelays.title    | tip.waveformDelays.text    | waveform-delays.png                               | -                    | step-by-step.vsim
+remove-channels     | before-after | tip.removeChannels.title    | tip.removeChannels.text    | remove-channels-before.png, remove-channels-after.png | delete             | -
 enter-component     | image        | tip.enterComponent.title    | tip.enterComponent.text    | enter-component.png                               | -                    | look-inside.vsim
 custom-shape        | image        | tip.customShape.title       | tip.customShape.text       | custom-shape.png                                  | -                    | look-inside.vsim
 used-shortcuts      | image        | tip.usedShortcuts.title     | tip.usedShortcuts.text     | used-shortcuts.png                                | -                    | -

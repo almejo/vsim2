@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 
 import javax.swing.KeyStroke;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,8 @@ final class NewsText {
 
     /**
      * The keys of gestures, which no catalog entry names (they are fixed in the canvas): Alt held to look inside a
-     * component, Mayús held to keep placing, Enter to finish.
+     * component, Mayús held to keep placing, Enter to finish, Supr and Ctrl (⌘ on macOS) in the waveform panel's
+     * selection.
      */
     private static final Map<String, KeyStroke> FIXED_KEYS = Map.of(
             "questionMark", KeyStroke.getKeyStroke('?'),
@@ -54,7 +56,10 @@ final class NewsText {
             "backspace", KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0),
             "enter", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0),
             "alt", KeyStroke.getKeyStroke(KeyEvent.VK_ALT, 0),
-            "shift", KeyStroke.getKeyStroke(KeyEvent.VK_SHIFT, 0));
+            "shift", KeyStroke.getKeyStroke(KeyEvent.VK_SHIFT, 0),
+            "delete", KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0),
+            "control", KeyStroke.getKeyStroke(ShortcutCatalog.menuMask() == InputEvent.META_DOWN_MASK
+                    ? KeyEvent.VK_META : KeyEvent.VK_CONTROL, 0));
 
     private NewsText() {
     }
