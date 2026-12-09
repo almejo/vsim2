@@ -161,7 +161,18 @@ public final class ProbeActions {
     }
 
     public void remove(String probeId) {
-        edit(probes -> probes.stream().filter(probe -> !probe.id().equals(probeId)).toList(), "command.removeProbe");
+        remove(List.of(probeId));
+    }
+
+    /**
+     * Removes every channel of {@code probeIds} in one undo step, whose undo restores the very same probes (ids, targets,
+     * names, formats), so the recorder gives their history back. Ids that are not channels are skipped.
+     */
+    public void remove(Collection<String> probeIds) {
+        Set<String> removed = new HashSet<>(probeIds);
+        long count = openDocument.document().probes().stream().filter(probe -> removed.contains(probe.id())).count();
+        String description = count == 1 ? "command.removeProbe" : "command.removeProbes|" + count;
+        edit(probes -> probes.stream().filter(probe -> !removed.contains(probe.id())).toList(), description);
     }
 
     public void removeAll() {

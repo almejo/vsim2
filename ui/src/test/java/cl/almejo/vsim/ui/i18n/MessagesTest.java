@@ -79,6 +79,15 @@ class MessagesTest {
     }
 
     @Test
+    void aCommandDescriptionMayCarryOneArgumentAfterABar() {
+        assertThat(Messages.commandName("command.removeProbes|3")).isEqualTo("quitar 3 canales");
+        assertThat(Messages.commandName("command.removeProbe")).isEqualTo("quitar canal");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(Messages.commandName("command.removeProbes|3")).isEqualTo("remove 3 channels");
+        assertThat(Messages.commandName("not.a.key|3")).as("unknown keys read as they are").isEqualTo("not.a.key|3");
+    }
+
+    @Test
     void everyLiteralKeyUsedInTheSourcesExists() throws IOException {
         assertThat(missing(literalKeysIn(Path.of("src/main/java"), KEY_USAGE))).isEmpty();
     }

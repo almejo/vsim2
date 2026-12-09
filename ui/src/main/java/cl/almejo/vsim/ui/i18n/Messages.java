@@ -123,9 +123,17 @@ public final class Messages {
         return textOr("choice." + parameterName + "." + value, value);
     }
 
-    /** Name of a core command description such as "command.move". */
+    /**
+     * Name of a core command description such as "command.move"; "key|argument" fills the key's {0} («quitar 3
+     * canales» from "command.removeProbes|3"). An unknown key reads as the description itself.
+     */
     public static String commandName(String commandKey) {
-        return textOr(commandKey, commandKey);
+        int bar = commandKey.indexOf('|');
+        if (bar < 0) {
+            return textOr(commandKey, commandKey);
+        }
+        String key = commandKey.substring(0, bar);
+        return current.containsKey(key) ? format(key, commandKey.substring(bar + 1)) : commandKey;
     }
 
     public static String readError(CircuitFormatException exception) {

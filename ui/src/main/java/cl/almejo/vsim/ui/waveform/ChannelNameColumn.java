@@ -16,6 +16,8 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +25,9 @@ import java.util.Optional;
 /**
  * The row header of the waveform panel: each channel's name and its value at the cursor (or at the current time
  * without a cursor), «(sin conexión)» for a probe that does not resolve. A name too long for the room the value leaves
- * is cut with «…» and shown whole on hover. Click selects a row, double click shows its
- * net in the circuit, right click opens the row menu.
+ * is cut with «…» and shown whole on hover. Click selects a row (Ctrl+clic adds or takes one away, Mayús+clic a
+ * range), double click shows its net in the circuit, right click opens the menu of the row or of the selection.
+ * Selected rows take the selection color while the panel has the focus, a neutral one otherwise.
  */
 final class ChannelNameColumn extends JComponent {
 
@@ -37,11 +40,24 @@ final class ChannelNameColumn extends JComponent {
     ChannelNameColumn(WaveformPanel panel) {
         this.panel = panel;
         setOpaque(true);
+        setFocusable(true);
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent event) {
+                panel.selectionFocusChanged();
+            }
+
+            @Override
+            public void focusLost(FocusEvent event) {
+                panel.selectionFocusChanged();
+            }
+        });
         ToolTipManager.sharedInstance().registerComponent(this);
         addMouseListener(new PopupMouseListener(this::popupIfTrigger) {
             @Override
             public void mousePressed(MouseEvent event) {
-                probeAt(event.getY()).ifPresent(panel::selectProbe);
+                requestFocusInWindow();
+                probeAt(event.getY()).ifPresent(probeId -> rowPressed(event, probeId));
                 super.mousePressed(event);
             }
 
@@ -52,6 +68,15 @@ final class ChannelNameColumn extends JComponent {
                 }
             }
         });
+    }
+
+    /** A left press selects as a click does (with Ctrl / Mayús); another button readies the menu of the row. */
+    private void rowPressed(MouseEvent event, String probeId) {
+        if (SwingUtilities.isLeftMouseButton(event)) {
+            panel.clickRow(probeId, event.isControlDown() || event.isMetaDown(), event.isShiftDown());
+        } else {
+            panel.rowPressedForMenu(probeId);
+        }
     }
 
     private void popupIfTrigger(MouseEvent event) {
@@ -132,9 +157,12 @@ final class ChannelNameColumn extends JComponent {
             for (int index = 0; index < rows.size(); index++) {
                 ChannelRows.ChannelRow row = rows.get(index);
                 int top = index * WaveformPainter.rowHeight();
-                boolean selected = panel.selectedProbe().filter(row.probeId()::equals).isPresent();
-                if (selected || panel.isBlinkLit(row.probeId())) {
+                boolean selected = panel.isSelected(row.probeId());
+                if (panel.isBlinkLit(row.probeId()) || selected && panel.selectionFocused()) {
                     graphics2D.setColor(PainterSupport.withAlpha(scheme.selection(), HIGHLIGHT_ALPHA));
+                    graphics2D.fillRect(0, top, getWidth(), WaveformPainter.rowHeight());
+                } else if (selected) {
+                    graphics2D.setColor(scheme.diagramGrid());
                     graphics2D.fillRect(0, top, getWidth(), WaveformPainter.rowHeight());
                 }
                 int baseline = top + (WaveformPainter.rowHeight() + metrics.getAscent() - metrics.getDescent()) / 2;

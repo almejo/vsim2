@@ -30,9 +30,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 /**
- * The traces of the waveform panel. Click: select the row and put the cursor (snapped to an edge); hover: «t = … ·
- * Δt = …», after the whole name of the state under the pointer in a machine's state row; wheel: scroll time;
- * Ctrl+wheel: zoom around the pointer; ← / → with focus: previous / next edge of the selected row.
+ * The traces of the waveform panel. Click: select the row (Ctrl+clic and Mayús+clic as in the names) and put the
+ * cursor (snapped to an edge); hover: «t = … · Δt = …», after the whole name of the state under the pointer in a
+ * machine's state row; wheel: scroll time; Ctrl+wheel: zoom around the pointer; ← / → with focus: previous / next edge
+ * of the last clicked selected row.
  */
 final class WaveformPlot extends JComponent implements Scrollable {
 
@@ -52,7 +53,8 @@ final class WaveformPlot extends JComponent implements Scrollable {
             public void mousePressed(MouseEvent event) {
                 requestFocusInWindow();
                 if (SwingUtilities.isLeftMouseButton(event)) {
-                    panel.probeAt(event.getY()).ifPresent(panel::selectProbe);
+                    panel.probeAt(event.getY()).ifPresent(probeId -> panel.clickRow(probeId,
+                            event.isControlDown() || event.isMetaDown(), event.isShiftDown()));
                     panel.placeCursor(event.getX());
                 }
             }
@@ -63,12 +65,14 @@ final class WaveformPlot extends JComponent implements Scrollable {
             public void focusGained(FocusEvent event) {
                 focused = true;
                 repaint();
+                panel.selectionFocusChanged();
             }
 
             @Override
             public void focusLost(FocusEvent event) {
                 focused = false;
                 repaint();
+                panel.selectionFocusChanged();
             }
         });
         addMouseWheelListener(event -> panel.wheel(event.getX(), event.getPreciseWheelRotation(),

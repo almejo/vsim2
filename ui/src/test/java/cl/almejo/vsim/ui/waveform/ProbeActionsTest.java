@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.waveform;
 
 import cl.almejo.vsim.core.command.AddElementsCommand;
+import cl.almejo.vsim.core.command.Command;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalTypes;
 import cl.almejo.vsim.core.document.Component;
@@ -146,6 +147,35 @@ class ProbeActionsTest {
         assertThat(actions.addComponentPins(switches.get(69)).capReached()).isTrue();
         assertThat(Messages.format("waveform.capReached", ProbeActions.MAXIMUM_CHANNELS))
                 .isEqualTo("Se alcanzó el máximo de 64 canales");
+    }
+
+    @Test
+    void removingSeveralChannelsIsOneUndoStepThatBringsBackTheSameChannels() {
+        actions.addSelection(chain());
+        actions.rename(ids().get(2), "salida");
+        List<Probe> before = probes();
+
+        actions.remove(List.of(before.get(2).id(), before.get(0).id()));
+
+        assertThat(ids()).containsExactly(before.get(1).id());
+        assertThat(openDocument.history().undoDescription()).contains("command.removeProbes|2");
+        openDocument.history().undo();
+        assertThat(probes()).as("one undo: the same ids, targets, names and formats, so their history comes back")
+                .containsExactlyElementsOf(before);
+    }
+
+    @Test
+    void removingOneChannelThroughTheListReadsLikeTheSingleRemove() {
+        actions.addSelection(chain());
+        List<String> before = ids();
+
+        actions.remove(List.of(before.get(1)));
+        assertThat(openDocument.history().undoDescription()).contains("command.removeProbe");
+
+        Command last = openDocument.history().undoCommand().orElseThrow();
+        actions.remove(List.of());
+        actions.remove(List.of("p99"));
+        assertThat(openDocument.history().undoCommand()).as("nothing to remove, no step").containsSame(last);
     }
 
     @Test
