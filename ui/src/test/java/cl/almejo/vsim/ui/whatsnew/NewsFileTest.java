@@ -74,7 +74,7 @@ class NewsFileTest {
         assertThat(NewsFiles.forRunning("0.7")).map(NewsFile::version).contains("0.8");
         assertThat(NewsFiles.forRunning("0.9")).map(NewsFile::version).contains("0.9");
         assertThat(NewsFiles.load("0.10").orElseThrow().steps()).extracting(NewsStep::textKey)
-                .contains("whatsNew.minimap.text");
+                .contains("whatsNew.minimap.text", "whatsNew.mirror.text");
         assertThat(NewsFiles.forRunning("0.1")).isEmpty();
         assertThat(NewsFiles.forRunning("unknown")).isEmpty();
     }

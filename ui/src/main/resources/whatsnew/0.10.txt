@@ -2,4 +2,5 @@
 # hay de nuevo»). Same format as 0.8.txt: one bubble per line, four columns separated by «|»:
 #   target id (NewsTargets) | title key | text key (both bundles) | action or «-»
 menu.view | whatsNew.minimap.title | whatsNew.minimap.text | view.minimap
+menu.edit | whatsNew.mirror.title | whatsNew.mirror.text | -
 menu.help | whatsNew.tutorial.title | whatsNew.tutorial.text | -
