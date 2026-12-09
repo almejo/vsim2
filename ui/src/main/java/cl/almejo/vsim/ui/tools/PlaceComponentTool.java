@@ -68,7 +68,7 @@ public final class PlaceComponentTool extends PlacingTool {
     @Override
     public String gesturePhrase(ToolContext context) {
         String name = Messages.componentName(type, presetParameters);
-        return StandardComponentTypes.isMirrorable(type.id()) ? GesturePhrases.placing(name, context)
+        return mirrorable() ? GesturePhrases.placing(name, context)
                 : GesturePhrases.placingWithoutMirror(name, context);
     }
 
@@ -114,12 +114,20 @@ public final class PlaceComponentTool extends PlacingTool {
         ComponentPlacement.place(context, type, presetParameters, hover, orientation);
     }
 
+    /** A part that cannot be mirrored (a screen) takes the mirror keys and keeps its orientation. */
+    private Optional<Orientation> mirroredIfAllowed(ToolContext context, KeyStroke stroke) {
+        return RotateShortcuts.mirrored(context, stroke, orientation)
+                .map(mirrored -> mirrorable() ? mirrored : orientation);
+    }
+
+    private boolean mirrorable() {
+        return StandardComponentTypes.isMirrorable(type.id());
+    }
+
     @Override
     public boolean keyStrokePressed(ToolContext context, KeyStroke stroke) {
-        // A part that cannot be mirrored (a screen) takes the mirror keys and keeps its orientation.
-        Optional<Orientation> turned = RotateShortcuts.turned(context, stroke, orientation).or(
-                () -> RotateShortcuts.mirrored(context, stroke, orientation)
-                        .map(mirrored -> StandardComponentTypes.isMirrorable(type.id()) ? mirrored : orientation));
+        Optional<Orientation> turned = RotateShortcuts.turned(context, stroke, orientation)
+                .or(() -> mirroredIfAllowed(context, stroke));
         if (turned.isEmpty()) {
             return false;
         }

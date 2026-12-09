@@ -56,37 +56,60 @@ final class GesturePhrases {
 
     /** A copied fragment following the pointer. */
     static String pasting(ToolContext context) {
-        return withKeys(context, true, "gesture.pasting", "gesture.pastingNoRotate");
+        return withRotateAndMirrorKeys(context, "gesture.pasting", "gesture.pastingNoRotate");
+    }
+
+    /** A copied fragment that holds a screen (which cannot be mirrored) following the pointer. */
+    static String pastingWithoutMirror(ToolContext context) {
+        return withRotateKeys(context, "gesture.pasting", "gesture.pastingNoRotate");
     }
 
     /** A fragment dragged out of the palette (a user component) following the pointer. */
     static String dropping(String componentName, ToolContext context) {
-        return withKeys(context, true, "gesture.dropping", "gesture.droppingNoRotate", componentName);
+        return withRotateAndMirrorKeys(context, "gesture.dropping", "gesture.droppingNoRotate", componentName);
+    }
+
+    /** A fragment dragged out of the palette that holds a screen (which cannot be mirrored) following the pointer. */
+    static String droppingWithoutMirror(String componentName, ToolContext context) {
+        return withRotateKeys(context, "gesture.dropping", "gesture.droppingNoRotate", componentName);
     }
 
     /** A part from the palette following the pointer. */
     static String placing(String componentName, ToolContext context) {
-        return withKeys(context, true, "gesture.placing", "gesture.placingNoRotate", componentName);
+        return withRotateAndMirrorKeys(context, "gesture.placing", "gesture.placingNoRotate", componentName);
     }
 
     /** A part that cannot be mirrored (a screen) following the pointer: only the rotate keys are offered. */
     static String placingWithoutMirror(String componentName, ToolContext context) {
-        return withKeys(context, false, "gesture.placing", "gesture.placingNoRotate", componentName);
+        return withRotateKeys(context, "gesture.placing", "gesture.placingNoRotate", componentName);
+    }
+
+    private static String withRotateKeys(ToolContext context, String key, String keyWithoutKeys, Object... leading) {
+        return phrase(key, keyWithoutKeys, leading, List.of(rotateKeys(context)));
+    }
+
+    private static String withRotateAndMirrorKeys(ToolContext context, String key, String keyWithoutKeys,
+                                                  Object... leading) {
+        return phrase(key, keyWithoutKeys, leading, List.of(rotateKeys(context), mirrorKeys(context)));
+    }
+
+    private static Optional<String> rotateKeys(ToolContext context) {
+        return keysOf(context, "edit.rotateClockwise", "edit.rotateCounterClockwise")
+                .map(keys -> Messages.format("gesture.rotateKeys", keys));
+    }
+
+    private static Optional<String> mirrorKeys(ToolContext context) {
+        return keysOf(context, "edit.mirrorHorizontal", "edit.mirrorVertical")
+                .map(keys -> Messages.format("gesture.mirrorKeys", keys));
     }
 
     /**
-     * {@code key} with the user's rotate keys and, when {@code mirrorable}, mirror keys, as one phrase, as the last
-     * argument, or {@code keyWithoutKeys} when none is bound; {@code leading} come first.
+     * {@code key} with the bound {@code keyPhrases} as one phrase, as the last argument, or {@code keyWithoutKeys}
+     * when none is bound; {@code leading} come first.
      */
-    private static String withKeys(ToolContext context, boolean mirrorable, String key, String keyWithoutKeys,
-                                   Object... leading) {
-        List<String> phrases = new ArrayList<>();
-        keysOf(context, "edit.rotateClockwise", "edit.rotateCounterClockwise")
-                .ifPresent(keys -> phrases.add(Messages.format("gesture.rotateKeys", keys)));
-        if (mirrorable) {
-            keysOf(context, "edit.mirrorHorizontal", "edit.mirrorVertical")
-                    .ifPresent(keys -> phrases.add(Messages.format("gesture.mirrorKeys", keys)));
-        }
+    private static String phrase(String key, String keyWithoutKeys, Object[] leading,
+                                 List<Optional<String>> keyPhrases) {
+        List<String> phrases = keyPhrases.stream().flatMap(Optional::stream).toList();
         if (phrases.isEmpty()) {
             return Messages.format(keyWithoutKeys, leading);
         }

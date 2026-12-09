@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import javax.swing.KeyStroke;
 
 /**
  * Places an instance of a user definition where the user clicks: the definitions it needs and the instance are one
@@ -176,8 +177,8 @@ public final class PlaceDefinitionTool extends PlacingTool {
     }
 
     @Override
-    public boolean keyStrokePressed(ToolContext context, javax.swing.KeyStroke stroke) {
-        java.util.Optional<Orientation> turned = RotateShortcuts.reoriented(context, stroke, orientation);
+    public boolean keyStrokePressed(ToolContext context, KeyStroke stroke) {
+        Optional<Orientation> turned = RotateShortcuts.reoriented(context, stroke, orientation);
         if (turned.isEmpty()) {
             return false;
         }

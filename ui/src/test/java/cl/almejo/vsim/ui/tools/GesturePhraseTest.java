@@ -160,9 +160,21 @@ class GesturePhraseTest {
         FloatingSelectionTool pasting = new FloatingSelectionTool(fragment, new GridPoint(3, 3));
         context.setTool(pasting);
 
-        assertThat(phrase(pasting)).startsWith("Pegando:").contains("Enter", "R / Mayús+R: gira", "M / Mayús+M: espeja", "Esc: cancela");
+        assertThat(phrase(pasting)).startsWith("Pegando:").contains("Enter", "R / Mayús+R: gira", "M / Mayús+M: espeja",
+                "Esc: cancela");
         pasting.keyPressed(context, KeyEvent.VK_ESCAPE, false);
         assertThat(phrase(pasting)).isEmpty();
+    }
+
+    @Test
+    void pastingAScreenDoesNotOfferTheMirrorKeys() {
+        CircuitFragment fragment = new CircuitFragment(List.of(context.openDocument().registry()
+                .require(StandardComponentTypes.TERMINAL)
+                .newComponent(new ElementId("c9"), GridPoint.ORIGIN, Rotation.R0, Map.of(), "")), List.of(), List.of());
+        FloatingSelectionTool pasting = new FloatingSelectionTool(fragment, new GridPoint(3, 3));
+        context.setTool(pasting);
+
+        assertThat(phrase(pasting)).contains("R / Mayús+R: gira").doesNotContain("espeja");
     }
 
     @Test

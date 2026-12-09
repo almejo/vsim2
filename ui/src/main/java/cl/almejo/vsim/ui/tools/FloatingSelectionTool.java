@@ -104,8 +104,15 @@ public final class FloatingSelectionTool implements Tool {
         if (finished) {
             return "";
         }
-        return fromPalette.map(type -> GesturePhrases.dropping(Messages.componentName(type), context))
-                .orElseGet(() -> GesturePhrases.pasting(context));
+        boolean mirrorable = MirrorRules.mirrorable(fragment.components());
+        return fromPalette.map(type -> dropping(Messages.componentName(type), mirrorable, context))
+                .orElseGet(() -> mirrorable ? GesturePhrases.pasting(context)
+                        : GesturePhrases.pastingWithoutMirror(context));
+    }
+
+    private static String dropping(String componentName, boolean mirrorable, ToolContext context) {
+        return mirrorable ? GesturePhrases.dropping(componentName, context)
+                : GesturePhrases.droppingWithoutMirror(componentName, context);
     }
 
     /** The document selection is cleared so that nothing but the floating fragment can be acted upon. */

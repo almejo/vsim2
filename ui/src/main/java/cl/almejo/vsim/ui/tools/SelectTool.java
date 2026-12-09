@@ -372,8 +372,7 @@ public final class SelectTool implements Tool {
                                                     Optional<DocumentElement> hit) {
         if (event.shiftDown() || event.controlDown() || hit.isEmpty()
                 || !(hit.get() instanceof Component component) || !isPushButton(component)
-                || !onPushButtonCap(typeOf(context, component), component,
-                        event.gridPosition())
+                || !onPushButtonCap(typeOf(context, component), component, event.gridPosition())
                 || pinNear(context, event.gridPosition()).isPresent()) {
             return Optional.empty();
         }
@@ -1540,8 +1539,7 @@ public final class SelectTool implements Tool {
     /** An interactive part or a push button under the pointer; a multi-bit Switch only over one of its bits. */
     private boolean isClickable(ToolContext context, Component component, CanvasMouseEvent event) {
         if (isPushButton(component)) {
-            return onPushButtonCap(typeOf(context, component), component,
-                    event.gridPosition());
+            return onPushButtonCap(typeOf(context, component), component, event.gridPosition());
         }
         if (!isInteractive(context, component) || takesValueFromOutside(context, component)) {
             return false;

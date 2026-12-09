@@ -116,7 +116,8 @@ class EditorViewTest {
     void twoViewsOfOneDocumentFollowItWithTheirOwnSelection() {
         EditorView second = new EditorView(openDocument, PainterRegistry.standard(), ColorScheme.LIGHT, window);
         try {
-            Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+            Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                    Map.of(StandardComponentTypes.NEGATE, true));
             assertThat(view.actions().undo().isEnabled()).isTrue();
             assertThat(second.actions().undo().isEnabled()).isTrue();
             view.canvas().selection().select(gate.id());

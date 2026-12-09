@@ -10,6 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.awt.event.KeyEvent;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,7 +98,7 @@ class PlaceComponentToolTest {
     @Test
     void aSwitchOrLedPlacedWithMIsNeverStoredMirroredAndItsPinStaysWhereTheGhostShowsIt() {
         for (String typeId : java.util.List.of(StandardComponentTypes.SWITCH, StandardComponentTypes.LED)) {
-            for (Map<String, Object> parameters : java.util.List.<Map<String, Object>>of(Map.of(), Map.of("width", 8))) {
+            for (Map<String, Object> parameters : List.<Map<String, Object>>of(Map.of(), Map.of("width", 8))) {
                 ComponentType type = context.openDocument().registry().require(typeId);
                 PlaceComponentTool switchTool = new PlaceComponentTool(type, parameters);
                 switchTool.keyStrokePressed(context, plainM());

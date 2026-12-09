@@ -117,7 +117,8 @@ class MirroredHitAreasTest {
             assertThat(actual.getX()).as("x at %s", rotation).isCloseTo(expected.getX(), within(TOLERANCE));
             assertThat(actual.getY()).as("y at %s", rotation).isCloseTo(expected.getY(), within(TOLERANCE));
             assertThat(actual.getWidth()).as("width at %s", rotation).isCloseTo(expected.getWidth(), within(TOLERANCE));
-            assertThat(actual.getHeight()).as("height at %s", rotation).isCloseTo(expected.getHeight(), within(TOLERANCE));
+            assertThat(actual.getHeight()).as("height at %s", rotation)
+                    .isCloseTo(expected.getHeight(), within(TOLERANCE));
         }
     }
 

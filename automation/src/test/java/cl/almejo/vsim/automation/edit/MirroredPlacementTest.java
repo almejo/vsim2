@@ -53,8 +53,8 @@ class MirroredPlacementTest {
 
     @Test
     void aTerminalAskedForMirroredIsPlacedUnmirroredAndTheReceiptSaysSo() {
-        EditReceipt receipt = edit(new PlacePart(Optional.empty(), StandardComponentTypes.TERMINAL, 10, 10, Rotation.R90, Map.of(),
-                "", true));
+        EditReceipt receipt = edit(new PlacePart(Optional.empty(), StandardComponentTypes.TERMINAL, 10, 10,
+                Rotation.R90, Map.of(), "", true));
 
         Component placed = circuit.document().components().getFirst();
         assertThat(placed.mirrored()).isFalse();
