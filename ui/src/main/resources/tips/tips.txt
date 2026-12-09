@@ -12,7 +12,8 @@
 #           («circuit»: the tip's first circuit picture; or a .vsim of its own, for an image tip) and a ShortcutCatalog
 #           id (e.g. the dialog the tip is about). An action alone runs on a new empty circuit.
 # Texts (both bundles, «# --- Consejo del día ---») may name keys as {alt}, {shift}, {space}, {escape}, {backspace},
-# {enter}, {delete}, {control} (Ctrl, ⌘ on macOS) or {<catalog id>}: the user's own key, or the action's place in the menus when it has none.
+# {enter}, {delete}, {control} (Ctrl, ⌘ on macOS) or {<catalog id>}: the user's own key, or the action's place in the
+# menus when it has none.
 # TipsFileTest checks all of it.
 look-inside         | image        | tip.lookInside.title        | tip.lookInside.text        | look-inside.png                                   | alt                  | look-inside.vsim
 tidy-circuit        | before-after | tip.tidyCircuit.title       | tip.tidyCircuit.text       | tidy-circuit-before.vsim, tidy-circuit-after.vsim | edit.tidyWires       | circuit

@@ -22,6 +22,9 @@ import java.util.ResourceBundle;
  */
 public final class Messages {
 
+    /** Between a command description's key and its argument ({@link #commandDescription}). */
+    private static final char ARGUMENT_SEPARATOR = '|';
+
     public static final Locale SPANISH = Locale.forLanguageTag("es");
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Messages.class);
@@ -124,16 +127,24 @@ public final class Messages {
     }
 
     /**
-     * Name of a core command description such as "command.move"; "key|argument" fills the key's {0} («quitar 3
-     * canales» from "command.removeProbes|3"). An unknown key reads as the description itself.
+     * A command description that fills its key's {0} with {@code argument} («quitar 3 canales»), read back by
+     * {@link #commandName}.
      */
-    public static String commandName(String commandKey) {
-        int bar = commandKey.indexOf('|');
-        if (bar < 0) {
-            return textOr(commandKey, commandKey);
+    public static String commandDescription(String commandKey, Object argument) {
+        return commandKey + ARGUMENT_SEPARATOR + argument;
+    }
+
+    /**
+     * Name of a core command description such as "command.move", or of one made by {@link #commandDescription}. An
+     * unknown key reads as the description itself.
+     */
+    public static String commandName(String description) {
+        int separator = description.indexOf(ARGUMENT_SEPARATOR);
+        if (separator < 0) {
+            return textOr(description, description);
         }
-        String key = commandKey.substring(0, bar);
-        return current.containsKey(key) ? format(key, commandKey.substring(bar + 1)) : commandKey;
+        String key = description.substring(0, separator);
+        return current.containsKey(key) ? format(key, description.substring(separator + 1)) : description;
     }
 
     public static String readError(CircuitFormatException exception) {

@@ -16,6 +16,7 @@ import cl.almejo.vsim.core.netlist.ProbeResolver;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.PartFormats;
 import cl.almejo.vsim.ui.canvas.TopLevelNets;
+import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -171,7 +172,8 @@ public final class ProbeActions {
     public void remove(Collection<String> probeIds) {
         Set<String> removed = new HashSet<>(probeIds);
         long count = openDocument.document().probes().stream().filter(probe -> removed.contains(probe.id())).count();
-        String description = count == 1 ? "command.removeProbe" : "command.removeProbes|" + count;
+        String description = count == 1 ? "command.removeProbe"
+                : Messages.commandDescription("command.removeProbes", count);
         edit(probes -> probes.stream().filter(probe -> !removed.contains(probe.id())).toList(), description);
     }
 

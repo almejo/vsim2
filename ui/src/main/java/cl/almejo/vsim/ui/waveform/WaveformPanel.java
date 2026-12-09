@@ -59,6 +59,12 @@ public final class WaveformPanel extends JPanel {
     static final double WHEEL_SCROLL_PIXELS = 60;
     static final double WHEEL_ZOOM_FACTOR = 1.25;
     private static final int SCALE_LABEL_MARGIN = 6;
+    /** Removes the selected rows with the focus in the panel; the remove items of the row menus show it. */
+    private static final KeyStroke REMOVE_KEY = KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0);
+    private static final String REMOVE_SELECTED = "removeSelectedChannels";
+    private static final String REMOVE_SELECTED_BACKSPACE = "removeSelectedChannelsWithBackspace";
+    private static final String SELECT_EVERY_CHANNEL = "selectEveryChannel";
+    private static final String SELECT_NO_CHANNEL = "selectNoChannel";
     /** The bits after the point «Punto fijo» offers in a bus row's menu (those under the channel's width). */
     private static final int[] FIXED_FRACTION_CHOICES = {2, 4, 8, 12, 16};
 
@@ -388,18 +394,9 @@ public final class WaveformPanel extends JPanel {
         selectionChanged();
     }
 
-    /**
-     * A left click on a row (names or plot): alone, {@code toggle} (Ctrl+clic) adds or takes it away, {@code range}
-     * (Mayús+clic) selects from the last clicked row, both together add that range.
-     */
-    void clickRow(String probeId, boolean toggle, boolean range) {
-        if (range) {
-            selection.extendTo(probeId, channelIds(), toggle);
-        } else if (toggle) {
-            selection.toggle(probeId);
-        } else {
-            selection.click(probeId);
-        }
+    /** A left click on a row, in the names or the plot ({@link RowClick}). */
+    void clickRow(String probeId, RowClick click) {
+        selection.apply(click, probeId, channelIds());
         selectionChanged();
     }
 
@@ -421,7 +418,8 @@ public final class WaveformPanel extends JPanel {
 
     /** «3 canales elegidos» while two or more rows are selected, else empty. */
     Optional<String> selectedCountText() {
-        return selectedCountLabel.isVisible() ? Optional.of(selectedCountLabel.getText()) : Optional.empty();
+        int count = selection.size();
+        return count > 1 ? Optional.of(Messages.format("waveform.selectedCount", count)) : Optional.empty();
     }
 
     /** Whether the names or the plot has the focus: the selection is drawn in the selection color, else neutral. */
@@ -446,15 +444,26 @@ public final class WaveformPanel extends JPanel {
             return;
         }
         List<String> removed = selectedIds();
-        selection.clear();
+        selectNoChannel();
         actions.remove(removed);
+    }
+
+    /** Ctrl/⌘+A in the panel. */
+    private void selectEveryChannel() {
+        selection.selectAll(channelIds());
+        selectionChanged();
+    }
+
+    /** Esc in the panel, and after a remove. */
+    private void selectNoChannel() {
+        selection.clear();
         selectionChanged();
     }
 
     private void selectionChanged() {
-        int count = selection.size();
-        selectedCountLabel.setVisible(count > 1);
-        selectedCountLabel.setText(count > 1 ? Messages.format("waveform.selectedCount", count) : "");
+        Optional<String> count = selectedCountText();
+        selectedCountLabel.setVisible(count.isPresent());
+        selectedCountLabel.setText(count.orElse(""));
         names.repaint();
     }
 
@@ -463,20 +472,14 @@ public final class WaveformPanel extends JPanel {
      * Retroceso remove the selected rows, Ctrl/⌘+A selects every row, Esc selects none.
      */
     private void bindSelectionKeys() {
-        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0),
-                "removeSelectedChannels", this::removeSelected);
+        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, REMOVE_KEY, REMOVE_SELECTED, this::removeSelected);
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0),
-                "removeSelectedChannelsBack", this::removeSelected);
+                REMOVE_SELECTED_BACKSPACE, this::removeSelected);
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
-                KeyStroke.getKeyStroke(KeyEvent.VK_A, ShortcutCatalog.menuMask()), "selectEveryChannel", () -> {
-                    selection.selectAll(channelIds());
-                    selectionChanged();
-                });
+                KeyStroke.getKeyStroke(KeyEvent.VK_A, ShortcutCatalog.menuMask()), SELECT_EVERY_CHANNEL,
+                this::selectEveryChannel);
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
-                "selectNoChannel", () -> {
-                    selection.clear();
-                    selectionChanged();
-                });
+                SELECT_NO_CHANNEL, this::selectNoChannel);
     }
 
     /** The probe of the row at {@code y}, if any. */
@@ -621,7 +624,7 @@ public final class WaveformPanel extends JPanel {
         menu.add(oneChannelOnly("waveform.moveDown"));
         menu.addSeparator();
         menu.add(removeItem(Messages.format("waveform.removeSeveral", selection.size()), this::removeSelected));
-        menu.add(new JMenuItem(Actions.of(Messages.text("waveform.removeAll"), actions::removeAll)));
+        menu.add(removeAllItem());
         menu.addSeparator();
         menu.add(oneChannelOnly("waveform.showInCircuit"));
         return menu;
@@ -630,8 +633,12 @@ public final class WaveformPanel extends JPanel {
     /** «Quitar» / «Quitar 3 canales», showing Supr, the key that does the same with the focus in the panel. */
     private static JMenuItem removeItem(String text, Runnable behavior) {
         Action action = Actions.of(text, behavior);
-        action.putValue(Actions.SHOWN_ACCELERATOR, KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0));
+        action.putValue(Actions.SHOWN_ACCELERATOR, REMOVE_KEY);
         return new ShownAcceleratorItem(action);
+    }
+
+    private JMenuItem removeAllItem() {
+        return new JMenuItem(Actions.of(Messages.text("waveform.removeAll"), actions::removeAll));
     }
 
     private static JMenuItem oneChannelOnly(String key) {
@@ -678,7 +685,7 @@ public final class WaveformPanel extends JPanel {
         menu.add(new JMenuItem(Actions.of(Messages.text("waveform.moveDown"), () -> actions.moveDown(probeId))));
         menu.addSeparator();
         menu.add(removeItem(Messages.text("waveform.remove"), () -> actions.remove(probeId)));
-        menu.add(new JMenuItem(Actions.of(Messages.text("waveform.removeAll"), actions::removeAll)));
+        menu.add(removeAllItem());
         menu.addSeparator();
         menu.add(new JMenuItem(Actions.of(Messages.text("waveform.showInCircuit"), () -> showInCircuit(probeId))));
         return menu;

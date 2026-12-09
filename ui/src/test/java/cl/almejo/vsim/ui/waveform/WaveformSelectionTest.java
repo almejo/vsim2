@@ -97,8 +97,8 @@ class WaveformSelectionTest {
 
     @Test
     void shiftClickSelectsARangeAndBackspaceRemovesItToo() {
-        panel.clickRow(ids.get(0), false, false);
-        panel.clickRow(ids.get(1), false, true);
+        panel.clickRow(ids.get(0), RowClick.SINGLE);
+        panel.clickRow(ids.get(1), RowClick.RANGE);
         assertThat(panel.selectedIds()).containsExactly(ids.get(0), ids.get(1));
 
         pressPanelKey(KeyEvent.VK_BACK_SPACE, 0);
@@ -131,8 +131,8 @@ class WaveformSelectionTest {
 
     @Test
     void theMenuOfASelectedRowActsOnTheWholeSelection() {
-        panel.clickRow(ids.get(0), false, false);
-        panel.clickRow(ids.get(1), true, false);
+        panel.clickRow(ids.get(0), RowClick.SINGLE);
+        panel.clickRow(ids.get(1), RowClick.TOGGLE);
         pressRow(panel.names(), 1, 0, MouseEvent.BUTTON3);
         assertThat(panel.selectedIds()).as("a right press on a selected row keeps the selection")
                 .containsExactly(ids.get(0), ids.get(1));
@@ -154,8 +154,8 @@ class WaveformSelectionTest {
 
     @Test
     void aRightPressOnARowOutsideTheSelectionSelectsItAlone() {
-        panel.clickRow(ids.get(0), false, false);
-        panel.clickRow(ids.get(1), true, false);
+        panel.clickRow(ids.get(0), RowClick.SINGLE);
+        panel.clickRow(ids.get(1), RowClick.TOGGLE);
         pressRow(panel.names(), 2, 0, MouseEvent.BUTTON3);
 
         assertThat(panel.selectedIds()).containsExactly(ids.get(2));
@@ -174,8 +174,8 @@ class WaveformSelectionTest {
 
     @Test
     void theArrowsFollowTheLastClickedRow() {
-        panel.clickRow(ids.get(0), false, false);
-        panel.clickRow(ids.get(2), true, false);
+        panel.clickRow(ids.get(0), RowClick.SINGLE);
+        panel.clickRow(ids.get(2), RowClick.TOGGLE);
 
         assertThat(panel.selectedProbe()).contains(ids.get(2));
     }

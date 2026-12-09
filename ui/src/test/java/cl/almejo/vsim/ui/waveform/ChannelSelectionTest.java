@@ -35,10 +35,10 @@ class ChannelSelectionTest {
     @Test
     void shiftClickSelectsTheRangeFromTheLastClickedRowInEitherDirection() {
         selection.click("p4");
-        selection.extendTo("p2", ROWS, false);
+        selection.apply(RowClick.RANGE, "p2", ROWS);
         assertThat(selection.ids(ROWS)).containsExactly("p2", "p3", "p4");
 
-        selection.extendTo("p5", ROWS, false);
+        selection.apply(RowClick.RANGE, "p5", ROWS);
         assertThat(selection.ids(ROWS)).containsExactly("p4", "p5");
     }
 
@@ -46,14 +46,14 @@ class ChannelSelectionTest {
     void controlShiftClickAddsTheRangeToWhatIsSelected() {
         selection.click("p1");
         selection.toggle("p3");
-        selection.extendTo("p5", ROWS, true);
+        selection.apply(RowClick.ADD_RANGE, "p5", ROWS);
 
         assertThat(selection.ids(ROWS)).containsExactly("p1", "p3", "p4", "p5");
     }
 
     @Test
     void shiftClickWithoutAnEarlierClickSelectsThatRowAlone() {
-        selection.extendTo("p3", ROWS, false);
+        selection.apply(RowClick.RANGE, "p3", ROWS);
 
         assertThat(selection.ids(ROWS)).containsExactly("p3");
         assertThat(selection.primary()).contains("p3");

@@ -53,8 +53,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
             public void mousePressed(MouseEvent event) {
                 requestFocusInWindow();
                 if (SwingUtilities.isLeftMouseButton(event)) {
-                    panel.probeAt(event.getY()).ifPresent(probeId -> panel.clickRow(probeId,
-                            event.isControlDown() || event.isMetaDown(), event.isShiftDown()));
+                    panel.probeAt(event.getY()).ifPresent(probeId -> panel.clickRow(probeId, RowClick.of(event)));
                     panel.placeCursor(event.getX());
                 }
             }

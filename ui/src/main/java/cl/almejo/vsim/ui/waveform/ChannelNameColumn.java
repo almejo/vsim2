@@ -4,20 +4,20 @@ import cl.almejo.vsim.core.waveform.WaveformSnapshot;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterSupport;
+import cl.almejo.vsim.ui.panels.FocusEvents;
 import cl.almejo.vsim.ui.panels.PopupMouseListener;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Optional;
@@ -41,17 +41,8 @@ final class ChannelNameColumn extends JComponent {
         this.panel = panel;
         setOpaque(true);
         setFocusable(true);
-        addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent event) {
-                panel.selectionFocusChanged();
-            }
-
-            @Override
-            public void focusLost(FocusEvent event) {
-                panel.selectionFocusChanged();
-            }
-        });
+        addFocusListener(FocusEvents.onGained(panel::selectionFocusChanged));
+        addFocusListener(FocusEvents.onLost(panel::selectionFocusChanged));
         ToolTipManager.sharedInstance().registerComponent(this);
         addMouseListener(new PopupMouseListener(this::popupIfTrigger) {
             @Override
@@ -73,10 +64,22 @@ final class ChannelNameColumn extends JComponent {
     /** A left press selects as a click does (with Ctrl / Mayús); another button readies the menu of the row. */
     private void rowPressed(MouseEvent event, String probeId) {
         if (SwingUtilities.isLeftMouseButton(event)) {
-            panel.clickRow(probeId, event.isControlDown() || event.isMetaDown(), event.isShiftDown());
+            panel.clickRow(probeId, RowClick.of(event));
         } else {
             panel.rowPressedForMenu(probeId);
         }
+    }
+
+    /**
+     * The fill of a row: the selection color while it blinks or is selected with the panel focused, the grid color
+     * while it is selected without the focus, none otherwise.
+     */
+    private Optional<Color> rowBackground(String probeId, ColorScheme scheme) {
+        boolean selected = panel.isSelected(probeId);
+        if (panel.isBlinkLit(probeId) || (selected && panel.selectionFocused())) {
+            return Optional.of(PainterSupport.withAlpha(scheme.selection(), HIGHLIGHT_ALPHA));
+        }
+        return selected ? Optional.of(scheme.diagramGrid()) : Optional.empty();
     }
 
     private void popupIfTrigger(MouseEvent event) {
@@ -157,12 +160,9 @@ final class ChannelNameColumn extends JComponent {
             for (int index = 0; index < rows.size(); index++) {
                 ChannelRows.ChannelRow row = rows.get(index);
                 int top = index * WaveformPainter.rowHeight();
-                boolean selected = panel.isSelected(row.probeId());
-                if (panel.isBlinkLit(row.probeId()) || selected && panel.selectionFocused()) {
-                    graphics2D.setColor(PainterSupport.withAlpha(scheme.selection(), HIGHLIGHT_ALPHA));
-                    graphics2D.fillRect(0, top, getWidth(), WaveformPainter.rowHeight());
-                } else if (selected) {
-                    graphics2D.setColor(scheme.diagramGrid());
+                Optional<Color> background = rowBackground(row.probeId(), scheme);
+                if (background.isPresent()) {
+                    graphics2D.setColor(background.get());
                     graphics2D.fillRect(0, top, getWidth(), WaveformPainter.rowHeight());
                 }
                 int baseline = top + (WaveformPainter.rowHeight() + metrics.getAscent() - metrics.getDescent()) / 2;
