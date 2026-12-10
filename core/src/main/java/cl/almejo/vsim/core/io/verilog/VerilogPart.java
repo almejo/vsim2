@@ -45,9 +45,4 @@ record VerilogPart(String typeId, Map<String, Object> parameters, Map<String, Li
         pinBits.forEach((pin, bits) -> resolved.put(pin, bits.stream().map(resolve).toList()));
         return new VerilogPart(typeId, parameters, resolved, label);
     }
-
-    /** This part with {@code newLabel}. */
-    VerilogPart withLabel(String newLabel) {
-        return new VerilogPart(typeId, parameters, pinBits, newLabel);
-    }
 }

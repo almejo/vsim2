@@ -72,11 +72,6 @@ final class MachineEdits {
             noteIds = Set.copyOf(noteIds);
             textIds = Set.copyOf(textIds);
         }
-
-        /** A paste that added no free text. */
-        Pasted(StateMachine machine, Set<String> stateIds, Set<String> transitionIds, Set<String> noteIds) {
-            this(machine, stateIds, transitionIds, noteIds, Set.of());
-        }
     }
 
     private MachineEdits() {

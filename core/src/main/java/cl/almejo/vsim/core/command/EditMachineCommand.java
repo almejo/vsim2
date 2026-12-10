@@ -159,11 +159,6 @@ public final class EditMachineCommand implements EditsDefinitionItself, LoosensP
         return definitionId;
     }
 
-    /** The machine asked for (before its names in use become pins). */
-    public StateMachine newMachine() {
-        return newMachine;
-    }
-
     @Override
     public Optional<ReplaceDefinitionCommand> plannedUpdate() {
         return Optional.ofNullable(pinChange);

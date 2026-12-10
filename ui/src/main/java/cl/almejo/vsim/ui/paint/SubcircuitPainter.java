@@ -74,14 +74,10 @@ public final class SubcircuitPainter implements ComponentPainter {
     }
 
     /**
-     * The default box with its pins' names and dots but no name: a state machine's face writes the name itself,
-     * always on top, because its middle holds the miniature even when the piece is turned a quarter.
+     * The default box with its pins' names and dots but no name, each pin written as {@code pinText} says: a state
+     * machine's face writes the name itself, always on top, because its middle holds the miniature even when the
+     * piece is turned a quarter.
      */
-    static void paintBoxAndPins(Graphics2D graphics, ComponentType type, ColorScheme scheme) {
-        paintBoxAndPins(graphics, type, scheme, SubcircuitPainter::pinText);
-    }
-
-    /** {@link #paintBoxAndPins(Graphics2D, ComponentType, ColorScheme)} writing each pin as {@code pinText} says. */
     static void paintBoxAndPins(Graphics2D graphics, ComponentType type, ColorScheme scheme,
                                 Function<PinSpec, String> pinText) {
         paintBoxAndPins(graphics, type, scheme, PainterSupport.STROKE, 1, pinText);

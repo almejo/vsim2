@@ -211,10 +211,6 @@ final class CreateStep extends JPanel {
         return name;
     }
 
-    JComboBox<FlipFlopKind> flipFlopChoice() {
-        return flipFlops;
-    }
-
     GateStyleCombo gatesChoice() {
         return gates;
     }

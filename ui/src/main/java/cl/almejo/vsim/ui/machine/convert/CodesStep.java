@@ -90,8 +90,4 @@ final class CodesStep extends JPanel {
     JToggleButton card(StateEncoding encoding) {
         return cards.get(encoding);
     }
-
-    String whyText() {
-        return why.getText();
-    }
 }

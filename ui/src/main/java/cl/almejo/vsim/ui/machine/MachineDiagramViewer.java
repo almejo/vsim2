@@ -167,10 +167,6 @@ public class MachineDiagramViewer extends JComponent {
         first.reopen();
     }
 
-    final MachineDiagramGeometry geometry() {
-        return geometry;
-    }
-
     /** The glows the diagram is drawn with. */
     final MachineGlows glows() {
         return glows;

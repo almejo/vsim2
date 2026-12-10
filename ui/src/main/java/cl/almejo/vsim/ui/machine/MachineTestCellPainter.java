@@ -49,10 +49,6 @@ final class MachineTestCellPainter {
 
     /** The cells a key changes: editable rows {@code firstRow..lastRow} (row indices) and a column range. */
     record Block(int firstRow, int lastRow, int firstColumn, int lastColumn) {
-
-        boolean contains(int row, int column) {
-            return row >= firstRow && row <= lastRow && column >= firstColumn && column <= lastColumn;
-        }
     }
 
     private MachineTestCellPainter() {

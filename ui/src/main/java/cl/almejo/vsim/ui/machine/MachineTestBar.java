@@ -34,7 +34,6 @@ final class MachineTestBar extends JPanel {
     private final JButton exitButton = new JButton(Messages.text("machine.test.exit"));
     private final JButton applyButton = new JButton(Messages.text("machine.test.apply"));
     private final JButton keepButton = new JButton(Messages.text("machine.test.keep"));
-    private final JLabel compareLabel = new JLabel(Messages.text("machine.test.compare.label"));
     private final JComboBox<String> comparisonBox = new JComboBox<>();
     /** The component each item of {@link #comparisonBox} stands for; empty for «(nada)». */
     private final List<Optional<String>> itemIds = new ArrayList<>();
@@ -65,6 +64,7 @@ final class MachineTestBar extends JPanel {
         keepButton.addActionListener(event -> keep.run());
         comparisonBox.setToolTipText(Messages.text("machine.test.compare.tooltip"));
         comparisonBox.getAccessibleContext().setAccessibleName(Messages.text("machine.test.compare.label"));
+        JLabel compareLabel = new JLabel(Messages.text("machine.test.compare.label"));
         compareLabel.setLabelFor(comparisonBox);
         comparisonBox.addActionListener(event -> comparisonChosen());
         setComparison(MachineTestComparison.NONE);
@@ -164,10 +164,6 @@ final class MachineTestBar extends JPanel {
     /** Chooses the item {@code index} of «Comparar con», as the user would. */
     void chooseComparison(int index) {
         comparisonBox.setSelectedIndex(index);
-    }
-
-    JComboBox<String> comparisonBox() {
-        return comparisonBox;
     }
 
     /** What the bar says now. */

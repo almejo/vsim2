@@ -84,13 +84,11 @@ public final class WaveformPanel extends JPanel {
     private final TimeRuler ruler;
     private final JLabel titleLabel = new JLabel();
     private final List<JButton> headerButtons = new ArrayList<>();
-    private final ProbeChannels probeChannels;
     private WaveformChannels channels;
     private final Timer timer;
     private final Blink rowBlink;
     private BooleanSupplier animations = () -> true;
     private BooleanSupplier showing = this::isShowing;
-    private BooleanSupplier selectionFocus = () -> names().isFocusOwner() || plot().isFocusOwner();
     private WaveformSnapshot displayed = WaveformSnapshot.EMPTY;
     private final ChannelSelection selection = new ChannelSelection();
     private String blinkingProbe;
@@ -110,8 +108,7 @@ public final class WaveformPanel extends JPanel {
         this.scheme = scheme;
         this.prompt = prompt;
         this.showInCircuit = showInCircuit;
-        this.probeChannels = new ProbeChannels(openDocument, this::displayName);
-        this.channels = probeChannels;
+        this.channels = new ProbeChannels(openDocument, this::displayName);
         this.names = new ChannelNameColumn(this);
         this.plot = new WaveformPlot(this);
         this.ruler = new TimeRuler(this);
@@ -424,13 +421,7 @@ public final class WaveformPanel extends JPanel {
 
     /** Whether the names or the plot has the focus: the selection is drawn in the selection color, else neutral. */
     boolean selectionFocused() {
-        return selectionFocus.getAsBoolean();
-    }
-
-    /** Tests and the tip's pictures: whether the selection is drawn as focused, without a shown window. */
-    void overrideSelectionFocused(BooleanSupplier focused) {
-        selectionFocus = focused;
-        names.repaint();
+        return names().isFocusOwner() || plot().isFocusOwner();
     }
 
     /** The names or the plot gained or lost the focus. */

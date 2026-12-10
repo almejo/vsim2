@@ -130,14 +130,6 @@ public final class ConversionAssistant extends JPanel {
         return true;
     }
 
-    public void next() {
-        frame.next();
-    }
-
-    public void back() {
-        frame.back();
-    }
-
     /** «Crear»: hands the component over and closes; nothing while it cannot be made. */
     public void create() {
         model.definitionToCreate().ifPresent(definition -> {

@@ -57,11 +57,6 @@ public final class ElementDrag {
         return pressPoint != null;
     }
 
-    /** Whether the drag started resizes the element (no snap, no move of the selection). */
-    public boolean resizes() {
-        return resizes;
-    }
-
     /**
      * The Shift press on the element {@code id}: a selected element leaves the selection at a release without moving
      * (Shift+drag moves the selection with it instead), an unselected one joins it now.

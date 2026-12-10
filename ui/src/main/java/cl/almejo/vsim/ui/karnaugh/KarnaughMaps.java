@@ -79,10 +79,6 @@ public final class KarnaughMaps extends JPanel {
         return CostLine.text(cost.gatesByType());
     }
 
-    public HoverState hover() {
-        return hover;
-    }
-
     /** How many maps there are. */
     public int mapCount() {
         return views.size();

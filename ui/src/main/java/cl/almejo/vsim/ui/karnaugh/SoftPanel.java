@@ -48,10 +48,6 @@ public final class SoftPanel extends JPanel {
         setOpaque(false);
     }
 
-    public Tone tone() {
-        return tone;
-    }
-
     public void setTone(Tone newTone) {
         if (newTone != tone) {
             tone = Objects.requireNonNull(newTone, "newTone");
