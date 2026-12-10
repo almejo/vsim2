@@ -1055,19 +1055,21 @@ final class EditPlanner {
         ComponentDefinition definition = MachineDefinitions.create(DefinitionIds.slug(name, takenDefinitionIds()),
                 name);
         new PutDefinitionsCommand(List.of(definition)).apply(candidate);
-        placeDefinitionPiece(definition, name, alias, operation.x(), operation.y(), operation.alias());
+        placeDefinitionPiece(definition, name, alias, new GridPoint(operation.x(), operation.y()));
     }
 
-    /** Puts one piece of the new {@code definition} at ({@code x}, {@code y}), named {@code alias}, and reports it. */
-    private void placeDefinitionPiece(ComponentDefinition definition, String name, String alias, int x, int y,
-                                      Optional<String> requestedAlias) {
+    /**
+     * Puts one piece of the new {@code definition} at {@code at}, named {@code alias} (empty: no alias was asked), and
+     * reports it.
+     */
+    private void placeDefinitionPiece(ComponentDefinition definition, String name, String alias, GridPoint at) {
         Component piece = new Component(candidate.newComponentId(), SubcircuitTypes.typeIdOf(definition.id()),
-                new GridPoint(x, y), Rotation.R0, Map.of(), "");
+                at, Rotation.R0, Map.of(), "");
         place(piece, alias);
         if (!alias.isEmpty()) {
             definitionAliases.put(alias, definition.id());
         }
-        components.add(new CreatedComponent(operationIndex, requestedAlias.map(EditPlanner::bare),
+        components.add(new CreatedComponent(operationIndex, alias.isEmpty() ? Optional.empty() : Optional.of(alias),
                 definition.id(), name, pinNames(definition, PinDirection.INPUT),
                 pinNames(definition, PinDirection.OUTPUT), Optional.of(piece.id().value())));
     }
@@ -1111,7 +1113,7 @@ final class EditPlanner {
                 DefinitionIds.slug(name, takenDefinitionIds()), name, machineDefinition.name(), registry);
         new PutDefinitionsCommand(bundle.all()).apply(candidate);
         ComponentDefinition converted = bundle.root();
-        placeDefinitionPiece(converted, name, alias, operation.x(), operation.y(), operation.alias());
+        placeDefinitionPiece(converted, name, alias, new GridPoint(operation.x(), operation.y()));
         warnings.add(at() + checkSentence(MachineConversion.verify(machine, bundle, registry)));
     }
 

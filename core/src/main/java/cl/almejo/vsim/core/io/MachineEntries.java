@@ -242,6 +242,7 @@ final class MachineEntries {
         }
     }
 
+    /** The sticky colour named {@code name}; none or an unknown one reads as yellow, as a circuit's sticky note does. */
     private static StickyColor noteColor(String name) {
         if (name == null) {
             return StickyColor.YELLOW;
@@ -253,7 +254,7 @@ final class MachineEntries {
         }
     }
 
-    /** A note; an unknown colour reads as yellow, as a circuit's sticky note does. */
+    /** A note. */
     private static MachineNote note(NoteEntry entry) {
         StickyColor color = noteColor(entry.color());
         return new MachineNote(entry.id(), new DiagramPoint(entry.x(), entry.y()), entry.width(), entry.height(),

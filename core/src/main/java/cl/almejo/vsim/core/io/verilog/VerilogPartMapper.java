@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -105,6 +104,12 @@ final class VerilogPartMapper {
                 module.netNames().values().stream().map(YosysNet::bits)).flatMap(stream -> stream);
         return lists.flatMap(List::stream).filter(YosysBit.Net.class::isInstance)
                 .mapToInt(bit -> ((YosysBit.Net) bit).number()).max().orElse(0);
+    }
+
+    /** Adds the part of a selector whose words are {@code width} bits wide and that has {@code selectBits} select bits. */
+    @FunctionalInterface
+    private interface SelectorPart {
+        void add(int width, int selectBits);
     }
 
     /** The mapping of one cell, built up as its parts are made. */
@@ -356,7 +361,7 @@ final class VerilogPartMapper {
 
         /** {@code $bmux}: A holds the 2^s words, S picks one. */
         private boolean bigMux() {
-            return selected(this::addBigMux);
+            return addSelectedPart(this::addBigMux);
         }
 
         private void addBigMux(int width, int selectBits) {
@@ -373,7 +378,7 @@ final class VerilogPartMapper {
 
         /** {@code $demux}: A goes to the word of Y that S picks, the others are 0. */
         private boolean demux() {
-            return selected(this::addDemux);
+            return addSelectedPart(this::addDemux);
         }
 
         private void addDemux(int width, int selectBits) {
@@ -395,14 +400,14 @@ final class VerilogPartMapper {
          * {@code MOST_SELECT_BITS}, true without a part when the words are too wide, else {@code build} adds the part,
          * given the word width and the select bits.
          */
-        private boolean selected(BiConsumer<Integer, Integer> build) {
+        private boolean addSelectedPart(SelectorPart build) {
             int width = width("WIDTH");
             int selectBits = width("S_WIDTH");
             if (selectBits > MOST_SELECT_BITS) {
                 return false;
             }
             if (!tooWide(width)) {
-                build.accept(width, selectBits);
+                build.add(width, selectBits);
             }
             return true;
         }
