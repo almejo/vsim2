@@ -32,7 +32,6 @@ import java.util.stream.Collectors;
  * chosen with the arrow keys, moves the bit to the selected pin or takes it out ({@link GroupsDraft#toggleBit}); the
  * tooltip says where the bit goes. Colours are read from the scheme and the theme at every paint.
  */
-@SuppressWarnings("serial")
 final class BitStrip extends JComponent {
 
     private static final int CELL_WIDTH = 22;

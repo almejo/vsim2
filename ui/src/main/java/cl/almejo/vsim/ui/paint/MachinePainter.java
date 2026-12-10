@@ -177,12 +177,11 @@ public final class MachinePainter implements ComponentPainter {
             double width = (sideways ? type.size().height() : type.size().width()) * UNIT;
             double height = (sideways ? type.size().width() : type.size().height()) * UNIT;
             double bands = sideways ? INSET + textHeight(graphics, PIN_NAME_SIZE) + GAP : 1;
-            double titleTop = bands;
             double textBottom = height - bands;
-            Rectangle2D area = sideways ? area(width, titleTop, textBottom, INSET)
-                    : uprightArea(graphics, type, machine, orientation, width, titleTop, textBottom);
+            Rectangle2D area = sideways ? area(width, bands, textBottom, INSET)
+                    : uprightArea(graphics, type, machine, orientation, width, bands, textBottom);
             return new FaceFrame(new Rectangle2D.Double(1, 1, width - 2, height - 2),
-                    titleTop + TITLE_ROW / 2, textBottom - TEXT_ROW / 2, area);
+                    bands + TITLE_ROW / 2, textBottom - TEXT_ROW / 2, area);
         }
 
         private static Rectangle2D area(double width, double titleTop, double textBottom, double sides) {

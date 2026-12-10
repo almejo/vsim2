@@ -74,7 +74,6 @@ final class EquationCard extends JPanel {
 
     private final String title;
     private final ColoredExpression equation;
-    private final JScrollPane equationScroll;
     private final List<Line> lines;
     private final List<JPanel> lineRows = new ArrayList<>();
     private final HoverState hover;
@@ -110,7 +109,7 @@ final class EquationCard extends JPanel {
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, titleLabel.getFont().getSize2D() * 1.1f));
         add(titleLabel);
         equation.link(hover);
-        equationScroll = new JScrollPane(equation, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
+        JScrollPane equationScroll = new JScrollPane(equation, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         equationScroll.setBorder(BorderFactory.createEmptyBorder());
         equationScroll.setOpaque(false);

@@ -106,7 +106,6 @@ public final class PlaceBar extends JPanel {
     private final JLabel refusalLabel = new JLabel();
     private final Timer refusalTimer = new Timer(REFUSAL_MILLISECONDS, action -> clearRefusal());
     private final List<String> crumbTexts = new ArrayList<>();
-    private final List<JButton> crumbButtons = new ArrayList<>();
     private List<InstancePaths.InstanceUse> uses = List.of();
     private Optional<DefinitionBundle> libraryBundle = Optional.empty();
     private boolean updating;
@@ -245,7 +244,6 @@ public final class PlaceBar extends JPanel {
 
     private void refreshCrumbs(OpenDocument parent) {
         crumbTexts.clear();
-        crumbButtons.clear();
         crumbPanel.removeAll();
         crumbTexts.add(parent.displayName());
         addCrumb("▤ " + parent.displayName(), 0);
@@ -280,7 +278,6 @@ public final class PlaceBar extends JPanel {
         JButton crumb = new CutButton(text);
         crumb.putClientProperty("JButton.buttonType", "borderless");
         crumb.addActionListener(action -> clickCrumb(index));
-        crumbButtons.add(crumb);
         crumbPanel.add(crumb, "wmin 0");
     }
 

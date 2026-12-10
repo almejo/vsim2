@@ -242,16 +242,20 @@ final class MachineEntries {
         }
     }
 
+    private static StickyColor noteColor(String name) {
+        if (name == null) {
+            return StickyColor.YELLOW;
+        }
+        try {
+            return StickyColor.valueOf(name.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            return StickyColor.YELLOW;
+        }
+    }
+
     /** A note; an unknown colour reads as yellow, as a circuit's sticky note does. */
     private static MachineNote note(NoteEntry entry) {
-        StickyColor color = StickyColor.YELLOW;
-        if (entry.color() != null) {
-            try {
-                color = StickyColor.valueOf(entry.color().toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException exception) {
-                color = StickyColor.YELLOW;
-            }
-        }
+        StickyColor color = noteColor(entry.color());
         return new MachineNote(entry.id(), new DiagramPoint(entry.x(), entry.y()), entry.width(), entry.height(),
                 color, entry.text() == null ? "" : entry.text(), Boolean.TRUE.equals(entry.folded()));
     }

@@ -148,7 +148,6 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         }
         boolean alongY = direction.horizontal() != 0 && direction.vertical() == 0;
         int gap = UIScale.scale(GAP_AROUND_MAP);
-        int low = inset;
         int high = (alongY ? canvasSize.height : canvasSize.width) - inset - (alongY ? wanted.height : wanted.width);
         int before = (alongY ? avoid.y - wanted.height : avoid.x - wanted.width) - gap;
         int after = (alongY ? avoid.y + avoid.height : avoid.x + avoid.width) + gap;
@@ -156,7 +155,7 @@ public final class EdgeArrowsHandle implements EdgeHandle {
         int best = current;
         int bestDistance = Integer.MAX_VALUE;
         for (int candidate : new int[]{before, after}) {
-            if (candidate >= low && candidate <= high && Math.abs(candidate - current) < bestDistance) {
+            if (candidate >= inset && candidate <= high && Math.abs(candidate - current) < bestDistance) {
                 best = candidate;
                 bestDistance = Math.abs(candidate - current);
             }

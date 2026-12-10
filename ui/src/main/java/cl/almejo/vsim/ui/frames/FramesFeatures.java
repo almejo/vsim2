@@ -26,9 +26,7 @@ import javax.swing.Action;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -60,8 +58,6 @@ public final class FramesFeatures {
     private final Runnable toolShortcutRemover;
     private final FrameMenu frameMenu;
     private Consumer<Frame> titleEditor;
-    /** Each pane's select tool has its own frame gestures (a hover or a drag belongs to one pane). */
-    private final Map<CircuitCanvas, FrameGestures> gesturesByPane = new HashMap<>();
     private final Runnable paneInstallation;
     private final Runnable deleteListenerRemover;
     private final Runnable selectionListener;
@@ -141,7 +137,6 @@ public final class FramesFeatures {
     /** On one pane: the select tool's frame gestures and the padlock overlay. */
     private Runnable installOn(CircuitCanvas pane) {
         FrameGestures gestures = new FrameGestures();
-        gesturesByPane.put(pane, gestures);
         Runnable gesturesRemover = pane.defaultTool() instanceof SelectTool selectTool
                 ? selectTool.addDelegate(gestures)
                 : () -> {
@@ -151,7 +146,6 @@ public final class FramesFeatures {
         return () -> {
             pane.removeOverlay(lockOverlay);
             gesturesRemover.run();
-            gesturesByPane.remove(pane);
         };
     }
 

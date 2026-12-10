@@ -486,7 +486,7 @@ final class VerilogLayout {
                     Math.abs(wire.end().y() - wire.start().y()));
             drawing = drawing.map(all -> all.union(line));
         }
-        if (contentArea == 0 || drawing.isEmpty()) {
+        if (contentArea == 0) {
             return 0;
         }
         return (double) drawing.get().width() * drawing.get().height() / contentArea;
