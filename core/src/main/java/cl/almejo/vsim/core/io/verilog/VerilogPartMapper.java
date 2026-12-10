@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -355,14 +356,10 @@ final class VerilogPartMapper {
 
         /** {@code $bmux}: A holds the 2^s words, S picks one. */
         private boolean bigMux() {
-            int width = width("WIDTH");
-            int selectBits = width("S_WIDTH");
-            if (selectBits > MOST_SELECT_BITS) {
-                return false;
-            }
-            if (tooWide(width)) {
-                return true;
-            }
+            return selected(this::addBigMux);
+        }
+
+        private void addBigMux(int width, int selectBits) {
             int inputs = 1 << selectBits;
             Map<String, List<YosysBit>> pins = new HashMap<>();
             List<YosysBit> words = bits("A");
@@ -372,19 +369,14 @@ final class VerilogPartMapper {
             pins.put("S", bits("S"));
             pins.put("Y", output());
             parts.add(new VerilogPart(StandardComponentTypes.MUX, muxParameters(width, inputs), pins, ""));
-            return true;
         }
 
         /** {@code $demux}: A goes to the word of Y that S picks, the others are 0. */
         private boolean demux() {
-            int width = width("WIDTH");
-            int selectBits = width("S_WIDTH");
-            if (selectBits > MOST_SELECT_BITS) {
-                return false;
-            }
-            if (tooWide(width)) {
-                return true;
-            }
+            return selected(this::addDemux);
+        }
+
+        private void addDemux(int width, int selectBits) {
             int outputs = 1 << selectBits;
             Map<String, List<YosysBit>> pins = new HashMap<>();
             pins.put("D", bits("A"));
@@ -396,6 +388,22 @@ final class VerilogPartMapper {
             Map<String, Object> parameters = VerilogPart.inOrder(Map.entry(StandardComponentTypes.WIDTH, width),
                     Map.entry(DEMUX_OUTPUTS, String.valueOf(outputs)));
             parts.add(new VerilogPart(DEMUX, parameters, pins, ""));
+        }
+
+        /**
+         * What {@code $bmux} and {@code $demux} share: false (not mapped) when S is wider than
+         * {@code MOST_SELECT_BITS}, true without a part when the words are too wide, else {@code build} adds the part,
+         * given the word width and the select bits.
+         */
+        private boolean selected(BiConsumer<Integer, Integer> build) {
+            int width = width("WIDTH");
+            int selectBits = width("S_WIDTH");
+            if (selectBits > MOST_SELECT_BITS) {
+                return false;
+            }
+            if (!tooWide(width)) {
+                build.accept(width, selectBits);
+            }
             return true;
         }
 

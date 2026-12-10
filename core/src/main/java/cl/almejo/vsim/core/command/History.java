@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.command;
 
+import cl.almejo.vsim.core.Lists;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
@@ -232,7 +233,7 @@ public final class History {
     public boolean rollBackTo(Checkpoint checkpoint) {
         List<Command> now = List.copyOf(undoStack);
         int added = now.size() - checkpoint.undo.size();
-        if (added < 0 || !sameCommands(now.subList(added, now.size()), checkpoint.undo)) {
+        if (added < 0 || !Lists.sameElements(now.subList(added, now.size()), checkpoint.undo)) {
             return false;
         }
         for (int step = 0; step < added; step++) {
@@ -246,18 +247,6 @@ public final class History {
         savedTop = checkpoint.savedTop;
         lastExecuted = null;
         notifyListeners();
-        return true;
-    }
-
-    private static boolean sameCommands(List<Command> these, List<Command> those) {
-        if (these.size() != those.size()) {
-            return false;
-        }
-        for (int index = 0; index < these.size(); index++) {
-            if (these.get(index) != those.get(index)) {
-                return false;
-            }
-        }
         return true;
     }
 

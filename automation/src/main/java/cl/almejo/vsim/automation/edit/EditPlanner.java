@@ -1055,13 +1055,19 @@ final class EditPlanner {
         ComponentDefinition definition = MachineDefinitions.create(DefinitionIds.slug(name, takenDefinitionIds()),
                 name);
         new PutDefinitionsCommand(List.of(definition)).apply(candidate);
+        placeDefinitionPiece(definition, name, alias, operation.x(), operation.y(), operation.alias());
+    }
+
+    /** Puts one piece of the new {@code definition} at ({@code x}, {@code y}), named {@code alias}, and reports it. */
+    private void placeDefinitionPiece(ComponentDefinition definition, String name, String alias, int x, int y,
+                                      Optional<String> requestedAlias) {
         Component piece = new Component(candidate.newComponentId(), SubcircuitTypes.typeIdOf(definition.id()),
-                new GridPoint(operation.x(), operation.y()), Rotation.R0, Map.of(), "");
+                new GridPoint(x, y), Rotation.R0, Map.of(), "");
         place(piece, alias);
         if (!alias.isEmpty()) {
             definitionAliases.put(alias, definition.id());
         }
-        components.add(new CreatedComponent(operationIndex, operation.alias().map(EditPlanner::bare),
+        components.add(new CreatedComponent(operationIndex, requestedAlias.map(EditPlanner::bare),
                 definition.id(), name, pinNames(definition, PinDirection.INPUT),
                 pinNames(definition, PinDirection.OUTPUT), Optional.of(piece.id().value())));
     }
@@ -1105,15 +1111,7 @@ final class EditPlanner {
                 DefinitionIds.slug(name, takenDefinitionIds()), name, machineDefinition.name(), registry);
         new PutDefinitionsCommand(bundle.all()).apply(candidate);
         ComponentDefinition converted = bundle.root();
-        Component piece = new Component(candidate.newComponentId(), SubcircuitTypes.typeIdOf(converted.id()),
-                new GridPoint(operation.x(), operation.y()), Rotation.R0, Map.of(), "");
-        place(piece, alias);
-        if (!alias.isEmpty()) {
-            definitionAliases.put(alias, converted.id());
-        }
-        components.add(new CreatedComponent(operationIndex, operation.alias().map(EditPlanner::bare),
-                converted.id(), name, pinNames(converted, PinDirection.INPUT),
-                pinNames(converted, PinDirection.OUTPUT), Optional.of(piece.id().value())));
+        placeDefinitionPiece(converted, name, alias, operation.x(), operation.y(), operation.alias());
         warnings.add(at() + checkSentence(MachineConversion.verify(machine, bundle, registry)));
     }
 

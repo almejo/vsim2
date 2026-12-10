@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.canvas.MarchingAnts;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.ArrowHead;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.tools.RubberBand;
@@ -20,7 +21,6 @@ import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
-import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
@@ -458,20 +458,7 @@ final class MachineDiagramPainter {
     }
 
     private static void paintHead(Graphics2D graphics, Point2D from, Point2D tip) {
-        double length = from.distance(tip);
-        if (length == 0) {
-            return;
-        }
-        double unitX = (tip.getX() - from.getX()) / length;
-        double unitY = (tip.getY() - from.getY()) / length;
-        double baseX = tip.getX() - unitX * HEAD_LENGTH;
-        double baseY = tip.getY() - unitY * HEAD_LENGTH;
-        Path2D head = new Path2D.Double();
-        head.moveTo(tip.getX(), tip.getY());
-        head.lineTo(baseX - unitY * HEAD_HALF_WIDTH, baseY + unitX * HEAD_HALF_WIDTH);
-        head.lineTo(baseX + unitY * HEAD_HALF_WIDTH, baseY - unitX * HEAD_HALF_WIDTH);
-        head.closePath();
-        graphics.fill(head);
+        ArrowHead.fill(graphics, from, tip, HEAD_LENGTH, HEAD_HALF_WIDTH);
     }
 
     private static void paintInitialMark(Graphics2D graphics, Line2D mark, ColorScheme scheme) {

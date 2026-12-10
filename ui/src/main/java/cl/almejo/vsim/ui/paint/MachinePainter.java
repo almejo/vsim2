@@ -26,7 +26,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
-import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
@@ -342,22 +341,7 @@ public final class MachinePainter implements ComponentPainter {
         }
 
         private void paintHead(Point2D from, Point2D tip, double scale) {
-            double length = from.distance(tip);
-            if (length == 0) {
-                return;
-            }
-            double unitX = (tip.getX() - from.getX()) / length;
-            double unitY = (tip.getY() - from.getY()) / length;
-            double headLength = HEAD_LENGTH * Math.sqrt(scale);
-            double halfWidth = HEAD_HALF_WIDTH * Math.sqrt(scale);
-            double baseX = tip.getX() - unitX * headLength;
-            double baseY = tip.getY() - unitY * headLength;
-            Path2D head = new Path2D.Double();
-            head.moveTo(tip.getX(), tip.getY());
-            head.lineTo(baseX - unitY * halfWidth, baseY + unitX * halfWidth);
-            head.lineTo(baseX + unitY * halfWidth, baseY - unitX * halfWidth);
-            head.closePath();
-            graphics.fill(head);
+            ArrowHead.fill(graphics, from, tip, HEAD_LENGTH * Math.sqrt(scale), HEAD_HALF_WIDTH * Math.sqrt(scale));
         }
 
         private String nameOf(String stateId) {

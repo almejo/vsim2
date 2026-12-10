@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.app;
 
+import cl.almejo.vsim.core.Lists;
 import cl.almejo.vsim.core.command.ReplaceContentCommand;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
@@ -113,7 +114,7 @@ final class BodyWorkingCopy {
             return;
         }
         List<ComponentDefinition> current = tracked(definition.get());
-        if (sameObjects(current, matched)) {
+        if (Lists.sameElements(current, matched)) {
             return;
         }
         matched = current;
@@ -134,18 +135,6 @@ final class BodyWorkingCopy {
         all.add(definition);
         all.addAll(parent.document().definitionsUsedBy(definition.body().components()));
         return all;
-    }
-
-    private static boolean sameObjects(List<ComponentDefinition> first, List<ComponentDefinition> second) {
-        if (first.size() != second.size()) {
-            return false;
-        }
-        for (int index = 0; index < first.size(); index++) {
-            if (first.get(index) != second.get(index)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /** Recompiles the copy's netlist; never throws (it runs as a document listener while a command applies). */
