@@ -429,6 +429,15 @@ public final class WaveformPanel extends JPanel {
         names.repaint();
     }
 
+    /** Esc is the panel's only while something is selected; otherwise it goes on to the editor. */
+    private boolean hasSelection() {
+        return !selection.isEmpty();
+    }
+
+    private boolean canRemoveSelected() {
+        return channels.editable() && hasSelection();
+    }
+
     /** Supr / Retroceso: removes the selected channels in one undo step; nothing stays selected. */
     void removeSelected() {
         if (!channels.editable() || selection.isEmpty()) {
@@ -463,14 +472,15 @@ public final class WaveformPanel extends JPanel {
      * Retroceso remove the selected rows, Ctrl/⌘+A selects every row, Esc selects none.
      */
     private void bindSelectionKeys() {
-        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, REMOVE_KEY, REMOVE_SELECTED, this::removeSelected);
+        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, REMOVE_KEY, REMOVE_SELECTED, this::canRemoveSelected,
+                this::removeSelected);
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0),
-                REMOVE_SELECTED_BACKSPACE, this::removeSelected);
+                REMOVE_SELECTED_BACKSPACE, this::canRemoveSelected, this::removeSelected);
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
                 KeyStroke.getKeyStroke(KeyEvent.VK_A, ShortcutCatalog.menuMask()), SELECT_EVERY_CHANNEL,
                 this::selectEveryChannel);
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
-                SELECT_NO_CHANNEL, this::selectNoChannel);
+                SELECT_NO_CHANNEL, this::hasSelection, this::selectNoChannel);
     }
 
     /** The probe of the row at {@code y}, if any. */

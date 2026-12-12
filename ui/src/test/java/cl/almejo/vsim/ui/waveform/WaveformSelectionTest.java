@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.waveform;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.actions.Keys;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.AfterEach;
@@ -127,6 +128,28 @@ class WaveformSelectionTest {
 
         pressPanelKey(KeyEvent.VK_DELETE, 0);
         assertThat(panel.channelNames()).as("Supr with nothing selected does nothing").hasSize(3);
+    }
+
+    private boolean escapeReachesTheParent() {
+        javax.swing.JPanel parent = new javax.swing.JPanel();
+        int[] reached = {0};
+        Keys.bind(parent, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+                "parentEscape", () -> reached[0]++);
+        parent.add(panel);
+        KeyEvent escape = new KeyEvent(panel.names(), KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_ESCAPE,
+                KeyEvent.CHAR_UNDEFINED);
+        javax.swing.SwingUtilities.processKeyBindings(escape);
+        parent.remove(panel);
+        return reached[0] == 1;
+    }
+
+    @Test
+    void escapeWithNothingSelectedGoesOnToTheAncestorsAndWithASelectionClearsIt() {
+        assertThat(escapeReachesTheParent()).as("nothing selected: the editor's Esc gets it").isTrue();
+
+        panel.clickRow(ids.get(0), RowClick.SINGLE);
+        assertThat(escapeReachesTheParent()).as("a selection: the panel consumes Esc").isFalse();
+        assertThat(panel.selectedIds()).isEmpty();
     }
 
     @Test
