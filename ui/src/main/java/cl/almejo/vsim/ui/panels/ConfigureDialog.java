@@ -87,6 +87,7 @@ public final class ConfigureDialog {
     private static void packKeepingEverythingInSight(JDialog dialog) {
         dialog.setMinimumSize(null);
         dialog.pack();
+        DialogButtons.fitToScreen(dialog); // the minimum must never be larger than the screen
         dialog.setMinimumSize(dialog.getSize());
     }
 
