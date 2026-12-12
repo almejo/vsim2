@@ -138,4 +138,13 @@ class NewsFileTest {
             service.close();
         }
     }
+
+    @Test
+    void theVerilogBubbleNamesTheMenuItemAsTheMenuSaysIt() {
+        for (String language : List.of("es", "en")) {
+            ResourceBundle bundle = Messages.bundle(Locale.forLanguageTag(language));
+            String menuText = bundle.getString("verilogImport.dialog.menu");
+            assertThat(bundle.getString("whatsNew.verilog.text")).as(language).contains(menuText);
+        }
+    }
 }
