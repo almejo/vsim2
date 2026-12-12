@@ -84,7 +84,8 @@ final class MachinePieceRows implements PropertiesPanel.ComponentRows {
         JLabel label = new JLabel();
         testsLabel = Optional.of(label);
         testsMachine = Optional.of(machine);
-        label.setText(MachineTestsText.of(machine, standings.ask(place.registry(), place.document(), machine)));
+        OpenDocument circuit = place.circuit(); // inside a body, the definitions to compare with are the circuit's
+        label.setText(MachineTestsText.of(machine, standings.ask(circuit.registry(), circuit.document(), machine)));
         return label;
     }
 

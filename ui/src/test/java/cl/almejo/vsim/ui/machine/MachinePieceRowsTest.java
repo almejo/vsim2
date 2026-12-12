@@ -4,6 +4,12 @@ import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.CircuitFragment;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
@@ -221,6 +227,35 @@ class MachinePieceRowsTest {
             (worker.isEmpty() ? editor : worker).poll().run();
         }
         assertThat(latest.labels.get(Messages.text("machine.tests.row")).getText()).isEqualTo("2 pruebas: 1 pasa ✓, 1 falla ✗");
+    }
+
+    @Test
+    void aMachinePieceInsideABodyComparesWithTheDefinitionsOfTheWholeCircuit() {
+        ComponentDefinition detector = document.document().definition(MachineFixtures.DEFINITION_ID).orElseThrow();
+        ComponentDefinition comparing = MachineDefinitions.edited(detector,
+                MachineTestsStandingsTest.comparingWithTheDifferentDetector());
+        Component inner = new Component(new ElementId("c1"), SubcircuitTypes.typeIdOf(MachineFixtures.DEFINITION_ID),
+                new GridPoint(0, 0), Rotation.R0, Map.of(), "");
+        ComponentDefinition outer = new ComponentDefinition("outer", "Outer", "", new GridSize(6, 4), List.of(),
+                new CircuitFragment(List.of(inner), List.of(), List.of()), Optional.empty(), 1, Optional.empty());
+        document.document().putDefinition(MachineTestsStandingsTest.differentDetector());
+        document.document().putDefinition(comparing);
+        document.document().putDefinition(outer);
+        Component outerPiece = UiTestSupport.place(document, SubcircuitTypes.typeIdOf("outer"), 60, 0, Map.of());
+        OpenDocument body = document.openBody("outer", Optional.of(outerPiece.id().value()));
+        Deque<Runnable> worker = new ArrayDeque<>();
+        Deque<Runnable> editor = new ArrayDeque<>();
+        MachinePieceRows pieceRows = new MachinePieceRows(body, component -> { }, worker::add, editor::add);
+        RecordingRows rows = new RecordingRows();
+
+        pieceRows.addRows(body.document().component(new ElementId("c1")).orElseThrow(), rows);
+        while (!worker.isEmpty() || !editor.isEmpty()) {
+            (worker.isEmpty() ? editor : worker).poll().run();
+        }
+
+        assertThat(rows.labels.get(Messages.text("machine.tests.row")).getText())
+                .as("the same verdict as in the machine's own tab").isEqualTo("2 pruebas: 1 pasa ✓, 1 falla ✗");
+        body.close();
     }
 
     /** Rows that keep each caption's label text. */
