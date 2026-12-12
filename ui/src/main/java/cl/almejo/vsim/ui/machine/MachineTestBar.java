@@ -134,7 +134,7 @@ final class MachineTestBar extends JPanel {
         comparisonProblem = switch (comparison.state()) {
             case MISSING -> Messages.text("machine.test.compare.problem.missing");
             case OTHER_PINS -> Messages.text("machine.test.compare.problem.otherPins");
-            case FAILED -> Messages.format("machine.test.compare.problem.failed", comparison.failure().orElse(""));
+            case FAILED -> Messages.text("machine.test.compare.problem.failed");
             default -> "";
         };
         show(lastDiagramChanged, lastChangedOutside);

@@ -110,7 +110,7 @@ class MachineTestsStandingsTest {
 
         assertThat(answers).singleElement().isInstanceOf(MachineTestsStanding.Known.class);
         assertThat(MachineTestsText.of(machine, answers.getFirst()))
-                .isEqualTo("2 pruebas: 2 pasan ✓ · no se pudo comparar (unknown component type: tipo-que-no-existe)");
+                .isEqualTo("2 pruebas: 2 pasan ✓ · no se pudo comparar");
     }
 
     @Test
@@ -125,7 +125,7 @@ class MachineTestsStandingsTest {
 
         assertThat(answers).singleElement().isEqualTo(new MachineTestsStanding.Failed("se rompió"));
         assertThat(MachineTestsText.of(machine, answers.getFirst()))
-                .isEqualTo("2 pruebas: 2 pasan ✓ · no se pudo comparar (se rompió)");
+                .isEqualTo("2 pruebas: 2 pasan ✓ · no se pudo comparar");
     }
 
     /** The detector's pins with a part of a type nobody knows inside: its comparison cannot run. Id «rota». */

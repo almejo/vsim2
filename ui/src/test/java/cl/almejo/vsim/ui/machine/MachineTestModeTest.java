@@ -788,7 +788,7 @@ class MachineTestModeTest {
 
         assertThat(test.comparison().state()).isEqualTo(MachineTestComparison.State.FAILED);
         assertThat(test.bar().message())
-                .contains("No se pudo comparar con este componente: unknown component type: tipo-que-no-existe");
+                .contains("No se pudo comparar con este componente").doesNotContain("tipo-que-no-existe");
     }
 
     @Test

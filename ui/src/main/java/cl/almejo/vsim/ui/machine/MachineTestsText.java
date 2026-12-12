@@ -37,13 +37,14 @@ final class MachineTestsText {
             case MachineTestsStanding.Comparing comparing -> counted(machine.tests().size(),
                     Messages.text("machine.tests.comparing"));
             case MachineTestsStanding.Known known -> of(machine, known.known())
-                    + MachineTestOutcomes.comparisonFailure(known.outcomes()).map(MachineTestsText::failed).orElse("");
-            case MachineTestsStanding.Failed failed -> of(machine, Optional.empty()) + failed(failed.reason());
+                    + MachineTestOutcomes.comparisonFailure(known.outcomes()).map(reason -> failed()).orElse("");
+            case MachineTestsStanding.Failed ignored -> of(machine, Optional.empty()) + failed();
         };
     }
 
-    private static String failed(String reason) {
-        return Messages.format("machine.tests.compareFailed", reason);
+    /** The reason (an internal, English message) goes to the log where it happened, never to the user. */
+    private static String failed() {
+        return Messages.text("machine.tests.compareFailed");
     }
 
     private static String counted(int tests, String parts) {
