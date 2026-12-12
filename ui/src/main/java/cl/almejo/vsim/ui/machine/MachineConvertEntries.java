@@ -219,12 +219,12 @@ final class MachineConvertEntries {
      */
     void create(Target target, ComponentDefinition definition) {
         OpenDocument place = target.place();
-        Optional<String> refused = stale(target);
+        Optional<String> refused = stale(target, definition);
         if (refused.isPresent()) {
             view.showNotice(refused.get());
             return;
         }
-        Supplier<Optional<String>> refusal = () -> stale(target);
+        Supplier<Optional<String>> refusal = () -> stale(target, definition);
         if (place == view.openDocument()) {
             MachinePlacing.arm(view, definition, MachinePlacing.Kind.CONVERT, comparing(target, definition), refusal);
             return;
@@ -236,11 +236,14 @@ final class MachineConvertEntries {
 
     /**
      * Why the circuit made from {@code target} may not be created: the machine is no longer the one the assistant
-     * converted (the AI may edit it while the assistant is open, or between «Crear» and the click that places).
+     * converted (the AI may edit it while the assistant is open, or between «Crear» and the click that places). The
+     * tests' «Comparar con» our own placing already set (Shift places more copies) is not a change.
      */
-    private static Optional<String> stale(Target target) {
+    private static Optional<String> stale(Target target, ComponentDefinition definition) {
+        StateMachine afterOurPlacing = comparingWith(target.stateMachine(), definition.id());
         boolean same = target.place().circuit().document().definition(target.machine().id())
-                .flatMap(ComponentDefinition::machine).filter(target.stateMachine()::equals).isPresent();
+                .flatMap(ComponentDefinition::machine)
+                .filter(now -> now.equals(target.stateMachine()) || now.equals(afterOurPlacing)).isPresent();
         return same ? Optional.empty() : Optional.of(Messages.text("machine.convert.stale"));
     }
 
@@ -258,10 +261,15 @@ final class MachineConvertEntries {
         if (machine.isEmpty() || machine.get().tests().stream().noneMatch(test -> test.compareWith().isEmpty())) {
             return List.of();
         }
-        List<MachineTest> compared = machine.get().tests().stream()
+        return List.of(new EditMachineCommand(machineId, comparingWith(machine.get(), circuitId)));
+    }
+
+    /** {@code machine} with every test that compares with nothing comparing with {@code circuitId}. */
+    private static StateMachine comparingWith(StateMachine machine, String circuitId) {
+        List<MachineTest> compared = machine.tests().stream()
                 .map(test -> test.compareWith().isEmpty() ? test.withCompareWith(Optional.of(circuitId)) : test)
                 .toList();
-        return List.of(new EditMachineCommand(machineId, machine.get().withTests(compared)));
+        return machine.withTests(compared);
     }
 
     /** «Convertir a circuito…» on the right-click menu of a machine's piece. */

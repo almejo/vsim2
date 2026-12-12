@@ -255,6 +255,31 @@ class MachineConvertEntriesTest {
     }
 
     @Test
+    void aSecondCopyPlacedWithShiftIsNotRefusedAsStaleByTheFirstPlacingsOwnEdit() {
+        try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
+            EditorView circuitView = circuitViewOf(fixture);
+            entriesOf(circuitView);
+            saveTests(fixture, List.of(MachineTest.empty("p1", "Uno", 2)));
+            armedCreation(fixture, circuitView);
+            PlaceDefinitionTool tool = (PlaceDefinitionTool) circuitView.canvas().tool();
+            String circuitId = tool.bundle().root().id();
+
+            try (TestToolContext context = new TestToolContext(fixture.document)) {
+                tool.mousePressed(context, TestToolContext.withModifiers(70, 90, true, false));
+                tool.mousePressed(context, TestToolContext.withModifiers(90, 90, true, false));
+                assertThat(context.notices).as("no refusal for our own edit").isEmpty();
+            }
+
+            assertThat(testsOf(fixture)).extracting(test -> test.compareWith().orElse("-"))
+                    .containsExactly(circuitId);
+            assertThat(fixture.document.document().components().stream()
+                    .filter(component -> component.typeId().equals(SubcircuitTypes.typeIdOf(circuitId))).count())
+                    .as("both copies placed").isEqualTo(2);
+            circuitView.dispose();
+        }
+    }
+
+    @Test
     void cancellingThePlacingLeavesTheTestsAsTheyWere() {
         try (MachineViewFixture fixture = new MachineViewFixture(directory)) {
             EditorView circuitView = circuitViewOf(fixture);
