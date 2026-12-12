@@ -27,7 +27,7 @@ final class MachineTestsText {
     /**
      * As above, with how the tests stand once «Comparar con» is counted ({@link MachineTestsStandings#ask}): «3
      * pruebas: comparando…» while the comparisons run (no verdict that could turn out wrong), and the machine's own
-     * verdicts with «· no se pudo comparar (why)» after a comparison that could not run.
+     * verdicts with «· no se pudo comparar» after a comparison that could not run.
      */
     static String of(StateMachine machine, MachineTestsStanding standing) {
         if (machine.tests().isEmpty()) {
@@ -37,7 +37,7 @@ final class MachineTestsText {
             case MachineTestsStanding.Comparing comparing -> counted(machine.tests().size(),
                     Messages.text("machine.tests.comparing"));
             case MachineTestsStanding.Known known -> of(machine, known.known())
-                    + MachineTestOutcomes.comparisonFailure(known.outcomes()).map(reason -> failed()).orElse("");
+                    + (MachineTestOutcomes.comparisonFailure(known.outcomes()).isPresent() ? failed() : "");
             case MachineTestsStanding.Failed ignored -> of(machine, Optional.empty()) + failed();
         };
     }

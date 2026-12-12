@@ -3,7 +3,6 @@ package cl.almejo.vsim.ui.waveform;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.ui.actions.Actions;
-import cl.almejo.vsim.ui.actions.Keys;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.AfterEach;
@@ -14,6 +13,7 @@ import javax.swing.JComponent;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
@@ -130,25 +130,19 @@ class WaveformSelectionTest {
         assertThat(panel.channelNames()).as("Supr with nothing selected does nothing").hasSize(3);
     }
 
-    private boolean escapeReachesTheParent() {
-        javax.swing.JPanel parent = new javax.swing.JPanel();
-        int[] reached = {0};
-        Keys.bind(parent, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
-                "parentEscape", () -> reached[0]++);
-        parent.add(panel);
+    /** Whether the panel's own bindings took an Esc pressed on its names (true), or let it go on to the ancestors. */
+    private boolean panelConsumesEscape() {
         KeyEvent escape = new KeyEvent(panel.names(), KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_ESCAPE,
                 KeyEvent.CHAR_UNDEFINED);
-        javax.swing.SwingUtilities.processKeyBindings(escape);
-        parent.remove(panel);
-        return reached[0] == 1;
+        return SwingUtilities.processKeyBindings(escape);
     }
 
     @Test
     void escapeWithNothingSelectedGoesOnToTheAncestorsAndWithASelectionClearsIt() {
-        assertThat(escapeReachesTheParent()).as("nothing selected: the editor's Esc gets it").isTrue();
+        assertThat(panelConsumesEscape()).as("nothing selected: Esc goes on to the editor").isFalse();
 
         panel.clickRow(ids.get(0), RowClick.SINGLE);
-        assertThat(escapeReachesTheParent()).as("a selection: the panel consumes Esc").isFalse();
+        assertThat(panelConsumesEscape()).as("a selection: the panel consumes Esc").isTrue();
         assertThat(panel.selectedIds()).isEmpty();
     }
 

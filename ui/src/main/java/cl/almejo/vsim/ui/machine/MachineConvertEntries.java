@@ -219,12 +219,12 @@ final class MachineConvertEntries {
      */
     void create(Target target, ComponentDefinition definition) {
         OpenDocument place = target.place();
-        Optional<String> refused = stale(target, definition);
+        Supplier<Optional<String>> refusal = () -> stale(target, definition);
+        Optional<String> refused = refusal.get();
         if (refused.isPresent()) {
             view.showNotice(refused.get());
             return;
         }
-        Supplier<Optional<String>> refusal = () -> stale(target, definition);
         if (place == view.openDocument()) {
             MachinePlacing.arm(view, definition, MachinePlacing.Kind.CONVERT, comparing(target, definition), refusal);
             return;
@@ -241,10 +241,11 @@ final class MachineConvertEntries {
      */
     private static Optional<String> stale(Target target, ComponentDefinition definition) {
         StateMachine afterOurPlacing = comparingWith(target.stateMachine(), definition.id());
-        boolean same = target.place().circuit().document().definition(target.machine().id())
-                .flatMap(ComponentDefinition::machine)
-                .filter(now -> now.equals(target.stateMachine()) || now.equals(afterOurPlacing)).isPresent();
-        return same ? Optional.empty() : Optional.of(Messages.text("machine.convert.stale"));
+        Optional<StateMachine> now = target.place().circuit().document().definition(target.machine().id())
+                .flatMap(ComponentDefinition::machine);
+        boolean unchanged = now.filter(target.stateMachine()::equals).isPresent();
+        boolean changedByOurPlacing = now.filter(afterOurPlacing::equals).isPresent();
+        return unchanged || changedByOurPlacing ? Optional.empty() : Optional.of(Messages.text("machine.convert.stale"));
     }
 
     /**

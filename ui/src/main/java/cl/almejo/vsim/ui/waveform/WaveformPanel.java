@@ -429,7 +429,7 @@ public final class WaveformPanel extends JPanel {
         names.repaint();
     }
 
-    /** Esc is the panel's only while something is selected; otherwise it goes on to the editor. */
+    /** Whether any channel row is selected. */
     private boolean hasSelection() {
         return !selection.isEmpty();
     }
@@ -440,7 +440,7 @@ public final class WaveformPanel extends JPanel {
 
     /** Supr / Retroceso: removes the selected channels in one undo step; nothing stays selected. */
     void removeSelected() {
-        if (!channels.editable() || selection.isEmpty()) {
+        if (!canRemoveSelected()) {
             return;
         }
         List<String> removed = selectedIds();
