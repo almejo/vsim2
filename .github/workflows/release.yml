@@ -428,7 +428,8 @@ jobs:
           (cd release-files && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
       - name: Create the draft release
         run: |
-          RELEASE_TAG="$GITHUB_REF_NAME" packaging/release-notes.sh "$VERSION" > release-notes.md
+          RELEASE_TAG="$GITHUB_REF_NAME" MACOS="${{ needs.version.outputs.macos }}" \
+            packaging/release-notes.sh "$VERSION" > release-notes.md
           prerelease_flag=""
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then prerelease_flag="--prerelease"; fi
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag $prerelease_flag \

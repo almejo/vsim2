@@ -4,6 +4,9 @@
 #
 #   packaging/release-notes.sh <version>        e.g. 0.5
 #
+# MACOS=true|false says whether the release carries the macOS dmg (release.yml passes its own decision); unset, it is
+# true from 1.0 on, the same rule release.yml uses.
+#
 # Exits 1 when the version has no section or its first paragraph is not plain text (a heading or a list).
 set -euo pipefail
 
@@ -16,6 +19,8 @@ script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 changelog="${CHANGELOG:-$(dirname "$script_directory")/CHANGELOG.md}"
 repository=https://github.com/almejo/vsim2
 tag="${RELEASE_TAG:-v$version}"
+if [ "${version%%.*}" -ge 1 ]; then macos_default=true; else macos_default=false; fi
+if [ "${MACOS:-$macos_default}" = "true" ]; then unsigned_systems="Windows y macOS muestran"; else unsigned_systems="Windows muestra"; fi
 
 summary=$(awk -v heading="## Versión $version " '
   index($0, heading) == 1 { inside = 1; next }
@@ -35,7 +40,7 @@ $summary
 ## Instalar
 
 Descarga el archivo de tu sistema de los adjuntos de abajo; los instaladores traen su propio Java.
-\`SHA256SUMS\` sirve para comprobar la descarga. Estas versiones todavía no están firmadas: Windows y macOS muestran un
+\`SHA256SUMS\` sirve para comprobar la descarga. Estas versiones todavía no están firmadas: $unsigned_systems un
 aviso la primera vez. Cómo seguir, formato por formato, en
 [Cómo instalar y probar]($repository/blob/$tag/docs/instalar.md).
 
