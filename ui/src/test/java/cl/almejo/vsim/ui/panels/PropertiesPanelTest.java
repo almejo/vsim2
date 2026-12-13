@@ -1395,10 +1395,11 @@ class PropertiesPanelTest {
      */
     private static final class RecordingRepaintManager extends javax.swing.RepaintManager {
 
+        // written on the event thread (and by any repaint still queued from an earlier test) while the test thread
+        // reads them: concurrent sets; components keep Object's identity equals, so no identity map is needed
         private final java.util.Set<java.awt.Component> invalidated =
-                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        private final java.util.Set<java.awt.Component> repainted =
-                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+                java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private final java.util.Set<java.awt.Component> repainted = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
         @Override
         public synchronized void addInvalidComponent(javax.swing.JComponent invalidComponent) {
