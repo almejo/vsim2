@@ -3,7 +3,7 @@ subprojects {
     apply(plugin = "pmd")
 
     group = "cl.almejo.vsim"
-    version = "0.9"
+    version = "0.10"
 
     repositories { mavenCentral() }
 

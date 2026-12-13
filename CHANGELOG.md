@@ -7,7 +7,12 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 [docs/funciones.md](docs/funciones.md). El primer párrafo de cada versión publicada (bajo su título, antes de
 «Agregado») es su «Resumen» de 2 a 4 líneas: es el texto que `packaging/release-notes.sh` pone en la página de la release.
 
-## Sin publicar
+## Versión 0.10 — 2026-12-13
+
+Máquinas de estado que pasan a flip-flops y compuertas en pasos explicados, con mapas de Karnaugh, y circuitos que se
+leen como máquina («¿Qué máquina es?»); Moore ⇄ Mealy y «Comparar con» en el modo prueba. Además: minimapa con flechas
+en el borde, el tutorial «Primeros pasos», importar Verilog (beta), espejar piezas, la pestaña activa más clara y
+quitar varios canales de las formas de onda a la vez.
 
 ### Agregado
 
