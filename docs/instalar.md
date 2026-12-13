@@ -29,11 +29,24 @@ Haz clic en **Más información** y luego en **Ejecutar de todas formas**. Pasa 
 
 ## macOS
 
-Antes de VSim 1.0 no hay un `.dmg` oficial en Releases. Tienes dos caminos:
+Antes de VSim 1.0 no hay un `.dmg` oficial en Releases. Tienes tres caminos:
 
 - Pídele el `.dmg` al autor (`VSim2-<v>-macos-arm64.dmg` para Mac con chip Apple, `VSim2-<v>-macos-x64.dmg` para
   Mac con Intel).
+- Arma tú el `.dmg` (abajo).
 - Usa el [jar](#cualquier-sistema-el-jar) con Java 21.
+
+**Armar el `.dmg` tú.** Necesitas el JDK 21 (por ejemplo OpenJDK 21) y `git`; Gradle no hace falta, se descarga solo.
+En una terminal:
+
+```
+git clone --branch v<v> https://github.com/almejo/vsim2.git
+cd vsim2
+./gradlew :ui:nativePackages
+```
+
+El `.dmg` queda en `ui/build/distribution/`, para la arquitectura de tu Mac (chip Apple o Intel). La primera vez tarda
+unos minutos.
 
 Con el `.dmg`: ábrelo y arrastra VSim 2 a Aplicaciones. Como no está firmado, macOS lo bloquea la primera vez.
 Desde macOS Sequoia (15) el clic derecho ▸ Abrir ya no sirve. Hazlo así:
