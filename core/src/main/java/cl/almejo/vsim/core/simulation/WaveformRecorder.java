@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.machine.MachineChannels;
 import cl.almejo.vsim.core.simulation.history.Position;
+import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.ChannelTrace;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -9,10 +10,12 @@ import cl.almejo.vsim.core.waveform.WaveformSnapshot;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -52,6 +55,22 @@ final class WaveformRecorder {
     private long version;
     /** The head of a rewound simulation: what is recorded up to it is not recorded again; {@code null}: none. */
     private Position horizon;
+    /** In tests: compares what is re-simulated over the horizon with what was recorded; {@code null}: off. */
+    private ReplayCheck replayCheck;
+
+    /**
+     * In tests (spec 2026-12-14-volver-atras-design §4.8): from now on every value re-simulated up to the horizon is
+     * compared, once its time is over, with the value recorded then; a difference throws. Off by default.
+     */
+    void checkReplay(boolean check) {
+        replayCheck = check ? new ReplayCheck() : null;
+    }
+
+    private void forgetReplayCheck() {
+        if (replayCheck != null) {
+            replayCheck.forget();
+        }
+    }
 
     /**
      * The simulation was rewound from {@code head}: re-simulating up to it (by event count, so equal times are told
@@ -59,12 +78,14 @@ final class WaveformRecorder {
      */
     void setHorizon(Position head) {
         horizon = head;
+        forgetReplayCheck();
         version++;
     }
 
     /** Forgets the horizon (the future was discarded or lived through). */
     void clearHorizon() {
         horizon = null;
+        forgetReplayCheck();
         version++;
     }
 
@@ -86,6 +107,7 @@ final class WaveformRecorder {
         traces.values().forEach(trace -> trace.truncateAfter(time));
         parked.values().forEach(trace -> trace.truncateAfter(time));
         horizon = null;
+        forgetReplayCheck();
         version++;
     }
 
@@ -157,6 +179,7 @@ final class WaveformRecorder {
         traces.clear();
         parked.clear();
         horizon = null;
+        forgetReplayCheck();
         version++;
     }
 
@@ -206,6 +229,9 @@ final class WaveformRecorder {
      */
     void record(RuntimeNet net, long now, long eventsRun) {
         if (replaying(eventsRun)) {
+            if (replayCheck != null) {
+                replayCheck.sample(net.recorders, now, net.value);
+            }
             return;
         }
         for (ChannelTrace trace : net.recorders) {
@@ -221,6 +247,44 @@ final class WaveformRecorder {
 
     boolean hasChannels() {
         return !channels.isEmpty();
+    }
+
+    /**
+     * The check of {@link #checkReplay}: keeps the last value each trace's net took at the time being re-simulated
+     * (a time's last value is the one recorded: same-time changes collapse) and compares them when a later time comes.
+     */
+    private static final class ReplayCheck {
+
+        private long time = -1;
+        private final Map<ChannelTrace, Value> values = new IdentityHashMap<>();
+
+        void sample(List<ChannelTrace> traces, long now, Value value) {
+            if (now < time) {
+                values.clear();
+            } else if (now > time) {
+                compare();
+            }
+            time = now;
+            traces.forEach(trace -> values.put(trace, value));
+        }
+
+        private void compare() {
+            values.forEach(this::compare);
+            values.clear();
+        }
+
+        private void compare(ChannelTrace trace, Value value) {
+            Optional<Value> recorded = trace.snapshot().valueAt(time);
+            if (!recorded.equals(Optional.of(value))) {
+                throw new IllegalStateException("re-simulated " + value + " at t = " + time + " where "
+                        + recorded.map(Value::toString).orElse("nothing") + " was recorded");
+            }
+        }
+
+        void forget() {
+            values.clear();
+            time = -1;
+        }
     }
 
     WaveformSnapshot snapshot(long now) {

@@ -1,0 +1,387 @@
+package cl.almejo.vsim.core.simulation;
+
+import cl.almejo.vsim.core.simulation.history.EngineState;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
+import cl.almejo.vsim.core.simulation.history.LoggedInput;
+import cl.almejo.vsim.core.simulation.history.Position;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
+import cl.almejo.vsim.core.simulation.history.SimulationHistory;
+import cl.almejo.vsim.core.simulation.history.StepMark;
+import cl.almejo.vsim.core.value.Value;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Supplier;
+
+/**
+ * The engine's side of «volver atrás» (spec 2026-12-14-volver-atras-design §2–§4.8): it takes the photos into a
+ * {@link SimulationHistory} as the engine runs, logs the user's inputs, rewinds (rebuild the newest photo at or
+ * before the target, restore it, re-simulate silently up to the target) and, while the engine is behind the newest
+ * position it reached (the head), replays the logged inputs at their exact event counts as the engine goes forward
+ * again. It watches the scheduler ({@link Scheduler.Watcher}), so with the history on a run pays one comparison per
+ * event; with it off this object does not exist. Simulation thread only.
+ */
+final class EngineHistory implements Scheduler.Watcher {
+
+    /**
+     * Events between two photos (spec §2): a rewind re-simulates at most about this many events (plus those of the
+     * time it ends in). A first value, to be tuned by measurement; package-visible so a measurement can vary it.
+     */
+    static final int EVENTS_PER_PHOTO = 10_000;
+
+    private final SimulationEngine engine;
+    private final Scheduler scheduler;
+    private final SimulationHistory history;
+    private final int eventsPerPhoto;
+    /** The newest position reached, while the engine is behind it after a rewind; null when it is at the head. */
+    private StepMark head;
+    /** The sequence of the next logged input to replay while behind the head or while rebuilding. */
+    private long replaySequence;
+    /** While rebuilding: replay only the inputs before this sequence; {@code Long.MAX_VALUE} going forward. */
+    private long replayEnd = Long.MAX_VALUE;
+    /** True while a rewind rebuilds a state: no photo, no pause, nothing recorded (spec §4.4). */
+    private boolean rebuilding;
+    /** How many inputs are being applied now (a replayed input may apply the next one inside it): no photo then. */
+    private int applyingInputs;
+
+    EngineHistory(SimulationEngine engine, long limitBytes, int eventsPerPhoto) {
+        this.engine = engine;
+        this.scheduler = engine.scheduler();
+        this.history = new SimulationHistory(limitBytes);
+        this.eventsPerPhoto = eventsPerPhoto;
+        history.start(engine.saveState(), new StepMark(position(), 0, scheduler.timesRun()));
+        scheduler.watch(this, nextMark());
+    }
+
+    /** While rebuilding a state for a rewind: pauses are not asked for (spec §4.4). */
+    boolean rebuilding() {
+        return rebuilding;
+    }
+
+    void setLimitBytes(long limitBytes) {
+        history.setLimitBytes(limitBytes);
+    }
+
+    /**
+     * Forgets the past (an edit the simulation sees, «Reiniciar»): a future left behind by a rewind leaves the
+     * waveforms, and recording starts again from the engine as it is now.
+     */
+    void startAgain() {
+        dropTheFuture();
+        history.start(engine.saveState(), new StepMark(position(), history.nextInputSequence(), scheduler.timesRun()));
+        scheduler.watch(this, nextMark());
+    }
+
+    /** The history is switched off: a future left behind by a rewind leaves the waveforms and nobody is watched. */
+    void stop() {
+        dropTheFuture();
+        scheduler.unwatch();
+    }
+
+    private void dropTheFuture() {
+        if (head != null) {
+            head = null;
+            engine.recorder().discardAfter(scheduler.now());
+        }
+    }
+
+    HistorySummary summary() {
+        StepMark cursor = cursor();
+        StepMark newest = head != null ? head : cursor;
+        StepMark oldest = history.oldestMark();
+        int steps = (int) Math.min(Integer.MAX_VALUE, newest.timesRun() - oldest.timesRun());
+        return new HistorySummary(true, steps, history.bytes(), history.limitBytes(), Optional.of(oldest.position()),
+                Optional.of(cursor.position()), Optional.of(newest.position()));
+    }
+
+    /** How many inputs are logged in all (the future's too). */
+    long inputCount() {
+        return history.nextInputSequence();
+    }
+
+    /** How many logged inputs the engine has applied where it is now. */
+    long inputsApplied() {
+        return head != null ? replaySequence : history.nextInputSequence();
+    }
+
+    // ---- inputs
+
+    /**
+     * Applies a user's input with {@code effect} and logs it (spec §3.2, §4.5): a new input while behind the head
+     * first discards the future. An input that changes nothing ({@code changesSomething} false: live values handed
+     * back as they are) is not logged and keeps the future; a refused one (the effect throws) is not logged. An input
+     * cut short by an event budget is logged: it changed the engine, and its remaining events run later either way.
+     */
+    InputResult applyLogged(boolean changesSomething, SimulationInput input, Supplier<InputResult> effect) {
+        if (!changesSomething) {
+            return effect.get();
+        }
+        if (head != null) {
+            discardTheFuture();
+        }
+        LoggedInput logged = new LoggedInput(scheduler.eventsRun(), scheduler.now(), input);
+        applyingInputs++;
+        try {
+            InputResult result = effect.get();
+            history.log(logged);
+            return result;
+        } catch (EventBudgetExceededException exception) {
+            history.log(logged);
+            throw exception;
+        } finally {
+            applyingInputs--;
+        }
+    }
+
+    private void discardTheFuture() {
+        history.discardAfter(cursor());
+        head = null;
+        engine.recorder().discardAfter(scheduler.now());
+        engine.noteFutureDiscarded();
+    }
+
+    // ---- the watcher
+
+    @Override
+    public long reached(long until) {
+        replayDueInputs(until);
+        if (rebuilding) {
+            return nextMark();
+        }
+        if (head != null && replaySequence >= history.nextInputSequence()
+                && scheduler.eventsRun() >= head.eventsRun()) {
+            head = null;
+            engine.recorder().clearHorizon();
+        }
+        if (head == null && applyingInputs == 0 && scheduler.eventsRun() >= photoMark() && scheduler.quiet()) {
+            history.record(engine.saveState(), cursor());
+        }
+        return nextMark();
+    }
+
+    /**
+     * Applies the logged inputs due at the current event count whose time has come by {@code until}.
+     *
+     * @return how many it applied
+     */
+    private int replayDueInputs(long until) {
+        if (head == null && !rebuilding) {
+            return 0;
+        }
+        int applied = 0;
+        Optional<LoggedInput> next = inputToReplay();
+        while (next.isPresent() && next.get().eventsRun() == scheduler.eventsRun() && next.get().time() <= until) {
+            replaySequence++;
+            replay(next.get());
+            applied++;
+            next = inputToReplay();
+        }
+        if (next.isPresent() && next.get().eventsRun() < scheduler.eventsRun()) {
+            throw new IllegalStateException("the replay ran past the input logged after " + next.get().eventsRun()
+                    + " events: the simulation did not repeat itself");
+        }
+        return applied;
+    }
+
+    private Optional<LoggedInput> inputToReplay() {
+        return replaySequence < replayEnd ? history.input(replaySequence) : Optional.empty();
+    }
+
+    /** Applies a logged input again, where and when it was applied; the runs it makes see the next one's mark. */
+    private void replay(LoggedInput input) {
+        scheduler.moveTimeTo(input.time());
+        scheduler.setWatchMark(nextMark());
+        applyingInputs++;
+        try {
+            engine.applyEffect(input.input());
+        } finally {
+            applyingInputs--;
+        }
+    }
+
+    private long nextMark() {
+        Optional<LoggedInput> next = inputToReplay();
+        if (rebuilding) {
+            return next.map(LoggedInput::eventsRun).orElse(Long.MAX_VALUE);
+        }
+        if (head != null) {
+            return Math.min(head.eventsRun(), next.map(LoggedInput::eventsRun).orElse(Long.MAX_VALUE));
+        }
+        long photo = photoMark();
+        return scheduler.eventsRun() >= photo ? scheduler.eventsRun() + 1 : photo;
+    }
+
+    private long photoMark() {
+        return history.newestMark().eventsRun() + eventsPerPhoto;
+    }
+
+    private Position position() {
+        return new Position(scheduler.eventsRun(), scheduler.now());
+    }
+
+    private StepMark cursor() {
+        return new StepMark(position(), inputsApplied(), scheduler.timesRun());
+    }
+
+    // ---- rewinding
+
+    /** Where a rewind lands: at {@code mark}, rebuilt from photo {@code photo}, at the end of a time with {@code edge}. */
+    private record Target(int photo, StepMark mark, Optional<ClockEdge> edge) {
+    }
+
+    /**
+     * Goes back to the end of the previous time with events, clock edge or falling edge (spec §3.1, §4.4), or to
+     * the oldest saved position when none is kept; empty when nothing earlier is kept, or for an edge without a clock
+     * that shows its edges. The engine is left there with no pause waiting, the head remembered so going forward
+     * replays the logged inputs, and the waveforms not recording what they already hold.
+     */
+    Optional<RewindResult> rewind(RewindKind kind) {
+        StepMark cursor = cursor();
+        List<PinState> clocks = kind == RewindKind.EVENT ? List.of() : engine.clocksShowingEdges();
+        if ((kind != RewindKind.EVENT && clocks.isEmpty()) || history.oldestMark().compareTo(cursor) >= 0) {
+            return Optional.empty();
+        }
+        Map<String, Value> before = engine.netValuesById();
+        EngineState start = engine.saveState();
+        StepMark newest = head != null ? head : cursor;
+        long eventLimit = scheduler.eventLimit();
+        long sequenceBefore = replaySequence;
+        engine.recorder().setHorizon(newest.position());
+        rebuilding = true;
+        Target target;
+        try {
+            target = findTarget(kind, cursor, clocks)
+                    .orElse(new Target(0, history.oldestMark(), Optional.empty()));
+            rebuild(target);
+        } catch (RuntimeException exception) {
+            replaySequence = sequenceBefore;
+            restoreAfterAFailure(start, eventLimit);
+            throw exception;
+        } finally {
+            rebuilding = false;
+            replayEnd = Long.MAX_VALUE;
+        }
+        head = newest;
+        replaySequence = target.mark().inputSequence();
+        engine.takePauseRequest();
+        scheduler.restoreEventLimit(eventLimit);
+        scheduler.watch(this, nextMark());
+        StepResult step = new StepResult(cursor.position().time(), scheduler.now(), changedSince(before),
+                scheduler.nextEventTime(), target.edge());
+        return Optional.of(new RewindResult(cursor.position(), target.mark().position(), step));
+    }
+
+    private void restoreAfterAFailure(EngineState start, long eventLimit) {
+        rebuilding = false;
+        replayEnd = Long.MAX_VALUE;
+        engine.restoreState(start);
+        scheduler.restoreEventLimit(eventLimit);
+        if (head == null) {
+            engine.recorder().clearHorizon();
+        }
+        scheduler.watch(this, nextMark());
+    }
+
+    /** The newest step end before {@code cursor} that {@code kind} stops at, scanning photo after photo backwards. */
+    private Optional<Target> findTarget(RewindKind kind, StepMark cursor, List<PinState> clocks) {
+        int photo = history.newestPhotoBefore(cursor);
+        if (photo < 0) {
+            return Optional.empty();
+        }
+        Optional<Target> found = scan(photo, cursor, kind, clocks);
+        while (found.isEmpty() && photo > 0) {
+            // the older segment ends at the next photo, which may itself be a step end (before its inputs)
+            StepMark next = history.photoMark(photo);
+            photo--;
+            found = scan(photo, new StepMark(next.position(), next.inputSequence() + 1, next.timesRun()), kind, clocks);
+        }
+        return found;
+    }
+
+    /**
+     * Re-simulates from photo {@code photo} event by event, and input by input, up to {@code end} (excluded), noting
+     * every end of a time (no event left at that time: after its last event, before the inputs applied there, and
+     * again after them) and the clock edge it made; returns the last one {@code kind} stops at.
+     */
+    private Optional<Target> scan(int photo, StepMark end, RewindKind kind, List<PinState> clocks) {
+        restorePhoto(photo, end);
+        List<Value> previousClocks = drivenBy(clocks);
+        Target last = null;
+        while (stepTowards(end)) {
+            if (!scheduler.quiet()) {
+                continue;
+            }
+            StepMark candidate = new StepMark(position(), replaySequence, scheduler.timesRun());
+            if (candidate.compareTo(end) >= 0) {
+                break;
+            }
+            Optional<ClockEdge> edge = SimulationEngine.edgeSince(previousClocks, clocks);
+            previousClocks = drivenBy(clocks);
+            if (stopsAt(kind, edge)) {
+                last = new Target(photo, candidate, edge);
+            }
+        }
+        return Optional.ofNullable(last);
+    }
+
+    private static boolean stopsAt(RewindKind kind, Optional<ClockEdge> edge) {
+        return switch (kind) {
+            case EVENT -> true;
+            case CLOCK_EDGE -> edge.isPresent() && ClockEdgeMode.ANY.stopsAt(edge.get());
+            case CLOCK_CYCLE -> edge.isPresent() && ClockEdgeMode.FALLING.stopsAt(edge.get());
+        };
+    }
+
+    private static List<Value> drivenBy(List<PinState> clocks) {
+        return clocks.stream().map(clock -> clock.driven).toList();
+    }
+
+    /** Restores photo {@code photo}, unlimited, replaying from there only the inputs before {@code end}. */
+    private void restorePhoto(int photo, StepMark end) {
+        engine.restoreState(history.photoState(photo));
+        scheduler.unlimitEvents();
+        replaySequence = history.photoMark(photo).inputSequence();
+        replayEnd = end.inputSequence();
+        scheduler.watch(this, nextMark());
+    }
+
+    /**
+     * One move of a rebuilding towards {@code end}: the logged inputs due now (before {@code end}) if any, else one
+     * event if {@code end} is further on (an input's own zero-delay events run inside it, as they did).
+     *
+     * @return false once there is nothing left to do before {@code end}
+     */
+    private boolean stepTowards(StepMark end) {
+        return replayDueInputs(Long.MAX_VALUE) > 0
+                || (scheduler.eventsRun() < end.eventsRun() && scheduler.runEvents(1) == 1);
+    }
+
+    /** Puts the engine exactly at {@code target}: its photo restored, then re-simulated up to it. */
+    private void rebuild(Target target) {
+        StepMark mark = target.mark();
+        restorePhoto(target.photo(), mark);
+        boolean moving = true;
+        while (moving) {
+            moving = stepTowards(mark);
+        }
+        if (scheduler.eventsRun() != mark.eventsRun() || replaySequence != mark.inputSequence()) {
+            throw new IllegalStateException("the rebuilding stopped at " + scheduler.eventsRun() + " events, not at "
+                    + mark + ": the simulation did not repeat itself");
+        }
+        scheduler.moveTimeTo(mark.position().time());
+    }
+
+    /** The nets (with their aliases) whose value differs from {@code before}. */
+    private Set<String> changedSince(Map<String, Value> before) {
+        Set<String> changed = new LinkedHashSet<>();
+        engine.netValuesById().forEach((id, value) -> {
+            if (!value.equals(before.get(id))) {
+                changed.add(id);
+            }
+        });
+        return changed;
+    }
+}

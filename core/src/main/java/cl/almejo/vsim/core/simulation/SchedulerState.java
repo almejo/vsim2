@@ -26,6 +26,7 @@ public final class SchedulerState {
 
     final long now;
     final long eventsRun;
+    final long timesRun;
     final long eventLimit;
     final boolean haltRequested;
     /** The times with pending events, earliest first. */
@@ -37,10 +38,11 @@ public final class SchedulerState {
     /** The value each drive event of {@link #events} brought at save time; null for the other events. */
     final Value[] driveValues;
 
-    SchedulerState(long now, long eventsRun, long eventLimit, boolean haltRequested, long[] momentTimes,
+    SchedulerState(long now, long eventsRun, long timesRun, long eventLimit, boolean haltRequested, long[] momentTimes,
                    int[] momentSizes, Scheduler.Event[] events, Value[] driveValues) {
         this.now = now;
         this.eventsRun = eventsRun;
+        this.timesRun = timesRun;
         this.eventLimit = eventLimit;
         this.haltRequested = haltRequested;
         this.momentTimes = momentTimes;
@@ -59,6 +61,7 @@ public final class SchedulerState {
         return other instanceof SchedulerState state
                 && now == state.now
                 && eventsRun == state.eventsRun
+                && timesRun == state.timesRun
                 && eventLimit == state.eventLimit
                 && haltRequested == state.haltRequested
                 && Arrays.equals(momentTimes, state.momentTimes)
@@ -81,7 +84,7 @@ public final class SchedulerState {
 
     @Override
     public int hashCode() {
-        return Objects.hash(now, eventsRun, eventLimit, haltRequested, Arrays.hashCode(momentTimes),
+        return Objects.hash(now, eventsRun, timesRun, eventLimit, haltRequested, Arrays.hashCode(momentTimes),
                 Arrays.hashCode(driveValues));
     }
 }

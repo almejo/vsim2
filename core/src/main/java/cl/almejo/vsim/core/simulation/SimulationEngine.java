@@ -8,7 +8,10 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalBehavior;
 import cl.almejo.vsim.core.component.standard.TerminalScreenPart;
 import cl.almejo.vsim.core.simulation.history.EngineState;
+import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -68,8 +71,18 @@ public final class SimulationEngine {
     private PauseNotice pendingPause;
     /** How many pause requests were kept so far (never reset): the sequence of the next notice. */
     private long pauseRequests;
-    /** Told of every input before it applies; null when nobody listens. */
+    /** Told of every input once it applied; null when nobody listens. */
     private InputListener inputListener;
+    /** The history of «volver atrás»; null while it is off, which then costs nothing. */
+    private EngineHistory history;
+    /** The history's memory limit, last set by {@link #setHistoryEnabled}. */
+    private long historyLimitBytes;
+    /** Events between two photos of the history ({@link EngineHistory#EVENTS_PER_PHOTO}; other values in tests). */
+    private int eventsPerPhoto = EngineHistory.EVENTS_PER_PHOTO;
+    /** Why the history was last cleared, until {@link #takeHistoryCleared()} takes it; null when not. */
+    private HistoryClearReason historyCleared;
+    /** Whether an input discarded the future after a rewind, until {@link #takeFutureDiscarded()} takes it. */
+    private boolean futureDiscarded;
 
     Scheduler scheduler() {
         return scheduler;
@@ -88,12 +101,53 @@ public final class SimulationEngine {
         return scheduler.eventsRun();
     }
 
+    WaveformRecorder recorder() {
+        return recorder;
+    }
+
     /**
      * Replaces the simulated circuit, keeping the state of unchanged components.
-     * An invalid circuit throws IllegalArgumentException and leaves the engine untouched.
+     * An invalid circuit throws IllegalArgumentException and leaves the engine untouched. With the history of «volver
+     * atrás» on, an update the simulation does not see (the same parts, wiring and state: a note moved, a label
+     * renamed) keeps it; any other clears it (spec 2026-12-14-volver-atras-design §4.6), as a memory edit when only
+     * memories were rebuilt.
      */
     public void update(FlatCircuit circuit) {
         validate(circuit);
+        if (history == null) {
+            replaceCircuit(circuit);
+            return;
+        }
+        Map<String, ComponentInstance> instancesBefore = instances;
+        Map<String, List<FlatPinRef>> wiringBefore = wiring();
+        long eventsBefore = eventsRun();
+        boolean liveValuesHandedOver;
+        try {
+            liveValuesHandedOver = replaceCircuit(circuit);
+        } catch (RuntimeException exception) {
+            clearHistory(HistoryClearReason.EDIT);
+            throw exception;
+        }
+        CircuitChange change = new CircuitChange(instancesBefore, instances, wiringBefore.equals(wiring()),
+                eventsRun() != eventsBefore || liveValuesHandedOver);
+        change.clearReason().ifPresent(this::clearHistory);
+    }
+
+    /** Which pins each net joins, by net id: what an edit must keep for the history to stay valid. */
+    private Map<String, List<FlatPinRef>> wiring() {
+        Map<String, List<FlatPinRef>> wiring = new HashMap<>();
+        for (RuntimeNet net : nets.values()) {
+            wiring.put(net.id, net.pins.stream().map(pin -> new FlatPinRef(pin.instance.id, pin.index)).toList());
+        }
+        return wiring;
+    }
+
+    /**
+     * {@link #update(FlatCircuit)} once the circuit is valid.
+     *
+     * @return whether a Switch's new live value was handed over (it ran events no input log holds)
+     */
+    private boolean replaceCircuit(FlatCircuit circuit) {
         Map<String, ComponentInstance> nextInstances = new LinkedHashMap<>();
         List<ComponentInstance> created = new ArrayList<>();
         Map<ComponentInstance, FlatComponent> newLiveValues = new LinkedHashMap<>();
@@ -133,6 +187,7 @@ public final class SimulationEngine {
         tunnelProblems = circuit.tunnelProblems();
         connectivityProblems = circuit.connectivityProblems();
         revision++;
+        return !newLiveValues.isEmpty();
     }
 
     /**
@@ -195,6 +250,23 @@ public final class SimulationEngine {
      */
     public void restart(FlatCircuit circuit, Map<String, String> channels) {
         validate(circuit);
+        EngineHistory kept = history;
+        if (kept != null) {
+            kept.stop();
+            history = null;
+        }
+        try {
+            restartCircuit(circuit, channels);
+        } finally {
+            if (kept != null) {
+                history = kept;
+                clearHistory(HistoryClearReason.RESTART);
+            }
+        }
+    }
+
+    /** {@link #restart} once the circuit is valid, with the history (if on) set aside. */
+    private void restartCircuit(FlatCircuit circuit, Map<String, String> channels) {
         Map<String, Value> inputs = new LinkedHashMap<>();
         for (ComponentInstance instance : instances.values()) {
             if (instance.behavior.keepsValueOnRestart()
@@ -366,7 +438,7 @@ public final class SimulationEngine {
      * Kept until {@link #takePauseRequest()}; while one waits, later ones are dropped.
      */
     void requestPause(String componentId, String messageKey, List<String> arguments) {
-        if (pendingPause != null) {
+        if (pendingPause != null || (history != null && history.rebuilding())) {
             return;
         }
         pauseRequests++;
@@ -628,7 +700,7 @@ public final class SimulationEngine {
      * The edge the clocks made since they drove {@code before}: a direct 0 → 1 rises, 1 → 0 falls. Read from what each
      * clock drives, not from its net (SIM-4), so a step always ends within a clock period.
      */
-    private static Optional<ClockEdge> edgeSince(List<Value> before, List<PinState> clocks) {
+    static Optional<ClockEdge> edgeSince(List<Value> before, List<PinState> clocks) {
         boolean rose = false;
         boolean fell = false;
         for (int index = 0; index < clocks.size(); index++) {
@@ -638,6 +710,11 @@ public final class SimulationEngine {
             fell |= previous.equals(Value.ONE) && current.equals(Value.ZERO);
         }
         return ClockEdge.of(rose, fell);
+    }
+
+    /** The output pins of the clocks whose net shows their edges, as an edge step uses them («volver atrás»). */
+    List<PinState> clocksShowingEdges() {
+        return clockPins().stream().filter(clock -> edgeBlocker(clock).isEmpty()).toList();
     }
 
     /** The output pins of the clocks (also nested clocks, and an unconnected clock's on its private net). */
@@ -737,17 +814,43 @@ public final class SimulationEngine {
 
     /**
      * Applies one {@link SimulationInput}, the single way an input reaches the engine (the public input methods and
-     * the simulation thread end here): the {@linkplain #setInputListener input listener} sees it first, then its
-     * effects apply at the current time, zero-delay ones included.
+     * the simulation thread end here): its effects apply at the current time, zero-delay ones included, then the
+     * {@linkplain #setInputListener input listener} is told. With the history on it is logged, and after a rewind it
+     * first discards the saved future ({@link #takeFutureDiscarded()}); live values that change nothing are neither.
      *
      * @throws IllegalArgumentException for {@link SimulationInput.SetInput} on an unknown id, a part that is not an
      *                                  input or a value of another width
      */
     public InputResult apply(SimulationInput input) {
         Objects.requireNonNull(input, "input");
+        long eventsRunBefore = scheduler.eventsRun();
+        InputResult result = history == null ? applyEffect(input)
+                : history.applyLogged(changesSomething(input), input, () -> applyEffect(input));
         if (inputListener != null) {
-            inputListener.beforeInput(scheduler.eventsRun(), input);
+            inputListener.inputApplied(eventsRunBefore, input);
         }
+        return result;
+    }
+
+    /**
+     * Whether {@code input} would change anything: only live values handed back as the parts already have them (the
+     * document writing a rewound simulation's switches back) are known to change nothing beforehand.
+     */
+    private boolean changesSomething(SimulationInput input) {
+        if (!(input instanceof SimulationInput.TakeLiveValues live)) {
+            return true;
+        }
+        return live.parametersById().entrySet().stream().anyMatch(this::takesLiveValue);
+    }
+
+    private boolean takesLiveValue(Map.Entry<String, Map<String, Object>> entry) {
+        ComponentInstance instance = instances.get(entry.getKey());
+        return instance != null && instance.differsOnlyInLiveValues(entry.getValue())
+                && instance.hasOtherLiveValue(entry.getValue());
+    }
+
+    /** What {@code input} does to the engine, logged or not: {@link #apply}'s work, and the history's replay. */
+    InputResult applyEffect(SimulationInput input) {
         return switch (input) {
             case SimulationInput.Interact interact -> applied(() -> applyInteract(interact.componentId()));
             case SimulationInput.InteractBit click -> applied(() -> applyInteractBit(click.componentId(), click.bit()));
@@ -785,8 +888,8 @@ public final class SimulationEngine {
     }
 
     /**
-     * Sets the {@link InputListener} that sees every input before {@link #apply} applies it; null (the default) for
-     * none.
+     * Sets the {@link InputListener} told of every input {@link #apply} applied (not of a refused one); null (the
+     * default) for none.
      */
     public void setInputListener(InputListener listener) {
         inputListener = listener;
@@ -966,13 +1069,9 @@ public final class SimulationEngine {
     }
 
     public SimulationSnapshot snapshot() {
-        Map<String, Value> netValues = new HashMap<>();
+        Map<String, Value> netValues = netValuesById();
         List<Problem> problems = new ArrayList<>();
         for (RuntimeNet net : nets.values()) {
-            netValues.put(net.id, net.value);
-            for (String alias : net.aliases) {
-                netValues.put(alias, net.value);
-            }
             if (net.widthMismatch) {
                 problems.add(new WidthMismatch(net.id, net.pins.stream()
                         .map(pin -> new FlatPinRef(pin.instance.id, pin.index))
@@ -995,6 +1094,106 @@ public final class SimulationEngine {
             }
         }
         return new SimulationSnapshot(revision, token, now(), false, netValues, states, problems, Optional.empty());
+    }
+
+    /**
+     * Switches the history of «volver atrás» on or off (spec 2026-12-14-volver-atras-design §1, §4.7): on, the engine
+     * takes a restorable photo every {@link EngineHistory#EVENTS_PER_PHOTO} events or so and logs the inputs, keeping
+     * about {@code limitBytes} (when on already, only the limit changes: a smaller one drops old steps at once); off, it
+     * forgets everything ({@link HistoryClearReason#TURNED_OFF}) and costs nothing.
+     */
+    public void setHistoryEnabled(boolean enabled, long limitBytes) {
+        if (limitBytes <= 0) {
+            throw new IllegalArgumentException("the history's limit must be positive: " + limitBytes);
+        }
+        historyLimitBytes = limitBytes;
+        if (enabled && history == null) {
+            history = new EngineHistory(this, limitBytes, eventsPerPhoto);
+        } else if (enabled) {
+            history.setLimitBytes(limitBytes);
+        } else if (history != null) {
+            history.stop();
+            history = null;
+            historyCleared = HistoryClearReason.TURNED_OFF;
+        }
+    }
+
+    /** What the history keeps and where the engine is in it, for the step bar and the ◀ actions. */
+    public HistorySummary historySummary() {
+        return history == null ? HistorySummary.off(historyLimitBytes) : history.summary();
+    }
+
+    /**
+     * «Retroceder» (spec §3.1, §4.4, §4.5): goes back to the end of the previous time with events
+     * ({@link RewindKind#EVENT}), with a clock edge ({@link RewindKind#CLOCK_EDGE}) or with a falling one
+     * ({@link RewindKind#CLOCK_CYCLE}), re-simulating silently from the newest photo before it (no pause, nothing
+     * recorded twice), or to the oldest saved position when no such end is kept. Going forward afterwards
+     * re-simulates and replays the logged inputs; a new input discards that future. No pause is left waiting.
+     *
+     * @return what it did; empty with the history off, at the oldest saved position, or for an edge without a clock
+     *         that shows its edges (as an edge step does nothing then)
+     */
+    public Optional<RewindResult> rewind(RewindKind kind) {
+        Objects.requireNonNull(kind, "kind");
+        return history == null ? Optional.empty() : history.rewind(kind);
+    }
+
+    /** Why the history was cleared since the last call (an edit, «Reiniciar», a memory edit, switched off), once. */
+    public Optional<HistoryClearReason> takeHistoryCleared() {
+        Optional<HistoryClearReason> taken = Optional.ofNullable(historyCleared);
+        historyCleared = null;
+        return taken;
+    }
+
+    /** Whether an input discarded the saved future after a rewind since the last call, said once. */
+    public boolean takeFutureDiscarded() {
+        boolean taken = futureDiscarded;
+        futureDiscarded = false;
+        return taken;
+    }
+
+    void noteFutureDiscarded() {
+        futureDiscarded = true;
+    }
+
+    private void clearHistory(HistoryClearReason reason) {
+        history.startAgain();
+        historyCleared = reason;
+    }
+
+    /** For a measurement or a test: events between two photos from the next time the history is switched on. */
+    void setEventsPerPhoto(int events) {
+        if (events < 1) {
+            throw new IllegalArgumentException("at least one event between photos: " + events);
+        }
+        eventsPerPhoto = events;
+    }
+
+    /** For tests: whether re-simulated waveform values are checked against the recorded ones (spec §4.8). */
+    void checkWaveformReplay(boolean check) {
+        recorder.checkReplay(check);
+    }
+
+    /** For tests: how many inputs the history logged in all (0 with it off). */
+    long historyInputCount() {
+        return history == null ? 0 : history.inputCount();
+    }
+
+    /** For tests: how many logged inputs the engine has applied where it is now (0 with it off). */
+    long historyInputsApplied() {
+        return history == null ? 0 : history.inputsApplied();
+    }
+
+    /** Every net's value by id and alias, for a rewind's difference of values. */
+    Map<String, Value> netValuesById() {
+        Map<String, Value> values = new HashMap<>();
+        for (RuntimeNet net : nets.values()) {
+            values.put(net.id, net.value);
+            for (String alias : net.aliases) {
+                values.put(alias, net.value);
+            }
+        }
+        return values;
     }
 
     /**

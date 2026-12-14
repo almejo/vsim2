@@ -40,6 +40,21 @@ final class Scheduler {
         }
     }
 
+    /**
+     * Told when the count of events run reaches the mark it asked for ({@link #watch}), before the next event runs or
+     * a run ends there: the history of «volver atrás» replays a logged input or takes a photo at that point. While it
+     * is told, the mark is off, unless it sets a new one ({@link #setWatchMark}) for the runs it starts itself.
+     */
+    interface Watcher {
+
+        /**
+         * The count of events run reached the mark; {@code until} is the latest time the current run may reach.
+         *
+         * @return the next mark (an {@link #eventsRun()} value), {@code Long.MAX_VALUE} for none
+         */
+        long reached(long until);
+    }
+
     /** An event that runs a {@link Runnable}. */
     private static final class ActionEvent extends Event {
 
@@ -98,6 +113,12 @@ final class Scheduler {
     private long eventLimit = Long.MAX_VALUE;
     /** True while a part's pause request waits: {@link #runUntilHalted} stops after the current time. */
     private boolean haltRequested;
+    /** How many times with events ran (each moment that left the queue counts once): the history's count of steps. */
+    private long timesRun;
+    /** Told at {@link #watchMark}; null when nobody watches. */
+    private Watcher watcher;
+    /** The {@link #eventsRun} value at which the watcher is told; {@code Long.MAX_VALUE}: never. */
+    private long watchMark = Long.MAX_VALUE;
 
     long now() {
         return now;
@@ -157,7 +178,7 @@ final class Scheduler {
         if (until < now) {
             throw new IllegalArgumentException("cannot go back in time from " + now + " to " + until);
         }
-        while (head < end && moments[head].time <= until) {
+        while (eventDue(until)) {
             runNext();
         }
         now = until;
@@ -187,13 +208,18 @@ final class Scheduler {
         if (until < now) {
             throw new IllegalArgumentException("cannot go back in time from " + now + " to " + until);
         }
-        while (head < end && moments[head].time <= until) {
+        while (true) {
+            if (haltRequested && !eventAtOrBefore(now)) {
+                return false;
+            }
+            if (!eventDue(until)) {
+                return !haltRequested;
+            }
             if (haltRequested && moments[head].time > now) {
                 return false;
             }
             runNext();
         }
-        return !haltRequested;
     }
 
     /**
@@ -230,7 +256,7 @@ final class Scheduler {
             throw new IllegalArgumentException("cannot go back in time from " + now + " to " + until);
         }
         int ran = 0;
-        while (head < end && moments[head].time <= until) {
+        while (eventDue(until)) {
             if (ran == maximumEvents) {
                 long time = moments[head].time;
                 throw new SimulationLimitException(SimulationLimitException.TOO_MANY_EVENTS, List.of(), time,
@@ -311,7 +337,7 @@ final class Scheduler {
             }
             momentSizes[momentIndex] = eventIndex - firstOfMoment;
         }
-        return new SchedulerState(now, eventsRun, eventLimit, haltRequested, momentTimes, momentSizes, events,
+        return new SchedulerState(now, eventsRun, timesRun, eventLimit, haltRequested, momentTimes, momentSizes, events,
                 driveValues);
     }
 
@@ -345,6 +371,7 @@ final class Scheduler {
         pendingEvents = state.events.length;
         now = state.now;
         eventsRun = state.eventsRun;
+        timesRun = state.timesRun;
         eventLimit = state.eventLimit;
         haltRequested = state.haltRequested;
     }
@@ -361,11 +388,75 @@ final class Scheduler {
             throw new IllegalArgumentException("negative event count: " + count);
         }
         long ran = 0;
-        while (ran < count && head < end) {
+        while (ran < count && eventDue(Long.MAX_VALUE)) {
             runNext();
             ran++;
         }
         return ran;
+    }
+
+    /**
+     * Whether an event is due at or before {@code until}, after telling the watcher when its mark was reached (it may
+     * apply an input, whose events then run first). This is the one check a run makes per event beyond the budget's.
+     */
+    private boolean eventDue(long until) {
+        if (eventsRun >= watchMark) {
+            // a failure inside (an event budget used up by a replayed input) leaves the watcher to look again
+            long next = eventsRun;
+            watchMark = Long.MAX_VALUE;
+            try {
+                next = watcher.reached(until);
+            } finally {
+                watchMark = next;
+            }
+        }
+        return eventAtOrBefore(until);
+    }
+
+    private boolean eventAtOrBefore(long time) {
+        return head < end && moments[head].time <= time;
+    }
+
+    /** From now on {@code watcher} is told whenever the count of events run reaches {@code mark} (see {@link Watcher}). */
+    void watch(Watcher watcher, long mark) {
+        this.watcher = watcher;
+        watchMark = mark;
+    }
+
+    /** Nobody is told anything any more. */
+    void unwatch() {
+        watcher = null;
+        watchMark = Long.MAX_VALUE;
+    }
+
+    /** Moves the watcher's mark (from inside {@link Watcher#reached}, for the runs it starts). */
+    void setWatchMark(long mark) {
+        if (watcher != null) {
+            watchMark = mark;
+        }
+    }
+
+    /** Whether no event is due at or before now: the current time ended (a clean point for a photo or a step). */
+    boolean quiet() {
+        return head == end || moments[head].time > now;
+    }
+
+    /**
+     * Sets now to {@code time} without running anything: the replay of «volver atrás» puts back the time an input was
+     * applied at, or a step ended at. Valid only while no event is due before {@code time}.
+     *
+     * @throws IllegalStateException when an event is due before {@code time}
+     */
+    void moveTimeTo(long time) {
+        if (head < end && moments[head].time < time) {
+            throw new IllegalStateException("an event is due at " + moments[head].time + ", before " + time);
+        }
+        now = time;
+    }
+
+    /** How many times with events ran so far (see {@link #save}: it goes back on a restore, like the events run). */
+    long timesRun() {
+        return timesRun;
     }
 
     /**
@@ -380,6 +471,7 @@ final class Scheduler {
         eventsRun++;
         Event event = moment.removeFirst();
         if (moment.first == null) {
+            timesRun++;
             moments[head] = null;
             head++;
             if (head == end) {
