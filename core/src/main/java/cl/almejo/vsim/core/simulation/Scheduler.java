@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
+import cl.almejo.vsim.core.value.Value;
+
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,6 +29,15 @@ final class Scheduler {
         }
 
         abstract void run();
+
+        /**
+         * Whether {@code other} is the same pending work as this event, for comparing saved queues
+         * ({@link SchedulerState#equals}): the same kind of event of the same owner. What a closure captured cannot be
+         * compared; two runs that reached equal states scheduled it with equal values.
+         */
+        boolean sameWorkAs(Event other) {
+            return getClass() == other.getClass() && owner == other.owner;
+        }
     }
 
     /** An event that runs a {@link Runnable}. */
@@ -274,6 +285,87 @@ final class Scheduler {
     /** Restores a limit read with {@link #eventLimit()}. */
     void restoreEventLimit(long limit) {
         eventLimit = limit;
+    }
+
+    /**
+     * The queue as it is now, for «volver atrás»: {@link #restore} brings it back, the same event objects in the same
+     * order, each drive with the value it brings now.
+     */
+    SchedulerState save() {
+        int momentCount = end - head;
+        long[] momentTimes = new long[momentCount];
+        int[] momentSizes = new int[momentCount];
+        Event[] events = new Event[pendingEvents];
+        Value[] driveValues = new Value[pendingEvents];
+        int eventIndex = 0;
+        for (int momentIndex = 0; momentIndex < momentCount; momentIndex++) {
+            Moment moment = moments[head + momentIndex];
+            momentTimes[momentIndex] = moment.time;
+            int firstOfMoment = eventIndex;
+            for (Event event = moment.first; event != null; event = event.next) {
+                events[eventIndex] = event;
+                if (event instanceof ComponentInstance.DriveEvent drive) {
+                    driveValues[eventIndex] = drive.value();
+                }
+                eventIndex++;
+            }
+            momentSizes[momentIndex] = eventIndex - firstOfMoment;
+        }
+        return new SchedulerState(now, eventsRun, eventLimit, haltRequested, momentTimes, momentSizes, events,
+                driveValues);
+    }
+
+    /**
+     * Puts back a queue {@link #save}d earlier from this scheduler: its time, its count of events run (which goes back
+     * too), its budget and halt, and its pending events, dropping every event pending now. The events are reused: a
+     * drive gets back the value it brought then, and the links between events are made again.
+     */
+    void restore(SchedulerState state) {
+        Arrays.fill(moments, head, end, null);
+        int momentCount = state.momentTimes.length;
+        if (moments.length < momentCount) {
+            moments = new Moment[Math.max(moments.length * 2, momentCount)];
+        }
+        head = 0;
+        end = momentCount;
+        int eventIndex = 0;
+        for (int momentIndex = 0; momentIndex < momentCount; momentIndex++) {
+            Moment moment = new Moment(state.momentTimes[momentIndex]);
+            for (int count = 0; count < state.momentSizes[momentIndex]; count++) {
+                Event event = state.events[eventIndex];
+                event.next = null;
+                if (event instanceof ComponentInstance.DriveEvent drive) {
+                    drive.restoreValue(state.driveValues[eventIndex]);
+                }
+                moment.append(event);
+                eventIndex++;
+            }
+            moments[momentIndex] = moment;
+        }
+        pendingEvents = state.events.length;
+        now = state.now;
+        eventsRun = state.eventsRun;
+        eventLimit = state.eventLimit;
+        haltRequested = state.haltRequested;
+    }
+
+    /**
+     * Runs at most {@code count} more events, in order, zero-delay ones scheduled meanwhile included, and stops right
+     * after the last one even in the middle of a time (the replay of «volver atrás» stops at an exact event count).
+     * Halts are not looked at; the budget is ({@link #limitEvents}). Now ends at the time of the last event run.
+     *
+     * @return how many events ran: fewer than {@code count} only when the queue emptied
+     */
+    long runEvents(long count) {
+        if (count < 0) {
+            throw new IllegalArgumentException("negative event count: " + count);
+        }
+        long ran = 0;
+        while (ran < count && head < end) {
+            runNext();
+            ran++;
+        }
+        return ran;
     }
 
     /**

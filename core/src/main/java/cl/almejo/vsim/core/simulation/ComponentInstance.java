@@ -87,6 +87,19 @@ final class ComponentInstance implements BehaviorContext {
         behavior.takeLiveValue(this, type.resolveParameters(parameters));
     }
 
+    /** The parameters it runs with now, saved with the engine's state («volver atrás»). */
+    Map<String, Object> parameters() {
+        return parameters;
+    }
+
+    /**
+     * Gives back parameters {@link #parameters()} returned earlier, without handing anything to the behaviour: the
+     * behaviour's own state is restored by itself ({@link Behavior#restoreState}).
+     */
+    void restoreParameters(Map<String, Object> saved) {
+        parameters = saved;
+    }
+
     @Override
     public Value input(int pinIndex) {
         PinState pin = pins[pinIndex];
@@ -171,6 +184,22 @@ final class ComponentInstance implements BehaviorContext {
             super(instance);
             this.pin = pin;
             this.value = value;
+        }
+
+        /** A drive is the same work as another when it is also for its pin (the values are compared apart). */
+        @Override
+        boolean sameWorkAs(Scheduler.Event other) {
+            return other instanceof DriveEvent drive && drive.pin == pin && super.sameWorkAs(other);
+        }
+
+        /** The value it brings now, saved with the queue («volver atrás»). */
+        Value value() {
+            return value;
+        }
+
+        /** Gives back the value it brought when the queue was saved (a later drive may have taken it over). */
+        void restoreValue(Value saved) {
+            value = saved;
         }
 
         @Override
