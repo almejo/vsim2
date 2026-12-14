@@ -2,6 +2,8 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.SharingBehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.TerminalState;
 import cl.almejo.vsim.core.terminal.GlyphCache;
@@ -12,6 +14,7 @@ import cl.almejo.vsim.core.value.Value;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicLong;
@@ -27,11 +30,34 @@ import java.util.concurrent.atomic.AtomicLong;
  * codes on its screen from a character ROM through CODE, ROW and PIX ({@link CharacterRomScan}). With «Detener al
  * recibir» the simulation pauses when the received text ends with it, once per arrival: the latch opens again when the
  * text no longer ends with it.
+ *
+ * <p>«Volver atrás» saves the screen (with its history, transcript and byte log), the stop latch, the clock's last value
+ * and the glyph scan; a restored screen starts a new byte-log epoch.
  */
 public final class TerminalBehavior implements Behavior, TerminalScreenPart {
 
     /** The bundle key of the pause notice; its argument is the text received (the UI adds the part's name). */
     public static final String STOPPED_MESSAGE = "terminal.stopped";
+
+    /** A Terminal at one instant («volver atrás»); the glyph scan is empty with the internal generator. */
+    record State(TerminalScreen.State screen, boolean stopLatchOpen, Value clock,
+                 Optional<CharacterRomScan.SavedState> characterRom) implements SharingBehaviorState {
+        State {
+            Objects.requireNonNull(screen, "screen");
+            Objects.requireNonNull(clock, "clock");
+            Objects.requireNonNull(characterRom, "characterRom");
+        }
+
+        @Override
+        public long estimatedBytes() {
+            return screen.estimatedBytes();
+        }
+
+        @Override
+        public long estimatedBytesNotSharedWith(BehaviorState newer) {
+            return newer instanceof State later ? screen.estimatedBytesNotSharedWith(later.screen) : estimatedBytes();
+        }
+    }
 
     /** Hands each behaviour a number of its own for {@link TerminalState#owner()}. */
     private static final AtomicLong OWNERS = new AtomicLong();
@@ -68,6 +94,20 @@ public final class TerminalBehavior implements Behavior, TerminalScreenPart {
                 characterRom.get().adoptFrom(terminal.characterRom.get());
             }
         }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(screen.saveState(), stopLatchOpen, edge.previousClock(), characterRom.map(CharacterRomScan::saved));
+    }
+
+    @Override
+    public void restoreState(BehaviorState state) {
+        State saved = (State) state;
+        screen.restoreState(saved.screen());
+        stopLatchOpen = saved.stopLatchOpen();
+        edge.restorePreviousClock(saved.clock());
+        saved.characterRom().ifPresent(scan -> characterRom.orElseThrow().restore(scan));
     }
 
     @Override

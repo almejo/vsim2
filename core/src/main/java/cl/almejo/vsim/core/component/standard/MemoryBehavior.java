@@ -2,9 +2,11 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.MemoryAccess;
 import cl.almejo.vsim.core.memory.MemoryContents;
+import cl.almejo.vsim.core.memory.MemoryPages;
 import cl.almejo.vsim.core.memory.MutableMemoryContents;
 import cl.almejo.vsim.core.value.Value;
 
@@ -38,6 +40,8 @@ public final class MemoryBehavior implements Behavior {
     private final int delay;
     /** The initial contents, cut to what this memory addresses (the parameter keeps the rest). */
     private final MemoryContents initial;
+    /** {@code initial} as pages, what every saved state measures its words against. */
+    private final MemoryPages initialPages;
     private final MemoryAccessLog accessLog;
     private MutableMemoryContents live;
     /** Addresses whose word was written undefined; they read all Z until written again. */
@@ -74,8 +78,9 @@ public final class MemoryBehavior implements Behavior {
         this.words = words;
         this.delay = delay;
         this.initial = fitted(contents, words, pinout.width());
+        this.initialPages = MemoryPages.of(initial);
         this.accessLog = new MemoryAccessLog(words);
-        this.live = new MutableMemoryContents(initial);
+        this.live = new MutableMemoryContents(initialPages);
     }
 
     /** {@code contents} without the words past the last address and the bits past the width. */
@@ -142,6 +147,53 @@ public final class MemoryBehavior implements Behavior {
         lastWriteAddress = -1;
         visibleState = null;
         refresh(context, false);
+    }
+
+    /**
+     * The words (a photo sharing the pages nothing wrote since the last one), the undefined words, the counters, the
+     * statistics and what reads and writes keep between events.
+     */
+    @Override
+    public BehaviorState saveState() {
+        return new MemoryBehaviorState(initialPages, live.frozenPages(), undefinedWords, accessLog.counts(),
+                new MemoryBehaviorState.Statistics(readCount, latestReadTime, latestReadAddress, writeCount,
+                        lastWriteTime, lastWriteAddress, lastAccess, lastAddress),
+                new MemoryBehaviorState.Tracking(edgeDetector.previousClock(), enabled, lastReadAddress,
+                        lastLevelWriteAddress, lastLevelWrite, Optional.ofNullable(requestedOutput), dataGeneration));
+    }
+
+    /** Puts back a {@link MemoryBehaviorState}: the words share the photo's pages until the next write. */
+    @Override
+    public void restoreState(BehaviorState state) {
+        MemoryBehaviorState saved = (MemoryBehaviorState) state;
+        live = new MutableMemoryContents(saved.words());
+        undefinedWords.clear();
+        undefinedWords.addAll(saved.undefinedWords());
+        accessLog.restore(saved.counts());
+        restoreStatistics(saved.statistics());
+        restoreTracking(saved.tracking());
+        visibleState = null;
+    }
+
+    private void restoreStatistics(MemoryBehaviorState.Statistics statistics) {
+        readCount = statistics.readCount();
+        latestReadTime = statistics.latestReadTime();
+        latestReadAddress = statistics.latestReadAddress();
+        writeCount = statistics.writeCount();
+        lastWriteTime = statistics.lastWriteTime();
+        lastWriteAddress = statistics.lastWriteAddress();
+        lastAccess = statistics.lastAccess();
+        lastAddress = statistics.lastAddress();
+    }
+
+    private void restoreTracking(MemoryBehaviorState.Tracking tracking) {
+        edgeDetector.restorePreviousClock(tracking.clock());
+        enabled = tracking.enabled();
+        lastReadAddress = tracking.lastReadAddress();
+        lastLevelWriteAddress = tracking.lastLevelWriteAddress();
+        lastLevelWrite = tracking.lastLevelWrite();
+        requestedOutput = tracking.requestedOutput().orElse(null);
+        dataGeneration = tracking.dataGeneration();
     }
 
     /** Writes D at A when this is the moment to (the chosen clock edge, or WE = 1 «sin reloj»); true when it wrote. */

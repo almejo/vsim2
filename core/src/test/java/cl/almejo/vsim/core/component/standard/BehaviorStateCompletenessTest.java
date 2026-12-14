@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,19 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class BehaviorStateCompletenessTest {
 
-    /**
-     * Behaviours whose state is saved in another task of the same feature (the state machine, the memories and the
-     * terminals); T2b and T3 remove their entries. Same list as the exceptions of {@code SourceRulesTest}.
-     */
-    private static final Set<String> NOT_YET = Set.of("MemoryBehavior", "KeyboardBehavior", "TerminalBehavior",
-            "Uart16550Behavior");
-
     @Test
     void everyRegisteredTypeRestoresWhatItSaved() {
         List<String> checked = new ArrayList<>();
         List<String> forgotten = new ArrayList<>();
         for (ComponentType type : StandardComponentTypes.registry().all()) {
-            if (!canBeBuiltWithDefaults(type) || NOT_YET.contains(behaviorOf(type).getClass().getSimpleName())) {
+            if (!canBeBuiltWithDefaults(type)) {
                 continue;
             }
             checked.add(type.id());

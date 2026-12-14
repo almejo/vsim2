@@ -101,20 +101,11 @@ class SourceRulesTest {
                 .anyMatch(line -> !line.matches(".*\\b(?:final|static|abstract|return)\\b.*"));
     }
 
-    /**
-     * Behaviours whose «volver atrás» state is saved by another task of the same feature (the state machine, the
-     * memories, the keyboard, the terminal, the UART). TEMPORARY: T2b and T3 remove their entries when they merge.
-     */
-    private static final Set<String> BEHAVIORS_WITHOUT_SAVED_STATE_YET = Set.of(
-            "MemoryBehavior", "KeyboardBehavior", "TerminalBehavior", "Uart16550Behavior");
-
     @Test
     void aBehaviorWithMutableFieldsSavesAndRestoresItsState() {
         List<String> problems = new ArrayList<>();
         for (JavaSource source : mainSources()) {
-            String fileName = source.path().getFileName().toString().replace(".java", "");
-            if (BEHAVIORS_WITHOUT_SAVED_STATE_YET.contains(fileName) || !BEHAVIOR_CLASS.matcher(source.text()).find()
-                    || !hasMutableField(source.text())) {
+            if (!BEHAVIOR_CLASS.matcher(source.text()).find() || !hasMutableField(source.text())) {
                 continue;
             }
             if (!source.text().contains("BehaviorState saveState()") || !source.text().contains("restoreState(")) {

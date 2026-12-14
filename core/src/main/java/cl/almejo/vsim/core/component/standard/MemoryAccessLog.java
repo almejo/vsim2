@@ -1,13 +1,13 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.VisibleState.MemoryAccess;
+import cl.almejo.vsim.core.memory.MemoryPages;
+import cl.almejo.vsim.core.memory.MutableMemoryContents;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -16,6 +16,9 @@ import java.util.Objects;
  * for pages of words that were touched, and a memory bigger than {@link #MAXIMUM_COUNTERS} words counts per block of
  * words (a power of two), so even a 16M-word memory read end to end keeps at most about a megabyte of counters.
  * Belongs to the simulation thread, like its behaviour; a restart makes a new behaviour and so a new, empty log.
+ *
+ * <p>The counters are kept as sparse copy-on-write words (one counter per word, a page per 256 counters), so the
+ * {@link Counts} saved for «volver atrás» share every page no access touched since the last save.
  */
 public final class MemoryAccessLog {
 
@@ -26,16 +29,27 @@ public final class MemoryAccessLog {
         }
     }
 
+    /** The counters at one instant, for «volver atrás»: immutable, sharing pages with the live log. */
+    public record Counts(MemoryPages reads, MemoryPages writes) {
+        public Counts {
+            Objects.requireNonNull(reads, "reads");
+            Objects.requireNonNull(writes, "writes");
+        }
+
+        /** Rough bytes these counts hold that {@code newer} does not share with them. */
+        long estimatedBytesNotSharedWith(Counts newer) {
+            return reads.estimatedBytesNotSharedWith(newer.reads) + writes.estimatedBytesNotSharedWith(newer.writes);
+        }
+    }
+
     /** At most this many counters (per kind); bigger memories count per block of words. */
     static final int MAXIMUM_COUNTERS = 1 << 16;
     /** Recent accesses kept between two drains; older ones are dropped (the map only fades the latest). */
     static final int MAXIMUM_RECENT = 4096;
-    private static final int PAGE_BITS = 8;
-    private static final int PAGE_SIZE = 1 << PAGE_BITS;
 
     private final int blockBits;
-    private final Map<Long, long[]> readPages = new HashMap<>();
-    private final Map<Long, long[]> writePages = new HashMap<>();
+    private MutableMemoryContents readCounters = new MutableMemoryContents();
+    private MutableMemoryContents writeCounters = new MutableMemoryContents();
     private final Deque<MemoryEvent> recent = new ArrayDeque<>();
 
     /** A log for a memory of {@code words} words. */
@@ -50,23 +64,23 @@ public final class MemoryAccessLog {
     }
 
     void read(long address, long time) {
-        count(readPages, address);
+        count(readCounters, address);
         remember(new MemoryEvent(address, MemoryAccess.READ, time));
     }
 
     void write(long address, long time) {
-        count(writePages, address);
+        count(writeCounters, address);
         remember(new MemoryEvent(address, MemoryAccess.WRITE, time));
     }
 
     /** Times the word at {@code address} was read (its block's count in a memory that counts per block). */
     public long reads(long address) {
-        return counter(readPages, address >>> blockBits);
+        return readCounters.word(address >>> blockBits);
     }
 
     /** Times the word at {@code address} was written (its block's count in a memory that counts per block). */
     public long writes(long address) {
-        return counter(writePages, address >>> blockBits);
+        return writeCounters.word(address >>> blockBits);
     }
 
     /**
@@ -74,12 +88,12 @@ public final class MemoryAccessLog {
      * sum per cell, ready for the map to paint. A cell smaller than a counting block gets its whole block's count.
      */
     public long[] readsPerCell(long firstAddress, long wordsPerCell, int cells) {
-        return perCell(readPages, firstAddress, wordsPerCell, cells);
+        return perCell(readCounters, firstAddress, wordsPerCell, cells);
     }
 
     /** {@link #readsPerCell} for the writes. */
     public long[] writesPerCell(long firstAddress, long wordsPerCell, int cells) {
-        return perCell(writePages, firstAddress, wordsPerCell, cells);
+        return perCell(writeCounters, firstAddress, wordsPerCell, cells);
     }
 
     /** The accesses since the last drain, oldest first (at most {@link #MAXIMUM_RECENT}); empties the list. */
@@ -89,6 +103,21 @@ public final class MemoryAccessLog {
         return drained;
     }
 
+    /** The counters now, sharing the pages no access touched since the last time. */
+    Counts counts() {
+        return new Counts(readCounters.frozenPages(), writeCounters.frozenPages());
+    }
+
+    /**
+     * Puts back counters {@link #counts()} gave; the recent accesses are forgotten, so the memory map never fades
+     * accesses of a future that was left behind.
+     */
+    void restore(Counts counts) {
+        readCounters = new MutableMemoryContents(counts.reads());
+        writeCounters = new MutableMemoryContents(counts.writes());
+        recent.clear();
+    }
+
     private void remember(MemoryEvent event) {
         if (recent.size() == MAXIMUM_RECENT) {
             recent.removeFirst();
@@ -96,37 +125,27 @@ public final class MemoryAccessLog {
         recent.addLast(event);
     }
 
-    private void count(Map<Long, long[]> pages, long address) {
+    private void count(MutableMemoryContents counters, long address) {
         long counter = address >>> blockBits;
-        long[] page = pages.computeIfAbsent(counter >>> PAGE_BITS, pageIndex -> new long[PAGE_SIZE]);
-        page[(int) (counter & (PAGE_SIZE - 1))]++;
+        counters.set(counter, counters.word(counter) + 1);
     }
 
-    private static long counter(Map<Long, long[]> pages, long counter) {
-        long[] page = pages.get(counter >>> PAGE_BITS);
-        return page == null ? 0 : page[(int) (counter & (PAGE_SIZE - 1))];
-    }
-
-    private long[] perCell(Map<Long, long[]> pages, long firstAddress, long wordsPerCell, int cells) {
+    private long[] perCell(MutableMemoryContents counters, long firstAddress, long wordsPerCell, int cells) {
         if (wordsPerCell < 1 || cells < 0 || firstAddress < 0) {
             throw new IllegalArgumentException("cells of " + wordsPerCell + " words, " + cells + " cells from "
                     + firstAddress);
         }
         long[] sums = new long[cells];
-        if (pages.isEmpty()) {
-            return sums;
-        }
         for (int cell = 0; cell < cells; cell++) {
             long first = (firstAddress + cell * wordsPerCell) >>> blockBits;
             long last = (firstAddress + (cell + 1) * wordsPerCell - 1) >>> blockBits;
             long sum = 0;
             for (long counter = first; counter <= last; counter++) {
-                long[] page = pages.get(counter >>> PAGE_BITS);
-                if (page == null) {
-                    counter = ((counter >>> PAGE_BITS) + 1 << PAGE_BITS) - 1; // skip the untouched page
+                if (!counters.pageHolds(counter)) {
+                    counter |= MemoryPages.WORDS_PER_PAGE - 1; // skip the untouched page
                     continue;
                 }
-                sum += page[(int) (counter & (PAGE_SIZE - 1))];
+                sum += counters.word(counter);
             }
             sums[cell] = sum;
         }

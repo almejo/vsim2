@@ -1,5 +1,8 @@
 package cl.almejo.vsim.core.terminal;
 
+import java.util.Arrays;
+import java.util.Objects;
+
 /**
  * The glyphs a Terminal read from its character ROM («Generador de caracteres: Memoria externa», spec §8.8): an 8 × 8
  * bitmap for each code 0–255 resolved so far. A glyph is a {@code long}: row {@code r} (0 = the top) is the PIX byte
@@ -87,6 +90,18 @@ public final class GlyphCache {
     /** A cache with no glyph that is newer than this one. */
     public GlyphCache cleared() {
         return new GlyphCache(new long[CODES], new boolean[CODES], 0, generation + 1);
+    }
+
+    /** Same glyphs and same generation: a Terminal rewound and simulated forward again reads the same cache. */
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof GlyphCache that && generation == that.generation
+                && size == that.size && Arrays.equals(present, that.present) && Arrays.equals(bitmaps, that.bitmaps);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(generation, size, Arrays.hashCode(bitmaps));
     }
 
     @Override
