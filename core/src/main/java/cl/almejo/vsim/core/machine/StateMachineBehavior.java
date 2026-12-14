@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.machine;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.ClockEdgeDetector;
 import cl.almejo.vsim.core.machine.MachineEvaluator.MachineStep;
@@ -64,6 +65,8 @@ final class StateMachineBehavior implements Behavior {
     private final Map<String, Boolean> driven = new HashMap<>();
     /** The value last driven on the output bus; null before the first. */
     private Value drivenOutputBus;
+    /** The clock value the edge detector last saw (it has no accessor, and the detector is shared); saved to rewind it. */
+    private Value lastClock = Value.HIGH_IMPEDANCE;
 
     StateMachineBehavior(StateMachine machine, MachinePinLayout layout) {
         this.machine = machine;
@@ -80,7 +83,8 @@ final class StateMachineBehavior implements Behavior {
 
     @Override
     public void initialize(BehaviorContext context) {
-        edge.start(context.input(clockPin));
+        lastClock = context.input(clockPin);
+        edge.start(lastClock);
         readInputs(context);
         if (resetActive) {
             currentStateId = machine.initialStateId();
@@ -92,6 +96,9 @@ final class StateMachineBehavior implements Behavior {
     public void inputChanged(BehaviorContext context, int pinIndex) {
         readInputs(context);
         boolean edgeCame = pinIndex == clockPin && edge.step(context.input(clockPin));
+        if (pinIndex == clockPin) {
+            lastClock = context.input(clockPin);
+        }
         if (resetActive) {
             currentStateId = machine.initialStateId();
         } else if (edgeCame) {
@@ -214,5 +221,42 @@ final class StateMachineBehavior implements Behavior {
             running.currentStateId.filter(stateId -> machine.state(stateId).isPresent())
                     .ifPresent(stateId -> currentStateId = Optional.of(stateId));
         }
+    }
+
+    /** Everything that changes while the machine runs; the maps and lists are immutable copies. */
+    private record SavedState(Optional<String> currentStateId, Map<String, Boolean> inputs, boolean resetActive,
+                              List<String> undefinedInputs, List<String> undefinedInputsAtLastEdge,
+                              boolean clockValueUndefined, Value lastClock, Map<String, Boolean> driven,
+                              Value drivenOutputBus, Value drivenStateCode) implements BehaviorState {
+
+        @Override
+        public long estimatedBytes() {
+            return 64L + 32L * (inputs.size() + driven.size()) + 24L * (undefinedInputs.size()
+                    + undefinedInputsAtLastEdge.size());
+        }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new SavedState(currentStateId, Map.copyOf(inputs), resetActive, undefinedInputs,
+                undefinedInputsAtLastEdge, clockValueUndefined, lastClock, Map.copyOf(driven), drivenOutputBus,
+                drivenStateCode);
+    }
+
+    @Override
+    public void restoreState(BehaviorState state) {
+        SavedState saved = (SavedState) state;
+        currentStateId = saved.currentStateId();
+        inputs = saved.inputs();
+        resetActive = saved.resetActive();
+        undefinedInputs = saved.undefinedInputs();
+        undefinedInputsAtLastEdge = saved.undefinedInputsAtLastEdge();
+        clockValueUndefined = saved.clockValueUndefined();
+        lastClock = saved.lastClock();
+        edge.start(lastClock);
+        driven.clear();
+        driven.putAll(saved.driven());
+        drivenOutputBus = saved.drivenOutputBus();
+        drivenStateCode = saved.drivenStateCode();
     }
 }
