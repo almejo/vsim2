@@ -1,11 +1,14 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.Behavior;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalBehavior;
 import cl.almejo.vsim.core.component.standard.TerminalScreenPart;
+import cl.almejo.vsim.core.simulation.history.EngineState;
+import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -992,5 +995,71 @@ public final class SimulationEngine {
             }
         }
         return new SimulationSnapshot(revision, token, now(), false, netValues, states, problems, Optional.empty());
+    }
+
+    /**
+     * A restorable photo of the whole engine now («volver atrás», spec 2026-12-14-volver-atras-design §4.3): the
+     * event queue, every part's behaviour state and live parameters, every pin's drives, every net's value by id and
+     * the pause waiting. The waveforms, the circuit and the count of pause requests are not part of it.
+     */
+    public EngineState saveState() {
+        List<BehaviorState> behaviors = new ArrayList<>(instances.size());
+        List<Map<String, Object>> liveParameters = new ArrayList<>(instances.size());
+        List<PinSnapshot> pins = new ArrayList<>();
+        for (ComponentInstance instance : instances.values()) {
+            behaviors.add(instance.behavior.saveState());
+            liveParameters.add(instance.parameters());
+            for (PinState pin : instance.pins) {
+                pins.add(PinSnapshot.of(pin));
+            }
+        }
+        Map<String, NetSnapshot> netStates = new HashMap<>();
+        for (RuntimeNet net : nets.values()) {
+            netStates.put(net.id, new NetSnapshot(net.value, net.conflictSince));
+        }
+        return new EngineState(new Position(eventsRun(), now()), new EngineLayout(instances.values()),
+                scheduler.save(), behaviors, liveParameters, pins, netStates, Optional.ofNullable(pendingPause));
+    }
+
+    /**
+     * Puts the engine back at a photo {@link #saveState} took earlier: from here on it runs exactly as it did from
+     * there. The count of events run goes back too, so whoever compares it to tell that something ran (the simulation
+     * thread's snapshot) must publish anew after a restore, as every request it runs does. The circuit, its token and
+     * revision, the waveforms and the count of pause requests stay as they are.
+     *
+     * @throws IllegalArgumentException when the photo was taken from other parts (an edit added, removed or rebuilt
+     *                                  one since) or other nets (the wiring changed); the engine is left untouched
+     */
+    public void restoreState(EngineState state) {
+        Objects.requireNonNull(state, "state");
+        if (!state.layout().matches(instances.values())) {
+            throw new IllegalArgumentException("the state was taken from other parts than the simulated ones");
+        }
+        if (!state.nets().keySet().equals(nets.keySet())) {
+            throw new IllegalArgumentException("the state was taken from other nets than the simulated ones");
+        }
+        scheduler.restore(state.scheduler());
+        restoreParts(state);
+        for (RuntimeNet net : nets.values()) {
+            NetSnapshot saved = state.nets().get(net.id);
+            net.value = saved.value();
+            net.conflictSince = saved.conflictSince();
+        }
+        pendingPause = state.pendingPause().orElse(null);
+    }
+
+    /** Each part's live parameters, behaviour state and pins from {@code state}, by part and pin order. */
+    private void restoreParts(EngineState state) {
+        int partIndex = 0;
+        int pinIndex = 0;
+        for (ComponentInstance instance : instances.values()) {
+            instance.restoreParameters(state.liveParameters().get(partIndex));
+            instance.behavior.restoreState(state.behaviors().get(partIndex));
+            for (PinState pin : instance.pins) {
+                state.pins().get(pinIndex).restoreInto(pin);
+                pinIndex++;
+            }
+            partIndex++;
+        }
     }
 }
