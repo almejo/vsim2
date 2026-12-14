@@ -99,6 +99,36 @@ public final class ChannelTrace {
         return add(time, null);
     }
 
+    /**
+     * Drops every event after {@code time} (the future a rewind leaves behind, once it is discarded); an event at
+     * {@code time} stays. Earlier snapshots keep what they had; {@link Trace#truncated()} still tells whether the
+     * oldest events were dropped, which a cut at the end does not change.
+     */
+    public void truncateAfter(long time) {
+        boolean changed = false;
+        while (hasEvents() && lastTime() > time) {
+            if (tailSize == 0) {
+                reopenLastFullChunk();
+            }
+            while (tailSize > 0 && tailTimes[tailSize - 1] > time) {
+                tailSize--;
+                tailValues[tailSize] = null;
+                changed = true;
+            }
+        }
+        if (changed) {
+            published = null;
+        }
+    }
+
+    /** The last frozen chunk becomes the open tail again, as a copy: older snapshots share the frozen arrays. */
+    private void reopenLastFullChunk() {
+        Chunk chunk = fullChunks.removeLast();
+        tailTimes = Arrays.copyOf(chunk.times(), CHUNK_SIZE);
+        tailValues = Arrays.copyOf(chunk.values(), CHUNK_SIZE);
+        tailSize = chunk.size();
+    }
+
     /** The recording so far; the same instance until the next change. */
     public Trace snapshot() {
         if (published == null) {

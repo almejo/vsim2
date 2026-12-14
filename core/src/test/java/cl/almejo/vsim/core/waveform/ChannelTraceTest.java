@@ -199,4 +199,63 @@ class ChannelTraceTest {
         assertThat(trace.valueAt(2).orElseThrow()).isSameAs(Value.HIGH_IMPEDANCE);
         assertThat(trace.valueAt(3).orElseThrow()).isSameAs(Value.ZERO);
     }
+
+    @Test
+    void truncateAfterDropsTheEventsPastATimeAndKeepsTheOnesUpToIt() {
+        ChannelTrace channel = alternating(5);   // events at 0, 10, 20, 30, 40
+
+        Trace before = channel.snapshot();
+        channel.truncateAfter(20);
+
+        Trace trace = channel.snapshot();
+        assertThat(trace.eventCount()).isEqualTo(3);
+        assertThat(trace.lastTime()).hasValue(20);
+        assertThat(before.eventCount()).as("an earlier snapshot is untouched").isEqualTo(5);
+        assertThat(channel.append(25, Value.ONE)).as("appending goes on from the cut").isTrue();
+    }
+
+    @Test
+    void truncateAfterReachesBackIntoFullChunksWithoutChangingTheTruncatedFlag() {
+        ChannelTrace channel = new ChannelTrace(1, 3);
+        int total = 2 * ChannelTrace.CHUNK_SIZE + 10;
+        for (int index = 0; index < total; index++) {
+            channel.append(index, Value.of(index % 2 == 1));
+        }
+        assertThat(channel.snapshot().truncated()).isFalse();
+        Trace full = channel.snapshot();
+
+        channel.truncateAfter(ChannelTrace.CHUNK_SIZE + 4);
+
+        Trace trace = channel.snapshot();
+        assertThat(trace.lastTime()).hasValue(ChannelTrace.CHUNK_SIZE + 4);
+        assertThat(trace.eventCount()).isEqualTo(ChannelTrace.CHUNK_SIZE + 5);
+        assertThat(trace.truncated()).isFalse();
+        assertThat(full.eventCount()).as("the old snapshot keeps its chunks").isEqualTo(total);
+        assertThat(full.valueAt(2 * ChannelTrace.CHUNK_SIZE)).isPresent();
+        channel.append(ChannelTrace.CHUNK_SIZE + 100, Value.ONE);
+        assertThat(channel.snapshot().lastTime()).hasValue(ChannelTrace.CHUNK_SIZE + 100);
+    }
+
+    @Test
+    void truncateAfterKeepsTheTruncatedFlagOfOldDroppedChunks() {
+        ChannelTrace channel = new ChannelTrace(1, 2);
+        for (int index = 0; index < 2 * ChannelTrace.CHUNK_SIZE + 5; index++) {
+            channel.append(index, Value.of(index % 2 == 1));
+        }
+        assertThat(channel.snapshot().truncated()).isTrue();
+
+        channel.truncateAfter(ChannelTrace.CHUNK_SIZE + 2);
+
+        assertThat(channel.snapshot().truncated()).isTrue();
+    }
+
+    @Test
+    void truncateAfterANoneventfulTimeChangesNothing() {
+        ChannelTrace channel = alternating(3);
+        Trace trace = channel.snapshot();
+
+        channel.truncateAfter(1_000);
+
+        assertThat(channel.snapshot()).isSameAs(trace);
+    }
 }

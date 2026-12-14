@@ -303,6 +303,44 @@ class WaveformPainterTest {
                 .isNotEqualTo(green);
     }
 
+    private BufferedImage drawRewound(Trace trace, long now, long head, ColorScheme colors) {
+        BufferedImage image = new BufferedImage(WIDTH, WaveformPainter.rowHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        WaveformPainter.paint(graphics, new WaveformSnapshot(1, now, head, Map.of("p1", trace)), List.of("p1"),
+                axis(20), WIDTH, colors);
+        graphics.dispose();
+        return image;
+    }
+
+    @Test
+    void whatLiesAfterNowIsDimmedWhenTheHeadIsAhead() {
+        Trace trace = trace(0, Value.ONE);   // high all along; 20 px per unit, now = 5 (x 100)
+        BufferedImage image = drawRewound(trace, 5, 9, scheme);
+
+        assertThat(at(image, 40, HIGH)).as("before now: the trace colour").isNotEqualTo(scheme.diagramBackground());
+        Color dimmed = at(image, 150, HIGH);
+        assertThat(dimmed).as("after now: not the full trace colour").isNotEqualTo(at(image, 40, HIGH));
+        assertThat(dimmed).as("nor the background: still readable").isNotEqualTo(scheme.diagramBackground());
+    }
+
+    @Test
+    void nothingIsDimmedWhenNowIsTheHead() {
+        Trace trace = trace(0, Value.ONE, 7, Value.ZERO);
+
+        assertThat(sameImage(drawRewound(trace, 5, 5, scheme), draw(trace, 5, axis(20)))).isTrue();
+        assertThat(sameImage(drawRewound(trace, 9, 5, scheme), draw(trace, 9, axis(20))))
+                .as("a head behind now (stale): nothing dimmed").isTrue();
+    }
+
+    @Test
+    void theDimShadeIsReadFromTheSchemeOfThisPaint() {
+        Trace trace = trace(0, Value.ONE);
+        ColorScheme lightWaves = scheme.with(cl.almejo.vsim.ui.paint.ColorRole.DIAGRAM_BACKGROUND, Color.WHITE);
+
+        assertThat(at(drawRewound(trace, 5, 9, lightWaves), 150, 3))
+                .isNotEqualTo(at(drawRewound(trace, 5, 9, scheme), 150, 3));
+    }
+
     private BufferedImage drawColoured(Trace trace, long now, TimeAxis axis, LongFunction<String> names,
                                        LongFunction<java.util.Optional<StateColor>> colours, ColorScheme colors) {
         BufferedImage image = new BufferedImage(WIDTH, WaveformPainter.rowHeight(), BufferedImage.TYPE_INT_RGB);
