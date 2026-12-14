@@ -95,4 +95,20 @@ public interface Behavior {
      */
     default void adoptStateFrom(Behavior previous) {
     }
+
+    /**
+     * An immutable copy of everything this behaviour keeps between events, so that {@link #restoreState} can bring it
+     * back later («volver atrás»). A behaviour with mutable fields must override it and {@link #restoreState}
+     * together. Default: {@link BehaviorState#NONE} (nothing kept).
+     */
+    default BehaviorState saveState() {
+        return BehaviorState.NONE;
+    }
+
+    /**
+     * Puts back the state {@link #saveState} returned earlier on this same behaviour object. Never schedules events
+     * nor drives pins: the engine restores the queue and the pins itself. Default: nothing to restore.
+     */
+    default void restoreState(BehaviorState state) {
+    }
 }
