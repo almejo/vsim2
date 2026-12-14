@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.TimeDiagramSample;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
@@ -44,6 +45,34 @@ final class TimeDiagramBehavior implements Behavior {
 
     @Override
     public void inputChanged(BehaviorContext context, int pinIndex) {
+    }
+
+    /** The samples taken so far (a copy: the live deque goes on growing and losing its oldest). */
+    record State(List<TimeDiagramSample> samples) implements BehaviorState {
+
+        State {
+            samples = List.copyOf(samples);
+        }
+
+        @Override
+        public long estimatedBytes() {
+            long bytes = 16L;
+            for (TimeDiagramSample sample : samples) {
+                bytes += 24L + sample.values().size() * ValueState.VALUE_BYTES;
+            }
+            return bytes;
+        }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(List.copyOf(samples));
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        samples.clear();
+        samples.addAll(((State) saved).samples());
     }
 
     @Override

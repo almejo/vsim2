@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.BitState;
 import cl.almejo.vsim.core.value.Value;
@@ -47,6 +48,16 @@ final class SevenSegmentsDisplayBehavior implements Behavior {
             }
         }
         value = new Value(bitCount, bits, highImpedance, false);
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new ValueState(value);
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        value = ((ValueState) saved).value();
     }
 
     @Override

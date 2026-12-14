@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,6 +84,45 @@ class SourceRulesTest {
         }
 
         assertThat(problems).as("conventions.md §5: a /** */ documents a declaration and never links to itself")
+                .isEmpty();
+    }
+
+    /** A class that is a {@code Behavior} (implements it, or extends a {@code ...Behavior} class). */
+    private static final Pattern BEHAVIOR_CLASS = Pattern.compile(
+            "(?m)^(?:public |abstract |sealed |final )*class \\w+[^{;]*(?:implements [^{]*\\bBehavior\\b|extends \\w*Behavior\\b)");
+
+    /** A field declaration at class-member level (four spaces of indent), whatever its modifiers. */
+    private static final Pattern FIELD = Pattern.compile(
+            "(?m)^    (?! )(?:(?:private|protected|public|final|static|volatile) )*[\\w<>\\[\\],.? ]+ \\w+(?: = [^;]*)?;$");
+
+    /** Whether the source declares an instance field that is not final. */
+    private static boolean hasMutableField(String text) {
+        return FIELD.matcher(text).results().map(match -> match.group())
+                .anyMatch(line -> !line.matches(".*\\b(?:final|static|abstract|return)\\b.*"));
+    }
+
+    /**
+     * Behaviours whose «volver atrás» state is saved by another task of the same feature (the state machine, the
+     * memories, the keyboard, the terminal, the UART). TEMPORARY: T2b and T3 remove their entries when they merge.
+     */
+    private static final Set<String> BEHAVIORS_WITHOUT_SAVED_STATE_YET = Set.of("StateMachineBehavior",
+            "MemoryBehavior", "KeyboardBehavior", "TerminalBehavior", "Uart16550Behavior");
+
+    @Test
+    void aBehaviorWithMutableFieldsSavesAndRestoresItsState() {
+        List<String> problems = new ArrayList<>();
+        for (JavaSource source : mainSources()) {
+            String fileName = source.path().getFileName().toString().replace(".java", "");
+            if (BEHAVIORS_WITHOUT_SAVED_STATE_YET.contains(fileName) || !BEHAVIOR_CLASS.matcher(source.text()).find()
+                    || !hasMutableField(source.text())) {
+                continue;
+            }
+            if (!source.text().contains("BehaviorState saveState()") || !source.text().contains("restoreState(")) {
+                problems.add(source.path() + " keeps mutable fields but does not override saveState and restoreState");
+            }
+        }
+
+        assertThat(problems).as("spec volver-atras §4.2: a behaviour with state saves it, or the history rewinds wrong")
                 .isEmpty();
     }
 }

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -88,6 +89,29 @@ final class RegisterBehavior implements Behavior {
         }
         stored = value;
         context.drive(OUTPUT, stored, delay);
+    }
+
+    /** What a register keeps between events; {@code edgeClock} is null for a latch (no edge detector). */
+    record State(Value stored, Value edgeClock) implements BehaviorState {
+
+        @Override
+        public long estimatedBytes() {
+            return 2 * ValueState.VALUE_BYTES;
+        }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(stored, edge == null ? null : edge.previousClock());
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        State state = (State) saved;
+        stored = state.stored();
+        if (edge != null) {
+            edge.restorePreviousClock(state.edgeClock());
+        }
     }
 
     @Override

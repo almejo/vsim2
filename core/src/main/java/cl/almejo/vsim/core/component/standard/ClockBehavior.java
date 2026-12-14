@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -31,6 +32,16 @@ final class ClockBehavior implements Behavior {
 
     @Override
     public void inputChanged(BehaviorContext context, int pinIndex) {
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new ValueState(state);
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        state = ((ValueState) saved).value();
     }
 
     @Override

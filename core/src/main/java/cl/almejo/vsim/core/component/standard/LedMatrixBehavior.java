@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.BitState;
 import cl.almejo.vsim.core.value.Value;
@@ -118,6 +119,38 @@ final class LedMatrixBehavior implements Behavior {
         }
         rememberHeld(now);
         shown[selectedRow] = longestData;
+    }
+
+    /** What a matrix keeps between events; the data values are null until a row has been selected. */
+    record State(List<Value> shown, int selectedRow, Value heldData, long heldSince, Value longestData,
+                 long longestHeld) implements BehaviorState {
+
+        State {
+            shown = List.copyOf(shown);
+        }
+
+        @Override
+        public long estimatedBytes() {
+            return (shown.size() + 2) * ValueState.VALUE_BYTES + 32L;
+        }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(List.of(shown), selectedRow, heldData, heldSince, longestData, longestHeld);
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        State state = (State) saved;
+        for (int row = 0; row < rows; row++) {
+            shown[row] = state.shown().get(row);
+        }
+        selectedRow = state.selectedRow();
+        heldData = state.heldData();
+        heldSince = state.heldSince();
+        longestData = state.longestData();
+        longestHeld = state.longestHeld();
     }
 
     @Override

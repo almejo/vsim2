@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.List;
@@ -54,6 +55,25 @@ final class BreakpointBehavior implements Behavior {
             context.requestPause(equalsCondition ? BreakpointTypes.STOPPED_EQUALS_MESSAGE
                     : BreakpointTypes.STOPPED_DIFFERS_MESSAGE, arguments(input));
         }
+    }
+
+    /** What a breakpoint keeps between events: the last value read, to tell a change from a repeat. */
+    record State(OptionalLong lastRead) implements BehaviorState {
+
+        @Override
+        public long estimatedBytes() {
+            return 24L;
+        }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(lastRead);
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        lastRead = ((State) saved).lastRead();
     }
 
     private boolean holds(Value input) {

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -97,6 +98,28 @@ final class CounterBehavior implements Behavior {
             return BlockSignals.undefined(1);
         }
         return Value.of(enable.get() && count.bits() == Value.maskFor(width));
+    }
+
+    /** What a counter keeps between events. */
+    record State(Value count, Value carry, Value previousClock) implements BehaviorState {
+
+        @Override
+        public long estimatedBytes() {
+            return 3 * ValueState.VALUE_BYTES;
+        }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(count, carry, previousClock);
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        State state = (State) saved;
+        count = state.count();
+        carry = state.carry();
+        previousClock = state.previousClock();
     }
 
     @Override
