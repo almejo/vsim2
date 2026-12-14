@@ -65,8 +65,6 @@ final class StateMachineBehavior implements Behavior {
     private final Map<String, Boolean> driven = new HashMap<>();
     /** The value last driven on the output bus; null before the first. */
     private Value drivenOutputBus;
-    /** The clock value the edge detector last saw (it has no accessor, and the detector is shared); saved to rewind it. */
-    private Value lastClock = Value.HIGH_IMPEDANCE;
 
     StateMachineBehavior(StateMachine machine, MachinePinLayout layout) {
         this.machine = machine;
@@ -83,8 +81,7 @@ final class StateMachineBehavior implements Behavior {
 
     @Override
     public void initialize(BehaviorContext context) {
-        lastClock = context.input(clockPin);
-        edge.start(lastClock);
+        edge.start(context.input(clockPin));
         readInputs(context);
         if (resetActive) {
             currentStateId = machine.initialStateId();
@@ -96,9 +93,6 @@ final class StateMachineBehavior implements Behavior {
     public void inputChanged(BehaviorContext context, int pinIndex) {
         readInputs(context);
         boolean edgeCame = pinIndex == clockPin && edge.step(context.input(clockPin));
-        if (pinIndex == clockPin) {
-            lastClock = context.input(clockPin);
-        }
         if (resetActive) {
             currentStateId = machine.initialStateId();
         } else if (edgeCame) {
@@ -226,7 +220,7 @@ final class StateMachineBehavior implements Behavior {
     /** Everything that changes while the machine runs; the maps and lists are immutable copies. */
     private record SavedState(Optional<String> currentStateId, Map<String, Boolean> inputs, boolean resetActive,
                               List<String> undefinedInputs, List<String> undefinedInputsAtLastEdge,
-                              boolean clockValueUndefined, Value lastClock, Map<String, Boolean> driven,
+                              boolean clockValueUndefined, Value previousClock, Map<String, Boolean> driven,
                               Value drivenOutputBus, Value drivenStateCode) implements BehaviorState {
 
         @Override
@@ -239,7 +233,7 @@ final class StateMachineBehavior implements Behavior {
     @Override
     public BehaviorState saveState() {
         return new SavedState(currentStateId, Map.copyOf(inputs), resetActive, undefinedInputs,
-                undefinedInputsAtLastEdge, clockValueUndefined, lastClock, Map.copyOf(driven), drivenOutputBus,
+                undefinedInputsAtLastEdge, clockValueUndefined, edge.previousClock(), Map.copyOf(driven), drivenOutputBus,
                 drivenStateCode);
     }
 
@@ -252,8 +246,7 @@ final class StateMachineBehavior implements Behavior {
         undefinedInputs = saved.undefinedInputs();
         undefinedInputsAtLastEdge = saved.undefinedInputsAtLastEdge();
         clockValueUndefined = saved.clockValueUndefined();
-        lastClock = saved.lastClock();
-        edge.start(lastClock);
+        edge.restorePreviousClock(saved.previousClock());
         driven.clear();
         driven.putAll(saved.driven());
         drivenOutputBus = saved.drivenOutputBus();

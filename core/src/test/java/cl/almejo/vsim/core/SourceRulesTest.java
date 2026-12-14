@@ -105,7 +105,7 @@ class SourceRulesTest {
      * Behaviours whose «volver atrás» state is saved by another task of the same feature (the state machine, the
      * memories, the keyboard, the terminal, the UART). TEMPORARY: T2b and T3 remove their entries when they merge.
      */
-    private static final Set<String> BEHAVIORS_WITHOUT_SAVED_STATE_YET = Set.of("StateMachineBehavior",
+    private static final Set<String> BEHAVIORS_WITHOUT_SAVED_STATE_YET = Set.of(
             "MemoryBehavior", "KeyboardBehavior", "TerminalBehavior", "Uart16550Behavior");
 
     @Test

@@ -25,7 +25,7 @@ class BehaviorStateCompletenessTest {
      * terminals); T2b and T3 remove their entries. Same list as the exceptions of {@code SourceRulesTest}.
      */
     private static final Set<String> NOT_YET = Set.of("MemoryBehavior", "KeyboardBehavior", "TerminalBehavior",
-            "Uart16550Behavior", "StateMachineBehavior");
+            "Uart16550Behavior");
 
     @Test
     void everyRegisteredTypeRestoresWhatItSaved() {
