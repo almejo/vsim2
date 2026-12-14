@@ -882,7 +882,7 @@ public final class SimulationEngine {
     void netChanged(RuntimeNet net) {
         if (net != null && net.resolve(now())) {
             if (!net.recorders.isEmpty()) {
-                recorder.record(net, now());
+                recorder.record(net, now(), scheduler.eventsRun());
             }
             if (changedNets != null) {
                 changedNets.add(net.id);

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.machine.MachineChannels;
+import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.waveform.ChannelTrace;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -49,6 +50,44 @@ final class WaveformRecorder {
     /** Traces of channels left out, oldest parked first. */
     private final Map<String, ChannelTrace> parked = new LinkedHashMap<>();
     private long version;
+    /** The head of a rewound simulation: what is recorded up to it is not recorded again; {@code null}: none. */
+    private Position horizon;
+
+    /**
+     * The simulation was rewound from {@code head}: re-simulating up to it (by event count, so equal times are told
+     * apart) appends nothing, the values being the ones already recorded; past it recording goes on as usual.
+     */
+    void setHorizon(Position head) {
+        horizon = head;
+        version++;
+    }
+
+    /** Forgets the horizon (the future was discarded or lived through). */
+    void clearHorizon() {
+        horizon = null;
+        version++;
+    }
+
+    /** Whether {@code eventsRun} events into the run is still inside what the horizon recorded. */
+    private boolean replaying(long eventsRun) {
+        return horizon != null && eventsRun <= horizon.eventsRun();
+    }
+
+    /** Same for a sample outside any event (an update, new channels), told only by time. */
+    private boolean replayingAt(long now) {
+        return horizon != null && now <= horizon.time();
+    }
+
+    /**
+     * Discards the recorded future: every trace, the parked ones too, loses its events after {@code time}, and the
+     * horizon is lifted.
+     */
+    void discardAfter(long time) {
+        traces.values().forEach(trace -> trace.truncateAfter(time));
+        parked.values().forEach(trace -> trace.truncateAfter(time));
+        horizon = null;
+        version++;
+    }
 
     /**
      * Channel id → net id. The others keep their trace, even under another net id; a channel left out is parked at
@@ -93,7 +132,9 @@ final class WaveformRecorder {
     }
 
     private void park(String channelId, ChannelTrace trace, long now) {
-        trace.appendGap(now);
+        if (!replayingAt(now)) {
+            trace.appendGap(now);
+        }
         parked.remove(channelId);
         parked.put(channelId, trace);
     }
@@ -115,6 +156,7 @@ final class WaveformRecorder {
     void clear() {
         traces.clear();
         parked.clear();
+        horizon = null;
         version++;
     }
 
@@ -135,15 +177,16 @@ final class WaveformRecorder {
     private void attach(String channelId, RuntimeNet net, long now) {
         ChannelTrace trace = traces.computeIfAbsent(channelId, id -> newTrace(id, net == null ? 1 : net.width));
         boolean changed;
+        boolean replay = replayingAt(now);
         if (net == null) {
-            changed = trace.appendGap(now);
+            changed = !replay && trace.appendGap(now);
         } else {
             if (net.recorders.isEmpty()) {
                 net.recorders = new ArrayList<>(1);
             }
             net.recorders.add(trace);
             trace.setWidth(net.width);
-            changed = trace.append(now, net.value);
+            changed = !replay && trace.append(now, net.value);
         }
         if (changed) {
             version++;
@@ -157,8 +200,14 @@ final class WaveformRecorder {
                 : new ChannelTrace(width);
     }
 
-    /** {@code net} just changed value at {@code now} (called only when it has recorders). */
-    void record(RuntimeNet net, long now) {
+    /**
+     * {@code net} just changed value at {@code now}, while the engine ran its {@code eventsRun}-th event (called only
+     * when it has recorders); nothing is appended while that is at or before the horizon.
+     */
+    void record(RuntimeNet net, long now, long eventsRun) {
+        if (replaying(eventsRun)) {
+            return;
+        }
         for (ChannelTrace trace : net.recorders) {
             if (trace.append(now, net.value)) {
                 version++;
@@ -177,6 +226,7 @@ final class WaveformRecorder {
     WaveformSnapshot snapshot(long now) {
         Map<String, Trace> published = new HashMap<>();
         traces.forEach((channelId, trace) -> published.put(channelId, trace.snapshot()));
-        return new WaveformSnapshot(version, now, published);
+        long head = horizon == null ? now : Math.max(now, horizon.time());
+        return new WaveformSnapshot(version, now, head, published);
     }
 }

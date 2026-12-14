@@ -46,6 +46,8 @@ public final class WaveformPainter {
     private static final double TEXT_MARGIN = BUS_SLANT + 1;
     private static final double HATCH_SPACING = 6;
     private static final BasicStroke LINE = new BasicStroke(1f);
+    /** How opaque the veil over the future after a rewind is (0..255): the trace stays visible beneath it. */
+    private static final int FUTURE_VEIL_ALPHA = 150;
     private static final BasicStroke HIGH_IMPEDANCE = new BasicStroke(1f, BasicStroke.CAP_BUTT,
             BasicStroke.JOIN_MITER, 10f, new float[]{3f, 3f}, 0f);
 
@@ -126,11 +128,12 @@ public final class WaveformPainter {
         for (int row = 0; row < channelIds.size(); row++) {
             Optional<Trace> trace = snapshot.trace(channelIds.get(row));
             if (trace.isPresent()) {
-                paintRow(graphics, trace.get(), row * rowHeight(), axis, width, snapshot.time(), scheme,
+                paintRow(graphics, trace.get(), row * rowHeight(), axis, width, Math.max(snapshot.time(), snapshot.headTime()), scheme,
                         formats.getOrDefault(channelIds.get(row), Probe.FORMAT_HEX),
                         valueNames.get(channelIds.get(row)), valueColors.get(channelIds.get(row)));
             }
         }
+        paintDimmedFuture(graphics, snapshot, axis, width, height, scheme);
         OptionalLong cursor = axis.cursor();
         if (cursor.isPresent()) {
             double x = pixel(axis.xOf(cursor.getAsLong()));
@@ -138,6 +141,25 @@ public final class WaveformPainter {
             graphics.setStroke(LINE);
             graphics.draw(new Line2D.Double(x, 0, x, height));
         }
+    }
+
+    /**
+     * After a rewind the recording reaches past «now» ({@code snapshot.headTime() > snapshot.time()}): what lies
+     * after now is the future, veiled with the diagram's background (read from {@code scheme} now) so it stays
+     * readable but clearly apart; the veil starts where now is, over the whole height.
+     */
+    private static void paintDimmedFuture(Graphics2D graphics, WaveformSnapshot snapshot, TimeAxis axis, int width,
+                                          int height, ColorScheme scheme) {
+        if (snapshot.headTime() <= snapshot.time()) {
+            return;
+        }
+        double left = Math.max(0, Math.floor(axis.xOf(snapshot.time())));
+        if (left >= width) {
+            return;
+        }
+        Color background = scheme.diagramBackground();
+        graphics.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(), FUTURE_VEIL_ALPHA));
+        graphics.fill(new Rectangle2D.Double(left, 0, width - left, height));
     }
 
     /**
