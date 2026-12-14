@@ -4,6 +4,8 @@ import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.terminal.GlyphCache;
+import cl.almejo.vsim.core.terminal.TerminalFrame;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -36,7 +38,9 @@ class BehaviorStateCompletenessTest {
         assertThat(forgotten).as("types whose restore does not bring back what they saved").isEmpty();
         assertThat(checked).as("the walk really reached the stateful types").contains(StandardComponentTypes.CLOCK,
                 StandardComponentTypes.COUNTER, StandardComponentTypes.REGISTER, StandardComponentTypes.LED,
-                StandardComponentTypes.TIME_DIAGRAM, StandardComponentTypes.AND);
+                StandardComponentTypes.TIME_DIAGRAM, StandardComponentTypes.AND,
+                StandardComponentTypes.RAM, StandardComponentTypes.KEYBOARD, StandardComponentTypes.TERMINAL,
+                StandardComponentTypes.UART_16550);
     }
 
     private static boolean canBeBuiltWithDefaults(ComponentType type) {
@@ -63,6 +67,36 @@ class BehaviorStateCompletenessTest {
         driver.randomSteps(12, 80);
         behavior.restoreState(saved);
 
-        return behavior.saveState().equals(saved) && behavior.visibleState().equals(shown);
+        return behavior.saveState().equals(saved)
+                && withoutVersions(behavior.visibleState()).equals(withoutVersions(shown));
+    }
+
+    /**
+     * What a visible state shows, without the change counters a reader compares to tell that something changed: a
+     * restore moves those forward on purpose (the Teclado's queue version, a Terminal screen's version), so the part's
+     * picture, the Terminal window and the frame caches see that it went back. Everything else must be as it was.
+     */
+    private static Object withoutVersions(VisibleState state) {
+        return switch (state) {
+            case VisibleState.KeyboardState keyboard -> new VisibleState.KeyboardState(0, keyboard.queue(),
+                    keyboard.size(), keyboard.cursor());
+            case VisibleState.TerminalState terminal -> shownScreen(terminal);
+            case VisibleState.UartState uart -> List.of(uart.registers(), uart.received(),
+                    uart.screen().map(BehaviorStateCompletenessTest::shownScreen));
+            default -> state;
+        };
+    }
+
+    /** A Terminal state compares by version only; this compares the screen it shows instead. */
+    private static ShownScreen shownScreen(VisibleState.TerminalState terminal) {
+        TerminalFrame frame = terminal.frame();
+        return new ShownScreen(terminal.owner(), new TerminalFrame(frame.rows(), frame.columns(), frame.cells(),
+                frame.cursorRow(), frame.cursorColumn(), frame.cursorVisible(), frame.lastWritten(),
+                frame.lastWrittenSerial(), 0, frame.bellCount(), frame.printedCount(), frame.scrollOrClearCount()),
+                terminal.externalGlyphs(), terminal.glyphs());
+    }
+
+    /** A Terminal's picture without its version. */
+    private record ShownScreen(long owner, TerminalFrame frame, boolean externalGlyphs, GlyphCache glyphs) {
     }
 }
