@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -38,6 +39,16 @@ final class PushButtonBehavior implements Behavior {
     @Override
     public boolean keepsValueOnRestart() {
         return false;
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new ValueState(value);
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        value = ((ValueState) saved).value();
     }
 
     @Override

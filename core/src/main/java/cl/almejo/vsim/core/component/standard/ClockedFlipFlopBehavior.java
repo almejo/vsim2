@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.Optional;
@@ -109,6 +110,27 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
             current = outputs;
             drive(context, outputs, delay);
         });
+    }
+
+    /** What a flip-flop keeps between events: the last clock value and its outputs. */
+    record State(Value previousClock, Outputs current) implements BehaviorState {
+
+        @Override
+        public long estimatedBytes() {
+            return 3 * ValueState.VALUE_BYTES;
+        }
+    }
+
+    @Override
+    public final BehaviorState saveState() {
+        return new State(previousClock, current);
+    }
+
+    @Override
+    public final void restoreState(BehaviorState saved) {
+        State state = (State) saved;
+        previousClock = state.previousClock();
+        current = state.current();
     }
 
     /** Whether the asynchronous input at {@code pin} is a defined 1 (never for {@link #NO_PIN}). */

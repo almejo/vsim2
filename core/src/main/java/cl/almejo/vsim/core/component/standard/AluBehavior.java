@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -47,6 +48,25 @@ final class AluBehavior extends CombinationalBehavior {
     AluBehavior(int width, int delay) {
         this.width = width;
         this.delay = delay;
+    }
+
+    /** The operation shown, the one thing the ALU keeps between events (its outputs are in the queue and the pins). */
+    record State(int operation) implements BehaviorState {
+
+        @Override
+        public long estimatedBytes() {
+            return 16L;
+        }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(operation);
+    }
+
+    @Override
+    public void restoreState(BehaviorState saved) {
+        operation = ((State) saved).operation();
     }
 
     @Override

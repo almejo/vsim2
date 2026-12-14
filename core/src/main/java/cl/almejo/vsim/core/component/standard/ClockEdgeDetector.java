@@ -43,6 +43,19 @@ public final class ClockEdgeDetector {
         previous = clock;
     }
 
+    /**
+     * The clock value the next {@link #step} is compared with: the whole state of the detector, for the owner's
+     * {@code saveState} («volver atrás»). {@link Value} is immutable, so it can be kept as it is.
+     */
+    public Value previousClock() {
+        return previous;
+    }
+
+    /** Puts back a value {@link #previousClock} returned earlier; the edge chosen never changes. */
+    public void restorePreviousClock(Value clock) {
+        previous = clock;
+    }
+
     /** Whether the clock going from its last value to {@code clock} is the chosen edge; remembers {@code clock}. */
     public boolean step(Value clock) {
         Value before = previous;
