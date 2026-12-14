@@ -23,7 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
-import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -218,9 +217,22 @@ public final class SimulationThread implements AutoCloseable {
 
     /** On the simulation thread: drives the button; while paused the change is a published step. */
     private void driveNow(String componentId, Value value) {
-        Runnable drive = running ? () -> engine.setInput(componentId, value)
-                : () -> publishStep(engine.setInputTracked(componentId, value));
-        skippingAGoneInput(componentId, drive);
+        skippingAGoneInput(componentId, () -> applyNow(new SimulationInput.SetInput(componentId, value)));
+    }
+
+    /**
+     * On the simulation thread: applies {@code input}; while paused the change is a published step (not when it
+     * changed nothing).
+     */
+    private void applyNow(SimulationInput input) {
+        if (running) {
+            engine.apply(input);
+        } else {
+            InputResult.Tracked tracked = engine.applyTracked(input);
+            if (tracked.result().changed()) {
+                publishStep(tracked.step());
+            }
+        }
     }
 
     /**
@@ -243,7 +255,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<Integer> typeBytes(String componentId, byte[] bytes) {
         byte[] copy = bytes.clone();
-        return typing(() -> engine.typeBytes(componentId, copy));
+        return typing(new SimulationInput.TypeBytes(componentId, copy));
     }
 
     /**
@@ -253,25 +265,16 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<Integer> typeCharacters(String componentId, List<byte[]> characters) {
         List<byte[]> copy = characters.stream().map(byte[]::clone).toList();
-        return typing(() -> engine.typeCharacters(componentId, copy));
+        return typing(new SimulationInput.TypeCharacters(componentId, copy));
     }
 
     /** An edit of the not-yet-read typed text of {@code componentId}; while paused it is a step, as a click. */
     public void editTyping(String componentId, TypingEdit edit) {
-        requests.add(() -> editTypingNow(componentId, edit));
-    }
-
-    /** On the simulation thread: edits the typed text; while paused the change is a published step. */
-    private void editTypingNow(String componentId, TypingEdit edit) {
-        if (running) {
-            engine.editTyping(componentId, edit);
-        } else {
-            publishStep(engine.editTypingTracked(componentId, edit));
-        }
+        requests.add(() -> applyNow(new SimulationInput.EditTyping(componentId, edit)));
     }
 
     /** Queues {@code typing} with the {@link #driveButton} template, answering what it took. */
-    private CompletableFuture<Integer> typing(IntSupplier typing) {
+    private CompletableFuture<Integer> typing(SimulationInput typing) {
         CompletableFuture<Integer> future = new CompletableFuture<>();
         if (stopRequested) {
             future.complete(0);
@@ -287,14 +290,14 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /** On the simulation thread: runs the typing, completing {@code future} with what it took (0 if it throws). */
-    private void typeNow(CompletableFuture<Integer> future, IntSupplier typing) {
+    private void typeNow(CompletableFuture<Integer> future, SimulationInput typing) {
         try {
             if (running) {
-                future.complete(typing.getAsInt());
+                future.complete(engine.apply(typing).taken());
             } else {
-                SimulationEngine.TypedStep typed = engine.typedTracked(typing);
+                InputResult.Tracked typed = engine.applyTracked(typing);
                 publishStep(typed.step());
-                future.complete(typed.taken());
+                future.complete(typed.result().taken());
             }
         } catch (RuntimeException exception) {
             future.complete(0);
@@ -304,16 +307,7 @@ public final class SimulationThread implements AutoCloseable {
 
     /** Clicks a component. While paused it also publishes a {@link #latestStep()} with the nets that changed. */
     public void interact(String componentId) {
-        requests.add(() -> interactNow(componentId));
-    }
-
-    /** On the simulation thread: clicks the component; while paused the change is a published step. */
-    private void interactNow(String componentId) {
-        if (running) {
-            engine.interact(componentId);
-        } else {
-            publishStep(engine.interactTracked(componentId));
-        }
+        requests.add(() -> applyNow(new SimulationInput.Interact(componentId)));
     }
 
     /**
@@ -323,30 +317,12 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void takeLiveValues(Map<String, Map<String, Object>> parametersById) {
         Map<String, Map<String, Object>> copy = Map.copyOf(parametersById);
-        requests.add(() -> takeLiveValuesNow(copy));
-    }
-
-    /** On the simulation thread: takes the new live values; while paused a change is a published step. */
-    private void takeLiveValuesNow(Map<String, Map<String, Object>> parametersById) {
-        if (running) {
-            engine.takeLiveValues(parametersById);
-        } else {
-            engine.takeLiveValuesTracked(parametersById).ifPresent(this::publishStep);
-        }
+        requests.add(() -> applyNow(new SimulationInput.TakeLiveValues(copy)));
     }
 
     /** Clicks bit {@code bit} of a multi-bit switch; like {@link #interact}, a paused click publishes a step. */
     public void interactBit(String componentId, int bit) {
-        requests.add(() -> interactBitNow(componentId, bit));
-    }
-
-    /** On the simulation thread: clicks the bit; while paused the change is a published step. */
-    private void interactBitNow(String componentId, int bit) {
-        if (running) {
-            engine.interactBit(componentId, bit);
-        } else {
-            publishStep(engine.interactBitTracked(componentId, bit));
-        }
+        requests.add(() -> applyNow(new SimulationInput.InteractBit(componentId, bit)));
     }
 
     /**
@@ -426,7 +402,7 @@ public final class SimulationThread implements AutoCloseable {
 
     /** On the simulation thread: sets the input like a click, skipping one that is gone or is not an input. */
     private void setInputNow(String componentId, Value value) {
-        skippingAGoneInput(componentId, () -> engine.setInput(componentId, value));
+        skippingAGoneInput(componentId, () -> engine.apply(new SimulationInput.SetInput(componentId, value)));
     }
 
     /**
@@ -435,7 +411,7 @@ public final class SimulationThread implements AutoCloseable {
      * document, so not an undo step.
      */
     public void restoreMemory(String componentId) {
-        requests.add(() -> engine.restoreInitialState(componentId));
+        requests.add(() -> engine.apply(new SimulationInput.RestoreMemory(componentId)));
     }
 
     /**
@@ -724,7 +700,7 @@ public final class SimulationThread implements AutoCloseable {
      * {@link SimulationEngine#clearTerminal}). Not an edit of the document and not a step.
      */
     public void clearTerminal(String componentId) {
-        requests.add(() -> engine.clearTerminal(componentId));
+        requests.add(() -> engine.apply(new SimulationInput.ClearTerminal(componentId)));
     }
 
     /**
@@ -732,7 +708,7 @@ public final class SimulationThread implements AutoCloseable {
      * {@link SimulationEngine#rereadTerminalGlyphs}). Not an edit of the document and not a step.
      */
     public void rereadTerminalGlyphs(String componentId) {
-        requests.add(() -> engine.rereadTerminalGlyphs(componentId));
+        requests.add(() -> engine.apply(new SimulationInput.RereadGlyphs(componentId)));
     }
 
     /**
@@ -782,7 +758,7 @@ public final class SimulationThread implements AutoCloseable {
     private void setAssignments(List<InputAssignment> assignments, List<InputOutcome> outcomes) {
         for (InputAssignment input : assignments) {
             try {
-                engine.setInput(input.componentId(), input.value());
+                engine.apply(new SimulationInput.SetInput(input.componentId(), input.value()));
                 outcomes.add(InputOutcome.accepted(input.componentId()));
             } catch (IllegalArgumentException exception) {
                 outcomes.add(InputOutcome.rejected(input.componentId(), String.valueOf(exception.getMessage())));

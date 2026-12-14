@@ -22,7 +22,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
-import java.util.function.IntSupplier;
 
 /**
  * Event-driven simulator. Single-threaded: call it only from one thread
@@ -66,6 +65,8 @@ public final class SimulationEngine {
     private PauseNotice pendingPause;
     /** How many pause requests were kept so far (never reset): the sequence of the next notice. */
     private long pauseRequests;
+    /** Told of every input before it applies; null when nobody listens. */
+    private InputListener inputListener;
 
     Scheduler scheduler() {
         return scheduler;
@@ -161,26 +162,16 @@ public final class SimulationEngine {
     }
 
     /**
-     * {@link #setInput} that also reports the nets that changed (a push button pressed or released while paused, shown
-     * as a step like a click).
-     */
-    public StepResult setInputTracked(String componentId, Value value) {
-        Set<String> changed = startTracking();
-        try {
-            setInput(componentId, value);
-        } finally {
-            changedNets = null;
-        }
-        return new StepResult(now(), now(), changed, nextEventTime());
-    }
-
-    /**
      * Makes input component {@code componentId} (a switch, a push button or an input pin) drive {@code value} and
      * applies the zero-delay effects now, like {@link #interact}. Used by the truth-table evaluator (M6.1-C) on its own
      * engines.
      * An unknown id, a component that is not an input or a value of another width throws IllegalArgumentException.
      */
     public void setInput(String componentId, Value value) {
+        apply(new SimulationInput.SetInput(componentId, value));
+    }
+
+    private void applySetInput(String componentId, Value value) {
         ComponentInstance instance = instances.get(componentId);
         if (instance == null) {
             throw new IllegalArgumentException("no component " + componentId);
@@ -394,6 +385,10 @@ public final class SimulationEngine {
     }
 
     public void interact(String componentId) {
+        apply(new SimulationInput.Interact(componentId));
+    }
+
+    private void applyInteract(String componentId) {
         ComponentInstance instance = instances.get(componentId);
         if (instance != null && instance.behavior.isInteractive()) {
             instance.behavior.interact(instance);
@@ -404,22 +399,15 @@ public final class SimulationEngine {
 
     /** Clicks bit {@code bit} of a multi-bit switch ({@link Behavior#interactBit}); applies its effects now. */
     public void interactBit(String componentId, int bit) {
+        apply(new SimulationInput.InteractBit(componentId, bit));
+    }
+
+    private void applyInteractBit(String componentId, int bit) {
         ComponentInstance instance = instances.get(componentId);
         if (instance != null && instance.behavior.isInteractive()) {
             instance.behavior.interactBit(instance, bit);
             scheduler.runUntil(now());
         }
-    }
-
-    /** {@link #interactBit} that also reports the nets that changed (a bit clicked while paused). */
-    public StepResult interactBitTracked(String componentId, int bit) {
-        Set<String> changed = startTracking();
-        try {
-            interactBit(componentId, bit);
-        } finally {
-            changedNets = null;
-        }
-        return new StepResult(now(), now(), changed, nextEventTime());
     }
 
     /**
@@ -428,7 +416,10 @@ public final class SimulationEngine {
      * component that does not take typing.
      */
     public int typeBytes(String componentId, byte[] bytes) {
-        Objects.requireNonNull(bytes, "bytes");
+        return apply(new SimulationInput.TypeBytes(componentId, bytes)).taken();
+    }
+
+    private int applyTypeBytes(String componentId, byte[] bytes) {
         ComponentInstance instance = instances.get(componentId);
         if (instance == null || !instance.behavior.acceptsTyping()) {
             return 0;
@@ -444,9 +435,13 @@ public final class SimulationEngine {
      * took only in part counts as not taken.
      */
     public int typeCharacters(String componentId, List<byte[]> characters) {
+        return apply(new SimulationInput.TypeCharacters(componentId, characters)).taken();
+    }
+
+    private int applyTypeCharacters(String componentId, List<byte[]> characters) {
         int taken = 0;
         for (byte[] character : characters) {
-            if (typeBytes(componentId, character) < character.length) {
+            if (applyTypeBytes(componentId, character) < character.length) {
                 break;
             }
             taken++;
@@ -455,29 +450,14 @@ public final class SimulationEngine {
     }
 
     /**
-     * Typing ({@link #typeBytes} or {@link #typeCharacters}) that also reports the nets that changed (typing while
-     * paused is shown as a step, like a click): {@code typing} runs now and its answer comes with the step.
-     */
-    TypedStep typedTracked(IntSupplier typing) {
-        Set<String> changed = startTracking();
-        int taken;
-        try {
-            taken = typing.getAsInt();
-        } finally {
-            changedNets = null;
-        }
-        return new TypedStep(taken, new StepResult(now(), now(), changed, nextEventTime()));
-    }
-
-    /** What a {@link #typedTracked} typing took (bytes or characters), and the step it makes. */
-    record TypedStep(int taken, StepResult step) {
-    }
-
-    /**
      * An edit of the not-yet-read typed text of component {@code componentId} ({@link Behavior#editTyping}); its
      * zero-delay effects apply now. An unknown id or a component that does not take typing changes nothing.
      */
     public void editTyping(String componentId, TypingEdit edit) {
+        apply(new SimulationInput.EditTyping(componentId, edit));
+    }
+
+    private void applyEditTyping(String componentId, TypingEdit edit) {
         Objects.requireNonNull(edit, "edit");
         ComponentInstance instance = instances.get(componentId);
         if (instance != null && instance.behavior.acceptsTyping()) {
@@ -486,23 +466,16 @@ public final class SimulationEngine {
         }
     }
 
-    /** {@link #editTyping} that also reports the nets that changed (an edit while paused). */
-    public StepResult editTypingTracked(String componentId, TypingEdit edit) {
-        Set<String> changed = startTracking();
-        try {
-            editTyping(componentId, edit);
-        } finally {
-            changedNets = null;
-        }
-        return new StepResult(now(), now(), changed, nextEventTime());
-    }
-
     /**
      * «Restaurar contenido inicial»: component {@code componentId} (a RAM) goes back to its initial contents
      * ({@link Behavior#restoreInitialState}) and its zero-delay effects apply now; the rest of the circuit and the
      * time go on. An unknown id or a component without contents changes nothing.
      */
     public void restoreInitialState(String componentId) {
+        apply(new SimulationInput.RestoreMemory(componentId));
+    }
+
+    private void applyRestoreMemory(String componentId) {
         ComponentInstance instance = instances.get(componentId);
         if (instance != null) {
             instance.behavior.restoreInitialState(instance);
@@ -538,6 +511,10 @@ public final class SimulationEngine {
      * and every other part go on. An unknown id or another part changes nothing. Not an edit, not a step.
      */
     public void clearTerminal(String componentId) {
+        apply(new SimulationInput.ClearTerminal(componentId));
+    }
+
+    private void applyClearTerminal(String componentId) {
         terminal(componentId).ifPresent(TerminalScreenPart::clearScreen);
     }
 
@@ -547,6 +524,10 @@ public final class SimulationEngine {
      * and the reading goes on as the simulation runs. An unknown id or another part changes nothing. Not an edit.
      */
     public void rereadTerminalGlyphs(String componentId) {
+        apply(new SimulationInput.RereadGlyphs(componentId));
+    }
+
+    private void applyRereadGlyphs(String componentId) {
         ComponentInstance instance = instances.get(componentId);
         if (instance != null && instance.behavior instanceof TerminalBehavior terminal) {
             terminal.rereadGlyphs(instance);
@@ -718,6 +699,10 @@ public final class SimulationEngine {
      * @return whether some component shows another state after it (false: every value was driven already)
      */
     public boolean takeLiveValues(Map<String, Map<String, Object>> parametersById) {
+        return apply(new SimulationInput.TakeLiveValues(parametersById)).changed();
+    }
+
+    private boolean applyTakeLiveValues(Map<String, Map<String, Object>> parametersById) {
         boolean changed = false;
         for (Map.Entry<String, Map<String, Object>> entry : parametersById.entrySet()) {
             ComponentInstance instance = instances.get(entry.getKey());
@@ -738,25 +723,70 @@ public final class SimulationEngine {
      * does; empty when no component changed, so a click's own step is not covered by an empty one.
      */
     public Optional<StepResult> takeLiveValuesTracked(Map<String, Map<String, Object>> parametersById) {
-        Set<String> changed = startTracking();
-        boolean anyChanged;
-        try {
-            anyChanged = takeLiveValues(parametersById);
-        } finally {
-            changedNets = null;
-        }
-        return anyChanged ? Optional.of(new StepResult(now(), now(), changed, nextEventTime())) : Optional.empty();
+        InputResult.Tracked tracked = applyTracked(new SimulationInput.TakeLiveValues(parametersById));
+        return tracked.result().changed() ? Optional.of(tracked.step()) : Optional.empty();
     }
 
     /** {@link #interact} that also reports the nets that changed (a switch clicked while paused, M6.1-B). */
     public StepResult interactTracked(String componentId) {
+        return applyTracked(new SimulationInput.Interact(componentId)).step();
+    }
+
+    /**
+     * Applies one {@link SimulationInput}, the single way an input reaches the engine (the public input methods and
+     * the simulation thread end here): the {@linkplain #setInputListener input listener} sees it first, then its
+     * effects apply at the current time, zero-delay ones included.
+     *
+     * @throws IllegalArgumentException for {@link SimulationInput.SetInput} on an unknown id, a part that is not an
+     *                                  input or a value of another width
+     */
+    public InputResult apply(SimulationInput input) {
+        Objects.requireNonNull(input, "input");
+        if (inputListener != null) {
+            inputListener.beforeInput(scheduler.eventsRun(), input);
+        }
+        return switch (input) {
+            case SimulationInput.Interact interact -> applied(() -> applyInteract(interact.componentId()));
+            case SimulationInput.InteractBit click -> applied(() -> applyInteractBit(click.componentId(), click.bit()));
+            case SimulationInput.SetInput set -> applied(() -> applySetInput(set.componentId(), set.value()));
+            case SimulationInput.TakeLiveValues live ->
+                    new InputResult(0, applyTakeLiveValues(live.parametersById()));
+            case SimulationInput.TypeBytes typing ->
+                    new InputResult(applyTypeBytes(typing.componentId(), typing.bytes()), true);
+            case SimulationInput.TypeCharacters typing ->
+                    new InputResult(applyTypeCharacters(typing.componentId(), typing.characters()), true);
+            case SimulationInput.EditTyping edit -> applied(() -> applyEditTyping(edit.componentId(), edit.edit()));
+            case SimulationInput.RestoreMemory restore -> applied(() -> applyRestoreMemory(restore.componentId()));
+            case SimulationInput.ClearTerminal clear -> applied(() -> applyClearTerminal(clear.componentId()));
+            case SimulationInput.RereadGlyphs reread -> applied(() -> applyRereadGlyphs(reread.componentId()));
+        };
+    }
+
+    private static InputResult applied(Runnable effect) {
+        effect.run();
+        return InputResult.APPLIED;
+    }
+
+    /**
+     * {@link #apply} that also reports the nets that changed (an input while paused is shown as a step, like a click).
+     */
+    public InputResult.Tracked applyTracked(SimulationInput input) {
         Set<String> changed = startTracking();
+        InputResult result;
         try {
-            interact(componentId);
+            result = apply(input);
         } finally {
             changedNets = null;
         }
-        return new StepResult(now(), now(), changed, nextEventTime());
+        return new InputResult.Tracked(result, new StepResult(now(), now(), changed, nextEventTime()));
+    }
+
+    /**
+     * Sets the {@link InputListener} that sees every input before {@link #apply} applies it; null (the default) for
+     * none.
+     */
+    public void setInputListener(InputListener listener) {
+        inputListener = listener;
     }
 
     /**
