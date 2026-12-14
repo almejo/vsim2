@@ -1,6 +1,8 @@
 package cl.almejo.vsim.core.terminal;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * The escape-sequence state machine of VT100-xterm mode (spec §6), fed decoded characters one at a time. It keeps its
@@ -79,6 +81,17 @@ final class ControlSequenceParser {
         }
     }
 
+    /**
+     * A parser at one instant («volver atrás»): where it is in a sequence and what it gathered so far (the parameters
+     * up to the current one).
+     */
+    record SavedState(State state, int length, List<Integer> parameters, boolean ignoringExtraParameters,
+                      int privateMarker, boolean unsupported) {
+        SavedState {
+            parameters = List.copyOf(parameters);
+        }
+    }
+
     /** The one {@link Pending} action, so feeding a sequence allocates nothing per byte. */
     static final Pending PENDING = new Pending();
     /** Longer sequences are abandoned (spec §6), counting the ESC. */
@@ -98,7 +111,8 @@ final class ControlSequenceParser {
     private static final int MAXIMUM_PARAMETER_VALUE = 99_999;
     private static final int DECIMAL = 10;
 
-    private enum State { GROUND, ESCAPE, ESCAPE_INTERMEDIATE, CONTROL_SEQUENCE, CONTROL_STRING }
+    /** Where the parser is in a sequence. */
+    enum State { GROUND, ESCAPE, ESCAPE_INTERMEDIATE, CONTROL_SEQUENCE, CONTROL_STRING }
 
     private State state = State.GROUND;
     private int length;
@@ -112,6 +126,28 @@ final class ControlSequenceParser {
     /** Whether no sequence is in progress; then printable characters and controls go straight to the screen. */
     boolean inGround() {
         return state == State.GROUND;
+    }
+
+    /** The sequence in progress now, if any. */
+    SavedState saved() {
+        List<Integer> gathered = new ArrayList<>(parameterCount);
+        for (int index = 0; index < parameterCount; index++) {
+            gathered.add(parameters[index]);
+        }
+        return new SavedState(state, length, gathered, ignoringExtraParameters, privateMarker, unsupported);
+    }
+
+    /** Puts back what {@link #saved()} gave. */
+    void restore(SavedState saved) {
+        state = saved.state();
+        length = saved.length();
+        parameterCount = saved.parameters().size();
+        for (int index = 0; index < parameterCount; index++) {
+            parameters[index] = saved.parameters().get(index);
+        }
+        ignoringExtraParameters = saved.ignoringExtraParameters();
+        privateMarker = saved.privateMarker();
+        unsupported = saved.unsupported();
     }
 
     /** Leaves any sequence in progress. */

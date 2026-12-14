@@ -5,7 +5,11 @@ import cl.almejo.vsim.core.terminal.GlyphCache;
 import cl.almejo.vsim.core.terminal.TerminalScreen;
 import cl.almejo.vsim.core.value.Value;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * How a Terminal with «Generador de caracteres: Memoria externa» reads its glyphs (spec §8.8, decision 8). Each code
@@ -19,6 +23,31 @@ import java.util.Arrays;
  * «Releer la ROM de caracteres» ({@link #reread}) empties it and reads every code on the screen again.
  */
 final class CharacterRomScan {
+
+    /**
+     * A scan at one instant («volver atrás»): the glyphs, the codes resolved and queued, the codes still to read in
+     * order, the code being read with its row and the bits so far, and the scan number the queued read carries (saved
+     * with the queue it guards).
+     */
+    record SavedState(GlyphCache glyphs, BitSet resolved, BitSet queued, List<Integer> pending, boolean scanning,
+                      int code, int row, long bitmap, boolean undefined, long scanNumber) {
+        SavedState {
+            Objects.requireNonNull(glyphs, "glyphs");
+            resolved = (BitSet) resolved.clone();
+            queued = (BitSet) queued.clone();
+            pending = List.copyOf(pending);
+        }
+
+        @Override
+        public BitSet resolved() {
+            return (BitSet) resolved.clone();
+        }
+
+        @Override
+        public BitSet queued() {
+            return (BitSet) queued.clone();
+        }
+    }
 
     private static final Value FIRST_CODE = Value.of(TerminalPinout.CODE_WIDTH, 0);
     private static final Value FIRST_ROW = Value.of(TerminalPinout.ROW_WIDTH, 0);
@@ -55,6 +84,46 @@ final class CharacterRomScan {
     void adoptFrom(CharacterRomScan previous) {
         glyphs = previous.glyphs;
         System.arraycopy(previous.resolved, 0, resolved, 0, resolved.length);
+    }
+
+    /** The scan now; the glyph cache is shared (it is immutable). */
+    SavedState saved() {
+        List<Integer> waiting = new ArrayList<>(pendingCount);
+        for (int index = 0; index < pendingCount; index++) {
+            waiting.add(pending[(pendingFirst + index) % pending.length]);
+        }
+        return new SavedState(glyphs, bitsOf(resolved), bitsOf(queued), waiting, scanning, code, row, bitmap,
+                undefined, scanNumber);
+    }
+
+    /** Puts back what {@link #saved()} gave; the codes still to read start the ring again at its first place. */
+    void restore(SavedState state) {
+        glyphs = state.glyphs();
+        BitSet resolvedCodes = state.resolved();
+        BitSet queuedCodes = state.queued();
+        for (int codePoint = 0; codePoint < GlyphCache.CODES; codePoint++) {
+            resolved[codePoint] = resolvedCodes.get(codePoint);
+            queued[codePoint] = queuedCodes.get(codePoint);
+        }
+        pendingFirst = 0;
+        pendingCount = state.pending().size();
+        for (int index = 0; index < pendingCount; index++) {
+            pending[index] = state.pending().get(index);
+        }
+        scanning = state.scanning();
+        code = state.code();
+        row = state.row();
+        bitmap = state.bitmap();
+        undefined = state.undefined();
+        scanNumber = state.scanNumber();
+    }
+
+    private static BitSet bitsOf(boolean[] flags) {
+        BitSet bits = new BitSet(flags.length);
+        for (int index = 0; index < flags.length; index++) {
+            bits.set(index, flags[index]);
+        }
+        return bits;
     }
 
     /** At the start (and after a rebuild): CODE and ROW drive 0, and every code already on the screen is queued. */

@@ -13,6 +13,23 @@ import java.util.Objects;
  */
 public final class KeyQueue {
 
+    /**
+     * A queue at one instant, for «volver atrás»: its capacity, its bytes and its cursor. The {@link #version()} is not
+     * part of it: a restored queue gets a newer version, so a view never mistakes it for one it already showed.
+     */
+    public record State(int capacity, List<Integer> bytes, int cursor) {
+        public State {
+            bytes = List.copyOf(bytes);
+        }
+
+        /** Rough bytes this state holds: a boxed reference per byte and the record itself. */
+        public long estimatedBytes() {
+            return STATE_BYTES + (long) bytes.size() * Integer.BYTES * 2;
+        }
+    }
+
+    /** Rough cost of a {@link State} with no byte. */
+    private static final long STATE_BYTES = 64;
     private static final int BYTE_MASK = 0xFF;
     private static final int CONTINUATION_MASK = 0xC0;
     private static final int CONTINUATION_BITS = 0x80;
@@ -117,6 +134,23 @@ public final class KeyQueue {
         if (cursor != cursorBefore || bytes.size() != sizeBefore) {
             version++;
         }
+    }
+
+    /** What this queue holds now; a later change here leaves it as it is. */
+    public State state() {
+        return new State(capacity, bytes, cursor);
+    }
+
+    /**
+     * A queue holding what {@code state} held, with a version newer than this queue's, so a view of this one sees the
+     * change. This queue is left as it is.
+     */
+    public KeyQueue restoredFrom(State state) {
+        KeyQueue restored = new KeyQueue(state.capacity());
+        restored.bytes.addAll(state.bytes());
+        restored.cursor = state.cursor();
+        restored.version = version + 1;
+        return restored;
     }
 
     /** The first {@code limit} bytes, as a new list. */

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.terminal.KeyEncoding;
 import cl.almejo.vsim.core.terminal.KeyQueue;
@@ -11,6 +12,7 @@ import cl.almejo.vsim.core.value.Value;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * «Teclado»: a queue of typed bytes, Logisim's Keyboard timing. D always shows the head of the queue (0 when it is
@@ -24,6 +26,19 @@ import java.util.Map;
  * «Texto inicial» itself changed.
  */
 final class KeyboardBehavior implements Behavior {
+
+    /** A Teclado at one instant («volver atrás»): its queue with the cursor, and the clock's last value. */
+    record State(KeyQueue.State queue, Value clock) implements BehaviorState {
+        State {
+            Objects.requireNonNull(queue, "queue");
+            Objects.requireNonNull(clock, "clock");
+        }
+
+        @Override
+        public long estimatedBytes() {
+            return queue.estimatedBytes();
+        }
+    }
 
     /** D and AV follow the queue this long after it changes. */
     static final int OUTPUT_DELAY = 1;
@@ -55,6 +70,19 @@ final class KeyboardBehavior implements Behavior {
                     encoding.encoding() == TerminalEncoding.UTF8);
             adopted = true;
         }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(queue.state(), edge.lastClock());
+    }
+
+    /** The queue comes back with a newer version, so the part's picture and the typing window see it change. */
+    @Override
+    public void restoreState(BehaviorState state) {
+        State saved = (State) state;
+        queue = queue.restoredFrom(saved.queue());
+        edge.start(saved.clock());
     }
 
     @Override

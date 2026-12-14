@@ -15,9 +15,18 @@ final class Utf8Decoder {
         void accept(int codePoint, byte[] bytes);
     }
 
+    /**
+     * A decoder at one instant («volver atrás»): the bytes of a half-received character (packed, the first in the low
+     * byte), how many there are and what the next byte must be.
+     */
+    record SavedState(int pendingBytes, int pendingCount, int bytesNeeded, int codePoint, int lowestNext,
+                      int highestNext) {
+    }
+
     /** U+FFFD REPLACEMENT CHARACTER, shown for a bad sequence (spec §5). */
     static final int REPLACEMENT_CHARACTER = 0xFFFD;
     private static final int LONGEST_SEQUENCE = 4;
+    private static final int BYTE_MASK = 0xFF;
     private static final int LAST_ASCII = 0x7F;
     private static final int FIRST_CONTINUATION = 0x80;
     private static final int LAST_CONTINUATION = 0xBF;
@@ -91,6 +100,27 @@ final class Utf8Decoder {
     /** Whether a character has started and not finished. */
     boolean isPending() {
         return bytesNeeded > 0;
+    }
+
+    /** The half-received character now, if any. */
+    SavedState saved() {
+        int packed = 0;
+        for (int index = 0; index < pendingCount; index++) {
+            packed |= (pending[index] & BYTE_MASK) << (Byte.SIZE * index);
+        }
+        return new SavedState(packed, pendingCount, bytesNeeded, codePoint, lowestNext, highestNext);
+    }
+
+    /** Puts back what {@link #saved()} gave. */
+    void restore(SavedState state) {
+        for (int index = 0; index < state.pendingCount(); index++) {
+            pending[index] = (byte) (state.pendingBytes() >>> (Byte.SIZE * index));
+        }
+        pendingCount = state.pendingCount();
+        bytesNeeded = state.bytesNeeded();
+        codePoint = state.codePoint();
+        lowestNext = state.lowestNext();
+        highestNext = state.highestNext();
     }
 
     /** Forgets a half-received character. */

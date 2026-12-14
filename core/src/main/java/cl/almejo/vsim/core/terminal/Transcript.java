@@ -8,14 +8,21 @@ package cl.almejo.vsim.core.terminal;
  */
 final class Transcript {
 
+    /** The transcript at one instant («volver atrás»): the kept text and how much of it is kept. */
+    record SavedState(String text, int keep) {
+    }
+
     /** How many characters {@link #text()} returns at most. */
     static final int LIMIT = 4000;
 
     private final StringBuilder text = new StringBuilder();
     /** How many characters are kept: {@link #LIMIT}, or more when a longer suffix must still be matched. */
     private int keep = LIMIT;
+    /** The last {@link #saved()} while nothing changed since; null once something did. */
+    private SavedState saved;
 
     void append(int codePoint) {
+        saved = null;
         text.appendCodePoint(codePoint);
         if (text.length() > 2 * keep) {
             text.delete(0, cutBefore(text.length() - keep));
@@ -34,6 +41,7 @@ final class Transcript {
         }
         int last = text.offsetByCodePoints(length, -1);
         text.setLength(last);
+        saved = null;
     }
 
     /** The last {@link #LIMIT} characters. */
@@ -43,7 +51,10 @@ final class Transcript {
 
     /** From now on keeps at least {@code characters} (for a suffix longer than {@link #LIMIT}); never keeps less. */
     void keepAtLeast(int characters) {
-        keep = Math.max(keep, characters);
+        if (characters > keep) {
+            keep = characters;
+            saved = null;
+        }
     }
 
     /** Whether the text ends with {@code suffix}; costs the suffix's length, never a copy of the text. */
@@ -58,6 +69,22 @@ final class Transcript {
             }
         }
         return true;
+    }
+
+    /** The transcript now; the same object while nothing changed, so two photos share it. */
+    SavedState saved() {
+        if (saved == null) {
+            saved = new SavedState(text.toString(), keep);
+        }
+        return saved;
+    }
+
+    /** Puts back what {@link #saved()} gave. */
+    void restore(SavedState state) {
+        text.setLength(0);
+        text.append(state.text());
+        keep = state.keep();
+        saved = state;
     }
 
     Transcript copy() {

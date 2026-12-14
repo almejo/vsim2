@@ -2,6 +2,8 @@ package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.SharingBehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.TerminalState;
 import cl.almejo.vsim.core.component.VisibleState.UartRegisters;
@@ -15,6 +17,7 @@ import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicLong;
@@ -47,8 +50,46 @@ import java.util.concurrent.atomic.AtomicLong;
  * inicial»). With TX and RX pins a byte sent shows on TX and TXV is 1 until the next edge; on an edge with RXV = 1
  * the byte on RX enters the receiver, and RXR («receptor listo») says there is room for it, so a Teclado whose RE is
  * RXR never loses a key. CLR = 1 resets the registers at once (and the receiver with pins), winning over the clock.
+ *
+ * <p>«Volver atrás» saves the registers, the receiver, the integrated screen and the clock's last value; a restored
+ * screen starts a new byte-log epoch.
  */
 final class Uart16550Behavior implements Behavior, TerminalScreenPart {
+
+    /**
+     * What the registers keep between events: the ones a CPU writes, the FIFO and overrun flags, the last byte read and
+     * sent, the «THR vacío» interrupt and the TX strobe.
+     */
+    record Registers(int interruptEnable, int fifoControl, int lineControl, int modemControl, int scratch,
+                     int divisorLow, int divisorHigh, boolean fifosEnabled, boolean overrun, int lastRead,
+                     boolean transmitterInterruptPending, int lastTransmitted, boolean transmitterUndefined,
+                     boolean transmitStrobe) {
+    }
+
+    /** A UART at one instant («volver atrás»); the screen is empty with TX and RX pins. */
+    record State(Registers registers, KeyQueue.State received, Optional<TerminalScreen.State> screen, Value clock)
+            implements SharingBehaviorState {
+        State {
+            Objects.requireNonNull(registers, "registers");
+            Objects.requireNonNull(received, "received");
+            Objects.requireNonNull(screen, "screen");
+            Objects.requireNonNull(clock, "clock");
+        }
+
+        @Override
+        public long estimatedBytes() {
+            return received.estimatedBytes() + screen.map(TerminalScreen.State::estimatedBytes).orElse(0L);
+        }
+
+        @Override
+        public long estimatedBytesNotSharedWith(BehaviorState newer) {
+            if (!(newer instanceof State later) || screen.isPresent() != later.screen.isPresent()) {
+                return estimatedBytes();
+            }
+            return received.estimatedBytes()
+                    + screen.map(own -> own.estimatedBytesNotSharedWith(later.screen.orElseThrow())).orElse(0L);
+        }
+    }
 
     /** Q, IRQ and the line pins follow the registers this long after they change. */
     static final int OUTPUT_DELAY = 1;
@@ -137,19 +178,9 @@ final class Uart16550Behavior implements Behavior, TerminalScreenPart {
         if (screen.isPresent() && uart.screen.isPresent()) {
             screen = Optional.of(uart.screen.get().adoptedWith(screen.get().settings()));
         }
-        interruptEnable = uart.interruptEnable;
-        fifoControl = uart.fifoControl;
-        lineControl = uart.lineControl;
-        modemControl = uart.modemControl;
-        scratch = uart.scratch;
-        divisorLow = uart.divisorLow;
-        divisorHigh = uart.divisorHigh;
-        fifosEnabled = uart.fifosEnabled && fifoDepth > 1;
-        overrun = uart.overrun;
-        lastRead = uart.lastRead;
-        transmitterInterruptPending = uart.transmitterInterruptPending;
-        lastTransmitted = uart.lastTransmitted;
-        transmitterUndefined = uart.transmitterUndefined;
+        restoreRegisters(uart.registersNow());
+        fifosEnabled = fifosEnabled && fifoDepth > 1;
+        transmitStrobe = false;
         // a new «Texto inicial» or another line starts the receiver over, as «Reiniciar» would
         if (uart.integrated == integrated && (!integrated || uart.initialText.equals(initialText))) {
             // the integrated queue holds typed text: a character the new capacity would cut in half goes whole, as in
@@ -158,6 +189,43 @@ final class Uart16550Behavior implements Behavior, TerminalScreenPart {
                     integrated && encoding.encoding() == TerminalEncoding.UTF8);
             adoptedQueue = true;
         }
+    }
+
+    @Override
+    public BehaviorState saveState() {
+        return new State(registersNow(), received.state(), screen.map(TerminalScreen::saveState), edge.lastClock());
+    }
+
+    @Override
+    public void restoreState(BehaviorState state) {
+        State saved = (State) state;
+        restoreRegisters(saved.registers());
+        received = received.restoredFrom(saved.received());
+        saved.screen().ifPresent(screenState -> screen.orElseThrow().restoreState(screenState));
+        edge.start(saved.clock());
+    }
+
+    private Registers registersNow() {
+        return new Registers(interruptEnable, fifoControl, lineControl, modemControl, scratch, divisorLow,
+                divisorHigh, fifosEnabled, overrun, lastRead, transmitterInterruptPending, lastTransmitted,
+                transmitterUndefined, transmitStrobe);
+    }
+
+    private void restoreRegisters(Registers registers) {
+        interruptEnable = registers.interruptEnable();
+        fifoControl = registers.fifoControl();
+        lineControl = registers.lineControl();
+        modemControl = registers.modemControl();
+        scratch = registers.scratch();
+        divisorLow = registers.divisorLow();
+        divisorHigh = registers.divisorHigh();
+        fifosEnabled = registers.fifosEnabled();
+        overrun = registers.overrun();
+        lastRead = registers.lastRead();
+        transmitterInterruptPending = registers.transmitterInterruptPending();
+        lastTransmitted = registers.lastTransmitted();
+        transmitterUndefined = registers.transmitterUndefined();
+        transmitStrobe = registers.transmitStrobe();
     }
 
     @Override

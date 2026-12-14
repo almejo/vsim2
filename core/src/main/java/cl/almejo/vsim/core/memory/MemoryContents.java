@@ -195,12 +195,7 @@ public final class MemoryContents {
 
     @Override
     public int hashCode() {
-        int hash = 17;
-        for (Map.Entry<Long, long[]> entry : pages.entrySet()) {
-            hash = 31 * hash + entry.getKey().hashCode();
-            hash = 31 * hash + Arrays.hashCode(entry.getValue());
-        }
-        return hash;
+        return MemoryPages.hashOf(pages);
     }
 
     @Override

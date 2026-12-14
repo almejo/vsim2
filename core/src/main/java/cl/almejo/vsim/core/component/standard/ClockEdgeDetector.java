@@ -43,6 +43,14 @@ public final class ClockEdgeDetector {
         previous = clock;
     }
 
+    /**
+     * The clock's last value: what the next step is compared with. Saved by the parts that keep a detector, and put
+     * back with {@link #start}, for «volver atrás».
+     */
+    Value lastClock() {
+        return previous;
+    }
+
     /** Whether the clock going from its last value to {@code clock} is the chosen edge; remembers {@code clock}. */
     public boolean step(Value clock) {
         Value before = previous;

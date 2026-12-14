@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.terminal;
 
+import cl.almejo.vsim.core.memory.MemoryPages;
 import cl.almejo.vsim.core.terminal.ColorReference.PaletteIndex;
 import cl.almejo.vsim.core.terminal.ColorReference.Rgb;
 import cl.almejo.vsim.core.terminal.ControlSequenceParser.Action;
@@ -10,6 +11,7 @@ import cl.almejo.vsim.core.terminal.ControlSequenceParser.Execute;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -26,6 +28,10 @@ import java.util.function.IntConsumer;
  * it stays there with a <em>pending wrap</em>, and the next printable character first goes to the next row (VT style,
  * and exactly Logisim's «commit when the row is full»). Writing a byte is amortised O(1): only scrolling moves rows,
  * and it moves references, never cells.
+ *
+ * <p>For «volver atrás» a screen {@linkplain #saveState() saves} an immutable {@link State} and
+ * {@linkplain #restoreState restores} one; a restored screen gets a newer {@link #version()} and a byte log of a new
+ * epoch, so the window, the byte monitor and the sounds see that it went back.
  */
 public final class TerminalScreen {
 
@@ -47,12 +53,16 @@ public final class TerminalScreen {
     private static final byte[] NO_BYTES = {};
     /** DECTCEM, {@code ESC[?25h} / {@code ESC[?25l}. */
     private static final int CURSOR_VISIBILITY_MODE = 25;
+    /** Rough size of a reference, for the history's memory account. */
+    private static final long REFERENCE_BYTES = 8;
+    /** Rough cost of the small parts of a {@link State} (cursor, counters, decoder, parser). */
+    private static final long FIXED_STATE_BYTES = 512;
 
     private final TerminalSettings settings;
     private final TerminalCell[][] cells;
     private final ArrayDeque<TerminalCell[]> history = new ArrayDeque<>();
     private final Transcript transcript;
-    private final ByteLog byteLog;
+    private ByteLog byteLog;
     private final Utf8Decoder decoder = new Utf8Decoder();
     private final ControlSequenceParser parser = new ControlSequenceParser();
     private final Utf8Decoder.Sink characterSink = this::character;
@@ -73,10 +83,153 @@ public final class TerminalScreen {
     private long lastWrittenSerial;
     private int lastPrintedCodePoint = ' ';
     private TerminalFrame frame;
+    /** Grows whenever the history changes, so a photo knows whether it can share the last one's history. */
+    private long historyChanges;
+    /** The last state saved or restored, with the version and history change it was taken at. */
+    private State lastState;
+    private long lastStateVersion;
+    private long lastStateHistoryChanges;
 
     /** What DECSC and {@code ESC[s} keep. */
     private record SavedCursor(int row, int column, boolean pendingWrap, CellStyle style) {
         static final SavedCursor HOME = new SavedCursor(0, 0, false, CellStyle.PLAIN);
+    }
+
+    /** The cursor and the style of a {@link State}. */
+    private record Cursor(int row, int column, boolean pendingWrap, boolean visible, CellStyle style,
+                          TerminalCell erasedCell, SavedCursor savedCursor) {
+    }
+
+    /** The time and the counters of a {@link State}. */
+    private record Counters(long time, long bellCount, long printedCount, long scrollOrClearCount,
+                            Optional<CellPosition> lastWritten, long lastWrittenSerial, int lastPrintedCodePoint) {
+    }
+
+    /**
+     * Rows of cells in a {@link State}: the screen's own rows copied, the history's rows shared (a row never changes
+     * once it scrolled off). Equal when the cells are, comparing a shared row by reference first.
+     */
+    private record Rows(List<TerminalCell[]> rows) {
+
+        static Rows copyOf(List<TerminalCell[]> source) {
+            List<TerminalCell[]> copies = new ArrayList<>(source.size());
+            for (TerminalCell[] row : source) {
+                copies.add(row.clone());
+            }
+            return new Rows(Collections.unmodifiableList(copies));
+        }
+
+        static Rows sharing(Collection<TerminalCell[]> source) {
+            return new Rows(Collections.unmodifiableList(new ArrayList<>(source)));
+        }
+
+        /** Rough bytes of the rows themselves: a reference per cell and per row. */
+        long estimatedBytes() {
+            long bytes = (long) rows.size() * REFERENCE_BYTES;
+            for (TerminalCell[] row : rows) {
+                bytes += (long) row.length * REFERENCE_BYTES;
+            }
+            return bytes;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof Rows that) || that.rows.size() != rows.size()) {
+                return false;
+            }
+            for (int index = 0; index < rows.size(); index++) {
+                TerminalCell[] row = rows.get(index);
+                TerminalCell[] otherRow = that.rows.get(index);
+                if (row != otherRow && !Arrays.equals(row, otherRow)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public int hashCode() {
+            int hash = 1;
+            for (TerminalCell[] row : rows) {
+                hash = 31 * hash + Arrays.hashCode(row);
+            }
+            return hash;
+        }
+    }
+
+    /**
+     * A screen at one instant, for «volver atrás» (spec 2026-12-14-volver-atras-design §4.2, §4.9): cells, history,
+     * transcript, byte log, a half-received character or sequence, cursor, style and counters. Immutable; consecutive
+     * states of one screen share the parts that did not change. Equal when restoring either gives the same screen.
+     */
+    public static final class State {
+
+        private final Rows cells;
+        private final Rows history;
+        private final Transcript.SavedState transcript;
+        private final ByteLog.SavedState byteLog;
+        private final Utf8Decoder.SavedState decoder;
+        private final ControlSequenceParser.SavedState parser;
+        private final Cursor cursor;
+        private final Counters counters;
+
+        private State(Rows cells, Rows history, Transcript.SavedState transcript, ByteLog.SavedState byteLog,
+                      Utf8Decoder.SavedState decoder, ControlSequenceParser.SavedState parser, Cursor cursor,
+                      Counters counters) {
+            this.cells = cells;
+            this.history = history;
+            this.transcript = transcript;
+            this.byteLog = byteLog;
+            this.decoder = decoder;
+            this.parser = parser;
+            this.cursor = cursor;
+            this.counters = counters;
+        }
+
+        /** Rough bytes of the whole state: the cells, the history's rows, the transcript and the byte log. */
+        public long estimatedBytes() {
+            return FIXED_STATE_BYTES + cells.estimatedBytes() + history.estimatedBytes()
+                    + (long) transcript.text().length() * Character.BYTES
+                    + byteLog.estimatedBytesNotSharedWith(new ByteLog.SavedState(MemoryPages.EMPTY,
+                    MemoryPages.EMPTY, 0, 0));
+        }
+
+        /**
+         * Rough bytes this state holds that {@code newer}, a later state of the same screen, does not share with it.
+         * A history that differs counts its list only: most of its rows are shared with the newer one.
+         */
+        public long estimatedBytesNotSharedWith(State newer) {
+            if (newer == this) {
+                return 0;
+            }
+            long historyBytes = history == newer.history ? 0 : (long) history.rows().size() * REFERENCE_BYTES;
+            long cellBytes = cells == newer.cells ? 0 : cells.estimatedBytes();
+            long transcriptBytes = transcript == newer.transcript ? 0
+                    : (long) transcript.text().length() * Character.BYTES;
+            return FIXED_STATE_BYTES + cellBytes + historyBytes + transcriptBytes
+                    + byteLog.estimatedBytesNotSharedWith(newer.byteLog);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return this == other || other instanceof State that && cursor.equals(that.cursor)
+                    && counters.equals(that.counters) && decoder.equals(that.decoder) && parser.equals(that.parser)
+                    && transcript.equals(that.transcript) && byteLog.equals(that.byteLog) && cells.equals(that.cells)
+                    && history.equals(that.history);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(cursor, counters, decoder, parser, transcript, byteLog, cells, history);
+        }
+
+        @Override
+        public String toString() {
+            return "TerminalScreen.State[" + counters + ", " + history.rows().size() + " history rows]";
+        }
     }
 
     /** An empty screen with the cursor at the top-left corner. */
@@ -124,7 +277,7 @@ public final class TerminalScreen {
 
     /** CLR: empties the screen and the history and homes the cursor. The transcript and the byte log stay. */
     public void clear() {
-        history.clear();
+        clearHistory();
         eraseRows(0, settings.rows());
         moveCursor(0, 0);
         lastWritten = null;
@@ -159,6 +312,78 @@ public final class TerminalScreen {
         adopted.time = time;
         adopted.version = version + 1;
         return adopted;
+    }
+
+    /**
+     * Everything this screen keeps (the version and the byte log's epoch aside): an immutable copy that shares with
+     * the last one the parts that did not change since (the cells, the history, the transcript, the byte log's
+     * pages); a screen that did not change at all gives the last state itself.
+     */
+    public State saveState() {
+        State state = new State(savedCells(), savedHistory(), transcript.saved(), byteLog.saved(), decoder.saved(),
+                parser.saved(), new Cursor(cursorRow, cursorColumn, pendingWrap, cursorVisible, style, erasedCell,
+                savedCursor), new Counters(time, bellCount, printedCount, scrollOrClearCount,
+                Optional.ofNullable(lastWritten), lastWrittenSerial, lastPrintedCodePoint));
+        if (!state.equals(lastState)) {
+            rememberState(state);
+        }
+        return lastState;
+    }
+
+    private Rows savedCells() {
+        return lastState != null && lastStateVersion == version ? lastState.cells : Rows.copyOf(Arrays.asList(cells));
+    }
+
+    private Rows savedHistory() {
+        return lastState != null && lastStateHistoryChanges == historyChanges ? lastState.history
+                : Rows.sharing(history);
+    }
+
+    private void rememberState(State state) {
+        lastState = state;
+        lastStateVersion = version;
+        lastStateHistoryChanges = historyChanges;
+    }
+
+    /**
+     * Puts back what {@link #saveState()} gave (on this screen, or one with the same settings). The version goes
+     * forward, never back, and the byte log is a new epoch with the saved entries.
+     */
+    public void restoreState(State state) {
+        for (int row = 0; row < cells.length; row++) {
+            cells[row] = state.cells.rows().get(row).clone();
+        }
+        history.clear();
+        history.addAll(state.history.rows());
+        historyChanges++;
+        transcript.restore(state.transcript);
+        byteLog = ByteLog.restoredFrom(state.byteLog);
+        decoder.restore(state.decoder);
+        parser.restore(state.parser);
+        restoreCursor(state.cursor);
+        restoreCounters(state.counters);
+        changed();
+        rememberState(state);
+    }
+
+    private void restoreCursor(Cursor cursor) {
+        cursorRow = cursor.row();
+        cursorColumn = cursor.column();
+        pendingWrap = cursor.pendingWrap();
+        cursorVisible = cursor.visible();
+        style = cursor.style();
+        erasedCell = cursor.erasedCell();
+        savedCursor = cursor.savedCursor();
+    }
+
+    private void restoreCounters(Counters counters) {
+        time = counters.time();
+        bellCount = counters.bellCount();
+        printedCount = counters.printedCount();
+        scrollOrClearCount = counters.scrollOrClearCount();
+        lastWritten = counters.lastWritten().orElse(null);
+        lastWrittenSerial = counters.lastWrittenSerial();
+        lastPrintedCodePoint = counters.lastPrintedCodePoint();
     }
 
     /** Changes on every visible change (cells, cursor, bells), never on bytes that change nothing on the screen. */
@@ -401,6 +626,12 @@ public final class TerminalScreen {
         if (history.size() > settings.scrollbackLines()) {
             history.removeFirst();
         }
+        historyChanges++;
+    }
+
+    private void clearHistory() {
+        history.clear();
+        historyChanges++;
     }
 
     private void escape(int finalCharacter) {
@@ -485,7 +716,7 @@ public final class TerminalScreen {
             case 2 -> eraseRows(0, settings.rows());
             case 3 -> {
                 eraseRows(0, settings.rows());
-                history.clear();
+                clearHistory();
             }
             default -> {
                 return;
