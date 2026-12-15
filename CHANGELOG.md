@@ -16,6 +16,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - El medidor «Historia» de la barra de estado va a la izquierda, junto al tiempo y la velocidad de la simulación y separado por una línea, en vez de al final junto al estado de la IA.
 - Los avisos de la historia («se descartó la historia posterior», «se borró la historia…») ya no se pierden: la selección ya no los tapa en la barra de estado y además aparecen unos segundos en una franja arriba del circuito.
 - Mantener apretada F4 (o sus variantes) retrocede parejo también en circuitos grandes: las repeticiones de la tecla que llegan mientras un retroceso trabaja se juntan en uno solo, sin acumular atraso.
+- «Guardar historia para volver atrás» tiene también un botón en la barra de herramientas, justo antes de los ◀: queda hundido mientras el circuito de la pestaña guarda historia.
 - Los botones ◀ de Paso a paso van en espejo de los ▶ (◀ ciclo, ◀ flanco, ◀ evento | ▶ evento, ▶ flanco, ▶ ciclo), y «Guardar salida» de un Terminal, tras volver atrás, deja el archivo como estaba en ese instante, sin el futuro descartado y sin perder lo anterior.
 
 ## Versión 0.10 — 2026-12-13

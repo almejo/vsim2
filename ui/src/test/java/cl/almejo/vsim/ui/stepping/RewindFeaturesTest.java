@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.Action;
 import javax.swing.JButton;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -181,6 +182,25 @@ class RewindFeaturesTest {
             secondView.stepMode().dispose();
             secondView.view().dispose();
         }
+    }
+
+    @Test
+    void theToolbarToggleIsTheCheckItemsActionAlwaysEnabledAndFollowsTheCircuitsSwitch() {
+        JToggleButton toggle = features.keepHistoryButton();
+        assertThat(toggle.getAction()).as("one action for the menu and the button")
+                .isSameAs(features.keepHistoryAction());
+        assertThat(toggle.getIcon()).as("its own icon").isNotNull();
+        assertThat(toggle.isEnabled()).as("enabled with the history off and out of «Paso a paso»").isTrue();
+        assertThat(toggle.isSelected()).isFalse();
+
+        toggle.doClick();
+        awaitSimulation(openDocument);
+
+        assertThat(openDocument.keepsHistory()).isTrue();
+        assertThat(toggle.isSelected()).isTrue();
+        openDocument.setHistory(false, preferences.historyLimits()); // as the AI does, on the EDT
+        assertThat(toggle.isSelected()).as("it follows whoever switches it").isFalse();
+        assertThat(toggle.isEnabled()).isTrue();
     }
 
     @Test
@@ -366,7 +386,7 @@ class RewindFeaturesTest {
                 "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj");
         List<java.awt.Component> bar = Arrays.asList(view.toolBar().getComponents());
         int advance = bar.indexOf(stepMode.advanceButton());
-        assertThat(bar.subList(advance - 3, advance)).containsExactly(
+        assertThat(bar.subList(advance - 4, advance)).containsExactly(features.keepHistoryButton(),
                 features.rewindClockCycleButton(), features.rewindToClockEdgeButton(), features.rewindButton());
         java.awt.Component group = features.historyMeter();
         while (group.getParent() != view.statusBar()) {
@@ -388,7 +408,7 @@ class RewindFeaturesTest {
         features.dispose();
         features.dispose();
 
-        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 3);
+        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 4);
         assertThat(SwingUtilities.isDescendingFrom(features.historyMeter(), view.statusBar())).isFalse();
         assertThat(view.menu(MenuId.SIMULATION).getMenuComponentCount()).isEqualTo(menuItems - 4);
         assertThat(preferences.listenerCount()).isEqualTo(listeners - 1);

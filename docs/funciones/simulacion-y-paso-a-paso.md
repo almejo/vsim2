@@ -31,7 +31,7 @@ Parte de las [funciones de VSim 2](../funciones.md).
 
 ## Volver atrás
 
-- Simulación ▸ «Guardar historia para volver atrás» (un ítem con marca) prende la historia de la simulación del circuito de la pestaña: VSim recuerda lo que pasó para poder volver. Es de cada circuito: cada uno empieza con la historia apagada, prenderla en una pestaña no la prende en otra, y no se guarda en el archivo. La marca del menú muestra la del circuito de la pestaña activa. Apagada no cuesta nada; al apagarla se borra lo guardado.
+- Simulación ▸ «Guardar historia para volver atrás» (un ítem con marca) prende la historia de la simulación del circuito de la pestaña: VSim recuerda lo que pasó para poder volver. Es de cada circuito: cada uno empieza con la historia apagada, prenderla en una pestaña no la prende en otra, y no se guarda en el archivo. La marca del menú muestra la del circuito de la pestaña activa. El mismo interruptor está en la barra de herramientas como un botón que queda hundido mientras la historia está prendida, justo antes de los botones ◀ (siempre habilitado, sigue a la pestaña activa). Apagada no cuesta nada; al apagarla se borra lo guardado.
 - Tres acciones, espejo de los avances, van en el menú Simulación justo después de ellos y como botones ◀ a la izquierda de los ▶ en la barra, en espejo (◀ ciclo, ◀ flanco, ◀ evento | ▶ evento, ▶ flanco, ▶ ciclo: los pasos más chicos quedan juntos en el centro):
   - «Retroceder al evento anterior» (F4): vuelve al final del tiempo anterior con eventos; un clic en un interruptor cuenta como su propio paso.
   - «Retroceder al flanco anterior» (Mayús+F4): vuelve al flanco de reloj anterior, de subida o de bajada.
