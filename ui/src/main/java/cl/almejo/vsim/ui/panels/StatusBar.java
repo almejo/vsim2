@@ -11,8 +11,12 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSeparator;
+import javax.swing.SwingConstants;
 import javax.swing.Timer;
+import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.event.ComponentListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -35,6 +39,8 @@ public final class StatusBar extends JPanel {
     private static final String YIELDING_CONSTRAINTS = "wmin 0";
     private static final String ACTIVITY_CONSTRAINTS = "hidemode 3, wmin 0";
     private static final String INDICATOR_CONSTRAINTS = "";
+    /** Between a simulation indicator's separator and the indicator, in MigLayout units. */
+    private static final String SIMULATION_INDICATOR_GAP = "6";
 
     private final JLabel simulation = new JLabel();
     private final JLabel time = new JLabel();
@@ -66,11 +72,18 @@ public final class StatusBar extends JPanel {
     /** The {@link PauseNotice#sequence()} of the last pause the simulation ran on from; it is not said again. */
     private long pauseNoticeOver;
     private boolean runStateClickable;
+    /** While an important notice is shown ({@link #showImportantNotice}): the selection and the hint step aside. */
+    private boolean importantNoticeShown;
+    /** The notice given while an important one was shown, shown when that one ends. */
+    private Optional<Runnable> waitingNotice = Optional.empty();
     private final Timer noticeTimer;
     /** What extensions show while something happens (the AI's task strip), after the problems. */
     private final List<JComponent> activities = new ArrayList<>();
     /** What extensions always show (the AI's state), in the stable zone at the right end. */
     private final List<JComponent> indicators = new ArrayList<>();
+    /** What extensions show of the simulation's state (the history meter), right after the time and the speed. */
+    private final JPanel simulationIndicators = new JPanel(
+            new MigLayout("insets 0, gap 0", "", "[grow, center]"));
     /** The zoom control, at the very end (after the indicators); null until the window gives it. */
     private ZoomControl zoomControl;
 
@@ -80,12 +93,13 @@ public final class StatusBar extends JPanel {
 
     /** {@code noticeTimerFactory} builds the one-shot timer that hides a notice; tests pass a fake. */
     public StatusBar(Function<Runnable, Timer> noticeTimerFactory) {
-        // Columns, one per component before the push: state, time, speed, selection, hint (yields), notice (yields),
-        // the notice's button (hidemode 2: size 0 but its cell stays), the gesture phrase (yields).
+        // Columns, one per component before the push: state, time, speed, the simulation's indicators (the history
+        // meter), selection, hint (yields), notice (yields), the notice's button (hidemode 2: size 0 but its cell
+        // stays), the gesture phrase (yields).
         // Zones by priority (B01): when the bar is short the gesture help and the notice give way first (their whole
         // text stays in the tooltip), then an activity and the zoom slider; the state, the problems, the indicators
         // and the zoom percentage keep their width.
-        super(new MigLayout("insets 2 8 2 8", "[][][][][shrinkprio " + YIELDING_PRIORITY + "][shrinkprio "
+        super(new MigLayout("insets 2 8 2 8", "[][][][][][shrinkprio " + YIELDING_PRIORITY + "][shrinkprio "
                 + YIELDING_PRIORITY + "][][shrinkprio " + YIELDING_PRIORITY + "]push[][]"));
         noticeTimer = noticeTimerFactory.apply(this::hideNotice);
         add(simulation);
@@ -93,6 +107,10 @@ public final class StatusBar extends JPanel {
         add(time);
         achievedSpeed.setToolTipText(Messages.text("status.speedTip"));
         add(achievedSpeed);
+        simulationIndicators.setOpaque(false);
+        simulationIndicators.setVisible(false);
+        // hidemode 2 (size 0, cell kept) as for the notice's button: the columns after it keep their priorities
+        add(simulationIndicators, "hidemode 2, growy");
         add(selection);
         add(hint, YIELDING_CONSTRAINTS);
         add(notice, YIELDING_CONSTRAINTS);
@@ -307,6 +325,40 @@ public final class StatusBar extends JPanel {
         return () -> removeStrip(indicators, indicator);
     }
 
+    /**
+     * Adds {@code indicator} (a state of the simulation, like the history meter) to the left group, right after the
+     * time and the achieved speed, behind a vertical separator that comes and goes with it: the indicator's own
+     * visibility says whether both are shown. Returns what takes it back.
+     */
+    public Runnable addSimulationIndicator(JComponent indicator) {
+        JPanel strip = new JPanel(new MigLayout("insets 0, gap " + SIMULATION_INDICATOR_GAP, "[][]", "[grow, fill]"));
+        strip.setOpaque(false);
+        strip.add(new JSeparator(SwingConstants.VERTICAL), "growy");
+        strip.add(indicator, "aligny center");
+        ComponentListener follower = ComponentEvents.onShownOrHidden(() -> followIndicator(strip, indicator));
+        indicator.addComponentListener(follower);
+        simulationIndicators.add(strip, ACTIVITY_CONSTRAINTS);
+        followIndicator(strip, indicator);
+        return () -> {
+            indicator.removeComponentListener(follower);
+            simulationIndicators.remove(strip);
+            followIndicator(strip, indicator);
+        };
+    }
+
+    /** The strip shows while its indicator does, and the group while one of its strips does. */
+    private void followIndicator(JComponent strip, JComponent indicator) {
+        strip.setVisible(indicator.isVisible());
+        boolean anyShown = Stream.of(simulationIndicators.getComponents()).anyMatch(Component::isVisible);
+        simulationIndicators.setVisible(anyShown);
+        revalidate();
+        repaint();
+    }
+
+    JLabel selectionLabel() {
+        return selection;
+    }
+
     private int indexAfterFailure() {
         return getComponentZOrder(pauseNotice) + 1;
     }
@@ -382,7 +434,7 @@ public final class StatusBar extends JPanel {
 
     public void showSelection(int count) {
         selection.setText(count == 0 ? "" : Messages.format("status.selected", count));
-        selection.setVisible(count > 0);
+        selection.setVisible(count > 0 && !importantNoticeShown);
     }
 
     /**
@@ -405,7 +457,7 @@ public final class StatusBar extends JPanel {
      */
     public void showHint(String text) {
         hint.setText(text);
-        hint.setVisible(!text.isEmpty());
+        hint.setVisible(!text.isEmpty() && !importantNoticeShown);
     }
 
     /**
@@ -431,9 +483,30 @@ public final class StatusBar extends JPanel {
 
     /** Shows {@code text} for four seconds; a new notice replaces the one on screen and restarts the time. */
     public void showNotice(String text) {
+        if (importantNoticeShown) {
+            waitingNotice = Optional.of(() -> showNotice(text));
+            return;
+        }
         showNotice(text, NOTICE_MILLISECONDS);
         noticeAction.setVisible(false);
         noticeActionRun = () -> { };
+    }
+
+    /**
+     * Shows {@code text} like {@link #showNotice(String)}, but for its four seconds nothing takes its place: the
+     * selection and the hover hint step aside (they come back after it), and a notice given meanwhile waits and shows
+     * when it ends. For what the user must not miss, like a history of «volver atrás» cleared or its future discarded
+     * (the click that discards it also selects the part, and the selection would push a plain notice out of a short
+     * bar). A newer important notice replaces it.
+     */
+    public void showImportantNotice(String text) {
+        importantNoticeShown = true;
+        selection.setVisible(false);
+        hint.setVisible(false);
+        showNotice(text, NOTICE_MILLISECONDS);
+        noticeAction.setVisible(false);
+        noticeActionRun = () -> { };
+        revalidate();
     }
 
     /**
@@ -446,6 +519,10 @@ public final class StatusBar extends JPanel {
 
     /** {@link #showNotice(String, String, Runnable)} with {@code actionIcon} next to the button's text (or none). */
     public void showNotice(String text, String actionText, Icon actionIcon, Runnable action) {
+        if (importantNoticeShown) {
+            waitingNotice = Optional.of(() -> showNotice(text, actionText, actionIcon, action));
+            return;
+        }
         showNotice(text, ACTION_NOTICE_MILLISECONDS);
         noticeAction.setText(actionText);
         noticeAction.setIcon(actionIcon);
@@ -471,6 +548,20 @@ public final class StatusBar extends JPanel {
         notice.setVisible(false);
         noticeAction.setVisible(false);
         noticeActionRun = () -> { };
+        if (importantNoticeShown) {
+            endImportantNotice();
+        }
+    }
+
+    /** The important notice's time is over: the selection and the hint come back, then the notice that waited. */
+    private void endImportantNotice() {
+        importantNoticeShown = false;
+        selection.setVisible(!selection.getText().isEmpty());
+        hint.setVisible(!hint.getText().isEmpty());
+        Optional<Runnable> waiting = waitingNotice;
+        waitingNotice = Optional.empty();
+        waiting.ifPresent(Runnable::run);
+        revalidate();
     }
 
     /**

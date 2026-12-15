@@ -116,6 +116,31 @@ class SimulationEngineHistoryTest {
     }
 
     @Test
+    void aRewindByCountLandsWhereThatManyRewindsInARowLandAcrossPhotos() {
+        engine.setEventsPerPhoto(4); // many photos: the count crosses several of them
+        startWithHistory();
+        List<Position> stops = forwardStops(engine::advanceToNextEvent, 30);
+
+        assertThat(engine.rewind(RewindKind.EVENT, 7).orElseThrow().to()).isEqualTo(stops.get(30 - 7));
+        assertThat(position()).isEqualTo(stops.get(23));
+        assertThat(engine.rewind(RewindKind.EVENT, 1).orElseThrow().to()).isEqualTo(stops.get(22));
+        assertThat(engine.rewind(RewindKind.EVENT, 15).orElseThrow().to()).isEqualTo(stops.get(7));
+        assertThat(engine.rewind(RewindKind.EVENT, 100).orElseThrow().to()).as("no further than the oldest")
+                .isEqualTo(stops.getFirst());
+        assertThat(engine.rewind(RewindKind.EVENT, 3)).isEmpty();
+    }
+
+    @Test
+    void aCycleRewindByCountLandsWhereThatManyCycleRewindsLand() {
+        engine.setEventsPerPhoto(4);
+        startWithHistory();
+        List<Position> stops = forwardStops(() -> engine.advanceToNextClockEdge(ClockEdgeMode.FALLING), 8);
+
+        assertThat(engine.rewind(RewindKind.CLOCK_CYCLE, 3).orElseThrow().to()).isEqualTo(stops.get(5));
+        assertThat(engine.rewind(RewindKind.CLOCK_CYCLE, 4).orElseThrow().to()).isEqualTo(stops.get(1));
+    }
+
+    @Test
     void anEdgeRewindAfterEventStepsSkipsTheTimesWithoutAnEdge() {
         // the AND gate follows the clock one unit later: a time without an edge after each edge
         engine.update(new FlatCircuit(List.of(

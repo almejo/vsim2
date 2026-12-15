@@ -14,18 +14,25 @@ import org.junit.jupiter.api.Test;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.JLabel;
+import javax.swing.JSeparator;
 import javax.swing.LookAndFeel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import java.awt.Container;
 import java.awt.Cursor;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 class StatusBarTest {
 
@@ -314,6 +321,28 @@ class StatusBarTest {
     }
 
     @Test
+    void anImportantNoticeKeepsItsPlaceOverTheSelectionTheHintAndLaterNoticesForItsSeconds() {
+        List<Runnable> expirations = new java.util.ArrayList<>();
+        StatusBar bar = new StatusBar(expire -> {
+            expirations.add(expire);
+            return new javax.swing.Timer(Integer.MAX_VALUE, event -> expire.run());
+        });
+
+        bar.showImportantNotice("Cambiaste una entrada: se descartó la historia posterior");
+        bar.showSelection(1);
+        bar.showHint("CLK: 1 entrada, 3 salidas");
+        bar.showNotice("Guardado");
+
+        assertThat(bar.text()).isEqualTo("Cambiaste una entrada: se descartó la historia posterior");
+        expirations.getFirst().run();
+        assertThat(bar.text()).as("then what waited shows").isEqualTo(
+                "1 seleccionado · CLK: 1 entrada, 3 salidas · Guardado");
+        expirations.getFirst().run();
+        assertThat(bar.text()).isEqualTo("1 seleccionado · CLK: 1 entrada, 3 salidas");
+        bar.dispose();
+    }
+
+    @Test
     void aLastingNoticeOutlivesOtherNoticesAndTheirTimerAndGoesWhenItsButtonIsClicked() {
         List<Runnable> expirations = new java.util.ArrayList<>();
         StatusBar bar = new StatusBar(expire -> {
@@ -441,6 +470,59 @@ class StatusBarTest {
         removeIndicator.run();
 
         assertThat(statusBar.getComponentCount()).isEqualTo(before);
+    }
+
+    @Test
+    void aSimulationIndicatorSitsRightAfterTheTimeAndSpeedBehindASeparatorThatGoesWithIt() throws Exception {
+        statusBar.showSnapshot(snapshot(true, 0, Optional.empty()));
+        statusBar.showSpeed(12);
+        statusBar.showSelection(2);
+        JLabel indicator = new JLabel("Historia 12 / 64 MB");
+        int before = statusBar.getComponentCount();
+
+        Runnable remove = statusBar.addSimulationIndicator(indicator);
+        statusBar.setSize(1200, 24);
+        statusBar.doLayout();
+        indicator.getParent().doLayout();
+
+        Rectangle shown = SwingUtilities.convertRectangle(indicator.getParent(),
+                indicator.getBounds(), statusBar);
+        JLabel speed = statusBar.achievedSpeedLabel();
+        assertThat(shown.x).isGreaterThan(speed.getX() + speed.getWidth());
+        assertThat(shown.x + shown.width).isLessThanOrEqualTo(statusBar.selectionLabel().getX());
+        JSeparator separator = separatorBefore(indicator);
+        assertThat(separator.isVisible()).isTrue();
+        assertThat(separator.getOrientation()).isEqualTo(SwingConstants.VERTICAL);
+
+        indicator.setVisible(false);
+        SwingUtilities.invokeAndWait(() -> { }); // the hidden event is posted, as in the window
+
+        assertThat(indicator.getParent().isVisible()).as("the separator goes with the indicator").isFalse();
+
+        remove.run();
+        assertThat(statusBar.getComponentCount()).isEqualTo(before);
+    }
+
+    @Test
+    void aSimulationIndicatorIsCentredOnTheLineOfTheTimeInATallerBar() {
+        statusBar.showSnapshot(snapshot(false, 0, Optional.empty()));
+        installZoomControl(statusBar);
+        JLabel indicator = new JLabel("Historia");
+        statusBar.addSimulationIndicator(indicator);
+        statusBar.setSize(1200, 60);
+        statusBar.doLayout();
+        indicator.getParent().getParent().doLayout();
+        indicator.getParent().doLayout();
+
+        JLabel time = statusBar.timeLabel();
+        int middle = SwingUtilities.convertPoint(indicator, 0, indicator.getHeight() / 2, statusBar).y;
+        assertThat(middle).isCloseTo(time.getY() + time.getHeight() / 2, within(1));
+    }
+
+    private static JSeparator separatorBefore(JLabel indicator) {
+        Container strip = indicator.getParent();
+        int index = Arrays.asList(strip.getComponents()).indexOf(indicator);
+        return (JSeparator) strip.getComponent(index - 1);
     }
 
     private static SimulationSnapshot at(long time, boolean running) {

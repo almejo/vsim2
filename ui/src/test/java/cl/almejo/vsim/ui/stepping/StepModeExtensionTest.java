@@ -57,15 +57,17 @@ class StepModeExtensionTest {
     void theItemsAndTheButtonsFollowTheFixedStep() {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
-            assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
+            assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar",
+                    "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
                     "Avanzar 10 t", "Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
                     "---", "Pausar al detectar cortocircuito");
             assertThat(view.menu(MenuId.SIMULATION).getMenuComponent(7)).isInstanceOf(JCheckBoxMenuItem.class);
             int fixedStep = toolBarTexts(view.toolBar()).indexOf("Avanzar 10 t");
-            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep, fixedStep + 11)).containsExactly(
-                    "Avanzar 10 t", "arrow", "---", "Paso a paso", "Retroceder un ciclo de reloj",
+            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 12)).containsExactly(
+                    "Reproducir hacia atrás", "Pausar", "Iniciar", "Reiniciar", "Avanzar 10 t", "arrow", "---", "Paso a paso", "Guardar historia para volver atrás",
+                    "Retroceder un ciclo de reloj",
                     "Retroceder al flanco anterior", "Retroceder al evento anterior", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "label");
             assertThat(view.shortcutActions()).containsKeys("simulation.stepSize", "simulation.stepMode",
@@ -100,7 +102,7 @@ class StepModeExtensionTest {
                 .doesNotContain("Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
                         "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
                         "Guardar historia para volver atrás", "Retroceder al evento anterior");
-        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 10);
+        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 11);
         assertThat(second.shortcutActions()).isEmpty();
         first.dispose();
         assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners);

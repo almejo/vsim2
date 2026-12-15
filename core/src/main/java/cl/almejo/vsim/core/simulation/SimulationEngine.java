@@ -1145,8 +1145,22 @@ public final class SimulationEngine {
      *         that shows its edges (as an edge step does nothing then)
      */
     public Optional<RewindResult> rewind(RewindKind kind) {
+        return rewind(kind, 1);
+    }
+
+    /**
+     * {@code count} times {@link #rewind(RewindKind)} as one: lands where the last of them would (the oldest saved
+     * position when fewer are kept), re-simulating once instead of {@code count} times. For the repeats of a held key
+     * that queued up while a rewind ran.
+     *
+     * @throws IllegalArgumentException when {@code count} is not positive
+     */
+    public Optional<RewindResult> rewind(RewindKind kind, int count) {
         Objects.requireNonNull(kind, "kind");
-        return history == null ? Optional.empty() : history.rewind(kind);
+        if (count < 1) {
+            throw new IllegalArgumentException("at least one rewind: " + count);
+        }
+        return history == null ? Optional.empty() : history.rewind(kind, count);
     }
 
     /** Why the history was cleared since the last call (an edit, «Reiniciar», a memory edit, switched off), once. */

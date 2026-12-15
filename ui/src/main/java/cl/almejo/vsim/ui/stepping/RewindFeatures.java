@@ -15,11 +15,13 @@ import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 import cl.almejo.vsim.ui.window.panes.EveryPane;
 
+import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.JButton;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
 import java.util.Arrays;
 import java.util.List;
@@ -29,7 +31,8 @@ import java.util.function.Consumer;
 /**
  * «Volver atrás» in one editor view (spec 2026-12-14-volver-atras-design §1, §4.10): the check item «Guardar historia
  * para volver atrás» (the switch of this view's circuit: off when it opens, never saved, never shared with another
- * circuit), the three rewinds as items right after the forward steps and as ◀ buttons left of the ▶ ones (mirrored: the smallest steps meet in the middle), the history
+ * circuit; also a toggle button before the ◀ ones), the three rewinds as items right after the forward steps and as
+ * ◀ buttons left of the ▶ ones (mirrored: the smallest steps meet in the middle), the history
  * meter in the status bar and the status-bar notices when the history is cleared or its future discarded. The memory
  * limit is the one of Preferencias ▸ Simulación. The rewinds work, like the ▶ steps, only in «Paso a paso», and
  * follow the published history: disabled, never hidden, with the reason in their tooltip. Built after
@@ -45,6 +48,8 @@ public final class RewindFeatures {
     private final Action rewindAction;
     private final Action rewindToClockEdgeAction;
     private final Action rewindClockCycleAction;
+    /** The switch in the toolbar, before the ◀ buttons: the check item's action, always enabled. */
+    private final JToggleButton keepHistoryButton;
     private final JButton rewindButton;
     private final JButton rewindToClockEdgeButton;
     private final JButton rewindClockCycleButton;
@@ -67,18 +72,20 @@ public final class RewindFeatures {
         this.stepMode = stepMode;
         this.notices = notices;
         this.keepHistoryAction = Actions.of(Messages.text("action.keepHistory"), this::switchTheHistory);
+        Icons.install(keepHistoryAction, StepIcons.KEEP_HISTORY);
         this.rewindAction = rewindOf("action.rewind", StepIcons.REWIND, RewindKind.EVENT);
         this.rewindToClockEdgeAction = rewindOf("action.rewindToClockEdge", StepIcons.REWIND_CLOCK_EDGE,
                 RewindKind.CLOCK_EDGE);
         this.rewindClockCycleAction = rewindOf("action.rewindClockCycle", StepIcons.REWIND_CLOCK_CYCLE,
                 RewindKind.CLOCK_CYCLE);
+        this.keepHistoryButton = new JToggleButton(keepHistoryAction); // selected follows Action.SELECTED_KEY
         this.rewindButton = new JButton(rewindAction); // text and tooltip come from the action (ActionIcons)
         this.rewindToClockEdgeButton = new JButton(rewindToClockEdgeAction);
         this.rewindClockCycleButton = new JButton(rewindClockCycleAction);
         NewsTargets.register(rewindButton, NewsTargets.TOOLBAR_REWIND, NewsTargets.Side.BELOW);
         addMenuItems(view);
         addToolbarButtons(view.toolBar());
-        teardown.add(view.statusBar().addIndicator(historyMeter));
+        teardown.add(view.statusBar().addSimulationIndicator(historyMeter));
         teardown.add(view.registerShortcutAction("simulation.keepHistory", keepHistoryAction));
         teardown.add(view.registerShortcutAction("simulation.rewind", rewindAction));
         teardown.add(view.registerShortcutAction("simulation.rewindToClockEdge", rewindToClockEdgeAction));
@@ -127,12 +134,16 @@ public final class RewindFeatures {
         }
     }
 
-    /** The ◀ buttons right before the ▶ ones, mirrored around them: ◀ ciclo, ◀ flanco, ◀ evento | ▶ evento… */
+    /**
+     * The history switch and the ◀ buttons right before the ▶ ones, mirrored around them: «Guardar historia», ◀ ciclo,
+     * ◀ flanco, ◀ evento | ▶ evento…
+     */
     private void addToolbarButtons(JToolBar toolBar) {
         teardown.add(toolBar::repaint); // undone last: after every button went
         teardown.add(toolBar::revalidate);
         int index = Arrays.asList(toolBar.getComponents()).indexOf(stepMode.advanceButton());
-        for (JButton button : List.of(rewindClockCycleButton, rewindToClockEdgeButton, rewindButton)) {
+        for (AbstractButton button : List.of(keepHistoryButton, rewindClockCycleButton, rewindToClockEdgeButton,
+                rewindButton)) {
             toolBar.add(button, index++);
             teardown.add(() -> toolBar.remove(button));
         }
@@ -152,6 +163,10 @@ public final class RewindFeatures {
 
     Action rewindClockCycleAction() {
         return rewindClockCycleAction;
+    }
+
+    JToggleButton keepHistoryButton() {
+        return keepHistoryButton;
     }
 
     JButton rewindButton() {

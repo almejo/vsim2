@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
 
@@ -188,6 +189,29 @@ class SimulationThreadPlaybackTest {
         assertThat(thread.latestSnapshot().time()).isEqualTo(shownTime);
         assertThat(thread.latestHistoryNotice().orElseThrow().futureDiscarded()).isTrue();
         assertThat(thread.latestHistory().hasFuture()).isFalse();
+    }
+
+    @Test
+    void joinedRewindsArrivingWhilePlayingBackwardStopItAndGoBackFromTheShownInstantAsOneStep() {
+        List<Shown> forward = pausedWithHistoryAndEvents(5, 30);
+        thread.setSpeed(0.5);
+        thread.playBackward();
+        thread.tick();
+        tickAfter(20);
+        int shownIndex = forward.indexOf(Shown.of(thread.latestSnapshot()));
+        assertThat(shownIndex).isGreaterThan(3);
+
+        for (int repeat = 0; repeat < 3; repeat++) { // F4 held
+            thread.rewind(RewindKind.EVENT);
+        }
+        assertThat(thread.pendingRequests()).as("the repeats joined the first one").isEqualTo(1);
+        thread.tick();
+
+        assertThat(thread.playingBackward()).isFalse();
+        assertThat(thread.latestSnapshot().running()).isFalse();
+        assertThat(Shown.of(thread.latestSnapshot())).isEqualTo(forward.get(shownIndex - 3));
+        StepReport step = thread.latestStep().orElseThrow();
+        assertThat(step.result().fromTime()).isEqualTo(forward.get(shownIndex).time());
     }
 
     @Test

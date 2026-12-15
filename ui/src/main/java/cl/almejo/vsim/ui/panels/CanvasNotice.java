@@ -4,6 +4,8 @@ import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.paint.WordWrap;
+import cl.almejo.vsim.ui.theme.ReadableColors;
+import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
@@ -47,6 +49,8 @@ public final class CanvasNotice extends JComponent {
     private static final AtomicInteger STACKED_COUNTER = new AtomicInteger();
     private static final long FADE_MILLISECONDS = 180;
     private static final int BACKGROUND_ALPHA = 224;
+    /** What the edge of a control needs against what is behind it (conventions.md §7). */
+    private static final double OUTLINE_CONTRAST = 3;
     private static final String SHOWN_PROPERTY = "vsim.canvasNotice";
 
     private final String text;
@@ -71,11 +75,12 @@ public final class CanvasNotice extends JComponent {
         this.chip = chip;
         this.scale = chip == null ? 1f : CHIP_SCALE;
         setOpaque(false);
+        setFocusable(false); // a notice is only read: the keyboard stays where it was
         setFont(chip == null ? over.getFont() : over.getFont().deriveFont(over.getFont().getSize2D() * scale));
         FontMetrics metrics = getFontMetrics(getFont());
         if (chip == null) {
             lines = List.of(text);
-            setSize(metrics.stringWidth(text) + 2 * PADDING_X, metrics.getHeight() + 2 * PADDING_Y);
+            setSize(metrics.stringWidth(text) + 2 * scaled(PADDING_X), metrics.getHeight() + 2 * scaled(PADDING_Y));
         } else {
             setSize(chipWidth(), chipHeight());
         }
@@ -88,8 +93,9 @@ public final class CanvasNotice extends JComponent {
     record Chip(List<String> keys, boolean plusBetween, String name) {
     }
 
+    /** {@code value} pixels at the interface size (75–200 %), and for a chip times its scale. */
     private int scaled(int value) {
-        return Math.round(value * scale);
+        return Math.round(UIScale.scale(value * scale));
     }
 
     private int chipHeight() {
@@ -268,10 +274,10 @@ public final class CanvasNotice extends JComponent {
             return;
         }
         FontMetrics metrics = getFontMetrics(getFont());
-        int available = areaWidth - 2 * scaled(MARGIN) - 2 * PADDING_X;
+        int available = areaWidth - 2 * scaled(MARGIN) - 2 * scaled(PADDING_X);
         lines = available <= 0 || metrics.stringWidth(text) <= available ? List.of(text) : wrap(text, metrics, available);
         int widest = lines.stream().mapToInt(metrics::stringWidth).max().orElse(0);
-        setSize(widest + 2 * PADDING_X, lines.size() * metrics.getHeight() + 2 * PADDING_Y);
+        setSize(widest + 2 * scaled(PADDING_X), lines.size() * metrics.getHeight() + 2 * scaled(PADDING_Y));
     }
 
     /** {@code text} cut at each single space (runs of spaces are kept) into lines at most {@code available} wide. */
@@ -293,6 +299,13 @@ public final class CanvasNotice extends JComponent {
         return new Color(base.getRed(), base.getGreen(), base.getBlue(), BACKGROUND_ALPHA);
     }
 
+    /** The edge that sets the notice apart from a canvas of nearly its own colour (the light themes). */
+    private static Color outline() {
+        Color background = toastBackground();
+        return ReadableColors.readableOn(ReadableColors.mutedText(),
+                new Color(background.getRGB()), OUTLINE_CONTRAST); // opaque
+    }
+
     static Color toastForeground() {
         Color foreground = UIManager.getColor("ToolTip.foreground");
         return foreground == null ? Color.WHITE : foreground;
@@ -312,13 +325,15 @@ public final class CanvasNotice extends JComponent {
             painter.setComposite(AlphaComposite.SrcOver.derive(opacity));
             painter.setColor(toastBackground());
             painter.fillRoundRect(0, 0, getWidth(), getHeight(), scaled(CORNER), scaled(CORNER));
+            painter.setColor(outline());
+            painter.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, scaled(CORNER), scaled(CORNER));
             painter.setColor(toastForeground());
             painter.setFont(getFont());
             if (chip == null) {
                 FontMetrics metrics = painter.getFontMetrics();
                 for (int index = 0; index < lines.size(); index++) {
-                    painter.drawString(lines.get(index), PADDING_X,
-                            PADDING_Y + metrics.getAscent() + index * metrics.getHeight());
+                    painter.drawString(lines.get(index), scaled(PADDING_X),
+                            scaled(PADDING_Y) + metrics.getAscent() + index * metrics.getHeight());
                 }
             } else {
                 paintChip(painter);
