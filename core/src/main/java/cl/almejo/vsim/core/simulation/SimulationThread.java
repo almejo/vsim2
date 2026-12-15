@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
+import cl.almejo.vsim.core.simulation.history.StepMark;
 import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -27,6 +28,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -107,12 +109,20 @@ public final class SimulationThread implements AutoCloseable {
     private volatile Set<String> latestPendingComponents = Set.of();
     /** «Reproducir hacia atrás» playing; null while it does not. */
     private ReversePlayback playback;
+    /** How many playbacks were asked for: the number of the last one ({@link #playBackward()}). Any thread. */
+    private final AtomicLong playbacksAsked = new AtomicLong();
+    /** The number of the playback going on, or of the last one. */
+    private long playbackNumber;
+    /** The playback that stopped by itself with nothing asked since: it may still be asked to stop where it was seen. */
+    private EndedPlayback endedPlayback;
+    private volatile PlaybackInstant latestPlaybackInstant;
+    /** Told on this thread that {@link #latestPlaybackInstant} is new ({@link #setPlaybackListener}). */
+    private volatile Runnable playbackListener = () -> { };
     private volatile boolean latestPlayingBackward;
     private volatile long oldestReachedSequence;
     /** The playback's moves last published; -1 when its first instant is still to be published. */
     private long playbackMovesPublished = -1;
-    /** Where the playback began: the live values, the nets and the waveforms then (its stop is one step from there). */
-    private Map<String, Map<String, Object>> liveValuesBeforePlayback = Map.of();
+    /** Where the playback began: the nets and the waveforms then (its stop is one step from there). */
     private Map<String, Value> netsBeforePlayback = Map.of();
     private WaveformSnapshot waveformsAtPlaybackStart = WaveformSnapshot.EMPTY;
     private volatile boolean stopRequested;
@@ -438,9 +448,58 @@ public final class SimulationThread implements AutoCloseable {
      * {@link #setPauseOnShortCircuit} stops it first, the engine then put exactly at the instant shown (a normal rewind),
      * so «Pausar» leaves it there and an input from there discards the future. Nothing happens with the history off
      * or when it keeps nothing earlier.
+     *
+     * @return the number of this playback, greater than every one asked before ({@link PlaybackInstant#playback()})
      */
-    public void playBackward() {
-        requests.add(new HarmlessToPlayback(this::playBackwardNow));
+    public long playBackward() {
+        long number = playbacksAsked.incrementAndGet();
+        requests.add(new HarmlessToPlayback(() -> playBackwardNow(number)));
+        return number;
+    }
+
+    /**
+     * The last instant a playback backwards showed, written before its snapshot: while it plays, and after it stopped by
+     * itself; empty before the first and once a request stopped it.
+     */
+    public Optional<PlaybackInstant> latestPlaybackInstant() {
+        return Optional.ofNullable(latestPlaybackInstant);
+    }
+
+    /**
+     * {@code listener} hears, on the simulation thread, that {@link #latestPlaybackInstant()} is a new one, so the
+     * document follows the film. Replaces the listener set before.
+     */
+    public void setPlaybackListener(Runnable listener) {
+        playbackListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    /**
+     * Stops the playback numbered {@code firstAsked} or later exactly at {@code instant}, one it showed, or where it
+     * began when empty; also when it stopped by itself meanwhile: the engine goes back to that instant. The request
+     * queued next finds the simulation paused there. The listener is not told: who asks knows the live values of that
+     * instant.
+     */
+    public void stopPlaybackAt(long firstAsked, Optional<PlaybackInstant> instant) {
+        requests.add(new HarmlessToPlayback(() -> stopPlaybackAtNow(firstAsked, instant)));
+    }
+
+    private void stopPlaybackAtNow(long firstAsked, Optional<PlaybackInstant> instant) {
+        Optional<StepMark> mark = instant.map(PlaybackInstant::mark);
+        EndedPlayback ended = endedPlayback;
+        endedPlayback = null;
+        latestPlaybackInstant = null;
+        if (playback != null) {
+            endPlaybackAt(mark.orElse(playback.startPlace().cursor()));
+        } else if (ended != null && ended.number() >= firstAsked) {
+            ended.history().goBackTo(mark.orElse(ended.start().cursor()), ended.start());
+            settleAfterPlayback();
+        } else {
+            instant.map(PlaybackInstant::liveValues).ifPresent(this::tellRewoundLiveValues);
+        }
+    }
+
+    /** A playback that stopped by itself at the oldest saved step, and where it had begun. */
+    private record EndedPlayback(long number, EngineHistory history, EngineHistory.Place start) {
     }
 
     /** Whether «Reproducir hacia atrás» is playing, as of the latest published snapshot (written before it). */
@@ -462,17 +521,18 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /** On the simulation thread: stops a run or a step in progress and starts playing backwards, if anything is kept. */
-    private void playBackwardNow() {
+    private void playBackwardNow(long number) {
         Optional<EngineHistory> history = engine.engineHistory();
         if (playback != null || history.isEmpty() || !engine.historySummary().canRewind()) {
             return;
         }
         finishStep();
+        playbackNumber = number;
+        endedPlayback = null;
         latestStep = null; // what the last step did no longer says anything once the simulation moves by itself
         running = false;
         pendingUnits = 0;
         SimulationSnapshot shown = engine.snapshot();
-        liveValuesBeforePlayback = engine.liveValueParameters();
         netsBeforePlayback = shown.netValues();
         waveformsAtPlaybackStart = engine.waveforms();
         playback = new ReversePlayback(engine, history.get(), shown,
@@ -502,7 +562,10 @@ public final class SimulationThread implements AutoCloseable {
                 : playback.moveBackBy(Math.min(elapsedNanos / (double) NANOS_PER_MILLISECOND,
                         MAXIMUM_MILLISECONDS_PER_TICK) * speed);
         if (move == ReversePlayback.Move.AT_THE_OLDEST) {
+            EndedPlayback ended = new EndedPlayback(playbackNumber, engine.engineHistory().orElseThrow(),
+                    playback.startPlace());
             stopPlayback();
+            endedPlayback = ended;
             oldestReachedSequence++;
             return;
         }
@@ -514,16 +577,33 @@ public final class SimulationThread implements AutoCloseable {
         return () -> nanoClock.getAsLong() < deadline;
     }
 
-    /**
-     * Ends the playback: the engine goes exactly to the instant shown (a rewind there), the switches' live values it
-     * gave back are told, and the whole playback is published as one step back, from where it began.
-     */
+    /** Ends the playback at the instant shown, telling the listener it is the last one. */
     private void stopPlayback() {
+        PlaybackInstant last = new PlaybackInstant(playbackNumber, playback.shownMark(),
+                playback.snapshot().withRunning(false), playback.liveValues(), false);
+        endPlaybackAt(last.mark());
+        tellPlaybackInstant(last);
+    }
+
+    private void tellPlaybackInstant(PlaybackInstant instant) {
+        latestPlaybackInstant = instant;
+        playbackListener.run();
+    }
+
+    /**
+     * Ends the playback: the engine goes exactly to {@code mark}, the instant shown or one shown before it (a rewind
+     * there).
+     */
+    private void endPlaybackAt(StepMark mark) {
         ReversePlayback stopping = playback;
         playback = null;
         latestPlayingBackward = false;
-        stopping.stop();
-        tellRewoundLiveValues(liveValuesBeforePlayback);
+        stopping.stopAt(mark);
+        settleAfterPlayback();
+    }
+
+    /** The whole playback is published as one step back, from where it began to where the engine is now. */
+    private void settleAfterPlayback() {
         publishStep(new StepResult(waveformsAtPlaybackStart.time(), engine.now(),
                 EngineHistory.changedNets(netsBeforePlayback, engine.netValuesById()), engine.nextEventTime()));
         snapshotStale = true;
@@ -534,11 +614,15 @@ public final class SimulationThread implements AutoCloseable {
 
     /** Something failed: a playback ends with the engine back where it began. */
     private void abandonPlayback() {
-        if (playback != null) {
-            playback.abandon();
-            playback = null;
-            latestPlayingBackward = false;
+        if (playback == null) {
+            return;
         }
+        ReversePlayback abandoned = playback;
+        playback = null;
+        latestPlayingBackward = false;
+        abandoned.abandon();
+        tellPlaybackInstant(new PlaybackInstant(playbackNumber, abandoned.startPlace().cursor(), latestSnapshot,
+                abandoned.startLiveValues(), false));
     }
 
     /**
@@ -552,7 +636,10 @@ public final class SimulationThread implements AutoCloseable {
         }
         latestNextEventTime = OptionalLong.empty();
         latestPendingComponents = Set.of();
-        latestSnapshot = playback.snapshot();
+        SimulationSnapshot shown = playback.snapshot();
+        latestPlaybackInstant = new PlaybackInstant(playbackNumber, playback.shownMark(), shown, playback.liveValues(),
+                true);
+        latestSnapshot = shown;
         WaveformSnapshot recorded = waveformsAtPlaybackStart;
         latestWaveforms = new WaveformSnapshot(recorded.version(), playback.shownTime(), recorded.headTime(),
                 recorded.traces());
@@ -561,6 +648,7 @@ public final class SimulationThread implements AutoCloseable {
                 memoryMapRequest, List.of(), playback.shownTime()));
         playbackMovesPublished = playback.moves();
         lastSnapshotNanos = now;
+        playbackListener.run();
     }
 
     /**
@@ -1007,7 +1095,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<SimulationSnapshot> published() {
         CompletableFuture<SimulationSnapshot> future = new CompletableFuture<>();
-        requests.add(() -> publicationWaiters.add(future));
+        requests.add(new HarmlessToPlayback(() -> publicationWaiters.add(future)));
         return future;
     }
 
@@ -1361,8 +1449,8 @@ public final class SimulationThread implements AutoCloseable {
         try {
             Runnable request;
             while ((request = requests.poll()) != null) {
-                if (playback != null && !(request instanceof HarmlessToPlayback)) {
-                    stopPlayback();
+                if (!(request instanceof HarmlessToPlayback)) {
+                    stopPlaybackForARequest();
                 }
                 runNoticingHistory(request);
                 snapshotStale = true;
@@ -1406,6 +1494,14 @@ public final class SimulationThread implements AutoCloseable {
             publicationWaiters.forEach(waiter -> waiter.complete(published));
             publicationWaiters.clear();
         }
+    }
+
+    /** A request that moves or changes the simulation is served where the playback is, which stops first. */
+    private void stopPlaybackForARequest() {
+        if (playback != null) {
+            stopPlayback();
+        }
+        endedPlayback = null;
     }
 
     /** The history, the waveforms, the memory map and the Terminal frames as the engine has them now. */

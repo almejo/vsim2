@@ -43,6 +43,7 @@ final class ReversePlayback {
     private final SimulationSnapshot start;
     private final PlaybackBuilder builder;
     private final ShownValues names;
+    private final Map<String, Map<String, Object>> startLiveValues;
     /** The piece shown; null while the instant shown is still the one the playback began at. */
     private PlaybackPiece piece;
     private int index;
@@ -66,6 +67,7 @@ final class ReversePlayback {
         this.start = shown;
         this.startPlace = history.here();
         this.names = new ShownValues(engine);
+        this.startLiveValues = names.liveValues(startPlace.cursor().inputSequence());
         this.builder = new PlaybackBuilder(history, startPlace, names, windows, limits);
         this.playbackTime = shown.time();
     }
@@ -73,6 +75,21 @@ final class ReversePlayback {
     /** Where the instant shown is in the history. */
     StepMark shownMark() {
         return piece == null ? startPlace.cursor() : piece.frame(index).mark();
+    }
+
+    /** Where the playback began. */
+    EngineHistory.Place startPlace() {
+        return startPlace;
+    }
+
+    /** The raw parameters of the parts with a live value where the playback began. */
+    Map<String, Map<String, Object>> startLiveValues() {
+        return startLiveValues;
+    }
+
+    /** The raw parameters of the parts with a live value at the instant shown. */
+    Map<String, Map<String, Object>> liveValues() {
+        return piece == null ? startLiveValues : piece.frame(index).liveValues();
     }
 
     long shownTime() {
@@ -139,10 +156,18 @@ final class ReversePlayback {
 
     /** Leaves the engine exactly at the instant shown: behind the newest position, as a rewind there. */
     void stop() {
-        if (piece == null) {
+        stopAt(shownMark());
+    }
+
+    /**
+     * Leaves the engine exactly at {@code mark}, the instant shown or one shown before it (later in the history, so the
+     * piece shown starts before it too).
+     */
+    void stopAt(StepMark mark) {
+        if (piece == null || mark.equals(startPlace.cursor())) {
             history.putBack(startPlace);
         } else {
-            history.goTo(shownMark(), piece.from(), startPlace);
+            history.goTo(mark, piece.from(), startPlace);
         }
     }
 

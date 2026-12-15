@@ -4,7 +4,9 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the window shows of an engine's nets and parts, read at one instant after another: each {@link #read()} says
@@ -25,6 +27,9 @@ final class ShownValues {
     private final VisibleState[] states;
     private List<Problem> problems;
     private boolean conflict;
+    /** The live values after {@link #liveValuesSequence} inputs; only an input changes them. */
+    private Map<String, Map<String, Object>> liveValues = Map.of();
+    private long liveValuesSequence = -1;
     // what the reading in progress found changed, filled from the start
     private final int[] changedNets;
     private final Value[] valuesBefore;
@@ -92,6 +97,19 @@ final class ShownValues {
             }
         }
         return count;
+    }
+
+    /**
+     * The raw parameters of the parts with a live value ({@link SimulationEngine#liveValueParameters()}) where the engine
+     * stands, with {@code inputSequence} inputs applied: the same map while no input changes them.
+     */
+    Map<String, Map<String, Object>> liveValues(long inputSequence) {
+        if (inputSequence != liveValuesSequence) {
+            Map<String, Map<String, Object>> now = engine.liveValueParameters();
+            liveValues = now.equals(liveValues) ? liveValues : Collections.unmodifiableMap(now);
+            liveValuesSequence = inputSequence;
+        }
+        return liveValues;
     }
 
     /** The problems at the last reading: the same list while they stay equal. */

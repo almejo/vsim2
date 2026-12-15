@@ -30,10 +30,11 @@ final class PlaybackPiece {
     private static final long ELEMENT_BYTES = 8;
 
     /**
-     * One instant: where it is in the history, what the instant before it had where they differ, its problems and what
-     * the other windows show (both shared with the instant before while they stay the same).
+     * One instant: where it is in the history, what the instant before it had where they differ, its problems, the parts'
+     * live values and what the other windows show (these three shared with the instant before while they stay the same).
      */
-    record Frame(StepMark mark, ShownValues.Difference before, List<Problem> problems, OpenWindows windows) {
+    record Frame(StepMark mark, ShownValues.Difference before, List<Problem> problems,
+                 Map<String, Map<String, Object>> liveValues, OpenWindows windows) {
 
         long time() {
             return mark.position().time();
@@ -111,7 +112,7 @@ final class PlaybackPiece {
         /** The engine stands at {@code mark}, with {@code windowsNow} in the other windows. */
         void add(StepMark mark, OpenWindows windowsNow) {
             ShownValues.Difference before = shown.read();
-            frames.add(new Frame(mark, before, shown.problems(), windowsNow));
+            frames.add(new Frame(mark, before, shown.problems(), shown.liveValues(mark.inputSequence()), windowsNow));
             bytes += FRAME_BYTES + VALUE_BYTES * before.nets().length;
             for (VisibleState state : before.statesBefore()) {
                 bytes += bytesOf(state);

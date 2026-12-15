@@ -121,6 +121,7 @@ public final class OpenDocument implements AutoCloseable {
     private final NetlistCompiler compiler;
     private final CircuitFlattener flattener;
     private final SimulationThread simulation;
+    private final PlaybackFollower playbackFollower;
     private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
     private final UUID recoveryId = UUID.randomUUID();
     private Path path;
@@ -150,6 +151,8 @@ public final class OpenDocument implements AutoCloseable {
     private boolean closed;
     /** True while the document follows the live values a rewind gave back: they are the simulation's already. */
     private boolean followingRewind;
+    /** True while those are the ones of an instant a playback shows: already published. */
+    private boolean followingPlayback;
     private boolean pauseOnShortCircuit;
     private Map<String, String> probeNets = Map.of();
     /**
@@ -245,10 +248,11 @@ public final class OpenDocument implements AutoCloseable {
         this.compiler = new NetlistCompiler(this.registry);
         this.flattener = new CircuitFlattener(this.registry);
         this.simulation = new SimulationThread(new SimulationEngine());
+        this.playbackFollower = new PlaybackFollower(simulation, this::followPlayback);
         simulation.setRewoundLiveValuesListener(this::followRewoundLiveValuesLater);
         document.addListener((changed, change) -> documentChanged(change));
         history.addListener(this::historyChanged);
-        document.addProbeListener(() -> simulation.setProbes(simulationChannels()));
+        document.addProbeListener(() -> simulationAtRest().setProbes(simulationChannels()));
         synchronize();
         simulation.start();
         // A speed stored with the file applies at once, before the first tick.
@@ -271,6 +275,7 @@ public final class OpenDocument implements AutoCloseable {
         this.compiler = parent.compiler;
         this.flattener = parent.flattener;
         this.simulation = parent.simulation;
+        this.playbackFollower = parent.playbackFollower;
         this.contextPath = contextPath;
         Runnable parentListener = this::parentChanged;
         this.body = new Body(parent, workingCopy, parentListener);
@@ -1029,12 +1034,13 @@ public final class OpenDocument implements AutoCloseable {
     public void interact(ElementId componentId) {
         if (body != null) {
             if (!showsNoValues()) {
-                simulation.interact(flatId(componentId));
+                simulationAtRest().interact(flatId(componentId));
             }
             return;
         }
+        SimulationThread atRest = simulationAtRest();
         Optional<SwitchClick> click = switchClick(componentId, value -> Optional.of(SwitchValues.toggled(value)));
-        simulation.interact(componentId.value());
+        atRest.interact(componentId.value());
         click.ifPresent(this::record);
     }
 
@@ -1042,12 +1048,13 @@ public final class OpenDocument implements AutoCloseable {
     public void interactBit(ElementId componentId, int bit) {
         if (body != null) {
             if (!showsNoValues()) {
-                simulation.interactBit(flatId(componentId), bit);
+                simulationAtRest().interactBit(flatId(componentId), bit);
             }
             return;
         }
+        SimulationThread atRest = simulationAtRest();
         Optional<SwitchClick> click = switchClick(componentId, value -> SwitchValues.withBitFlipped(value, bit));
-        simulation.interactBit(componentId.value(), bit);
+        atRest.interactBit(componentId.value(), bit);
         click.ifPresent(this::record);
     }
 
@@ -1122,7 +1129,7 @@ public final class OpenDocument implements AutoCloseable {
         if (pending != null) {
             return pending;
         }
-        if (simulation.latestSnapshot().componentState(componentId.value())
+        if (playbackFollower.shownSnapshot().componentState(componentId.value())
                 instanceof VisibleState.SwitchState live && live.value().width() == stored.width()) {
             return live.value();
         }
@@ -1135,7 +1142,7 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void restoreMemory(ElementId componentId) {
         if (!showsNoValues()) {
-            simulation.restoreMemory(flatId(componentId));
+            simulationAtRest().restoreMemory(flatId(componentId));
         }
     }
 
@@ -1180,7 +1187,7 @@ public final class OpenDocument implements AutoCloseable {
         }
         Map<String, Value> byId = new HashMap<>();
         values.forEach((componentId, value) -> byId.put(flatId(componentId), value));
-        simulation.setInputs(byId);
+        simulationAtRest().setInputs(byId);
         if (body == null) {
             values.forEach(this::expectPublishedIfSwitch);
         }
@@ -1202,7 +1209,7 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void setInputValue(ElementId componentId, Value value) {
         if (!showsNoValues()) {
-            simulation.setInputs(Map.of(flatId(componentId), value));
+            simulationAtRest().setInputs(Map.of(flatId(componentId), value));
         }
     }
 
@@ -1219,7 +1226,7 @@ public final class OpenDocument implements AutoCloseable {
 
     private void pressButtonAt(String flatId) {
         heldButtons.add(flatId);
-        simulation.pressButton(flatId);
+        simulationAtRest().pressButton(flatId);
     }
 
     /** Push button {@code componentId} is let go: it drives 0 again. Nothing happens for one that is not held. */
@@ -1231,7 +1238,7 @@ public final class OpenDocument implements AutoCloseable {
 
     private void releaseButtonAt(String flatId) {
         if (heldButtons.remove(flatId)) {
-            simulation.releaseButton(flatId);
+            simulationAtRest().releaseButton(flatId);
         }
     }
 
@@ -1244,7 +1251,7 @@ public final class OpenDocument implements AutoCloseable {
         if (showsNoValues()) {
             return CompletableFuture.completedFuture(0);
         }
-        return simulation.typeBytes(flatId(componentId), bytes);
+        return simulationAtRest().typeBytes(flatId(componentId), bytes);
     }
 
     /**
@@ -1255,13 +1262,13 @@ public final class OpenDocument implements AutoCloseable {
         if (showsNoValues()) {
             return CompletableFuture.completedFuture(0);
         }
-        return simulation.typeCharacters(flatId(componentId), characters);
+        return simulationAtRest().typeCharacters(flatId(componentId), characters);
     }
 
     /** An edit of the typed text {@code componentId} has not read yet (its arrows, Inicio, Fin, Supr); not an edit. */
     public void editTyping(String componentId, TypingEdit edit) {
         if (!showsNoValues()) {
-            simulation.editTyping(flatId(componentId), edit);
+            simulationAtRest().editTyping(flatId(componentId), edit);
         }
     }
 
@@ -1277,7 +1284,7 @@ public final class OpenDocument implements AutoCloseable {
             body.parent.resume();
             return;
         }
-        simulation.resume();
+        simulationAtRest().resume();
     }
 
     /** Pausar: a push button held now is let go first, so the paused circuit does not keep it pressed. */
@@ -1287,11 +1294,11 @@ public final class OpenDocument implements AutoCloseable {
             return;
         }
         releaseButtons();
-        simulation.pause();
+        simulationAtRest().pause();
     }
 
     public void step(long duration) {
-        simulation.step(duration);
+        simulationAtRest().step(duration);
     }
 
     /** The units per real millisecond the simulation achieves lately, 0 while paused (the status bar shows it). */
@@ -1437,7 +1444,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** «Limpiar trazas»: drops the recorded events and keeps the channels. */
     public void clearWaveforms() {
-        simulation.clearWaveforms();
+        simulationAtRest().clearWaveforms();
     }
 
     /**
@@ -1517,7 +1524,7 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void clearTerminal(ElementId componentId) {
         if (!showsNoValues()) {
-            simulation.clearTerminal(flatId(componentId));
+            simulationAtRest().clearTerminal(flatId(componentId));
         }
     }
 
@@ -1527,7 +1534,7 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void rereadTerminalGlyphs(ElementId componentId) {
         if (!showsNoValues()) {
-            simulation.rereadTerminalGlyphs(flatId(componentId));
+            simulationAtRest().rereadTerminalGlyphs(flatId(componentId));
         }
     }
 
@@ -1545,7 +1552,7 @@ public final class OpenDocument implements AutoCloseable {
 
     /** «Avanzar al próximo evento» (M6.1-B): ignored while the simulation runs. */
     public void advanceToNextEvent() {
-        simulation.advanceToNextEvent();
+        simulationAtRest().advanceToNextEvent();
     }
 
     /**
@@ -1553,7 +1560,7 @@ public final class OpenDocument implements AutoCloseable {
      * ({@link ClockEdgeMode#FALLING}): ignored while the simulation runs.
      */
     public void advanceToNextClockEdge(ClockEdgeMode mode) {
-        simulation.advanceToNextClockEdge(mode);
+        simulationAtRest().advanceToNextClockEdge(mode);
     }
 
     /**
@@ -1574,7 +1581,7 @@ public final class OpenDocument implements AutoCloseable {
         boolean switched = enabled != keepsHistory;
         keepsHistory = enabled;
         historyLimits = limits;
-        simulation.setHistory(enabled, limits);
+        simulationAtRest().setHistory(enabled, limits);
         if (switched) {
             historySwitchListeners.fire(Runnable::run);
         }
@@ -1633,14 +1640,14 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void rewind(RewindKind kind) {
         releaseButtons();
-        simulation.rewind(kind);
+        simulationAtRest().rewind(kind);
     }
 
     /**
      * «Reproducir hacia atrás»: the circuit's saved history plays backwards at the simulation's speed, like a film,
      * down to its oldest step (where it stops by itself). It lets go of the held push buttons; «Pausar»,
-     * «Iniciar» or touching an input stop it at the instant shown. Nothing happens with the history off or at its
-     * oldest step.
+     * «Iniciar», an edit or touching an input stop it at the instant shown. Meanwhile the document follows the
+     * switches' values shown, as after a rewind. Nothing happens with the history off or at its oldest step.
      */
     public void playBackward() {
         if (body != null) {
@@ -1648,7 +1655,7 @@ public final class OpenDocument implements AutoCloseable {
             return;
         }
         releaseButtons();
-        simulation.playBackward();
+        playbackFollower.play();
     }
 
     /** Whether the history is playing backwards, as of the latest published snapshot; safe from any thread. */
@@ -1669,6 +1676,26 @@ public final class OpenDocument implements AutoCloseable {
     /** What the history keeps once the requests made so far ran, for the AI. Never wait for it on the EDT. */
     public CompletableFuture<HistorySummary> requestHistorySummary() {
         return simulation.requestHistorySummary();
+    }
+
+    /**
+     * The simulation, for a request of the user that moves or changes it: a playback backwards stops first, at the
+     * instant the document shows. Only the requests that read, the speed and the AI's steps, refused while it plays, go
+     * to {@link #simulation} directly.
+     */
+    private SimulationThread simulationAtRest() {
+        playbackFollower.stop();
+        return simulation;
+    }
+
+    /** The switches' values of an instant «Reproducir hacia atrás» shows, into the document. */
+    private void followPlayback(Map<String, Map<String, Object>> parametersById) {
+        followingPlayback = true;
+        try {
+            followRewoundLiveValues(parametersById);
+        } finally {
+            followingPlayback = false;
+        }
     }
 
     /** From the simulation thread: the document follows the rewound live values on the EDT. */
@@ -1737,7 +1764,7 @@ public final class OpenDocument implements AutoCloseable {
         releaseButtons();
         try {
             FlatCircuit circuit = flattener.flatten(document, netlist);
-            simulation.restart(circuit, channelsFor(circuit));
+            simulationAtRest().restart(circuit, channelsFor(circuit));
         } catch (RuntimeException exception) {
             LOGGER.error("Could not restart the simulation of {}", displayName(), exception);
             simulation.reportFailure(exception);
@@ -1784,7 +1811,7 @@ public final class OpenDocument implements AutoCloseable {
                     .map(input -> new InputAssignment(flatId(input.componentId()), input.value())).toList(),
                     eventBudget);
         }
-        CompletableFuture<RequestReport> report = simulation.setInputsWithin(inputs, eventBudget);
+        CompletableFuture<RequestReport> report = simulationAtRest().setInputsWithin(inputs, eventBudget);
         // an input of a piece's body (a place of the AI, «c5/c2») is not a switch of this circuit: nothing to expect
         inputs.stream().filter(input -> !input.componentId().contains(InstancePath.SEPARATOR))
                 .forEach(input -> expectPublishedIfSwitch(new ElementId(input.componentId()), input.value()));
@@ -1818,7 +1845,7 @@ public final class OpenDocument implements AutoCloseable {
         releaseButtons();
         try {
             FlatCircuit circuit = flattener.flatten(document, netlist);
-            return simulation.restartWithin(circuit, channelsFor(circuit), eventBudget);
+            return simulationAtRest().restartWithin(circuit, channelsFor(circuit), eventBudget);
         } catch (RuntimeException exception) {
             LOGGER.error("Could not restart the simulation of {}", displayName(), exception);
             simulation.reportFailure(exception);
@@ -1955,7 +1982,9 @@ public final class OpenDocument implements AutoCloseable {
         } else {
             synchronize();
         }
-        followStoredSwitchValues(change, liveValuesOnly);
+        if (!followingPlayback) {
+            followStoredSwitchValues(change, liveValuesOnly);
+        }
     }
 
     /** The changed components' parameters to the simulation, whose switches drive the values they do not yet. */
@@ -1965,7 +1994,7 @@ public final class OpenDocument implements AutoCloseable {
             document.component(id).ifPresent(component -> parameters.put(id.value(), component.parameters()));
         }
         if (!parameters.isEmpty()) {
-            simulation.takeLiveValues(parameters);
+            simulationAtRest().takeLiveValues(parameters);
         }
     }
 
@@ -1986,7 +2015,7 @@ public final class OpenDocument implements AutoCloseable {
             connectivityProblems = circuit.connectivityProblems();
             hasClock = circuit.components().stream()
                     .anyMatch(component -> component.type().id().equals(StandardComponentTypes.CLOCK));
-            simulation.update(circuit, channelsFor(circuit));
+            simulationAtRest().update(circuit, channelsFor(circuit));
         } catch (RuntimeException exception) {
             LOGGER.error("Could not prepare {} for simulation", displayName(), exception);
             probeNets = Map.of();

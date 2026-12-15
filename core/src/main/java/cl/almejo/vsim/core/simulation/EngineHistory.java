@@ -572,6 +572,18 @@ final class EngineHistory implements Scheduler.Watcher {
     }
 
     /**
+     * Puts the engine exactly at {@code mark}, an instant a playback that has ended since showed: at {@code start},
+     * where it began, as if it had never played, or behind the newest position, as after a rewind there.
+     */
+    void goBackTo(StepMark mark, Place start) {
+        if (mark.equals(start.cursor())) {
+            putBack(start);
+        } else if (!mark.equals(cursor())) {
+            goTo(mark, photo(history.newestPhotoBefore(justAfter(mark))), start);
+        }
+    }
+
+    /**
      * Puts the engine exactly at {@code mark}, an instant a walk told, re-simulating from {@code from}, a state at or
      * before it: behind the newest position {@code start} knew, as after a rewind there.
      */
