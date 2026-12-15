@@ -97,6 +97,8 @@ public final class PreferencesForm {
     private final JComboBox<Choice<Optional<String>>> interfaceFontChoice = new JComboBox<>();
     private final JComboBox<Choice<Integer>> presentationZoomChoice = new JComboBox<>();
     private final JSpinner fontSizeSpinner = new JSpinner();
+    /** «Memoria para la historia» of «volver atrás», in MB. */
+    private final JSpinner historyMegabytesSpinner = new JSpinner();
     private final CustomColorSchemes customSchemes;
     private final SchemeEditorDialog.Opener schemeEditorOpener;
     private final SchemeEditorPanel.ColorChooser colorChooser;
@@ -111,6 +113,7 @@ public final class PreferencesForm {
     private final PreferencesPage appearance;
     private final PreferencesPage accessibility;
     private final PreferencesPage files;
+    private final PreferencesPage simulation;
 
     public PreferencesForm(AppPreferences preferences, DirectoryChooser directoryChooser) {
         this(preferences, directoryChooser, SchemeEditorDialog::open, SchemeEditorDialog::chooseColor,
@@ -188,10 +191,12 @@ public final class PreferencesForm {
         wireExternalEditor();
         wireTextFont();
         wireInterface();
+        wireHistoryMegabytes();
         general = buildGeneral();
         appearance = buildAppearance();
         accessibility = buildAccessibility();
         files = buildFiles();
+        simulation = buildSimulation();
     }
 
     /** «General»: Idioma, Al iniciar, Edición. */
@@ -255,6 +260,25 @@ public final class PreferencesForm {
                 .build();
     }
 
+    /** «Simulación»: Volver atrás (the history's memory; the switch itself is in the Simulación menu). */
+    private PreferencesPage buildSimulation() {
+        return PreferencesPage.builder()
+                .section("preferences.section.history")
+                .row(PreferenceRow.labeled("historyMegabytes", "preferences.historyMegabytes",
+                        historyMegabytesSpinner, "growx 0",
+                        new PreferenceRow.Placed(new JLabel(Messages.text("preferences.historyMegabytes.note")),
+                                "skip 1")))
+                .build();
+    }
+
+    /** 8 to 1024 MB, stored at once: every open circuit's history follows it, a smaller one dropping old steps. */
+    private void wireHistoryMegabytes() {
+        historyMegabytesSpinner.setModel(new SpinnerNumberModel(preferences.historyMegabytes(),
+                AppPreferences.MINIMUM_HISTORY_MEGABYTES, AppPreferences.MAXIMUM_HISTORY_MEGABYTES, 8));
+        historyMegabytesSpinner.addChangeListener(
+                event -> preferences.setHistoryMegabytes((Integer) historyMegabytesSpinner.getValue()));
+    }
+
     PreferencesPage general() {
         return general;
     }
@@ -269,6 +293,14 @@ public final class PreferencesForm {
 
     PreferencesPage files() {
         return files;
+    }
+
+    PreferencesPage simulation() {
+        return simulation;
+    }
+
+    JSpinner historyMegabytesSpinner() {
+        return historyMegabytesSpinner;
     }
 
     /**

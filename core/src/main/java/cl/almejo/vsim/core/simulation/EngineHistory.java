@@ -349,14 +349,19 @@ final class EngineHistory implements Scheduler.Watcher {
     }
 
     /**
-     * One move of a rebuilding towards {@code end}: the logged inputs due now (before {@code end}) if any, else one
-     * event if {@code end} is further on (an input's own zero-delay events run inside it, as they did).
+     * One move of a rebuilding towards {@code end}: the logged inputs due at this event count (before {@code end}) of
+     * the first time among them, if any, else one event if {@code end} is further on (an input's own zero-delay events
+     * run inside it, as they did). One time per move: when every event runs inside an input, the inputs of the next
+     * time are due at the count the previous ones left, and replaying them all at once would skip every time between.
      *
      * @return false once there is nothing left to do before {@code end}
      */
     private boolean stepTowards(StepMark end) {
-        return replayDueInputs(Long.MAX_VALUE) > 0
-                || (scheduler.eventsRun() < end.eventsRun() && scheduler.runEvents(1) == 1);
+        Optional<LoggedInput> next = inputToReplay();
+        if (next.isPresent() && next.get().eventsRun() == scheduler.eventsRun()) {
+            return replayDueInputs(next.get().time()) > 0;
+        }
+        return scheduler.eventsRun() < end.eventsRun() && scheduler.runEvents(1) == 1;
     }
 
     /** Puts the engine exactly at {@code target}: its photo restored, then re-simulated up to it. */

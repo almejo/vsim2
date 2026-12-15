@@ -74,7 +74,7 @@ final class FakeTerminals implements TerminalFrameSource {
         }
     }
 
-    private record Acknowledgement(long owner, long sequence) {
+    private record Acknowledgement(long owner, long epoch, long sequence) {
     }
 
     private final Map<String, FakeTerminal> terminals = new HashMap<>();
@@ -105,6 +105,7 @@ final class FakeTerminals implements TerminalFrameSource {
         long asked = requestOwners.get(componentId) == terminal.owner ? request.bytesSince() : 0;
         Acknowledgement acknowledgement = acknowledgements.get(componentId);
         long since = acknowledgement != null && acknowledgement.owner() == terminal.owner
+                && acknowledgement.epoch() == terminal.screen.byteLog().epoch()
                 ? Math.max(asked, acknowledgement.sequence()) : asked;
         TerminalScreen screen = terminal.screen;
         latest.put(componentId, new TerminalWindowFrame(request, terminal.owner, screen.frame(),
@@ -142,7 +143,7 @@ final class FakeTerminals implements TerminalFrameSource {
     }
 
     @Override
-    public void acknowledge(String componentId, long owner, long sequence) {
-        acknowledgements.put(componentId, new Acknowledgement(owner, sequence));
+    public void acknowledge(String componentId, long owner, long byteEpoch, long sequence) {
+        acknowledgements.put(componentId, new Acknowledgement(owner, byteEpoch, sequence));
     }
 }

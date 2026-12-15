@@ -102,7 +102,7 @@ public final class TerminalFeeds {
             lastDelivered = frame;
             List.copyOf(subscriptions).forEach(subscription -> subscription.deliver(frame));
             acknowledged = frame.lastByteSequence();
-            source.acknowledge(componentId, frame.owner(), acknowledged);
+            source.acknowledge(componentId, frame.owner(), frame.byteEpoch(), acknowledged);
         }
     }
 
@@ -148,7 +148,9 @@ public final class TerminalFeeds {
         Subscription subscription = new Subscription(feed, historyLines, listener);
         feed.subscriptions.add(subscription);
         // the newcomer needs every byte again: start the frames over from the first byte the log keeps
-        source.acknowledge(componentId, feed.lastDelivered == null ? 0 : feed.lastDelivered.owner(), 0);
+        // byte 0 of any log: nothing is left out, whatever the epoch
+        source.acknowledge(componentId, feed.lastDelivered == null ? 0 : feed.lastDelivered.owner(),
+                feed.lastDelivered == null ? 0 : feed.lastDelivered.byteEpoch(), 0);
         feed.acknowledged = 0;
         feed.request(0);
         return subscription;

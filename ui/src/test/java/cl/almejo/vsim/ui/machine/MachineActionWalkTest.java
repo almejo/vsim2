@@ -66,6 +66,7 @@ class MachineActionWalkTest {
             "edit.copyCapture",
             "simulation.start", "simulation.pause", "simulation.startOrPause", "simulation.restart",
             "simulation.step", "simulation.stepMode", "simulation.stepSize",
+            "simulation.keepHistory", // the app-wide switch of «volver atrás», like «Detener en cortocircuito»
             "window.newView", "window.newWindow", "window.nextTab", "window.previousTab", "window.closeTab",
             "window.closeComponents", "window.closeWindow", "window.moveGroup", "window.foldGroup",
             "window.newEmptyTab", "window.reopenClosedTab");

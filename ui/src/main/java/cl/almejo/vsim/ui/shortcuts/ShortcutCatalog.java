@@ -162,6 +162,13 @@ public final class ShortcutCatalog {
                 stroke(KeyEvent.VK_F7, shift));
         window(entries, "simulation.advanceClockCycle", "action.advanceClockCycle", MenuId.SIMULATION,
                 stroke(KeyEvent.VK_F7, menu));
+        // «Volver atrás»: F4 mirrors F7 (never Ctrl+F4 nor Alt+F4, which close the document and the window on Windows)
+        window(entries, "simulation.keepHistory", "action.keepHistory", MenuId.SIMULATION, null);
+        window(entries, "simulation.rewind", "action.rewind", MenuId.SIMULATION, stroke(KeyEvent.VK_F4, 0));
+        window(entries, "simulation.rewindToClockEdge", "action.rewindToClockEdge", MenuId.SIMULATION,
+                stroke(KeyEvent.VK_F4, shift));
+        window(entries, "simulation.rewindClockCycle", "action.rewindClockCycle", MenuId.SIMULATION,
+                stroke(KeyEvent.VK_F4, menu | shift));
         // Lógica (since 0.9): the old «simulation.» and «tools.» ids stay, so saved key bindings still apply
         window(entries, "simulation.truthTable", "action.truthTable", MenuId.LOGIC, null);
         window(entries, "tools.circuitFromTruthTable", "action.circuitFromTruthTable", MenuId.LOGIC, null);

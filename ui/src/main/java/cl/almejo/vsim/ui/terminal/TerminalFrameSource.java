@@ -22,8 +22,11 @@ public interface TerminalFrameSource {
     /** The latest frame of {@code componentId}, if it is requested and is a Terminal. */
     Optional<TerminalWindowFrame> latest(String componentId);
 
-    /** The reader has the bytes of {@code componentId} up to {@code sequence} of screen {@code owner}. */
-    void acknowledge(String componentId, long owner, long sequence);
+    /**
+     * The reader has the bytes of {@code componentId} up to {@code sequence} of screen {@code owner}, in its byte log
+     * {@code byteEpoch} ({@link TerminalWindowFrame#byteEpoch()}).
+     */
+    void acknowledge(String componentId, long owner, long byteEpoch, long sequence);
 
     /** The frames of {@code document}'s simulation. */
     static TerminalFrameSource of(OpenDocument document) {
@@ -45,8 +48,8 @@ public interface TerminalFrameSource {
             }
 
             @Override
-            public void acknowledge(String componentId, long owner, long sequence) {
-                document.acknowledgeTerminalBytes(componentId, owner, sequence);
+            public void acknowledge(String componentId, long owner, long byteEpoch, long sequence) {
+                document.acknowledgeTerminalBytes(componentId, owner, byteEpoch, sequence);
             }
         };
     }

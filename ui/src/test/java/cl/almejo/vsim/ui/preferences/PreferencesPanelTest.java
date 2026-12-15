@@ -107,7 +107,7 @@ class PreferencesPanelTest {
     @Test
     void aBlankSearchIsNotWrittenIntoTheShortcutsField() {
         PreferencesPanel panel = panel(Optional.empty());
-        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(5).page();
+        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(6).page();
 
         panel.searchField().setText("   ");
 
@@ -252,7 +252,7 @@ class PreferencesPanelTest {
     @Test
     void theShortcutsCountFollowsItsOwnFilterAndTheDialogSearchDrivesIt() {
         PreferencesPanel panel = panel(Optional.empty());
-        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(5).page();
+        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(6).page();
 
         panel.searchField().setText("abrir");
 

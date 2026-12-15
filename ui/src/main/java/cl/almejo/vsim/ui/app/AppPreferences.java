@@ -346,6 +346,8 @@ public final class AppPreferences {
     static final String SESSION = "session";
     static final String SHORTCUTS = "shortcuts";
     static final String STEP_UNITS = "simulation.stepUnits";
+    static final String KEEP_HISTORY = "simulation.keepHistory";
+    static final String HISTORY_MEGABYTES = "simulation.historyMegabytes";
     static final String EXPORT_DIRECTORY = "export.directory";
     static final String EXPORT_SCALE = "export.scale";
     static final String EXPORT_PRINT_BACKGROUND = "export.printBackground";
@@ -433,6 +435,11 @@ public final class AppPreferences {
     /** «Avanzar 10 t» (M6.1-B): the fixed step until the user picks another size. */
     public static final long DEFAULT_STEP_UNITS = 10;
     public static final long MAXIMUM_STEP_UNITS = 1_000_000_000;
+    /** «Memoria para la historia» of «volver atrás» (spec 2026-12-14-volver-atras-design §4.7), in MB. */
+    public static final int DEFAULT_HISTORY_MEGABYTES = 64;
+    public static final int MINIMUM_HISTORY_MEGABYTES = 8;
+    public static final int MAXIMUM_HISTORY_MEGABYTES = 1_024;
+    private static final long BYTES_PER_MEGABYTE = 1024L * 1024;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AppPreferences.class);
     private static final String NODE = "cl/almejo/vsim2";
@@ -630,6 +637,44 @@ public final class AppPreferences {
             throw new IllegalArgumentException("step units out of range: " + units);
         }
         put(STEP_UNITS, Long.toString(units));
+    }
+
+    /** «Guardar historia para volver atrás» (spec 2026-12-14-volver-atras-design §1): off until the user turns it on. */
+    public boolean keepHistory() {
+        return flag(KEEP_HISTORY, false);
+    }
+
+    public void setKeepHistory(boolean keep) {
+        if (keepHistory() != keep) {
+            putFlag(KEEP_HISTORY, keep);
+        }
+    }
+
+    /** The memory the history may keep, in MB; the default when nothing valid is stored. */
+    public int historyMegabytes() {
+        try {
+            int stored = Integer.parseInt(read(HISTORY_MEGABYTES, ""));
+            return stored >= MINIMUM_HISTORY_MEGABYTES && stored <= MAXIMUM_HISTORY_MEGABYTES
+                    ? stored : DEFAULT_HISTORY_MEGABYTES;
+        } catch (NumberFormatException exception) {
+            return DEFAULT_HISTORY_MEGABYTES;
+        }
+    }
+
+    /** {@link #historyMegabytes()} in bytes, as the simulation takes it. */
+    public long historyLimitBytes() {
+        return historyMegabytes() * BYTES_PER_MEGABYTE;
+    }
+
+    /**
+     * {@link #MINIMUM_HISTORY_MEGABYTES} to {@link #MAXIMUM_HISTORY_MEGABYTES} (IllegalArgumentException otherwise);
+     * every open circuit's history follows it, a smaller one dropping its oldest steps at once.
+     */
+    public void setHistoryMegabytes(int megabytes) {
+        if (megabytes < MINIMUM_HISTORY_MEGABYTES || megabytes > MAXIMUM_HISTORY_MEGABYTES) {
+            throw new IllegalArgumentException("history megabytes out of range: " + megabytes);
+        }
+        put(HISTORY_MEGABYTES, Integer.toString(megabytes));
     }
 
     // --- M6.2 export image ---

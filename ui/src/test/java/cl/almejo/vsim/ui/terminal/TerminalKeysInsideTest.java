@@ -154,8 +154,8 @@ class TerminalKeysInsideTest {
             }
 
             @Override
-            public void acknowledge(String componentId, long owner, long sequence) {
-                terminals.acknowledge("c5/" + componentId, owner, sequence);
+            public void acknowledge(String componentId, long owner, long byteEpoch, long sequence) {
+                terminals.acknowledge("c5/" + componentId, owner, byteEpoch, sequence);
             }
         };
         TerminalFeeds feeds = new TerminalFeeds(underInstance);

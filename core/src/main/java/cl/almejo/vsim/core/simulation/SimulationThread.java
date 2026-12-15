@@ -2,6 +2,9 @@ package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.memory.MemoryContents;
+import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -9,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -70,6 +75,8 @@ public final class SimulationThread implements AutoCloseable {
     private final Set<CompletableFuture<Optional<TerminalReading>>> waitingReadings = ConcurrentHashMap.newKeySet();
     /** The {@link #requestTypingQueueSize} answers not given yet: completed empty on close. */
     private final Set<CompletableFuture<OptionalInt>> waitingQueueSizes = ConcurrentHashMap.newKeySet();
+    /** The {@link #requestHistorySummary} answers not given yet: completed with the last summary on close. */
+    private final Set<CompletableFuture<HistorySummary>> waitingSummaries = ConcurrentHashMap.newKeySet();
     private volatile SimulationSnapshot latestSnapshot = SimulationSnapshot.EMPTY;
     private volatile WaveformSnapshot latestWaveforms = WaveformSnapshot.EMPTY;
     /** The last memory map frame for the current request; null without a request or a memory to answer it. */
@@ -83,6 +90,14 @@ public final class SimulationThread implements AutoCloseable {
 
     /** The last pause a part asked for ({@link #latestPauseNotice()}); null before the first and after a restart. */
     private volatile PauseNotice latestPauseNotice;
+
+    /** What the history of «volver atrás» keeps and where the engine is in it, after every request and tick. */
+    private volatile HistorySummary latestHistory;
+    /** The last thing that happened to the history worth saying ({@link #latestHistoryNotice()}); null before. */
+    private volatile HistoryNotice latestHistoryNotice;
+    private long historyNoticeSequence;
+    /** Told on this thread the live values a rewind gave back ({@link #setRewoundLiveValuesListener}). */
+    private volatile Consumer<Map<String, Map<String, Object>>> rewoundLiveValuesListener = values -> { };
 
     /** The engine's pending components while paused, empty while running (M6.1-B), written with the next event time. */
     private volatile Set<String> latestPendingComponents = Set.of();
@@ -141,6 +156,7 @@ public final class SimulationThread implements AutoCloseable {
         this.engine = engine;
         this.nanoClock = nanoClock;
         this.closeTimeoutMillis = closeTimeoutMillis;
+        this.latestHistory = engine.historySummary(); // the thread does not run yet: nothing else touches the engine
     }
 
     public synchronized void start() {
@@ -353,6 +369,82 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
+     * Switches the history of «volver atrás» on or off, with its memory limit (spec 2026-12-14-volver-atras-design
+     * §1, §4.7; see {@link SimulationEngine#setHistoryEnabled}); queued like every request. Switching it off clears
+     * it, said by {@link #latestHistoryNotice()} when it kept something.
+     *
+     * @throws IllegalArgumentException when {@code limitBytes} is not positive
+     */
+    public void setHistory(boolean enabled, long limitBytes) {
+        if (limitBytes <= 0) {
+            throw new IllegalArgumentException("the history's limit must be positive: " + limitBytes);
+        }
+        requests.add(() -> engine.setHistoryEnabled(enabled, limitBytes));
+    }
+
+    /** What the history keeps and where the engine is in it, refreshed after every request and every tick. */
+    public HistorySummary latestHistory() {
+        return latestHistory;
+    }
+
+    /**
+     * The last time the history was cleared or its future discarded, when it lost something (once per event: a newer
+     * one has a greater {@link HistoryNotice#sequence()}); empty before the first.
+     */
+    public Optional<HistoryNotice> latestHistoryNotice() {
+        return Optional.ofNullable(latestHistoryNotice);
+    }
+
+    /**
+     * {@code listener} hears, on the simulation thread, the raw parameters of the parts whose live values a rewind gave
+     * back (a Switch's «Valor» from before a click), so the document can follow them; only when some changed. Replaces
+     * the listener set before.
+     */
+    public void setRewoundLiveValuesListener(Consumer<Map<String, Map<String, Object>>> listener) {
+        rewoundLiveValuesListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    /**
+     * «Retroceder» ({@link SimulationEngine#rewind}): a running simulation pauses first, a «Avanzar N t» in progress
+     * is dropped, and the rewind is published as a {@link #latestStep()} that goes back in time, with the nets whose
+     * value differs between the two positions. Nothing happens with the history off or at its oldest step.
+     */
+    public void rewind(RewindKind kind) {
+        Objects.requireNonNull(kind, "kind");
+        requests.add(() -> rewindNow(kind));
+    }
+
+    /** On the simulation thread: pauses, forgets a step in progress, rewinds and publishes it. */
+    private void rewindNow(RewindKind kind) {
+        running = false;
+        stepInProgress = null;
+        pendingUnits = 0;
+        rewound(kind).ifPresent(this::publishStep);
+    }
+
+    /** One rewind on this thread: the step it made, the live values it gave back told to the listener. */
+    private Optional<StepResult> rewound(RewindKind kind) {
+        Map<String, Map<String, Object>> before = engine.liveValueParameters();
+        Optional<RewindResult> result = engine.rewind(kind);
+        if (result.isPresent()) {
+            tellRewoundLiveValues(before);
+        }
+        return result.map(RewindResult::step);
+    }
+
+    private void tellRewoundLiveValues(Map<String, Map<String, Object>> before) {
+        Map<String, Map<String, Object>> changed = new LinkedHashMap<>();
+        engine.liveValueParameters().forEach((id, parameters) -> {
+            if (!parameters.equals(before.get(id))) {
+                changed.put(id, parameters);
+            }
+        });
+        if (!changed.isEmpty()) {
+            rewoundLiveValuesListener.accept(Map.copyOf(changed));
+        }
+    }
+
+    /**
      * The last step published by {@link #advanceToNextEvent()}, {@link #advanceToNextClockEdge}, a paused
      * {@link #step} or a paused {@link #interact}; empty before the first.
      */
@@ -421,18 +513,8 @@ public final class SimulationThread implements AutoCloseable {
      * closed. Never wait for it on the EDT.
      */
     public CompletableFuture<Optional<MemoryContents>> requestMemoryContents(String componentId) {
-        CompletableFuture<Optional<MemoryContents>> future = new CompletableFuture<>();
-        if (stopRequested) {
-            future.complete(Optional.empty());
-            return future;
-        }
-        waitingContents.add(future);
-        future.whenComplete((contents, failure) -> waitingContents.remove(future));
-        requests.add(() -> answer(future, () -> engine.memory(componentId).map(MemoryBehavior::liveContents)));
-        if (stopRequested) {
-            future.complete(Optional.empty());
-        }
-        return future;
+        return answered(waitingContents, Optional::empty,
+                () -> engine.memory(componentId).map(MemoryBehavior::liveContents));
     }
 
     /**
@@ -444,19 +526,8 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<Optional<TerminalReading>> requestTerminalReading(String componentId, int historyLines,
                                                                               int byteCount) {
-        CompletableFuture<Optional<TerminalReading>> future = new CompletableFuture<>();
-        if (stopRequested) {
-            future.complete(Optional.empty());
-            return future;
-        }
-        waitingReadings.add(future);
-        future.whenComplete((reading, failure) -> waitingReadings.remove(future));
-        requests.add(() -> answer(future, () -> engine.terminal(componentId).map(terminal ->
-                TerminalReading.of(terminal.screen(), historyLines, byteCount, engine.now()))));
-        if (stopRequested) {
-            future.complete(Optional.empty());
-        }
-        return future;
+        return answered(waitingReadings, Optional::empty, () -> engine.terminal(componentId).map(terminal ->
+                TerminalReading.of(terminal.screen(), historyLines, byteCount, engine.now())));
     }
 
     /**
@@ -466,16 +537,34 @@ public final class SimulationThread implements AutoCloseable {
      * Never wait for it on the EDT.
      */
     public CompletableFuture<OptionalInt> requestTypingQueueSize(String componentId) {
-        CompletableFuture<OptionalInt> future = new CompletableFuture<>();
+        return answered(waitingQueueSizes, OptionalInt::empty, () -> engine.typingQueueSize(componentId));
+    }
+
+    /**
+     * What the history of «volver atrás» keeps once the earlier requests ran (for the AI, whose receipts do not carry
+     * it): completed on the simulation thread, and at once with the last published summary when the thread is closed.
+     * Never wait for it on the EDT.
+     */
+    public CompletableFuture<HistorySummary> requestHistorySummary() {
+        return answered(waitingSummaries, this::latestHistory, engine::historySummary);
+    }
+
+    /**
+     * Queues {@code work}, answered on the simulation thread ({@link #answer}) once the earlier requests ran; kept in
+     * {@code waiting} until then, so a close answers it with {@code whenClosed} (at once when closed already).
+     */
+    private <T> CompletableFuture<T> answered(Set<CompletableFuture<T>> waiting, Supplier<T> whenClosed,
+                                              Supplier<T> work) {
+        CompletableFuture<T> future = new CompletableFuture<>();
         if (stopRequested) {
-            future.complete(OptionalInt.empty());
+            future.complete(whenClosed.get());
             return future;
         }
-        waitingQueueSizes.add(future);
-        future.whenComplete((size, failure) -> waitingQueueSizes.remove(future));
-        requests.add(() -> answer(future, () -> engine.typingQueueSize(componentId)));
+        waiting.add(future);
+        future.whenComplete((answer, failure) -> waiting.remove(future));
+        requests.add(() -> answer(future, work));
         if (stopRequested) {
-            future.complete(OptionalInt.empty());
+            future.complete(whenClosed.get());
         }
         return future;
     }
@@ -688,11 +777,12 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * The reader of the Terminal {@code componentId} has every byte up to {@code sequence} of the screen {@code owner}
-     * ({@link TerminalWindowFrame#owner()}): later frames of that screen leave them out. Not queued (no new snapshot);
-     * safe from any thread. An acknowledgement of another screen (one started over meanwhile) is ignored.
+     * ({@link TerminalWindowFrame#owner()}) in its byte log {@code byteEpoch} ({@link TerminalWindowFrame#byteEpoch()}):
+     * later frames of that log leave them out. Not queued (no new snapshot); safe from any thread. An acknowledgement
+     * of another screen or another log (one started over or put back by «volver atrás» meanwhile) is ignored.
      */
-    public void acknowledgeTerminalBytes(String componentId, long owner, long sequence) {
-        terminalFrames.acknowledge(componentId, owner, sequence);
+    public void acknowledgeTerminalBytes(String componentId, long owner, long byteEpoch, long sequence) {
+        terminalFrames.acknowledge(componentId, owner, byteEpoch, sequence);
     }
 
     /**
@@ -849,6 +939,34 @@ public final class SimulationThread implements AutoCloseable {
         runStep(future, eventBudget, () -> engine.advanceBy(duration));
     }
 
+    /**
+     * {@code count} times {@link #rewind}, within {@code eventBudget} events, stopping early when there is nothing
+     * earlier to go to (history off or at its oldest step: then nothing moves); paused only, published as one step from
+     * where it started to where it got, with every net any of the rewinds changed and the last one's clock edge.
+     *
+     * @throws IllegalArgumentException when {@code count} or {@code eventBudget} is not positive
+     */
+    public CompletableFuture<RequestReport> rewindWithin(RewindKind kind, int count, long eventBudget) {
+        Objects.requireNonNull(kind, "kind");
+        requirePositive(count, eventBudget);
+        return budgetedStep(eventBudget, () -> rewoundRepeatedly(kind, count));
+    }
+
+    private StepResult rewoundRepeatedly(RewindKind kind, int count) {
+        long fromTime = engine.now();
+        Set<String> changed = new LinkedHashSet<>();
+        Optional<ClockEdge> edge = Optional.empty();
+        for (int done = 0; done < count; done++) {
+            Optional<StepResult> step = rewound(kind);
+            if (step.isEmpty()) {
+                break;
+            }
+            changed.addAll(step.get().changedNets());
+            edge = step.get().edge();
+        }
+        return new StepResult(fromTime, engine.now(), changed, engine.nextEventTime(), edge);
+    }
+
     /** {@link #restart} within {@code eventBudget} events (the components' initialization included). */
     public CompletableFuture<RequestReport> restartWithin(FlatCircuit circuit, Map<String, String> channels,
                                                           long eventBudget) {
@@ -920,6 +1038,9 @@ public final class SimulationThread implements AutoCloseable {
         }
         for (CompletableFuture<OptionalInt> future : Set.copyOf(waitingQueueSizes)) {
             future.complete(OptionalInt.empty());
+        }
+        for (CompletableFuture<HistorySummary> future : Set.copyOf(waitingSummaries)) {
+            future.complete(latestHistory);
         }
     }
 
@@ -1041,7 +1162,7 @@ public final class SimulationThread implements AutoCloseable {
         try {
             Runnable request;
             while ((request = requests.poll()) != null) {
-                request.run();
+                runNoticingHistory(request);
                 snapshotStale = true;
                 snapshotDue = true;
                 sliceUnits = INITIAL_SLICE_UNITS;
@@ -1067,6 +1188,7 @@ public final class SimulationThread implements AutoCloseable {
             LOGGER.error("Simulation failed; pausing", exception);
             publishFailure(exception);
         }
+        latestHistory = engine.historySummary();
         // Also after a failure: the channels of a rejected circuit are still bound and shown.
         publishWaveforms(now);
         publishMemoryMap(now);
@@ -1076,6 +1198,40 @@ public final class SimulationThread implements AutoCloseable {
             publicationWaiters.forEach(waiter -> waiter.complete(published));
             publicationWaiters.clear();
         }
+    }
+
+    /**
+     * Runs {@code request}, then publishes what it did to the history: a clearing (an edit, «Reiniciar», switched off)
+     * when the history kept something to lose, a discarded future, and the new summary; also when it throws.
+     */
+    private void runNoticingHistory(Runnable request) {
+        boolean keptSomething = historyKeepsSomething();
+        try {
+            request.run();
+        } finally {
+            noticeHistory(keptSomething);
+        }
+    }
+
+    private boolean historyKeepsSomething() {
+        HistorySummary summary = engine.historySummary();
+        return summary.canRewind() || summary.hasFuture();
+    }
+
+    private void noticeHistory(boolean keptSomething) {
+        Optional<HistoryClearReason> cleared = engine.takeHistoryCleared();
+        boolean discarded = engine.takeFutureDiscarded();
+        if (cleared.isPresent() && keptSomething) {
+            publishHistoryNotice(cleared);
+        } else if (discarded) {
+            publishHistoryNotice(Optional.empty());
+        }
+        latestHistory = engine.historySummary();
+    }
+
+    private void publishHistoryNotice(Optional<HistoryClearReason> cleared) {
+        historyNoticeSequence++;
+        latestHistoryNotice = new HistoryNotice(historyNoticeSequence, cleared);
     }
 
     /**

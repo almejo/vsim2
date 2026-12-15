@@ -70,7 +70,8 @@ class ShortcutsTableModelTest {
     @Test
     void searchKeepsMatchingActionsUnderTheirMenuIgnoringCaseAndAccents() {
         model.setFilter("guar");
-        assertThat(column(0)).containsExactly("Archivo", "Guardar", "Guardar como…");
+        assertThat(column(0)).containsExactly("Archivo", "Guardar", "Guardar como…", "Simulación",
+                "Guardar historia para volver atrás");
         model.setFilter("SELECCION");
         assertThat(column(0)).containsExactly("Editar", "Seleccionar todo", "Enmarcar selección", "Ver", "Zoom a la selección",
                 "Herramientas", "Selección");

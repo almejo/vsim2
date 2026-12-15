@@ -24,14 +24,14 @@ import java.util.Optional;
 import java.util.function.ToIntFunction;
 
 /**
- * The modal preferences dialog: a list of groups («General», «Aspecto», «Accesibilidad», «Archivos» and «Verilog»,
- * then «Atajos de teclado» and «IA») with a search field above it. Changes are live, so its only button closes it.
+ * The modal preferences dialog: a list of groups («General», «Aspecto», «Accesibilidad», «Archivos», «Simulación»
+ * and «Verilog», then «Atajos de teclado» and «IA») with a search field above it. Changes are live, so its only button closes it.
  */
 public final class PreferencesDialog {
 
     /** The groups, in order: their ids are stored as the last group seen and name the palette's entries. */
     public static final List<String> GROUP_IDS = List.of("general", "appearance", "accessibility", "files",
-            "verilog", "shortcuts", "ai");
+            "simulation", "verilog", "shortcuts", "ai");
 
     /** The group where the sheet of shortcuts sends the user to see and change them all. */
     public static final String SHORTCUTS_GROUP = "shortcuts";
@@ -104,6 +104,7 @@ public final class PreferencesDialog {
         groups.add(group("appearance", false, form.appearance(), form.appearance()::filter));
         groups.add(group("accessibility", false, form.accessibility(), form.accessibility()::filter));
         groups.add(group("files", false, form.files(), form.files()::filter));
+        groups.add(group("simulation", false, form.simulation(), form.simulation()::filter));
         groups.add(group("verilog", false, verilog, query -> matchingTexts(verilog.searchTexts(), VERILOG_KEYWORDS_KEY, query)));
         groups.add(group(SHORTCUTS_GROUP, true, shortcuts, query -> {
             shortcuts.setQuery(query.strip());

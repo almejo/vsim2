@@ -7,6 +7,12 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 [docs/funciones.md](docs/funciones.md). El primer párrafo de cada versión publicada (bajo su título, antes de
 «Agregado») es su «Resumen» de 2 a 4 líneas: es el texto que `packaging/release-notes.sh` pone en la página de la release.
 
+## Sin publicar
+
+### Agregado
+
+- Volver atrás en la simulación: Simulación ▸ «Guardar historia para volver atrás» (apagada al comienzo, se recuerda) y tres acciones espejo de los avances, en el menú y como botones ◀ en la barra: «Retroceder al evento anterior» (F4), «Retroceder al flanco anterior» (Mayús+F4) y «Retroceder un ciclo de reloj» (Ctrl+Mayús+F4). Funcionan en pausa y corriendo (primero pausan); deshabilitadas, nunca escondidas, dicen por qué. Avanzar después vuelve a simular con tus mismas entradas; cambiar una entrada descarta lo posterior y editar el circuito, «Reiniciar» o cambiar una memoria borran la historia, siempre con un aviso en la barra de estado. La barra de «Paso a paso» dice «Historia: 1 234 pasos · 12 MB de 64 MB», y el límite se elige en Preferencias ▸ Simulación «Memoria para la historia» (64 MB). Detalle en [Volver atrás](docs/funciones/simulacion-y-paso-a-paso.md#volver-atrás).
+
 ## Versión 0.10 — 2026-12-13
 
 Máquinas de estado que pasan a flip-flops y compuertas en pasos explicados, con mapas de Karnaugh, y circuitos que se

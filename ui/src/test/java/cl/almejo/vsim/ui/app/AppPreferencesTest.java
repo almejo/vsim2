@@ -291,6 +291,29 @@ class AppPreferencesTest {
     }
 
     @Test
+    void theHistoryIsOffByDefaultAndItsLimitIsSixtyFourMegabytesBetweenEightAndOneThousandTwentyFour() {
+        preferences.addListener(changes::incrementAndGet);
+        assertThat(preferences.keepHistory()).isFalse();
+        assertThat(preferences.historyMegabytes()).isEqualTo(AppPreferences.DEFAULT_HISTORY_MEGABYTES).isEqualTo(64);
+
+        preferences.setKeepHistory(true);
+        preferences.setHistoryMegabytes(256);
+        assertThat(preferences.keepHistory()).isTrue();
+        assertThat(preferences.historyMegabytes()).isEqualTo(256);
+        assertThat(preferences.historyLimitBytes()).isEqualTo(256L * 1024 * 1024);
+        assertThat(node.get("simulation.keepHistory", null)).isEqualTo("true");
+        assertThat(node.get("simulation.historyMegabytes", null)).isEqualTo("256");
+        assertThat(changes).hasValue(2);
+
+        assertThatThrownBy(() -> preferences.setHistoryMegabytes(7)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> preferences.setHistoryMegabytes(1_025)).isInstanceOf(IllegalArgumentException.class);
+        node.put("simulation.historyMegabytes", "lots");
+        assertThat(preferences.historyMegabytes()).as("unreadable").isEqualTo(64);
+        node.put("simulation.historyMegabytes", "4096");
+        assertThat(preferences.historyMegabytes()).as("out of range").isEqualTo(64);
+    }
+
+    @Test
     void theDataDirectoryIsTheParentOfTheDefaultLibraryOnEveryPlatform() {
         assertThat(AppPreferences.dataDirectory("Linux", Map.of(), home)).isEqualTo(home.resolve(".local/share/vsim2"));
         assertThat(AppPreferences.dataDirectory("Linux", Map.of("XDG_DATA_HOME", "/data"), home))

@@ -434,6 +434,21 @@ class PreferencesFormTest {
     }
 
     @Test
+    void theHistoryMemoryIsInMegabytesBetweenEightAndOneThousandTwentyFourAndStoredAtOnce() {
+        PreferencesForm form = form();
+        javax.swing.SpinnerNumberModel model = (javax.swing.SpinnerNumberModel) form.historyMegabytesSpinner()
+                .getModel();
+        assertThat(model.getMinimum()).isEqualTo(AppPreferences.MINIMUM_HISTORY_MEGABYTES).isEqualTo(8);
+        assertThat(model.getMaximum()).isEqualTo(AppPreferences.MAXIMUM_HISTORY_MEGABYTES).isEqualTo(1_024);
+        assertThat(form.historyMegabytesSpinner().getValue()).isEqualTo(64);
+
+        form.historyMegabytesSpinner().setValue(128);
+
+        assertThat(preferences.historyMegabytes()).isEqualTo(128);
+        assertThat(form.simulation().filter("historia")).isPositive();
+    }
+
+    @Test
     void theSizeStaysBetweenEightAndTwentyFour() {
         PreferencesForm form = form();
         javax.swing.SpinnerNumberModel model = (javax.swing.SpinnerNumberModel) form.fontSizeSpinner().getModel();

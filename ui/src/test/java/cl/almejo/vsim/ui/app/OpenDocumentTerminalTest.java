@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.TerminalRequest;
+import cl.almejo.vsim.core.simulation.TerminalWindowFrame;
 import cl.almejo.vsim.ui.i18n.Messages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,7 +79,8 @@ class OpenDocumentTerminalTest {
         String id = terminal.id().value();
         document.setTerminalRequest(new TerminalRequest(id, 10, 0));
         waitUntil(() -> document.latestTerminalFrame(id).isPresent());
-        document.acknowledgeTerminalBytes(id, document.latestTerminalFrame(id).orElseThrow().owner(), 0);
+        TerminalWindowFrame frame = document.latestTerminalFrame(id).orElseThrow();
+        document.acknowledgeTerminalBytes(id, frame.owner(), frame.byteEpoch(), 0);
         document.clearTerminal(terminal.id());
         awaitSimulation(document);
 

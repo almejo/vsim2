@@ -46,6 +46,7 @@ import cl.almejo.vsim.core.simulation.CircuitFlattener;
 import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.FlatCircuit;
+import cl.almejo.vsim.core.simulation.HistoryNotice;
 import cl.almejo.vsim.core.simulation.InputAssignment;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
@@ -61,6 +62,8 @@ import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.TerminalReading;
 import cl.almejo.vsim.core.simulation.TerminalRequest;
 import cl.almejo.vsim.core.simulation.TerminalWindowFrame;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -68,6 +71,8 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.waveform.ProbeNames;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import javax.swing.SwingUtilities;
 
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
@@ -231,6 +236,7 @@ public final class OpenDocument implements AutoCloseable {
         this.compiler = new NetlistCompiler(this.registry);
         this.flattener = new CircuitFlattener(this.registry);
         this.simulation = new SimulationThread(new SimulationEngine());
+        simulation.setRewoundLiveValuesListener(this::followRewoundLiveValuesLater);
         document.addListener((changed, change) -> documentChanged(change));
         history.addListener(this::historyChanged);
         document.addProbeListener(() -> simulation.setProbes(simulationChannels()));
@@ -1487,10 +1493,13 @@ public final class OpenDocument implements AutoCloseable {
         return simulation.latestTerminalFrame(flatId(componentId));
     }
 
-    /** The reader of {@code componentId} has the bytes up to {@code sequence} of screen {@code owner}. */
-    public void acknowledgeTerminalBytes(String componentId, long owner, long sequence) {
+    /**
+     * The reader of {@code componentId} has the bytes up to {@code sequence} of screen {@code owner} in its byte log
+     * {@code byteEpoch}.
+     */
+    public void acknowledgeTerminalBytes(String componentId, long owner, long byteEpoch, long sequence) {
         if (!showsNoValues()) {
-            simulation.acknowledgeTerminalBytes(flatId(componentId), owner, sequence);
+            simulation.acknowledgeTerminalBytes(flatId(componentId), owner, byteEpoch, sequence);
         }
     }
 
@@ -1575,6 +1584,84 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void advanceToNextClockEdge(ClockEdgeMode mode) {
         simulation.advanceToNextClockEdge(mode);
+    }
+
+    /**
+     * Switches the history of «volver atrás» on or off, keeping about {@code limitBytes} (spec
+     * 2026-12-14-volver-atras-design §1, §4.7): one history per circuit, shared by its views and body places.
+     */
+    public void setHistory(boolean enabled, long limitBytes) {
+        simulation.setHistory(enabled, limitBytes);
+    }
+
+    /** What the history keeps and where the simulation is in it, as last published; safe from any thread. */
+    public HistorySummary latestHistory() {
+        return simulation.latestHistory();
+    }
+
+    /** The last clearing of the history, or discarding of its future, that lost something; empty before the first. */
+    public Optional<HistoryNotice> latestHistoryNotice() {
+        return simulation.latestHistoryNotice();
+    }
+
+    /**
+     * «Retroceder al evento anterior», «… al flanco anterior», «… un ciclo de reloj» (spec §1, §4.4): enters «Paso a
+     * paso» (which pauses a running simulation) and lets go of the held push buttons, then goes back. The switches the
+     * rewind gives another «Valor» follow in the document, with no undo step.
+     */
+    public void rewind(RewindKind kind) {
+        setStepMode(true);
+        releaseButtons();
+        simulation.rewind(kind);
+    }
+
+    /** {@code count} rewinds of {@code kind} within {@code eventBudget} events, for the AI; refused while running. */
+    public CompletableFuture<RequestReport> rewindWithin(RewindKind kind, int count, long eventBudget) {
+        return simulation.rewindWithin(kind, count, eventBudget);
+    }
+
+    /** What the history keeps once the requests made so far ran, for the AI. Never wait for it on the EDT. */
+    public CompletableFuture<HistorySummary> requestHistorySummary() {
+        return simulation.requestHistorySummary();
+    }
+
+    /** From the simulation thread: the document follows the rewound live values on the EDT. */
+    private void followRewoundLiveValuesLater(Map<String, Map<String, Object>> parametersById) {
+        SwingUtilities.invokeLater(() -> followRewoundLiveValues(parametersById));
+    }
+
+    /**
+     * Writes the live values a rewind gave back (a Switch's «Valor» from before a click) into the document as live
+     * values only (spec §4.10): no undo step and no recompile, so the canvas, Propiedades and a later save agree with
+     * the rewound simulation. Handed back to the simulation they change nothing, so the saved future stays. Only the
+     * live-value parameters are taken: a cosmetic edit made since stays.
+     */
+    void followRewoundLiveValues(Map<String, Map<String, Object>> parametersById) {
+        if (!closed) {
+            document.changeLiveValues(() -> parametersById.forEach(this::takeRewoundLiveValues));
+        }
+    }
+
+    private void takeRewoundLiveValues(String componentId, Map<String, Object> rewound) {
+        document.component(new ElementId(componentId)).ifPresent(component -> takeRewoundLiveValues(component, rewound));
+    }
+
+    private void takeRewoundLiveValues(Component component, Map<String, Object> rewound) {
+        Map<String, Object> parameters = new HashMap<>(component.parameters());
+        registry.typeOf(component).liveValueParameters(rewound).keySet()
+                .forEach(name -> copyRawValue(rewound, parameters, name));
+        if (!parameters.equals(component.parameters())) {
+            document.replace(component.withParameters(Map.copyOf(parameters)));
+        }
+    }
+
+    /** {@code name}'s raw value from {@code source} into {@code target}; absent there (the default), absent here. */
+    private static void copyRawValue(Map<String, Object> source, Map<String, Object> target, String name) {
+        if (source.containsKey(name)) {
+            target.put(name, source.get(name));
+        } else {
+            target.remove(name);
+        }
     }
 
     /** True when the circuit has a clock, also inside a user component; follows every edit (M6.1-B). */

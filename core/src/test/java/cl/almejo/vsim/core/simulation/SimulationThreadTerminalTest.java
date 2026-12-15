@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.VisibleState.TerminalState;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalTypes;
 import cl.almejo.vsim.core.library.InterfacePins;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.ByteLog;
 import cl.almejo.vsim.core.terminal.TerminalCell;
 import cl.almejo.vsim.core.value.Value;
@@ -63,6 +64,12 @@ class SimulationThreadTerminalTest {
         terminalIds.forEach(terminalId -> nets.add(new FlatNet("n-CLR-" + terminalId,
                 List.of(new FlatPinRef(terminalId, 3)), 1, false)));
         return new FlatCircuit(components, nets);
+    }
+
+    /** The window read every byte up to {@code sequence} of the frame it has now. */
+    private void acknowledge(long sequence) {
+        TerminalWindowFrame frame = thread.latestTerminalFrame("tty").orElseThrow();
+        thread.acknowledgeTerminalBytes("tty", frame.owner(), frame.byteEpoch(), sequence);
     }
 
     private void tickLater() {
@@ -152,7 +159,7 @@ class SimulationThreadTerminalTest {
         assertThat(thread.latestTerminalFrame("tty").orElseThrow().bytes()).extracting(ByteLog.Entry::sequence)
                 .containsExactly(3L, 4L);
 
-        thread.acknowledgeTerminalBytes("tty", thread.latestTerminalFrame("tty").orElseThrow().owner(), 4);
+        acknowledge(4);
         type("ef");
         tickLater();
         assertThat(thread.latestTerminalFrame("tty").orElseThrow().bytes()).extracting(ByteLog.Entry::value)
@@ -165,7 +172,7 @@ class SimulationThreadTerminalTest {
         type("abcd");
         thread.setTerminalRequest(new TerminalRequest("tty", 0, 0));
         tickLater();
-        thread.acknowledgeTerminalBytes("tty", thread.latestTerminalFrame("tty").orElseThrow().owner(), 4);
+        acknowledge(4);
 
         thread.restart(circuit(), Map.of());
         tickLater();
@@ -236,7 +243,7 @@ class SimulationThreadTerminalTest {
         thread.setTerminalRequest(new TerminalRequest("tty", 0, 0));
         thread.setTerminalRequest(new TerminalRequest("log", 0, 0));
         tickLater();
-        thread.acknowledgeTerminalBytes("tty", thread.latestTerminalFrame("tty").orElseThrow().owner(), 2);
+        acknowledge(2);
 
         type("c");
         tickLater();
@@ -292,5 +299,32 @@ class SimulationThreadTerminalTest {
             text.appendCodePoint(cell.codePoint());
         }
         return text.toString().stripTrailing();
+    }
+
+    @Test
+    void afterARewindTheWindowGetsTheBytesOfTheNewEpochAlthoughItAcknowledgedLaterNumbers() {
+        thread.setHistory(true, 64L * 1024 * 1024);
+        start();
+        thread.pause();
+        type("ab");
+        thread.setTerminalRequest(new TerminalRequest("tty", 0, 0));
+        tickLater();
+        type("cd");
+        tickLater();
+        acknowledge(4);
+        for (int rewind = 0; rewind < 40 && thread.latestTerminalFrame("tty").orElseThrow().lastByteSequence() > 2;
+             rewind++) {
+            thread.rewind(RewindKind.EVENT);
+            tickLater();
+        }
+        assertThat(thread.latestTerminalFrame("tty").orElseThrow().lastByteSequence()).isEqualTo(2);
+
+        type("x");
+        tickLater();
+
+        TerminalWindowFrame frame = thread.latestTerminalFrame("tty").orElseThrow();
+        assertThat(frame.lastByteSequence()).isEqualTo(3);
+        assertThat(frame.bytes()).as("the acknowledged 4 was of the future left behind")
+                .extracting(ByteLog.Entry::value).contains((int) 'x');
     }
 }

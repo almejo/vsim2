@@ -102,7 +102,7 @@ class ShortcutsPanelTest {
     @Test
     void theSearchFieldFiltersAndAMenuRowOffersNoChange() {
         panel.searchField().setText("guardar");
-        assertThat(panel.table().getRowCount()).isEqualTo(3);
+        assertThat(panel.table().getRowCount()).as("Archivo's two and Simulación's «Guardar historia…»").isEqualTo(5);
         panel.table().setRowSelectionInterval(0, 0);
         assertThat(panel.changeButton().isEnabled()).isFalse();
         assertThat(panel.clearButton().isEnabled()).isFalse();

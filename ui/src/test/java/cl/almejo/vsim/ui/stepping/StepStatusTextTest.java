@@ -41,6 +41,12 @@ class StepStatusTextTest {
                 .as("after Paso the old jump is gone").isEqualTo("t = 2 010 · próximo evento: t = 3 000");
     }
 
+    @Test
+    void rightAfterARewindTheJumpBackIsShown() {
+        assertThat(StepStatusText.of(1_000, step(3_000, 1_000), OptionalLong.of(1_001)))
+                .isEqualTo("t = 1 000 (−2 000) · próximo evento: t = 1 001");
+    }
+
     private static Optional<StepReport> edgeStep(long fromTime, long time, ClockEdge edge) {
         return Optional.of(new StepReport(1, new StepResult(fromTime, time, Set.of("clock"),
                 OptionalLong.of(time + 2), Optional.of(edge))));

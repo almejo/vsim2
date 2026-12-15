@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
@@ -443,5 +444,34 @@ class SimulationEngineHistoryTest {
 
         assertThat(engine.rewind(RewindKind.EVENT)).isEmpty();
         assertThat(engine.now()).isEqualTo(9);
+    }
+
+    /** Input pins on nets nothing else reads: every event the circuit has runs inside an input. */
+    private static FlatCircuit inputPinsOnly() {
+        Map<String, Object> pinParameters = Map.of("value", "0", InterfacePins.WIDTH, 1);
+        ComponentType inputPin = STANDARD.require(InterfacePins.INPUT_PIN).specializedFor(pinParameters);
+        return new FlatCircuit(List.of(new FlatComponent("a", inputPin, pinParameters),
+                new FlatComponent("b", inputPin, pinParameters)),
+                List.of(new FlatNet("na", List.of(pin("a", 0)), 1, false),
+                        new FlatNet("nb", List.of(pin("b", 0)), 1, false)));
+    }
+
+    @Test
+    void whenEveryEventRunsInsideAnInputEachTimeWithInputsIsAnEventRewindsStop() {
+        engine.update(inputPinsOnly());
+        engine.setHistoryEnabled(true, LIMIT);
+        List<Long> times = new ArrayList<>();
+        for (int index = 0; index < 3; index++) {
+            engine.apply(new SimulationInput.SetInput("a", index % 2 == 0 ? Value.ONE : Value.ZERO));
+            engine.apply(new SimulationInput.SetInput("b", index % 2 == 0 ? Value.ONE : Value.ZERO));
+            times.add(engine.now());
+            engine.advanceBy(10);
+        }
+
+        long landed = engine.rewind(RewindKind.EVENT).orElseThrow().to().time();
+
+        // the last inputs' end and now differ only in time (no event since): the previous distinct state is the one
+        // before them, at the end of the inputs of the time before
+        assertThat(landed).as("the inputs of the time before, not the oldest photo").isEqualTo(times.get(1));
     }
 }

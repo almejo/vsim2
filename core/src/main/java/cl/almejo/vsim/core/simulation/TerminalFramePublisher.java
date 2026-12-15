@@ -12,7 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * window of one Terminal, the saved output of another and their sounds never take each other's frames. Each request
  * gets its own frame, republished when its screen changes (at most every 16 ms while running, at once while paused),
  * and its own acknowledged bytes. The requests are kept and published on the simulation thread; the frames and the
- * acknowledgements are read and written from any thread.
+ * acknowledgements are read and written from any thread. A byte number counts only within its screen and its byte log's
+ * epoch: «volver atrás» puts a log back with lower numbers (another epoch), and a number the reader acknowledged in the
+ * future it left behind must not hide the bytes of the new one.
  */
 final class TerminalFramePublisher {
 
@@ -20,8 +22,8 @@ final class TerminalFramePublisher {
     /** The owner of no screen: behaviours count from 1. */
     private static final long NO_TERMINAL = 0;
 
-    /** The reader has every byte up to {@code sequence} of the screen of {@code owner}. */
-    private record Acknowledgement(long owner, long sequence) {
+    /** The reader has every byte up to {@code sequence} of the screen of {@code owner}, in its byte log {@code epoch}. */
+    private record Acknowledgement(long owner, long epoch, long sequence) {
     }
 
     /** One request and when its frame was last published. Simulation thread only. */
@@ -29,13 +31,16 @@ final class TerminalFramePublisher {
         private final TerminalRequest request;
         /** The owner of the screen when the request was set: its {@code bytesSince} counts only for that screen. */
         private final long requestOwner;
+        /** The epoch of the screen's byte log when the request was set: its {@code bytesSince} counts only there. */
+        private final long requestEpoch;
         private boolean requestChanged = true;
         private boolean published;
         private long lastPublishNanos;
 
-        private Feed(TerminalRequest request, long requestOwner) {
+        private Feed(TerminalRequest request, long requestOwner, long requestEpoch) {
             this.request = request;
             this.requestOwner = requestOwner;
+            this.requestEpoch = requestEpoch;
         }
     }
 
@@ -45,8 +50,9 @@ final class TerminalFramePublisher {
 
     /** Sets (or replaces) the request for its Terminal; on the simulation thread. */
     void set(TerminalRequest request, SimulationEngine engine) {
-        long owner = engine.terminal(request.componentId()).map(TerminalScreenPart::owner).orElse(NO_TERMINAL);
-        feeds.put(request.componentId(), new Feed(request, owner));
+        Optional<TerminalScreenPart> terminal = engine.terminal(request.componentId());
+        feeds.put(request.componentId(), new Feed(request, terminal.map(TerminalScreenPart::owner).orElse(NO_TERMINAL),
+                terminal.map(TerminalFramePublisher::epochOf).orElse(NO_TERMINAL)));
     }
 
     /** Stops the frames of {@code componentId} and forgets the last one; on the simulation thread. */
@@ -61,9 +67,12 @@ final class TerminalFramePublisher {
         return Optional.ofNullable(latestFrames.get(componentId));
     }
 
-    /** The reader of {@code componentId} has the bytes up to {@code sequence} of screen {@code owner}. Any thread. */
-    void acknowledge(String componentId, long owner, long sequence) {
-        acknowledgements.put(componentId, new Acknowledgement(owner, sequence));
+    /**
+     * The reader of {@code componentId} has the bytes up to {@code sequence} of screen {@code owner} in its byte log
+     * {@code byteEpoch}. Any thread.
+     */
+    void acknowledge(String componentId, long owner, long byteEpoch, long sequence) {
+        acknowledgements.put(componentId, new Acknowledgement(owner, byteEpoch, sequence));
     }
 
     /** Publishes what changed for every request; on the simulation thread after each tick. */
@@ -99,18 +108,26 @@ final class TerminalFramePublisher {
 
     private static boolean unchanged(TerminalWindowFrame previous, TerminalScreenPart terminal) {
         return previous.owner() == terminal.owner() && previous.frame().version() == terminal.screen().version()
+                && previous.byteEpoch() == epochOf(terminal)
                 && previous.lastByteSequence() == terminal.screen().byteLog().lastSequence()
                 && previous.glyphs() == terminal.glyphs();
     }
 
     /**
      * The first byte a frame of {@code terminal} leaves out: the acknowledged ones when the reader acknowledged this
-     * screen, else the request's when it was set for this screen, else none (a screen started over or rebuilt).
+     * screen's current byte log, else the request's when it was set for it, else none (a screen started over, rebuilt
+     * or put back by «volver atrás»).
      */
     private long bytesSince(String componentId, Feed feed, TerminalScreenPart terminal) {
-        long asked = feed.requestOwner == terminal.owner() ? feed.request.bytesSince() : 0;
+        long epoch = epochOf(terminal);
+        long asked = feed.requestOwner == terminal.owner() && feed.requestEpoch == epoch
+                ? feed.request.bytesSince() : 0;
         Acknowledgement acknowledgement = acknowledgements.get(componentId);
         return acknowledgement != null && acknowledgement.owner() == terminal.owner()
-                ? Math.max(asked, acknowledgement.sequence()) : asked;
+                && acknowledgement.epoch() == epoch ? Math.max(asked, acknowledgement.sequence()) : asked;
+    }
+
+    private static long epochOf(TerminalScreenPart terminal) {
+        return terminal.screen().byteLog().epoch();
     }
 }

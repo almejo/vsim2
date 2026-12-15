@@ -1156,6 +1156,20 @@ public final class SimulationEngine {
         futureDiscarded = true;
     }
 
+    /**
+     * The raw parameters of every part with a {@linkplain cl.almejo.vsim.core.component.ParameterSpec#liveValue() live
+     * value} (a Switch's «Valor»), by id: a rewind gives them back from its photo, and the document follows them.
+     */
+    Map<String, Map<String, Object>> liveValueParameters() {
+        Map<String, Map<String, Object>> parameters = new LinkedHashMap<>();
+        for (ComponentInstance instance : instances.values()) {
+            if (!instance.type.liveValueParameters(instance.parameters()).isEmpty()) {
+                parameters.put(instance.id, instance.parameters());
+            }
+        }
+        return parameters;
+    }
+
     private void clearHistory(HistoryClearReason reason) {
         history.startAgain();
         historyCleared = reason;

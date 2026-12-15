@@ -46,10 +46,10 @@ class ShortcutCatalogTest {
     }
 
     @Test
-    void noTwoEntriesShareADefaultStrokeAndSixtySevenHaveOne() {
+    void noTwoEntriesShareADefaultStrokeAndSeventyHaveOne() {
         List<KeyStroke> defaults = ShortcutCatalog.entries().stream()
                 .map(ShortcutEntry::defaultStroke).flatMap(Optional::stream).toList();
-        assertThat(defaults).doesNotHaveDuplicates().hasSize(67);
+        assertThat(defaults).doesNotHaveDuplicates().hasSize(70);
         assertThat(defaults).noneMatch(KeyBindings::isReserved);
         assertThat(ids()).containsSubsequence("edit.copy", "edit.copyCapture", "edit.paste");
     }
@@ -226,7 +226,15 @@ class ShortcutCatalogTest {
         assertThat(simulation).containsExactly("simulation.start", "simulation.pause", "simulation.startOrPause",
                 "simulation.restart",
                 "simulation.step", "simulation.stepSize", "simulation.stepMode", "simulation.advance",
-                "simulation.advanceToClockEdge", "simulation.advanceClockCycle");
+                "simulation.advanceToClockEdge", "simulation.advanceClockCycle", "simulation.keepHistory",
+                "simulation.rewind", "simulation.rewindToClockEdge", "simulation.rewindClockCycle");
+        assertThat(ShortcutCatalog.find("simulation.keepHistory").orElseThrow().defaultStroke()).isEmpty();
+        assertThat(ShortcutCatalog.find("simulation.rewind").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F4, 0));
+        assertThat(ShortcutCatalog.find("simulation.rewindToClockEdge").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F4, InputEvent.SHIFT_DOWN_MASK));
+        assertThat(ShortcutCatalog.find("simulation.rewindClockCycle").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F4, ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK));
         assertThat(ShortcutCatalog.find("simulation.step").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0));
         assertThat(ShortcutCatalog.find("simulation.step").orElseThrow().nameKey())

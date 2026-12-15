@@ -172,6 +172,11 @@ public final class StepModeFeatures {
         return clockCycleButton;
     }
 
+    /** The last forward item of the Simulación menu: «volver atrás» puts its items right after it. */
+    JMenuItem clockCycleItem() {
+        return clockCycleItem;
+    }
+
     /**
      * Right after «Avanzar N t» and what {@link FixedStepFeatures} put next to it (spec §4.4: B's controls follow the
      * fixed step), in the menu and in the toolbar; at the end when it is not there.

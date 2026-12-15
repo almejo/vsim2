@@ -20,19 +20,19 @@ class PreferencesDialogTest {
     }
 
     @Test
-    void theGroupsAreSevenInOrderWithALineBeforeTheShortcuts() {
+    void theGroupsAreEightInOrderWithALineBeforeTheShortcuts() {
         PreferencesPanel panel = panel(AppPreferences.inMemory());
 
         assertThat(PreferencesDialog.GROUP_IDS).containsExactly("general", "appearance", "accessibility", "files",
-                "verilog", "shortcuts", "ai");
+                "simulation", "verilog", "shortcuts", "ai");
         assertThat(panel.visibleGroupIds()).isEqualTo(PreferencesDialog.GROUP_IDS);
         assertThat(panel.groups()).extracting(PreferencesGroup::separatorBefore)
-                .containsExactly(false, false, false, false, false, true, false);
+                .containsExactly(false, false, false, false, false, false, true, false);
         assertThat(panel.groups()).extracting(group -> Messages.text(group.titleKey())).containsExactly("General",
-                "Aspecto", "Accesibilidad", "Archivos", "Verilog", "Atajos de teclado", "IA");
-        assertThat(panel.groups().get(4).page()).isInstanceOf(VerilogPreferencesPanel.class);
-        assertThat(panel.groups().get(5).page()).isInstanceOf(ShortcutsPanel.class);
-        assertThat(panel.groups().get(6).page()).isInstanceOf(AiPreferencesPanel.class);
+                "Aspecto", "Accesibilidad", "Archivos", "Simulación", "Verilog", "Atajos de teclado", "IA");
+        assertThat(panel.groups().get(5).page()).isInstanceOf(VerilogPreferencesPanel.class);
+        assertThat(panel.groups().get(6).page()).isInstanceOf(ShortcutsPanel.class);
+        assertThat(panel.groups().get(7).page()).isInstanceOf(AiPreferencesPanel.class);
         panel.dispose();
     }
 
@@ -84,7 +84,7 @@ class PreferencesDialogTest {
     @Test
     void theShortcutsCountFollowsTheFieldOfItsOwnPanelAndTheDialogsSearchDrivesItAgain() {
         PreferencesPanel panel = panel(AppPreferences.inMemory());
-        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(5).page();
+        ShortcutsPanel shortcuts = (ShortcutsPanel) panel.groups().get(6).page();
         panel.searchField().setText("copiar");
         int fromDialog = panel.countFor("shortcuts");
         assertThat(fromDialog).isPositive().isEqualTo(shortcuts.matchCount("copiar"));

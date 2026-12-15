@@ -59,15 +59,19 @@ class StepModeExtensionTest {
         try {
             assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reiniciar",
                     "Avanzar 10 t", "Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
-                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "---",
-                    "Pausar al detectar cortocircuito");
+                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Guardar historia para volver atrás",
+                    "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
+                    "---", "Pausar al detectar cortocircuito");
             assertThat(view.menu(MenuId.SIMULATION).getMenuComponent(6)).isInstanceOf(JCheckBoxMenuItem.class);
             int fixedStep = toolBarTexts(view.toolBar()).indexOf("Avanzar 10 t");
-            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep, fixedStep + 8)).containsExactly(
-                    "Avanzar 10 t", "arrow", "---", "Paso a paso", "Avanzar al próximo evento",
+            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep, fixedStep + 11)).containsExactly(
+                    "Avanzar 10 t", "arrow", "---", "Paso a paso", "Retroceder al evento anterior",
+                    "Retroceder al flanco anterior", "Retroceder un ciclo de reloj", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "label");
             assertThat(view.shortcutActions()).containsKeys("simulation.stepSize", "simulation.stepMode",
-                    "simulation.advance", "simulation.advanceToClockEdge", "simulation.advanceClockCycle");
+                    "simulation.advance", "simulation.advanceToClockEdge", "simulation.advanceClockCycle",
+                    "simulation.keepHistory", "simulation.rewind", "simulation.rewindToClockEdge",
+                    "simulation.rewindClockCycle");
         } finally {
             view.dispose();
         }
@@ -80,7 +84,8 @@ class StepModeExtensionTest {
         EditorView first = new EditorView(openDocument, services, NO_WINDOW);
         EditorView second = new EditorView(openDocument, services, NO_WINDOW);
         int toolBarItems = second.toolBar().getComponentCount();
-        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners + 2);
+        // each view: «Paso a paso» and «volver atrás»
+        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners + 4);
 
         openDocument.setStepMode(true);
         for (EditorView view : List.of(first, second)) {
@@ -89,11 +94,12 @@ class StepModeExtensionTest {
         }
 
         second.dispose();
-        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners + 1);
+        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners + 2);
         assertThat(texts(second.menu(MenuId.SIMULATION))).startsWith("Iniciar", "Pausar", "Iniciar o pausar", "Reiniciar", "Avanzar 10 t")
                 .doesNotContain("Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
-                        "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj");
-        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 7);
+                        "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
+                        "Guardar historia para volver atrás", "Retroceder al evento anterior");
+        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 11);
         assertThat(second.shortcutActions()).isEmpty();
         first.dispose();
         assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners);
