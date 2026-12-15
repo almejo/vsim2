@@ -173,7 +173,9 @@ class HistoryMeasurementTest {
                 + " rewind CYCLE ms (med/max) | forward off ms | forward on ms | slowdown |");
         System.out.println("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         for (Subject subject : subjects) {
-            measureSubject(subject);
+            if (subject.name().contains(System.getProperty("vsim.measure.only", ""))) {
+                measureSubject(subject);
+            }
         }
     }
 
@@ -262,7 +264,7 @@ class HistoryMeasurementTest {
     /** What the per-pin and per-net snapshots weigh in one state of each circuit, against the whole state. */
     @Test
     void measureTheWeightOfPinAndNetSnapshots() {
-        System.out.println("\n## Pin and net snapshots in one state (estimated bytes; they are new objects in every photo)\n");
+        System.out.println("\n## Pin and net snapshots in one state (estimated bytes; unchanged ones are shared between photos)\n");
         System.out.println("| circuit | whole state | pins | nets | pins+nets share |");
         System.out.println("|---|---|---|---|---|");
         for (Supplier<SimulationEngine> supplier : List.<Supplier<SimulationEngine>>of(() -> bundled("ram-fill"),

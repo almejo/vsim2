@@ -37,8 +37,28 @@ public final class PinSnapshot {
         this.latestDrive = pin.pendingDrives > 0 ? pin.latestDrive : null;
     }
 
+    /**
+     * The snapshot of {@code pin} now: the one taken last time while the pin did not change since (immutable, so photos
+     * share it and a backward delta keeps only the pins that changed; review of T9), else a new one.
+     */
     static PinSnapshot of(PinState pin) {
-        return new PinSnapshot(pin);
+        PinSnapshot saved = pin.savedSnapshot;
+        if (saved == null || !saved.describes(pin)) {
+            saved = new PinSnapshot(pin);
+            pin.savedSnapshot = saved;
+        }
+        return saved;
+    }
+
+    /** Whether this snapshot puts back exactly what {@code pin} holds now (the drive in flight the very same event). */
+    private boolean describes(PinState pin) {
+        return pendingDrives == pin.pendingDrives
+                && latestDrive == (pin.pendingDrives > 0 ? pin.latestDrive : null)
+                && headingToTime == pin.headingToTime
+                && changedCourse == pin.changedCourse
+                && driven.equals(pin.driven)
+                && lastSeen.equals(pin.lastSeen)
+                && headingTo.equals(pin.headingTo);
     }
 
     /** Puts this state back on {@code pin}, the same pin it was taken from. */

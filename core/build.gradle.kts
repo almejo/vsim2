@@ -73,5 +73,7 @@ tasks.register<Test>("measureHistory") {
     maxHeapSize = "3g"
     maxParallelForks = 1
     testLogging.showStandardStreams = true
+    // -PmeasureOnly=big measures only the subjects whose name contains it
+    systemProperty("vsim.measure.only", providers.gradleProperty("measureOnly").getOrElse(""))
     outputs.upToDateWhen { false }
 }

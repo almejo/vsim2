@@ -27,6 +27,8 @@ final class RuntimeNet {
     private final Value.Resolution headings;
     Value value;
     long conflictSince = -1;
+    /** The last photo of this net ({@link #snapshot()}): the next photo reuses it while the net is unchanged. */
+    private NetSnapshot savedSnapshot;
 
     RuntimeNet(String id, int width, boolean widthMismatch) {
         this.id = id;
@@ -122,5 +124,18 @@ final class RuntimeNet {
 
     Value valueFor(PinState pin) {
         return widthMismatch ? Value.highImpedance(pin.spec.width()) : value;
+    }
+
+    /**
+     * The snapshot of this net now: the one taken last time while the value and short did not change since
+     * (immutable, so photos share it and a backward delta keeps only the nets that changed), else a new one.
+     */
+    NetSnapshot snapshot() {
+        NetSnapshot saved = savedSnapshot;
+        if (saved == null || saved.conflictSince() != conflictSince || !saved.value().equals(value)) {
+            saved = new NetSnapshot(value, conflictSince);
+            savedSnapshot = saved;
+        }
+        return saved;
     }
 }

@@ -1242,7 +1242,7 @@ public final class SimulationEngine {
         }
         Map<String, NetSnapshot> netStates = new HashMap<>();
         for (RuntimeNet net : nets.values()) {
-            netStates.put(net.id, new NetSnapshot(net.value, net.conflictSince));
+            netStates.put(net.id, net.snapshot());
         }
         return new EngineState(new Position(eventsRun(), now()), new EngineLayout(instances.values()),
                 scheduler.save(), behaviors, liveParameters, pins, netStates, Optional.ofNullable(pendingPause));

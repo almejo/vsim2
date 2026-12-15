@@ -27,6 +27,8 @@ final class PinState {
     /** The drive in flight that brings {@link #headingTo}; meaningful only while {@link #pendingDrives} &gt; 0. */
     ComponentInstance.DriveEvent latestDrive;
     RuntimeNet net;
+    /** The last photo of this pin ({@link PinSnapshot#of}): the next photo reuses it while the pin is unchanged. */
+    PinSnapshot savedSnapshot;
 
     PinState(ComponentInstance instance, int index, PinSpec spec) {
         this.instance = instance;

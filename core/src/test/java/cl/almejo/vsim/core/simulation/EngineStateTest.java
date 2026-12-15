@@ -72,6 +72,29 @@ class EngineStateTest {
     }
 
     @Test
+    void aLaterPhotoSharesThePinAndNetPiecesThatDidNotChange() {
+        FlatCircuit circuit = new FlatCircuit(List.of(component("k", RestorableTestParts.CLOCK, Map.of()),
+                component("c", RestorableTestParts.COUNTER, Map.of()),
+                component("s", RestorableTestParts.SLOW_SWITCH, Map.of("delay", 1))),
+                List.of(new FlatNet("clock", List.of(pin("k", 0), pin("c", 0)), 1, false),
+                        new FlatNet("count", List.of(pin("c", 1)), RestorableTestParts.COUNTER_WIDTH, false),
+                        new FlatNet("out", List.of(pin("s", 0)), 1, false)));
+        engine.update(circuit);
+        engine.advance(7);
+        EngineState earlier = engine.saveState();
+        engine.advance(13);
+
+        EngineState later = engine.saveState();
+
+        int switchPin = later.pins().size() - 1;
+        assertThat(later.pins().get(switchPin)).as("the idle switch's pin").isSameAs(earlier.pins().get(switchPin));
+        assertThat(later.nets().get("out")).as("its net").isSameAs(earlier.nets().get("out"));
+        assertThat(later.nets().get("count")).as("a net that changed").isNotSameAs(earlier.nets().get("count"));
+        engine.restoreState(earlier);
+        assertThat(engine.saveState()).isEqualTo(earlier);
+    }
+
+    @Test
     void aStateKnowsItsPosition() {
         engine.update(clockAndCounter());
         engine.advance(9);
