@@ -98,8 +98,8 @@ public record MemoryMapFrame(MemoryMapRequest request, long[] reads, long[] writ
 
     @Override
     public int hashCode() {
-        return Objects.hash(request, time, wordsPerCounter, Arrays.hashCode(reads), Arrays.hashCode(writes), Arrays.hashCode(values),
-                recent);
+        return Objects.hash(request, time, wordsPerCounter, Arrays.hashCode(reads), Arrays.hashCode(writes),
+                Arrays.hashCode(values), recent);
     }
 
     @Override

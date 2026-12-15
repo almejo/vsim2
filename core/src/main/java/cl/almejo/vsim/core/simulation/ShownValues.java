@@ -100,8 +100,8 @@ final class ShownValues {
     }
 
     /**
-     * The raw parameters of the parts with a live value ({@link SimulationEngine#liveValueParameters()}) where the engine
-     * stands, with {@code inputSequence} inputs applied: the same map while no input changes them.
+     * The raw parameters of the parts with a live value ({@link SimulationEngine#liveValueParameters()}) where the
+     * engine stands, with {@code inputSequence} inputs applied: the same map while no input changes them.
      */
     Map<String, Map<String, Object>> liveValues(long inputSequence) {
         if (inputSequence != liveValuesSequence) {

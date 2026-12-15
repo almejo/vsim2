@@ -1,5 +1,13 @@
 package cl.almejo.vsim.core.simulation;
 
+import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.PinSpec;
+import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.ComponentCategory;
+import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.Behavior;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.CompletableFuture;
 import java.util.Optional;
 import cl.almejo.vsim.core.memory.MemoryContents;
@@ -461,5 +469,104 @@ class SimulationThreadPlaybackTest {
             assertThat(answer.join().snapshot().time()).isEqualTo(time);
         });
         assertThat(thread.playingBackward()).isTrue();
+    }
+
+    private void tickTimes(int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            tickAfter(10);
+        }
+    }
+
+    @Test
+    void theSpeedAchievedForwardIsNotSaidWhilePlayingBackwardAndIsMeasuredAgainAfterIt() {
+        thread.update(clockAndFlipFlop());
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
+        thread.setSpeed(10);
+        thread.resume();
+        tickTimes(100);
+        assertThat(thread.achievedUnitsPerMillisecond()).isBetween(9.0, 11.0);
+
+        thread.setSpeed(0.1);
+        thread.playBackward();
+        tickTimes(100);
+        assertThat(thread.playingBackward()).isTrue();
+        assertThat(thread.achievedUnitsPerMillisecond()).as("not the speed it ran forward at").isZero();
+
+        thread.setSpeed(10);
+        thread.resume();
+        for (int tick = 0; tick < 60; tick++) {
+            tickAfter(10);
+            assertThat(thread.achievedUnitsPerMillisecond()).as("nothing until a window is measured")
+                    .satisfiesAnyOf(speed -> assertThat(speed).isZero(),
+                            speed -> assertThat(speed).isBetween(9.0, 11.0));
+        }
+        assertThat(thread.achievedUnitsPerMillisecond()).isBetween(9.0, 11.0);
+    }
+
+    /** A part with an event every 5 units that fails once {@code broken}: its replay does not repeat itself. */
+    private static FlatComponent breakable(AtomicBoolean broken) {
+        return new FlatComponent("x", new ComponentType("test-breakable", ComponentCategory.INPUT_OUTPUT,
+                new GridSize(2, 2), List.of(PinSpec.output("out", 2, 1)), List.of(), parameters -> new Behavior() {
+                    @Override
+                    public void initialize(BehaviorContext context) {
+                        context.schedule(5, () -> beat(context));
+                    }
+
+                    private void beat(BehaviorContext context) {
+                        if (broken.get()) {
+                            throw new IllegalStateException("not the same again");
+                        }
+                        context.schedule(5, () -> beat(context));
+                    }
+
+                    @Override
+                    public void inputChanged(BehaviorContext context, int pinIndex) {
+                    }
+                }), Map.of());
+    }
+
+    /** Playing backwards a circuit whose re-simulation fails from now on. */
+    private void playingBackwardUntilItBreaks() {
+        AtomicBoolean broken = new AtomicBoolean();
+        thread.update(new FlatCircuit(List.of(breakable(broken),
+                part("s", StandardComponentTypes.SWITCH, Map.of(StandardComponentTypes.VALUE, "0"))), List.of()));
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
+        thread.pause();
+        thread.step(200);
+        thread.setSpeed(0.5);
+        thread.playBackward();
+        tickAfter(20);
+        tickAfter(20);
+        assertThat(thread.playingBackward()).isTrue();
+        assertThat(thread.latestSnapshot().time()).isLessThan(200);
+        broken.set(true);
+    }
+
+    @Test
+    void aRequestThatFindsThePlaybackImpossibleToStopThereIsServedWhereItBegan() {
+        playingBackwardUntilItBreaks();
+
+        CompletableFuture<RequestReport> inputs = thread.setInputsWithin(
+                List.of(new InputAssignment("s", Value.ONE)), 1_000);
+        tickAfter(1);
+        tickAfter(1);
+
+        assertThat(thread.playingBackward()).isFalse();
+        assertThat(inputs).as("whoever waits gets an answer").isCompleted();
+        assertThat(inputs.join().snapshot().time()).isEqualTo(200);
+        assertThat(inputs.join().snapshot().failure()).as("the failure is said").isPresent();
+        assertThat(thread.latestSnapshot().componentState("s")).isEqualTo(new VisibleState.SwitchState(Value.ONE));
+    }
+
+    @Test
+    void aReadingOfAnInstantThatCannotBeSimulatedAgainIsAnsweredWithTheFailure() {
+        playingBackwardUntilItBreaks();
+
+        CompletableFuture<RequestReport> report = thread.report();
+        tickAfter(1);
+
+        assertThat(report).isCompletedExceptionally();
+        assertThat(thread.playingBackward()).isFalse();
+        assertThat(thread.latestSnapshot().failure()).isPresent();
     }
 }

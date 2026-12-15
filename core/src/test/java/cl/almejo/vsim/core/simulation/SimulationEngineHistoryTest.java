@@ -622,4 +622,85 @@ class SimulationEngineHistoryTest {
         // before them, at the end of the inputs of the time before
         assertThat(landed).as("the inputs of the time before, not the oldest photo").isEqualTo(times.get(1));
     }
+
+    private static final String BUTTON = "b";
+
+    private Value buttonValue() {
+        return ((VisibleState.SwitchState) engine.snapshot().componentState(BUTTON)).value();
+    }
+
+    /** The button pressed at t = 20 and let go at t = 40, then back to the middle of the press. */
+    private void backInTheMiddleOfAPress() {
+        engine.update(clockAndFlipFlop(part(BUTTON, StandardComponentTypes.PUSH_BUTTON, Map.of())));
+        engine.setHistoryEnabled(true, LIMIT);
+        engine.advance(20);
+        engine.setInput(BUTTON, Value.ONE);
+        engine.advance(20);
+        engine.setInput(BUTTON, Value.ZERO);
+        engine.advance(20);
+        while (engine.now() > 30) {
+            engine.rewind(RewindKind.EVENT).orElseThrow();
+        }
+        assertThat(buttonValue()).isEqualTo(Value.ONE);
+    }
+
+    @Test
+    void anInputThatDiscardsTheReleaseOfAButtonLetsItGo() {
+        backInTheMiddleOfAPress();
+
+        engine.interact("s");
+
+        assertThat(buttonValue()).as("nobody holds it").isEqualTo(Value.ZERO);
+        assertThat(switchValue()).isEqualTo(Value.ONE);
+        engine.advance(50);
+        assertThat(buttonValue()).isEqualTo(Value.ZERO);
+        while (engine.now() > 25) {
+            engine.rewind(RewindKind.EVENT).orElseThrow();
+        }
+        assertThat(buttonValue()).as("the press is still in the past").isEqualTo(Value.ONE);
+        engine.advance(50);
+        assertThat(buttonValue()).as("and its new release after it").isEqualTo(Value.ZERO);
+    }
+
+    @Test
+    void anEditThatDropsTheReleaseOfAButtonLetsItGo() {
+        backInTheMiddleOfAPress();
+
+        engine.update(clockAndFlipFlop(part(BUTTON, StandardComponentTypes.PUSH_BUTTON, Map.of()),
+                part("l", StandardComponentTypes.LED, Map.of())));
+
+        assertThat(buttonValue()).isEqualTo(Value.ZERO);
+    }
+
+    @Test
+    void switchingTheHistoryOffInTheMiddleOfAPressLetsTheButtonGo() {
+        backInTheMiddleOfAPress();
+
+        engine.setHistoryEnabled(false, LIMIT);
+
+        assertThat(buttonValue()).isEqualTo(Value.ZERO);
+    }
+
+    @Test
+    void pressingAgainTheButtonWhoseReleaseIsDiscardedHoldsIt() {
+        backInTheMiddleOfAPress();
+
+        engine.setInput(BUTTON, Value.ONE);
+
+        assertThat(buttonValue()).isEqualTo(Value.ONE);
+    }
+
+    @Test
+    void aButtonPressedAndNeverLetGoStaysPressedWhenTheFutureIsDiscarded() {
+        engine.update(clockAndFlipFlop(part(BUTTON, StandardComponentTypes.PUSH_BUTTON, Map.of())));
+        engine.setHistoryEnabled(true, LIMIT);
+        engine.advance(20);
+        engine.setInput(BUTTON, Value.ONE); // the AI's, or a hand still on it
+        engine.advance(20);
+        engine.rewind(RewindKind.EVENT).orElseThrow();
+
+        engine.interact("s");
+
+        assertThat(buttonValue()).isEqualTo(Value.ONE);
+    }
 }

@@ -137,7 +137,7 @@ public final class SimulationEngine {
         }
         CircuitChange change = new CircuitChange(instancesBefore, instances, wiringBefore.equals(wiring()),
                 eventsRun() != eventsBefore || liveValuesHandedOver);
-        change.clearReason().ifPresent(this::clearHistory);
+        change.clearReason().ifPresent(this::clearHistoryAfterAnEdit);
     }
 
     /** Which pins each net joins, by net id: what an edit must keep for the history to stay valid. */
@@ -823,20 +823,32 @@ public final class SimulationEngine {
      * Applies one {@link SimulationInput}, the single way an input reaches the engine (the public input methods and
      * the simulation thread end here): its effects apply at the current time, zero-delay ones included, then the
      * {@linkplain #setInputListener input listener} is told. With the history on it is logged, and after a rewind it
-     * first discards the saved future ({@link #takeFutureDiscarded()}); live values that change nothing are neither.
+     * first discards the saved future ({@link #takeFutureDiscarded()}), letting go the push buttons that were to be
+     * released in it; live values that change nothing are neither.
      *
      * @throws IllegalArgumentException for {@link SimulationInput.SetInput} on an unknown id, a part that is not an
      *                                  input or a value of another width
      */
     public InputResult apply(SimulationInput input) {
         Objects.requireNonNull(input, "input");
+        boolean logged = history != null && changesSomething(input);
+        if (logged) {
+            discardTheFutureFor(input);
+        }
         long eventsRunBefore = scheduler.eventsRun();
-        InputResult result = history == null || !changesSomething(input) ? applyEffect(input)
-                : history.applyLogged(input, () -> applyEffect(input));
+        InputResult result = logged ? history.applyLogged(input, () -> applyEffect(input)) : applyEffect(input);
         if (inputListener != null) {
             inputListener.inputApplied(eventsRunBefore, input);
         }
         return result;
+    }
+
+    /** The future left behind by a rewind goes, and with it the hands on the buttons other than the one set now. */
+    private void discardTheFutureFor(SimulationInput input) {
+        Set<String> leftPressed = history.buttonsReleasedLater();
+        history.makeWayForAnInput();
+        leftPressed.remove(input.componentId());
+        release(leftPressed);
     }
 
     /**
@@ -1144,9 +1156,11 @@ public final class SimulationEngine {
         } else if (enabled) {
             history.setLimitBytes(limitBytes);
         } else if (history != null) {
+            Set<String> leftPressed = history.buttonsReleasedLater();
             history.stop();
             history = null;
             historyCleared = HistoryClearReason.TURNED_OFF;
+            release(leftPressed);
         }
     }
 
@@ -1219,6 +1233,25 @@ public final class SimulationEngine {
             }
         }
         return parameters;
+    }
+
+    /** An edit while behind the head also drops the releases of the buttons pressed there: they are let go. */
+    private void clearHistoryAfterAnEdit(HistoryClearReason reason) {
+        Set<String> leftPressed = history.buttonsReleasedLater();
+        clearHistory(reason);
+        release(leftPressed);
+    }
+
+    /** Lets go the push buttons whose logged release went away with a discarded future: nobody holds them. */
+    private void release(Set<String> buttons) {
+        buttons.forEach(button -> apply(new SimulationInput.SetInput(button, Value.ZERO)));
+    }
+
+    /** Whether {@code componentId} is a push button that drives 1. */
+    boolean isPressedButton(String componentId) {
+        ComponentInstance instance = instances.get(componentId);
+        return instance != null && instance.type.id().equals(StandardComponentTypes.PUSH_BUTTON)
+                && instance.behavior.visibleState().equals(new VisibleState.SwitchState(Value.ONE));
     }
 
     private void clearHistory(HistoryClearReason reason) {

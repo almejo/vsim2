@@ -314,7 +314,9 @@ class RewindFeaturesTest {
     @Test
     void aPlaybackStoppedByAnInputOrAtTheOldestStepLeavesTheStepsOn() {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 6, Map.of());
-        clockWithHistoryAndEdges(8);
+        clockWithHistoryAndEdges(1);
+        openDocument.step(3_000); // half a minute at the slowest speed: it plays until it is stopped
+        awaitSimulation(openDocument);
         openDocument.setSpeed(SimulationSpeeds.AVAILABLE.getFirst());
         openDocument.playBackward();
         waitUntil(() -> openDocument.playingBackward() && openDocument.latestSnapshot().running());

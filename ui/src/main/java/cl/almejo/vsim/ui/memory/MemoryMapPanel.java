@@ -278,7 +278,8 @@ public final class MemoryMapPanel extends JPanel {
     }
 
     private Optional<Component> memoryComponent(ElementId id) {
-        return document.document().component(id).filter(component -> MemoryTypes.kindOf(component.typeId()).isPresent());
+        return document.document().component(id)
+                .filter(component -> MemoryTypes.kindOf(component.typeId()).isPresent());
     }
 
     private void showFollowed() {

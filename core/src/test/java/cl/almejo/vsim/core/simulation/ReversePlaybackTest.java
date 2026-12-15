@@ -144,7 +144,8 @@ class ReversePlaybackTest {
                 ReversePlayback playback = playback(played(example, eventsPerPhoto), limits);
                 int shown = 0;
                 while (stepBack(playback, () -> slices.nextInt(5) > 0)) {
-                    String where = "%s, a photo every %d, %s, instant %d".formatted(example, eventsPerPhoto, limits, shown);
+                    String where = "%s, a photo every %d, %s, instant %d"
+                            .formatted(example, eventsPerPhoto, limits, shown);
                     assertThat(shown).as(where).isLessThan(rewound.size());
                     assertSameInstant(playback.snapshot(), rewound.get(shown), where);
                     shown++;

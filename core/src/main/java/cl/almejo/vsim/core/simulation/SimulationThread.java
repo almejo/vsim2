@@ -117,7 +117,9 @@ public final class SimulationThread implements AutoCloseable {
     private final AtomicLong playbacksAsked = new AtomicLong();
     /** The number of the playback going on, or of the last one. */
     private long playbackNumber;
-    /** The playback that stopped by itself with nothing asked since: it may still be asked to stop where it was seen. */
+    /**
+     * The playback that stopped by itself with nothing asked since: it may still be asked to stop where it was seen.
+     */
     private EndedPlayback endedPlayback;
     private volatile PlaybackInstant latestPlaybackInstant;
     /** Told on this thread that {@link #latestPlaybackInstant} is new ({@link #setPlaybackListener}). */
@@ -453,8 +455,8 @@ public final class SimulationThread implements AutoCloseable {
      * running simulation or a «Avanzar N t» in progress stops first. It stops by itself at the oldest saved step
      * ({@link #oldestReachedSequence()}). A request that moves or changes the simulation stops it first, the engine
      * then put exactly at the instant shown (a normal rewind), so «Pausar» leaves it there and an input from there
-     * discards the future. The ones that only read (the receipts of {@link #report()}, the memories, the Terminals, what
-     * the windows ask) are answered with the instant shown and leave it playing, as do {@link #setSpeed} and
+     * discards the future. The ones that only read (the receipts of {@link #report()}, the memories, the Terminals,
+     * what the windows ask) are answered with the instant shown and leave it playing, as do {@link #setSpeed} and
      * {@link #setPauseOnShortCircuit}; the AI's steps are refused as while running. Nothing happens with the history
      * off or when it keeps nothing earlier.
      *
@@ -467,8 +469,8 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * The last instant a playback backwards showed, written before its snapshot: while it plays, and after it stopped by
-     * itself; empty before the first and once a request stopped it.
+     * The last instant a playback backwards showed, written before its snapshot: while it plays, and after it stopped
+     * by itself; empty before the first and once a request stopped it.
      */
     public Optional<PlaybackInstant> latestPlaybackInstant() {
         return Optional.ofNullable(latestPlaybackInstant);
@@ -498,7 +500,14 @@ public final class SimulationThread implements AutoCloseable {
         endedPlayback = null;
         latestPlaybackInstant = null;
         if (playback != null) {
-            endPlaybackAt(mark.orElse(playback.startPlace().cursor()));
+            Map<String, Map<String, Object>> liveValues = instant.map(PlaybackInstant::liveValues)
+                    .orElse(playback.startLiveValues());
+            try {
+                endPlaybackAt(mark.orElse(playback.startPlace().cursor()));
+            } catch (RuntimeException exception) {
+                tellRewoundLiveValues(liveValues); // the engine is where the playback began, not where the document is
+                throw exception;
+            }
         } else if (ended != null && ended.number() >= firstAsked) {
             ended.history().goBackTo(mark.orElse(ended.start().cursor()), ended.start());
             settleAfterPlayback();
@@ -529,7 +538,9 @@ public final class SimulationThread implements AutoCloseable {
         }
     }
 
-    /** On the simulation thread: stops a run or a step in progress and starts playing backwards, if anything is kept. */
+    /**
+     * On the simulation thread: stops a run or a step in progress and starts playing backwards, if anything is kept.
+     */
     private void playBackwardNow(long number) {
         Optional<EngineHistory> history = engine.engineHistory();
         if (playback != null || history.isEmpty() || !engine.historySummary().canRewind()) {
@@ -541,6 +552,7 @@ public final class SimulationThread implements AutoCloseable {
         latestStep = null; // what the last step did no longer says anything once the simulation moves by itself
         running = false;
         pendingUnits = 0;
+        stopMeasuringSpeed(nanoClock.getAsLong()); // the speed it ran forward at says nothing of the playback
         SimulationSnapshot shown = engine.snapshot();
         netsBeforePlayback = shown.netValues();
         waveformsAtPlaybackStart = engine.waveforms();
@@ -614,6 +626,7 @@ public final class SimulationThread implements AutoCloseable {
 
     /** The whole playback is published as one step back, from where it began to where the engine is now. */
     private void settleAfterPlayback() {
+        stopMeasuringSpeed(nanoClock.getAsLong()); // running on from here, the window does not count the playback
         publishStep(new StepResult(waveformsAtPlaybackStart.time(), engine.now(),
                 EngineHistory.changedNets(netsBeforePlayback, engine.netValuesById()), engine.nextEventTime()));
         snapshotStale = true;
@@ -872,13 +885,17 @@ public final class SimulationThread implements AutoCloseable {
         return answered(waitingSummaries, this::latestHistory, this::historyNow);
     }
 
-    /** On the simulation thread: what the history keeps; during a playback, as it began with the instant shown in it. */
+    /**
+     * On the simulation thread: what the history keeps; during a playback, as it began with the instant shown in it.
+     */
     private HistorySummary historyNow() {
         return playback == null ? engine.historySummary()
                 : latestHistory.withCursor(playback.shownMark().position());
     }
 
-    /** On the simulation thread: what {@code reading} answers of the engine; during a playback, of the instant shown. */
+    /**
+     * On the simulation thread: what {@code reading} answers of the engine; during a playback, of the instant shown.
+     */
     private <T> T read(Supplier<T> reading) {
         return playback == null ? reading.get() : playback.readAtInstantShown(reading);
     }
@@ -1332,7 +1349,7 @@ public final class SimulationThread implements AutoCloseable {
     /** A receipt of the state once every earlier request ran: nothing runs (a reading of one instant). */
     public CompletableFuture<RequestReport> report() {
         CompletableFuture<RequestReport> future = waitingReport();
-        requests.add(new HarmlessToPlayback(() -> future.complete(reportNow(RequestReport.Status.COMPLETED))));
+        requests.add(new HarmlessToPlayback(() -> answer(future, () -> reportNow(RequestReport.Status.COMPLETED))));
         return future;
     }
 
@@ -1423,15 +1440,15 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Runs one step on this thread within the budget: refused while running, while playing backward and during the user's
-     * sliced «Avanzar N t» (the snapshots say the three as running, and the AI must not end the user's step where it got,
-     * nor the playback); otherwise published
+     * Runs one step on this thread within the budget: refused while running, while playing backward and during the
+     * user's sliced «Avanzar N t» (the snapshots say the three as running, and the AI must not end the user's step
+     * where it got, nor the playback); otherwise published
      * as {@link #latestStep()} like the user's «Avanzar» (when the budget ran out, without the nets that changed).
      */
     private void runStep(CompletableFuture<RequestReport> future, long eventBudget,
                          Supplier<StepResult> step) {
         if (advancing() || playback != null) {
-            future.complete(reportNow(RequestReport.Status.REFUSED_WHILE_RUNNING));
+            answer(future, () -> reportNow(RequestReport.Status.REFUSED_WHILE_RUNNING));
             return;
         }
         endedPlayback = null;
@@ -1572,10 +1589,17 @@ public final class SimulationThread implements AutoCloseable {
 
     /** A request that moves or changes the simulation is served where the playback is, which stops first. */
     private void stopPlaybackForARequest() {
-        if (playback != null) {
-            stopPlayback();
-        }
         endedPlayback = null;
+        if (playback == null) {
+            return;
+        }
+        try {
+            stopPlayback();
+        } catch (RuntimeException exception) {
+            // the instant shown could not be simulated again: the failure is said, the request is served where it began
+            LOGGER.error("The playback could not stop at the instant shown; pausing where it began", exception);
+            publishFailure(exception);
+        }
     }
 
     /** The history, the waveforms, the memory map and the Terminal frames as the engine has them now. */

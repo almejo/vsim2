@@ -10,8 +10,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * Builds the {@link PlaybackPiece}s of «Play hacia atrás», the newest first, a little at a time: {@link #build} works
- * only while there is time left and goes on from there the next time, so the simulation thread is never busy with it for
- * long. The span between two photos can be a million events, and the engine only runs forward, so it is first
+ * only while there is time left and goes on from there the next time, so the simulation thread is never busy with it
+ * for long. The span between two photos can be a million events, and the engine only runs forward, so it is first
  * re-simulated without frames, keeping an engine state ({@link EngineHistory.Checkpoint}) every so often; then each
  * stretch between two states, from the last one back, is re-simulated once more into a piece. A span is so simulated
  * about twice, and only the states and the pieces around the instant shown are held. A stretch whose frames weigh too

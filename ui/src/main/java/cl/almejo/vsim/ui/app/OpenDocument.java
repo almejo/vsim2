@@ -1663,7 +1663,7 @@ public final class OpenDocument implements AutoCloseable {
         return simulation.playingBackward();
     }
 
-    /** Grows each time a playback backwards stopped by itself at the oldest saved step (said once in the status bar). */
+    /** Grows each time a playback backwards stopped by itself at the oldest saved step (the status bar says it). */
     public long oldestReachedSequence() {
         return simulation.oldestReachedSequence();
     }

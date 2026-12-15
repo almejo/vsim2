@@ -13,9 +13,9 @@ import java.util.Objects;
 /**
  * A few thousand events of the history as «Play hacia atrás» shows them: one {@link Frame} at the end of every time
  * with events, oldest first. A frame is not an engine state, only what the window shows (net values, visible states,
- * problems, Terminal frames, the mapped memory), and only as the difference from the frame before it: the newest one is kept whole and
- * each frame keeps what the previous one had where they differ, so the frames are walked from the newest back. The
- * piece keeps the engine state it was re-simulated from, so the playback stops anywhere in it in little time.
+ * problems, Terminal frames, the mapped memory), and only as the difference from the frame before it: the newest one is
+ * kept whole and each frame keeps what the previous one had where they differ, so the frames are walked from the newest
+ * back. The piece keeps the engine state it was re-simulated from, so the playback stops anywhere in it in little time.
  * Immutable once built; built and read on the simulation thread.
  */
 final class PlaybackPiece {
@@ -30,8 +30,9 @@ final class PlaybackPiece {
     private static final long ELEMENT_BYTES = 8;
 
     /**
-     * One instant: where it is in the history, what the instant before it had where they differ, its problems, the parts'
-     * live values and what the other windows show (these three shared with the instant before while they stay the same).
+     * One instant: where it is in the history, what the instant before it had where they differ, its problems, the
+     * parts' live values and what the other windows show (these three shared with the instant before while they stay
+     * the same).
      */
     record Frame(StepMark mark, ShownValues.Difference before, List<Problem> problems,
                  Map<String, Map<String, Object>> liveValues, OpenWindows windows) {

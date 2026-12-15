@@ -126,16 +126,39 @@ final class EngineHistory implements Scheduler.Watcher {
     // ---- inputs
 
     /**
-     * Applies a user's input with {@code effect} and logs it (spec §3.2, §4.5): a new input while behind the head
-     * first discards the future. (An input known to change nothing, live values handed back as they are, never comes
-     * here: the engine applies it unlogged and the future stays.) A refused one (the effect throws) is not logged. An
-     * input cut short by an event budget is logged: it changed the engine, and its remaining events run later either
-     * way.
+     * Discards the future left behind by a rewind, for a new input (spec §4.5); nothing happens at the head. An input
+     * known to change nothing, live values handed back as they are, never comes here: the future stays.
      */
-    InputResult applyLogged(SimulationInput input, Supplier<InputResult> effect) {
+    void makeWayForAnInput() {
         if (head != null) {
             discardTheFuture();
         }
+    }
+
+    /**
+     * The push buttons pressed now whose release is logged in the future left behind: without that future nobody would
+     * let them go. A press whose release never came (a hand still on it, the AI's) is not among them.
+     */
+    Set<String> buttonsReleasedLater() {
+        Set<String> buttons = new LinkedHashSet<>();
+        if (head == null) {
+            return buttons;
+        }
+        for (long sequence = replaySequence; sequence < history.nextInputSequence(); sequence++) {
+            if (history.input(sequence).map(LoggedInput::input).orElseThrow() instanceof SimulationInput.SetInput set
+                    && set.value().equals(Value.ZERO) && engine.isPressedButton(set.componentId())) {
+                buttons.add(set.componentId());
+            }
+        }
+        return buttons;
+    }
+
+    /**
+     * Applies a user's input with {@code effect}, at the head ({@link #makeWayForAnInput}), and logs it (spec §3.2). A
+     * refused one (the effect throws) is not logged. An input cut short by an event budget is logged: it changed the
+     * engine, and its remaining events run later either way.
+     */
+    InputResult applyLogged(SimulationInput input, Supplier<InputResult> effect) {
         LoggedInput logged = new LoggedInput(scheduler.eventsRun(), scheduler.now(), input);
         applyingInputs++;
         try {
@@ -280,7 +303,9 @@ final class EngineHistory implements Scheduler.Watcher {
         return head != null ? head : cursor();
     }
 
-    /** Rebuilds the engine {@code count} targets of {@code kind} before {@code cursor}, the oldest position if fewer. */
+    /**
+     * Rebuilds the engine {@code count} targets of {@code kind} before {@code cursor}, the oldest position if fewer.
+     */
     private Target rebuildAtTarget(RewindKind kind, int count, StepMark cursor, List<PinState> clocks) {
         Target target = findTarget(kind, count, cursor, clocks)
                 .orElse(new Target(0, history.oldestMark(), Optional.empty()));
@@ -581,7 +606,8 @@ final class EngineHistory implements Scheduler.Watcher {
 
     /**
      * What {@code reading} answers with the engine exactly at {@code mark}, re-simulated from {@code from} as in
-     * {@link #goTo}; then the engine is put back where it was, in the middle of a walk or not, as if nobody had read it.
+     * {@link #goTo}; then the engine is put back where it was, in the middle of a walk or not, as if nobody had read
+     * it.
      */
     <T> T readAt(StepMark mark, Checkpoint from, Place start, Supplier<T> reading) {
         Place interrupted = here();
