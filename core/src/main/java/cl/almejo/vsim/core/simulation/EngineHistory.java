@@ -239,6 +239,9 @@ final class EngineHistory implements Scheduler.Watcher {
         } finally {
             applyingInputs--;
         }
+        if (!rebuilding) {
+            engine.noteReplayedForward(input.input().componentId());
+        }
     }
 
     private long nextMark() {

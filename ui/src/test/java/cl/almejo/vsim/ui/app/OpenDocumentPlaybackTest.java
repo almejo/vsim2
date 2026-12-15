@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.simulation.HistoryNotice;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
+import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -164,6 +165,12 @@ class OpenDocumentPlaybackTest {
         return played;
     }
 
+    /** The value the simulation shows the switch at. */
+    private static Value shownValue(Circuit circuit) {
+        return ((VisibleState.SwitchState) circuit.document.latestSnapshot()
+                .componentState(circuit.toggle.id().toString())).value();
+    }
+
     private static Object storedValue(Circuit circuit) {
         return circuit.document.document().component(circuit.toggle.id()).orElseThrow().parameters().get(VALUE);
     }
@@ -185,7 +192,8 @@ class OpenDocumentPlaybackTest {
         Circuit played = assertAsPausingFirst(circuit -> circuit.document.execute(
                 MoveElementsCommand.nudge(List.of(circuit.toggle.id()), 0, -4)));
 
-        assertThat(storedValue(played)).isEqualTo("0");
+        assertThat(storedValue(played)).as("going on may have repeated the click")
+                .isEqualTo(shownValue(played).toString());
         assertThat(played.document.latestHistoryNotice()).isEmpty();
     }
 
@@ -307,5 +315,21 @@ class OpenDocumentPlaybackTest {
 
         assertThat(storedValue(played)).isEqualTo("0");
         assertThat(played.document.latestHistory().hasFuture()).isTrue();
+    }
+
+    @Test
+    void goingForwardAgainOverAClickTheDocumentFollowsTheSwitch() {
+        Circuit circuit = new Circuit();
+        circuit.pausedAt(450);
+        assertThat(storedValue(circuit)).isEqualTo("0");
+
+        Optional<String> undo = circuit.document.history().undoDescription();
+
+        circuit.advance(60);
+
+        assertThat(circuit.document.history().undoDescription()).as("no new undo step").isEqualTo(undo);
+        assertThat(circuit.document.latestHistoryNotice()).as("nothing lost").isEmpty();
+        assertThat(shownValue(circuit)).isEqualTo(Value.ONE);
+        assertThat(storedValue(circuit)).isEqualTo("1");
     }
 }

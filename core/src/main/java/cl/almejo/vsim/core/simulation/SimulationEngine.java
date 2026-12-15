@@ -85,6 +85,8 @@ public final class SimulationEngine {
     private HistoryClearReason historyCleared;
     /** Whether an input discarded the future after a rewind, until {@link #takeFutureDiscarded()} takes it. */
     private boolean futureDiscarded;
+    /** The parts of the inputs repeated going forward, until {@link #takeLiveValuesReplayed()} takes them. */
+    private final Set<String> replayedForward = new LinkedHashSet<>();
 
     Scheduler scheduler() {
         return scheduler;
@@ -1219,6 +1221,24 @@ public final class SimulationEngine {
 
     void noteFutureDiscarded() {
         futureDiscarded = true;
+    }
+
+    /**
+     * The live values now of the parts whose inputs were repeated going forward after a rewind since the last call (a
+     * click on a Switch gives its «Valor» again), said once, so the document follows them.
+     */
+    Map<String, Map<String, Object>> takeLiveValuesReplayed() {
+        if (replayedForward.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Map<String, Object>> values = new LinkedHashMap<>(liveValueParameters());
+        values.keySet().retainAll(replayedForward);
+        replayedForward.clear();
+        return values;
+    }
+
+    void noteReplayedForward(String componentId) {
+        replayedForward.add(componentId);
     }
 
     /**

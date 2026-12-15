@@ -400,7 +400,8 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * {@code listener} hears, on the simulation thread, the raw parameters of the parts whose live values a rewind gave
-     * back (a Switch's «Valor» from before a click), so the document can follow them; only when some changed. Replaces
+     * back (a Switch's «Valor» from before a click), or an input repeated going forward after one, so the document can
+     * follow them; only when some changed. Replaces
      * the listener set before.
      */
     public void setRewoundLiveValuesListener(Consumer<Map<String, Map<String, Object>>> listener) {
@@ -487,6 +488,7 @@ public final class SimulationThread implements AutoCloseable {
         @Override
         public void stopRunning() {
             finishStep();
+            tellLiveValuesReplayed(); // from here on the engine is the playback's
             latestStep = null; // what the last step did no longer says anything once the simulation moves by itself
             running = false;
             pendingUnits = 0;
@@ -1348,12 +1350,21 @@ public final class SimulationThread implements AutoCloseable {
             publishFailure(exception);
         }
         if (!playback.playing()) {
+            tellLiveValuesReplayed();
             publishEngineState(now);
         }
         if (!publicationWaiters.isEmpty() && stepInProgress == null) {
             SimulationSnapshot published = latestSnapshot;
             publicationWaiters.forEach(waiter -> waiter.complete(published));
             publicationWaiters.clear();
+        }
+    }
+
+    /** A logged click repeated going forward after a rewind gives its «Valor» back to the document, as a rewind does. */
+    private void tellLiveValuesReplayed() {
+        Map<String, Map<String, Object>> values = engine.takeLiveValuesReplayed();
+        if (!values.isEmpty()) {
+            rewoundLiveValuesListener.accept(Map.copyOf(values));
         }
     }
 
