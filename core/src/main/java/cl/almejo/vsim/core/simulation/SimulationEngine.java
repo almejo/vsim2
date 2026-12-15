@@ -829,8 +829,8 @@ public final class SimulationEngine {
     public InputResult apply(SimulationInput input) {
         Objects.requireNonNull(input, "input");
         long eventsRunBefore = scheduler.eventsRun();
-        InputResult result = history == null ? applyEffect(input)
-                : history.applyLogged(changesSomething(input), input, () -> applyEffect(input));
+        InputResult result = history == null || !changesSomething(input) ? applyEffect(input)
+                : history.applyLogged(input, () -> applyEffect(input));
         if (inputListener != null) {
             inputListener.inputApplied(eventsRunBefore, input);
         }

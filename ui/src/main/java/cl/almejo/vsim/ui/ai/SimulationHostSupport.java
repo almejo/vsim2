@@ -30,7 +30,6 @@ import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
 import cl.almejo.vsim.core.simulation.RewindReport;
 import cl.almejo.vsim.core.truthtable.TruthTableScope;
-import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 
@@ -73,20 +72,9 @@ final class SimulationHostSupport {
     private final LongSupplier historyLimitBytes;
 
     /**
-     * @param documents    the open circuit with that id, empty when there is none; called on the EDT
-     * @param editorThread runs a task on the EDT later ({@code SwingUtilities::invokeLater})
-     */
-    SimulationHostSupport(Function<DocumentId, Optional<OpenDocument>> documents, Executor editorThread) {
-        this(documents, editorThread, new EditorQueue());
-    }
-
-    /** @param queue refuses the jobs still waiting for the EDT once the AI is turned off */
-    SimulationHostSupport(Function<DocumentId, Optional<OpenDocument>> documents, Executor editorThread,
-                          EditorQueue queue) {
-        this(documents, editorThread, queue, () -> AppPreferences.inMemory().historyLimitBytes());
-    }
-
-    /**
+     * @param documents         the open circuit with that id, empty when there is none; called on the EDT
+     * @param editorThread      runs a task on the EDT later ({@code SwingUtilities::invokeLater})
+     * @param queue             refuses the jobs still waiting for the EDT once the AI is turned off
      * @param historyLimitBytes the user's memory limit for the history (Preferencias): the AI switches the history on
      *                          with it and cannot change it
      */

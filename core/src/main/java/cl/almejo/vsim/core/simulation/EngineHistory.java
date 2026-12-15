@@ -111,14 +111,12 @@ final class EngineHistory implements Scheduler.Watcher {
 
     /**
      * Applies a user's input with {@code effect} and logs it (spec §3.2, §4.5): a new input while behind the head
-     * first discards the future. An input that changes nothing ({@code changesSomething} false: live values handed
-     * back as they are) is not logged and keeps the future; a refused one (the effect throws) is not logged. An input
-     * cut short by an event budget is logged: it changed the engine, and its remaining events run later either way.
+     * first discards the future. (An input known to change nothing, live values handed back as they are, never comes
+     * here: the engine applies it unlogged and the future stays.) A refused one (the effect throws) is not logged. An
+     * input cut short by an event budget is logged: it changed the engine, and its remaining events run later either
+     * way.
      */
-    InputResult applyLogged(boolean changesSomething, SimulationInput input, Supplier<InputResult> effect) {
-        if (!changesSomething) {
-            return effect.get();
-        }
+    InputResult applyLogged(SimulationInput input, Supplier<InputResult> effect) {
         if (head != null) {
             discardTheFuture();
         }
@@ -243,21 +241,39 @@ final class EngineHistory implements Scheduler.Watcher {
     Optional<RewindResult> rewind(RewindKind kind) {
         StepMark cursor = cursor();
         List<PinState> clocks = kind == RewindKind.EVENT ? List.of() : engine.clocksShowingEdges();
-        if ((kind != RewindKind.EVENT && clocks.isEmpty()) || history.oldestMark().compareTo(cursor) >= 0) {
+        if (!canGoBack(kind, cursor, clocks)) {
             return Optional.empty();
         }
         Map<String, Value> before = engine.netValuesById();
-        EngineState start = engine.saveState();
         StepMark newest = head != null ? head : cursor;
         long eventLimit = scheduler.eventLimit();
+        Target target = rebuildOrRestore(kind, cursor, clocks, newest, eventLimit);
+        settleAt(target, newest, eventLimit);
+        StepResult step = new StepResult(cursor.position().time(), scheduler.now(), changedSince(before),
+                scheduler.nextEventTime(), target.edge());
+        return Optional.of(new RewindResult(cursor.position(), target.mark().position(), step));
+    }
+
+    /** Whether something earlier than {@code cursor} is kept, and for the clock kinds whether a clock shows edges. */
+    private boolean canGoBack(RewindKind kind, StepMark cursor, List<PinState> clocks) {
+        return (kind == RewindKind.EVENT || !clocks.isEmpty()) && history.oldestMark().compareTo(cursor) < 0;
+    }
+
+    /**
+     * Rebuilds the engine at the target of {@code kind} before {@code cursor} (the oldest saved position when there is
+     * none), the waveforms not recording up to {@code newest}; a failure on the way puts the engine back as it was.
+     */
+    private Target rebuildOrRestore(RewindKind kind, StepMark cursor, List<PinState> clocks, StepMark newest,
+                                    long eventLimit) {
+        EngineState start = engine.saveState();
         long sequenceBefore = replaySequence;
         engine.recorder().setHorizon(newest.position());
         rebuilding = true;
-        Target target;
         try {
-            target = findTarget(kind, cursor, clocks)
+            Target target = findTarget(kind, cursor, clocks)
                     .orElse(new Target(0, history.oldestMark(), Optional.empty()));
             rebuild(target);
+            return target;
         } catch (RuntimeException exception) {
             replaySequence = sequenceBefore;
             restoreAfterAFailure(start, eventLimit);
@@ -266,15 +282,16 @@ final class EngineHistory implements Scheduler.Watcher {
             rebuilding = false;
             replayEnd = Long.MAX_VALUE;
         }
+    }
+
+    /** Leaves the rebuilt engine at {@code target}: behind {@code newest}, with no pause waiting and its limit back. */
+    private void settleAt(Target target, StepMark newest, long eventLimit) {
         head = newest;
         history.holdBack(target.mark());
         replaySequence = target.mark().inputSequence();
         engine.takePauseRequest();
         scheduler.restoreEventLimit(eventLimit);
         scheduler.watch(this, nextMark());
-        StepResult step = new StepResult(cursor.position().time(), scheduler.now(), changedSince(before),
-                scheduler.nextEventTime(), target.edge());
-        return Optional.of(new RewindResult(cursor.position(), target.mark().position(), step));
     }
 
     private void restoreAfterAFailure(EngineState start, long eventLimit) {

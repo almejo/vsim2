@@ -140,12 +140,17 @@ public final class EditorAutomationHost implements AutomationHost {
         this.reads = new ReadHostSupport(windowsOf);
         // An id VSim never gave is an INVALID_REFERENCE, a closed circuit's DOCUMENT_CLOSED (documentOf).
         this.simulation = new SimulationHostSupport(id -> Optional.of(placeOf(id)), SwingUtilities::invokeLater,
-                queue, () -> proposals.map(PreferenceProposals::historyLimitBytes)
-                .orElseGet(() -> AppPreferences.inMemory().historyLimitBytes()));
+                queue, this::historyLimitBytes);
         this.edits = new EditHostSupport(id -> Optional.of(placeOf(id)), this.windows::libraryComponents, queue);
         this.exports = new ExportHostSupport(windowsOf, UserFolders::documents,
                 ForkJoinPool.commonPool(), SwingUtilities::invokeLater, Clock.systemDefaultZone(),
                 FolderOpener.desktop(), sheetAnchors);
+    }
+
+    /** The user's memory limit for a history the AI switches on; the default without preferences (a test host). */
+    private long historyLimitBytes() {
+        return proposals.map(PreferenceProposals::historyLimitBytes)
+                .orElse(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES);
     }
 
     @Override
