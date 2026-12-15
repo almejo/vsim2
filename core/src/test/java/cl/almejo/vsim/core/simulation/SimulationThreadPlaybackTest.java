@@ -96,6 +96,19 @@ class SimulationThreadPlaybackTest {
     }
 
     @Test
+    void playingBackwardForgetsTheLastStep() {
+        pausedWithHistoryAndEvents(HistoryLimits.DEFAULT_EVENTS_PER_PHOTO, 20);
+        assertThat(thread.latestStep()).isPresent();
+
+        thread.setSpeed(0.25);
+        thread.playBackward();
+        thread.tick();
+
+        assertThat(thread.playingBackward()).isTrue();
+        assertThat(thread.latestStep()).isEmpty();
+    }
+
+    @Test
     void everyEarlierInstantIsShownInOrderAcrossSeveralPhotosAsAStraightRunShowedIt() {
         List<Shown> forward = pausedWithHistoryAndEvents(7, 30);
         thread.setSpeed(Double.POSITIVE_INFINITY); // one instant per tick, from the first one

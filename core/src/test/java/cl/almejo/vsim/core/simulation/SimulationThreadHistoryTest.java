@@ -143,7 +143,7 @@ class SimulationThreadHistoryTest {
     }
 
     @Test
-    void aRewindWhileRunningPausesFirst() {
+    void aRewindWhileRunningIsIgnoredLikeTheStepsForward() {
         thread.update(clockAndFlipFlop("0"));
         thread.setHistory(true, HistoryLimits.of(LIMIT));
         thread.resume();
@@ -156,8 +156,9 @@ class SimulationThreadHistoryTest {
         thread.rewind(RewindKind.EVENT);
         thread.tick();
 
-        assertThat(thread.latestSnapshot().running()).isFalse();
-        assertThat(thread.latestSnapshot().time()).isLessThan(before);
+        assertThat(thread.latestSnapshot().running()).isTrue();
+        assertThat(thread.latestSnapshot().time()).isGreaterThanOrEqualTo(before);
+        assertThat(thread.latestStep()).isEmpty();
     }
 
     @Test

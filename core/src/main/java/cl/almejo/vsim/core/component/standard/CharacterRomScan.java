@@ -15,8 +15,8 @@ import java.util.Objects;
  * How a Terminal with «Generador de caracteres: Memoria externa» reads its glyphs (spec §8.8, decision 8). Each code
  * 0–255 that reaches the screen and has no glyph yet is queued once; a scan drives CODE = the code and ROW = 0 to 7 in
  * turn, each pair for «Tiempo de lectura» time units, and reads PIX at the end of each slot, so a code takes eight slots
- * and n codes take 8n. When the queue is empty the scan stops and schedules nothing: «Paso a paso» and «run until
- * stable» still end. Outside a scan CODE and ROW keep their last values.
+ * and n codes take 8n. When the queue is empty the scan stops and schedules nothing: the steps forward and «run
+ * until stable» still end. Outside a scan CODE and ROW keep their last values.
  *
  * <p>A PIX bit that is undefined (Z or a conflict) reads as off; the glyph is kept so the painter can draw it, and the
  * code is read again the next time it is printed. «Reiniciar» starts from an empty cache (a new behaviour);

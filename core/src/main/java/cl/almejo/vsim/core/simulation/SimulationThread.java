@@ -87,7 +87,7 @@ public final class SimulationThread implements AutoCloseable {
     private volatile MemoryMapFrame latestMemoryMap;
     /** The Terminal window frames: one request and one frame per Terminal. */
     private final TerminalFramePublisher terminalFrames = new TerminalFramePublisher();
-    /** The last «Avanzar» or paused interaction (M6.1-B); null until the first one. */
+    /** The last «Avanzar» or paused interaction (M6.1-B) since the simulation last ran; null when there is none. */
     private volatile StepReport latestStep;
     /** The engine's next event time, refreshed with every published snapshot (M6.1-B). */
     private volatile OptionalLong latestNextEventTime = OptionalLong.empty();
@@ -279,9 +279,9 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * Bytes typed into component {@code componentId} (a Teclado; one key's character or sequence), queued like a click:
-     * while paused it also publishes a {@link #latestStep()}, so «Paso a paso» shows it. Completes on the simulation
-     * thread with how many bytes the part took (0 when it is gone, does not take typing or is full), and with 0 at once
-     * when the thread is closed. Never wait for it on the EDT.
+     * while paused it also publishes a {@link #latestStep()}, so the view shows it as a step. Completes on the
+     * simulation thread with how many bytes the part took (0 when it is gone, does not take typing or is full), and
+     * with 0 at once when the thread is closed. Never wait for it on the EDT.
      */
     public CompletableFuture<Integer> typeBytes(String componentId, byte[] bytes) {
         byte[] copy = bytes.clone();
@@ -343,7 +343,7 @@ public final class SimulationThread implements AutoCloseable {
     /**
      * New live values for running components ({@link SimulationEngine#takeLiveValues}: a Switch's «Valor» changed by a
      * click, its undo or redo), without a new circuit or token. While paused, one that changes something publishes a
-     * step like a click, so «Paso a paso» shows an undone click too.
+     * step like a click, so the view shows an undone click too.
      */
     public void takeLiveValues(Map<String, Map<String, Object>> parametersById) {
         Map<String, Map<String, Object>> copy = Map.copyOf(parametersById);
@@ -419,9 +419,9 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * «Retroceder» ({@link SimulationEngine#rewind}): a running simulation pauses first, a «Avanzar N t» in progress
-     * is dropped, and the rewind is published as a {@link #latestStep()} that goes back in time, with the nets whose
-     * value differs between the two positions. Nothing happens with the history off or at its oldest step.
+     * «Retroceder» ({@link SimulationEngine#rewind}): ignored while running, like the steps forward; a «Avanzar N t»
+     * in progress is dropped, and the rewind is published as a {@link #latestStep()} that goes back in time, with the
+     * nets whose value differs between the two positions. Nothing happens with the history off or at its oldest step.
      */
     public void rewind(RewindKind kind) {
         Objects.requireNonNull(kind, "kind");
@@ -468,6 +468,7 @@ public final class SimulationThread implements AutoCloseable {
             return;
         }
         finishStep();
+        latestStep = null; // what the last step did no longer says anything once the simulation moves by itself
         running = false;
         pendingUnits = 0;
         SimulationSnapshot shown = engine.snapshot();
@@ -594,9 +595,11 @@ public final class SimulationThread implements AutoCloseable {
         }
     }
 
-    /** On the simulation thread: pauses, forgets a step in progress, rewinds {@code count} at once and publishes it. */
+    /** On the simulation thread: when paused, drops a step in progress, rewinds {@code count} and publishes it. */
     private void rewindNow(RewindKind kind, int count) {
-        running = false;
+        if (running) {
+            return;
+        }
         stepInProgress = null;
         pendingUnits = 0;
         rewound(kind, count).ifPresent(this::publishStep);
@@ -626,7 +629,8 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * The last step published by {@link #advanceToNextEvent()}, {@link #advanceToNextClockEdge}, a paused
-     * {@link #step} or a paused {@link #interact}; empty before the first.
+     * {@link #step} or a paused {@link #interact} since the simulation last moved by itself ({@link #resume()},
+     * {@link #playBackward()}); empty before the first, and while it runs.
      */
     public Optional<StepReport> latestStep() {
         return Optional.ofNullable(latestStep);
@@ -763,13 +767,16 @@ public final class SimulationThread implements AutoCloseable {
         }
     }
 
-    /** «Iniciar»: a «Avanzar N t» still in progress ends where it got, published as a step ({@link #step}). */
+    /** «Iniciar»: a «Avanzar N t» still in progress ends where it got; {@link #latestStep()} is forgotten. */
     public void resume() {
-        requests.add(() -> {
-            finishStep();
-            running = true;
-            failure = null;
-        });
+        requests.add(this::resumeNow);
+    }
+
+    private void resumeNow() {
+        finishStep();
+        latestStep = null; // a later pause has no step of its own to tell until the next one
+        running = true;
+        failure = null;
     }
 
     /** «Pausar»: also ends a «Avanzar N t» in progress where it got, published as a step ({@link #step}). */
@@ -784,10 +791,10 @@ public final class SimulationThread implements AutoCloseable {
      * «Avanzar N t»: ignored while running; while paused it is published as a {@link #latestStep()} (M6.1-B). It runs
      * in slices within each tick's real-time budget, like a running simulation (SIM-3: a billion units of a fast clock
      * took a quarter of an hour in one call), so the snapshots show its time moving and the requests after it are
-     * served meanwhile: edits and clicks between two slices; «Pausar», «Iniciar» and another step end it where it got,
-     * published with every net it changed so far, while the AI's steps are refused as while running; one of the
-     * engine's limits ends it where it got too; «Reiniciar» and a failure drop it; {@link #close()} stops it within a
-     * tick. A step that ends within its first budget publishes exactly what one call did.
+     * served meanwhile: edits and clicks between two slices; «Pausar» and another step end it where it got, published
+     * with every net it changed so far («Iniciar» also ends it there), while the AI's steps are refused as while
+     * running; one of the engine's limits ends it where it got too; «Reiniciar» and a failure drop it; {@link #close()}
+     * stops it within a tick. A step that ends within its first budget publishes exactly what one call did.
      */
     public void step(long duration) {
         requests.add(() -> stepNow(duration));

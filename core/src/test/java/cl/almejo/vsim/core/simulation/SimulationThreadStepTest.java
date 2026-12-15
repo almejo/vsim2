@@ -186,6 +186,22 @@ class SimulationThreadStepTest {
     }
 
     @Test
+    void runningForgetsTheLastStepSoAPauseAfterItShowsNone() {
+        thread.update(inverterChain());
+        thread.advanceToNextEvent();
+        thread.tick();
+        assertThat(thread.latestStep()).isPresent();
+
+        thread.resume();
+        thread.tick();
+        assertThat(thread.latestStep()).as("running").isEmpty();
+
+        thread.pause();
+        thread.tick();
+        assertThat(thread.latestStep()).as("paused, with no step since").isEmpty();
+    }
+
+    @Test
     void theNextClockEdgeIsPublishedAsAStepAndIgnoredWhileRunning() {
         thread.update(new FlatCircuit(List.of(new FlatComponent("k",
                 StandardComponentTypes.registry().require(StandardComponentTypes.CLOCK),
@@ -203,7 +219,12 @@ class SimulationThreadStepTest {
         thread.resume();
         thread.advanceToNextClockEdge(ClockEdgeMode.FALLING);
         thread.tick();
-        assertThat(thread.latestStep().orElseThrow().sequence()).as("ignored while running").isEqualTo(1);
+        assertThat(thread.latestStep()).as("ignored while running, and running forgot the one before").isEmpty();
+
+        thread.pause();
+        thread.advanceToNextClockEdge(ClockEdgeMode.FALLING);
+        thread.tick();
+        assertThat(thread.latestStep().orElseThrow().sequence()).as("the steps are still numbered on").isEqualTo(2);
     }
 
     @Test
