@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.library.InterfacePins;
+import cl.almejo.vsim.core.simulation.history.EngineState;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
@@ -294,6 +295,84 @@ class SimulationEngineHistoryTest {
                 .isGreaterThan(oneState * 3);
         engine.setHistoryEnabled(true, oneState * 2);
         assertThat(other.historySummary().limitBytes()).as("a limit is the engine's own").isEqualTo(oneState * 6);
+    }
+
+    /** Clock and flip-flop, photos every 4 events, a click on s at 10, run to 210, then rewound to before 10. */
+    private EngineState rewoundBeforeAClickOfALongRun() {
+        engine.setEventsPerPhoto(4);
+        engine.update(clockAndFlipFlop());
+        engine.setHistoryEnabled(true, LIMIT);
+        engine.advance(10);
+        engine.interact("s");
+        engine.advance(200);
+        EngineState straight = engine.saveState();
+        while (engine.now() >= 10) {
+            engine.rewind(RewindKind.EVENT).orElseThrow();
+        }
+        return straight;
+    }
+
+    @Test
+    void aSmallerLimitWhileRewoundKeepsWhatGoingForwardNeeds() {
+        long headTime = 210;
+        EngineState straight = rewoundBeforeAClickOfALongRun();
+        long oneState = straight.estimatedBytes();
+
+        engine.setHistoryEnabled(true, oneState * 3);
+        engine.advance(headTime - engine.now());
+
+        assertThat(switchValue()).as("the click replayed").isEqualTo(Value.ONE);
+        assertThat(engine.historySummary().hasFuture()).as("the head reached").isFalse();
+        assertThat(engine.saveState()).isEqualTo(straight);
+        engine.advance(40);
+        assertThat(engine.historySummary().bytes()).as("the limit applies once past the head")
+                .isLessThanOrEqualTo(oneState * 3);
+    }
+
+    @Test
+    void aClickAfterASmallerLimitWhileRewoundDiscardsTheFuture() {
+        EngineState straight = rewoundBeforeAClickOfALongRun();
+        engine.setHistoryEnabled(true, straight.estimatedBytes() * 3);
+
+        engine.interact("s");
+
+        assertThat(engine.takeFutureDiscarded()).isTrue();
+        assertThat(engine.historySummary().hasFuture()).isFalse();
+        assertThat(switchValue()).isEqualTo(Value.ONE);
+    }
+
+    @Test
+    void discardingTheFutureLeavesTheWaveformsWithTheNetsValuesAtTheCursorTime() {
+        FlatCircuit withSecondSwitch = new FlatCircuit(List.of(
+                part("k", StandardComponentTypes.CLOCK, Map.of("time-up", 2, "time-down", 3)),
+                part("s", StandardComponentTypes.SWITCH, Map.of(StandardComponentTypes.VALUE, "0")),
+                part("t", StandardComponentTypes.SWITCH, Map.of(StandardComponentTypes.VALUE, "0")),
+                part("f", StandardComponentTypes.FLIP_FLOP_DATA, Map.of())), List.of(
+                new FlatNet("clock", List.of(pin("k", 0), pin("f", 2)), 1, false),
+                new FlatNet("d", List.of(pin("s", 0), pin("f", 0)), 1, false),
+                new FlatNet("x", List.of(pin("t", 0)), 1, false),
+                new FlatNet("q", List.of(pin("f", 1)), 1, false)));
+        engine.update(withSecondSwitch);
+        engine.setHistoryEnabled(true, LIMIT);
+        engine.setProbes(Map.of("d", "d"));
+        while (engine.now() < 3) {
+            engine.advanceToNextEvent();
+            engine.takePauseRequest();
+        }
+        long clickTime = engine.now();
+        engine.interact("s"); // d: 0 -> 1 at clickTime
+        engine.advance(10);
+        while (switchValue().equals(Value.ONE)) {
+            engine.rewind(RewindKind.EVENT).orElseThrow();
+        }
+        assertThat(engine.now()).isEqualTo(clickTime);
+
+        engine.interact("t"); // a new input elsewhere discards the future
+
+        assertThat(engine.takeFutureDiscarded()).isTrue();
+        assertThat(engine.netValue("d")).isEqualTo(Value.ZERO);
+        assertThat(engine.waveforms().trace("d").orElseThrow().valueAt(engine.now()))
+                .as("the waveform agrees with the net at the cursor time").contains(Value.ZERO);
     }
 
     @Test

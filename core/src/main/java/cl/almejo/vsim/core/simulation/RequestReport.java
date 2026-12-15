@@ -46,6 +46,11 @@ public record RequestReport(Status status, SimulationSnapshot snapshot, Optional
         this(status, snapshot, nextEventTime, fromTime, eventsProcessed, inputs, Optional.empty(), Optional.empty());
     }
 
+    /** This report with {@code events} as the events it processed (a rewind runs none forward). */
+    RequestReport withEventsProcessed(long events) {
+        return new RequestReport(status, snapshot, nextEventTime, fromTime, events, inputs, clockEdge, lastPause);
+    }
+
     /** This report naming {@code edge} as the clock edge the step stopped at. */
     RequestReport withClockEdge(Optional<ClockEdge> edge) {
         return new RequestReport(status, snapshot, nextEventTime, fromTime, eventsProcessed, inputs, edge, lastPause);

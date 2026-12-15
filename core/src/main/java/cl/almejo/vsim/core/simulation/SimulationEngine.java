@@ -101,6 +101,11 @@ public final class SimulationEngine {
         return scheduler.eventsRun();
     }
 
+    /** The waveforms forget what was recorded after now (a discarded future), showing the nets as they are now. */
+    void discardRecordedFuture() {
+        recorder.discardAfter(now(), nets.values());
+    }
+
     WaveformRecorder recorder() {
         return recorder;
     }

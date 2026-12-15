@@ -25,6 +25,8 @@ public final class SimulationHistory {
     private final List<LoggedInput> inputs = new ArrayList<>();
     /** The sequence of {@code inputs.get(0)}. */
     private long firstInputSequence;
+    /** Where a rewound engine went back to ({@link #holdBack}): the limit never drops what going on from it needs. */
+    private Optional<StepMark> heldBack = Optional.empty();
 
     /** A photo: where it was taken and, but for the newest, the delta that rebuilds it from the next newer photo. */
     private record Photo(StepMark mark, EngineDelta delta, long bytes) {
@@ -39,6 +41,7 @@ public final class SimulationHistory {
     public void start(EngineState state, StepMark mark) {
         photos.clear();
         inputs.clear();
+        heldBack = Optional.empty();
         deltaBytes = 0;
         firstInputSequence = mark.inputSequence();
         newest = Objects.requireNonNull(state, "state");
@@ -163,14 +166,35 @@ public final class SimulationHistory {
         dropOverTheLimit();
     }
 
+    /** Whether photo {@code index} is the newest at or before the held point, which stays. */
+    private boolean heldAt(int index) {
+        return heldBack.isPresent() && (index + 1 >= photos.size()
+                || photos.get(index + 1).mark().compareTo(heldBack.get()) > 0);
+    }
+
     /** Rough bytes the history holds: the newest photo, the deltas and the logged inputs. */
     public long bytes() {
         return newestBytes + deltaBytes + LoggedInput.ESTIMATED_BYTES * inputs.size();
     }
 
+    /**
+     * The engine went back to {@code point} (a rewind) and will go forward from there replaying the inputs: until
+     * {@link #releaseHold}, the newest photo at or before {@code point} and every input from it on stay, whatever the
+     * limit (a smaller limit while rewound waits; a new input then still finds a photo to discard the future from).
+     */
+    public void holdBack(StepMark point) {
+        heldBack = Optional.of(point);
+    }
+
+    /** The engine is at its newest position again (or its future was discarded): the limit applies to all. */
+    public void releaseHold() {
+        heldBack = Optional.empty();
+        dropOverTheLimit();
+    }
+
     /** Drops the oldest photos, and the inputs before the new oldest, while over the limit; the newest stays. */
     private void dropOverTheLimit() {
-        while (bytes() > limitBytes && photos.size() > 1) {
+        while (bytes() > limitBytes && photos.size() > 1 && !heldAt(0)) {
             deltaBytes -= photos.removeFirst().bytes();
             long obsolete = Math.min(inputs.size(), oldestMark().inputSequence() - firstInputSequence);
             if (obsolete > 0) {

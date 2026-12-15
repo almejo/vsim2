@@ -118,7 +118,7 @@ class WaveformRecorderTest {
         WaveformRecorder recorder = recorderWithRecordedChanges();
         recorder.setHorizon(new Position(2, 20));
 
-        recorder.discardAfter(10);
+        recorder.discardAfter(10, List.of());
 
         assertThat(recorder.snapshot(10).trace("probe").orElseThrow().lastTime()).hasValue(10);
         assertThat(recorder.snapshot(10).headTime()).isEqualTo(10);

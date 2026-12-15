@@ -55,6 +55,7 @@ import cl.almejo.vsim.core.simulation.MemoryMapFrame;
 import cl.almejo.vsim.core.simulation.MemoryMapRequest;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
+import cl.almejo.vsim.core.simulation.RewindReport;
 import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.SimulationThread;
@@ -146,6 +147,8 @@ public final class OpenDocument implements AutoCloseable {
     /** Whether {@link #netlist} is the compiled circuit, not the empty stand-in a failed compile left. */
     private boolean netlistCompiled;
     private boolean closed;
+    /** True while the document follows the live values a rewind gave back: they are the simulation's already. */
+    private boolean followingRewind;
     private boolean pauseOnShortCircuit;
     private Map<String, String> probeNets = Map.of();
     /**
@@ -1665,8 +1668,8 @@ public final class OpenDocument implements AutoCloseable {
         simulation.rewind(kind);
     }
 
-    /** {@code count} rewinds of {@code kind} within {@code eventBudget} events, for the AI; refused while running. */
-    public CompletableFuture<RequestReport> rewindWithin(RewindKind kind, int count, long eventBudget) {
+    /** Up to {@code count} rewinds of {@code kind}, for the AI; refused while running. Says how many ran. */
+    public CompletableFuture<RewindReport> rewindWithin(RewindKind kind, int count, long eventBudget) {
         return simulation.rewindWithin(kind, count, eventBudget);
     }
 
@@ -1683,12 +1686,20 @@ public final class OpenDocument implements AutoCloseable {
     /**
      * Writes the live values a rewind gave back (a Switch's «Valor» from before a click) into the document as live
      * values only (spec §4.10): no undo step and no recompile, so the canvas, Propiedades and a later save agree with
-     * the rewound simulation. Handed back to the simulation they change nothing, so the saved future stays. Only the
-     * live-value parameters are taken: a cosmetic edit made since stays.
+     * the rewound simulation. They are never handed back to the simulation, which holds them already: a write-back
+     * reaching the EDT after the next rewind ran (F4 held down, or the AI's several rewinds) would otherwise be taken
+     * as an input the user never made and discard the saved future. Only the live-value parameters are taken: a
+     * cosmetic edit made since stays.
      */
     void followRewoundLiveValues(Map<String, Map<String, Object>> parametersById) {
-        if (!closed) {
+        if (closed) {
+            return;
+        }
+        followingRewind = true;
+        try {
             document.changeLiveValues(() -> parametersById.forEach(this::takeRewoundLiveValues));
+        } finally {
+            followingRewind = false;
         }
     }
 
@@ -1941,7 +1952,9 @@ public final class OpenDocument implements AutoCloseable {
     private void documentChanged(DocumentChange change) {
         boolean liveValuesOnly = document.structureRevision() == netlistToken;
         if (liveValuesOnly) {
-            handOverLiveValues(change);
+            if (!followingRewind) {
+                handOverLiveValues(change);
+            }
         } else {
             synchronize();
         }

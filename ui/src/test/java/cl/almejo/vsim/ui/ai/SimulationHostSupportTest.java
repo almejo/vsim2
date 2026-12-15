@@ -333,6 +333,25 @@ class SimulationHostSupportTest {
     }
 
     @Test
+    void aRewindAfterAnInputIsAnsweredWithNoNegativeEventCount() throws Exception {
+        List<String> parts = eightBitSwitchToLed();
+        DocumentSummary summary = summary();
+        api.pause(summary.id());
+        api.history(summary.id(), Optional.of(true));
+        api.step(summary.id(), StepKind.DURATION, 50, 0);
+        SimulationReceipt set = api.setInputs(summary.id(), summary().version(), null,
+                List.of(new InputValue(parts.get(0), "0x5A")));
+
+        SimulationReceipt back = api.step(summary.id(), StepKind.PREVIOUS_EVENT, 1, 0);
+
+        assertThat(back.outcome()).isEqualTo(SimulationReceipt.Outcome.COMPLETED);
+        assertThat(Long.parseLong(back.time())).isLessThanOrEqualTo(Long.parseLong(set.time()));
+        assertThat(back.eventsProcessed()).isNotNegative();
+        assertThat(back.history()).hasValueSatisfying(history -> assertThat(history.cursorTime())
+                .isPresent());
+    }
+
+    @Test
     void aRewindWhileRunningIsBusyAndTheAiUsesTheUsersLimit() throws Exception {
         OpenDocument counter = example("counter-4-bits");
         DocumentId id = summary().id();

@@ -228,6 +228,15 @@ class RewindDeterminismTest {
                 assertThat(rewind.get().to()).isEqualTo(new Position(engine.eventsRun(), engine.now()));
                 assertSameAsTheStraightRunHere();
             }
+            if (random.nextInt(4) == 0) {
+                changeTheLimitWhileRewound();
+            }
+        }
+
+        /** Preferencias changes the limit while rewound (review I2): going forward must still replay the inputs. */
+        private void changeTheLimitWhileRewound() {
+            long smallest = engine.saveState().estimatedBytes();
+            engine.setHistoryEnabled(true, random.nextBoolean() ? smallest : smallest * SMALL_LIMIT_PHOTOS);
         }
 
         private void assertSameAsStraight(String when) {

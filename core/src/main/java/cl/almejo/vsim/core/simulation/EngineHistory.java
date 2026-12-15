@@ -84,7 +84,7 @@ final class EngineHistory implements Scheduler.Watcher {
     private void dropTheFuture() {
         if (head != null) {
             head = null;
-            engine.recorder().discardAfter(scheduler.now());
+            engine.discardRecordedFuture();
         }
     }
 
@@ -138,8 +138,9 @@ final class EngineHistory implements Scheduler.Watcher {
 
     private void discardTheFuture() {
         history.discardAfter(cursor());
+        history.releaseHold();
         head = null;
-        engine.recorder().discardAfter(scheduler.now());
+        engine.discardRecordedFuture();
         engine.noteFutureDiscarded();
     }
 
@@ -154,6 +155,7 @@ final class EngineHistory implements Scheduler.Watcher {
         if (head != null && replaySequence >= history.nextInputSequence()
                 && scheduler.eventsRun() >= head.eventsRun()) {
             head = null;
+            history.releaseHold();
             engine.recorder().clearHorizon();
         }
         if (head == null && applyingInputs == 0 && scheduler.eventsRun() >= photoMark() && scheduler.quiet()) {
@@ -265,6 +267,7 @@ final class EngineHistory implements Scheduler.Watcher {
             replayEnd = Long.MAX_VALUE;
         }
         head = newest;
+        history.holdBack(target.mark());
         replaySequence = target.mark().inputSequence();
         engine.takePauseRequest();
         scheduler.restoreEventLimit(eventLimit);

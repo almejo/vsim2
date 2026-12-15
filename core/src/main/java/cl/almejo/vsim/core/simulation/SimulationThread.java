@@ -26,6 +26,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -940,19 +941,24 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * {@code count} times {@link #rewind}, within {@code eventBudget} events, stopping early when there is nothing
-     * earlier to go to (history off or at its oldest step: then nothing moves); paused only, published as one step from
-     * where it started to where it got, with every net any of the rewinds changed and the last one's clock edge.
+     * {@code count} times {@link #rewind}, stopping early when there is nothing earlier to go to (history off or at
+     * its oldest step: then nothing moves); paused only, published as one step from where it started to where it got,
+     * with every net any of the rewinds changed and the last one's clock edge. The report says how many rewinds ran
+     * and no event processed (going back runs nothing forward; rebuilding a past state is not bounded by
+     * {@code eventBudget}, which only has to be positive like any step's).
      *
      * @throws IllegalArgumentException when {@code count} or {@code eventBudget} is not positive
      */
-    public CompletableFuture<RequestReport> rewindWithin(RewindKind kind, int count, long eventBudget) {
+    public CompletableFuture<RewindReport> rewindWithin(RewindKind kind, int count, long eventBudget) {
         Objects.requireNonNull(kind, "kind");
         requirePositive(count, eventBudget);
-        return budgetedStep(eventBudget, () -> rewoundRepeatedly(kind, count));
+        AtomicInteger rewinds = new AtomicInteger();
+        return budgetedStep(eventBudget, () -> rewoundRepeatedly(kind, count, rewinds))
+                .thenApply(report -> new RewindReport(report.withEventsProcessed(0), rewinds.get()));
     }
 
-    private StepResult rewoundRepeatedly(RewindKind kind, int count) {
+    /** Runs up to {@code count} rewinds, counting in {@code rewinds} the ones that ran, as one step. */
+    private StepResult rewoundRepeatedly(RewindKind kind, int count, AtomicInteger rewinds) {
         long fromTime = engine.now();
         Set<String> changed = new LinkedHashSet<>();
         Optional<ClockEdge> edge = Optional.empty();
@@ -961,6 +967,7 @@ public final class SimulationThread implements AutoCloseable {
             if (step.isEmpty()) {
                 break;
             }
+            rewinds.incrementAndGet();
             changed.addAll(step.get().changedNets());
             edge = step.get().edge();
         }

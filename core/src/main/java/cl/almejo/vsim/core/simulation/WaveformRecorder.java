@@ -82,11 +82,9 @@ final class WaveformRecorder {
         version++;
     }
 
-    /** Forgets the horizon (the future was discarded or lived through). */
+    /** Forgets the horizon (the future was lived through). */
     void clearHorizon() {
-        horizon = null;
-        forgetReplayCheck();
-        version++;
+        endTheReplay();
     }
 
     /** Whether {@code eventsRun} events into the run is still inside what the horizon recorded. */
@@ -101,11 +99,21 @@ final class WaveformRecorder {
 
     /**
      * Discards the recorded future: every trace, the parked ones too, loses its events after {@code time}, and the
-     * horizon is lifted.
+     * horizon is lifted. The future's own values at {@code time} itself (an input given at the cursor's time, after
+     * the cursor) are replaced by what the {@code nets} hold now: positions are event counts, a trace knows only
+     * times.
      */
-    void discardAfter(long time) {
+    void discardAfter(long time, Collection<RuntimeNet> nets) {
         traces.values().forEach(trace -> trace.truncateAfter(time));
         parked.values().forEach(trace -> trace.truncateAfter(time));
+        for (RuntimeNet net : nets) {
+            net.recorders.forEach(trace -> trace.append(time, net.value));
+        }
+        endTheReplay();
+    }
+
+    /** The horizon is lifted (the future was discarded or lived through): what comes is recorded as usual. */
+    private void endTheReplay() {
         horizon = null;
         forgetReplayCheck();
         version++;
@@ -178,9 +186,7 @@ final class WaveformRecorder {
     void clear() {
         traces.clear();
         parked.clear();
-        horizon = null;
-        forgetReplayCheck();
-        version++;
+        endTheReplay();
     }
 
     /**

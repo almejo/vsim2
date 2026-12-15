@@ -28,6 +28,7 @@ import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.InputAssignment;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
+import cl.almejo.vsim.core.simulation.RewindReport;
 import cl.almejo.vsim.core.truthtable.TruthTableScope;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -279,11 +280,13 @@ final class SimulationHostSupport {
                                                            SimulationRequest.Step step) {
         return document.requestHistorySummary().thenCompose(before ->
                 document.rewindWithin(kind, (int) step.amount(), step.eventBudget())
-                        .thenApply(report -> movedOrRefused(report, before.enabled())));
+                        .thenApply(rewound -> movedOrRefused(rewound, before.enabled())));
     }
 
-    private static RequestReport movedOrRefused(RequestReport report, boolean historyWasOn) {
-        if (report.status() != RequestReport.Status.COMPLETED || report.fromTime() != report.snapshot().time()) {
+    /** A rewind that ran is answered (also one that kept the time: back before an input of that same time). */
+    private static RequestReport movedOrRefused(RewindReport rewound, boolean historyWasOn) {
+        RequestReport report = rewound.report();
+        if (report.status() != RequestReport.Status.COMPLETED || rewound.rewinds() > 0) {
             return report;
         }
         if (historyWasOn) {

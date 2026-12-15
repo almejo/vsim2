@@ -224,10 +224,11 @@ class SimulationThreadHistoryTest {
         thread.resume();
         thread.tick();
 
-        CompletableFuture<RequestReport> report = thread.rewindWithin(RewindKind.EVENT, 1, 1_000);
+        CompletableFuture<RewindReport> report = thread.rewindWithin(RewindKind.EVENT, 1, 1_000);
         thread.tick();
 
-        assertThat(report.join().status()).isEqualTo(RequestReport.Status.REFUSED_WHILE_RUNNING);
+        assertThat(report.join().report().status()).isEqualTo(RequestReport.Status.REFUSED_WHILE_RUNNING);
+        assertThat(report.join().rewinds()).isZero();
     }
 
     @Test
@@ -235,11 +236,13 @@ class SimulationThreadHistoryTest {
         pausedWithHistoryAndEdges(4);
         long before = thread.latestSnapshot().time();
 
-        CompletableFuture<RequestReport> report = thread.rewindWithin(RewindKind.CLOCK_EDGE, 2, 1_000);
+        CompletableFuture<RewindReport> report = thread.rewindWithin(RewindKind.CLOCK_EDGE, 2, 1_000);
         thread.tick();
 
-        RequestReport receipt = report.join();
+        RequestReport receipt = report.join().report();
         assertThat(receipt.status()).isEqualTo(RequestReport.Status.COMPLETED);
+        assertThat(report.join().rewinds()).isEqualTo(2);
+        assertThat(receipt.eventsProcessed()).as("going back runs no event forward").isZero();
         assertThat(receipt.fromTime()).isEqualTo(before);
         assertThat(receipt.snapshot().time()).isLessThan(before);
         assertThat(thread.latestStep().orElseThrow().result().time()).isEqualTo(receipt.snapshot().time());
@@ -254,10 +257,27 @@ class SimulationThreadHistoryTest {
         thread.tick();
         long before = thread.latestSnapshot().time();
 
-        CompletableFuture<RequestReport> report = thread.rewindWithin(RewindKind.EVENT, 3, 1_000);
+        CompletableFuture<RewindReport> report = thread.rewindWithin(RewindKind.EVENT, 3, 1_000);
         thread.tick();
 
-        assertThat(report.join().snapshot().time()).isEqualTo(before);
+        assertThat(report.join().report().snapshot().time()).isEqualTo(before);
+        assertThat(report.join().rewinds()).isZero();
+    }
+
+    @Test
+    void theAisRewindToBeforeAnInputOfTheSameTimeCountsAsARewindThoughTheTimeStays() {
+        pausedWithHistoryAndEdges(1);
+        thread.interact("s");
+        thread.tick();
+        long before = thread.latestSnapshot().time();
+
+        CompletableFuture<RewindReport> report = thread.rewindWithin(RewindKind.EVENT, 1, 1_000);
+        thread.tick();
+
+        assertThat(report.join().rewinds()).isEqualTo(1);
+        assertThat(report.join().report().snapshot().time()).isEqualTo(before);
+        assertThat(report.join().report().eventsProcessed()).isNotNegative();
+        assertThat(thread.latestHistory().hasFuture()).isTrue();
     }
 
     @Test
