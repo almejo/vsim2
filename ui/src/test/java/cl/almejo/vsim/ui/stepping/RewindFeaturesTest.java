@@ -68,8 +68,9 @@ class RewindFeaturesTest {
     /** A clock, the history on, «Paso a paso» on and {@code edges} clock edges taken. */
     private Component clockWithHistoryAndEdges(int edges) {
         Component clock = place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of("time-up", 3, "time-down", 2));
+        perform(stepMode.stepModeAction()); // paused first: a running clock would leave steps before the oldest
+        awaitSimulation(openDocument);
         perform(features.keepHistoryAction());
-        perform(stepMode.stepModeAction());
         awaitSimulation(openDocument);
         for (int edge = 0; edge < edges; edge++) {
             perform(stepMode.clockEdgeAction());
@@ -89,6 +90,8 @@ class RewindFeaturesTest {
 
     @Test
     void withTheHistoryOffTheRewindsAreDisabledButStayAndSayHowToTurnItOn() {
+        perform(stepMode.stepModeAction());
+        awaitSimulation(openDocument);
         showLatestSnapshot();
 
         assertThat(features.keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(false);
@@ -102,14 +105,14 @@ class RewindFeaturesTest {
             assertThat(button.isEnabled()).isFalse();
             assertThat(button.getToolTipText()).contains("Guardar historia para volver atrás");
         }
-        assertThat(features.historyLabel().getText()).isEmpty();
+        assertThat(features.historyMeter().isVisible()).as("the meter is only there with the history on").isFalse();
     }
 
     @Test
-    void theCheckItemIsRememberedAndSwitchesTheDocumentsHistory() {
+    void theCheckItemSwitchesTheDocumentsHistoryWithTheLimitOfThePreferences() {
         perform(features.keepHistoryAction());
 
-        assertThat(preferences.keepHistory()).isTrue();
+        assertThat(openDocument.keepsHistory()).isTrue();
         assertThat(features.keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(true);
         awaitSimulation(openDocument);
         assertThat(openDocument.latestHistory().enabled()).isTrue();
@@ -117,27 +120,106 @@ class RewindFeaturesTest {
 
         perform(features.keepHistoryAction());
 
-        assertThat(preferences.keepHistory()).isFalse();
+        assertThat(openDocument.keepsHistory()).isFalse();
         awaitSimulation(openDocument);
         assertThat(openDocument.latestHistory().enabled()).isFalse();
     }
 
-    @Test
-    void aNewViewFollowsTheRememberedSwitch() {
-        preferences.setKeepHistory(true);
-        OpenDocument other = OpenDocument.createEmpty(StandardComponentTypes.registry());
-        EditorView otherView = new EditorView(other, new EditorServices(PainterRegistry.standard(),
+    /** Another circuit (another tab, with its own view and menu bar). */
+    private record OtherTab(OpenDocument document, EditorView view, StepModeFeatures stepMode,
+                            RewindFeatures features) implements AutoCloseable {
+        @Override
+        public void close() {
+            features.dispose();
+            stepMode.dispose();
+            view.dispose();
+            document.close();
+        }
+    }
+
+    private OtherTab otherTab(OpenDocument document) {
+        EditorView otherView = new EditorView(document, new EditorServices(PainterRegistry.standard(),
                 new Appearance(ColorScheme.LIGHT), preferences, new ComponentLibrary(), List.of()), NO_WINDOW);
         StepModeFeatures otherStepMode = new StepModeFeatures(otherView, () -> 0L);
-        RewindFeatures otherFeatures = new RewindFeatures(otherView, otherStepMode, notices::add);
+        return new OtherTab(document, otherView, otherStepMode,
+                new RewindFeatures(otherView, otherStepMode, notices::add));
+    }
+
+    @Test
+    void theHistoryIsPerCircuitAndANewCircuitStartsWithItOff() {
+        try (OtherTab other = otherTab(OpenDocument.createEmpty(StandardComponentTypes.registry()))) {
+            perform(features.keepHistoryAction());
+
+            assertThat(other.document().keepsHistory()).isFalse();
+            assertThat(other.features().keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(false);
+            awaitSimulation(other.document());
+            assertThat(other.document().latestHistory().enabled()).isFalse();
+        }
+        try (OtherTab opened = otherTab(OpenDocument.createEmpty(StandardComponentTypes.registry()))) {
+            awaitSimulation(opened.document());
+            assertThat(opened.document().keepsHistory()).isFalse();
+            assertThat(opened.features().keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(false);
+            assertThat(opened.document().latestHistory().enabled()).isFalse();
+        }
+        assertThat(features.keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(true);
+    }
+
+    @Test
+    void theCheckItemFollowsTheDocumentWhoeverSwitchesIt() {
+        OtherTab secondView = otherTab(openDocument);
         try {
-            awaitSimulation(other);
-            assertThat(other.latestHistory().enabled()).isTrue();
+            openDocument.setHistory(true, preferences.historyLimitBytes()); // as the AI does, on the EDT
+
+            assertThat(features.keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(true);
+            assertThat(secondView.features().keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(true);
+
+            perform(secondView.features().keepHistoryAction());
+
+            assertThat(features.keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(false);
         } finally {
-            otherFeatures.dispose();
-            otherStepMode.dispose();
-            otherView.dispose();
-            other.close();
+            secondView.features().dispose();
+            secondView.stepMode().dispose();
+            secondView.view().dispose();
+        }
+    }
+
+    @Test
+    void theMeterShowsTheActiveCircuitsHistoryWhileItIsOnRunningOrNot() {
+        try (OtherTab other = otherTab(OpenDocument.createEmpty(StandardComponentTypes.registry()))) {
+            perform(features.keepHistoryAction());
+            awaitSimulation(openDocument);
+            showLatestSnapshot();
+
+            assertThat(openDocument.stepMode()).as("running, not in Paso a paso").isFalse();
+            assertThat(features.historyMeter().isVisible()).isTrue();
+            assertThat(features.historyMeter().amount().getText()).endsWith(" / 64 MB");
+            assertThat(features.historyMeter().bar().getValue()).isBetween(0, features.historyMeter().bar().getMaximum());
+            other.features().snapshotPublished(other.document().latestSnapshot());
+            assertThat(other.features().historyMeter().isVisible()).as("the other tab's circuit keeps none").isFalse();
+
+            perform(features.keepHistoryAction());
+            assertThat(features.historyMeter().isVisible()).isFalse();
+        }
+    }
+
+    @Test
+    void theMeterFollowsAnotherLimit() {
+        perform(features.keepHistoryAction());
+        preferences.setHistoryMegabytes(8);
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+
+        assertThat(features.historyMeter().amount().getText()).endsWith(" / 8 MB");
+    }
+
+    @Test
+    void theLimitOfThePreferencesReachesOnlyTheCircuitsKeepingHistory() {
+        try (OtherTab other = otherTab(OpenDocument.createEmpty(StandardComponentTypes.registry()))) {
+            preferences.setHistoryMegabytes(8);
+            awaitSimulation(other.document());
+
+            assertThat(other.document().keepsHistory()).isFalse();
+            assertThat(other.document().latestHistory().enabled()).isFalse();
         }
     }
 
@@ -150,7 +232,7 @@ class RewindFeaturesTest {
             assertThat(Actions.disabledReason(action)).hasValueSatisfying(
                     reason -> assertThat(reason).contains("paso más antiguo"));
         }
-        assertThat(features.historyLabel().getText()).isEqualTo("Historia: vacía");
+        assertThat(features.historyMeter().isVisible()).isTrue();
     }
 
     @Test
@@ -158,7 +240,8 @@ class RewindFeaturesTest {
         clockWithHistoryAndEdges(3);
         assertThat(features.rewindToClockEdgeAction().isEnabled()).isTrue();
         assertThat(features.rewindToClockEdgeButton().isEnabled()).isTrue();
-        assertThat(features.historyLabel().getText()).startsWith("Historia: ").contains("pasos").contains("de 64 MB");
+        assertThat(features.historyMeter().amount().getText()).endsWith(" / 64 MB");
+        assertThat(features.historyMeter().getToolTipText()).contains("pasos guardados");
         long before = openDocument.latestSnapshot().time();
 
         perform(features.rewindToClockEdgeAction());
@@ -171,19 +254,29 @@ class RewindFeaturesTest {
     }
 
     @Test
-    void aRewindWhileRunningPausesAndEntersTheStepMode() {
+    void outsideTheStepModeTheRewindsAreOffLikeTheForwardStepsAndSaySo() {
         place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of("time-up", 3, "time-down", 2));
         perform(features.keepHistoryAction());
         waitUntil(() -> openDocument.latestSnapshot().running() && openDocument.latestHistory().canRewind());
         showLatestSnapshot();
-        assertThat(features.rewindAction().isEnabled()).as("enabled while running").isTrue();
 
-        perform(features.rewindAction());
+        for (Action action : rewindActions()) {
+            assertThat(action.isEnabled()).as("menu items and keys too").isFalse();
+            assertThat(Actions.disabledReason(action)).contains("Activa Simulación ▸ Paso a paso");
+        }
+        for (JButton button : rewindButtons()) {
+            assertThat(button.isEnabled()).isFalse();
+            assertThat(button.getToolTipText()).contains("Activa Simulación ▸ Paso a paso");
+        }
+        assertThat(features.historyMeter().isVisible()).as("the meter shows the history while running").isTrue();
 
-        assertThat(openDocument.stepMode()).isTrue();
-        assertThat(awaitSimulation(openDocument).running()).isFalse();
-        StepResult step = openDocument.latestStep().orElseThrow().result();
-        assertThat(step.time()).isLessThan(step.fromTime());
+        perform(stepMode.stepModeAction());
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+
+        assertThat(openDocument.latestHistory().canRewind()).isTrue();
+        assertThat(features.rewindAction().isEnabled()).isTrue();
+        assertThat(features.rewindButton().isEnabled()).isTrue();
     }
 
     @Test
@@ -264,7 +357,7 @@ class RewindFeaturesTest {
         int advance = bar.indexOf(stepMode.advanceButton());
         assertThat(bar.subList(advance - 3, advance)).containsExactly(features.rewindButton(),
                 features.rewindToClockEdgeButton(), features.rewindClockCycleButton());
-        assertThat(bar.get(bar.indexOf(stepMode.status()) + 1)).isSameAs(features.historyLabel());
+        assertThat(features.historyMeter().getParent()).isSameAs(view.statusBar());
         assertThat(view.shortcutActions()).containsKeys("simulation.rewind", "simulation.rewindToClockEdge",
                 "simulation.rewindClockCycle", "simulation.keepHistory");
     }
@@ -274,13 +367,16 @@ class RewindFeaturesTest {
         int toolBarItems = view.toolBar().getComponentCount();
         int menuItems = view.menu(MenuId.SIMULATION).getMenuComponentCount();
         int listeners = preferences.listenerCount();
+        int switchListeners = openDocument.historySwitchListenerCount();
 
         features.dispose();
         features.dispose();
 
-        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 4);
+        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 3);
+        assertThat(features.historyMeter().getParent()).isNull();
         assertThat(view.menu(MenuId.SIMULATION).getMenuComponentCount()).isEqualTo(menuItems - 4);
         assertThat(preferences.listenerCount()).isEqualTo(listeners - 1);
+        assertThat(openDocument.historySwitchListenerCount()).isEqualTo(switchListeners - 1);
         assertThat(view.shortcutActions()).doesNotContainKeys("simulation.rewind", "simulation.rewindToClockEdge",
                 "simulation.rewindClockCycle", "simulation.keepHistory");
     }

@@ -86,6 +86,7 @@ class StepModeExtensionTest {
         int toolBarItems = second.toolBar().getComponentCount();
         // each view: «Paso a paso» and «volver atrás»
         assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners + 4);
+        assertThat(openDocument.historySwitchListenerCount()).isEqualTo(2);
 
         openDocument.setStepMode(true);
         for (EditorView view : List.of(first, second)) {
@@ -99,10 +100,11 @@ class StepModeExtensionTest {
                 .doesNotContain("Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
                         "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
                         "Guardar historia para volver atrás", "Retroceder al evento anterior");
-        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 11);
+        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 10);
         assertThat(second.shortcutActions()).isEmpty();
         first.dispose();
         assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners);
+        assertThat(openDocument.historySwitchListenerCount()).isZero();
         assertThat(openDocument.changeListenerCount()).isEqualTo(changeListeners);
     }
 }

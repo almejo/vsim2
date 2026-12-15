@@ -346,7 +346,6 @@ public final class AppPreferences {
     static final String SESSION = "session";
     static final String SHORTCUTS = "shortcuts";
     static final String STEP_UNITS = "simulation.stepUnits";
-    static final String KEEP_HISTORY = "simulation.keepHistory";
     static final String HISTORY_MEGABYTES = "simulation.historyMegabytes";
     static final String EXPORT_DIRECTORY = "export.directory";
     static final String EXPORT_SCALE = "export.scale";
@@ -440,6 +439,8 @@ public final class AppPreferences {
     public static final int MINIMUM_HISTORY_MEGABYTES = 8;
     public static final int MAXIMUM_HISTORY_MEGABYTES = 1_024;
     private static final long BYTES_PER_MEGABYTE = 1024L * 1024;
+    /** {@link #DEFAULT_HISTORY_MEGABYTES} in bytes: the limit of a history with no preferences at hand. */
+    public static final long DEFAULT_HISTORY_LIMIT_BYTES = DEFAULT_HISTORY_MEGABYTES * BYTES_PER_MEGABYTE;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AppPreferences.class);
     private static final String NODE = "cl/almejo/vsim2";
@@ -637,17 +638,6 @@ public final class AppPreferences {
             throw new IllegalArgumentException("step units out of range: " + units);
         }
         put(STEP_UNITS, Long.toString(units));
-    }
-
-    /** «Guardar historia para volver atrás» (spec 2026-12-14-volver-atras-design §1): off until the user turns it on. */
-    public boolean keepHistory() {
-        return flag(KEEP_HISTORY, false);
-    }
-
-    public void setKeepHistory(boolean keep) {
-        if (keepHistory() != keep) {
-            putFlag(KEEP_HISTORY, keep);
-        }
     }
 
     /** The memory the history may keep, in MB; the default when nothing valid is stored. */

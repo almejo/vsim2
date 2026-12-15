@@ -164,6 +164,13 @@ public final class OpenDocument implements AutoCloseable {
     /** Whether the simulated circuit has a clock, also inside a user component (M6.1-B); set with each recompile. */
     private boolean hasClock;
     private final Listeners<Runnable> stepModeListeners = new Listeners<>();
+    /**
+     * «Guardar historia para volver atrás» of this circuit (spec 2026-12-14-volver-atras-design §1): off when opened,
+     * never saved with the file, shared by the circuit's views and body places; the limit last handed with it.
+     */
+    private boolean keepsHistory;
+    private long historyLimitBytes;
+    private final Listeners<Runnable> historySwitchListeners = new Listeners<>();
     private final Listeners<Runnable> speedListeners = new Listeners<>();
     /** The speed last handed to the engine; on a body place unused (the parent's engine is the one). */
     private double engineSpeedRequested;
@@ -1588,10 +1595,50 @@ public final class OpenDocument implements AutoCloseable {
 
     /**
      * Switches the history of «volver atrás» on or off, keeping about {@code limitBytes} (spec
-     * 2026-12-14-volver-atras-design §1, §4.7): one history per circuit, shared by its views and body places.
+     * 2026-12-14-volver-atras-design §1, §4.7): one history per circuit, shared by its views and body places. The
+     * switch listeners hear it when it really switches; a new limit alone reaches only a history that is on.
      */
     public void setHistory(boolean enabled, long limitBytes) {
+        if (body != null) {
+            body.parent.setHistory(enabled, limitBytes);
+            return;
+        }
+        if (enabled == keepsHistory && (!enabled || limitBytes == historyLimitBytes)) {
+            return;
+        }
+        boolean switched = enabled != keepsHistory;
+        keepsHistory = enabled;
+        historyLimitBytes = limitBytes;
         simulation.setHistory(enabled, limitBytes);
+        if (switched) {
+            historySwitchListeners.fire(Runnable::run);
+        }
+    }
+
+    /** Whether this circuit keeps a history to go back in; off until someone (the user, the AI) switches it on. */
+    public boolean keepsHistory() {
+        return circuit().keepsHistory;
+    }
+
+    /** The memory limit changed (Preferencias ▸ Simulación): a circuit keeping history follows it, else nothing. */
+    public void setHistoryLimit(long limitBytes) {
+        if (keepsHistory()) {
+            setHistory(true, limitBytes);
+        }
+    }
+
+    /** Hears every switching of {@link #keepsHistory()} on or off, by any view or by the AI; EDT. */
+    public void addHistorySwitchListener(Runnable listener) {
+        circuit().historySwitchListeners.add(listener);
+    }
+
+    public void removeHistorySwitchListener(Runnable listener) {
+        circuit().historySwitchListeners.remove(listener);
+    }
+
+    /** For tests: views must remove the history-switch listeners they add when disposed. */
+    public int historySwitchListenerCount() {
+        return circuit().historySwitchListeners.size();
     }
 
     /** What the history keeps and where the simulation is in it, as last published; safe from any thread. */
@@ -1605,12 +1652,15 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /**
-     * «Retroceder al evento anterior», «… al flanco anterior», «… un ciclo de reloj» (spec §1, §4.4): enters «Paso a
-     * paso» (which pauses a running simulation) and lets go of the held push buttons, then goes back. The switches the
-     * rewind gives another «Valor» follow in the document, with no undo step.
+     * «Retroceder al evento anterior», «… al flanco anterior», «… un ciclo de reloj» (spec §1, §4.4): like the ▶
+     * steps, only in «Paso a paso» (ignored outside it: a rewind never pauses a running simulation by itself); lets go
+     * of the held push buttons, then goes back. The switches the rewind gives another «Valor» follow in the document,
+     * with no undo step.
      */
     public void rewind(RewindKind kind) {
-        setStepMode(true);
+        if (!stepMode()) {
+            return;
+        }
         releaseButtons();
         simulation.rewind(kind);
     }

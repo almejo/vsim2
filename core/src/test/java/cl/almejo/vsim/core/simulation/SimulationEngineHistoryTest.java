@@ -270,6 +270,33 @@ class SimulationEngineHistoryTest {
     }
 
     @Test
+    void eachEngineKeepsItsOwnHistoryWithinItsOwnLimit() {
+        SimulationEngine other = new SimulationEngine();
+        for (SimulationEngine each : List.of(engine, other)) {
+            each.setEventsPerPhoto(4);
+            each.update(clockAndFlipFlop());
+        }
+        long oneState = engine.saveState().estimatedBytes();
+        engine.setHistoryEnabled(true, oneState * 6);
+        other.setHistoryEnabled(true, oneState * 6);
+        other.advance(20);
+        HistorySummary otherBefore = other.historySummary();
+
+        engine.advance(400);
+
+        assertThat(engine.historySummary().bytes()).isLessThanOrEqualTo(oneState * 6);
+        assertThat(engine.historySummary().oldest().orElseThrow().eventsRun()).as("this one dropped its oldest")
+                .isPositive();
+        assertThat(other.historySummary()).as("the other one filling nothing and dropping nothing")
+                .isEqualTo(otherBefore);
+        other.advance(400);
+        assertThat(other.historySummary().bytes()).isLessThanOrEqualTo(oneState * 6)
+                .isGreaterThan(oneState * 3);
+        engine.setHistoryEnabled(true, oneState * 2);
+        assertThat(other.historySummary().limitBytes()).as("a limit is the engine's own").isEqualTo(oneState * 6);
+    }
+
+    @Test
     void theSummaryCountsTheStepsAndKnowsWhereTheEngineIs() {
         startWithHistory();
         assertThat(engine.historySummary().canRewind()).isFalse();

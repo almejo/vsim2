@@ -291,19 +291,16 @@ class AppPreferencesTest {
     }
 
     @Test
-    void theHistoryIsOffByDefaultAndItsLimitIsSixtyFourMegabytesBetweenEightAndOneThousandTwentyFour() {
+    void theHistoryLimitIsSixtyFourMegabytesBetweenEightAndOneThousandTwentyFour() {
         preferences.addListener(changes::incrementAndGet);
-        assertThat(preferences.keepHistory()).isFalse();
         assertThat(preferences.historyMegabytes()).isEqualTo(AppPreferences.DEFAULT_HISTORY_MEGABYTES).isEqualTo(64);
 
-        preferences.setKeepHistory(true);
         preferences.setHistoryMegabytes(256);
-        assertThat(preferences.keepHistory()).isTrue();
         assertThat(preferences.historyMegabytes()).isEqualTo(256);
         assertThat(preferences.historyLimitBytes()).isEqualTo(256L * 1024 * 1024);
-        assertThat(node.get("simulation.keepHistory", null)).isEqualTo("true");
         assertThat(node.get("simulation.historyMegabytes", null)).isEqualTo("256");
-        assertThat(changes).hasValue(2);
+        assertThat(changes).hasValue(1);
+        assertThat(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES).isEqualTo(64L * 1024 * 1024);
 
         assertThatThrownBy(() -> preferences.setHistoryMegabytes(7)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> preferences.setHistoryMegabytes(1_025)).isInstanceOf(IllegalArgumentException.class);

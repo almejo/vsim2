@@ -340,7 +340,9 @@ class SimulationHostSupportTest {
         api.history(id, Optional.of(true));
 
         assertThat(counter.requestHistorySummary().get(10, TimeUnit.SECONDS).limitBytes())
-                .isEqualTo(AppPreferences.inMemory().historyLimitBytes());
+                .isEqualTo(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES);
+        SwingUtilities.invokeAndWait(() -> { });
+        assertThat(counter.keepsHistory()).as("the AI's switch is the circuit's, the check item's").isTrue();
         assertError(() -> api.step(id, StepKind.PREVIOUS_EVENT, 1, 0), AutomationError.SIMULATION_BUSY);
     }
 
