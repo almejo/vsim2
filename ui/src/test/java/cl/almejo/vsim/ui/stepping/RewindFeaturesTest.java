@@ -359,15 +359,15 @@ class RewindFeaturesTest {
     }
 
     @Test
-    void theItemsFollowTheForwardStepsAndTheBackButtonsGoLeftOfTheForwardOnes() {
+    void theItemsFollowTheForwardStepsAndTheBackButtonsMirrorTheForwardOnes() {
         List<String> menu = texts(view.menu(MenuId.SIMULATION));
         int cycle = menu.indexOf("Avanzar un ciclo de reloj");
         assertThat(menu.subList(cycle + 1, cycle + 5)).containsExactly("Guardar historia para volver atrás",
                 "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj");
         List<java.awt.Component> bar = Arrays.asList(view.toolBar().getComponents());
         int advance = bar.indexOf(stepMode.advanceButton());
-        assertThat(bar.subList(advance - 3, advance)).containsExactly(features.rewindButton(),
-                features.rewindToClockEdgeButton(), features.rewindClockCycleButton());
+        assertThat(bar.subList(advance - 3, advance)).containsExactly(
+                features.rewindClockCycleButton(), features.rewindToClockEdgeButton(), features.rewindButton());
         assertThat(features.historyMeter().getParent()).isSameAs(view.statusBar());
         assertThat(view.shortcutActions()).containsKeys("simulation.rewind", "simulation.rewindToClockEdge",
                 "simulation.rewindClockCycle", "simulation.keepHistory");

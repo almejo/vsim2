@@ -155,6 +155,52 @@ class TerminalOutputRecorderTest {
     }
 
     @Test
+    void aRewindSavesWhatTheTerminalHoldsAtThatInstantLikeAStraightRun() throws IOException {
+        Path file = folder.resolve("salida.txt");
+        Component terminal = terminalSavingTo(file);
+        startChosen(file);
+        var screen = terminals.terminal(terminal.id().value()).screen();
+        arrive(terminal, "uno ");
+        var instant = screen.saveState();
+        arrive(terminal, "dos ");
+        writer.runAll();
+        assertThat(read(file)).isEqualTo("uno dos ");
+
+        screen.restoreState(instant);
+        terminals.publish(terminal.id().value());
+        feeds.poll();
+        writer.runAll();
+        assertThat(read(file)).as("the discarded future is not in the file").isEqualTo("uno ");
+
+        arrive(terminal, "tres");
+        writer.runAll();
+        assertThat(read(file)).isEqualTo("uno tres");
+    }
+
+    @Test
+    void aRewindKeepsTheEarlierOutputTheByteLogNoLongerHolds() throws IOException {
+        Path file = folder.resolve("salida.txt");
+        Component terminal = terminalSavingTo(file);
+        startChosen(file);
+        var screen = terminals.terminal(terminal.id().value()).screen();
+        String early = "x".repeat(ByteLog.CAPACITY - 1) + "\n";
+        arrive(terminal, early);
+        for (int block = 0; block < 3; block++) {
+            arrive(terminal, "abcd");
+        }
+        var instant = screen.saveState();
+        arrive(terminal, "futuro");
+        writer.runAll();
+
+        screen.restoreState(instant);
+        terminals.publish(terminal.id().value());
+        feeds.poll();
+        writer.runAll();
+
+        assertThat(read(file)).as("the early bytes the ring dropped stay").isEqualTo(early + "abcdabcdabcd");
+    }
+
+    @Test
     void anUndefinedByteIsSavedAsTheQuestionMarkTheScreenShows() throws IOException {
         Path file = folder.resolve("salida.txt");
         Component terminal = terminalSavingTo(file);

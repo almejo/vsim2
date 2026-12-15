@@ -80,6 +80,7 @@ final class FakeTerminals implements TerminalFrameSource {
     private final Map<String, FakeTerminal> terminals = new HashMap<>();
     private final Map<String, TerminalRequest> requests = new HashMap<>();
     private final Map<String, Long> requestOwners = new HashMap<>();
+    private final Map<String, Long> requestEpochs = new HashMap<>();
     private final Map<String, Acknowledgement> acknowledgements = new HashMap<>();
     private final Map<String, TerminalWindowFrame> latest = new HashMap<>();
     final List<TerminalRequest> requestsSeen = new ArrayList<>();
@@ -102,7 +103,8 @@ final class FakeTerminals implements TerminalFrameSource {
         if (request == null || terminal == null) {
             return;
         }
-        long asked = requestOwners.get(componentId) == terminal.owner ? request.bytesSince() : 0;
+        long asked = requestOwners.get(componentId) == terminal.owner
+                && requestEpochs.get(componentId) == terminal.screen.byteLog().epoch() ? request.bytesSince() : 0;
         Acknowledgement acknowledgement = acknowledgements.get(componentId);
         long since = acknowledgement != null && acknowledgement.owner() == terminal.owner
                 && acknowledgement.epoch() == terminal.screen.byteLog().epoch()
@@ -128,6 +130,7 @@ final class FakeTerminals implements TerminalFrameSource {
         requests.put(request.componentId(), request);
         FakeTerminal terminal = terminals.get(request.componentId());
         requestOwners.put(request.componentId(), terminal == null ? 0 : terminal.owner);
+        requestEpochs.put(request.componentId(), terminal == null ? 0 : terminal.screen.byteLog().epoch());
     }
 
     @Override

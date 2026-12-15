@@ -65,8 +65,8 @@ class StepModeExtensionTest {
             assertThat(view.menu(MenuId.SIMULATION).getMenuComponent(6)).isInstanceOf(JCheckBoxMenuItem.class);
             int fixedStep = toolBarTexts(view.toolBar()).indexOf("Avanzar 10 t");
             assertThat(toolBarTexts(view.toolBar()).subList(fixedStep, fixedStep + 11)).containsExactly(
-                    "Avanzar 10 t", "arrow", "---", "Paso a paso", "Retroceder al evento anterior",
-                    "Retroceder al flanco anterior", "Retroceder un ciclo de reloj", "Avanzar al próximo evento",
+                    "Avanzar 10 t", "arrow", "---", "Paso a paso", "Retroceder un ciclo de reloj",
+                    "Retroceder al flanco anterior", "Retroceder al evento anterior", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "label");
             assertThat(view.shortcutActions()).containsKeys("simulation.stepSize", "simulation.stepMode",
                     "simulation.advance", "simulation.advanceToClockEdge", "simulation.advanceClockCycle",

@@ -29,7 +29,7 @@ import java.util.function.Consumer;
 /**
  * «Volver atrás» in one editor view (spec 2026-12-14-volver-atras-design §1, §4.10): the check item «Guardar historia
  * para volver atrás» (the switch of this view's circuit: off when it opens, never saved, never shared with another
- * circuit), the three rewinds as items right after the forward steps and as ◀ buttons left of the ▶ ones, the history
+ * circuit), the three rewinds as items right after the forward steps and as ◀ buttons left of the ▶ ones (mirrored: the smallest steps meet in the middle), the history
  * meter in the status bar and the status-bar notices when the history is cleared or its future discarded. The memory
  * limit is the one of Preferencias ▸ Simulación. The rewinds work, like the ▶ steps, only in «Paso a paso», and
  * follow the published history: disabled, never hidden, with the reason in their tooltip. Built after
@@ -124,12 +124,12 @@ public final class RewindFeatures {
         }
     }
 
-    /** The ◀ buttons right before the ▶ ones. */
+    /** The ◀ buttons right before the ▶ ones, mirrored around them: ◀ ciclo, ◀ flanco, ◀ evento | ▶ evento… */
     private void addToolbarButtons(JToolBar toolBar) {
         teardown.add(toolBar::repaint); // undone last: after every button went
         teardown.add(toolBar::revalidate);
         int index = Arrays.asList(toolBar.getComponents()).indexOf(stepMode.advanceButton());
-        for (JButton button : List.of(rewindButton, rewindToClockEdgeButton, rewindClockCycleButton)) {
+        for (JButton button : List.of(rewindClockCycleButton, rewindToClockEdgeButton, rewindButton)) {
             toolBar.add(button, index++);
             teardown.add(() -> toolBar.remove(button));
         }

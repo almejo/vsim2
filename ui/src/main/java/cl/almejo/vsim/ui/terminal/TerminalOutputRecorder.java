@@ -13,8 +13,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -40,7 +40,8 @@ import java.util.function.Supplier;
  * chosen with «Elegir archivo…» ({@link #approve}) or, for a file a saved circuit names, once the user confirmed it
  * (asked once per file in each run of the app, the answer kept in memory; «no» leaves it unarmed). Opening a circuit never creates or
  * truncates anything. Arming starts the file over (truncated) with every byte the log still keeps, and so does
- * «Reiniciar» of an armed recording. Two Terminals, of this circuit or of another open one, never record to the same
+ * «Reiniciar» of an armed recording. A «volver atrás» puts the file back to what the Terminal held at that instant
+ * (the discarded future leaves it; earlier output the byte log no longer holds stays). Two Terminals, of this circuit or of another open one, never record to the same
  * file: the second one is told and stays unarmed. A file that cannot be written is told once per file, and bytes the
  * byte log dropped before they could be saved once per recording, through {@code problems} (called on the writer's
  * thread or on the EDT).
@@ -49,6 +50,8 @@ public final class TerminalOutputRecorder {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TerminalOutputRecorder.class);
     private static final byte UNDEFINED_BYTE = '?';
+    /** {@code keep} of a write that only adds to the end of the file. */
+    private static final long APPEND = -1;
 
     /**
      * What the recorder takes from the outside: the {@code writer} of the files (off the EDT, in order), how a question
@@ -89,6 +92,8 @@ public final class TerminalOutputRecorder {
     private final Map<String, Path> toldBusy = new HashMap<>();
     /** The Terminals whose recording was told it lost bytes (once per recording: a fast program loses many). */
     private final Set<String> toldLoss = new HashSet<>();
+    /** The Terminals whose recording already wrote its first frame: a later new byte log is a restart or a rewind. */
+    private final Set<String> started = new HashSet<>();
     /** Files already told as unwritable; touched on the writer's thread only. */
     private final Set<Path> told = ConcurrentHashMap.newKeySet();
     private final DocumentListener documentListener = (changed, change) -> refresh();
@@ -188,6 +193,7 @@ public final class TerminalOutputRecorder {
 
     private void stop(String componentId) {
         toldLoss.remove(componentId);
+        started.remove(componentId);
         Recording recording = recordings.remove(componentId);
         recording.subscription().cancel();
         services.claims().release(recording.file(), new Holder(this, componentId));
@@ -264,15 +270,35 @@ public final class TerminalOutputRecorder {
         for (ByteLog.Entry entry : update.newBytes()) {
             bytes[index++] = entry.undefined() ? UNDEFINED_BYTE : (byte) entry.value();
         }
-        boolean truncate = update.startedOver();
-        services.writer().execute(() -> write(name, file, bytes, truncate));
+        long keep = update.startedOver() ? bytesToKeep(componentId, update) : APPEND;
+        services.writer().execute(() -> write(name, file, bytes, keep));
     }
 
-    private void write(String name, Path file, byte[] bytes, boolean truncate) {
-        StandardOpenOption mode = truncate ? StandardOpenOption.TRUNCATE_EXISTING : StandardOpenOption.APPEND;
-        try (OutputStream output = Files.newOutputStream(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
-                mode)) {
-            output.write(bytes);
+    /**
+     * The bytes of the file that stay when a new byte log arrives: none for the first frame (arming starts the file
+     * over) and for a «Reiniciar» (its log numbers from 1 again); after a «volver atrás» the log goes back to an
+     * earlier number, so the file keeps the bytes before the first one the log still holds (the ring dropped them
+     * but the instant had them) and only what came after is replaced by the log's entries.
+     */
+    private long bytesToKeep(String componentId, TerminalUpdate update) {
+        if (!started.add(componentId)) {
+            return Math.max(0, update.frame().lastByteSequence() - update.newBytes().size());
+        }
+        return 0;
+    }
+
+    private void write(String name, Path file, byte[] bytes, long keep) {
+        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+            if (keep == APPEND) {
+                channel.position(channel.size());
+            } else {
+                channel.truncate(keep);
+                channel.position(Math.min(keep, channel.size()));
+            }
+            ByteBuffer buffer = ByteBuffer.wrap(bytes);
+            while (buffer.hasRemaining()) {
+                channel.write(buffer);
+            }
             told.remove(file);
         } catch (IOException exception) {
             LOGGER.warn("Could not save the output of {} to {}", name, file, exception);
