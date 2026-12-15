@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -254,12 +256,12 @@ final class EngineHistory implements Scheduler.Watcher {
             return Optional.empty();
         }
         Map<String, Value> before = engine.netValuesById();
-        StepMark newest = head != null ? head : cursor;
+        StepMark newest = newest();
         long eventLimit = scheduler.eventLimit();
-        Target target = rebuildOrRestore(kind, cursor, clocks, newest, eventLimit);
+        Target target = rebuildSilently(newest, eventLimit, () -> rebuildAtTarget(kind, cursor, clocks));
         settleAt(target, newest, eventLimit);
-        StepResult step = new StepResult(cursor.position().time(), scheduler.now(), changedSince(before),
-                scheduler.nextEventTime(), target.edge());
+        StepResult step = new StepResult(cursor.position().time(), scheduler.now(),
+                changedNets(before, engine.netValuesById()), scheduler.nextEventTime(), target.edge());
         return Optional.of(new RewindResult(cursor.position(), target.mark().position(), step));
     }
 
@@ -268,21 +270,29 @@ final class EngineHistory implements Scheduler.Watcher {
         return (kind == RewindKind.EVENT || !clocks.isEmpty()) && history.oldestMark().compareTo(cursor) < 0;
     }
 
+    /** The newest position reached: the head after a rewind, else where the engine is. */
+    private StepMark newest() {
+        return head != null ? head : cursor();
+    }
+
+    /** Rebuilds the engine at the target of {@code kind} before {@code cursor}, the oldest saved position if none. */
+    private Target rebuildAtTarget(RewindKind kind, StepMark cursor, List<PinState> clocks) {
+        Target target = findTarget(kind, cursor, clocks).orElse(new Target(0, history.oldestMark(), Optional.empty()));
+        rebuild(target);
+        return target;
+    }
+
     /**
-     * Rebuilds the engine at the target of {@code kind} before {@code cursor} (the oldest saved position when there is
-     * none), the waveforms not recording up to {@code newest}; a failure on the way puts the engine back as it was.
+     * Runs {@code work}, which re-simulates silently from photos, the waveforms not recording up to {@code newest}; a
+     * failure on the way puts the engine back as it was.
      */
-    private Target rebuildOrRestore(RewindKind kind, StepMark cursor, List<PinState> clocks, StepMark newest,
-                                    long eventLimit) {
+    private <T> T rebuildSilently(StepMark newest, long eventLimit, Supplier<T> work) {
         EngineState start = engine.saveState();
         long sequenceBefore = replaySequence;
         engine.recorder().setHorizon(newest.position());
         rebuilding = true;
         try {
-            Target target = findTarget(kind, cursor, clocks)
-                    .orElse(new Target(0, history.oldestMark(), Optional.empty()));
-            rebuild(target);
-            return target;
+            return work.get();
         } catch (RuntimeException exception) {
             replaySequence = sequenceBefore;
             restoreAfterAFailure(start, eventLimit);
@@ -295,9 +305,14 @@ final class EngineHistory implements Scheduler.Watcher {
 
     /** Leaves the rebuilt engine at {@code target}: behind {@code newest}, with no pause waiting and its limit back. */
     private void settleAt(Target target, StepMark newest, long eventLimit) {
-        head = newest;
-        history.holdBack(target.mark());
         replaySequence = target.mark().inputSequence();
+        settleBehind(newest, target.mark(), eventLimit);
+    }
+
+    /** Leaves the engine behind {@code newest}, holding the photos up to {@code held}, with its limit back. */
+    private void settleBehind(StepMark newest, StepMark held, long eventLimit) {
+        head = newest;
+        history.holdBack(held);
         engine.takePauseRequest();
         scheduler.restoreEventLimit(eventLimit);
         scheduler.watch(this, nextMark());
@@ -323,22 +338,46 @@ final class EngineHistory implements Scheduler.Watcher {
         Optional<Target> found = scan(photo, cursor, kind, clocks);
         while (found.isEmpty() && photo > 0) {
             // the older segment ends at the next photo, which may itself be a step end (before its inputs)
-            StepMark next = history.photoMark(photo);
+            found = scan(photo - 1, endOfSegmentBefore(photo), kind, clocks);
             photo--;
-            found = scan(photo, new StepMark(next.position(), next.inputSequence() + 1, next.timesRun()), kind, clocks);
         }
         return found;
     }
 
     /**
-     * Re-simulates from photo {@code photo} event by event, and input by input, up to {@code end} (excluded), noting
-     * every end of a time (no event left at that time: after its last event, before the inputs applied there, and
-     * again after them) and the clock edge it made; returns the last one {@code kind} stops at.
+     * Where the segment before photo {@code photo} ends (excluded): just after that photo, which may itself be a step
+     * end (before its inputs), so the older segment shows it.
      */
+    private StepMark endOfSegmentBefore(int photo) {
+        StepMark next = history.photoMark(photo);
+        return new StepMark(next.position(), next.inputSequence() + 1, next.timesRun());
+    }
+
+    /** Hears every end of a time a re-simulation passes, with the clock edge it made. */
+    @FunctionalInterface
+    private interface StepEndListener {
+        void stepEnd(StepMark mark, Optional<ClockEdge> edge);
+    }
+
+    /** The last step end before {@code end}, re-simulated from photo {@code photo}, that {@code kind} stops at. */
     private Optional<Target> scan(int photo, StepMark end, RewindKind kind, List<PinState> clocks) {
+        AtomicReference<Target> last = new AtomicReference<>();
         restorePhoto(photo, end);
+        walk(end, clocks, (mark, edge) -> {
+            if (stopsAt(kind, edge)) {
+                last.set(new Target(photo, mark, edge));
+            }
+        });
+        return Optional.ofNullable(last.get());
+    }
+
+    /**
+     * Re-simulates from where a restored photo left the engine, event by event and input by input, up to {@code end}
+     * (excluded), telling {@code listener} every end of a time (no event left at that time: after its last event,
+     * before the inputs applied there, and again after them) and the clock edge it made.
+     */
+    private void walk(StepMark end, List<PinState> clocks, StepEndListener listener) {
         List<Value> previousClocks = drivenBy(clocks);
-        Target last = null;
         while (stepTowards(end)) {
             if (!scheduler.quiet()) {
                 continue;
@@ -349,11 +388,8 @@ final class EngineHistory implements Scheduler.Watcher {
             }
             Optional<ClockEdge> edge = SimulationEngine.edgeSince(previousClocks, clocks);
             previousClocks = drivenBy(clocks);
-            if (stopsAt(kind, edge)) {
-                last = new Target(photo, candidate, edge);
-            }
+            listener.stepEnd(candidate, edge);
         }
-        return Optional.ofNullable(last);
     }
 
     private static boolean stopsAt(RewindKind kind, Optional<ClockEdge> edge) {
@@ -408,14 +444,82 @@ final class EngineHistory implements Scheduler.Watcher {
         scheduler.moveTimeTo(mark.position().time());
     }
 
-    /** The nets (with their aliases) whose value differs from {@code before}. */
-    private Set<String> changedSince(Map<String, Value> before) {
+    /** The nets (with their aliases) whose value in {@code after} differs from {@code before}. */
+    static Set<String> changedNets(Map<String, Value> before, Map<String, Value> after) {
         Set<String> changed = new LinkedHashSet<>();
-        engine.netValuesById().forEach((id, value) -> {
+        after.forEach((id, value) -> {
             if (!value.equals(before.get(id))) {
                 changed.add(id);
             }
         });
         return changed;
+    }
+
+    // ---- playing backward
+
+    /**
+     * A span of the history «Play hacia atrás» shows backwards: re-simulated from photo {@code photo} up to {@code end}
+     * (excluded). The oldest one (photo 0) also shows the oldest saved position, the photo itself.
+     */
+    record Segment(int photo, StepMark end) {
+
+        boolean oldest() {
+            return photo == 0;
+        }
+    }
+
+    /** Where the engine is now, as an exact place in the history. */
+    StepMark cursorMark() {
+        return cursor();
+    }
+
+    /** The segment that ends where the engine is now; empty when nothing earlier is kept. */
+    Optional<Segment> segmentEndingHere() {
+        StepMark cursor = cursor();
+        int photo = history.newestPhotoBefore(cursor);
+        return photo < 0 ? Optional.empty() : Optional.of(new Segment(photo, cursor));
+    }
+
+    /** The segment just before {@code later}; empty when {@code later} is the oldest. */
+    Optional<Segment> segmentBefore(Segment later) {
+        return later.oldest() ? Optional.empty()
+                : Optional.of(new Segment(later.photo() - 1, endOfSegmentBefore(later.photo())));
+    }
+
+    /**
+     * Re-simulates {@code segment} silently (no pause, nothing recorded) and tells {@code atStepEnd} every end of a time
+     * in it, oldest first, with the engine standing there (the oldest saved position first, for the oldest segment).
+     * The engine is left somewhere in the segment, behind the head, with the photos from the segment's on held: only
+     * {@link #goTo} puts it at an exact place again (the playback calls it when it stops).
+     */
+    void walkSegment(Segment segment, Consumer<StepMark> atStepEnd) {
+        StepMark newest = newest();
+        long eventLimit = scheduler.eventLimit();
+        rebuildSilently(newest, eventLimit, () -> walkFromItsPhoto(segment, atStepEnd));
+        settleBehind(newest, history.photoMark(segment.photo()), eventLimit);
+    }
+
+    private Segment walkFromItsPhoto(Segment segment, Consumer<StepMark> atStepEnd) {
+        restorePhoto(segment.photo(), segment.end());
+        if (segment.oldest()) {
+            atStepEnd.accept(history.photoMark(0));
+        }
+        walk(segment.end(), List.of(), (mark, edge) -> atStepEnd.accept(mark));
+        return segment;
+    }
+
+    /**
+     * Puts the engine exactly at {@code mark}, a place kept in the history (a step end a segment told, or where the
+     * engine was): its photo restored and re-simulated up to it, behind the head as after a rewind.
+     */
+    void goTo(StepMark mark) {
+        StepMark newest = newest();
+        long eventLimit = scheduler.eventLimit();
+        Target target = new Target(Math.max(0, history.newestPhotoBefore(mark)), mark, Optional.empty());
+        rebuildSilently(newest, eventLimit, () -> {
+            rebuild(target);
+            return target;
+        });
+        settleAt(target, newest, eventLimit);
     }
 }

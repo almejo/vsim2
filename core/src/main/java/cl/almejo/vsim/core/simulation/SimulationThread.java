@@ -103,6 +103,16 @@ public final class SimulationThread implements AutoCloseable {
 
     /** The engine's pending components while paused, empty while running (M6.1-B), written with the next event time. */
     private volatile Set<String> latestPendingComponents = Set.of();
+    /** «Reproducir hacia atrás» playing; null while it does not. */
+    private ReversePlayback playback;
+    private volatile boolean latestPlayingBackward;
+    private volatile long oldestReachedSequence;
+    /** The playback's moves last published; -1 when its first instant is still to be published. */
+    private long playbackMovesPublished = -1;
+    /** Where the playback began: the live values, the nets and the waveforms then (its stop is one step from there). */
+    private Map<String, Map<String, Object>> liveValuesBeforePlayback = Map.of();
+    private Map<String, Value> netsBeforePlayback = Map.of();
+    private WaveformSnapshot waveformsAtPlaybackStart = WaveformSnapshot.EMPTY;
     private volatile boolean stopRequested;
     private Thread thread;
 
@@ -416,6 +426,121 @@ public final class SimulationThread implements AutoCloseable {
         requests.add(() -> rewindNow(kind));
     }
 
+    /**
+     * «Reproducir hacia atrás» ({@link ReversePlayback}): the saved history is shown from the instant the engine is at
+     * back to its oldest step, at the speed of {@link #setSpeed} (at an unlimited one, one instant per tick), the
+     * snapshots, the waveforms' «now» and the Terminal frames going back like a film while the engine stays put. A
+     * running simulation or a «Avanzar N t» in progress stops first. It stops by itself at the oldest saved step
+     * ({@link #oldestReachedSequence()}); any other request but {@link #setSpeed} and
+     * {@link #setPauseOnShortCircuit} stops it first, the engine then put exactly at the instant shown (a normal rewind),
+     * so «Pausar» leaves it there and an input from there discards the future. Nothing happens with the history off
+     * or when it keeps nothing earlier.
+     */
+    public void playBackward() {
+        requests.add(new HarmlessToPlayback(this::playBackwardNow));
+    }
+
+    /** Whether «Reproducir hacia atrás» is playing, as of the latest published snapshot (written before it). */
+    public boolean playingBackward() {
+        return latestPlayingBackward;
+    }
+
+    /** How many times a playback backwards stopped by itself at the oldest saved step (the status bar says it once). */
+    public long oldestReachedSequence() {
+        return oldestReachedSequence;
+    }
+
+    /** A request that leaves a playback backwards playing: it touches neither the engine nor the history. */
+    private record HarmlessToPlayback(Runnable work) implements Runnable {
+        @Override
+        public void run() {
+            work.run();
+        }
+    }
+
+    /** On the simulation thread: stops a run or a step in progress and starts playing backwards, if anything is kept. */
+    private void playBackwardNow() {
+        Optional<EngineHistory> history = engine.engineHistory();
+        if (playback != null || history.isEmpty() || !engine.historySummary().canRewind()) {
+            return;
+        }
+        finishStep();
+        running = false;
+        pendingUnits = 0;
+        SimulationSnapshot shown = engine.snapshot();
+        liveValuesBeforePlayback = engine.liveValueParameters();
+        netsBeforePlayback = shown.netValues();
+        waveformsAtPlaybackStart = engine.waveforms();
+        playback = ReversePlayback.start(history.get(), shown,
+                segment -> captureSegment(history.get(), segment)).orElse(null);
+        latestPlayingBackward = playback != null;
+    }
+
+    /** Re-simulates {@code segment} and keeps what the window shows at every instant of it. */
+    private PlaybackSegment captureSegment(EngineHistory history, EngineHistory.Segment segment) {
+        PlaybackSegment.Builder frames = new PlaybackSegment.Builder(segment);
+        history.walkSegment(segment, mark -> frames.add(mark, engine.snapshot(),
+                terminalFrames.capture(engine, frames.previousTerminals())));
+        return frames.build();
+    }
+
+    /**
+     * Moves the playback back by the time owed for {@code elapsedNanos} at the current speed (one instant at an
+     * unlimited one), then builds the segment before the one shown if it is not built yet; at the oldest saved step it
+     * stops there and says so.
+     */
+    private void playBackwardFor(long elapsedNanos) {
+        boolean moved = Double.isInfinite(speed)
+                ? playback.stepBack()
+                : playback.moveBackBy(Math.min(elapsedNanos / (double) NANOS_PER_MILLISECOND,
+                        MAXIMUM_MILLISECONDS_PER_TICK) * speed);
+        if (!moved) {
+            stopPlayback();
+            oldestReachedSequence++;
+            return;
+        }
+        playback.buildTheEarlierSegment();
+        saturated = Double.isInfinite(speed);
+    }
+
+    /**
+     * Ends the playback: the engine goes exactly to the instant shown (a rewind there), the switches' live values it
+     * gave back are told, and the whole playback is published as one step back, from where it began.
+     */
+    private void stopPlayback() {
+        ReversePlayback stopping = playback;
+        playback = null;
+        latestPlayingBackward = false;
+        engine.engineHistory().orElseThrow().goTo(stopping.shownMark());
+        tellRewoundLiveValues(liveValuesBeforePlayback);
+        publishStep(new StepResult(waveformsAtPlaybackStart.time(), engine.now(),
+                EngineHistory.changedNets(netsBeforePlayback, engine.netValuesById()), engine.nextEventTime()));
+        snapshotStale = true;
+        snapshotDue = true;
+        memoryMapStale = true;
+        latestHistory = engine.historySummary();
+    }
+
+    /**
+     * Publishes the instant the playback shows: at most every {@link #SNAPSHOT_INTERVAL_NANOS}, and only when it moved;
+     * the waveforms as recorded, their «now» at that instant (what follows it is the dimmed future).
+     */
+    private void publishPlaybackFrame(long now) {
+        boolean due = playbackMovesPublished < 0 || now - lastSnapshotNanos >= SNAPSHOT_INTERVAL_NANOS;
+        if (!due || playback.moves() == playbackMovesPublished) {
+            return;
+        }
+        latestNextEventTime = OptionalLong.empty();
+        latestPendingComponents = Set.of();
+        latestSnapshot = playback.snapshot();
+        WaveformSnapshot recorded = waveformsAtPlaybackStart;
+        latestWaveforms = new WaveformSnapshot(recorded.version(), playback.shownTime(), recorded.headTime(),
+                recorded.traces());
+        terminalFrames.show(playback.terminals());
+        playbackMovesPublished = playback.moves();
+        lastSnapshotNanos = now;
+    }
+
     /** On the simulation thread: pauses, forgets a step in progress, rewinds and publishes it. */
     private void rewindNow(RewindKind kind) {
         running = false;
@@ -686,7 +811,7 @@ public final class SimulationThread implements AutoCloseable {
         if (!(unitsPerMillisecond > 0)) {
             throw new IllegalArgumentException("speed must be positive: " + unitsPerMillisecond);
         }
-        requests.add(() -> speed = unitsPerMillisecond);
+        requests.add(new HarmlessToPlayback(() -> speed = unitsPerMillisecond));
     }
 
     /** The speed the engine thread is aiming at now (a {@link #setSpeed} request counts once it has been handled). */
@@ -704,7 +829,7 @@ public final class SimulationThread implements AutoCloseable {
 
     /** When on, a running simulation pauses as soon as a net that was not shorted becomes shorted (spec §6.12). */
     public void setPauseOnShortCircuit(boolean enabled) {
-        requests.add(() -> pauseOnShortCircuit = enabled);
+        requests.add(new HarmlessToPlayback(() -> pauseOnShortCircuit = enabled));
     }
 
     /** Binds waveform channels (channel id → net id; "" or an unknown id records a gap), applied at the next tick. */
@@ -1171,13 +1296,18 @@ public final class SimulationThread implements AutoCloseable {
         try {
             Runnable request;
             while ((request = requests.poll()) != null) {
+                if (playback != null && !(request instanceof HarmlessToPlayback)) {
+                    stopPlayback();
+                }
                 runNoticingHistory(request);
                 snapshotStale = true;
                 snapshotDue = true;
                 sliceUnits = INITIAL_SLICE_UNITS;
             }
             pauseForPart();
-            if (running) {
+            if (playback != null) {
+                playBackwardFor(elapsedNanos);
+            } else if (running) {
                 advanceFor(elapsedNanos);
                 snapshotStale = true;
                 pauseForPart();
@@ -1190,23 +1320,37 @@ public final class SimulationThread implements AutoCloseable {
                 }
                 saturated = stepInProgress != null; // a step goes on at once; a paused engine leaves the processor
             }
-            if (snapshotStale) {
-                publishSnapshot(now);
+            if (playback != null) {
+                publishPlaybackFrame(now);
+            } else {
+                playbackMovesPublished = -1;
+                if (snapshotStale) {
+                    publishSnapshot(now);
+                }
             }
         } catch (RuntimeException exception) {
             LOGGER.error("Simulation failed; pausing", exception);
+            playback = null;
+            latestPlayingBackward = false;
             publishFailure(exception);
         }
-        latestHistory = engine.historySummary();
-        // Also after a failure: the channels of a rejected circuit are still bound and shown.
-        publishWaveforms(now);
-        publishMemoryMap(now);
-        terminalFrames.publish(engine, now, running);
+        if (playback == null) {
+            publishEngineState(now);
+        }
         if (!publicationWaiters.isEmpty() && stepInProgress == null) {
             SimulationSnapshot published = latestSnapshot;
             publicationWaiters.forEach(waiter -> waiter.complete(published));
             publicationWaiters.clear();
         }
+    }
+
+    /** The history, the waveforms, the memory map and the Terminal frames as the engine has them now. */
+    private void publishEngineState(long now) {
+        latestHistory = engine.historySummary();
+        // Also after a failure: the channels of a rejected circuit are still bound and shown.
+        publishWaveforms(now);
+        publishMemoryMap(now);
+        terminalFrames.publish(engine, now, running);
     }
 
     /**
@@ -1235,7 +1379,9 @@ public final class SimulationThread implements AutoCloseable {
         } else if (discarded) {
             publishHistoryNotice(Optional.empty());
         }
-        latestHistory = engine.historySummary();
+        if (playback == null) { // a playback shows the history as it was when it began
+            latestHistory = engine.historySummary();
+        }
     }
 
     private void publishHistoryNotice(Optional<HistoryClearReason> cleared) {

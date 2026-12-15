@@ -106,6 +106,34 @@ final class TerminalFramePublisher {
         feed.lastPublishNanos = nowNanos;
     }
 
+    /**
+     * The frames every request would get now, for an instant of «Play hacia atrás» (see {@link ReversePlayback}): a
+     * screen that did not change since {@code previous} keeps its frame (the same object), and no frame carries bytes
+     * (a playback sounds nothing and saves nothing new: the saved output only follows the screen back). On the
+     * simulation thread.
+     */
+    Map<String, TerminalWindowFrame> capture(SimulationEngine engine, Map<String, TerminalWindowFrame> previous) {
+        Map<String, TerminalWindowFrame> frames = new HashMap<>();
+        feeds.forEach((componentId, feed) -> engine.terminal(componentId).ifPresent(terminal ->
+                frames.put(componentId, framed(previous.get(componentId), terminal, feed, engine.now()))));
+        return frames.equals(previous) ? previous : Map.copyOf(frames);
+    }
+
+    private static TerminalWindowFrame framed(TerminalWindowFrame previous, TerminalScreenPart terminal, Feed feed,
+                                              long time) {
+        return previous != null && unchanged(previous, terminal) ? previous
+                : TerminalWindowFrame.capture(terminal, feed.request, terminal.screen().byteLog().lastSequence(), time);
+    }
+
+    /** Shows {@code frames} (an instant of «Play hacia atrás») to the requests still set; on the simulation thread. */
+    void show(Map<String, TerminalWindowFrame> frames) {
+        frames.forEach((componentId, frame) -> {
+            if (feeds.containsKey(componentId)) {
+                latestFrames.put(componentId, frame);
+            }
+        });
+    }
+
     private static boolean unchanged(TerminalWindowFrame previous, TerminalScreenPart terminal) {
         return previous.owner() == terminal.owner() && previous.frame().version() == terminal.screen().version()
                 && previous.byteEpoch() == epochOf(terminal)

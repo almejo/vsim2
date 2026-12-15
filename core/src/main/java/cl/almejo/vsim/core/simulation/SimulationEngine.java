@@ -1124,6 +1124,11 @@ public final class SimulationEngine {
         }
     }
 
+    /** The history of «volver atrás», for «Play hacia atrás» ({@link ReversePlayback}); empty while it is off. */
+    Optional<EngineHistory> engineHistory() {
+        return Optional.ofNullable(history);
+    }
+
     /** What the history keeps and where the engine is in it, for the step bar and the ◀ actions. */
     public HistorySummary historySummary() {
         return history == null ? HistorySummary.off(historyLimitBytes) : history.summary();

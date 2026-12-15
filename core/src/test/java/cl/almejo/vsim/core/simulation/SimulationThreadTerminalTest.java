@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -327,5 +328,30 @@ class SimulationThreadTerminalTest {
         assertThat(frame.lastByteSequence()).isEqualTo(3);
         assertThat(frame.bytes()).as("the acknowledged 4 was of the future left behind")
                 .extracting(ByteLog.Entry::value).contains((int) 'x');
+    }
+
+    @Test
+    void playingBackwardShowsTheScreenGoingBackLikeAFilmWithNoBytes() {
+        thread.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        start();
+        thread.pause();
+        thread.setTerminalRequest(new TerminalRequest("tty", 0, 0));
+        type("abcd");
+        tickLater();
+        assertThat(thread.latestTerminalFrame("tty").orElseThrow().lastByteSequence()).isEqualTo(4);
+        thread.setSpeed(Double.POSITIVE_INFINITY);
+        thread.playBackward();
+
+        List<Long> shown = new ArrayList<>();
+        for (int tick = 0; tick < 500 && (tick == 0 || thread.playingBackward()); tick++) {
+            tickLater();
+            TerminalWindowFrame frame = thread.latestTerminalFrame("tty").orElseThrow();
+            if (thread.playingBackward() && frame.lastByteSequence() < 4) {
+                assertThat(frame.bytes()).as("a playback sounds and saves nothing new").isEmpty();
+                shown.add(frame.lastByteSequence());
+            }
+        }
+
+        assertThat(shown).isSortedAccordingTo(Comparator.reverseOrder()).contains(3L, 2L, 1L, 0L);
     }
 }
