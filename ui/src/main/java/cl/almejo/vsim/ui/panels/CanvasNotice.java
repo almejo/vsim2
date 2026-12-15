@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.paint.WordWrap;
+import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
@@ -71,11 +72,12 @@ public final class CanvasNotice extends JComponent {
         this.chip = chip;
         this.scale = chip == null ? 1f : CHIP_SCALE;
         setOpaque(false);
+        setFocusable(false); // a notice is only read: the keyboard stays where it was
         setFont(chip == null ? over.getFont() : over.getFont().deriveFont(over.getFont().getSize2D() * scale));
         FontMetrics metrics = getFontMetrics(getFont());
         if (chip == null) {
             lines = List.of(text);
-            setSize(metrics.stringWidth(text) + 2 * PADDING_X, metrics.getHeight() + 2 * PADDING_Y);
+            setSize(metrics.stringWidth(text) + 2 * scaled(PADDING_X), metrics.getHeight() + 2 * scaled(PADDING_Y));
         } else {
             setSize(chipWidth(), chipHeight());
         }
@@ -88,8 +90,9 @@ public final class CanvasNotice extends JComponent {
     record Chip(List<String> keys, boolean plusBetween, String name) {
     }
 
+    /** {@code value} pixels at the interface size (75–200 %), and for a chip times its scale. */
     private int scaled(int value) {
-        return Math.round(value * scale);
+        return Math.round(UIScale.scale(value * scale));
     }
 
     private int chipHeight() {
@@ -268,10 +271,10 @@ public final class CanvasNotice extends JComponent {
             return;
         }
         FontMetrics metrics = getFontMetrics(getFont());
-        int available = areaWidth - 2 * scaled(MARGIN) - 2 * PADDING_X;
+        int available = areaWidth - 2 * scaled(MARGIN) - 2 * scaled(PADDING_X);
         lines = available <= 0 || metrics.stringWidth(text) <= available ? List.of(text) : wrap(text, metrics, available);
         int widest = lines.stream().mapToInt(metrics::stringWidth).max().orElse(0);
-        setSize(widest + 2 * PADDING_X, lines.size() * metrics.getHeight() + 2 * PADDING_Y);
+        setSize(widest + 2 * scaled(PADDING_X), lines.size() * metrics.getHeight() + 2 * scaled(PADDING_Y));
     }
 
     /** {@code text} cut at each single space (runs of spaces are kept) into lines at most {@code available} wide. */
@@ -317,8 +320,8 @@ public final class CanvasNotice extends JComponent {
             if (chip == null) {
                 FontMetrics metrics = painter.getFontMetrics();
                 for (int index = 0; index < lines.size(); index++) {
-                    painter.drawString(lines.get(index), PADDING_X,
-                            PADDING_Y + metrics.getAscent() + index * metrics.getHeight());
+                    painter.drawString(lines.get(index), scaled(PADDING_X),
+                            scaled(PADDING_Y) + metrics.getAscent() + index * metrics.getHeight());
                 }
             } else {
                 paintChip(painter);

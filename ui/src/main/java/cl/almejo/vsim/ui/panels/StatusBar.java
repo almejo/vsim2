@@ -72,6 +72,10 @@ public final class StatusBar extends JPanel {
     /** The {@link PauseNotice#sequence()} of the last pause the simulation ran on from; it is not said again. */
     private long pauseNoticeOver;
     private boolean runStateClickable;
+    /** While an important notice is shown ({@link #showImportantNotice}): the selection and the hint step aside. */
+    private boolean importantNoticeShown;
+    /** The notice given while an important one was shown, shown when that one ends. */
+    private Optional<Runnable> waitingNotice = Optional.empty();
     private final Timer noticeTimer;
     /** What extensions show while something happens (the AI's task strip), after the problems. */
     private final List<JComponent> activities = new ArrayList<>();
@@ -422,7 +426,7 @@ public final class StatusBar extends JPanel {
 
     public void showSelection(int count) {
         selection.setText(count == 0 ? "" : Messages.format("status.selected", count));
-        selection.setVisible(count > 0);
+        selection.setVisible(count > 0 && !importantNoticeShown);
     }
 
     /**
@@ -445,7 +449,7 @@ public final class StatusBar extends JPanel {
      */
     public void showHint(String text) {
         hint.setText(text);
-        hint.setVisible(!text.isEmpty());
+        hint.setVisible(!text.isEmpty() && !importantNoticeShown);
     }
 
     /**
@@ -471,9 +475,30 @@ public final class StatusBar extends JPanel {
 
     /** Shows {@code text} for four seconds; a new notice replaces the one on screen and restarts the time. */
     public void showNotice(String text) {
+        if (importantNoticeShown) {
+            waitingNotice = Optional.of(() -> showNotice(text));
+            return;
+        }
         showNotice(text, NOTICE_MILLISECONDS);
         noticeAction.setVisible(false);
         noticeActionRun = () -> { };
+    }
+
+    /**
+     * Shows {@code text} like {@link #showNotice(String)}, but for its four seconds nothing takes its place: the
+     * selection and the hover hint step aside (they come back after it), and a notice given meanwhile waits and shows
+     * when it ends. For what the user must not miss, like a history of «volver atrás» cleared or its future discarded
+     * (the click that discards it also selects the part, and the selection would push a plain notice out of a short
+     * bar). A newer important notice replaces it.
+     */
+    public void showImportantNotice(String text) {
+        importantNoticeShown = true;
+        selection.setVisible(false);
+        hint.setVisible(false);
+        showNotice(text, NOTICE_MILLISECONDS);
+        noticeAction.setVisible(false);
+        noticeActionRun = () -> { };
+        revalidate();
     }
 
     /**
@@ -486,6 +511,10 @@ public final class StatusBar extends JPanel {
 
     /** {@link #showNotice(String, String, Runnable)} with {@code actionIcon} next to the button's text (or none). */
     public void showNotice(String text, String actionText, Icon actionIcon, Runnable action) {
+        if (importantNoticeShown) {
+            waitingNotice = Optional.of(() -> showNotice(text, actionText, actionIcon, action));
+            return;
+        }
         showNotice(text, ACTION_NOTICE_MILLISECONDS);
         noticeAction.setText(actionText);
         noticeAction.setIcon(actionIcon);
@@ -511,6 +540,20 @@ public final class StatusBar extends JPanel {
         notice.setVisible(false);
         noticeAction.setVisible(false);
         noticeActionRun = () -> { };
+        if (importantNoticeShown) {
+            endImportantNotice();
+        }
+    }
+
+    /** The important notice's time is over: the selection and the hint come back, then the notice that waited. */
+    private void endImportantNotice() {
+        importantNoticeShown = false;
+        selection.setVisible(!selection.getText().isEmpty());
+        hint.setVisible(!hint.getText().isEmpty());
+        Optional<Runnable> waiting = waitingNotice;
+        waitingNotice = Optional.empty();
+        waiting.ifPresent(Runnable::run);
+        revalidate();
     }
 
     /**

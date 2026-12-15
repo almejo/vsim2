@@ -1,0 +1,75 @@
+package cl.almejo.vsim.ui.stepping;
+
+import cl.almejo.vsim.ui.app.Animations;
+import cl.almejo.vsim.ui.canvas.FrameTicker;
+import cl.almejo.vsim.ui.panels.CanvasNotice;
+import cl.almejo.vsim.ui.panels.StatusBar;
+import cl.almejo.vsim.ui.window.EditorView;
+
+import javax.swing.JComponent;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+
+/**
+ * Says a notice of «volver atrás» (the history cleared and why, its future discarded) where it cannot be missed: as
+ * an important notice of the status bar, which the selection and the hover hint do not push out for its seconds, and
+ * as a banner at the top centre of the circuit area ({@link CanvasNotice}: it fades in and out, takes no focus and
+ * reads its colours from the theme when it paints) for the same four seconds. A circuit not on screen (another tab)
+ * says it in its status bar only. EDT only.
+ */
+final class HistoryNoticeDisplay {
+
+    private static final Duration BANNER_DURATION = Duration.ofMillis(StatusBar.NOTICE_MILLISECONDS);
+    private static final int FRAME_MILLISECONDS = 16;
+
+    private final StatusBar statusBar;
+    private final JComponent area;
+    private final BooleanSupplier areaShown;
+    private final Supplier<FrameTicker> tickers;
+    private final LongSupplier clock;
+    private final BooleanSupplier fade;
+    private Runnable hideBanner = () -> { };
+
+    /**
+     * @param area      the circuit area the banner sits over
+     * @param areaShown whether the area is on screen now
+     * @param tickers   a fresh ticker for each banner
+     * @param clock     what the banner's frames read, in milliseconds
+     * @param fade      asked at every frame: whether the banner fades (animations on)
+     */
+    HistoryNoticeDisplay(StatusBar statusBar, JComponent area, BooleanSupplier areaShown,
+                         Supplier<FrameTicker> tickers, LongSupplier clock, BooleanSupplier fade) {
+        this.statusBar = Objects.requireNonNull(statusBar, "statusBar");
+        this.area = Objects.requireNonNull(area, "area");
+        this.areaShown = areaShown;
+        this.tickers = tickers;
+        this.clock = clock;
+        this.fade = fade;
+    }
+
+    /** The real thing for {@code view}: its status bar and circuit area, Swing timers, the system clock. */
+    static HistoryNoticeDisplay of(EditorView view) {
+        JComponent area = view.canvasPanes();
+        return new HistoryNoticeDisplay(view.statusBar(), area, area::isShowing,
+                () -> FrameTicker.swing(FRAME_MILLISECONDS), System::currentTimeMillis,
+                () -> Animations.enabled(view.services().preferences()));
+    }
+
+    /** Says {@code text} in the status bar and, while the circuit is on screen, as a banner over it. */
+    void show(String text) {
+        statusBar.showImportantNotice(text);
+        hideBanner.run();
+        hideBanner = areaShown.getAsBoolean()
+                ? CanvasNotice.show(area, text, CanvasNotice.Position.TOP, BANNER_DURATION, tickers.get(), clock, fade)
+                : () -> { };
+    }
+
+    /** Takes a banner still shown away (the view goes). */
+    void dispose() {
+        hideBanner.run();
+        hideBanner = () -> { };
+    }
+}

@@ -320,6 +320,28 @@ class StatusBarTest {
     }
 
     @Test
+    void anImportantNoticeKeepsItsPlaceOverTheSelectionTheHintAndLaterNoticesForItsSeconds() {
+        List<Runnable> expirations = new java.util.ArrayList<>();
+        StatusBar bar = new StatusBar(expire -> {
+            expirations.add(expire);
+            return new javax.swing.Timer(Integer.MAX_VALUE, event -> expire.run());
+        });
+
+        bar.showImportantNotice("Cambiaste una entrada: se descartó la historia posterior");
+        bar.showSelection(1);
+        bar.showHint("CLK: 1 entrada, 3 salidas");
+        bar.showNotice("Guardado");
+
+        assertThat(bar.text()).isEqualTo("Cambiaste una entrada: se descartó la historia posterior");
+        expirations.getFirst().run();
+        assertThat(bar.text()).as("then what waited shows").isEqualTo(
+                "1 seleccionado · CLK: 1 entrada, 3 salidas · Guardado");
+        expirations.getFirst().run();
+        assertThat(bar.text()).isEqualTo("1 seleccionado · CLK: 1 entrada, 3 salidas");
+        bar.dispose();
+    }
+
+    @Test
     void aLastingNoticeOutlivesOtherNoticesAndTheirTimerAndGoesWhenItsButtonIsClicked() {
         List<Runnable> expirations = new java.util.ArrayList<>();
         StatusBar bar = new StatusBar(expire -> {
