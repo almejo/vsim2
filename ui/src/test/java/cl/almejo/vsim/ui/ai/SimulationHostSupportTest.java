@@ -19,6 +19,7 @@ import cl.almejo.vsim.core.bundled.BundledExamples;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.simulation.ClockEdge;
+import cl.almejo.vsim.core.simulation.history.HistoryOverride;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import org.junit.jupiter.api.AfterEach;
@@ -290,7 +291,7 @@ class SimulationHostSupportTest {
         api.pause(counter);
 
         SimulationReceipt preferences = api.history(counter, Optional.of(true));
-        document.setHistoryOverride(Optional.of(new cl.almejo.vsim.core.simulation.history.HistoryOverride(128, 5_000)));
+        document.setHistoryOverride(Optional.of(new HistoryOverride(128, 5_000)));
         SimulationReceipt own = api.history(counter, Optional.empty());
 
         assertThat(preferences.history()).hasValueSatisfying(history -> {
@@ -553,6 +554,7 @@ class SimulationHostSupportTest {
         SwingUtilities.invokeAndWait(counter::playBackward);
         long start = counter.latestSnapshot().time();
         waitUntil(() -> counter.playingBackward() && counter.latestSnapshot().time() < start - 20);
+        SwingUtilities.invokeAndWait(() -> { }); // the document has followed an instant: a pause stops there, not where it began
         return counter;
     }
 
