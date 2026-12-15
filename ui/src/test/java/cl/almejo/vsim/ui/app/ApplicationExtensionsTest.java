@@ -239,7 +239,7 @@ class ApplicationExtensionsTest {
     void theSimulationMenuHasRestartTheFixedStepAndTheStepByStepItemsInOrder() {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
-            assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reiniciar",
+            assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
                     "Avanzar 10 t", "Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",

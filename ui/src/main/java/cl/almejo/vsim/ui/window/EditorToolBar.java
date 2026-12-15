@@ -211,8 +211,15 @@ final class EditorToolBar {
             toolBar.add(button);
         }
         toolBar.addSeparator();
-        for (Action simulationAction : List.of(actions.start(), actions.pause(), actions.restart(), actions.step())) {
-            // «Primeros pasos» rings the four of them together
+        // ◀ ⏸ ▶: a selector, exactly one marked (EditorActions marks it). «Primeros pasos» rings ⏸ ▶, Reiniciar and
+        // Avanzar together; ◀ needs the history, which the tutorial does not teach
+        toolBar.add(new JToggleButton(actions.playBackward()));
+        for (Action transport : List.of(actions.pause(), actions.start())) {
+            JToggleButton button = new JToggleButton(transport);
+            toolBar.add(button);
+            NewsTargets.register(button, NewsTargets.TOOLBAR_SIMULATION, NewsTargets.Side.BELOW);
+        }
+        for (Action simulationAction : List.of(actions.restart(), actions.step())) {
             NewsTargets.register(toolBar.add(simulationAction), NewsTargets.TOOLBAR_SIMULATION, NewsTargets.Side.BELOW);
         }
         JComboBox<Double> speed = actions.createSpeedSelector();

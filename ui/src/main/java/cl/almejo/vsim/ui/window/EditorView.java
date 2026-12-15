@@ -1484,6 +1484,7 @@ public final class EditorView extends JPanel implements CanvasHost {
     private void showSnapshotOf(CircuitCanvas pane, SimulationSnapshot snapshot) {
         if (pane == canvas()) {
             statusBar.showSnapshot(snapshot);
+            statusBar.showPlayingBackward(openDocument.playingBackward());
             statusBar.showPauseNotice(openDocument.latestPauseNotice());
             statusBar.showSpeed(openDocument.achievedSpeed());
             actions.refreshSimulationButtons(snapshot.running());

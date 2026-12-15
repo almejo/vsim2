@@ -153,6 +153,9 @@ public final class ShortcutCatalog {
         window(entries, "simulation.pause", "action.pause", MenuId.SIMULATION, null);
         window(entries, "simulation.startOrPause", "action.startOrPause", MenuId.SIMULATION,
                 stroke(KeyEvent.VK_F5, 0));
+        // «Play hacia atrás»: Mayús+F5 mirrors F5 (the toolbar's ◀ ⏸ ▶)
+        window(entries, "simulation.playBackward", "action.playBackward", MenuId.SIMULATION,
+                stroke(KeyEvent.VK_F5, shift));
         window(entries, "simulation.restart", "action.restart", MenuId.SIMULATION, stroke(KeyEvent.VK_F5, menu));
         window(entries, "simulation.step", "shortcut.fixedStep", MenuId.SIMULATION, stroke(KeyEvent.VK_F6, 0));
         window(entries, "simulation.stepSize", "action.stepSize", MenuId.SIMULATION, null);

@@ -52,6 +52,8 @@ public final class RewindFeatures {
     private final Teardown teardown = new Teardown();
     /** The last history notice said; a newer one goes to the status bar once. */
     private long shownNoticeSequence;
+    /** The last stop of «Reproducir hacia atrás» at the oldest step said; a newer one goes to the status bar once. */
+    private long shownOldestSequence;
     /** The reasons the tooltips say now, so a change while disabled rewrites them. */
     private List<String> shownReasons = List.of();
     private boolean disposed;
@@ -92,6 +94,7 @@ public final class RewindFeatures {
         teardown.add(EveryPane.addActivePaneSnapshotListener(view, this::snapshotPublished));
         // a notice given before this view existed is not this view's to say
         this.shownNoticeSequence = openDocument.latestHistoryNotice().map(HistoryNotice::sequence).orElse(0L);
+        this.shownOldestSequence = openDocument.oldestReachedSequence();
         refresh();
     }
 
@@ -174,7 +177,10 @@ public final class RewindFeatures {
         }
     }
 
-    /** Called with every snapshot the canvas shows: a new history notice is said, then the controls follow. */
+    /**
+     * Called with every snapshot the canvas shows: a new history notice, or a playback backwards that stopped at the
+     * oldest step, is said; then the controls follow.
+     */
     void snapshotPublished(SimulationSnapshot snapshot) {
         if (disposed) {
             return;
@@ -184,6 +190,11 @@ public final class RewindFeatures {
         if (notice.isPresent()) {
             shownNoticeSequence = notice.get().sequence();
             notices.accept(HistoryNoticeText.of(notice.get()));
+        }
+        long oldestReached = openDocument.oldestReachedSequence();
+        if (oldestReached > shownOldestSequence) {
+            shownOldestSequence = oldestReached;
+            notices.accept(Messages.text("playBackward.oldestReached"));
         }
         refresh();
     }

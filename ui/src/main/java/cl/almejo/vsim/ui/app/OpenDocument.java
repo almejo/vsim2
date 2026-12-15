@@ -1680,6 +1680,32 @@ public final class OpenDocument implements AutoCloseable {
         simulation.rewind(kind);
     }
 
+    /**
+     * «Reproducir hacia atrás»: the circuit's saved history plays backwards at the simulation's speed, like a film,
+     * down to its oldest step (where it stops by itself). It leaves «Paso a paso» like «Iniciar» and lets go of the
+     * held push buttons; «Pausar», «Iniciar», «Paso a paso» or touching an input stop it at the instant shown. Nothing
+     * happens with the history off or at its oldest step.
+     */
+    public void playBackward() {
+        if (body != null) {
+            body.parent.playBackward();
+            return;
+        }
+        setStepMode(false);
+        releaseButtons();
+        simulation.playBackward();
+    }
+
+    /** Whether the history is playing backwards, as of the latest published snapshot; safe from any thread. */
+    public boolean playingBackward() {
+        return simulation.playingBackward();
+    }
+
+    /** Grows each time a playback backwards stopped by itself at the oldest saved step (said once in the status bar). */
+    public long oldestReachedSequence() {
+        return simulation.oldestReachedSequence();
+    }
+
     /** Up to {@code count} rewinds of {@code kind}, for the AI; refused while running. Says how many ran. */
     public CompletableFuture<RewindReport> rewindWithin(RewindKind kind, int count, long eventBudget) {
         return simulation.rewindWithin(kind, count, eventBudget);

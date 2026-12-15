@@ -155,6 +155,13 @@ public final class StatusBar extends JPanel {
         failure.setVisible(snapshot.failure().isPresent());
     }
 
+    /** While the simulation runs backward («Reproducir hacia atrás»), the run state says so. */
+    public void showPlayingBackward(boolean backward) {
+        if (running && backward) {
+            simulation.setText(Messages.text("status.playingBackward"));
+        }
+    }
+
     /**
      * Says why a part paused the simulation ({@code latest}, read after the snapshot shown last): while it stays
      * paused, «Simulación detenida en t = 120: «consola» recibió «=120»». Once a snapshot shows the simulation past that

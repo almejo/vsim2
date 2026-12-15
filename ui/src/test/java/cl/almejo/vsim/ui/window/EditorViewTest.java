@@ -501,30 +501,35 @@ class EditorViewTest {
     @Test
     void simulationButtonsFollowTheSnapshot() {
         view.actions().refreshSimulationButtons(true);
-        assertThat(view.actions().start().isEnabled()).isFalse();
+        assertThat(view.actions().start().isEnabled()).as("a selector: every button stays enabled").isTrue();
         assertThat(view.actions().pause().isEnabled()).isTrue();
+        assertThat(view.actions().start().getValue(Action.SELECTED_KEY)).isEqualTo(true);
+        assertThat(view.actions().pause().getValue(Action.SELECTED_KEY)).isEqualTo(false);
         assertThat(view.actions().step().isEnabled()).isFalse();
         view.actions().refreshSimulationButtons(false);
         assertThat(view.actions().start().isEnabled()).isTrue();
-        assertThat(view.actions().pause().isEnabled()).isFalse();
+        assertThat(view.actions().pause().isEnabled()).isTrue();
+        assertThat(view.actions().start().getValue(Action.SELECTED_KEY)).isEqualTo(false);
+        assertThat(view.actions().pause().getValue(Action.SELECTED_KEY)).isEqualTo(true);
         assertThat(view.actions().step().isEnabled()).isTrue();
     }
 
     @Test
-    void reiniciarFollowsPausarInTheMenuAndTheToolbarAndIsAlwaysEnabled() {
+    void reiniciarFollowsTheTransportInTheMenuAndTheToolbarAndIsAlwaysEnabled() {
         Action restart = view.actions().restart();
         assertThat(restart.getValue(Action.NAME)).isEqualTo("Reiniciar");
         assertThat(restart.getValue(Action.ACCELERATOR_KEY))
                 .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.CTRL_DOWN_MASK));
-        assertThat(view.menu(MenuId.SIMULATION).getItem(3).getAction()).isSameAs(restart);
+        assertThat(view.menu(MenuId.SIMULATION).getItem(4).getAction()).isSameAs(restart);
         List<Action> toolBarActions = new ArrayList<>();
         for (java.awt.Component child : view.toolBar().getComponents()) {
             if (child instanceof AbstractButton button) {
                 toolBarActions.add(button.getAction());
             }
         }
-        assertThat(toolBarActions).containsSubsequence(view.actions().pause(), restart, view.actions().step());
-        assertThat(toolBarActions.indexOf(restart)).isEqualTo(toolBarActions.indexOf(view.actions().pause()) + 1);
+        assertThat(toolBarActions).containsSubsequence(view.actions().playBackward(), view.actions().pause(),
+                view.actions().start(), restart, view.actions().step());
+        assertThat(toolBarActions.indexOf(restart)).isEqualTo(toolBarActions.indexOf(view.actions().start()) + 1);
 
         view.actions().refreshSimulationButtons(true);
         assertThat(restart.isEnabled()).isTrue();
@@ -604,7 +609,7 @@ class EditorViewTest {
         assertThat(view.actions().stepUnits()).isEqualTo(10_000);
         assertThat(step.getValue(Action.NAME)).isEqualTo("Avanzar 10 000 t");
         assertThat(step.getValue(Action.SHORT_DESCRIPTION)).isEqualTo("Avanza la simulación 10 000 unidades de tiempo");
-        assertThat(view.menu(MenuId.SIMULATION).getItem(4).getText()).isEqualTo("Avanzar 10 000 t");
+        assertThat(view.menu(MenuId.SIMULATION).getItem(5).getText()).isEqualTo("Avanzar 10 000 t");
     }
 
     @Test
@@ -631,7 +636,7 @@ class EditorViewTest {
         Action step = view.actions().step();
         assertThat(step.getValue(Action.NAME)).isEqualTo("Avanzar 10 t");
         assertThat(step.getValue(Action.SHORT_DESCRIPTION)).isEqualTo("Avanza la simulación 10 unidades de tiempo");
-        assertThat(view.menu(MenuId.SIMULATION).getItem(4).getText()).isEqualTo("Avanzar 10 t");
+        assertThat(view.menu(MenuId.SIMULATION).getItem(5).getText()).isEqualTo("Avanzar 10 t");
 
         int index = 0;
         while (!(view.toolBar().getComponent(index) instanceof JComboBox)) {

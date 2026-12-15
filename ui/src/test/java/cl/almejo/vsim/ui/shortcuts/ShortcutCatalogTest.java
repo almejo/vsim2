@@ -46,10 +46,10 @@ class ShortcutCatalogTest {
     }
 
     @Test
-    void noTwoEntriesShareADefaultStrokeAndSeventyHaveOne() {
+    void noTwoEntriesShareADefaultStrokeAndSeventyOneHaveOne() {
         List<KeyStroke> defaults = ShortcutCatalog.entries().stream()
                 .map(ShortcutEntry::defaultStroke).flatMap(Optional::stream).toList();
-        assertThat(defaults).doesNotHaveDuplicates().hasSize(70);
+        assertThat(defaults).doesNotHaveDuplicates().hasSize(71);
         assertThat(defaults).noneMatch(KeyBindings::isReserved);
         assertThat(ids()).containsSubsequence("edit.copy", "edit.copyCapture", "edit.paste");
     }
@@ -224,10 +224,12 @@ class ShortcutCatalogTest {
         List<String> simulation = ShortcutCatalog.entries().stream()
                 .filter(entry -> entry.group() == MenuId.SIMULATION).map(ShortcutEntry::id).toList();
         assertThat(simulation).containsExactly("simulation.start", "simulation.pause", "simulation.startOrPause",
-                "simulation.restart",
+                "simulation.playBackward", "simulation.restart",
                 "simulation.step", "simulation.stepSize", "simulation.stepMode", "simulation.advance",
                 "simulation.advanceToClockEdge", "simulation.advanceClockCycle", "simulation.keepHistory",
                 "simulation.rewind", "simulation.rewindToClockEdge", "simulation.rewindClockCycle");
+        assertThat(ShortcutCatalog.find("simulation.playBackward").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK));
         assertThat(ShortcutCatalog.find("simulation.keepHistory").orElseThrow().defaultStroke()).isEmpty();
         assertThat(ShortcutCatalog.find("simulation.rewind").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F4, 0));

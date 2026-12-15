@@ -12,6 +12,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.simulation.SimulationSpeeds;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.ui.about.AboutInformation;
 import cl.almejo.vsim.ui.about.AboutPresenter;
 import cl.almejo.vsim.ui.about.LinkOpener;
@@ -110,6 +111,7 @@ public final class EditorActions {
     private final Action pause;
     private final Action restart;
     private final Action startOrPause;
+    private final Action playBackward;
     private final Action step;
     private final Action newEmptyTab;
     private final Action newView;
@@ -215,10 +217,14 @@ public final class EditorActions {
         Actions.disabledBecause(zoomToSelection, () -> Messages.text("reason.needsSelection"));
         centerView = Actions.of(Messages.text("action.centerView"), null,
                 () -> zoom(ContentZoom::center, CircuitCanvas::centerCircuit));
-        start = Actions.of(Messages.text("action.start"), null, openDocument::resume);
-        pause = Actions.of(Messages.text("action.pause"), null, openDocument::pause);
+        start = Actions.of(Messages.text("action.start"), null, this::startSimulation);
+        pause = Actions.of(Messages.text("action.pause"), null, this::pauseSimulation);
         startOrPause = Actions.of(Messages.text("action.startOrPause"), KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0),
                 this::startOrPauseSimulation);
+        playBackward = Actions.of(Messages.text("action.playBackward"),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), this::playSimulationBackward);
+        playBackward.putValue(Action.SHORT_DESCRIPTION, Messages.text("action.playBackward"));
+        Actions.disabledBecause(playBackward, this::whyNotPlayBackward);
         restart = Actions.of(Messages.text("action.restart"), shortcut(KeyEvent.VK_F5, 0), openDocument::restart);
         step = Actions.of(Messages.text("action.step"), KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0),
                 () -> openDocument.step(stepUnits));
@@ -376,12 +382,47 @@ public final class EditorActions {
         }
     }
 
+    /** F5: a simulation that moves by itself (forward or backward) pauses; a paused one runs forward. */
     private void startOrPauseSimulation() {
-        if (pause.isEnabled()) {
-            openDocument.pause();
+        if (openDocument.latestSnapshot().running()) {
+            pauseSimulation();
         } else {
-            openDocument.resume();
+            startSimulation();
         }
+    }
+
+    private void startSimulation() {
+        openDocument.resume();
+        markTransport(start);
+    }
+
+    private void pauseSimulation() {
+        openDocument.pause();
+        markTransport(pause);
+    }
+
+    private void playSimulationBackward() {
+        openDocument.playBackward();
+        markTransport(playBackward);
+    }
+
+    /**
+     * Marks {@code chosen} among the toolbar's ◀ ⏸ ▶ at once (a click on the marked one would otherwise unmark it);
+     * the next snapshot confirms it ({@link #refreshSimulationButtons}).
+     */
+    private void markTransport(Action chosen) {
+        for (Action transport : List.of(playBackward, pause, start)) {
+            transport.putValue(Action.SELECTED_KEY, transport == chosen);
+        }
+    }
+
+    /** Why «Reproducir hacia atrás» cannot play now: the circuit's history is off or keeps nothing earlier. */
+    private String whyNotPlayBackward() {
+        HistorySummary history = openDocument.latestHistory();
+        if (!history.enabled()) {
+            return Messages.text("history.reason.off");
+        }
+        return history.canRewind() ? "" : Messages.text("history.reason.oldest");
     }
 
     public Action undo() { return undo; }
@@ -421,6 +462,8 @@ public final class EditorActions {
     public Action restart() { return restart; }
     /** F5 (M6.1-B): pauses a running simulation and starts a paused one, like play/pause on a player. */
     public Action startOrPause() { return startOrPause; }
+    /** «Reproducir hacia atrás»: enabled while the circuit's history keeps something earlier, or while it plays. */
+    public Action playBackward() { return playBackward; }
     public Action step() { return step; }
     public Action newView() { return newView; }
     /** «Nueva pestaña vacía» (Ctrl+T), first in Ventana. */
@@ -496,6 +539,8 @@ public final class EditorActions {
         simulation.add(start);
         simulation.add(pause);
         simulation.add(startOrPause);
+        simulation.add(playBackward).putClientProperty(Actions.SEARCH_TERMS,
+                Messages.text("action.playBackward.searchTerms"));
         simulation.add(restart);
         simulation.add(step);
         JMenu logic = tagged(new JMenu(Messages.text("menu.logic")), MenuId.LOGIC);
@@ -723,10 +768,20 @@ public final class EditorActions {
         contentZoom.ifPresentOrElse(onContent, () -> onPane.accept(activePane.get()));
     }
 
+    /**
+     * Follows the simulation: the toolbar's ◀ ⏸ ▶ mark the one that applies (a selector: always one, and each stays
+     * enabled, a click on the marked one changes nothing), «Reproducir hacia atrás» is enabled while the history keeps
+     * something earlier or while it plays, and «Avanzar N t» only while paused.
+     */
     public void refreshSimulationButtons(boolean running) {
-        start.setEnabled(!running);
-        pause.setEnabled(running);
+        boolean backward = openDocument.playingBackward();
         step.setEnabled(!running);
+        playBackward.setEnabled(backward || whyNotPlayBackward().isEmpty());
+        if (backward) {
+            markTransport(playBackward);
+        } else {
+            markTransport(running ? start : pause);
+        }
     }
 
     /**

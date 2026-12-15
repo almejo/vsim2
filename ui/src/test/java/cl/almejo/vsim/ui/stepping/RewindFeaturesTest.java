@@ -391,4 +391,18 @@ class RewindFeaturesTest {
         assertThat(view.shortcutActions()).doesNotContainKeys("simulation.rewind", "simulation.rewindToClockEdge",
                 "simulation.rewindClockCycle", "simulation.keepHistory");
     }
+
+    @Test
+    void aPlaybackBackwardsThatReachesTheOldestStepSaysSoOnce() {
+        clockWithHistoryAndEdges(3);
+        long before = openDocument.oldestReachedSequence();
+        openDocument.setSpeed(Double.POSITIVE_INFINITY);
+
+        openDocument.playBackward();
+        waitUntil(() -> openDocument.oldestReachedSequence() > before && !openDocument.playingBackward());
+        showLatestSnapshot();
+        showLatestSnapshot();
+
+        assertThat(notices).containsExactly("Llegó al paso más antiguo guardado: la reproducción hacia atrás se detuvo");
+    }
 }
