@@ -291,9 +291,9 @@ class AppPreferencesTest {
     }
 
     @Test
-    void aPhotoEveryTenThousandEventsBetweenOneThousandAndAMillion() {
+    void aPhotoEveryHundredThousandEventsBetweenOneThousandAndAMillion() {
         preferences.addListener(changes::incrementAndGet);
-        assertThat(preferences.eventsPerPhoto()).isEqualTo(AppPreferences.DEFAULT_EVENTS_PER_PHOTO).isEqualTo(10_000);
+        assertThat(preferences.eventsPerPhoto()).isEqualTo(AppPreferences.DEFAULT_EVENTS_PER_PHOTO).isEqualTo(100_000);
 
         preferences.setEventsPerPhoto(50_000);
 
@@ -306,9 +306,11 @@ class AppPreferencesTest {
         assertThatThrownBy(() -> preferences.setEventsPerPhoto(1_000_001))
                 .isInstanceOf(IllegalArgumentException.class);
         node.put("simulation.eventsPerPhoto", "often");
-        assertThat(preferences.eventsPerPhoto()).as("unreadable").isEqualTo(10_000);
+        assertThat(preferences.eventsPerPhoto()).as("unreadable").isEqualTo(100_000);
         node.put("simulation.eventsPerPhoto", "10");
-        assertThat(preferences.eventsPerPhoto()).as("out of range").isEqualTo(10_000);
+        assertThat(preferences.eventsPerPhoto()).as("out of range").isEqualTo(100_000);
+        node.put("simulation.eventsPerPhoto", "10000");
+        assertThat(preferences.eventsPerPhoto()).as("a value saved with the old default stays").isEqualTo(10_000);
     }
 
     @Test

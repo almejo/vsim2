@@ -235,6 +235,33 @@ class HistoryMeasurementTest {
         }
     }
 
+    /**
+     * The rewind times that choose the default photo interval: the counter example and the big circuit, at 10 000,
+     * 30 000 and 100 000 events per photo, each after a warm-up run.
+     */
+    @Test
+    void measureTheRewindTimeByPhotoInterval() {
+        System.out.println("| circuit | events per photo | rewind EVENT ms (med/max) | rewind CYCLE ms (med/max) | load |");
+        System.out.println("|---|---|---|---|---|");
+        for (Subject subject : List.of(new Subject("counter-4-bits", () -> bundled("counter-4-bits"), 1_000_000, null),
+                new Subject("big (" + BIG_STAGES + " stages)", () -> bigCircuit(BIG_STAGES), 1_000_000, null))) {
+            run(subject.engineSupplier().get(), subject, subject.events() / 2); // warm up the JIT
+            for (int eventsPerPhoto : new int[] {10_000, 30_000, 100_000}) {
+                SimulationEngine engine = subject.engineSupplier().get();
+                engine.setEventsPerPhoto(eventsPerPhoto);
+                engine.setHistoryEnabled(true, LIMIT);
+                run(engine, subject, subject.events());
+                List<Long> eventRewinds = new ArrayList<>();
+                List<Long> cycleRewinds = new ArrayList<>();
+                sampleRewinds(engine, subject, eventsPerPhoto, eventRewinds, cycleRewinds);
+                System.out.println("| " + subject.name() + " | " + eventsPerPhoto + " | "
+                        + millis(median(eventRewinds)) + "/" + millis(Collections.max(eventRewinds)) + " | "
+                        + millis(median(cycleRewinds)) + "/" + millis(Collections.max(cycleRewinds)) + " | "
+                        + load() + " |");
+            }
+        }
+    }
+
     /** Rewinds from random places inside a segment: runs forward a random part of a photo, then times one rewind. */
     private void sampleRewinds(SimulationEngine engine, Subject subject, int eventsPerPhoto, List<Long> eventTimes,
                                List<Long> cycleTimes) {

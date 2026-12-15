@@ -456,7 +456,7 @@ class PreferencesFormTest {
         assertThat(model.getMinimum()).isEqualTo(1_000);
         assertThat(model.getMaximum()).isEqualTo(1_000_000);
         assertThat(model.getStepSize()).isEqualTo(1_000);
-        assertThat(form.eventsPerPhotoSpinner().getValue()).isEqualTo(10_000);
+        assertThat(form.eventsPerPhotoSpinner().getValue()).isEqualTo(100_000);
         assertThat(form.eventsPerPhotoSpinner().getToolTipText()).contains("retroceder");
 
         form.eventsPerPhotoSpinner().setValue(20_000);
