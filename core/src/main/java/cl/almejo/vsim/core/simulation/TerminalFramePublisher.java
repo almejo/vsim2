@@ -125,6 +125,13 @@ final class TerminalFramePublisher {
                 : TerminalWindowFrame.capture(terminal, feed.request, terminal.screen().byteLog().lastSequence(), time);
     }
 
+    /** Whether {@code frames} has every Terminal asked for, with what is asked of it now. On the simulation thread. */
+    boolean answeredBy(Map<String, TerminalWindowFrame> frames, SimulationEngine engine) {
+        return feeds.entrySet().stream().allMatch(asked -> engine.terminal(asked.getKey()).isEmpty()
+                || Optional.ofNullable(frames.get(asked.getKey()))
+                .filter(frame -> frame.request().equals(asked.getValue().request)).isPresent());
+    }
+
     /** Shows {@code frames} (an instant of «Play hacia atrás») to the requests still set; on the simulation thread. */
     void show(Map<String, TerminalWindowFrame> frames) {
         frames.forEach((componentId, frame) -> {

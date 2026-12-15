@@ -1,5 +1,8 @@
 package cl.almejo.vsim.core.simulation;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.Optional;
+import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
@@ -376,5 +379,87 @@ class SimulationThreadPlaybackTest {
 
         assertThat(thread.playingBackward()).isFalse();
         assertThat(thread.latestSnapshot().running()).isFalse();
+    }
+
+    /** Playing backwards from 30 steps, some 10 units back. */
+    private void playingBackward() {
+        pausedWithHistoryAndEvents(5, 30);
+        thread.setSpeed(0.5);
+        thread.playBackward();
+        thread.tick();
+        tickAfter(20);
+        assertThat(thread.playingBackward()).isTrue();
+    }
+
+    @Test
+    void readingWhilePlayingBackwardAnswersTheInstantShownAndLeavesItPlaying() {
+        playingBackward();
+        SimulationSnapshot shown = thread.latestSnapshot();
+        long head = thread.latestHistory().head().orElseThrow().time();
+
+        CompletableFuture<RequestReport> report = thread.report();
+        CompletableFuture<HistorySummary> history = thread.requestHistorySummary();
+        CompletableFuture<Optional<MemoryContents>> memory = thread.requestMemoryContents("f");
+        CompletableFuture<SimulationSnapshot> published = thread.published();
+        thread.tick();
+
+        assertThat(thread.playingBackward()).isTrue();
+        assertThat(thread.latestSnapshot()).isSameAs(shown);
+        assertThat(published.join()).isSameAs(shown);
+        assertThat(memory.join()).as("not a memory").isEmpty();
+        assertThat(report.join().status()).isEqualTo(RequestReport.Status.COMPLETED);
+        assertThat(report.join().snapshot().running()).isTrue();
+        assertThat(Shown.of(report.join().snapshot())).isEqualTo(Shown.of(shown));
+        assertThat(report.join().nextEventTime()).as("the next event after the instant shown").isPresent();
+        assertThat(history.join().cursor().orElseThrow().time()).isEqualTo(shown.time());
+        assertThat(history.join().head().orElseThrow().time()).isEqualTo(head);
+    }
+
+    @Test
+    void theFilmGoesOnAsIfNobodyHadReadIt() {
+        playingBackward();
+        AtomicLong unreadNanos = new AtomicLong();
+        SimulationThread unread = new SimulationThread(new SimulationEngine(), unreadNanos::get);
+        unread.update(clockAndFlipFlop());
+        unread.setHistory(true, new HistoryLimits(LIMIT, 5));
+        unread.pause();
+        unread.tick();
+        for (int step = 0; step < 30; step++) {
+            unread.advanceToNextEvent();
+        }
+        unread.setSpeed(0.5);
+        unread.playBackward();
+        unread.tick();
+        unreadNanos.addAndGet(20 * MILLISECOND);
+        unread.tick();
+
+        while (unread.playingBackward()) {
+            thread.report();
+            tickAfter(20);
+            unreadNanos.addAndGet(20 * MILLISECOND);
+            unread.tick();
+            assertThat(Shown.of(thread.latestSnapshot())).isEqualTo(Shown.of(unread.latestSnapshot()));
+        }
+
+        assertThat(thread.playingBackward()).isFalse();
+    }
+
+    @Test
+    void theAisStepsAreRefusedWhilePlayingBackwardAsWhileRunning() {
+        playingBackward();
+        long time = thread.latestSnapshot().time();
+
+        List<CompletableFuture<RequestReport>> refused = List.of(thread.advanceToNextEventWithin(1, 1_000),
+                thread.advanceToNextClockEdgeWithin(ClockEdgeMode.ANY, 1, 1_000), thread.stepWithin(5, 1_000),
+                thread.stepWithin(Long.MAX_VALUE, 1_000),
+                thread.rewindWithin(RewindKind.EVENT, 1, 1_000).thenApply(RewindReport::report));
+        thread.tick();
+
+        assertThat(refused).allSatisfy(answer -> {
+            assertThat(answer.join().status()).isEqualTo(RequestReport.Status.REFUSED_WHILE_RUNNING);
+            assertThat(answer.join().snapshot().running()).isTrue();
+            assertThat(answer.join().snapshot().time()).isEqualTo(time);
+        });
+        assertThat(thread.playingBackward()).isTrue();
     }
 }

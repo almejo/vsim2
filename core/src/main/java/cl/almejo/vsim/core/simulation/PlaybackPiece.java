@@ -129,7 +129,8 @@ final class PlaybackPiece {
                 }
             }
             if (windowsNow.memory().isPresent() && windows.memory().isPresent()) {
-                added += windowsNow.memory().get().estimatedBytesNotSharedWith(windows.memory().get());
+                added += windowsNow.memory().get().image()
+                        .estimatedBytesNotSharedWith(windows.memory().get().image());
             }
             return added;
         }

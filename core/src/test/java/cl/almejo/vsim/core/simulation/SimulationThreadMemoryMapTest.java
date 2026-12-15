@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
+import cl.almejo.vsim.core.memory.MemoryContents;
+import java.util.concurrent.CompletableFuture;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.VisibleState.MemoryAccess;
@@ -310,5 +312,41 @@ class SimulationThreadMemoryMapTest {
         assertThatThrownBy(() -> new MemoryMapRequest("ram", 0, 1, MemoryMapRequest.MAXIMUM_CELLS + 1))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new MemoryMapRequest(null, 0, 1, 4)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void theMapAndTheContentsAskedWhilePlayingBackwardShowTheInstantShownAndLeaveItPlaying() {
+        thread.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        readTenTimesAndWriteOnce();
+        long written = thread.latestSnapshot().time();
+        thread.setSpeed(1);
+        thread.playBackward();
+        thread.tick();
+        for (int tick = 0; tick < 4; tick++) {
+            tickLater(); // before the write, its frames built with no map open
+        }
+        assertThat(thread.latestSnapshot().time()).isLessThan(written - 20);
+
+        thread.setMemoryMapRequest(Optional.of(new MemoryMapRequest("ram", 0, 1, 512)));
+        CompletableFuture<Optional<MemoryContents>> contents = thread.requestMemoryContents("ram");
+        tickLater();
+
+        assertThat(thread.playingBackward()).isTrue();
+        MemoryMapFrame frame = thread.latestMemoryMap().orElseThrow();
+        assertThat(frame.valueAt(0x100)).isZero();
+        assertThat(frame.writesAt(0x100)).isZero();
+        assertThat(frame.readsAt(0x1C)).isPositive();
+        assertThat(contents.join().orElseThrow().word(0x100)).isZero();
+        long reads = frame.readsAt(0x1C);
+
+        for (int tick = 0; tick < 5; tick++) {
+            tickLater();
+        }
+        assertThat(thread.latestMemoryMap().orElseThrow().readsAt(0x1C)).as("it goes back too").isLessThan(reads);
+
+        thread.setMemoryMapRequest(Optional.empty());
+        tickLater();
+        assertThat(thread.playingBackward()).as("closing the map").isTrue();
+        assertThat(thread.latestMemoryMap()).isEmpty();
     }
 }

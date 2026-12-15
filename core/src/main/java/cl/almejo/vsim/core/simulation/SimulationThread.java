@@ -1,7 +1,6 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
-import cl.almejo.vsim.core.component.standard.MemoryImage;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
@@ -54,6 +53,11 @@ public final class SimulationThread implements AutoCloseable {
     private static final long TICK_BUDGET_NANOS = 10 * NANOS_PER_MILLISECOND;
     /** While playing backward, a tick builds the instants before the ones shown for at most this long. */
     private static final long PLAYBACK_BUILD_NANOS = 6 * NANOS_PER_MILLISECOND;
+    /**
+     * While playing backward, what a window opened meanwhile asks is read of the engine at most this often, until the
+     * instants built with it come: each reading re-simulates up to a piece.
+     */
+    private static final long ASKED_WINDOWS_INTERVAL_NANOS = 100 * NANOS_PER_MILLISECOND;
     /** While running, the snapshot is rebuilt at most this often (about 60 per second: what a frame can show). */
     private static final long SNAPSHOT_INTERVAL_NANOS = 16 * NANOS_PER_MILLISECOND;
     /** Nor more often than this many times its own cost, so a huge circuit's snapshot takes at most a fifth. */
@@ -122,6 +126,9 @@ public final class SimulationThread implements AutoCloseable {
     private volatile long oldestReachedSequence;
     /** The playback's moves last published; -1 when its first instant is still to be published. */
     private long playbackMovesPublished = -1;
+    /** While playing backward: the instant shown was built without what some window asks now. */
+    private boolean askedWindowsMissing;
+    private long lastAskedWindowsNanos;
     /** Where the playback began: the nets and the waveforms then (its stop is one step from there). */
     private Map<String, Value> netsBeforePlayback = Map.of();
     private WaveformSnapshot waveformsAtPlaybackStart = WaveformSnapshot.EMPTY;
@@ -444,10 +451,12 @@ public final class SimulationThread implements AutoCloseable {
      * back to its oldest step, at the speed of {@link #setSpeed} (at an unlimited one, one instant per tick), the
      * snapshots, the waveforms' «now», the Terminal frames and the memory map going back like a film. A
      * running simulation or a «Avanzar N t» in progress stops first. It stops by itself at the oldest saved step
-     * ({@link #oldestReachedSequence()}); any other request but {@link #setSpeed} and
-     * {@link #setPauseOnShortCircuit} stops it first, the engine then put exactly at the instant shown (a normal rewind),
-     * so «Pausar» leaves it there and an input from there discards the future. Nothing happens with the history off
-     * or when it keeps nothing earlier.
+     * ({@link #oldestReachedSequence()}). A request that moves or changes the simulation stops it first, the engine
+     * then put exactly at the instant shown (a normal rewind), so «Pausar» leaves it there and an input from there
+     * discards the future. The ones that only read (the receipts of {@link #report()}, the memories, the Terminals, what
+     * the windows ask) are answered with the instant shown and leave it playing, as do {@link #setSpeed} and
+     * {@link #setPauseOnShortCircuit}; the AI's steps are refused as while running. Nothing happens with the history
+     * off or when it keeps nothing earlier.
      *
      * @return the number of this playback, greater than every one asked before ({@link PlaybackInstant#playback()})
      */
@@ -512,7 +521,7 @@ public final class SimulationThread implements AutoCloseable {
         return oldestReachedSequence;
     }
 
-    /** A request that leaves a playback backwards playing: it touches neither the engine nor the history. */
+    /** A request that leaves a playback backwards playing: it moves neither the engine nor the history. */
     private record HarmlessToPlayback(Runnable work) implements Runnable {
         @Override
         public void run() {
@@ -542,8 +551,9 @@ public final class SimulationThread implements AutoCloseable {
 
     /** What the Terminal windows and the memory map show of the engine now, sharing what {@code previous} had. */
     private OpenWindows openWindows(OpenWindows previous) {
-        Optional<MemoryImage> memory = Optional.ofNullable(memoryMapRequest)
-                .flatMap(request -> engine.memory(request.componentId())).map(MemoryBehavior::photoImage);
+        Optional<OpenWindows.MappedMemory> memory = Optional.ofNullable(memoryMapRequest)
+                .flatMap(request -> engine.memory(request.componentId())
+                        .map(found -> new OpenWindows.MappedMemory(request.componentId(), found.photoImage())));
         return new OpenWindows(terminalFrames.capture(engine, previous.terminals()), memory);
     }
 
@@ -643,12 +653,52 @@ public final class SimulationThread implements AutoCloseable {
         WaveformSnapshot recorded = waveformsAtPlaybackStart;
         latestWaveforms = new WaveformSnapshot(recorded.version(), playback.shownTime(), recorded.headTime(),
                 recorded.traces());
-        terminalFrames.show(playback.windows().terminals());
-        playback.windows().memory().ifPresent(memory -> latestMemoryMap = MemoryMapFrame.capture(memory,
-                memoryMapRequest, List.of(), playback.shownTime()));
+        showWindows(playback.windows());
+        askedWindowsMissing = playback.moves() > 0 && !answersTheWindows(playback.windows());
         playbackMovesPublished = playback.moves();
         lastSnapshotNanos = now;
         playbackListener.run();
+    }
+
+    /** Shows what the Terminal windows and the memory map asked for, as far as {@code windows} has it. */
+    private void showWindows(OpenWindows windows) {
+        terminalFrames.show(windows.terminals());
+        windows.memory().filter(this::isTheMemoryAsked).ifPresent(memory -> latestMemoryMap =
+                MemoryMapFrame.capture(memory.image(), memoryMapRequest, List.of(), playback.shownTime()));
+    }
+
+    private boolean isTheMemoryAsked(OpenWindows.MappedMemory memory) {
+        return memoryMapRequest != null && memoryMapRequest.componentId().equals(memory.componentId());
+    }
+
+    /** Whether {@code windows} has all that the windows ask now (not when one was opened after it was built). */
+    private boolean answersTheWindows(OpenWindows windows) {
+        return terminalFrames.answeredBy(windows.terminals(), engine) && (memoryMapRequest == null
+                || engine.memory(memoryMapRequest.componentId()).isEmpty()
+                || windows.memory().filter(this::isTheMemoryAsked).isPresent());
+    }
+
+    /** A window opened while playing backward shows the instant shown too, read of the engine there. */
+    private void showAskedWindows(long now) {
+        if (askedWindowsMissing && now - lastAskedWindowsNanos >= ASKED_WINDOWS_INTERVAL_NANOS) {
+            showWindows(playback.readAtInstantShown(() -> openWindows(OpenWindows.NONE)));
+            askedWindowsMissing = false;
+            lastAskedWindowsNanos = now;
+        }
+    }
+
+    /** Runs {@code ask}, which changes what a window asks; a playback shows it from the instant shown on. */
+    private void windowAsks(Runnable ask) {
+        if (playback == null) {
+            ask.run();
+            return;
+        }
+        playback.readAtInstantShown(() -> {
+            ask.run();
+            return Optional.empty();
+        });
+        askedWindowsMissing = true;
+        lastAskedWindowsNanos = tickDeadline - TICK_BUDGET_NANOS - ASKED_WINDOWS_INTERVAL_NANOS; // in this tick
     }
 
     /**
@@ -786,7 +836,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<Optional<MemoryContents>> requestMemoryContents(String componentId) {
         return answered(waitingContents, Optional::empty,
-                () -> engine.memory(componentId).map(MemoryBehavior::liveContents));
+                () -> read(() -> engine.memory(componentId).map(MemoryBehavior::liveContents)));
     }
 
     /**
@@ -798,8 +848,8 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<Optional<TerminalReading>> requestTerminalReading(String componentId, int historyLines,
                                                                               int byteCount) {
-        return answered(waitingReadings, Optional::empty, () -> engine.terminal(componentId).map(terminal ->
-                TerminalReading.of(terminal.screen(), historyLines, byteCount, engine.now())));
+        return answered(waitingReadings, Optional::empty, () -> read(() -> engine.terminal(componentId).map(terminal ->
+                TerminalReading.of(terminal.screen(), historyLines, byteCount, engine.now()))));
     }
 
     /**
@@ -809,7 +859,8 @@ public final class SimulationThread implements AutoCloseable {
      * Never wait for it on the EDT.
      */
     public CompletableFuture<OptionalInt> requestTypingQueueSize(String componentId) {
-        return answered(waitingQueueSizes, OptionalInt::empty, () -> engine.typingQueueSize(componentId));
+        return answered(waitingQueueSizes, OptionalInt::empty,
+                () -> read(() -> engine.typingQueueSize(componentId)));
     }
 
     /**
@@ -818,7 +869,18 @@ public final class SimulationThread implements AutoCloseable {
      * Never wait for it on the EDT.
      */
     public CompletableFuture<HistorySummary> requestHistorySummary() {
-        return answered(waitingSummaries, this::latestHistory, engine::historySummary);
+        return answered(waitingSummaries, this::latestHistory, this::historyNow);
+    }
+
+    /** On the simulation thread: what the history keeps; during a playback, as it began with the instant shown in it. */
+    private HistorySummary historyNow() {
+        return playback == null ? engine.historySummary()
+                : latestHistory.withCursor(playback.shownMark().position());
+    }
+
+    /** On the simulation thread: what {@code reading} answers of the engine; during a playback, of the instant shown. */
+    private <T> T read(Supplier<T> reading) {
+        return playback == null ? reading.get() : playback.readAtInstantShown(reading);
     }
 
     /**
@@ -834,7 +896,7 @@ public final class SimulationThread implements AutoCloseable {
         }
         waiting.add(future);
         future.whenComplete((answer, failure) -> waiting.remove(future));
-        requests.add(() -> answer(future, work));
+        requests.add(new HarmlessToPlayback(() -> answer(future, work)));
         if (stopRequested) {
             future.complete(whenClosed.get());
         }
@@ -998,7 +1060,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void setMemoryMapRequest(Optional<MemoryMapRequest> request) {
         MemoryMapRequest wanted = request.orElse(null);
-        requests.add(() -> setMemoryMapRequestNow(wanted));
+        requests.add(new HarmlessToPlayback(() -> windowAsks(() -> setMemoryMapRequestNow(wanted))));
     }
 
     /** On the simulation thread: aims the memory map at {@code wanted} (null: none), dropping the old frame. */
@@ -1032,13 +1094,13 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void setTerminalRequest(TerminalRequest request) {
         Objects.requireNonNull(request, "request");
-        requests.add(() -> terminalFrames.set(request, engine));
+        requests.add(new HarmlessToPlayback(() -> windowAsks(() -> terminalFrames.set(request, engine))));
     }
 
     /** Stops the frames of the Terminal {@code componentId}; its latest frame is forgotten. */
     public void removeTerminalRequest(String componentId) {
         Objects.requireNonNull(componentId, "componentId");
-        requests.add(() -> terminalFrames.remove(componentId));
+        requests.add(new HarmlessToPlayback(() -> terminalFrames.remove(componentId)));
     }
 
     /**
@@ -1202,13 +1264,13 @@ public final class SimulationThread implements AutoCloseable {
         }
         requirePositiveBudget(eventBudget);
         CompletableFuture<RequestReport> future = waitingReport();
-        requests.add(() -> advanceByNow(future, duration, eventBudget));
+        requests.add(new HarmlessToPlayback(() -> advanceByNow(future, duration, eventBudget)));
         return future;
     }
 
     /** On the simulation thread: the AI's «Avanzar N t» within the budget, refused when the time would overflow. */
     private void advanceByNow(CompletableFuture<RequestReport> future, long duration, long eventBudget) {
-        if (duration > Long.MAX_VALUE - engine.now()) {
+        if (playback == null && duration > Long.MAX_VALUE - engine.now()) {
             future.complete(reportOf(RequestReport.Status.REFUSED_TIME_OVERFLOW, engine.now(), 0, List.of()));
             return;
         }
@@ -1270,7 +1332,7 @@ public final class SimulationThread implements AutoCloseable {
     /** A receipt of the state once every earlier request ran: nothing runs (a reading of one instant). */
     public CompletableFuture<RequestReport> report() {
         CompletableFuture<RequestReport> future = waitingReport();
-        requests.add(() -> future.complete(reportOf(RequestReport.Status.COMPLETED, engine.now(), 0, List.of())));
+        requests.add(new HarmlessToPlayback(() -> future.complete(reportNow(RequestReport.Status.COMPLETED))));
         return future;
     }
 
@@ -1356,22 +1418,24 @@ public final class SimulationThread implements AutoCloseable {
 
     private CompletableFuture<RequestReport> budgetedStep(long eventBudget, Supplier<StepResult> step) {
         CompletableFuture<RequestReport> future = waitingReport();
-        requests.add(() -> runStep(future, eventBudget, step));
+        requests.add(new HarmlessToPlayback(() -> runStep(future, eventBudget, step)));
         return future;
     }
 
     /**
-     * Runs one step on this thread within the budget: refused while running and during the user's sliced «Avanzar N t»
-     * (the snapshots say both as running, and the AI must not end the user's step where it got); otherwise published
+     * Runs one step on this thread within the budget: refused while running, while playing backward and during the user's
+     * sliced «Avanzar N t» (the snapshots say the three as running, and the AI must not end the user's step where it got,
+     * nor the playback); otherwise published
      * as {@link #latestStep()} like the user's «Avanzar» (when the budget ran out, without the nets that changed).
      */
     private void runStep(CompletableFuture<RequestReport> future, long eventBudget,
                          Supplier<StepResult> step) {
-        long fromTime = engine.now();
-        if (advancing()) {
-            future.complete(reportOf(RequestReport.Status.REFUSED_WHILE_RUNNING, fromTime, 0, List.of()));
+        if (advancing() || playback != null) {
+            future.complete(reportNow(RequestReport.Status.REFUSED_WHILE_RUNNING));
             return;
         }
+        endedPlayback = null;
+        long fromTime = engine.now();
         StepResult[] result = new StepResult[1];
         EventBudgetRun run;
         try {
@@ -1406,6 +1470,15 @@ public final class SimulationThread implements AutoCloseable {
             future.completeExceptionally(reportFailure);
             throw reportFailure;
         }
+    }
+
+    /** A receipt of what the simulation shows now, with nothing run: during a playback, the instant shown. */
+    private RequestReport reportNow(RequestReport.Status status) {
+        if (playback == null) {
+            return reportOf(status, engine.now(), 0, List.of());
+        }
+        return new RequestReport(status, playback.snapshot(), playback.readAtInstantShown(engine::nextEventTime),
+                playback.shownTime(), 0, List.of(), Optional.empty(), Optional.ofNullable(latestPauseNotice));
     }
 
     /**
@@ -1475,6 +1548,7 @@ public final class SimulationThread implements AutoCloseable {
             }
             if (playback != null) {
                 publishPlaybackFrame(now);
+                showAskedWindows(now);
             } else {
                 playbackMovesPublished = -1;
                 if (snapshotStale) {

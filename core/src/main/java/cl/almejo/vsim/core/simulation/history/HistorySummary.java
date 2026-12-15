@@ -14,6 +14,11 @@ public record HistorySummary(boolean enabled, int steps, long bytes, long limitB
         return new HistorySummary(false, 0, 0, limitBytes, Optional.empty(), Optional.empty(), Optional.empty());
     }
 
+    /** The same history with the simulation at {@code position} in it. */
+    public HistorySummary withCursor(Position position) {
+        return new HistorySummary(enabled, steps, bytes, limitBytes, oldest, Optional.of(position), head);
+    }
+
     /** Whether a «retroceder» has somewhere earlier to go. */
     public boolean canRewind() {
         return enabled && oldest.isPresent() && cursor.isPresent() && cursor.get().compareTo(oldest.get()) > 0;

@@ -7,13 +7,17 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * What the windows beside the circuit show at one instant of «Play hacia atrás»: the frame of every Terminal window asked
- * for and the memory of the «Mapa de memoria» (empty when it asks for none). What did not change since the instant
- * before is the same object.
+ * What the windows beside the circuit show at one instant of «Play hacia atrás»: the frame of every Terminal window
+ * asked for and the memory of the «Mapa de memoria» (empty when it asks for none). What did not change since the
+ * instant before is the same object.
  */
-record OpenWindows(Map<String, TerminalWindowFrame> terminals, Optional<MemoryImage> memory) {
+record OpenWindows(Map<String, TerminalWindowFrame> terminals, Optional<MappedMemory> memory) {
 
     static final OpenWindows NONE = new OpenWindows(Map.of(), Optional.empty());
+
+    /** The memory simulated as {@code componentId}, as it was then. */
+    record MappedMemory(String componentId, MemoryImage image) {
+    }
 
     OpenWindows {
         Objects.requireNonNull(terminals, "terminals");

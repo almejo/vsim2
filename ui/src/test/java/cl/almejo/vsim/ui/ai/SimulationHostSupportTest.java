@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.ai;
 
+import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
 import cl.almejo.vsim.automation.AutomationApi;
 import cl.almejo.vsim.automation.AutomationError;
 import cl.almejo.vsim.automation.AutomationException;
@@ -522,5 +523,52 @@ class SimulationHostSupportTest {
         assertThat(api.readSignals(before.id(), List.of(new PinReference(gate.get(), "in", 0))).signals().get(0)
                 .highImpedanceMask()).isEqualTo("1");
         assertThat(new DocumentVersion(before.version().value() + 1)).isEqualTo(summary().version());
+    }
+
+    /** The counter played backwards slowly from t = 3000, the history's cursor already behind. */
+    private OpenDocument counterPlayingBackward(DocumentId id, OpenDocument counter) throws Exception {
+        api.history(id, Optional.of(true));
+        api.pause(id);
+        api.step(id, StepKind.DURATION, 3_000, 1_000_000);
+        SwingUtilities.invokeAndWait(counter::playBackward);
+        long start = counter.latestSnapshot().time();
+        waitUntil(() -> counter.playingBackward() && counter.latestSnapshot().time() < start - 20);
+        return counter;
+    }
+
+    @Test
+    void readingWhileTheUserPlaysBackwardLeavesItPlayingAndAStepIsBusy() throws Exception {
+        OpenDocument counter = example("counter-4-bits");
+        DocumentId id = summary().id();
+        counterPlayingBackward(id, counter);
+
+        SimulationReceipt status = api.history(id, Optional.empty());
+        read(id, "c1", "out");
+        for (StepKind kind : StepKind.values()) {
+            assertError(() -> api.step(id, kind, 1, 0), AutomationError.SIMULATION_BUSY);
+        }
+
+        assertThat(counter.playingBackward()).isTrue();
+        assertThat(status.running()).isTrue();
+        assertThat(status.history()).hasValueSatisfying(history -> assertThat(
+                Long.parseLong(history.cursorTime().orElseThrow())).isLessThan(
+                Long.parseLong(history.headTime().orElseThrow())));
+    }
+
+    @Test
+    void pausingWhileTheUserPlaysBackwardPausesAtTheInstantShown() throws Exception {
+        OpenDocument counter = example("counter-4-bits");
+        DocumentId id = summary().id();
+        counterPlayingBackward(id, counter);
+        long before = counter.latestSnapshot().time();
+
+        SimulationReceipt paused = api.pause(id);
+
+        assertThat(counter.playingBackward()).isFalse();
+        assertThat(paused.running()).isFalse();
+        assertThat(Long.parseLong(paused.time())).isLessThanOrEqualTo(before).isGreaterThan(before - 1_000);
+        assertThat(paused.history().orElseThrow().cursorTime()).contains(paused.time());
+        assertThat(api.step(id, StepKind.PREVIOUS_EVENT, 1, 0).outcome())
+                .isEqualTo(SimulationReceipt.Outcome.COMPLETED);
     }
 }

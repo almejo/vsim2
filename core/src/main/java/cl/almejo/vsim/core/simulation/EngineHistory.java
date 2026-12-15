@@ -315,6 +315,14 @@ final class EngineHistory implements Scheduler.Watcher {
         }
     }
 
+    /** {@link #silently(Place, Supplier)} for work that answers nothing. */
+    private void silently(Place start, Runnable work) {
+        silently(start, () -> {
+            work.run();
+            return Optional.empty();
+        });
+    }
+
     /** Leaves the rebuilt engine at {@code mark}: behind the newest one, with no trace of the way there. */
     private void settleAt(StepMark mark, Place start) {
         replaySequence = mark.inputSequence();
@@ -572,6 +580,31 @@ final class EngineHistory implements Scheduler.Watcher {
     }
 
     /**
+     * What {@code reading} answers with the engine exactly at {@code mark}, re-simulated from {@code from} as in
+     * {@link #goTo}; then the engine is put back where it was, in the middle of a walk or not, as if nobody had read it.
+     */
+    <T> T readAt(StepMark mark, Checkpoint from, Place start, Supplier<T> reading) {
+        Place interrupted = here();
+        silently(start, () -> rebuild(mark, from));
+        return readThenPutBack(reading, interrupted);
+    }
+
+    /** {@link #readAt} where the playback that started at {@code start} began. */
+    <T> T readAtStart(Place start, Supplier<T> reading) {
+        Place interrupted = here();
+        putBack(start);
+        return readThenPutBack(reading, interrupted);
+    }
+
+    private <T> T readThenPutBack(Supplier<T> reading, Place interrupted) {
+        try {
+            return reading.get();
+        } finally {
+            putBack(interrupted);
+        }
+    }
+
+    /**
      * Puts the engine exactly at {@code mark}, an instant a playback that has ended since showed: at {@code start},
      * where it began, as if it had never played, or behind the newest position, as after a rewind there.
      */
@@ -588,10 +621,7 @@ final class EngineHistory implements Scheduler.Watcher {
      * before it: behind the newest position {@code start} knew, as after a rewind there.
      */
     void goTo(StepMark mark, Checkpoint from, Place start) {
-        silently(start, () -> {
-            rebuild(mark, from);
-            return mark;
-        });
+        silently(start, () -> rebuild(mark, from));
         settleAt(mark, start);
     }
 }

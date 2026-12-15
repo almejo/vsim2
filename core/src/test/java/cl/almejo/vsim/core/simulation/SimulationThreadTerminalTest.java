@@ -354,4 +354,36 @@ class SimulationThreadTerminalTest {
 
         assertThat(shown).isSortedAccordingTo(Comparator.reverseOrder()).contains(3L, 2L, 1L, 0L);
     }
+
+    @Test
+    void aWindowOpenedWhilePlayingBackwardShowsTheInstantShownAndLeavesItPlaying() {
+        thread.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        start();
+        thread.pause();
+        type("abcd");
+        thread.tick();
+        thread.setSpeed(1);
+        thread.playBackward();
+        thread.tick();
+        tickLater();
+        tickLater(); // 40 units: two characters back
+
+        thread.setTerminalRequest(new TerminalRequest("tty", 0, 0));
+        CompletableFuture<Optional<TerminalReading>> reading = thread.requestTerminalReading("tty", 0, 10);
+        tickLater();
+
+        assertThat(thread.playingBackward()).isTrue();
+        TerminalWindowFrame opened = thread.latestTerminalFrame("tty").orElseThrow();
+        assertThat(opened.lastByteSequence()).isBetween(1L, 2L);
+        assertThat(reading.join()).isPresent();
+
+        tickLater();
+        tickLater();
+        assertThat(thread.latestTerminalFrame("tty").orElseThrow().lastByteSequence()).as("it goes back too")
+                .isLessThan(opened.lastByteSequence());
+
+        thread.removeTerminalRequest("tty");
+        tickLater();
+        assertThat(thread.latestTerminalFrame("tty")).as("closing the window").isEmpty();
+    }
 }

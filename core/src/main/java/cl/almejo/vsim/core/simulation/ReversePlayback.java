@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -169,6 +170,15 @@ final class ReversePlayback {
         } else {
             history.goTo(mark, piece.from(), startPlace);
         }
+    }
+
+    /**
+     * What {@code reading} answers with the engine exactly at the instant shown; the playback goes on from where it was
+     * as if nobody had read it. It costs what stopping there does, so it is not for every frame.
+     */
+    <T> T readAtInstantShown(Supplier<T> reading) {
+        return piece == null ? history.readAtStart(startPlace, reading)
+                : history.readAt(shownMark(), piece.from(), startPlace, reading);
     }
 
     /** Puts the engine back where the playback began (something failed). */

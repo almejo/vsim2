@@ -179,6 +179,33 @@ class ReversePlaybackTest {
         }
     }
 
+    @ParameterizedTest
+    @MethodSource("examples")
+    void readingTheEngineAtTheInstantShownAnswersItAndDisturbsNothing(String example) {
+        SimulationEngine rewinding = played(example, 300);
+        for (PlaybackBuilder.Limits limits : LIMITS) {
+            Random slices = new Random(5);
+            SimulationEngine engine = played(example, 300);
+            EngineState before = engine.saveState();
+            ReversePlayback read = playback(engine, limits);
+            ReversePlayback unread = playback(played(example, 300), limits);
+            boolean moved = true;
+            for (int instant = 0; moved && instant < 80; instant++) {
+                read.buildAhead(() -> slices.nextInt(5) > 0); // it is read in the middle of a piece ahead
+                if (slices.nextInt(3) == 0) {
+                    String where = "%s, %s, instant %d".formatted(example, limits, instant);
+                    assertSameInstant(read.readAtInstantShown(engine::snapshot), read.snapshot(), where);
+                }
+                moved = stepBack(read, () -> slices.nextInt(5) > 0);
+                assertThat(stepBack(unread, () -> true)).isEqualTo(moved);
+                assertSameInstant(read.snapshot(), unread.snapshot(), example);
+            }
+            read.abandon();
+            assertThat(StateDifference.between(before, engine.saveState())).isEqualTo("none");
+            assertThat(engine.historySummary().head()).isEqualTo(rewinding.historySummary().head());
+        }
+    }
+
     /** States of two engines: what they hold cannot be compared by identity, so what they show and their queues are. */
     private static void assertSameStates(SimulationEngine expected, SimulationEngine actual, String where) {
         assertSameInstant(actual.snapshot(), expected.snapshot(), where);

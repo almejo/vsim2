@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.memory;
 
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.command.ChangeParametersCommand;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
@@ -699,5 +700,24 @@ class MemoryEditorDialogTest {
                 new VisibleState.LastRead(4, 40, 3), VisibleState.LastWrite.NONE), 50);
         assertThat(dialog.status().getText())
                 .isEqualTo(cl.almejo.vsim.ui.i18n.Messages.format("memory.status.read", "03"));
+    }
+
+    @Test
+    void theLiveGridReadsWhileTheHistoryPlaysBackwardWithoutStoppingIt() throws Exception {
+        Component component = ram(Map.of(MemoryTypes.WORDS, "16", MemoryTypes.CONTENTS, "@0 5"));
+        place(document, StandardComponentTypes.CLOCK, 0, 40, Map.of("time-up", 3, "time-down", 2));
+        MemoryEditorDialog dialog = dialogOn(component);
+        document.pause();
+        document.setHistory(true, HistoryLimits.of(64L << 20));
+        document.step(3_000);
+        awaitSimulation(document);
+        SwingUtilities.invokeAndWait(document::playBackward);
+        waitUntil(() -> document.playingBackward() && document.latestSnapshot().running());
+
+        dialog.pollLive().get(10, TimeUnit.SECONDS);
+
+        assertThat(document.playingBackward()).isTrue();
+        assertThat(dialog.model().isShowingLive()).isTrue();
+        assertThat(dialog.model().valueAt(0)).isEqualTo(5);
     }
 }
