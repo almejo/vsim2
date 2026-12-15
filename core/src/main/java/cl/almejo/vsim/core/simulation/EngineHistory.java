@@ -10,6 +10,8 @@ import cl.almejo.vsim.core.simulation.history.SimulationHistory;
 import cl.almejo.vsim.core.simulation.history.StepMark;
 import cl.almejo.vsim.core.value.Value;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +34,9 @@ final class EngineHistory implements Scheduler.Watcher {
      * of the time it ends in). The user may choose another (Preferencias ▸ Simulación).
      */
     static final int EVENTS_PER_PHOTO = HistoryLimits.DEFAULT_EVENTS_PER_PHOTO;
+
+    /** A rewind by a big count keeps at most this many targets before it grows its list. */
+    private static final int MAXIMUM_INITIAL_CAPACITY = 64;
 
     private final SimulationEngine engine;
     private final Scheduler scheduler;
@@ -245,9 +250,10 @@ final class EngineHistory implements Scheduler.Watcher {
      * Goes back to the end of the previous time with events, clock edge or falling edge (spec §3.1, §4.4), or to
      * the oldest saved position when none is kept; empty when nothing earlier is kept, or for an edge without a clock
      * that shows its edges. The engine is left there with no pause waiting, the head remembered so going forward
-     * replays the logged inputs, and the waveforms not recording what they already hold.
+     * replays the logged inputs, and the waveforms not recording what they already hold. {@code count} rewinds in a
+     * row are one: it lands where the last of them would, re-simulating once (a held F4's repeats that queued up).
      */
-    Optional<RewindResult> rewind(RewindKind kind) {
+    Optional<RewindResult> rewind(RewindKind kind, int count) {
         StepMark cursor = cursor();
         List<PinState> clocks = kind == RewindKind.EVENT ? List.of() : engine.clocksShowingEdges();
         if (!canGoBack(kind, cursor, clocks)) {
@@ -256,7 +262,7 @@ final class EngineHistory implements Scheduler.Watcher {
         Map<String, Value> before = engine.netValuesById();
         StepMark newest = head != null ? head : cursor;
         long eventLimit = scheduler.eventLimit();
-        Target target = rebuildOrRestore(kind, cursor, clocks, newest, eventLimit);
+        Target target = rebuildOrRestore(kind, count, cursor, clocks, newest, eventLimit);
         settleAt(target, newest, eventLimit);
         StepResult step = new StepResult(cursor.position().time(), scheduler.now(), changedSince(before),
                 scheduler.nextEventTime(), target.edge());
@@ -272,14 +278,14 @@ final class EngineHistory implements Scheduler.Watcher {
      * Rebuilds the engine at the target of {@code kind} before {@code cursor} (the oldest saved position when there is
      * none), the waveforms not recording up to {@code newest}; a failure on the way puts the engine back as it was.
      */
-    private Target rebuildOrRestore(RewindKind kind, StepMark cursor, List<PinState> clocks, StepMark newest,
-                                    long eventLimit) {
+    private Target rebuildOrRestore(RewindKind kind, int count, StepMark cursor, List<PinState> clocks,
+                                    StepMark newest, long eventLimit) {
         EngineState start = engine.saveState();
         long sequenceBefore = replaySequence;
         engine.recorder().setHorizon(newest.position());
         rebuilding = true;
         try {
-            Target target = findTarget(kind, cursor, clocks)
+            Target target = findTarget(kind, count, cursor, clocks)
                     .orElse(new Target(0, history.oldestMark(), Optional.empty()));
             rebuild(target);
             return target;
@@ -314,31 +320,38 @@ final class EngineHistory implements Scheduler.Watcher {
         scheduler.watch(this, nextMark());
     }
 
-    /** The newest step end before {@code cursor} that {@code kind} stops at, scanning photo after photo backwards. */
-    private Optional<Target> findTarget(RewindKind kind, StepMark cursor, List<PinState> clocks) {
+    /**
+     * The {@code count}-th newest step end before {@code cursor} that {@code kind} stops at, scanning photo after photo
+     * backwards; empty when fewer are kept.
+     */
+    private Optional<Target> findTarget(RewindKind kind, int count, StepMark cursor, List<PinState> clocks) {
         int photo = history.newestPhotoBefore(cursor);
         if (photo < 0) {
             return Optional.empty();
         }
-        Optional<Target> found = scan(photo, cursor, kind, clocks);
-        while (found.isEmpty() && photo > 0) {
+        int missing = count;
+        Deque<Target> found = scan(photo, cursor, kind, clocks, missing);
+        while (found.size() < missing && photo > 0) {
+            missing -= found.size();
             // the older segment ends at the next photo, which may itself be a step end (before its inputs)
             StepMark next = history.photoMark(photo);
             photo--;
-            found = scan(photo, new StepMark(next.position(), next.inputSequence() + 1, next.timesRun()), kind, clocks);
+            found = scan(photo, new StepMark(next.position(), next.inputSequence() + 1, next.timesRun()), kind, clocks,
+                    missing);
         }
-        return found;
+        return found.size() == missing ? Optional.of(found.getFirst()) : Optional.empty();
     }
 
     /**
      * Re-simulates from photo {@code photo} event by event, and input by input, up to {@code end} (excluded), noting
      * every end of a time (no event left at that time: after its last event, before the inputs applied there, and
-     * again after them) and the clock edge it made; returns the last one {@code kind} stops at.
+     * again after them) and the clock edge it made; returns the last {@code wanted} ones {@code kind} stops at, oldest
+     * first (fewer when the segment has fewer).
      */
-    private Optional<Target> scan(int photo, StepMark end, RewindKind kind, List<PinState> clocks) {
+    private Deque<Target> scan(int photo, StepMark end, RewindKind kind, List<PinState> clocks, int wanted) {
         restorePhoto(photo, end);
         List<Value> previousClocks = drivenBy(clocks);
-        Target last = null;
+        Deque<Target> last = new ArrayDeque<>(Math.min(wanted, MAXIMUM_INITIAL_CAPACITY));
         while (stepTowards(end)) {
             if (!scheduler.quiet()) {
                 continue;
@@ -350,10 +363,13 @@ final class EngineHistory implements Scheduler.Watcher {
             Optional<ClockEdge> edge = SimulationEngine.edgeSince(previousClocks, clocks);
             previousClocks = drivenBy(clocks);
             if (stopsAt(kind, edge)) {
-                last = new Target(photo, candidate, edge);
+                if (last.size() == wanted) {
+                    last.removeFirst();
+                }
+                last.addLast(new Target(photo, candidate, edge));
             }
         }
-        return Optional.ofNullable(last);
+        return last;
     }
 
     private static boolean stopsAt(RewindKind kind, Optional<ClockEdge> edge) {

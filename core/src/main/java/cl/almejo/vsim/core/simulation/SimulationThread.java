@@ -21,11 +21,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
-import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
@@ -66,7 +64,7 @@ public final class SimulationThread implements AutoCloseable {
     private final SimulationEngine engine;
     private final LongSupplier nanoClock;
     private final long closeTimeoutMillis;
-    private final Queue<Runnable> requests = new ConcurrentLinkedQueue<>();
+    private final RequestQueue requests = new RequestQueue();
     /** The receipts of the budgeted requests not answered yet: failed with {@link ClosedException} on close. */
     private final Set<CompletableFuture<RequestReport>> waitingReports = ConcurrentHashMap.newKeySet();
     /** The {@link #requestMemoryContents} answers not given yet: completed empty on close. */
@@ -413,21 +411,54 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void rewind(RewindKind kind) {
         Objects.requireNonNull(kind, "kind");
-        requests.add(() -> rewindNow(kind));
+        QueuedRewind rewind = new QueuedRewind(kind);
+        requests.addOrJoin(rewind, last -> last.orElse(null) instanceof QueuedRewind queued && queued.join(kind));
     }
 
-    /** On the simulation thread: pauses, forgets a step in progress, rewinds and publishes it. */
-    private void rewindNow(RewindKind kind) {
+    /**
+     * A rewind waiting in the queue: a repeat of the same kind made before it starts, with nothing else queued in
+     * between (F4 held while a rewind re-simulates), joins it, and it goes back by as many in one re-simulation and one
+     * published step (spec §4.4; the user's hand test, 2026-12-15: a held F4 started slow and lagged behind the key).
+     */
+    private final class QueuedRewind implements Runnable {
+
+        /** The count once the rewind started: nothing joins it any more. */
+        private static final int STARTED = -1;
+
+        private final RewindKind kind;
+        private final AtomicInteger count = new AtomicInteger(1);
+
+        private QueuedRewind(RewindKind kind) {
+            this.kind = kind;
+        }
+
+        /** Whether a rewind of {@code repeated} kind joined this one (false once it started, or of another kind). */
+        private boolean join(RewindKind repeated) {
+            return repeated == kind && count.getAndUpdate(QueuedRewind::joinedCount) != STARTED;
+        }
+
+        private static int joinedCount(int count) {
+            return count == STARTED ? STARTED : count + 1;
+        }
+
+        @Override
+        public void run() {
+            rewindNow(kind, count.getAndSet(STARTED));
+        }
+    }
+
+    /** On the simulation thread: pauses, forgets a step in progress, rewinds {@code count} at once and publishes it. */
+    private void rewindNow(RewindKind kind, int count) {
         running = false;
         stepInProgress = null;
         pendingUnits = 0;
-        rewound(kind).ifPresent(this::publishStep);
+        rewound(kind, count).ifPresent(this::publishStep);
     }
 
-    /** One rewind on this thread: the step it made, the live values it gave back told to the listener. */
-    private Optional<StepResult> rewound(RewindKind kind) {
+    /** {@code count} rewinds on this thread as one: the step made, the live values given back told to the listener. */
+    private Optional<StepResult> rewound(RewindKind kind, int count) {
         Map<String, Map<String, Object>> before = engine.liveValueParameters();
-        Optional<RewindResult> result = engine.rewind(kind);
+        Optional<RewindResult> result = engine.rewind(kind, count);
         if (result.isPresent()) {
             tellRewoundLiveValues(before);
         }
@@ -965,7 +996,7 @@ public final class SimulationThread implements AutoCloseable {
         Set<String> changed = new LinkedHashSet<>();
         Optional<ClockEdge> edge = Optional.empty();
         for (int done = 0; done < count; done++) {
-            Optional<StepResult> step = rewound(kind);
+            Optional<StepResult> step = rewound(kind, 1);
             if (step.isEmpty()) {
                 break;
             }

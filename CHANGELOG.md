@@ -15,6 +15,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - La IA también puede volver atrás: `vsim_step` tiene los avances hacia atrás (`PREVIOUS_EVENT`, `PREVIOUS_CLOCK_EDGE`, `PREVIOUS_CLOCK_CYCLE`, con cantidad) y `vsim_simulation` enciende o apaga la historia (con tu límite de memoria) y la informa. Se rechaza con la razón si la historia está apagada, si no hay nada anterior o si la simulación corre. Detalle en [IA (MCP)](docs/funciones/ia-mcp.md#qué-puede-hacer-la-ia).
 - El medidor «Historia» de la barra de estado va a la izquierda, junto al tiempo y la velocidad de la simulación y separado por una línea, en vez de al final junto al estado de la IA.
 - Los avisos de la historia («se descartó la historia posterior», «se borró la historia…») ya no se pierden: la selección ya no los tapa en la barra de estado y además aparecen unos segundos en una franja arriba del circuito.
+- Mantener apretada F4 (o sus variantes) retrocede parejo también en circuitos grandes: las repeticiones de la tecla que llegan mientras un retroceso trabaja se juntan en uno solo, sin acumular atraso.
 - Los botones ◀ de Paso a paso van en espejo de los ▶ (◀ ciclo, ◀ flanco, ◀ evento | ▶ evento, ▶ flanco, ▶ ciclo), y «Guardar salida» de un Terminal, tras volver atrás, deja el archivo como estaba en ese instante, sin el futuro descartado y sin perder lo anterior.
 
 ## Versión 0.10 — 2026-12-13

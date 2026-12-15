@@ -93,6 +93,56 @@ class SimulationThreadHistoryTest {
     }
 
     @Test
+    void rewindsQueuedWhileTheThreadWasBusyAreServedAsOneRewindByAsManyAndOneStep() {
+        pausedWithHistoryAndEdges(8);
+        long before = thread.latestSnapshot().time();
+        long stepsBefore = thread.latestStep().orElseThrow().sequence();
+        SimulationThread oneByOne = new SimulationThread(new SimulationEngine(), nanos::get);
+        List<Long> times = new ArrayList<>();
+        for (int edge = 0; edge < 8; edge++) {
+            times.add(edgeTime(oneByOne, edge));
+        }
+
+        for (int repeat = 0; repeat < 5; repeat++) { // F4 held: key repeats arriving while a rewind runs
+            thread.rewind(RewindKind.CLOCK_EDGE);
+        }
+        thread.tick();
+
+        StepReport step = thread.latestStep().orElseThrow();
+        assertThat(step.sequence()).as("one step published, no backlog of five").isEqualTo(stepsBefore + 1);
+        assertThat(step.result().fromTime()).isEqualTo(before);
+        assertThat(step.result().time()).as("where five rewinds land").isEqualTo(times.get(8 - 1 - 5));
+        thread.tick();
+        assertThat(thread.latestStep().orElseThrow().sequence()).as("nothing left queued").isEqualTo(stepsBefore + 1);
+    }
+
+    @Test
+    void queuedRewindsOfDifferentKindsAreNotMerged() {
+        pausedWithHistoryAndEdges(6);
+        long stepsBefore = thread.latestStep().orElseThrow().sequence();
+
+        thread.rewind(RewindKind.CLOCK_EDGE);
+        thread.rewind(RewindKind.CLOCK_EDGE);
+        thread.rewind(RewindKind.EVENT);
+        thread.rewind(RewindKind.CLOCK_EDGE);
+        thread.tick();
+
+        assertThat(thread.latestStep().orElseThrow().sequence()).isEqualTo(stepsBefore + 3);
+    }
+
+    /** The time {@code thread} is at after the {@code edge}-th forward edge step (0 is the first), run on it now. */
+    private static long edgeTime(SimulationThread thread, int edge) {
+        if (edge == 0) {
+            thread.update(clockAndFlipFlop("0"));
+            thread.pause();
+            thread.tick();
+        }
+        thread.advanceToNextClockEdge(ClockEdgeMode.ANY);
+        thread.tick();
+        return thread.latestSnapshot().time();
+    }
+
+    @Test
     void aRewindWhileRunningPausesFirst() {
         thread.update(clockAndFlipFlop("0"));
         thread.setHistory(true, HistoryLimits.of(LIMIT));

@@ -253,6 +253,41 @@ class HistoryMeasurementTest {
         }
     }
 
+    /**
+     * What holding F4 costs, rewind after rewind from the newest position: the time of each of 300 rewinds of one
+     * event in a row, in groups of 30 (about one second of key repeat each).
+     */
+    @Test
+    void measureAHeldRewind() {
+        for (Subject subject : List.of(new Subject("counter-4-bits", () -> bundled("counter-4-bits"), 200_000, null),
+                new Subject("big", () -> bigCircuit(BIG_STAGES), 200_000, null))) {
+            SimulationEngine engine = subject.engineSupplier().get();
+            engine.setHistoryEnabled(true, LIMIT);
+            run(engine, subject, subject.events());
+            StringBuilder groups = new StringBuilder();
+            List<Long> group = new ArrayList<>();
+            for (int rewind = 0; rewind < 300; rewind++) {
+                long start = System.nanoTime();
+                engine.rewind(RewindKind.EVENT);
+                group.add(System.nanoTime() - start);
+                if (group.size() == 30) {
+                    groups.append(millis(group.stream().mapToLong(Long::longValue).sum() / group.size())).append(' ');
+                    group.clear();
+                }
+            }
+            System.out.println(subject.name() + " held F4, mean ms per rewind by groups of 30: " + groups
+                    + "(events " + engine.eventsRun() + ")");
+            List<Long> joined = new ArrayList<>();
+            for (int rewind = 0; rewind < 30; rewind++) {
+                long start = System.nanoTime();
+                engine.rewind(RewindKind.EVENT, 3);
+                joined.add(System.nanoTime() - start);
+            }
+            System.out.println(subject.name() + " three queued repeats joined, ms per rewind by 3 (median/max): "
+                    + millis(median(joined)) + "/" + millis(Collections.max(joined)));
+        }
+    }
+
     /** The cost of one photo: the saved state plus its delta against the previous one, median over a run. */
     private long photoTime(Subject subject, int eventsPerPhoto) {
         SimulationEngine engine = subject.engineSupplier().get();
