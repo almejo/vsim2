@@ -233,8 +233,8 @@ final class StateMachineBehavior implements Behavior {
     @Override
     public BehaviorState saveState() {
         return new SavedState(currentStateId, Map.copyOf(inputs), resetActive, undefinedInputs,
-                undefinedInputsAtLastEdge, clockValueUndefined, edge.previousClock(), Map.copyOf(driven), drivenOutputBus,
-                drivenStateCode);
+                undefinedInputsAtLastEdge, clockValueUndefined, edge.previousClock(), Map.copyOf(driven),
+                drivenOutputBus, drivenStateCode);
     }
 
     @Override

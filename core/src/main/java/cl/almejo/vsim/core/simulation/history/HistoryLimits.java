@@ -7,7 +7,7 @@ package cl.almejo.vsim.core.simulation.history;
  */
 public record HistoryLimits(long bytes, int eventsPerPhoto) {
 
-    /** Events between two photos unless the user chose otherwise (Preferencias ▸ Simulación); a first measured value. */
+    /** Events between two photos unless the user chose otherwise (Preferencias ▸ Simulación); measured in T9. */
     public static final int DEFAULT_EVENTS_PER_PHOTO = 10_000;
 
     public HistoryLimits {

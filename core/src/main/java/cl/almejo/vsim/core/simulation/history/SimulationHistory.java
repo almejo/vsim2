@@ -58,7 +58,8 @@ public final class SimulationHistory {
     public void record(EngineState state, StepMark mark) {
         Objects.requireNonNull(state, "state");
         if (mark.compareTo(newestMark()) <= 0) {
-            throw new IllegalArgumentException("a photo at " + mark + " is not after the newest one at " + newestMark());
+            throw new IllegalArgumentException("a photo at " + mark + " is not after the newest one at "
+                    + newestMark());
         }
         Photo previous = photos.removeLast();
         EngineDelta delta = EngineDelta.between(newest, state);

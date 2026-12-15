@@ -20,8 +20,8 @@ final class StepStatusText {
 
     /**
      * «t = 1 234 · próximo evento: t = 1 235»; «t = 2 000 (+1 000) · …» right after a step that jumped (the latest
-     * step ended at {@code time} and moved time; «(−1 000)» when a rewind moved it back), «t = 40 (+10) · flanco de subida · …» right after an edge step; the
-     * stable text when nothing is pending.
+     * step ended at {@code time} and moved time; «(−1 000)» when a rewind moved it back), «t = 40 (+10) · flanco de
+     * subida · …» right after an edge step; the stable text when nothing is pending.
      */
     static String of(long time, Optional<StepReport> latestStep, OptionalLong nextEventTime) {
         if (nextEventTime.isEmpty()) {

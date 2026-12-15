@@ -32,8 +32,8 @@ import java.util.function.Consumer;
  * circuit), the three rewinds as items right after the forward steps and as ◀ buttons left of the ▶ ones, the history
  * meter in the status bar and the status-bar notices when the history is cleared or its future discarded. The memory
  * limit is the one of Preferencias ▸ Simulación. The rewinds work, like the ▶ steps, only in «Paso a paso», and
- * follow the published history: disabled, never hidden, with the reason in their tooltip. Built after {@link StepModeFeatures}, whose controls it places itself next to;
- * {@link #dispose()} takes it all back. EDT only.
+ * follow the published history: disabled, never hidden, with the reason in their tooltip. Built after
+ * {@link StepModeFeatures}, whose controls it places itself next to; {@link #dispose()} takes it all back. EDT only.
  */
 public final class RewindFeatures {
 

@@ -262,7 +262,7 @@ public final class PreferencesForm {
                 .build();
     }
 
-    /** «Simulación»: Volver atrás (the history's memory and photos; each circuit's switch is in the Simulación menu). */
+    /** «Simulación»: Volver atrás (the history's memory and photos; each circuit switches it in Simulación). */
     private PreferencesPage buildSimulation() {
         return PreferencesPage.builder()
                 .section("preferences.section.history")

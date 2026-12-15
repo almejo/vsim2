@@ -125,10 +125,11 @@ public final class WaveformPainter {
         graphics.setColor(scheme.diagramBackground());
         graphics.fill(new Rectangle2D.Double(0, 0, width, height));
         paintGrid(graphics, axis, height, scheme);
+        long recordedUntil = Math.max(snapshot.time(), snapshot.headTime());
         for (int row = 0; row < channelIds.size(); row++) {
             Optional<Trace> trace = snapshot.trace(channelIds.get(row));
             if (trace.isPresent()) {
-                paintRow(graphics, trace.get(), row * rowHeight(), axis, width, Math.max(snapshot.time(), snapshot.headTime()), scheme,
+                paintRow(graphics, trace.get(), row * rowHeight(), axis, width, recordedUntil, scheme,
                         formats.getOrDefault(channelIds.get(row), Probe.FORMAT_HEX),
                         valueNames.get(channelIds.get(row)), valueColors.get(channelIds.get(row)));
             }
@@ -158,7 +159,8 @@ public final class WaveformPainter {
             return;
         }
         Color background = scheme.diagramBackground();
-        graphics.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(), FUTURE_VEIL_ALPHA));
+        graphics.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(),
+                FUTURE_VEIL_ALPHA));
         graphics.fill(new Rectangle2D.Double(left, 0, width - left, height));
     }
 

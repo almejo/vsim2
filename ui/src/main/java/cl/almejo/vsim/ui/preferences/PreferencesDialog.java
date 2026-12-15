@@ -25,7 +25,8 @@ import java.util.function.ToIntFunction;
 
 /**
  * The modal preferences dialog: a list of groups («General», «Aspecto», «Accesibilidad», «Archivos», «Simulación»
- * and «Verilog», then «Atajos de teclado» and «IA») with a search field above it. Changes are live, so its only button closes it.
+ * and «Verilog», then «Atajos de teclado» and «IA») with a search field above it. Changes are live, so its only button
+ * closes it.
  */
 public final class PreferencesDialog {
 

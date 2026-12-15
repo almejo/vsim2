@@ -30,7 +30,7 @@ public final class MutableMemoryContents {
         this.pages = new TreeMap<>(initial.sharedPages());
     }
 
-    /** Words that start as {@code photo}'s, sharing its pages: the next {@link #frozenPages()} is {@code photo} itself. */
+    /** Words that start as {@code photo}'s, sharing its pages: the next {@link #frozenPages()} is {@code photo}. */
     public MutableMemoryContents(MemoryPages photo) {
         this.pages = photo.sharedCopy();
         this.frozen = photo;

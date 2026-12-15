@@ -149,8 +149,9 @@ public final class TerminalFeeds {
         feed.subscriptions.add(subscription);
         // the newcomer needs every byte again: start the frames over from the first byte the log keeps
         // byte 0 of any log: nothing is left out, whatever the epoch
-        source.acknowledge(componentId, feed.lastDelivered == null ? 0 : feed.lastDelivered.owner(),
-                feed.lastDelivered == null ? 0 : feed.lastDelivered.byteEpoch(), 0);
+        Optional<TerminalWindowFrame> delivered = Optional.ofNullable(feed.lastDelivered);
+        source.acknowledge(componentId, delivered.map(TerminalWindowFrame::owner).orElse(0L),
+                delivered.map(TerminalWindowFrame::byteEpoch).orElse(0L), 0);
         feed.acknowledged = 0;
         feed.request(0);
         return subscription;

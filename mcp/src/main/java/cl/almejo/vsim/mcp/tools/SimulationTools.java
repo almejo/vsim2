@@ -51,6 +51,12 @@ final class SimulationTools {
         return Tool.Output.of(receipt);
     }
 
+    /** The actions of vsim_simulation, in its schema and in its check. */
+    private static final List<String> SIMULATION_ACTIONS = List.of("pause", "resume", "restart", "status");
+    /** The values of its history switch. */
+    private static final String HISTORY_ON = "on";
+    private static final List<String> HISTORY_SWITCHES = List.of(HISTORY_ON, "off");
+
     private static Tool simulation(AutomationApi api) {
         return new Tool(SIMULATION, "Pause, resume, restart or read the simulation, and keep its history",
                 "pause and resume as «Pausar» / «Iniciar» (resume leaves «Paso a paso»); restart as «Reiniciar»: "
@@ -60,10 +66,9 @@ final class SimulationTools {
                         + "limit); the answer's history reports it.",
                 Schema.object("")
                         .property("document", Common.document())
-                        .property("action", Schema.enumeration("What to do",
-                                List.of("pause", "resume", "restart", "status")))
+                        .property("action", Schema.enumeration("What to do", SIMULATION_ACTIONS))
                         .property("history", Schema.enumeration("Switch the history on or off first",
-                                List.of("on", "off")))
+                                HISTORY_SWITCHES))
                         .required("document", "action").build(),
                 Common.simulationReceipt(), Tool.Hints.CHANGES_IDEMPOTENT,
                 List.of(Map.of("document", "circuit-1", "action", "pause")),
@@ -72,23 +77,28 @@ final class SimulationTools {
 
     private static Tool.Output simulationCall(AutomationApi api, Arguments arguments) {
         String action = arguments.string("action");
-        if (!List.of("pause", "resume", "restart", "status").contains(action)) {
+        if (!SIMULATION_ACTIONS.contains(action)) {
             throw arguments.invalid("action", "is pause, resume, restart or status");
         }
-        SimulationReceipt switched = null;
-        if (arguments.has("history")) {
-            String history = arguments.string("history");
-            if (!List.of("on", "off").contains(history)) {
-                throw arguments.invalid("history", "is on or off");
-            }
-            switched = api.history(arguments.document(), Optional.of("on".equals(history)));
-        }
+        Optional<SimulationReceipt> switched = switchHistoryIfAsked(api, arguments);
         return receipt(switch (action) {
             case "pause" -> api.pause(arguments.document());
             case "resume" -> api.resume(arguments.document());
             case "restart" -> api.restart(arguments.document());
-            default -> switched != null ? switched : api.history(arguments.document(), Optional.empty());
+            default -> switched.orElseGet(() -> api.history(arguments.document(), Optional.empty()));
         });
+    }
+
+    /** The history switched as {@code history} asks, before the action; empty when it does not ask. */
+    private static Optional<SimulationReceipt> switchHistoryIfAsked(AutomationApi api, Arguments arguments) {
+        if (!arguments.has("history")) {
+            return Optional.empty();
+        }
+        String history = arguments.string("history");
+        if (!HISTORY_SWITCHES.contains(history)) {
+            throw arguments.invalid("history", "is on or off");
+        }
+        return Optional.of(api.history(arguments.document(), Optional.of(HISTORY_ON.equals(history))));
     }
 
     private static Tool setInputs(AutomationApi api) {

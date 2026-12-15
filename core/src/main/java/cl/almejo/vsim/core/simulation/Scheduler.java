@@ -417,7 +417,7 @@ final class Scheduler {
         return head < end && moments[head].time <= time;
     }
 
-    /** From now on {@code watcher} is told whenever the count of events run reaches {@code mark} (see {@link Watcher}). */
+    /** From now on {@code watcher} is told when the count of events run reaches {@code mark} (see {@link Watcher}). */
     void watch(Watcher watcher, long mark) {
         this.watcher = watcher;
         watchMark = mark;

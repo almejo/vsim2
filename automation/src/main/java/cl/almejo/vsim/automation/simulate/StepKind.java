@@ -1,7 +1,8 @@
 package cl.almejo.vsim.automation.simulate;
 
 /**
- * How far one {@code step} goes; its {@code amount} is simulation time for {@link #DURATION} and a count for every other kind.
+ * How far one {@code step} goes; its {@code amount} is simulation time for {@link #DURATION} and a count for every
+ * other kind.
  */
 public enum StepKind {
     /** {@code amount} times «Avanzar»: every event of the next pending time. */

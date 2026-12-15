@@ -31,8 +31,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * recibir» the simulation pauses when the received text ends with it, once per arrival: the latch opens again when the
  * text no longer ends with it.
  *
- * <p>«Volver atrás» saves the screen (with its history, transcript and byte log), the stop latch, the clock's last value
- * and the glyph scan; a restored screen starts a new byte-log epoch.
+ * <p>«Volver atrás» saves the screen (with its history, transcript and byte log), the stop latch, the clock's last
+ * value and the glyph scan; a restored screen starts a new byte-log epoch.
  */
 public final class TerminalBehavior implements Behavior, TerminalScreenPart {
 
@@ -98,7 +98,8 @@ public final class TerminalBehavior implements Behavior, TerminalScreenPart {
 
     @Override
     public BehaviorState saveState() {
-        return new State(screen.saveState(), stopLatchOpen, edge.previousClock(), characterRom.map(CharacterRomScan::saved));
+        return new State(screen.saveState(), stopLatchOpen, edge.previousClock(),
+                characterRom.map(CharacterRomScan::saved));
     }
 
     @Override

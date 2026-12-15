@@ -166,7 +166,7 @@ class SimulationEngineHistoryTest {
         engine.interact("s");
         engine.advance(12);
         Position head = position();
-        var straight = engine.saveState();
+        EngineState straight = engine.saveState();
         while (engine.now() >= 4) {
             engine.rewind(RewindKind.EVENT).orElseThrow();
         }

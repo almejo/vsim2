@@ -779,9 +779,10 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * The reader of the Terminal {@code componentId} has every byte up to {@code sequence} of the screen {@code owner}
-     * ({@link TerminalWindowFrame#owner()}) in its byte log {@code byteEpoch} ({@link TerminalWindowFrame#byteEpoch()}):
-     * later frames of that log leave them out. Not queued (no new snapshot); safe from any thread. An acknowledgement
-     * of another screen or another log (one started over or put back by «volver atrás» meanwhile) is ignored.
+     * ({@link TerminalWindowFrame#owner()}) in its byte log {@code byteEpoch}
+     * ({@link TerminalWindowFrame#byteEpoch()}): later frames of that log leave them out. Not queued (no new
+     * snapshot); safe from any thread. An acknowledgement of another screen or another log (one started over or put
+     * back by «volver atrás» meanwhile) is ignored.
      */
     public void acknowledgeTerminalBytes(String componentId, long owner, long byteEpoch, long sequence) {
         terminalFrames.acknowledge(componentId, owner, byteEpoch, sequence);

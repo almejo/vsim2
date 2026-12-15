@@ -237,7 +237,7 @@ final class EngineHistory implements Scheduler.Watcher {
 
     // ---- rewinding
 
-    /** Where a rewind lands: at {@code mark}, rebuilt from photo {@code photo}, at the end of a time with {@code edge}. */
+    /** Where a rewind lands: at {@code mark}, rebuilt from photo {@code photo}, ending a time with {@code edge}. */
     private record Target(int photo, StepMark mark, Optional<ClockEdge> edge) {
     }
 

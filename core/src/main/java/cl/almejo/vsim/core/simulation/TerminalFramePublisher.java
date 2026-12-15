@@ -22,7 +22,7 @@ final class TerminalFramePublisher {
     /** The owner of no screen: behaviours count from 1. */
     private static final long NO_TERMINAL = 0;
 
-    /** The reader has every byte up to {@code sequence} of the screen of {@code owner}, in its byte log {@code epoch}. */
+    /** The reader has every byte up to {@code sequence} of the screen {@code owner}, in its byte log {@code epoch}. */
     private record Acknowledgement(long owner, long epoch, long sequence) {
     }
 

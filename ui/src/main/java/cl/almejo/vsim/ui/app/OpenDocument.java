@@ -1628,7 +1628,8 @@ public final class OpenDocument implements AutoCloseable {
 
     /**
      * The memory limit or the photo interval changed (Preferencias ▸ Simulación): a circuit keeping history follows
-     * them, keeping what it holds (a smaller limit drops its oldest steps); one with it off takes them when switched on.
+     * them, keeping what it holds (a smaller limit drops its oldest steps); one with it off takes them when switched
+     * on.
      */
     public void setHistoryLimits(HistoryLimits limits) {
         if (keepsHistory()) {
@@ -1715,7 +1716,8 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     private void takeRewoundLiveValues(String componentId, Map<String, Object> rewound) {
-        document.component(new ElementId(componentId)).ifPresent(component -> takeRewoundLiveValues(component, rewound));
+        document.component(new ElementId(componentId))
+                .ifPresent(component -> takeRewoundLiveValues(component, rewound));
     }
 
     private void takeRewoundLiveValues(Component component, Map<String, Object> rewound) {
