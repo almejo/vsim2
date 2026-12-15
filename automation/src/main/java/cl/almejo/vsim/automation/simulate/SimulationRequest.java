@@ -6,6 +6,7 @@ import cl.almejo.vsim.automation.PinReference;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * One simulation request of the AI, already checked by {@link SimulationOperations} (budgets in range, sizes
@@ -51,11 +52,23 @@ public sealed interface SimulationRequest {
         }
     }
 
-    /** One step of {@code kind} (see {@link StepKind} for {@code amount}) within {@code eventBudget}; paused only. */
+    /** One step of {@code kind} (see {@link StepKind} for {@code amount}) within {@code eventBudget}; paused only. A
+     * backward kind with the history off, or with nothing earlier, is refused (NOT_ALLOWED) by the editor. */
     record Step(DocumentId document, StepKind kind, long amount, int eventBudget) implements SimulationRequest {
         public Step {
             Objects.requireNonNull(document, "document");
             Objects.requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * Switches the history of «volver atrás» on or off ({@code enabled} present; on keeps the user's MB limit) and
+     * answers its status; with {@code enabled} empty only the status. Nothing runs.
+     */
+    record History(DocumentId document, Optional<Boolean> enabled) implements SimulationRequest {
+        public History {
+            Objects.requireNonNull(document, "document");
+            Objects.requireNonNull(enabled, "enabled");
         }
     }
 

@@ -250,6 +250,11 @@ public final class AutomationApi {
         return simulation.setInputs(document, version, operationId, values);
     }
 
+    /** Switches the history of «volver atrás» (see {@link SimulationOperations#history}) and answers its status. */
+    public SimulationReceipt history(DocumentId document, Optional<Boolean> enabled) {
+        return simulation.history(document, enabled);
+    }
+
     public SimulationReceipt step(DocumentId document, StepKind kind, long amount, int eventBudget) {
         return simulation.step(document, kind, amount, eventBudget);
     }

@@ -32,6 +32,8 @@ import java.util.function.Function;
  *   when two clocks changed opposite ways at that time); empty otherwise.</li>
  *   <li>{@code lastPause} — the last time a part paused the simulation by itself since it started (a Punto de
  *   parada, a Terminal's «Detener al recibir»): which part, when and why; empty when none did.</li>
+ *   <li>{@code history} — for pause, resume, restart, a history switch and a backward step, what the history of
+ *   «volver atrás» keeps once the request ran; empty for the others.</li>
  * </ul>
  */
 public record SimulationReceipt(DocumentId document, DocumentVersion version, DocumentVersion currentVersion,
@@ -39,7 +41,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                                 String time, Optional<String> nextEventTime, long eventsProcessed, int eventBudget,
                                 boolean running, Optional<String> failure, List<InputResult> inputs,
                                 List<SignalValue> signals, Optional<ClockEdge> clockEdge,
-                                Optional<PartPause> lastPause) {
+                                Optional<PartPause> lastPause, Optional<HistoryStatus> history) {
 
     public enum Outcome {
         COMPLETED,
@@ -78,6 +80,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
         signals = List.copyOf(signals);
         Objects.requireNonNull(clockEdge, "clockEdge");
         Objects.requireNonNull(lastPause, "lastPause");
+        Objects.requireNonNull(history, "history");
     }
 
     /** A receipt of a request that stopped at no clock edge, with no pause a part asked for. */
@@ -88,7 +91,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                              List<SignalValue> signals) {
         this(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome, fromTime, time,
                 nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals, Optional.empty(),
-                Optional.empty());
+                Optional.empty(), Optional.empty());
     }
 
     /**
@@ -130,7 +133,15 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                         ? Optional.of(Long.toString(report.nextEventTime().getAsLong())) : Optional.empty(),
                 report.eventsProcessed(), eventBudget, report.snapshot().running(), report.snapshot().failure(),
                 inputs, signals, report.clockEdge(), report.lastPause().map(notice -> new PartPause(
-                        notice.componentId(), Long.toString(notice.time()), reasonOf.apply(notice))));
+                        notice.componentId(), Long.toString(notice.time()), reasonOf.apply(notice))),
+                Optional.empty());
+    }
+
+    /** This receipt with the status of the history after the request. */
+    public SimulationReceipt withHistory(HistoryStatus status) {
+        return new SimulationReceipt(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome,
+                fromTime, time, nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals,
+                clockEdge, lastPause, Optional.of(status));
     }
 
     private static Outcome outcomeOf(RequestReport.Status status) {

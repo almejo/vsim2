@@ -534,7 +534,7 @@ class ToolCallsTest {
                     plain.netlistToken(), plain.ranOnThatCircuit(), plain.outcome(), plain.fromTime(), plain.time(),
                     plain.nextEventTime(), plain.eventsProcessed(), plain.eventBudget(), plain.running(),
                     plain.failure(), plain.inputs(), plain.signals(),
-                    Optional.of(ClockEdge.FALLING), Optional.empty());
+                    Optional.of(ClockEdge.FALLING), Optional.empty(), Optional.empty());
         };
 
         Map<String, Object> answer = call("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_CLOCK_CYCLE"));
@@ -546,6 +546,42 @@ class ToolCallsTest {
     }
 
     @Test
+    void aBackwardStepReachesTheHostWithItsCount() {
+        call("vsim_step", Map.of("document", "circuit-1", "kind", "PREVIOUS_CLOCK_EDGE", "amount", 2));
+
+        assertThat(host.simulationRequests).singleElement().isEqualTo(new SimulationRequest.Step(
+                new DocumentId("circuit-1"), StepKind.PREVIOUS_CLOCK_EDGE, 2,
+                SimulationOperations.DEFAULT_EVENT_BUDGET));
+    }
+
+    @Test
+    void theSimulationToolSwitchesTheHistoryAndAnswersItsStatus() {
+        host.simulation = request -> {
+            return host.receipt(request.document(), SimulationReceipt.Outcome.COMPLETED).withHistory(
+                    new cl.almejo.vsim.automation.simulate.HistoryStatus(true, 7, Optional.of("10"),
+                            Optional.of("50"), Optional.of("60")));
+        };
+
+        Map<String, Object> answer = call("vsim_simulation",
+                Map.of("document", "circuit-1", "action", "status", "history", "on"));
+
+        assertThat(host.simulationRequests).singleElement().isEqualTo(
+                new SimulationRequest.History(new DocumentId("circuit-1"), Optional.of(true)));
+        assertThat(map(answer, "history")).containsEntry("enabled", true).containsEntry("steps", 7)
+                .containsEntry("oldestTime", "10").containsEntry("cursorTime", "50")
+                .containsEntry("headTime", "60");
+    }
+
+    @Test
+    void theSimulationToolSwitchesTheHistoryBeforeItsAction() {
+        call("vsim_simulation", Map.of("document", "circuit-1", "action", "pause", "history", "off"));
+
+        assertThat(host.simulationRequests).containsExactly(
+                new SimulationRequest.History(new DocumentId("circuit-1"), Optional.of(false)),
+                new SimulationRequest.Pause(new DocumentId("circuit-1")));
+    }
+
+    @Test
     void aStepAnswerSaysWhichPartLastPausedTheSimulationAndWhy() {
         host.simulation = request -> {
             SimulationReceipt plain = host.receipt(request.document(), SimulationReceipt.Outcome.COMPLETED);
@@ -554,7 +590,7 @@ class ToolCallsTest {
                     plain.nextEventTime(), plain.eventsProcessed(), plain.eventBudget(), plain.running(),
                     plain.failure(), plain.inputs(), plain.signals(), Optional.empty(),
                     Optional.of(new cl.almejo.vsim.automation.simulate.PartPause("c4", "4500",
-                            "Punto de parada «igual a 9»: entrada = 1001")));
+                            "Punto de parada «igual a 9»: entrada = 1001")), Optional.empty());
         };
 
         Map<String, Object> answer = call("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_EVENT"));

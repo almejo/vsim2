@@ -1,7 +1,7 @@
 package cl.almejo.vsim.automation.simulate;
 
 /**
- * How far one {@code step} goes; its {@code amount} is a count for the first three and simulation time for the last.
+ * How far one {@code step} goes; its {@code amount} is simulation time for {@link #DURATION} and a count for every other kind.
  */
 public enum StepKind {
     /** {@code amount} times «Avanzar»: every event of the next pending time. */
@@ -11,5 +11,16 @@ public enum StepKind {
     /** {@code amount} times «Avanzar un ciclo de reloj»: to right after a clock's next falling edge. */
     NEXT_CLOCK_CYCLE,
     /** «Avanzar N t»: {@code amount} units of simulation time. */
-    DURATION
+    DURATION,
+    /** {@code amount} times «Retroceder al evento anterior» (needs the history on). */
+    PREVIOUS_EVENT,
+    /** {@code amount} times «Retroceder al flanco anterior»: to right after the previous clock edge, either kind. */
+    PREVIOUS_CLOCK_EDGE,
+    /** {@code amount} times «Retroceder un ciclo de reloj»: to right after the previous falling clock edge. */
+    PREVIOUS_CLOCK_CYCLE;
+
+    /** Whether this kind goes back in the history instead of forward. */
+    public boolean backward() {
+        return this == PREVIOUS_EVENT || this == PREVIOUS_CLOCK_EDGE || this == PREVIOUS_CLOCK_CYCLE;
+    }
 }

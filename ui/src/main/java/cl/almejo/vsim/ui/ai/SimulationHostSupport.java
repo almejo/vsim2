@@ -6,6 +6,7 @@ import cl.almejo.vsim.automation.DocumentId;
 import cl.almejo.vsim.automation.DocumentVersion;
 import cl.almejo.vsim.automation.PinReference;
 import cl.almejo.vsim.automation.edit.InnerWires;
+import cl.almejo.vsim.automation.simulate.HistoryStatus;
 import cl.almejo.vsim.automation.simulate.InputValue;
 import cl.almejo.vsim.automation.simulate.PreparedTruthTable;
 import cl.almejo.vsim.automation.simulate.SimulationReceipt;
@@ -20,12 +21,15 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.TerminalReading;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.netlist.PinRef;
 import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.InputAssignment;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
 import cl.almejo.vsim.core.truthtable.TruthTableScope;
+import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 
@@ -40,6 +44,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 /**
  * The editor's side of the AI's simulation (IA.1 Task 4): checks a request against the open circuit on the EDT, hands
@@ -53,12 +58,18 @@ final class SimulationHostSupport {
 
     /** A request handed to the simulation thread, with what the receipt needs to be written. */
     private record Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
-                           List<SimulationReceipt.ObservedPin> observed) {
+                           List<SimulationReceipt.ObservedPin> observed, boolean withHistory) {
+
+        Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
+                List<SimulationReceipt.ObservedPin> observed) {
+            this(report, eventBudget, asked, observed, false);
+        }
     }
 
     private final Function<DocumentId, Optional<OpenDocument>> documents;
     private final Executor editorThread;
     private final EditorQueue queue;
+    private final LongSupplier historyLimitBytes;
 
     /**
      * @param documents    the open circuit with that id, empty when there is none; called on the EDT
@@ -71,6 +82,16 @@ final class SimulationHostSupport {
     /** @param queue refuses the jobs still waiting for the EDT once the AI is turned off */
     SimulationHostSupport(Function<DocumentId, Optional<OpenDocument>> documents, Executor editorThread,
                           EditorQueue queue) {
+        this(documents, editorThread, queue, () -> AppPreferences.inMemory().historyLimitBytes());
+    }
+
+    /**
+     * @param historyLimitBytes the user's memory limit for the history (Preferencias): the AI switches the history on
+     *                          with it and cannot change it
+     */
+    SimulationHostSupport(Function<DocumentId, Optional<OpenDocument>> documents, Executor editorThread,
+                          EditorQueue queue, LongSupplier historyLimitBytes) {
+        this.historyLimitBytes = Objects.requireNonNull(historyLimitBytes, "historyLimitBytes");
         this.documents = Objects.requireNonNull(documents, "documents");
         this.editorThread = Objects.requireNonNull(editorThread, "editorThread");
         this.queue = Objects.requireNonNull(queue, "queue");
@@ -99,8 +120,10 @@ final class SimulationHostSupport {
         long netlistToken = document.netlistToken();
         Started started = start(document, version, request);
         Pending pending = new Pending(request, document, version, netlistToken, started);
-        started.report().whenComplete((report, failure) -> editorThread.execute(
-                () -> completeReceipt(result, pending, report, failure)));
+        CompletableFuture<HistorySummary> history = started.withHistory() ? document.requestHistorySummary()
+                : CompletableFuture.completedFuture(null);
+        started.report().thenCombine(history, ReportWithHistory::new).whenComplete((combined, failure) ->
+                editorThread.execute(() -> completeReceipt(result, pending, combined, failure)));
     }
 
     /** What the receipt of a simulation request needs from the moment it started. */
@@ -108,18 +131,24 @@ final class SimulationHostSupport {
                            long netlistToken, Started started) {
     }
 
+    /** The report of a request and, when the receipt says it, the history once the request ran (else null). */
+    private record ReportWithHistory(RequestReport report, HistorySummary history) {
+    }
+
     /** On the EDT: the report of the simulation request is in (or failed); completes {@code result} with its receipt. */
-    private void completeReceipt(CompletableFuture<SimulationReceipt> result, Pending pending, RequestReport report,
-                                 Throwable failure) {
+    private void completeReceipt(CompletableFuture<SimulationReceipt> result, Pending pending,
+                                 ReportWithHistory combined, Throwable failure) {
         if (failure != null) {
             result.completeExceptionally(closedOr(failure, pending.request().document()));
             return;
         }
         try {
-            result.complete(SimulationReceipt.of(pending.request().document(), pending.version(),
-                    versionOf(pending.document()), pending.netlistToken(), pending.started().eventBudget(), report,
-                    pending.started().asked(), pending.started().observed(),
-                    notice -> pauseReason(pending.document(), notice)));
+            SimulationReceipt receipt = SimulationReceipt.of(pending.request().document(), pending.version(),
+                    versionOf(pending.document()), pending.netlistToken(), pending.started().eventBudget(),
+                    combined.report(), pending.started().asked(), pending.started().observed(),
+                    notice -> pauseReason(pending.document(), notice));
+            result.complete(combined.history() == null ? receipt
+                    : receipt.withHistory(HistoryStatus.of(combined.history())));
         } catch (RuntimeException exception) {
             result.completeExceptionally(exception);
         }
@@ -198,15 +227,19 @@ final class SimulationHostSupport {
         return switch (request) {
             case SimulationRequest.Pause pause -> {
                 document.pause();
-                yield new Started(document.simulationReport(), 0, List.of(), List.of());
+                yield new Started(document.simulationReport(), 0, List.of(), List.of(), true);
             }
             case SimulationRequest.Resume resume -> {
                 document.resume();
-                yield new Started(document.simulationReport(), 0, List.of(), List.of());
+                yield new Started(document.simulationReport(), 0, List.of(), List.of(), true);
             }
             case SimulationRequest.Restart restart ->
                     new Started(document.restartWithin(restart.eventBudget()), restart.eventBudget(), List.of(),
-                            List.of());
+                            List.of(), true);
+            case SimulationRequest.History history -> {
+                history.enabled().ifPresent(enabled -> document.setHistory(enabled, historyLimitBytes.getAsLong()));
+                yield new Started(document.simulationReport(), 0, List.of(), List.of(), true);
+            }
             case SimulationRequest.SetInputs setInputs -> {
                 if (!setInputs.version().equals(version)) {
                     throw new AutomationException(AutomationError.STALE_DOCUMENT, "The circuit changed since version "
@@ -218,13 +251,16 @@ final class SimulationHostSupport {
                         setInputs.eventBudget()), setInputs.eventBudget(), setInputs.values(), List.of());
             }
             case SimulationRequest.Step step -> new Started(switch (step.kind()) {
+                case PREVIOUS_EVENT -> rewind(document, RewindKind.EVENT, step);
+                case PREVIOUS_CLOCK_EDGE -> rewind(document, RewindKind.CLOCK_EDGE, step);
+                case PREVIOUS_CLOCK_CYCLE -> rewind(document, RewindKind.CLOCK_CYCLE, step);
                 case NEXT_EVENT -> document.advanceToNextEventWithin((int) step.amount(), step.eventBudget());
                 case NEXT_CLOCK_EDGE -> document.advanceToNextClockEdgeWithin(ClockEdgeMode.ANY, (int) step.amount(),
                         step.eventBudget());
                 case NEXT_CLOCK_CYCLE -> document.advanceToNextClockEdgeWithin(ClockEdgeMode.FALLING,
                         (int) step.amount(), step.eventBudget());
                 case DURATION -> document.stepWithin(step.amount(), step.eventBudget());
-            }, step.eventBudget(), List.of(), List.of());
+            }, step.eventBudget(), List.of(), List.of(), step.kind().backward());
             case SimulationRequest.ReadSignals readSignals -> {
                 List<SimulationReceipt.ObservedPin> observed = new ArrayList<>();
                 for (PinReference pin : readSignals.pins()) {
@@ -233,6 +269,31 @@ final class SimulationHostSupport {
                 yield new Started(document.simulationReport(), 0, List.of(), observed);
             }
         };
+    }
+
+    /**
+     * {@code step.amount()} rewinds. Running is refused by the simulation as for any step; a rewind that moved
+     * nothing is refused clearly here (history off, or nothing earlier), never answered as a completed no-op.
+     */
+    private static CompletableFuture<RequestReport> rewind(OpenDocument document, RewindKind kind,
+                                                           SimulationRequest.Step step) {
+        return document.requestHistorySummary().thenCompose(before ->
+                document.rewindWithin(kind, (int) step.amount(), step.eventBudget())
+                        .thenApply(report -> movedOrRefused(report, before.enabled())));
+    }
+
+    private static RequestReport movedOrRefused(RequestReport report, boolean historyWasOn) {
+        if (report.status() != RequestReport.Status.COMPLETED || report.fromTime() != report.snapshot().time()) {
+            return report;
+        }
+        if (historyWasOn) {
+            throw new AutomationException(AutomationError.NOT_ALLOWED,
+                    "There is nothing earlier to go back to (the history starts here, or the circuit has no clock "
+                            + "edge earlier); step forward to record more", Map.of("time", report.snapshot().time()));
+        }
+        throw new AutomationException(AutomationError.NOT_ALLOWED, "The history is off, so there is nothing to go "
+                + "back to: switch it on with vsim_simulation history on, then step forward to record it",
+                Map.of("history", false));
     }
 
     /**

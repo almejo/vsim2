@@ -18,6 +18,7 @@ import cl.almejo.vsim.core.bundled.BundledExamples;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.simulation.ClockEdge;
+import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -279,6 +280,68 @@ class SimulationHostSupportTest {
         assertThat(counterValue(counter)).isEqualTo((second + 2) % 16);
         assertThat(Long.parseLong(twoEdges.time()) - Long.parseLong(twoEdges.fromTime())).as("two periods, nearly")
                 .isGreaterThan(500);
+    }
+
+    @Test
+    void theAiSwitchesTheHistoryOnAndGoesBackThroughTheClockThenOffRefusesTheRewind() throws Exception {
+        example("counter-4-bits");
+        DocumentId counter = summary().id();
+        api.pause(counter);
+        api.restart(counter);
+
+        SimulationReceipt on = api.history(counter, Optional.of(true));
+        api.step(counter, StepKind.NEXT_CLOCK_CYCLE, 3, 0);
+        api.step(counter, StepKind.DURATION, 100, 0);
+        SimulationReceipt before = api.history(counter, Optional.empty());
+        int valueBefore = counterValue(counter);
+        SimulationReceipt back = api.step(counter, StepKind.PREVIOUS_CLOCK_CYCLE, 1, 0);
+        api.step(counter, StepKind.DURATION, 1, 0);
+        SimulationReceipt after = api.history(counter, Optional.empty());
+
+        assertThat(on.history()).hasValueSatisfying(history -> assertThat(history.enabled()).isTrue());
+        assertThat(before.history()).hasValueSatisfying(history -> {
+            assertThat(history.steps()).isPositive();
+            assertThat(history.oldestTime()).isPresent();
+            assertThat(history.headTime()).contains(before.time());
+        });
+        assertThat(back.outcome()).isEqualTo(SimulationReceipt.Outcome.COMPLETED);
+        assertThat(Long.parseLong(back.time())).isLessThan(Long.parseLong(before.time()));
+        assertThat(back.history()).isPresent();
+        assertThat(after.history()).hasValueSatisfying(history ->
+                assertThat(Long.parseLong(history.cursorTime().orElseThrow()))
+                        .isLessThanOrEqualTo(Long.parseLong(history.headTime().orElseThrow())));
+        assertThat(valueBefore).isBetween(0, 15);
+
+        SimulationReceipt off = api.history(counter, Optional.of(false));
+        assertThat(off.history()).hasValueSatisfying(history -> assertThat(history.enabled()).isFalse());
+        assertError(() -> api.step(counter, StepKind.PREVIOUS_EVENT, 1, 0), AutomationError.NOT_ALLOWED);
+    }
+
+    @Test
+    void aRewindWithNothingEarlierIsRefusedClearly() throws Exception {
+        example("counter-4-bits");
+        DocumentId counter = summary().id();
+        api.pause(counter);
+        api.restart(counter);
+        api.history(counter, Optional.of(true));
+
+        assertThatThrownBy(() -> api.step(counter, StepKind.PREVIOUS_EVENT, 1, 0))
+                .isInstanceOfSatisfying(AutomationException.class, exception -> {
+                    assertThat(exception.error()).isEqualTo(AutomationError.NOT_ALLOWED);
+                    assertThat(exception.getMessage()).contains("nothing earlier");
+                });
+    }
+
+    @Test
+    void aRewindWhileRunningIsBusyAndTheAiUsesTheUsersLimit() throws Exception {
+        OpenDocument counter = example("counter-4-bits");
+        DocumentId id = summary().id();
+
+        api.history(id, Optional.of(true));
+
+        assertThat(counter.requestHistorySummary().get(10, TimeUnit.SECONDS).limitBytes())
+                .isEqualTo(AppPreferences.inMemory().historyLimitBytes());
+        assertError(() -> api.step(id, StepKind.PREVIOUS_EVENT, 1, 0), AutomationError.SIMULATION_BUSY);
     }
 
     @Test
