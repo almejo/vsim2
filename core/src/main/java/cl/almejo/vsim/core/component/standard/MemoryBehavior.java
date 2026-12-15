@@ -103,17 +103,19 @@ public final class MemoryBehavior implements Behavior {
         return accessLog;
     }
 
+    /** This memory now as the memory map draws it, without copying: good until something runs. */
+    public MemoryImage liveImage() {
+        return accessLog.liveImage(live);
+    }
+
+    /** A photo of this memory now as the memory map draws it, sharing the pages nothing touched since the last. */
+    public MemoryImage photoImage() {
+        return accessLog.photoImage(live.frozenPages());
+    }
+
     /** The words now (writes included; an undefined word as 0), as immutable contents sharing unchanged pages. */
     public MemoryContents liveContents() {
         return live.snapshot();
-    }
-
-    /**
-     * The word at {@code address} now (an undefined word, or one past the last address, as 0), for the memory map:
-     * one lookup, no copy. Simulation thread only.
-     */
-    public long liveWord(long address) {
-        return address < 0 || address >= words ? 0 : live.word(address);
     }
 
     @Override

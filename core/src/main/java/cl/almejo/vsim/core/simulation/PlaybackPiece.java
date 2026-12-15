@@ -13,7 +13,7 @@ import java.util.Objects;
 /**
  * A few thousand events of the history as «Play hacia atrás» shows them: one {@link Frame} at the end of every time
  * with events, oldest first. A frame is not an engine state, only what the window shows (net values, visible states,
- * problems, Terminal frames), and only as the difference from the frame before it: the newest one is kept whole and
+ * problems, Terminal frames, the mapped memory), and only as the difference from the frame before it: the newest one is kept whole and
  * each frame keeps what the previous one had where they differ, so the frames are walked from the newest back. The
  * piece keeps the engine state it was re-simulated from, so the playback stops anywhere in it in little time.
  * Immutable once built; built and read on the simulation thread.
@@ -30,11 +30,10 @@ final class PlaybackPiece {
     private static final long ELEMENT_BYTES = 8;
 
     /**
-     * One instant: where it is in the history, what the instant before it had where they differ, its problems and the
-     * frames of the Terminal windows asked for (both shared with the instant before while they stay the same).
+     * One instant: where it is in the history, what the instant before it had where they differ, its problems and what
+     * the other windows show (both shared with the instant before while they stay the same).
      */
-    record Frame(StepMark mark, ShownValues.Difference before, List<Problem> problems,
-                 Map<String, TerminalWindowFrame> terminals) {
+    record Frame(StepMark mark, ShownValues.Difference before, List<Problem> problems, OpenWindows windows) {
 
         long time() {
             return mark.position().time();
@@ -88,16 +87,16 @@ final class PlaybackPiece {
     static final class Gatherer {
         private final ShownValues shown;
         private final List<Frame> frames = new ArrayList<>();
-        private Map<String, TerminalWindowFrame> terminals = Map.of();
+        private OpenWindows windows = OpenWindows.NONE;
         private long bytes;
 
         Gatherer(ShownValues shown) {
             this.shown = Objects.requireNonNull(shown, "shown");
         }
 
-        /** The Terminal frames of the instant added last, to share when a screen did not change. */
-        Map<String, TerminalWindowFrame> previousTerminals() {
-            return terminals;
+        /** What the windows show at the instant added last, to share what did not change. */
+        OpenWindows previousWindows() {
+            return windows;
         }
 
         boolean isEmpty() {
@@ -109,20 +108,29 @@ final class PlaybackPiece {
             return bytes;
         }
 
-        /** The engine stands at {@code mark}, with {@code terminalsNow} for the windows asked for. */
-        void add(StepMark mark, Map<String, TerminalWindowFrame> terminalsNow) {
+        /** The engine stands at {@code mark}, with {@code windowsNow} in the other windows. */
+        void add(StepMark mark, OpenWindows windowsNow) {
             ShownValues.Difference before = shown.read();
-            frames.add(new Frame(mark, before, shown.problems(), terminalsNow));
+            frames.add(new Frame(mark, before, shown.problems(), windowsNow));
             bytes += FRAME_BYTES + VALUE_BYTES * before.nets().length;
             for (VisibleState state : before.statesBefore()) {
                 bytes += bytesOf(state);
             }
-            for (Map.Entry<String, TerminalWindowFrame> entry : terminalsNow.entrySet()) {
-                if (terminals.get(entry.getKey()) != entry.getValue()) {
-                    bytes += bytesOf(entry.getValue());
+            bytes += bytesNotShared(windowsNow);
+            windows = windowsNow;
+        }
+
+        private long bytesNotShared(OpenWindows windowsNow) {
+            long added = 0;
+            for (Map.Entry<String, TerminalWindowFrame> entry : windowsNow.terminals().entrySet()) {
+                if (windows.terminals().get(entry.getKey()) != entry.getValue()) {
+                    added += bytesOf(entry.getValue());
                 }
             }
-            terminals = terminalsNow;
+            if (windowsNow.memory().isPresent() && windows.memory().isPresent()) {
+                added += windowsNow.memory().get().estimatedBytesNotSharedWith(windows.memory().get());
+            }
+            return added;
         }
 
         PlaybackPiece build(EngineHistory.Checkpoint from) {

@@ -58,15 +58,15 @@ final class ReversePlayback {
      * Begins at the instant the engine is at, showing {@code shown}; from here on the engine belongs to the playback
      * until {@link #stop()} or {@link #abandon()}.
      *
-     * @param terminals the Terminal frames of the engine now, given the ones of the instant before
+     * @param windows what the other windows show of the engine now, given the instant before
      */
     ReversePlayback(SimulationEngine engine, EngineHistory history, SimulationSnapshot shown,
-                    UnaryOperator<Map<String, TerminalWindowFrame>> terminals, PlaybackBuilder.Limits limits) {
+                    UnaryOperator<OpenWindows> windows, PlaybackBuilder.Limits limits) {
         this.history = history;
         this.start = shown;
         this.startPlace = history.here();
         this.names = new ShownValues(engine);
-        this.builder = new PlaybackBuilder(history, startPlace, names, terminals, limits);
+        this.builder = new PlaybackBuilder(history, startPlace, names, windows, limits);
         this.playbackTime = shown.time();
     }
 
@@ -196,8 +196,8 @@ final class ReversePlayback {
                 Optional.empty());
     }
 
-    /** The Terminal frames of the instant shown (empty at the start: the windows keep what they show). */
-    Map<String, TerminalWindowFrame> terminals() {
-        return piece == null ? Map.of() : piece.frame(index).terminals();
+    /** What the other windows show at the instant shown (none at the start: they keep what they show). */
+    OpenWindows windows() {
+        return piece == null ? OpenWindows.NONE : piece.frame(index).windows();
     }
 }

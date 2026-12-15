@@ -55,7 +55,7 @@ class MemoryExamplesTest {
 
     private static long word(ExampleSimulation simulation, int address) {
         Component ram = simulation.component("Datos", StandardComponentTypes.RAM);
-        return simulation.engine().memory(ram.id().value()).orElseThrow().liveWord(address);
+        return simulation.engine().memory(ram.id().value()).orElseThrow().liveImage().word(address);
     }
 
     @Test

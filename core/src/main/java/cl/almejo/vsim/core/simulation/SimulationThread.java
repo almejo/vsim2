@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
+import cl.almejo.vsim.core.component.standard.MemoryImage;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
@@ -431,7 +432,7 @@ public final class SimulationThread implements AutoCloseable {
     /**
      * «Reproducir hacia atrás» ({@link ReversePlayback}): the saved history is shown from the instant the engine is at
      * back to its oldest step, at the speed of {@link #setSpeed} (at an unlimited one, one instant per tick), the
-     * snapshots, the waveforms' «now» and the Terminal frames going back like a film. A
+     * snapshots, the waveforms' «now», the Terminal frames and the memory map going back like a film. A
      * running simulation or a «Avanzar N t» in progress stops first. It stops by itself at the oldest saved step
      * ({@link #oldestReachedSequence()}); any other request but {@link #setSpeed} and
      * {@link #setPauseOnShortCircuit} stops it first, the engine then put exactly at the instant shown (a normal rewind),
@@ -474,8 +475,15 @@ public final class SimulationThread implements AutoCloseable {
         netsBeforePlayback = shown.netValues();
         waveformsAtPlaybackStart = engine.waveforms();
         playback = new ReversePlayback(engine, history.get(), shown,
-                previous -> terminalFrames.capture(engine, previous), PlaybackBuilder.Limits.DEFAULT);
+                this::openWindows, PlaybackBuilder.Limits.DEFAULT);
         latestPlayingBackward = true;
+    }
+
+    /** What the Terminal windows and the memory map show of the engine now, sharing what {@code previous} had. */
+    private OpenWindows openWindows(OpenWindows previous) {
+        Optional<MemoryImage> memory = Optional.ofNullable(memoryMapRequest)
+                .flatMap(request -> engine.memory(request.componentId())).map(MemoryBehavior::photoImage);
+        return new OpenWindows(terminalFrames.capture(engine, previous.terminals()), memory);
     }
 
     /**
@@ -547,7 +555,9 @@ public final class SimulationThread implements AutoCloseable {
         WaveformSnapshot recorded = waveformsAtPlaybackStart;
         latestWaveforms = new WaveformSnapshot(recorded.version(), playback.shownTime(), recorded.headTime(),
                 recorded.traces());
-        terminalFrames.show(playback.terminals());
+        terminalFrames.show(playback.windows().terminals());
+        playback.windows().memory().ifPresent(memory -> latestMemoryMap = MemoryMapFrame.capture(memory,
+                memoryMapRequest, List.of(), playback.shownTime()));
         playbackMovesPublished = playback.moves();
         lastSnapshotNanos = now;
     }
@@ -1612,7 +1622,7 @@ public final class SimulationThread implements AutoCloseable {
             return;
         }
         Optional<MemoryBehavior> memory = engine.memory(request.componentId());
-        latestMemoryMap = memory.map(found -> MemoryMapFrame.capture(found, request,
+        latestMemoryMap = memory.map(found -> MemoryMapFrame.capture(found.liveImage(), request,
                 found.accessLog().drainRecent(), engine.now())).orElse(null);
         memoryMapStale = false;
         memoryMapPublished = true;

@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.library.InterfacePins;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
 
@@ -224,6 +225,40 @@ class SimulationThreadMemoryMapTest {
     }
 
     @Test
+    void playingBackwardTheMapGoesBackWithTheInstantsShownAndStaysWhereItStops() {
+        thread.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        readTenTimesAndWriteOnce();
+        thread.setMemoryMapRequest(Optional.of(new MemoryMapRequest("ram", 0, 1, 512)));
+        tickLater();
+        assertThat(thread.latestMemoryMap().orElseThrow().valueAt(0x100)).isEqualTo(0x5A);
+        thread.setSpeed(Double.POSITIVE_INFINITY);
+        thread.playBackward();
+
+        List<MemoryMapFrame> shown = new ArrayList<>();
+        do {
+            tickLater();
+            MemoryMapFrame frame = thread.latestMemoryMap().orElseThrow();
+            if (thread.playingBackward() && (shown.isEmpty() || shown.getLast() != frame)) {
+                assertThat(frame.time()).isEqualTo(thread.latestSnapshot().time());
+                shown.add(frame);
+            }
+        } while (thread.playingBackward() && thread.latestMemoryMap().orElseThrow().readsAt(0x1C) > 4);
+        MemoryMapFrame last = shown.getLast();
+
+        assertThat(shown).extracting(frame -> frame.valueAt(0x100)).containsOnly(0x5AL, 0L);
+        assertThat(shown).extracting(frame -> frame.writesAt(0x100)).containsOnly(1L, 0L);
+        assertThat(shown).extracting(frame -> frame.readsAt(0x1C)).containsSubsequence(10L, 9L, 8L, 7L, 6L, 5L, 4L);
+        assertThat(last.readsAt(0x1C)).isEqualTo(4);
+
+        thread.pause();
+        tickLater();
+        MemoryMapFrame stopped = thread.latestMemoryMap().orElseThrow();
+        assertThat(stopped.reads()).isEqualTo(last.reads());
+        assertThat(stopped.values()).isEqualTo(last.values());
+        assertThat(stopped.recent()).as("what was re-simulated to get there is not recent").isEmpty();
+    }
+
+    @Test
     void aFrameOfABigMemoryIsBuiltQuickly() {
         thread.update(circuit("16777216"));
         thread.tick();
@@ -236,13 +271,13 @@ class SimulationThreadMemoryMapTest {
         MemoryMapRequest request = new MemoryMapRequest("ram", 0, 4096, 4096);
 
         for (int warmUp = 0; warmUp < 30; warmUp++) {
-            MemoryMapFrame.capture(memory, request, List.of(), 0);
+            MemoryMapFrame.capture(memory.liveImage(), request, List.of(), 0);
         }
         int runs = 50;
         long start = System.nanoTime();
         MemoryMapFrame frame = null;
         for (int run = 0; run < runs; run++) {
-            frame = MemoryMapFrame.capture(memory, request, List.of(), 0);
+            frame = MemoryMapFrame.capture(memory.liveImage(), request, List.of(), 0);
         }
         long averageNanos = (System.nanoTime() - start) / runs;
 

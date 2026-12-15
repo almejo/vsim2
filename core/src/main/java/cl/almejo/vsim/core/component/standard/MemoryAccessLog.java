@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.VisibleState.MemoryAccess;
 import cl.almejo.vsim.core.memory.MemoryPages;
 import cl.almejo.vsim.core.memory.MutableMemoryContents;
+import cl.almejo.vsim.core.memory.SparseWords;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -88,12 +89,12 @@ public final class MemoryAccessLog {
      * sum per cell, ready for the map to paint. A cell smaller than a counting block gets its whole block's count.
      */
     public long[] readsPerCell(long firstAddress, long wordsPerCell, int cells) {
-        return perCell(readCounters, firstAddress, wordsPerCell, cells);
+        return MemoryImage.perCell(readCounters, blockBits, firstAddress, wordsPerCell, cells);
     }
 
     /** {@link #readsPerCell} for the writes. */
     public long[] writesPerCell(long firstAddress, long wordsPerCell, int cells) {
-        return perCell(writeCounters, firstAddress, wordsPerCell, cells);
+        return MemoryImage.perCell(writeCounters, blockBits, firstAddress, wordsPerCell, cells);
     }
 
     /** The accesses since the last drain, oldest first (at most {@link #MAXIMUM_RECENT}); empties the list. */
@@ -101,6 +102,17 @@ public final class MemoryAccessLog {
         List<MemoryEvent> drained = new ArrayList<>(recent);
         recent.clear();
         return drained;
+    }
+
+    /** {@code words} with these counters as they are now, without copying them. */
+    MemoryImage liveImage(SparseWords words) {
+        return new MemoryImage(words, readCounters, writeCounters, blockBits);
+    }
+
+    /** {@code words} with a photo of these counters ({@link #counts()}). */
+    MemoryImage photoImage(MemoryPages words) {
+        Counts counts = counts();
+        return new MemoryImage(words, counts.reads(), counts.writes(), blockBits);
     }
 
     /** The counters now, sharing the pages no access touched since the last time. */
@@ -128,27 +140,5 @@ public final class MemoryAccessLog {
     private void count(MutableMemoryContents counters, long address) {
         long counter = address >>> blockBits;
         counters.set(counter, counters.word(counter) + 1);
-    }
-
-    private long[] perCell(MutableMemoryContents counters, long firstAddress, long wordsPerCell, int cells) {
-        if (wordsPerCell < 1 || cells < 0 || firstAddress < 0) {
-            throw new IllegalArgumentException("cells of " + wordsPerCell + " words, " + cells + " cells from "
-                    + firstAddress);
-        }
-        long[] sums = new long[cells];
-        for (int cell = 0; cell < cells; cell++) {
-            long first = (firstAddress + cell * wordsPerCell) >>> blockBits;
-            long last = (firstAddress + (cell + 1) * wordsPerCell - 1) >>> blockBits;
-            long sum = 0;
-            for (long counter = first; counter <= last; counter++) {
-                if (!counters.pageHolds(counter)) {
-                    counter |= MemoryPages.WORDS_PER_PAGE - 1; // skip the untouched page
-                    continue;
-                }
-                sum += counters.word(counter);
-            }
-            sums[cell] = sum;
-        }
-        return sums;
     }
 }

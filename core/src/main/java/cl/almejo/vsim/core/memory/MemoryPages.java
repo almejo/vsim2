@@ -14,7 +14,7 @@ import java.util.TreeSet;
  * {@link MemoryContents} it computes nothing when it is taken (no count, no highest address), so a photo of a big
  * memory costs one map copy and nothing per word, and two photos tell which pages differ by page identity.
  */
-public final class MemoryPages {
+public final class MemoryPages implements SparseWords {
 
     /** How many words one page holds. */
     public static final int WORDS_PER_PAGE = MemoryContents.PAGE_SIZE;
@@ -38,10 +38,15 @@ public final class MemoryPages {
         return new MemoryPages(contents.sharedPages());
     }
 
-    /** The word at {@code address}; 0 for one never set. */
+    @Override
     public long word(long address) {
         long[] page = pages.get(address >>> MemoryContents.PAGE_BITS);
         return page == null ? 0 : page[(int) (address & (MemoryContents.PAGE_SIZE - 1))];
+    }
+
+    @Override
+    public boolean pageHolds(long address) {
+        return pages.containsKey(address >>> MemoryContents.PAGE_BITS);
     }
 
     /** How many pages hold a non-zero word. */
@@ -88,6 +93,11 @@ public final class MemoryPages {
             }
         }
         return bytes;
+    }
+
+    /** {@link #estimatedBytesNotSharedWith} plus this photo's own map, for many photos a few accesses apart. */
+    public long estimatedBytesWithItsMapNotSharedWith(MemoryPages other) {
+        return other == this ? 0 : estimatedBytesNotSharedWith(other) + ENTRY_BYTES * pages.size();
     }
 
     /** A new map with the same page arrays, for a {@link MutableMemoryContents} that starts from this photo. */

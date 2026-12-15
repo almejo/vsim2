@@ -8,6 +8,8 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.simulation.MemoryMapFrame;
 import cl.almejo.vsim.core.simulation.MemoryMapRequest;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.core.command.RemoveElementsCommand;
@@ -209,6 +211,27 @@ class MemoryMapPanelTest {
                 List.of(new MemoryEvent(0x42, MemoryAccess.WRITE, 5)), 5), true);
 
         assertThat(panel.litAccess(0x42)).contains(MemoryAccess.WRITE);
+    }
+
+    @Test
+    void whenTheSimulationGoesBackOnlyTheAccessesItUndoesLightUp() {
+        Component ram = ram("256");
+        place(document, StandardComponentTypes.CLOCK, 100, 0, Map.of());
+        document.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        document.setStepMode(true);
+        document.advanceToNextEvent();
+        document.advanceToNextEvent();
+        waitUntil(() -> document.latestHistory().canRewind());
+        document.rewind(RewindKind.EVENT);
+        waitUntil(() -> document.latestHistory().hasFuture());
+        panel.follow(Set.of(ram.id()));
+        panel.ingest(frame(Map.of(0x10, 5L, 0x20, 3L), Map.of(0x30, 2L), 900), false);
+
+        panel.ingest(frame(Map.of(0x10, 5L, 0x20, 2L), Map.of(0x30, 1L), 800), false);
+
+        assertThat(panel.litIntensity(0x10)).as("read before, and still read").isZero();
+        assertThat(panel.litIntensity(0x20)).isEqualTo(1.0);
+        assertThat(panel.litIntensity(0x30)).isEqualTo(1.0);
     }
 
     @Test

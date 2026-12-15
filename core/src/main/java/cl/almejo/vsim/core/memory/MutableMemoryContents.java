@@ -14,7 +14,7 @@ import java.util.stream.LongStream;
  * page count. {@link #frozenPages()} takes the same kind of shared copy for «volver atrás», without the word scan of
  * {@link MemoryContents}.
  */
-public final class MutableMemoryContents {
+public final class MutableMemoryContents implements SparseWords {
 
     private final TreeMap<Long, long[]> pages;
     /** The pages this object may write in place: created or copied here since the last snapshot. */
@@ -36,6 +36,7 @@ public final class MutableMemoryContents {
         this.frozen = photo;
     }
 
+    @Override
     public long word(long address) {
         long[] page = pages.get(address >>> MemoryContents.PAGE_BITS);
         return page == null ? 0 : page[(int) (address & (MemoryContents.PAGE_SIZE - 1))];
@@ -136,7 +137,7 @@ public final class MutableMemoryContents {
         return frozen;
     }
 
-    /** Whether the page holding {@code address} has a non-zero word, so a reader can skip a page of zeros at once. */
+    @Override
     public boolean pageHolds(long address) {
         return pages.containsKey(address >>> MemoryContents.PAGE_BITS);
     }

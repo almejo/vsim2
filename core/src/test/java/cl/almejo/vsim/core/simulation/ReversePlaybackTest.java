@@ -76,7 +76,7 @@ class ReversePlaybackTest {
 
     private static ReversePlayback playback(SimulationEngine engine, PlaybackBuilder.Limits limits) {
         return new ReversePlayback(engine, engine.engineHistory().orElseThrow(), engine.snapshot(),
-                previous -> previous, limits);
+                windows -> windows, limits);
     }
 
     /** One instant back, building while it waits, in slices {@code timeLeft} cuts. */

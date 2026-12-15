@@ -389,14 +389,14 @@ public final class MemoryMapPanel extends JPanel {
     }
 
     /**
-     * Marks in {@link #touched} the cells read or written since the last frame: their counts went up (all counts
-     * from zero when some went down: the simulation restarted), or a recent access names them. The first frame of a
-     * request has no baseline: only its recent accesses count.
+     * Marks in {@link #touched} the cells read or written since the last frame: their counts changed (up, or down while
+     * the simulation goes back, which undoes them; all counts from zero when some went down otherwise: it restarted),
+     * or a recent access names them. The first frame of a request has no baseline: only its recent accesses count.
      */
     private boolean findTouched(MemoryMapFrame frame) {
         Arrays.fill(touched, NOT_LIT);
         boolean restarted = false;
-        if (baselineReady) {
+        if (baselineReady && !wentBack()) {
             for (int cell = 0; cell < frame.cells() && !restarted; cell++) {
                 restarted = frame.readsAt(cell) < baselineReads[cell] || frame.writesAt(cell) < baselineWrites[cell];
             }
@@ -408,10 +408,10 @@ public final class MemoryMapPanel extends JPanel {
             for (int cell = 0; cell < frame.cells(); cell++) {
                 long readsBefore = restarted ? 0 : baselineReads[cell];
                 long writesBefore = restarted ? 0 : baselineWrites[cell];
-                if (frame.writesAt(cell) > writesBefore) {
+                if (frame.writesAt(cell) != writesBefore) {
                     touched[cell] = LIT_WRITE;
                     any = true;
-                } else if (frame.readsAt(cell) > readsBefore) {
+                } else if (frame.readsAt(cell) != readsBefore) {
                     touched[cell] = LIT_READ;
                     any = true;
                 }
@@ -429,6 +429,11 @@ public final class MemoryMapPanel extends JPanel {
             }
         }
         return any;
+    }
+
+    /** Whether the simulation is before its newest instant: a restarted one has no future. */
+    private boolean wentBack() {
+        return document.playingBackward() || document.latestHistory().hasFuture();
     }
 
     private void light(long now) {

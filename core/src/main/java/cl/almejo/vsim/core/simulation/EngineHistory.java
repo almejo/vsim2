@@ -315,12 +315,13 @@ final class EngineHistory implements Scheduler.Watcher {
         }
     }
 
-    /** Leaves the rebuilt engine at {@code mark}: behind the newest position, no pause waiting, its limit back. */
+    /** Leaves the rebuilt engine at {@code mark}: behind the newest one, with no trace of the way there. */
     private void settleAt(StepMark mark, Place start) {
         replaySequence = mark.inputSequence();
         head = start.newest();
         history.holdBack(mark);
         engine.takePauseRequest();
+        engine.forgetRecentAccesses();
         scheduler.restoreEventLimit(start.eventLimit());
         scheduler.watch(this, nextMark());
     }

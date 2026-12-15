@@ -1,7 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.standard.MemoryAccessLog.MemoryEvent;
-import cl.almejo.vsim.core.component.standard.MemoryBehavior;
+import cl.almejo.vsim.core.component.standard.MemoryImage;
 
 import java.util.Arrays;
 import java.util.List;
@@ -40,21 +40,21 @@ public record MemoryMapFrame(MemoryMapRequest request, long[] reads, long[] writ
     }
 
     /**
-     * The frame of {@code memory} for {@code request}, on the simulation thread. Cost: the access log's sums (at most
+     * The frame of {@code memory} for {@code request}, on the simulation thread. Cost: the counters' sums (at most
      * one counter per block of words) plus one word per cell, never a pass over the whole memory.
      */
-    static MemoryMapFrame capture(MemoryBehavior memory, MemoryMapRequest request, List<MemoryEvent> recent,
+    static MemoryMapFrame capture(MemoryImage memory, MemoryMapRequest request, List<MemoryEvent> recent,
                                   long time) {
         long first = request.firstAddress();
         long wordsPerCell = request.wordsPerCell();
         int cells = request.cells();
         long[] values = new long[cells];
         for (int cell = 0; cell < cells; cell++) {
-            values[cell] = memory.liveWord(first + cell * wordsPerCell);
+            values[cell] = memory.word(first + cell * wordsPerCell);
         }
-        return new MemoryMapFrame(request, memory.accessLog().readsPerCell(first, wordsPerCell, cells),
-                memory.accessLog().writesPerCell(first, wordsPerCell, cells), values, recent, time,
-                memory.accessLog().wordsPerCounter());
+        return new MemoryMapFrame(request, memory.readsPerCell(first, wordsPerCell, cells),
+                memory.writesPerCell(first, wordsPerCell, cells), values, recent, time,
+                memory.wordsPerCounter());
     }
 
     public int cells() {

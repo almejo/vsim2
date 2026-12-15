@@ -1096,6 +1096,15 @@ public final class SimulationEngine {
         return instances.values();
     }
 
+    /** The memory map lights none of the accesses made so far: they were re-simulated to get where the engine is. */
+    void forgetRecentAccesses() {
+        for (ComponentInstance instance : instances.values()) {
+            if (instance.behavior instanceof MemoryBehavior memory) {
+                memory.accessLog().drainRecent();
+            }
+        }
+    }
+
     /** Every problem of the circuit now: shorts and what is wrong in the wiring. */
     List<Problem> problems() {
         List<Problem> problems = new ArrayList<>();

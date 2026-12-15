@@ -4,7 +4,6 @@ import cl.almejo.vsim.core.simulation.history.StepMark;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.UnaryOperator;
@@ -34,7 +33,7 @@ final class PlaybackBuilder {
     private final EngineHistory history;
     private final EngineHistory.Place start;
     private final ShownValues shown;
-    private final UnaryOperator<Map<String, TerminalWindowFrame>> terminals;
+    private final UnaryOperator<OpenWindows> windows;
     private final Limits limits;
     /** Where what is still to build ends (excluded). */
     private StepMark end;
@@ -56,14 +55,14 @@ final class PlaybackBuilder {
 
     /**
      * @param start     where the engine is: the pieces end there, and a failure puts it back there
-     * @param terminals the Terminal frames of the engine now, given the ones of the instant before
+     * @param windows   what the other windows show of the engine now, given the instant before
      */
     PlaybackBuilder(EngineHistory history, EngineHistory.Place start, ShownValues shown,
-                    UnaryOperator<Map<String, TerminalWindowFrame>> terminals, Limits limits) {
+                    UnaryOperator<OpenWindows> windows, Limits limits) {
         this.history = history;
         this.start = start;
         this.shown = shown;
-        this.terminals = terminals;
+        this.windows = windows;
         this.limits = limits;
         this.end = start.cursor();
         this.photoIndex = history.photoCount() - 1;
@@ -150,7 +149,7 @@ final class PlaybackBuilder {
     }
 
     private void addFrame(StepMark mark) {
-        gatherer.add(mark, terminals.apply(gatherer.previousTerminals()));
+        gatherer.add(mark, windows.apply(gatherer.previousWindows()));
     }
 
     /** Whether {@code mark} is not the last instant to build: splitting there would leave the same stretch again. */

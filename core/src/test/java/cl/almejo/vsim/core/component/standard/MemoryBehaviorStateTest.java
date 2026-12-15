@@ -70,8 +70,8 @@ class MemoryBehaviorStateTest {
         read(harness, 3);
         memory.restoreState(saved);
 
-        assertThat(memory.liveWord(2)).isEqualTo(0x11);
-        assertThat(memory.liveWord(3)).isZero();
+        assertThat(memory.liveImage().word(2)).isEqualTo(0x11);
+        assertThat(memory.liveImage().word(3)).isZero();
         assertThat(memory.visibleState()).isEqualTo(shownThen);
         assertThat(memory.accessLog().writes(2)).isEqualTo(1);
         assertThat(memory.accessLog().writes(3)).isZero();
