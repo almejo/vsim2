@@ -26,6 +26,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ComponentIcon;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.theme.WrappedToolTip;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.DropMode;
@@ -109,8 +110,6 @@ public final class PalettePanel extends JPanel {
             ComponentCategory.SEQUENTIAL, ComponentCategory.MEMORY, ComponentCategory.INPUT_OUTPUT,
             ComponentCategory.DEBUG);
     static final int ICON_SIZE = 24;
-    /** Width of a help tooltip before it wraps, in pixels. */
-    private static final int HELP_WIDTH = 260;
 
     /** The sections above the categories, «Favoritos» and «Recientes», and the empty hint row of «Favoritos» and the «no results» row of a search that finds nothing. */
     enum TopSection { FAVORITES, EMPTY, RECENT, NO_RESULTS }
@@ -868,17 +867,12 @@ public final class PalettePanel extends JPanel {
 
     /**
      * The palette tooltip of {@code entry}: the first paragraph of its «Descripción» ({@link Descriptions#summary}),
-     * wrapped to {@link #HELP_WIDTH}, or null (no tooltip).
+     * wrapped ({@link WrappedToolTip}), or null (no tooltip).
      */
     static String help(PaletteEntry entry) {
         return Descriptions.summary(entry.type(), entry.parameters())
-                .map(text -> "<html><body style='width:" + HELP_WIDTH + "px'>" + escapeHtml(text) + "</body></html>")
+                .map(WrappedToolTip::of)
                 .orElse(null);
-    }
-
-    /** {@code text} safe inside a tooltip's HTML: «A<B» and «<<» are text, not tags. */
-    private static String escapeHtml(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     /** The tooltip the palette shows over the entry of {@code typeId}, if any. Package-private for tests. */

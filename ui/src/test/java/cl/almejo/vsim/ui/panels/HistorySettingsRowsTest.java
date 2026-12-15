@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JCheckBox;
+import javax.swing.JLabel;
 import javax.swing.JSpinner;
 import java.util.Optional;
 
@@ -138,9 +139,33 @@ class HistorySettingsRowsTest {
         assertThat(photoModel.getMinimum()).isEqualTo(AppPreferences.MINIMUM_EVENTS_PER_PHOTO);
         assertThat(photoModel.getMaximum()).isEqualTo(AppPreferences.MAXIMUM_EVENTS_PER_PHOTO);
         assertThat(megabytes().getAccessibleContext().getAccessibleName()).isEqualTo("Memoria (MB)");
-        assertThat(eventsPerPhoto().getAccessibleContext().getAccessibleName()).isEqualTo("Una foto cada (eventos)");
-        assertThat(eventsPerPhoto().getToolTipText()).isEqualTo(
-                cl.almejo.vsim.ui.i18n.Messages.text("preferences.eventsPerPhoto.tooltip"));
+        assertThat(eventsPerPhoto().getAccessibleContext().getAccessibleName()).isEqualTo("Eventos por foto");
+    }
+
+    @Test
+    void theNumbersAreExplainedOverTheirNamesAndTheirBoxes() {
+        assertThat(megabytes().getToolTipText()).startsWith("<html>").contains("memoria");
+        assertThat(eventsPerPhoto().getToolTipText()).startsWith("<html>").contains("una copia completa");
+        assertThat(labelOf(megabytes()).getToolTipText()).isEqualTo(megabytes().getToolTipText());
+        assertThat(labelOf(eventsPerPhoto()).getToolTipText()).isEqualTo(eventsPerPhoto().getToolTipText());
+    }
+
+    @Test
+    void eachNumberIsOneLineWithItsWholeName() {
+        panel.setSize(240, 700);
+        layOut(panel);
+        for (JSpinner spinner : java.util.List.of(megabytes(), eventsPerPhoto())) {
+            JLabel label = labelOf(spinner);
+            assertThat(label.getWidth()).as(label.getText()).isGreaterThanOrEqualTo(label.getPreferredSize().width);
+            assertThat(label.getY()).isBetween(spinner.getY(), spinner.getY() + spinner.getHeight());
+        }
+    }
+
+    private JLabel labelOf(JSpinner spinner) {
+        return java.util.Arrays.stream(panel.getComponents())
+                .filter(JLabel.class::isInstance).map(JLabel.class::cast)
+                .filter(label -> label.getLabelFor() == spinner)
+                .findFirst().orElseThrow();
     }
 
     @Test

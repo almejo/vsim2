@@ -10,6 +10,7 @@ import cl.almejo.vsim.ui.paint.TextFont;
 import cl.almejo.vsim.ui.panels.FocusEvents;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.theme.SwitchBox;
+import cl.almejo.vsim.ui.theme.WrappedToolTip;
 import cl.almejo.vsim.ui.wiring.InvertModifierNames;
 import com.formdev.flatlaf.FlatLaf;
 
@@ -288,7 +289,7 @@ public final class PreferencesForm {
         eventsPerPhotoSpinner.setModel(new SpinnerNumberModel(preferences.eventsPerPhoto(),
                 AppPreferences.MINIMUM_EVENTS_PER_PHOTO, AppPreferences.MAXIMUM_EVENTS_PER_PHOTO,
                 AppPreferences.MINIMUM_EVENTS_PER_PHOTO));
-        eventsPerPhotoSpinner.setToolTipText(Messages.text("preferences.eventsPerPhoto.tooltip"));
+        eventsPerPhotoSpinner.setToolTipText(WrappedToolTip.of(Messages.text("preferences.eventsPerPhoto.tooltip")));
         eventsPerPhotoSpinner.addChangeListener(
                 event -> preferences.setEventsPerPhoto((Integer) eventsPerPhotoSpinner.getValue()));
     }
@@ -297,7 +298,8 @@ public final class PreferencesForm {
     private void wireHistoryMegabytes() {
         historyMegabytesSpinner.setModel(new SpinnerNumberModel(preferences.historyMegabytes(),
                 AppPreferences.MINIMUM_HISTORY_MEGABYTES, AppPreferences.MAXIMUM_HISTORY_MEGABYTES, 8));
-        historyMegabytesSpinner.setToolTipText(Messages.text("preferences.historyMegabytes.tooltip"));
+        historyMegabytesSpinner.setToolTipText(
+                WrappedToolTip.of(Messages.text("preferences.historyMegabytes.tooltip")));
         historyMegabytesSpinner.addChangeListener(
                 event -> preferences.setHistoryMegabytes((Integer) historyMegabytesSpinner.getValue()));
     }

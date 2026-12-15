@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.simulation.history.HistoryOverride;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.theme.WrappedToolTip;
 
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
@@ -16,7 +17,7 @@ import java.util.Optional;
  * «Historia para volver atrás» in the circuit's properties (nothing selected): the memory limit and the photo
  * interval of this circuit's history, or Preferencias' while «Usar los valores de Preferencias» is checked (the
  * spinners then show the preferences' values, following them live, and are disabled). Unchecking starts them with those
- * same values. Each change is one undo step of the circuit; undo and redo move the controls. Same bounds, labels and
+ * same values. Each change is one undo step of the circuit; undo and redo move the controls. Same bounds and
  * tooltips as Preferencias ▸ Simulación.
  */
 final class HistorySettingsRows {
@@ -39,12 +40,11 @@ final class HistorySettingsRows {
     HistorySettingsRows(OpenDocument openDocument, AppPreferences preferences) {
         this.openDocument = openDocument;
         this.preferences = preferences;
-        useDefaults.setToolTipText(Messages.text("properties.history.useDefaults.tooltip"));
-        megabytes.setToolTipText(Messages.text("preferences.historyMegabytes.tooltip"));
+        useDefaults.setToolTipText(WrappedToolTip.of(Messages.text("properties.history.useDefaults.tooltip")));
+        megabytes.setToolTipText(WrappedToolTip.of(Messages.text("preferences.historyMegabytes.tooltip")));
         megabytes.getAccessibleContext().setAccessibleName(Messages.text("properties.history.megabytes"));
-        eventsPerPhoto.setToolTipText(Messages.text("preferences.eventsPerPhoto.tooltip"));
-        eventsPerPhoto.getAccessibleContext().setAccessibleName(Messages.text("preferences.eventsPerPhoto") + " ("
-                + Messages.text("preferences.eventsPerPhoto.unit") + ")");
+        eventsPerPhoto.setToolTipText(WrappedToolTip.of(Messages.text("preferences.eventsPerPhoto.tooltip")));
+        eventsPerPhoto.getAccessibleContext().setAccessibleName(Messages.text("properties.history.eventsPerPhoto"));
         useDefaults.addActionListener(event -> choiceMade());
         megabytes.addChangeListener(event -> valueEdited());
         eventsPerPhoto.addChangeListener(event -> valueEdited());
@@ -56,16 +56,17 @@ final class HistorySettingsRows {
     void addTo(Container panel) {
         panel.add(new SectionHeader(Messages.text("properties.history.section")), FULL_WIDTH + ", gaptop 6");
         panel.add(useDefaults, FULL_WIDTH);
-        JLabel megabytesLabel = new JLabel(Messages.text("properties.history.megabytes"));
-        megabytesLabel.setLabelFor(megabytes);
-        panel.add(megabytesLabel);
-        panel.add(megabytes, "growx, wmin 64lp");
-        JLabel photoLabel = new JLabel(Messages.text("preferences.eventsPerPhoto"));
-        photoLabel.setLabelFor(eventsPerPhoto);
-        panel.add(photoLabel);
-        panel.add(eventsPerPhoto, "growx, wmin 64lp");
-        // the unit under the spinner, not beside it: a narrow panel never squeezes the number out of its box
-        panel.add(new JLabel(Messages.text("preferences.eventsPerPhoto.unit")), "skip 1, gaptop 0");
+        addRow(panel, "properties.history.megabytes", megabytes);
+        addRow(panel, "properties.history.eventsPerPhoto", eventsPerPhoto);
+    }
+
+    /** The unit is in the label, so a row is one line even in a narrow panel; the label explains itself like its box. */
+    private static void addRow(Container panel, String labelKey, JSpinner spinner) {
+        JLabel label = new JLabel(Messages.text(labelKey));
+        label.setLabelFor(spinner);
+        label.setToolTipText(spinner.getToolTipText());
+        panel.add(label);
+        panel.add(spinner, "growx, wmin 64lp");
     }
 
     /** Puts the controls on the circuit's own settings, or on the preferences' values while it follows them. */
