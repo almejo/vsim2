@@ -95,6 +95,7 @@ final class TipCircuits {
         builders.put("step-by-step.vsim", TipCircuits::stepByStep);
         builders.put("restart.vsim", TipCircuits::restart);
         builders.put("breakpoint.vsim", TipCircuits::breakpoint);
+        builders.put("rewind.vsim", TipCircuits::rewind);
         builders.put("short-circuit.vsim", TipCircuits::shortCircuit);
         builders.put("truth-table.vsim", TipCircuits::truthTable);
         builders.put("circuit-from-expressions.vsim", TipCircuits::circuitFromExpressions);
@@ -777,6 +778,15 @@ final class TipCircuits {
         builder.wire(16, 5, 22, 5);
         builder.placeByPin(BreakpointTypes.BREAKPOINT, new GridPoint(22, 5), 0,
                 Map.of(StandardComponentTypes.WIDTH, 4, StandardComponentTypes.VALUE, "9"), "");
+        return builder.document;
+    }
+
+    /** «Volver atrás»: a clock on a 4-bit counter, to step forward a few events and go back with F4. */
+    private static CircuitDocument rewind() {
+        Builder builder = new Builder("Volver atrás");
+        builder.counterAt(10, 3);
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(10, 14), 0, NO_PARAMETERS, "");
+        builder.wire(10, 14, 20, 14, 20, 10);
         return builder.document;
     }
 

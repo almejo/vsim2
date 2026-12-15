@@ -76,6 +76,10 @@ class NewsFileTest {
         assertThat(NewsFiles.load("0.10").orElseThrow().steps()).extracting(NewsStep::textKey)
                 .contains("whatsNew.minimap.text", "whatsNew.verilog.text", "whatsNew.machineToCircuit.text",
                         "whatsNew.mirror.text");
+        assertThat(NewsFiles.load("0.11").orElseThrow().steps()).extracting(NewsStep::textKey)
+                .containsExactly("whatsNew.rewind.text");
+        assertThat(NewsFiles.load("0.11").orElseThrow().steps().get(0).targetId()).isEqualTo(NewsTargets.TOOLBAR_REWIND);
+        assertThat(NewsFiles.forRunning("0.10")).map(NewsFile::version).contains("0.10");
         assertThat(NewsFiles.forRunning("0.1")).isEmpty();
         assertThat(NewsFiles.forRunning("unknown")).isEmpty();
     }
@@ -107,7 +111,7 @@ class NewsFileTest {
                     .contains("whatsNew.preferences.text", "whatsNew.lens.text", "whatsNew.toolsMenu.text",
                             "whatsNew.logicMenu.text", "whatsNew.shortView.text", "whatsNew.reopenTab.text", "whatsNew.stateMachines.text");
             for (NewsStep step : concat(NewsFiles.load("0.8").orElseThrow(), next,
-                    NewsFiles.load("0.10").orElseThrow())) {
+                    NewsFiles.load("0.10").orElseThrow(), NewsFiles.load("0.11").orElseThrow())) {
                 assertThat(NewsTargets.find(view, step.targetId())).as(step.targetId()).isPresent();
                 for (Locale locale : List.of(Locale.forLanguageTag("es"), Locale.ENGLISH)) {
                     ResourceBundle bundle = Messages.bundle(locale);
