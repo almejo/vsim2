@@ -14,12 +14,18 @@ import org.junit.jupiter.api.Test;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.JLabel;
+import javax.swing.JSeparator;
 import javax.swing.LookAndFeel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import java.awt.Container;
 import java.awt.Cursor;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -441,6 +447,43 @@ class StatusBarTest {
         removeIndicator.run();
 
         assertThat(statusBar.getComponentCount()).isEqualTo(before);
+    }
+
+    @Test
+    void aSimulationIndicatorSitsRightAfterTheTimeAndSpeedBehindASeparatorThatGoesWithIt() throws Exception {
+        statusBar.showSnapshot(snapshot(true, 0, Optional.empty()));
+        statusBar.showSpeed(12);
+        statusBar.showSelection(2);
+        JLabel indicator = new JLabel("Historia 12 / 64 MB");
+        int before = statusBar.getComponentCount();
+
+        Runnable remove = statusBar.addSimulationIndicator(indicator);
+        statusBar.setSize(1200, 24);
+        statusBar.doLayout();
+        indicator.getParent().doLayout();
+
+        Rectangle shown = SwingUtilities.convertRectangle(indicator.getParent(),
+                indicator.getBounds(), statusBar);
+        JLabel speed = statusBar.achievedSpeedLabel();
+        assertThat(shown.x).isGreaterThan(speed.getX() + speed.getWidth());
+        assertThat(shown.x + shown.width).isLessThanOrEqualTo(statusBar.selectionLabel().getX());
+        JSeparator separator = separatorBefore(indicator);
+        assertThat(separator.isVisible()).isTrue();
+        assertThat(separator.getOrientation()).isEqualTo(SwingConstants.VERTICAL);
+
+        indicator.setVisible(false);
+        SwingUtilities.invokeAndWait(() -> { }); // the hidden event is posted, as in the window
+
+        assertThat(indicator.getParent().isVisible()).as("the separator goes with the indicator").isFalse();
+
+        remove.run();
+        assertThat(statusBar.getComponentCount()).isEqualTo(before);
+    }
+
+    private static JSeparator separatorBefore(JLabel indicator) {
+        Container strip = indicator.getParent();
+        int index = Arrays.asList(strip.getComponents()).indexOf(indicator);
+        return (JSeparator) strip.getComponent(index - 1);
     }
 
     private static SimulationSnapshot at(long time, boolean running) {

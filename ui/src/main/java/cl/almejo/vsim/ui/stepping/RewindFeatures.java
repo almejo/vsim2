@@ -76,7 +76,7 @@ public final class RewindFeatures {
         NewsTargets.register(rewindButton, NewsTargets.TOOLBAR_REWIND, NewsTargets.Side.BELOW);
         addMenuItems(view);
         addToolbarButtons(view.toolBar());
-        teardown.add(view.statusBar().addIndicator(historyMeter));
+        teardown.add(view.statusBar().addSimulationIndicator(historyMeter));
         teardown.add(view.registerShortcutAction("simulation.keepHistory", keepHistoryAction));
         teardown.add(view.registerShortcutAction("simulation.rewind", rewindAction));
         teardown.add(view.registerShortcutAction("simulation.rewindToClockEdge", rewindToClockEdgeAction));

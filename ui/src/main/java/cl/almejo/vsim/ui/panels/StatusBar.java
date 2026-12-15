@@ -11,8 +11,12 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSeparator;
+import javax.swing.SwingConstants;
 import javax.swing.Timer;
+import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.event.ComponentListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -35,6 +39,8 @@ public final class StatusBar extends JPanel {
     private static final String YIELDING_CONSTRAINTS = "wmin 0";
     private static final String ACTIVITY_CONSTRAINTS = "hidemode 3, wmin 0";
     private static final String INDICATOR_CONSTRAINTS = "";
+    /** Between a simulation indicator's separator and the indicator, in MigLayout units. */
+    private static final String SIMULATION_INDICATOR_GAP = "6";
 
     private final JLabel simulation = new JLabel();
     private final JLabel time = new JLabel();
@@ -71,6 +77,8 @@ public final class StatusBar extends JPanel {
     private final List<JComponent> activities = new ArrayList<>();
     /** What extensions always show (the AI's state), in the stable zone at the right end. */
     private final List<JComponent> indicators = new ArrayList<>();
+    /** What extensions show of the simulation's state (the history meter), right after the time and the speed. */
+    private final JPanel simulationIndicators = new JPanel(new MigLayout("insets 0, gap 0"));
     /** The zoom control, at the very end (after the indicators); null until the window gives it. */
     private ZoomControl zoomControl;
 
@@ -80,12 +88,13 @@ public final class StatusBar extends JPanel {
 
     /** {@code noticeTimerFactory} builds the one-shot timer that hides a notice; tests pass a fake. */
     public StatusBar(Function<Runnable, Timer> noticeTimerFactory) {
-        // Columns, one per component before the push: state, time, speed, selection, hint (yields), notice (yields),
-        // the notice's button (hidemode 2: size 0 but its cell stays), the gesture phrase (yields).
+        // Columns, one per component before the push: state, time, speed, the simulation's indicators (the history
+        // meter), selection, hint (yields), notice (yields), the notice's button (hidemode 2: size 0 but its cell
+        // stays), the gesture phrase (yields).
         // Zones by priority (B01): when the bar is short the gesture help and the notice give way first (their whole
         // text stays in the tooltip), then an activity and the zoom slider; the state, the problems, the indicators
         // and the zoom percentage keep their width.
-        super(new MigLayout("insets 2 8 2 8", "[][][][][shrinkprio " + YIELDING_PRIORITY + "][shrinkprio "
+        super(new MigLayout("insets 2 8 2 8", "[][][][][][shrinkprio " + YIELDING_PRIORITY + "][shrinkprio "
                 + YIELDING_PRIORITY + "][][shrinkprio " + YIELDING_PRIORITY + "]push[][]"));
         noticeTimer = noticeTimerFactory.apply(this::hideNotice);
         add(simulation);
@@ -93,6 +102,10 @@ public final class StatusBar extends JPanel {
         add(time);
         achievedSpeed.setToolTipText(Messages.text("status.speedTip"));
         add(achievedSpeed);
+        simulationIndicators.setOpaque(false);
+        simulationIndicators.setVisible(false);
+        // hidemode 2 (size 0, cell kept) as for the notice's button: the columns after it keep their priorities
+        add(simulationIndicators, "hidemode 2, growy");
         add(selection);
         add(hint, YIELDING_CONSTRAINTS);
         add(notice, YIELDING_CONSTRAINTS);
@@ -298,6 +311,40 @@ public final class StatusBar extends JPanel {
         indicators.add(indicator);
         revalidate();
         return () -> removeStrip(indicators, indicator);
+    }
+
+    /**
+     * Adds {@code indicator} (a state of the simulation, like the history meter) to the left group, right after the
+     * time and the achieved speed, behind a vertical separator that comes and goes with it: the indicator's own
+     * visibility says whether both are shown. Returns what takes it back.
+     */
+    public Runnable addSimulationIndicator(JComponent indicator) {
+        JPanel strip = new JPanel(new MigLayout("insets 0, gap " + SIMULATION_INDICATOR_GAP, "[][]", "[grow, fill]"));
+        strip.setOpaque(false);
+        strip.add(new JSeparator(SwingConstants.VERTICAL), "growy");
+        strip.add(indicator, "aligny center");
+        ComponentListener follower = ComponentEvents.onShownOrHidden(() -> followIndicator(strip, indicator));
+        indicator.addComponentListener(follower);
+        simulationIndicators.add(strip, ACTIVITY_CONSTRAINTS);
+        followIndicator(strip, indicator);
+        return () -> {
+            indicator.removeComponentListener(follower);
+            simulationIndicators.remove(strip);
+            followIndicator(strip, indicator);
+        };
+    }
+
+    /** The strip shows while its indicator does, and the group while one of its strips does. */
+    private void followIndicator(JComponent strip, JComponent indicator) {
+        strip.setVisible(indicator.isVisible());
+        boolean anyShown = Stream.of(simulationIndicators.getComponents()).anyMatch(Component::isVisible);
+        simulationIndicators.setVisible(anyShown);
+        revalidate();
+        repaint();
+    }
+
+    JLabel selectionLabel() {
+        return selection;
     }
 
     private int indexAfterFailure() {

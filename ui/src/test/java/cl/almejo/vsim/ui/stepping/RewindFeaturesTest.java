@@ -368,7 +368,12 @@ class RewindFeaturesTest {
         int advance = bar.indexOf(stepMode.advanceButton());
         assertThat(bar.subList(advance - 3, advance)).containsExactly(
                 features.rewindClockCycleButton(), features.rewindToClockEdgeButton(), features.rewindButton());
-        assertThat(features.historyMeter().getParent()).isSameAs(view.statusBar());
+        java.awt.Component group = features.historyMeter();
+        while (group.getParent() != view.statusBar()) {
+            group = group.getParent();
+        }
+        assertThat(view.statusBar().getComponentZOrder(group)).as("with the simulation's time: after the state, the"
+                + " time and the speed").isEqualTo(3);
         assertThat(view.shortcutActions()).containsKeys("simulation.rewind", "simulation.rewindToClockEdge",
                 "simulation.rewindClockCycle", "simulation.keepHistory");
     }
@@ -384,7 +389,7 @@ class RewindFeaturesTest {
         features.dispose();
 
         assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 3);
-        assertThat(features.historyMeter().getParent()).isNull();
+        assertThat(SwingUtilities.isDescendingFrom(features.historyMeter(), view.statusBar())).isFalse();
         assertThat(view.menu(MenuId.SIMULATION).getMenuComponentCount()).isEqualTo(menuItems - 4);
         assertThat(preferences.listenerCount()).isEqualTo(listeners - 1);
         assertThat(openDocument.historySwitchListenerCount()).isEqualTo(switchListeners - 1);
