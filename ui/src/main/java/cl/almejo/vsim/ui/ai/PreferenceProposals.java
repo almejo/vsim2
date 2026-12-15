@@ -40,6 +40,11 @@ public final class PreferenceProposals {
         this.preferences = Objects.requireNonNull(preferences, "preferences");
     }
 
+    /** The user's memory limit for the history of «volver atrás», in bytes: the AI switches the history on with it. */
+    public long historyLimitBytes() {
+        return preferences.historyLimitBytes();
+    }
+
     /** Shows a new proposal; {@link AutomationError#INVALID_PARAMETER} for a value the preference does not offer. */
     public PreferenceProposal propose(ProposedPreference preference, String value, String reason) {
         Objects.requireNonNull(preference, "preference");

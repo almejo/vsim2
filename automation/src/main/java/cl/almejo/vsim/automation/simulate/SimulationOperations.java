@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -136,6 +137,14 @@ public final class SimulationOperations {
         } else {
             started.receipt().complete(receipt);
         }
+    }
+
+    /**
+     * Switches the history of «volver atrás» on ({@code true}, keeping the user's MB limit) or off ({@code false}),
+     * or only reads it ({@code empty}); the receipt carries its status. The AI never sets the limit.
+     */
+    public SimulationReceipt history(DocumentId document, Optional<Boolean> enabled) {
+        return run(new SimulationRequest.History(document, enabled));
     }
 
     /** One step of {@code kind}; {@code eventBudget} 0 means {@value #DEFAULT_EVENT_BUDGET}. Paused only. */

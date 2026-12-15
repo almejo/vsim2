@@ -13,6 +13,8 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.simulation.InputOutcome;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
+import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.truthtable.Preparation;
 import cl.almejo.vsim.core.truthtable.TruthTableScope;
@@ -93,6 +95,42 @@ class SimulationOperationsTest {
         assertError(() -> operations.step(DOCUMENT, StepKind.NEXT_CLOCK_EDGE, 10_001, 0),
                 AutomationError.INVALID_PARAMETER);
         assertThat(host.requests).isEmpty();
+    }
+
+    @Test
+    void theBackwardKindsAreCountsLikeTheForwardOnes() {
+        operations.step(DOCUMENT, StepKind.PREVIOUS_EVENT, 3, 0);
+        operations.step(DOCUMENT, StepKind.PREVIOUS_CLOCK_CYCLE, 1, 0);
+
+        assertThat(host.requests).containsExactly(
+                new SimulationRequest.Step(DOCUMENT, StepKind.PREVIOUS_EVENT, 3, SimulationOperations.DEFAULT_EVENT_BUDGET),
+                new SimulationRequest.Step(DOCUMENT, StepKind.PREVIOUS_CLOCK_CYCLE, 1,
+                        SimulationOperations.DEFAULT_EVENT_BUDGET));
+        assertError(() -> operations.step(DOCUMENT, StepKind.PREVIOUS_CLOCK_EDGE, 10_001, 0),
+                AutomationError.INVALID_PARAMETER);
+        assertThat(host.requests).hasSize(2);
+    }
+
+    @Test
+    void theHistoryIsSwitchedOrAskedWithoutAnyLimitTheAiCouldChange() {
+        operations.history(DOCUMENT, Optional.of(true));
+        operations.history(DOCUMENT, Optional.empty());
+
+        assertThat(host.requests).containsExactly(new SimulationRequest.History(DOCUMENT, Optional.of(true)),
+                new SimulationRequest.History(DOCUMENT, Optional.empty()));
+        assertThat(SimulationRequest.History.class.getRecordComponents()).extracting(component -> component.getName())
+                .containsExactly("document", "enabled");
+    }
+
+    @Test
+    void theHistoryStatusIsTheSummaryInTimes() {
+        HistorySummary summary = new HistorySummary(true, 12, 4_096, 1_000_000, Optional.of(new Position(10, 40)),
+                Optional.of(new Position(30, 90)), Optional.of(new Position(50, 120)));
+
+        assertThat(HistoryStatus.of(summary)).isEqualTo(new HistoryStatus(true, 12, Optional.of("40"),
+                Optional.of("90"), Optional.of("120")));
+        assertThat(HistoryStatus.of(HistorySummary.off(5))).isEqualTo(
+                new HistoryStatus(false, 0, Optional.empty(), Optional.empty(), Optional.empty()));
     }
 
     @Test

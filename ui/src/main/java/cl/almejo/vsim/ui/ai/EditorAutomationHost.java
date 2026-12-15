@@ -36,6 +36,7 @@ import cl.almejo.vsim.automation.present.PresentationPace;
 import cl.almejo.vsim.automation.present.PresentationSettings;
 import cl.almejo.vsim.automation.present.StepPacer;
 import cl.almejo.vsim.ui.app.Listeners;
+import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.sheets.SheetAnchors;
 
@@ -139,7 +140,8 @@ public final class EditorAutomationHost implements AutomationHost {
         this.reads = new ReadHostSupport(windowsOf);
         // An id VSim never gave is an INVALID_REFERENCE, a closed circuit's DOCUMENT_CLOSED (documentOf).
         this.simulation = new SimulationHostSupport(id -> Optional.of(placeOf(id)), SwingUtilities::invokeLater,
-                queue);
+                queue, () -> proposals.map(PreferenceProposals::historyLimitBytes)
+                .orElseGet(() -> AppPreferences.inMemory().historyLimitBytes()));
         this.edits = new EditHostSupport(id -> Optional.of(placeOf(id)), this.windows::libraryComponents, queue);
         this.exports = new ExportHostSupport(windowsOf, UserFolders::documents,
                 ForkJoinPool.commonPool(), SwingUtilities::invokeLater, Clock.systemDefaultZone(),

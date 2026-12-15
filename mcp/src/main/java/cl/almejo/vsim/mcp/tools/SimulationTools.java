@@ -11,6 +11,7 @@ import cl.almejo.vsim.automation.simulate.TruthTableView;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Simulating with budgets and receipts (A§7): pause / resume / restart, explicit inputs, steps, signals and truth
@@ -51,22 +52,43 @@ final class SimulationTools {
     }
 
     private static Tool simulation(AutomationApi api) {
-        return new Tool(SIMULATION, "Pause, resume or restart the simulation",
+        return new Tool(SIMULATION, "Pause, resume, restart or read the simulation, and keep its history",
                 "pause and resume as «Pausar» / «Iniciar» (resume leaves «Paso a paso»); restart as «Reiniciar»: "
-                        + "time 0, switches where they are. VSim never pauses or resumes by itself what the user "
-                        + "started: steps need a paused simulation.",
+                        + "time 0, switches where they are; status changes nothing. VSim never pauses or resumes by "
+                        + "itself what the user started: steps need a paused simulation. history on|off, done "
+                        + "before the action, keeps the history vsim_step goes back with (the user's memory "
+                        + "limit); the answer's history reports it.",
                 Schema.object("")
                         .property("document", Common.document())
-                        .property("action", Schema.enumeration("What to do", List.of("pause", "resume", "restart")))
+                        .property("action", Schema.enumeration("What to do",
+                                List.of("pause", "resume", "restart", "status")))
+                        .property("history", Schema.enumeration("Switch the history on or off first",
+                                List.of("on", "off")))
                         .required("document", "action").build(),
                 Common.simulationReceipt(), Tool.Hints.CHANGES_IDEMPOTENT,
                 List.of(Map.of("document", "circuit-1", "action", "pause")),
-                arguments -> receipt(switch (arguments.string("action")) {
-                    case "pause" -> api.pause(arguments.document());
-                    case "resume" -> api.resume(arguments.document());
-                    case "restart" -> api.restart(arguments.document());
-                    default -> throw arguments.invalid("action", "is pause, resume or restart");
-                }));
+                arguments -> simulationCall(api, arguments));
+    }
+
+    private static Tool.Output simulationCall(AutomationApi api, Arguments arguments) {
+        String action = arguments.string("action");
+        if (!List.of("pause", "resume", "restart", "status").contains(action)) {
+            throw arguments.invalid("action", "is pause, resume, restart or status");
+        }
+        SimulationReceipt switched = null;
+        if (arguments.has("history")) {
+            String history = arguments.string("history");
+            if (!List.of("on", "off").contains(history)) {
+                throw arguments.invalid("history", "is on or off");
+            }
+            switched = api.history(arguments.document(), Optional.of("on".equals(history)));
+        }
+        return receipt(switch (action) {
+            case "pause" -> api.pause(arguments.document());
+            case "resume" -> api.resume(arguments.document());
+            case "restart" -> api.restart(arguments.document());
+            default -> switched != null ? switched : api.history(arguments.document(), Optional.empty());
+        });
     }
 
     private static Tool setInputs(AutomationApi api) {
@@ -107,12 +129,15 @@ final class SimulationTools {
         return new Tool(STEP, "Step the simulation",
                 "Advances a paused simulation within an event budget: NEXT_EVENT (amount = how many «Avanzar»), "
                         + "NEXT_CLOCK_EDGE (clock edges, rising or falling), NEXT_CLOCK_CYCLE (falling edges; "
-                        + "clockEdge names the edge reached) or DURATION (simulation time; one gate delay is 1). A "
-                        + "running simulation is SIMULATION_BUSY: pause it first.",
+                        + "clockEdge names the edge reached) or DURATION (simulation time; one gate delay is 1). "
+                        + "PREVIOUS_EVENT, PREVIOUS_CLOCK_EDGE and PREVIOUS_CLOCK_CYCLE go back amount times, only "
+                        + "with the history on (vsim_simulation history on; NOT_ALLOWED if off or nothing earlier). "
+                        + "A running simulation is SIMULATION_BUSY: pause it first.",
                 Schema.object("")
                         .property("document", Common.document())
                         .property("kind", Schema.enumeration("How far", List.of("NEXT_EVENT", "NEXT_CLOCK_EDGE",
-                                "NEXT_CLOCK_CYCLE", "DURATION")))
+                                "NEXT_CLOCK_CYCLE", "DURATION", "PREVIOUS_EVENT", "PREVIOUS_CLOCK_EDGE",
+                                "PREVIOUS_CLOCK_CYCLE")))
                         .property("amount", Schema.integer("A count (1 to " + SimulationOperations.MAXIMUM_STEP_COUNT
                                 + ") or a duration (1 to " + SimulationOperations.MAXIMUM_DURATION + "); 1 by "
                                 + "default", 1, SimulationOperations.MAXIMUM_DURATION))

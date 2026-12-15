@@ -12,6 +12,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 ### Agregado
 
 - Volver atrás en la simulación: Simulación ▸ «Guardar historia para volver atrás» (apagada al comienzo, se recuerda) y tres acciones espejo de los avances, en el menú y como botones ◀ en la barra: «Retroceder al evento anterior» (F4), «Retroceder al flanco anterior» (Mayús+F4) y «Retroceder un ciclo de reloj» (Ctrl+Mayús+F4). Funcionan en pausa y corriendo (primero pausan); deshabilitadas, nunca escondidas, dicen por qué. Avanzar después vuelve a simular con tus mismas entradas; cambiar una entrada descarta lo posterior y editar el circuito, «Reiniciar» o cambiar una memoria borran la historia, siempre con un aviso en la barra de estado. La barra de «Paso a paso» dice «Historia: 1 234 pasos · 12 MB de 64 MB», y el límite se elige en Preferencias ▸ Simulación «Memoria para la historia» (64 MB). Detalle en [Volver atrás](docs/funciones/simulacion-y-paso-a-paso.md#volver-atrás).
+- La IA también puede volver atrás: `vsim_step` tiene los avances hacia atrás (`PREVIOUS_EVENT`, `PREVIOUS_CLOCK_EDGE`, `PREVIOUS_CLOCK_CYCLE`, con cantidad) y `vsim_simulation` enciende o apaga la historia (con tu límite de memoria) y la informa. Se rechaza con la razón si la historia está apagada, si no hay nada anterior o si la simulación corre. Detalle en [IA (MCP)](docs/funciones/ia-mcp.md#qué-puede-hacer-la-ia).
 
 ## Versión 0.10 — 2026-12-13
 

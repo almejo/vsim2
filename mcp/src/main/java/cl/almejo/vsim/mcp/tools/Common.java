@@ -66,6 +66,13 @@ final class Common {
                         Schema.anyObject()))
                 .property("signals", Schema.array("Pins read", Schema.anyObject()))
                 .property("lastPause", lastPause())
+                .property("history", Schema.object("The history for going back (simulation, backward steps)")
+                        .property("enabled", Schema.bool("On"))
+                        .property("steps", Schema.integer("Steps kept"))
+                        .property("oldestTime", Schema.string("Oldest time kept"))
+                        .property("cursorTime", Schema.string("Now"))
+                        .property("headTime", Schema.string("Newest time reached"))
+                        .required("enabled", "steps").build())
                 .required("outcome", "time", "eventsProcessed", "running")
                 .build();
     }
