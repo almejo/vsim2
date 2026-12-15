@@ -6,7 +6,6 @@ import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.StepResult;
 import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.OpenDocument;
-import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.waveform.WaveformFeatures;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -14,7 +13,6 @@ import cl.almejo.vsim.ui.window.panes.EveryPane;
 
 import javax.swing.AbstractButton;
 import javax.swing.Action;
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -53,23 +51,10 @@ public final class StepFeatures {
     private final JButton clockEdgeButton;
     private final JButton clockCycleButton;
     /**
-     * The step text. Takes no width while empty (no step since the simulation last ran), and sits at the end of the
-     * simulation group, before the last group's separator, so the first step moves no step button; wide enough for
-     * the usual text once it speaks, so it does not jitter.
+     * The step text, shown in the status bar ({@link StepExtension}) while it says something. It gives way when the
+     * bar is short: the whole text is in its tooltip.
      */
-    private final JLabel status = new JLabel() {
-        @Override
-        public Dimension getPreferredSize() {
-            Dimension size = super.getPreferredSize();
-            if (getText() == null || getText().isEmpty()) {
-                return new Dimension(0, size.height);
-            }
-            java.awt.FontMetrics metrics = getFontMetrics(getFont());
-            int usual = Math.max(metrics.stringWidth(Messages.format("step.status", "00000", "00000")),
-                    metrics.stringWidth(Messages.text("step.stable")));
-            return new Dimension(Math.max(size.width, usual + getInsets().left + getInsets().right), size.height);
-        }
-    };
+    private final JLabel status = new JLabel("");
     private final StepHighlightOverlay overlay;
     private final PendingOutlineOverlay pendingOverlay;
     private final List<Runnable> shortcutRemovers;
@@ -107,8 +92,8 @@ public final class StepFeatures {
         toolBar.add(advanceButton, index + 1);
         toolBar.add(clockEdgeButton, index + 2);
         toolBar.add(clockCycleButton, index + 3);
-        status.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 4)); // air after the last control of the left group
-        toolBar.add(status, indexOfEndGroupSeparator(toolBar));
+        status.setMinimumSize(new Dimension(0, 0));
+        status.setVisible(false);
         this.shortcutRemovers = List.of(view.registerShortcutAction("simulation.advance", advance.action()),
                 view.registerShortcutAction("simulation.advanceToClockEdge", clockEdge.action()),
                 view.registerShortcutAction("simulation.advanceClockCycle", clockCycle.action()));
@@ -171,17 +156,7 @@ public final class StepFeatures {
         return children.length;
     }
 
-    /** Where the separator of the toolbar's last group is: the status goes right before it (the end when none). */
-    private static int indexOfEndGroupSeparator(JToolBar toolBar) {
-        Component[] children = toolBar.getComponents();
-        for (int index = 0; index < children.length; index++) {
-            if ("toolbarEndGroupSeparator".equals(children[index].getName())) {
-                return index;
-            }
-        }
-        return children.length;
-    }
-
+    /** The step text, for the status bar. */
     JLabel status() {
         return status;
     }
@@ -249,16 +224,20 @@ public final class StepFeatures {
         String clockReason = StepReasons.ofClockStep(snapshot.running(), openDocument.hasClock());
         clockEdge.enableUnless(clockReason);
         clockCycle.enableUnless(clockReason);
-        String text = textOf(snapshot, next);
-        if (!text.equals(status.getText())) {
-            status.setText(text);
-        }
+        showStepText(snapshot, next);
     }
 
     /** Where a step or a rewind left the simulation and what comes next; nothing after a pause with no step since. */
-    private String textOf(SimulationSnapshot snapshot, OptionalLong next) {
-        return snapshot.running() ? "" : openDocument.latestStep()
-                .map(step -> StepStatusText.of(snapshot.time(), step.result(), next)).orElse("");
+    private void showStepText(SimulationSnapshot snapshot, OptionalLong next) {
+        Optional<StepResult> step = openDocument.latestStep().map(StepReport::result)
+                .filter(result -> !snapshot.running());
+        String text = step.map(result -> StepStatusText.of(snapshot.time(), result, next)).orElse("");
+        if (!text.equals(status.getText())) {
+            status.setText(text);
+            status.setToolTipText(step.map(result -> StepStatusText.inFull(snapshot.time(), result, next))
+                    .orElse(null));
+            status.setVisible(!text.isEmpty());
+        }
     }
 
     public void dispose() {
@@ -275,7 +254,6 @@ public final class StepFeatures {
         simulationMenu.remove(clockEdgeItem);
         simulationMenu.remove(advanceItem);
         JToolBar toolBar = view.toolBar();
-        toolBar.remove(status);
         toolBar.remove(clockCycleButton);
         toolBar.remove(clockEdgeButton);
         toolBar.remove(advanceButton);

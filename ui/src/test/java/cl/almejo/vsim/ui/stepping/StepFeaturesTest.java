@@ -141,8 +141,8 @@ class StepFeaturesTest {
         perform(features.clockEdgeAction());
         awaitStep(1);
         showLatestSnapshot();
-        assertThat(features.status().getText()).startsWith("t = ").contains("(+").contains("flanco de")
-                .contains("próximo evento");
+        assertThat(features.status().getText()).startsWith("(+").contains("flanco de")
+                .contains("próximo: ");
 
         perform(view.actions().start());
         awaitSimulation(openDocument);
@@ -191,15 +191,8 @@ class StepFeaturesTest {
     }
 
     @Test
-    void theStatusLabelTakesNoWidthUntilAStepAndSitsAtTheEndOfTheSimulationGroup() {
-        assertThat(features.status().getPreferredSize().width).as("empty: no room reserved").isZero();
-        java.util.List<java.awt.Component> bar = java.util.List.of(view.toolBar().getComponents());
-        int separator = 0;
-        while (!"toolbarEndGroupSeparator".equals(bar.get(separator).getName())) {
-            separator++;
-        }
-        assertThat(bar.get(separator - 1)).as("after the speed and the rest, before the last group")
-                .isSameAs(features.status());
+    void theStepTextIsThereOnlyAfterAStepWithItsWholeTextInItsTooltip() {
+        assertThat(features.status().isVisible()).as("nothing before the first step").isFalse();
 
         place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of());
         perform(view.actions().pause());
@@ -207,8 +200,10 @@ class StepFeaturesTest {
         awaitStep(1);
         showLatestSnapshot();
 
-        assertThat(features.status().getText()).isNotEmpty();
-        assertThat(features.status().getPreferredSize().width).as("room for the usual text").isGreaterThan(100);
+        assertThat(features.status().isVisible()).isTrue();
+        assertThat(features.status().getText()).contains("próximo: ");
+        assertThat(features.status().getToolTipText()).contains("próximo evento: t = ");
+        assertThat(features.status().getMinimumSize().width).as("it gives way when the bar is short").isZero();
     }
 
     @Test
@@ -270,7 +265,7 @@ class StepFeaturesTest {
         });
         assertThat(features.advanceAction().isEnabled()).isTrue();
         assertThat(features.status().getText()).as("a paused click is a step: what comes next")
-                .contains("próximo evento");
+                .contains("próximo: ");
         assertThat(panel.cursorTime()).as("time did not move").isEmpty();
 
         perform(features.advanceAction());
@@ -320,7 +315,7 @@ class StepFeaturesTest {
         features.dispose();
         features.dispose();
 
-        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 5);
+        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 4);
         assertThat(view.menu(MenuId.SIMULATION).getMenuComponentCount())
                 .isEqualTo(menuItems - 3);
         assertThat(view.shortcutActions()).doesNotContainKeys("simulation.advance",

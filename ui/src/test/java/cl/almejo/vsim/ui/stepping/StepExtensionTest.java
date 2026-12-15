@@ -17,10 +17,17 @@ import org.junit.jupiter.api.Test;
 import javax.swing.AbstractButton;
 import javax.swing.JLabel;
 import javax.swing.JToolBar;
+import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
+import static cl.almejo.vsim.ui.UiTestSupport.perform;
+import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.UiTestSupport.texts;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -63,11 +70,11 @@ class StepExtensionTest {
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
                     "---", "Pausar al detectar cortocircuito");
             int fixedStep = toolBarTexts(view.toolBar()).indexOf("Avanzar 10 t");
-            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 11)).containsExactly(
+            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 10)).containsExactly(
                     "Reproducir hacia atrás", "Pausar", "Iniciar", "Reiniciar", "Avanzar 10 t", "arrow", "---", "Guardar historia para volver atrás",
                     "Retroceder un ciclo de reloj",
                     "Retroceder al flanco anterior", "Retroceder al evento anterior", "Avanzar al próximo evento",
-                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "label");
+                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj");
             assertThat(view.shortcutActions()).containsKeys("simulation.stepSize",
                     "simulation.advance", "simulation.advanceToClockEdge", "simulation.advanceClockCycle",
                     "simulation.keepHistory", "simulation.rewind", "simulation.rewindToClockEdge",
@@ -91,10 +98,39 @@ class StepExtensionTest {
                 .doesNotContain("Tamaño del avance…", "Avanzar al próximo evento",
                         "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
                         "Guardar historia para volver atrás", "Retroceder al evento anterior");
-        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 10);
+        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 9);
         assertThat(second.shortcutActions()).isEmpty();
         first.dispose();
         assertThat(openDocument.historySwitchListenerCount()).isZero();
         assertThat(openDocument.changeListenerCount()).isEqualTo(changeListeners);
+    }
+
+    @Test
+    void theStepTextIsInTheStatusBarAfterTheHistoryMeterAndNotInTheToolbarThatCutsIt() {
+        EditorView view = new EditorView(openDocument, services, NO_WINDOW);
+        try {
+            place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of());
+            perform(view.shortcutActions().get("simulation.keepHistory"));
+            perform(view.actions().pause());
+            awaitSimulation(openDocument);
+            view.canvas().refreshSnapshot();
+            perform(view.shortcutActions().get("simulation.advanceToClockEdge"));
+            awaitSimulation(openDocument);
+            view.canvas().refreshSnapshot();
+
+            List<String> shown = labelsDeep(view.statusBar()).map(JLabel::getText).filter(Objects::nonNull).toList();
+            assertThat(shown).filteredOn(text -> text.contains("próximo: ")).hasSize(1);
+            assertThat(shown.subList(shown.indexOf("Historia"), shown.size()))
+                    .anyMatch(text -> text.contains("próximo: "));
+            assertThat(view.toolBar().getComponents()).noneMatch(child -> child instanceof JLabel label
+                    && label.getText() != null && label.getText().contains("próximo:"));
+        } finally {
+            view.dispose();
+        }
+    }
+
+    private static Stream<JLabel> labelsDeep(Container container) {
+        return Stream.of(container.getComponents()).flatMap(child -> child instanceof JLabel label ? Stream.of(label)
+                : child instanceof Container inner ? labelsDeep(inner) : Stream.empty());
     }
 }

@@ -39,7 +39,7 @@ public final class StatusBar extends JPanel {
     private static final String YIELDING_CONSTRAINTS = "wmin 0";
     private static final String ACTIVITY_CONSTRAINTS = "hidemode 3, wmin 0";
     private static final String INDICATOR_CONSTRAINTS = "";
-    /** Between a simulation indicator's separator and the indicator, in MigLayout units. */
+    /** Between simulation indicators, and from each one's separator to the indicator, in MigLayout units. */
     private static final String SIMULATION_INDICATOR_GAP = "6";
 
     private final JLabel simulation = new JLabel();
@@ -81,9 +81,9 @@ public final class StatusBar extends JPanel {
     private final List<JComponent> activities = new ArrayList<>();
     /** What extensions always show (the AI's state), in the stable zone at the right end. */
     private final List<JComponent> indicators = new ArrayList<>();
-    /** What extensions show of the simulation's state (the history meter), right after the time and the speed. */
+    /** What extensions show of the simulation's state (history meter, step text), right after the time and the speed. */
     private final JPanel simulationIndicators = new JPanel(
-            new MigLayout("insets 0, gap 0", "", "[grow, center]"));
+            new MigLayout("insets 0, gap " + SIMULATION_INDICATOR_GAP, "", "[grow, center]"));
     /** The zoom control, at the very end (after the indicators); null until the window gives it. */
     private ZoomControl zoomControl;
 
@@ -333,11 +333,11 @@ public final class StatusBar extends JPanel {
     public Runnable addSimulationIndicator(JComponent indicator) {
         JPanel strip = new JPanel(new MigLayout("insets 0, gap " + SIMULATION_INDICATOR_GAP, "[][]", "[grow, fill]"));
         strip.setOpaque(false);
-        strip.add(new JSeparator(SwingConstants.VERTICAL), "growy");
+        strip.add(new JSeparator(SwingConstants.VERTICAL), "growy, wmin pref");
         strip.add(indicator, "aligny center");
         ComponentListener follower = ComponentEvents.onShownOrHidden(() -> followIndicator(strip, indicator));
         indicator.addComponentListener(follower);
-        simulationIndicators.add(strip, ACTIVITY_CONSTRAINTS);
+        simulationIndicators.add(strip, "hidemode 3"); // as narrow as the indicator's own minimum
         followIndicator(strip, indicator);
         return () -> {
             indicator.removeComponentListener(follower);

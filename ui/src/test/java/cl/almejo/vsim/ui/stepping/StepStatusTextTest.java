@@ -25,25 +25,27 @@ class StepStatusTextTest {
     }
 
     @Test
-    void theCurrentAndTheNextEventTimeWithSpacedThousands() {
+    void theNextEventTimeWithSpacedThousandsTheCurrentOneIsAlreadyInTheStatusBar() {
         assertThat(StepStatusText.of(1_234, step(1_234, 1_234), OptionalLong.of(1_235)))
-                .isEqualTo("t = 1 234 · próximo evento: t = 1 235");
+                .isEqualTo("próximo: 1 235");
+        assertThat(StepStatusText.inFull(1_234, step(1_230, 1_234), OptionalLong.of(1_235))).as("the tooltip")
+                .isEqualTo("(+4) · próximo evento: t = 1 235");
     }
 
     @Test
     void rightAfterAStepThatMovedTimeTheJumpIsShown() {
         assertThat(StepStatusText.of(2_000, step(1_000, 2_000), OptionalLong.of(3_000)))
-                .isEqualTo("t = 2 000 (+1 000) · próximo evento: t = 3 000");
+                .isEqualTo("(+1 000) · próximo: 3 000");
         assertThat(StepStatusText.of(2_000, step(2_000, 2_000), OptionalLong.of(2_001)))
-                .as("a click while paused does not move time").isEqualTo("t = 2 000 · próximo evento: t = 2 001");
+                .as("a click while paused does not move time").isEqualTo("próximo: 2 001");
         assertThat(StepStatusText.of(2_010, step(1_000, 2_000), OptionalLong.of(3_000)))
-                .as("after Paso the old jump is gone").isEqualTo("t = 2 010 · próximo evento: t = 3 000");
+                .as("after Paso the old jump is gone").isEqualTo("próximo: 3 000");
     }
 
     @Test
     void rightAfterARewindTheJumpBackIsShown() {
         assertThat(StepStatusText.of(1_000, step(3_000, 1_000), OptionalLong.of(1_001)))
-                .isEqualTo("t = 1 000 (−2 000) · próximo evento: t = 1 001");
+                .isEqualTo("(−2 000) · próximo: 1 001");
     }
 
     private static StepResult edgeStep(long fromTime, long time, ClockEdge edge) {
@@ -53,16 +55,16 @@ class StepStatusTextTest {
     @Test
     void rightAfterAnEdgeStepTheEdgeIsNamed() {
         assertThat(StepStatusText.of(40, edgeStep(30, 40, ClockEdge.RISING), OptionalLong.of(45)))
-                .isEqualTo("t = 40 (+10) · flanco de subida · próximo evento: t = 45");
+                .isEqualTo("(+10) · flanco de subida · próximo: 45");
         assertThat(StepStatusText.of(40, edgeStep(30, 40, ClockEdge.FALLING), OptionalLong.of(45)))
-                .isEqualTo("t = 40 (+10) · flanco de bajada · próximo evento: t = 45");
+                .isEqualTo("(+10) · flanco de bajada · próximo: 45");
         assertThat(StepStatusText.of(40, edgeStep(30, 40, ClockEdge.BOTH), OptionalLong.of(45)))
-                .isEqualTo("t = 40 (+10) · flanco de subida y de bajada · próximo evento: t = 45");
+                .isEqualTo("(+10) · flanco de subida y de bajada · próximo: 45");
         assertThat(StepStatusText.of(45, edgeStep(30, 40, ClockEdge.RISING), OptionalLong.of(50)))
-                .as("after the next step the edge is gone").isEqualTo("t = 45 · próximo evento: t = 50");
+                .as("after the next step the edge is gone").isEqualTo("próximo: 50");
         Messages.initialize(Locale.ENGLISH);
         assertThat(StepStatusText.of(40, edgeStep(30, 40, ClockEdge.BOTH), OptionalLong.of(45)))
-                .isEqualTo("t = 40 (+10) · rising and falling edge · next event: t = 45");
+                .isEqualTo("(+10) · rising and falling edge · next: 45");
     }
 
     @Test
@@ -70,6 +72,6 @@ class StepStatusTextTest {
         assertThat(StepStatusText.of(7, step(6, 7), OptionalLong.empty()))
                 .isEqualTo("Sin eventos pendientes: el circuito está estable");
         Messages.initialize(Locale.ENGLISH);
-        assertThat(StepStatusText.of(7, step(7, 7), OptionalLong.of(8))).isEqualTo("t = 7 · next event: t = 8");
+        assertThat(StepStatusText.of(7, step(7, 7), OptionalLong.of(8))).isEqualTo("next: 8");
     }
 }

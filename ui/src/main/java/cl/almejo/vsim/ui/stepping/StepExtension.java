@@ -30,11 +30,15 @@ public final class StepExtension implements EditorExtension {
             fixedStep.dispose();
             throw exception;
         }
-        Teardown teardown = new Teardown(); // undone last first: the rewinds, their notices, the steps, the arrow
+        // undone last first: the step text, the rewinds, their notices, the steps, the arrow
+        Teardown teardown = new Teardown();
         teardown.add(fixedStep::dispose);
         teardown.add(features::dispose);
         teardown.add(historyNotices::dispose);
         teardown.add(rewinds::dispose);
+        // after the history meter, so a step moves nothing; in the status bar because the toolbar of a 1280 px window
+        // has no room for it
+        teardown.add(view.statusBar().addSimulationIndicator(features.status()));
         return teardown::run;
     }
 }

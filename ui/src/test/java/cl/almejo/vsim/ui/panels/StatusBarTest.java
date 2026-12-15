@@ -20,6 +20,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.Cursor;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
@@ -517,6 +518,35 @@ class StatusBarTest {
         JLabel time = statusBar.timeLabel();
         int middle = SwingUtilities.convertPoint(indicator, 0, indicator.getHeight() / 2, statusBar).y;
         assertThat(middle).isCloseTo(time.getY() + time.getHeight() / 2, within(1));
+    }
+
+    @Test
+    void inAShortBarASimulationIndicatorThatCanShrinkGivesWayAndTheOthersKeepTheirWidth() {
+        statusBar.showSnapshot(snapshot(false, 0, Optional.empty()));
+        JLabel meter = new JLabel("Historia 12 / 64 MB");
+        JLabel step = new JLabel("(+20) · flanco de bajada · próximo: 1 200");
+        step.setMinimumSize(new Dimension(0, step.getPreferredSize().height));
+        statusBar.addSimulationIndicator(meter);
+        statusBar.addSimulationIndicator(step);
+
+        statusBar.setSize(statusBar.getPreferredSize().width - 100, 24);
+        layOutWithItsChildren(statusBar);
+
+        assertThat(meter.getWidth()).isEqualTo(meter.getPreferredSize().width);
+        assertThat(step.getWidth()).isPositive().isLessThan(step.getPreferredSize().width);
+        JSeparator separator = separatorBefore(step);
+        assertThat(separator.getWidth()).as("the separator stays").isEqualTo(separator.getPreferredSize().width);
+        assertThat(step.getParent().getX()).as("air between the two")
+                .isGreaterThan(meter.getParent().getX() + meter.getParent().getWidth());
+    }
+
+    private static void layOutWithItsChildren(Container container) {
+        container.doLayout();
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof Container inner) {
+                layOutWithItsChildren(inner);
+            }
+        }
     }
 
     private static JSeparator separatorBefore(JLabel indicator) {

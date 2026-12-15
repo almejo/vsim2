@@ -32,6 +32,7 @@ final class HistoryMeter extends JPanel {
         super(new MigLayout("insets 0, gap 4", "[][][]", "[center]"));
         setOpaque(false);
         bar.setPreferredSize(new Dimension(UIScale.scale(BAR_WIDTH), UIScale.scale(BAR_HEIGHT)));
+        bar.setMinimumSize(bar.getPreferredSize()); // beside a long step text the meter keeps its size
         add(new JLabel(Messages.text("history.meter.label")));
         add(bar);
         add(amount);
