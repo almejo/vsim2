@@ -117,14 +117,6 @@ class PushButtonPressTest {
     }
 
     @Test
-    void enteringStepModeLetsItGo() {
-        press();
-        expectValue(Value.ONE);
-        context.openDocument().setStepMode(true);
-        expectValue(Value.ZERO);
-    }
-
-    @Test
     void theAisRestartLetsItGo() {
         press();
         expectValue(Value.ONE);

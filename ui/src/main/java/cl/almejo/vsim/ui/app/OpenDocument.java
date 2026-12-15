@@ -163,11 +163,9 @@ public final class OpenDocument implements AutoCloseable {
     private long contentVersion;
     /** The command on top of the undo stack at the last history notification (for {@link #contentVersion()}). */
     private Command topOfHistory;
-    private boolean stepMode;
     private String lastTunnelEntranceName;
     /** Whether the simulated circuit has a clock, also inside a user component (M6.1-B); set with each recompile. */
     private boolean hasClock;
-    private final Listeners<Runnable> stepModeListeners = new Listeners<>();
     /**
      * «Guardar historia para volver atrás» of this circuit (spec 2026-12-14-volver-atras-design §1): off when opened,
      * never saved with the file, shared by the circuit's views and body places; the limit last handed with it.
@@ -1273,13 +1271,12 @@ public final class OpenDocument implements AutoCloseable {
         List.copyOf(main.heldButtons).forEach(main::releaseButtonAt);
     }
 
-    /** Iniciar: runs the simulation and leaves «Paso a paso» (M6.1-B). */
+    /** Iniciar: runs the simulation. */
     public void resume() {
         if (body != null) {
             body.parent.resume();
             return;
         }
-        setStepMode(false);
         simulation.resume();
     }
 
@@ -1546,44 +1543,6 @@ public final class OpenDocument implements AutoCloseable {
         lastTunnelEntranceName = Objects.requireNonNull(name);
     }
 
-    /** «Paso a paso» (M6.1-B): a session mode of the document, shared by all its views; off when opened. */
-    public boolean stepMode() {
-        return circuit().stepMode;
-    }
-
-    /**
-     * Turns «Paso a paso» on (which pauses the simulation) or off (which leaves it paused; Iniciar resumes, see
-     * {@link #resume()}). The step-mode listeners hear only real changes.
-     */
-    public void setStepMode(boolean enabled) {
-        if (body != null) {
-            body.parent.setStepMode(enabled);
-            return;
-        }
-        if (enabled == stepMode) {
-            return;
-        }
-        stepMode = enabled;
-        if (enabled) {
-            releaseButtons();
-            simulation.pause();
-        }
-        stepModeListeners.fire(Runnable::run);
-    }
-
-    public void addStepModeListener(Runnable listener) {
-        circuit().stepModeListeners.add(listener);
-    }
-
-    public void removeStepModeListener(Runnable listener) {
-        circuit().stepModeListeners.remove(listener);
-    }
-
-    /** For tests: views must remove the step-mode listeners they add when disposed. */
-    public int stepModeListenerCount() {
-        return circuit().stepModeListeners.size();
-    }
-
     /** «Avanzar al próximo evento» (M6.1-B): ignored while the simulation runs. */
     public void advanceToNextEvent() {
         simulation.advanceToNextEvent();
@@ -1668,30 +1627,26 @@ public final class OpenDocument implements AutoCloseable {
 
     /**
      * «Retroceder al evento anterior», «… al flanco anterior», «… un ciclo de reloj» (spec §1, §4.4): like the ▶
-     * steps, only in «Paso a paso» (ignored outside it: a rewind never pauses a running simulation by itself); lets go
-     * of the held push buttons, then goes back. The switches the rewind gives another «Valor» follow in the document,
-     * with no undo step.
+     * steps, ignored while the simulation runs (a rewind never pauses it by itself); lets go of the held
+     * push buttons, then goes back. The switches the rewind gives another «Valor» follow in the document, with no undo
+     * step.
      */
     public void rewind(RewindKind kind) {
-        if (!stepMode()) {
-            return;
-        }
         releaseButtons();
         simulation.rewind(kind);
     }
 
     /**
      * «Reproducir hacia atrás»: the circuit's saved history plays backwards at the simulation's speed, like a film,
-     * down to its oldest step (where it stops by itself). It leaves «Paso a paso» like «Iniciar» and lets go of the
-     * held push buttons; «Pausar», «Iniciar», «Paso a paso» or touching an input stop it at the instant shown. Nothing
-     * happens with the history off or at its oldest step.
+     * down to its oldest step (where it stops by itself). It lets go of the held push buttons; «Pausar»,
+     * «Iniciar» or touching an input stop it at the instant shown. Nothing happens with the history off or at its
+     * oldest step.
      */
     public void playBackward() {
         if (body != null) {
             body.parent.playBackward();
             return;
         }
-        setStepMode(false);
         releaseButtons();
         simulation.playBackward();
     }
@@ -1772,7 +1727,7 @@ public final class OpenDocument implements AutoCloseable {
     /**
      * «Reiniciar» (M6.1-B): the simulation starts again at time 0 — flip-flops at Q = 0, clocks from their start,
      * waveforms cleared — with every switch where it is now. Not a document change (no undo step, not "modified");
-     * running or paused and the step mode stay as they were. A push button held now is let go first.
+     * running or paused stays as it was. A push button held now is let go first.
      */
     public void restart() {
         if (body != null) {
@@ -1789,7 +1744,10 @@ public final class OpenDocument implements AutoCloseable {
         }
     }
 
-    /** The last «Avanzar» or click on a switch while paused; safe to read from any thread. */
+    /**
+     * The last «Avanzar», «Retroceder» or click on a switch since the simulation last ran (empty while it runs); safe
+     * to read from any thread.
+     */
     public Optional<StepReport> latestStep() {
         return simulation.latestStep();
     }

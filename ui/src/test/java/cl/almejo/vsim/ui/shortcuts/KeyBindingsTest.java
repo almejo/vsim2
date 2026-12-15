@@ -193,6 +193,20 @@ class KeyBindingsTest {
         assertThat(bindings.strokeFor("file.open")).isEqualTo(ShortcutCatalog.find("file.open").orElseThrow().defaultStroke());
     }
 
+    /** «Paso a paso» went away (pausing is that state): a key someone gave it is free, and nothing breaks. */
+    @Test
+    void aShortcutSavedForTheRemovedStepModeIsIgnoredAndItsKeyIsFree() {
+        preferences.shortcutsNode().put("simulation.stepMode", "ctrl pressed J");
+
+        KeyBindings loaded = new KeyBindings(preferences);
+
+        KeyStroke key = KeyStroke.getKeyStroke("ctrl pressed J");
+        assertThat(loaded.strokeFor("simulation.stepMode")).isEmpty();
+        assertThat(loaded.conflictFor(key, "simulation.pause")).isEmpty();
+        loaded.assign("simulation.pause", key);
+        assertThat(loaded.strokeFor("simulation.pause")).contains(key);
+    }
+
     @Test
     void unknownIdsAreRefusedForWriting() {
         assertThatThrownBy(() -> bindings.assign("not.an.action", plain(KeyEvent.VK_F9)))

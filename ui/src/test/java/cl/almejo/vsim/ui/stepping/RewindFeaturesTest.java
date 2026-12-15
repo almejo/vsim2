@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.stepping;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.core.simulation.SimulationSpeeds;
 import cl.almejo.vsim.core.simulation.StepResult;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
@@ -41,7 +42,7 @@ class RewindFeaturesTest {
     private final AppPreferences preferences = AppPreferences.inMemory();
     private OpenDocument openDocument;
     private EditorView view;
-    private StepModeFeatures stepMode;
+    private StepFeatures steps;
     private RewindFeatures features;
 
     @BeforeEach
@@ -50,14 +51,14 @@ class RewindFeaturesTest {
         EditorServices services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
                 preferences, new ComponentLibrary(), List.of());
         view = new EditorView(openDocument, services, NO_WINDOW);
-        stepMode = new StepModeFeatures(view, () -> 0L);
-        features = new RewindFeatures(view, stepMode, notices::add);
+        steps = new StepFeatures(view, () -> 0L);
+        features = new RewindFeatures(view, steps, notices::add);
     }
 
     @AfterEach
     void close() {
         features.dispose();
-        stepMode.dispose();
+        steps.dispose();
         view.dispose();
         openDocument.close();
     }
@@ -66,15 +67,15 @@ class RewindFeaturesTest {
         features.snapshotPublished(openDocument.latestSnapshot());
     }
 
-    /** A clock, the history on, «Paso a paso» on and {@code edges} clock edges taken. */
+    /** A clock, the history on, paused and {@code edges} clock edges taken. */
     private Component clockWithHistoryAndEdges(int edges) {
         Component clock = place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of("time-up", 3, "time-down", 2));
-        perform(stepMode.stepModeAction()); // paused first: a running clock would leave steps before the oldest
+        perform(view.actions().pause()); // paused first: a running clock would leave steps before the oldest
         awaitSimulation(openDocument);
         perform(features.keepHistoryAction());
         awaitSimulation(openDocument);
         for (int edge = 0; edge < edges; edge++) {
-            perform(stepMode.clockEdgeAction());
+            perform(steps.clockEdgeAction());
         }
         awaitSimulation(openDocument);
         showLatestSnapshot();
@@ -91,7 +92,7 @@ class RewindFeaturesTest {
 
     @Test
     void withTheHistoryOffTheRewindsAreDisabledButStayAndSayHowToTurnItOn() {
-        perform(stepMode.stepModeAction());
+        perform(view.actions().pause());
         awaitSimulation(openDocument);
         showLatestSnapshot();
 
@@ -127,12 +128,12 @@ class RewindFeaturesTest {
     }
 
     /** Another circuit (another tab, with its own view and menu bar). */
-    private record OtherTab(OpenDocument document, EditorView view, StepModeFeatures stepMode,
+    private record OtherTab(OpenDocument document, EditorView view, StepFeatures steps,
                             RewindFeatures features) implements AutoCloseable {
         @Override
         public void close() {
             features.dispose();
-            stepMode.dispose();
+            steps.dispose();
             view.dispose();
             document.close();
         }
@@ -141,9 +142,9 @@ class RewindFeaturesTest {
     private OtherTab otherTab(OpenDocument document) {
         EditorView otherView = new EditorView(document, new EditorServices(PainterRegistry.standard(),
                 new Appearance(ColorScheme.LIGHT), preferences, new ComponentLibrary(), List.of()), NO_WINDOW);
-        StepModeFeatures otherStepMode = new StepModeFeatures(otherView, () -> 0L);
-        return new OtherTab(document, otherView, otherStepMode,
-                new RewindFeatures(otherView, otherStepMode, notices::add));
+        StepFeatures otherSteps = new StepFeatures(otherView, () -> 0L);
+        return new OtherTab(document, otherView, otherSteps,
+                new RewindFeatures(otherView, otherSteps, notices::add));
     }
 
     @Test
@@ -179,7 +180,7 @@ class RewindFeaturesTest {
             assertThat(features.keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(false);
         } finally {
             secondView.features().dispose();
-            secondView.stepMode().dispose();
+            secondView.steps().dispose();
             secondView.view().dispose();
         }
     }
@@ -190,7 +191,7 @@ class RewindFeaturesTest {
         assertThat(toggle.getAction()).as("one action for the menu and the button")
                 .isSameAs(features.keepHistoryAction());
         assertThat(toggle.getIcon()).as("its own icon").isNotNull();
-        assertThat(toggle.isEnabled()).as("enabled with the history off and out of «Paso a paso»").isTrue();
+        assertThat(toggle.isEnabled()).as("enabled with the history off and running").isTrue();
         assertThat(toggle.isSelected()).isFalse();
 
         toggle.doClick();
@@ -210,7 +211,7 @@ class RewindFeaturesTest {
             awaitSimulation(openDocument);
             showLatestSnapshot();
 
-            assertThat(openDocument.stepMode()).as("running, not in Paso a paso").isFalse();
+            assertThat(openDocument.latestSnapshot().running()).isTrue();
             assertThat(features.historyMeter().isVisible()).isTrue();
             assertThat(features.historyMeter().amount().getText()).endsWith(" / 64 MB");
             assertThat(features.historyMeter().bar().getValue()).isBetween(0, features.historyMeter().bar().getMaximum());
@@ -285,7 +286,7 @@ class RewindFeaturesTest {
     }
 
     @Test
-    void outsideTheStepModeTheRewindsAreOffLikeTheForwardStepsAndSaySo() {
+    void whileRunningTheRewindsAreOffLikeTheForwardStepsAndSaySo() {
         place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of("time-up", 3, "time-down", 2));
         perform(features.keepHistoryAction());
         waitUntil(() -> openDocument.latestSnapshot().running() && openDocument.latestHistory().canRewind());
@@ -293,15 +294,15 @@ class RewindFeaturesTest {
 
         for (Action action : rewindActions()) {
             assertThat(action.isEnabled()).as("menu items and keys too").isFalse();
-            assertThat(Actions.disabledReason(action)).contains("Activa Simulación ▸ Paso a paso");
+            assertThat(Actions.disabledReason(action)).contains("Pausa la simulación primero");
         }
         for (JButton button : rewindButtons()) {
             assertThat(button.isEnabled()).isFalse();
-            assertThat(button.getToolTipText()).contains("Activa Simulación ▸ Paso a paso");
+            assertThat(button.getToolTipText()).contains("Pausa la simulación primero");
         }
         assertThat(features.historyMeter().isVisible()).as("the meter shows the history while running").isTrue();
 
-        perform(stepMode.stepModeAction());
+        perform(view.actions().pause());
         awaitSimulation(openDocument);
         showLatestSnapshot();
 
@@ -311,17 +312,52 @@ class RewindFeaturesTest {
     }
 
     @Test
+    void aPlaybackStoppedByAnInputOrAtTheOldestStepLeavesTheStepsOn() {
+        Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 6, Map.of());
+        clockWithHistoryAndEdges(8);
+        openDocument.setSpeed(SimulationSpeeds.AVAILABLE.getFirst());
+        openDocument.playBackward();
+        waitUntil(() -> openDocument.playingBackward() && openDocument.latestSnapshot().running());
+        showStepsToo();
+        assertThat(steps.advanceAction().isEnabled()).isFalse();
+        assertThat(features.rewindAction().isEnabled()).isFalse();
+        assertThat(Actions.disabledReason(features.rewindAction())).contains("Pausa la simulación primero");
+
+        openDocument.interact(toggle.id());
+        awaitSimulation(openDocument);
+        showStepsToo();
+
+        assertThat(openDocument.playingBackward()).isFalse();
+        assertThat(steps.advanceAction().isEnabled()).isTrue();
+        assertThat(features.rewindAction().isEnabled()).isTrue();
+
+        openDocument.setSpeed(Double.POSITIVE_INFINITY);
+        long before = openDocument.oldestReachedSequence();
+        openDocument.playBackward();
+        waitUntil(() -> openDocument.oldestReachedSequence() > before && !openDocument.latestSnapshot().running());
+        showStepsToo();
+
+        assertThat(steps.advanceAction().isEnabled()).isTrue();
+        assertThat(Actions.disabledReason(features.rewindAction())).contains("Es el paso más antiguo guardado");
+    }
+
+    private void showStepsToo() {
+        showLatestSnapshot();
+        steps.snapshotPublished(openDocument.latestSnapshot());
+    }
+
+    @Test
     void aRewoundSwitchIsWrittenBackToTheDocumentWithoutAnUndoStep() throws Exception {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0,
                 Map.of(StandardComponentTypes.VALUE, "0"));
         place(openDocument, StandardComponentTypes.CLOCK, 0, 6, Map.of("time-up", 3, "time-down", 2));
         perform(features.keepHistoryAction());
-        perform(stepMode.stepModeAction());
-        perform(stepMode.clockEdgeAction());
+        perform(view.actions().pause());
+        perform(steps.clockEdgeAction());
         awaitSimulation(openDocument);
         openDocument.interact(toggle.id());
         awaitSimulation(openDocument);
-        perform(stepMode.clockEdgeAction());
+        perform(steps.clockEdgeAction());
         awaitSimulation(openDocument);
         assertThat(switchValue(toggle)).isEqualTo("1");
         Object undo = openDocument.history().undoDescription();
@@ -385,7 +421,7 @@ class RewindFeaturesTest {
         assertThat(menu.subList(cycle + 1, cycle + 5)).containsExactly("Guardar historia para volver atrás",
                 "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj");
         List<java.awt.Component> bar = Arrays.asList(view.toolBar().getComponents());
-        int advance = bar.indexOf(stepMode.advanceButton());
+        int advance = bar.indexOf(steps.advanceButton());
         assertThat(bar.subList(advance - 4, advance)).containsExactly(features.keepHistoryButton(),
                 features.rewindClockCycleButton(), features.rewindToClockEdgeButton(), features.rewindButton());
         java.awt.Component group = features.historyMeter();

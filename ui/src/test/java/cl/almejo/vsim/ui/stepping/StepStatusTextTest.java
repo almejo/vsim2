@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.stepping;
 
 import cl.almejo.vsim.core.simulation.ClockEdge;
-import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.StepResult;
 import cl.almejo.vsim.ui.i18n.Messages;
 import org.junit.jupiter.api.AfterEach;
@@ -21,13 +20,13 @@ class StepStatusTextTest {
         Messages.initialize(Messages.SPANISH);
     }
 
-    private static Optional<StepReport> step(long fromTime, long time) {
-        return Optional.of(new StepReport(1, new StepResult(fromTime, time, Set.of("n1"), OptionalLong.of(time + 1))));
+    private static StepResult step(long fromTime, long time) {
+        return new StepResult(fromTime, time, Set.of("n1"), OptionalLong.of(time + 1));
     }
 
     @Test
     void theCurrentAndTheNextEventTimeWithSpacedThousands() {
-        assertThat(StepStatusText.of(1_234, Optional.empty(), OptionalLong.of(1_235)))
+        assertThat(StepStatusText.of(1_234, step(1_234, 1_234), OptionalLong.of(1_235)))
                 .isEqualTo("t = 1 234 · próximo evento: t = 1 235");
     }
 
@@ -47,9 +46,8 @@ class StepStatusTextTest {
                 .isEqualTo("t = 1 000 (−2 000) · próximo evento: t = 1 001");
     }
 
-    private static Optional<StepReport> edgeStep(long fromTime, long time, ClockEdge edge) {
-        return Optional.of(new StepReport(1, new StepResult(fromTime, time, Set.of("clock"),
-                OptionalLong.of(time + 2), Optional.of(edge))));
+    private static StepResult edgeStep(long fromTime, long time, ClockEdge edge) {
+        return new StepResult(fromTime, time, Set.of("clock"), OptionalLong.of(time + 2), Optional.of(edge));
     }
 
     @Test
@@ -72,6 +70,6 @@ class StepStatusTextTest {
         assertThat(StepStatusText.of(7, step(6, 7), OptionalLong.empty()))
                 .isEqualTo("Sin eventos pendientes: el circuito está estable");
         Messages.initialize(Locale.ENGLISH);
-        assertThat(StepStatusText.of(7, Optional.empty(), OptionalLong.of(8))).isEqualTo("t = 7 · next event: t = 8");
+        assertThat(StepStatusText.of(7, step(7, 7), OptionalLong.of(8))).isEqualTo("t = 7 · next event: t = 8");
     }
 }

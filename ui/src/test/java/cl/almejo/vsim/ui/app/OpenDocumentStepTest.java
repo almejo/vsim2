@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
@@ -38,46 +37,19 @@ class OpenDocumentStepTest {
     }
 
     /** Lets the running simulation settle the circuit (pausing at once would leave the gates' events pending). */
-    private void settleThenEnterStepMode() {
+    private void settleThenPause() {
         waitUntil(() -> document.latestSnapshot().token() == document.netlistToken()
                 && document.latestSnapshot().running() && document.latestNextEventTime().isEmpty());
-        document.setStepMode(true);
+        document.pause();
         assertThat(awaitSimulation(document).running()).isFalse();
         assertThat(document.latestNextEventTime()).isEmpty();
-    }
-
-    @Test
-    void stepModePausesIsSharedAndIniciarLeavesIt() {
-        AtomicInteger notifications = new AtomicInteger();
-        Runnable listener = notifications::incrementAndGet;
-        document.addStepModeListener(listener);
-        waitUntil(() -> document.latestSnapshot().running());
-        assertThat(document.stepMode()).isFalse();
-
-        document.setStepMode(true);
-        document.setStepMode(true);
-        assertThat(document.stepMode()).isTrue();
-        assertThat(notifications).as("only real changes are announced").hasValue(1);
-        assertThat(awaitSimulation(document).running()).isFalse();
-
-        document.resume();
-        assertThat(document.stepMode()).isFalse();
-        assertThat(notifications).hasValue(2);
-        assertThat(awaitSimulation(document).running()).isTrue();
-
-        document.setStepMode(true);
-        document.setStepMode(false);
-        assertThat(notifications).hasValue(4);
-        assertThat(document.stepModeListenerCount()).isEqualTo(1);
-        document.removeStepModeListener(listener);
-        assertThat(document.stepModeListenerCount()).isZero();
     }
 
     @Test
     void aPausedClickAndAnAdvanceArePublishedAsNumberedSteps() {
         Component toggle = place(document, StandardComponentTypes.SWITCH, 0, 0, Map.of());   // out (4,1), value 1
         Component gate = place(document, StandardComponentTypes.BUFFER, 4, -1, Map.of(StandardComponentTypes.NEGATE, true));       // (4,1) → (8,1)
-        settleThenEnterStepMode();
+        settleThenPause();
         long before = document.latestSnapshot().time();
 
         document.interact(toggle.id());
@@ -111,10 +83,10 @@ class OpenDocumentStepTest {
     }
 
     @Test
-    void restartIsNotADocumentChangeAndKeepsTheSwitchesAndTheMode() {
+    void restartIsNotADocumentChangeAndKeepsTheSwitchesAndThePause() {
         Component toggle = place(document, StandardComponentTypes.SWITCH, 0, 0, Map.of());   // value 1
         place(document, StandardComponentTypes.BUFFER, 4, -1, Map.of(StandardComponentTypes.NEGATE, true));
-        settleThenEnterStepMode();
+        settleThenPause();
         assertThat(document.latestSnapshot().time()).as("the NOT gate settled after t = 0").isPositive();
         document.interact(toggle.id());
         awaitSimulation(document);
@@ -128,7 +100,6 @@ class OpenDocumentStepTest {
         assertThat(document.latestSnapshot().componentState(toggle.id().value()))
                 .isEqualTo(new VisibleState.SwitchState(Value.ZERO));
         assertThat(document.latestSnapshot().running()).isFalse();
-        assertThat(document.stepMode()).isTrue();
         assertThat(document.isModified()).isEqualTo(modified);
         assertThat(document.changeCount()).isEqualTo(changes);
         assertThat(document.history().undoDescription()).isEqualTo(undo);

@@ -194,7 +194,7 @@ class MachineModeTest {
         EditorView machineView = viewOf(machinePlace(0));
         EditorView circuitView = viewOf(document);
 
-        for (String id : List.of("waveforms.toggle", "simulation.stepMode", "simulation.advanceToClockEdge",
+        for (String id : List.of("waveforms.toggle", "simulation.advanceToClockEdge",
                 "help.findAction", "view.presentationMode", "file.preferences", "view.showUsedShortcuts")) {
             assertThat(machineView.shortcutActions().get(id).isEnabled()).as(id)
                     .isEqualTo(circuitView.shortcutActions().get(id).isEnabled());

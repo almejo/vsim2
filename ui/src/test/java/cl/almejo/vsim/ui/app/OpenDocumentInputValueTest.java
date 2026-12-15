@@ -64,7 +64,7 @@ class OpenDocumentInputValueTest {
     void reiniciarKeepsTheTypedValue() {
         // paused first, so time moves only by the explicit step (a pause right after the value is applied could
         // otherwise stop at t = 0, and «Reiniciar» would have nothing to take back)
-        document.setStepMode(true);
+        document.pause();
         document.setInputValue(input.id(), Value.of(4, 5));
         document.step(3);
         SimulationSnapshot paused = awaitSimulation(document);

@@ -100,7 +100,7 @@ import cl.almejo.vsim.ui.session.WindowState;
 import cl.almejo.vsim.ui.shortcuts.ShortcutEchoExtension;
 import cl.almejo.vsim.ui.shortcuts.ShortcutsExtension;
 import cl.almejo.vsim.ui.shortcuts.sheet.ShortcutSheetExtension;
-import cl.almejo.vsim.ui.stepping.StepModeExtension;
+import cl.almejo.vsim.ui.stepping.StepExtension;
 import cl.almejo.vsim.ui.theme.TextFontManager;
 import cl.almejo.vsim.ui.theme.ThemeManager;
 import cl.almejo.vsim.ui.tree.CircuitTreeExtension;
@@ -306,13 +306,13 @@ public final class Application {
                                                   PrintExtension print, SheetAnchors sheetAnchors,
                                                   StartupHold startHold) {
         List<EditorExtension> editorExtensions = new ArrayList<>();
-        // M6: waveforms before ActionIcons, recents after PreferencesFeature, shortcuts last. M6.1: the step mode and
+        // M6: waveforms before ActionIcons, recents after PreferencesFeature, shortcuts last. M6.1: the steps and
         // the truth table before ActionIcons, the examples after RecentFilesFeature (its submenu goes after «Recientes»).
         editorExtensions.add(new CircuitTreeExtension()); // the circuit tree above the palette
         editorExtensions.add(new TemplatesExtension(libraryService, libraryDialogs));
         editorExtensions.add(new AppearanceExtension(libraryService, libraryDialogs));
         editorExtensions.add(new WaveformsExtension());
-        editorExtensions.add(new StepModeExtension());
+        editorExtensions.add(new StepExtension());
         editorExtensions.add(new TruthTableExtension());
         editorExtensions.add(new ExportImageExtension());
         editorExtensions.add(new ExportPdfExtension(sheetAnchors));

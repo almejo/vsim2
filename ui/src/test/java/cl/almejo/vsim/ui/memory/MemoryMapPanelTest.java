@@ -218,7 +218,7 @@ class MemoryMapPanelTest {
         Component ram = ram("256");
         place(document, StandardComponentTypes.CLOCK, 100, 0, Map.of());
         document.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
-        document.setStepMode(true);
+        document.pause();
         document.advanceToNextEvent();
         document.advanceToNextEvent();
         waitUntil(() -> document.latestHistory().canRewind());

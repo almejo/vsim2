@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -327,20 +328,23 @@ class ShortcutsExtensionTest {
     }
 
     @Test
-    void theStepButtonsKeepTheirKeyInTheTooltipOutsideAndInsideTheMode() {
+    void theStepButtonsKeepTheirKeyInTheTooltipRunningAndPausedWithTheReasonAfterIt() {
         EditorView stepping = new EditorView(openDocument, services.withExtensions(List.of(
-                new cl.almejo.vsim.ui.stepping.StepModeExtension(), new ActionIcons(), new PreferencesFeature(),
+                new cl.almejo.vsim.ui.stepping.StepExtension(), new ActionIcons(), new PreferencesFeature(),
                 new ShortcutsExtension())), NO_WINDOW);
         views.add(stepping);
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of());
         AbstractButton advance = toolbarButton(stepping, stepping.shortcutActions().get("simulation.advance"));
-        String key = KeyNames.describe(plain(KeyEvent.VK_F7));
+        String withKey = withShortcut("Avanzar al próximo evento", plain(KeyEvent.VK_F7));
+        awaitSimulation(openDocument);
+        stepping.canvas().refreshSnapshot();
 
-        assertThat(advance.getToolTipText()).as("off").contains("(" + key + ")").contains("Paso a paso");
+        assertThat(advance.getToolTipText()).as("running").isEqualTo(withKey + " — Pausa la simulación primero");
 
-        openDocument.setStepMode(true);
-        javax.swing.SwingUtilities.invokeLater(() -> { });
-        assertThat(advance.getToolTipText()).as("in the mode").isEqualTo(withShortcut("Avanzar al próximo evento",
-                plain(KeyEvent.VK_F7)));
+        openDocument.pause();
+        awaitSimulation(openDocument);
+        stepping.canvas().refreshSnapshot();
+        assertThat(advance.getToolTipText()).as("paused").isEqualTo(withKey);
     }
 
     @Test

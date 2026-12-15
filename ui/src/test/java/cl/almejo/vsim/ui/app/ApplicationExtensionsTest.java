@@ -240,7 +240,7 @@ class ApplicationExtensionsTest {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
             assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
-                    "Avanzar 10 t", "Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
+                    "Avanzar 10 t", "Tamaño del avance…", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
                     "---", "Pausar al detectar cortocircuito");
@@ -250,7 +250,6 @@ class ApplicationExtensionsTest {
                     .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F7, InputEvent.SHIFT_DOWN_MASK));
             assertThat(view.shortcutActions().get("simulation.advanceClockCycle").getValue(Action.ACCELERATOR_KEY))
                     .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F7, ShortcutCatalog.menuMask()));
-            assertThat(view.shortcutActions().get("simulation.stepMode").getValue(Action.ACCELERATOR_KEY)).isNull();
         } finally {
             view.dispose();
         }
@@ -396,22 +395,19 @@ class ApplicationExtensionsTest {
     }
 
     @Test
-    void theStepModeControlsAreIconOnlyButtonsNamedByTheirTooltip() {
+    void theStepControlsAreIconOnlyButtonsNamedByTheirTooltip() {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
-            Action stepMode = view.shortcutActions().get("simulation.stepMode");
             Action advance = view.shortcutActions().get("simulation.advance");
             Action clockEdge = view.shortcutActions().get("simulation.advanceToClockEdge");
             Action clockCycle = view.shortcutActions().get("simulation.advanceClockCycle");
-            assertThat(stepMode.getValue(Action.LARGE_ICON_KEY))
-                    .isSameAs(Icons.get(StepIcons.MODE, Icons.TOOLBAR_SIZE));
             assertThat(advance.getValue(Action.LARGE_ICON_KEY))
                     .isSameAs(Icons.get(StepIcons.ADVANCE, Icons.TOOLBAR_SIZE));
             assertThat(clockEdge.getValue(Action.LARGE_ICON_KEY))
                     .isSameAs(Icons.get(StepIcons.CLOCK_EDGE, Icons.TOOLBAR_SIZE));
             assertThat(clockCycle.getValue(Action.LARGE_ICON_KEY))
                     .isSameAs(Icons.get(StepIcons.CLOCK_CYCLE, Icons.TOOLBAR_SIZE));
-            for (Action action : List.of(stepMode, advance, clockEdge, clockCycle)) {
+            for (Action action : List.of(advance, clockEdge, clockCycle)) {
                 AbstractButton button = Arrays.stream(view.toolBar().getComponents())
                         .filter(AbstractButton.class::isInstance)
                         .map(AbstractButton.class::cast)

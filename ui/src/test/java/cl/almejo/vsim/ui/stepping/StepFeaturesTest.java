@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.stepping;
 import cl.almejo.vsim.core.command.AddElementsCommand;
 
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.BreakpointTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.Wire;
@@ -13,6 +14,7 @@ import cl.almejo.vsim.core.simulation.ClockEdge;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.StepResult;
 import cl.almejo.vsim.core.value.Value;
+import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.TextPrompt;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -29,7 +31,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.Action;
+import javax.swing.JButton;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,14 +45,14 @@ import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class StepModeFeaturesTest {
+class StepFeaturesTest {
 
     private static final TextPrompt NO_ANSWER = (parent, title, message, initialText) -> Optional.empty();
 
     private final AtomicLong clock = new AtomicLong();
     private OpenDocument openDocument;
     private EditorView view;
-    private StepModeFeatures features;
+    private StepFeatures features;
 
     @BeforeEach
     void create() {
@@ -59,7 +61,7 @@ class StepModeFeaturesTest {
                 AppPreferences.inMemory(), new ComponentLibrary(),
                 List.of(new WaveformsExtension(NO_ANSWER, (parent, message) -> { })));
         view = new EditorView(openDocument, services, NO_WINDOW);
-        features = new StepModeFeatures(view, clock::get);
+        features = new StepFeatures(view, clock::get);
     }
 
     @AfterEach
@@ -87,42 +89,109 @@ class StepModeFeaturesTest {
                 report -> assertThat(report.sequence()).isEqualTo(sequence));
     }
 
-    /** Lets the running simulation settle (pausing at once would leave events pending), then enters the mode. */
-    private void settleThenEnterStepMode() {
+    /** Lets the running simulation settle (pausing at once would leave events pending), then pauses. */
+    private void settleThenPause() {
         waitUntil(() -> openDocument.latestSnapshot().token() == openDocument.netlistToken()
                 && openDocument.latestSnapshot().running() && openDocument.latestNextEventTime().isEmpty());
-        perform(features.stepModeAction());
+        perform(view.actions().pause());
         assertThat(awaitSimulation(openDocument).running()).isFalse();
         showLatestSnapshot();
     }
 
-    @Test
-    void theToggleEntersTheModeAndIniciarLeavesIt() {
-        assertThat(features.stepModeAction().getValue(Action.SELECTED_KEY)).isEqualTo(false);
-        assertThat(features.advanceButton().isVisible()).as("always there (I2)").isTrue();
-        assertThat(features.advanceButton().isEnabled()).as("but off outside the mode").isFalse();
-        assertThat(features.advanceButton().getToolTipText()).contains("Paso a paso");
-        assertThat(features.status().isVisible()).isTrue();
-        assertThat(features.status().getText()).isEmpty();
-
-        perform(features.stepModeAction());
-
-        assertThat(openDocument.stepMode()).isTrue();
-        assertThat(features.stepModeAction().getValue(Action.SELECTED_KEY)).isEqualTo(true);
-        assertThat(features.status().getText()).as("the label speaks in the mode").isNotEmpty();
-        assertThat(features.advanceButton().getIcon()).isSameAs(Icons.get(StepIcons.ADVANCE, Icons.TOOLBAR_SIZE));
-        assertThat(features.status().isVisible()).isTrue();
-
-        perform(view.actions().start());
-
-        assertThat(openDocument.stepMode()).isFalse();
-        assertThat(features.stepModeAction().getValue(Action.SELECTED_KEY)).isEqualTo(false);
-        assertThat(features.advanceButton().isVisible()).isTrue();
-        assertThat(features.advanceButton().isEnabled()).isFalse();
+    /** Every step button, as its action says: enabled or not, always there, with the reason in its tooltip. */
+    private void assertStepButtons(boolean enabled, String reason) {
+        for (JButton button : List.of(features.advanceButton(), features.clockEdgeButton(),
+                features.clockCycleButton())) {
+            assertThat(button.isVisible()).as("always there (I2)").isTrue();
+            assertThat(button.isEnabled()).isEqualTo(enabled);
+            assertThat(button.getAction().isEnabled()).as("menu items and keys too").isEqualTo(enabled);
+            assertThat(Actions.disabledReason(button.getAction()).orElse("")).isEqualTo(reason);
+            assertThat(button.getToolTipText()).endsWith(reason);
+        }
     }
 
     @Test
-    void theStatusLabelTakesNoWidthOutsideTheModeAndSitsAtTheEndOfTheSimulationGroup() {
+    void pausingTurnsTheStepsOnAndPlayTurnsThemOffSayingToPauseFirst() {
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of("time-up", 3, "time-down", 2));
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+        assertStepButtons(false, "Pausa la simulación primero");
+
+        perform(view.actions().pause());
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+
+        assertStepButtons(true, "");
+        assertThat(features.advanceButton().getIcon()).isSameAs(Icons.get(StepIcons.ADVANCE, Icons.TOOLBAR_SIZE));
+        assertThat(features.status().getText()).as("a plain pause says nothing new").isEmpty();
+
+        perform(view.actions().start());
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+
+        assertStepButtons(false, "Pausa la simulación primero");
+    }
+
+    @Test
+    void theStepTextShowsAfterAStepAndGoesOnPlayAndAPauseAfterItShowsNone() {
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of("time-up", 3, "time-down", 2));
+        perform(view.actions().pause());
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+        perform(features.clockEdgeAction());
+        awaitStep(1);
+        showLatestSnapshot();
+        assertThat(features.status().getText()).startsWith("t = ").contains("(+").contains("flanco de")
+                .contains("próximo evento");
+
+        perform(view.actions().start());
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+        assertThat(features.status().getText()).as("running").isEmpty();
+
+        perform(view.actions().pause());
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+        assertThat(features.status().getText()).as("paused with no step since").isEmpty();
+    }
+
+    @Test
+    void aPauseTheSimulationMakesByItselfAlsoTurnsTheStepsOn() {
+        openDocument.setPauseOnShortCircuit(true);
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 12, Map.of());
+        place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of(StandardComponentTypes.VALUE, "1")); // (4,1)
+        place(openDocument, StandardComponentTypes.SWITCH, 0, 6, Map.of(StandardComponentTypes.VALUE, "0")); // (4,7)
+        awaitSimulation(openDocument);
+        assertThat(openDocument.latestSnapshot().running()).isTrue();
+
+        addWire(4, 1, 4, 7); // two drivers that disagree
+        waitUntil(() -> !openDocument.latestSnapshot().running());
+        showLatestSnapshot();
+
+        assertStepButtons(true, "");
+        assertThat(features.status().getText()).as("nobody stepped").isEmpty();
+    }
+
+    @Test
+    void aPuntoDeParadaAlsoTurnsTheStepsOn() {
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 12, Map.of());
+        Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0,
+                Map.of(StandardComponentTypes.VALUE, "0")); // out (4,1)
+        place(openDocument, BreakpointTypes.BREAKPOINT, 4, 0,
+                Map.of(StandardComponentTypes.WIDTH, 1, StandardComponentTypes.VALUE, "1")); // in (4,1)
+        awaitSimulation(openDocument);
+        assertThat(openDocument.latestSnapshot().running()).isTrue();
+
+        openDocument.interact(toggle.id());
+        waitUntil(() -> !openDocument.latestSnapshot().running());
+        showLatestSnapshot();
+
+        assertThat(openDocument.latestPauseNotice()).isPresent();
+        assertStepButtons(true, "");
+    }
+
+    @Test
+    void theStatusLabelTakesNoWidthUntilAStepAndSitsAtTheEndOfTheSimulationGroup() {
         assertThat(features.status().getPreferredSize().width).as("empty: no room reserved").isZero();
         java.util.List<java.awt.Component> bar = java.util.List.of(view.toolBar().getComponents());
         int separator = 0;
@@ -132,14 +201,18 @@ class StepModeFeaturesTest {
         assertThat(bar.get(separator - 1)).as("after the speed and the rest, before the last group")
                 .isSameAs(features.status());
 
-        perform(features.stepModeAction());
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 0, Map.of());
+        perform(view.actions().pause());
+        perform(features.clockEdgeAction());
+        awaitStep(1);
+        showLatestSnapshot();
 
         assertThat(features.status().getText()).isNotEmpty();
         assertThat(features.status().getPreferredSize().width).as("room for the usual text").isGreaterThan(100);
     }
 
     @Test
-    void outsideTheModeTheSpeedSitsRightAfterTheLastStepButtonAndNothingGoesToTheOverflowButton() {
+    void withNoStepTheSpeedSitsRightAfterTheLastStepButtonAndNothingGoesToTheOverflowButton() {
         javax.swing.JToolBar toolBar = view.toolBar();
         int width = toolBar.getPreferredSize().width + 40; // everything fits, with room to spare
         toolBar.setSize(width, toolBar.getPreferredSize().height);
@@ -164,27 +237,27 @@ class StepModeFeaturesTest {
         assertThat(features.advanceAction().isEnabled()).as("running").isFalse();
         features.snapshotPublished(SimulationSnapshot.EMPTY);
         assertThat(features.advanceAction().isEnabled()).as("paused with a clock").isTrue();
-        assertThat(features.status().getText()).as("outside the mode the label keeps its place, empty").isEmpty();
-        assertThat(features.advanceButton().isEnabled()).as("the toolbar button waits for the mode").isFalse();
+        assertThat(features.advanceButton().isEnabled()).as("the toolbar button too").isTrue();
     }
 
     @Test
     void aStableCircuitDisablesAvanzarAndSaysSo() {
-        settleThenEnterStepMode();
+        settleThenPause();
 
         assertThat(features.advanceAction().isEnabled()).isFalse();
-        assertThat(features.status().getText()).isEqualTo("Sin eventos pendientes: el circuito está estable");
+        assertThat(Actions.disabledReason(features.advanceAction()))
+                .contains("Sin eventos pendientes: el circuito está estable");
     }
 
     @Test
-    void aClickAndEachAdvanceLightTheirWiresAndMoveTheWaveformCursor() {
+    void aClickAndEachAdvanceLightTheirWiresAndTheAdvanceMovesTheWaveformCursor() {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
         Wire input = addWire(4, 1, 8, 1);
         place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true));                       // (8,1) → (12,1)
         Wire output = addWire(12, 1, 16, 1);
         view.bottomDock().showDock();
         WaveformPanel panel = (WaveformPanel) view.bottomDock().content().orElseThrow();
-        settleThenEnterStepMode();
+        settleThenPause();
         long before = openDocument.latestSnapshot().time();
 
         openDocument.interact(toggle.id());
@@ -196,7 +269,9 @@ class StepModeFeaturesTest {
             assertThat(highlight.startNanos()).isEqualTo(1_000);
         });
         assertThat(features.advanceAction().isEnabled()).isTrue();
-        assertThat(panel.cursorTime()).hasValue(before);
+        assertThat(features.status().getText()).as("a paused click is a step: what comes next")
+                .contains("próximo evento");
+        assertThat(panel.cursorTime()).as("time did not move").isEmpty();
 
         perform(features.advanceAction());
         awaitStep(2);
@@ -213,7 +288,7 @@ class StepModeFeaturesTest {
     }
 
     @Test
-    void aClickWhilePausedOutsideTheModeGlowsButLeavesTheWaveformCursor() {
+    void aClickWhilePausedGlowsButLeavesTheWaveformCursor() {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
         Wire input = addWire(4, 1, 8, 1);
         view.bottomDock().showDock();
@@ -231,27 +306,24 @@ class StepModeFeaturesTest {
         clock.set(1_000);
         showLatestSnapshot();
 
-        assertThat(openDocument.stepMode()).isFalse();
         assertThat(features.overlay().current()).as("the click still glows")
                 .hasValueSatisfying(highlight -> assertThat(highlight.wires()).isEqualTo(Set.of(input.id())));
-        assertThat(panel.cursorTime()).as("time did not move and the mode is off: the cursor stays")
+        assertThat(panel.cursorTime()).as("time did not move: the cursor stays")
                 .hasValue(reading);
     }
 
     @Test
     void disposeTakesEverythingBack() {
-        int listeners = openDocument.stepModeListenerCount();
         int toolBarItems = view.toolBar().getComponentCount();
         int menuItems = view.menu(MenuId.SIMULATION).getMenuComponentCount();
 
         features.dispose();
         features.dispose();
 
-        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners - 1);
-        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 6);
+        assertThat(view.toolBar().getComponentCount()).isEqualTo(toolBarItems - 5);
         assertThat(view.menu(MenuId.SIMULATION).getMenuComponentCount())
-                .isEqualTo(menuItems - 4);
-        assertThat(view.shortcutActions()).doesNotContainKeys("simulation.stepMode", "simulation.advance",
+                .isEqualTo(menuItems - 3);
+        assertThat(view.shortcutActions()).doesNotContainKeys("simulation.advance",
                 "simulation.advanceToClockEdge", "simulation.advanceClockCycle");
         assertThat(features.overlay().isTimerRunning()).isFalse();
     }
@@ -261,7 +333,7 @@ class StepModeFeaturesTest {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
         Component first = place(openDocument, StandardComponentTypes.BUFFER, 4, -1, Map.of(StandardComponentTypes.NEGATE, true));     // (4,1) → (8,1)
         Component second = place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true));    // (8,1) → (12,1)
-        settleThenEnterStepMode();
+        settleThenPause();
         assertThat(features.pendingOverlay().current().components()).isEmpty();
 
         openDocument.interact(toggle.id());
@@ -299,7 +371,7 @@ class StepModeFeaturesTest {
         features.snapshotPublished(SimulationSnapshot.EMPTY.withRunning(true));
         assertThat(features.clockEdgeAction().isEnabled()).as("running").isFalse();
         assertThat(features.clockCycleAction().isEnabled()).as("running").isFalse();
-        perform(features.stepModeAction());
+        perform(view.actions().pause());
         assertThat(awaitSimulation(openDocument).running()).isFalse();
         showLatestSnapshot();
         assertThat(features.clockEdgeAction().isEnabled()).isTrue();
@@ -323,7 +395,7 @@ class StepModeFeaturesTest {
     void aClockCycleStopsRightAfterTheClockFell() {
         Component clock = place(openDocument, StandardComponentTypes.CLOCK, 0, 0,
                 Map.of("time-up", 3, "time-down", 2));
-        perform(features.stepModeAction());
+        perform(view.actions().pause());
         assertThat(awaitSimulation(openDocument).running()).isFalse();
         showLatestSnapshot();
 
@@ -344,7 +416,7 @@ class StepModeFeaturesTest {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
         addWire(4, 1, 8, 1);
         place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true));                       // (8,1) → (12,1)
-        settleThenEnterStepMode();
+        settleThenPause();
         assertThat(openDocument.latestSnapshot().time()).as("the NOT gate settled after t = 0").isPositive();
         openDocument.interact(toggle.id());
         awaitStep(1);
@@ -357,16 +429,15 @@ class StepModeFeaturesTest {
 
         assertThat(features.overlay().current()).as("time went back: the old glow is gone").isEmpty();
         assertThat(features.pendingOverlay().current().matches(openDocument.netlistToken())).isTrue();
-        assertThat(openDocument.stepMode()).isTrue();
     }
 
-    /** With «Animaciones: No» a step lit with no fade: a switch, its wire and a NOT gate, in the mode, one click. */
+    /** With «Animaciones: No» a step lit with no fade: a switch, its wire and a NOT gate, paused, one click. */
     private void stepWithAnimationsOff() {
         view.services().preferences().setAnimations(false);
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
         addWire(4, 1, 8, 1);
         place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true));
-        settleThenEnterStepMode();
+        settleThenPause();
         openDocument.interact(toggle.id());
         awaitStep(1);
         clock.set(1_000);
@@ -389,13 +460,20 @@ class StepModeFeaturesTest {
     }
 
     @Test
-    void withAnimationsOffLeavingTheStepModeClearsTheStepOutline() {
-        stepWithAnimationsOff();
+    void playClearsAGlowStillFading() {
+        Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
+        addWire(4, 1, 8, 1);
+        settleThenPause();
+        openDocument.interact(toggle.id());
+        awaitStep(1);
+        showLatestSnapshot();
+        assertThat(features.overlay().current()).isPresent();
 
-        perform(features.stepModeAction());
+        perform(view.actions().start());
+        assertThat(awaitSimulation(openDocument).running()).isTrue();
+        showLatestSnapshot();
 
-        assertThat(openDocument.stepMode()).isFalse();
-        assertThat(features.overlay().current()).as("the mode is left: the outline goes").isEmpty();
+        assertThat(features.overlay().current()).isEmpty();
     }
 
     @Test
@@ -420,12 +498,11 @@ class StepModeFeaturesTest {
         clock.set(5_000);
         showLatestSnapshot();
 
-        assertThat(openDocument.stepMode()).isFalse();
         assertThat(features.overlay().current()).hasValueSatisfying(highlight -> {
             assertThat(highlight.wires()).isEqualTo(Set.of(output.id()));
             assertThat(highlight.startNanos()).isEqualTo(5_000);
         });
-        assertThat(panel.cursorTime()).as("time moved: the cursor follows, also outside the mode")
+        assertThat(panel.cursorTime()).as("time moved: the cursor follows")
                 .hasValue(before + 10);
     }
 
@@ -434,7 +511,7 @@ class StepModeFeaturesTest {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
         addWire(4, 1, 8, 1);
         place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true));                       // (8,1) → (12,1)
-        settleThenEnterStepMode();
+        settleThenPause();
         openDocument.interact(toggle.id());
         awaitStep(1);
         SimulationSnapshot carrier = openDocument.latestSnapshot();
@@ -454,7 +531,7 @@ class StepModeFeaturesTest {
         addWire(4, 1, 8, 1);
         place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true));                       // (8,1) → (12,1)
         Wire output = addWire(12, 1, 16, 1);
-        settleThenEnterStepMode();
+        settleThenPause();
         SimulationSnapshot older = openDocument.latestSnapshot();
         openDocument.interact(toggle.id());
         perform(features.advanceAction());
@@ -475,7 +552,7 @@ class StepModeFeaturesTest {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of());  // out (4,1)
         addWire(4, 1, 8, 1);
         place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true));                       // (8,1) → (12,1)
-        settleThenEnterStepMode();
+        settleThenPause();
         SimulationSnapshot older = openDocument.latestSnapshot();
         openDocument.interact(toggle.id());
         perform(features.advanceAction());

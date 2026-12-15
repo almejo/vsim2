@@ -225,7 +225,7 @@ class ShortcutCatalogTest {
                 .filter(entry -> entry.group() == MenuId.SIMULATION).map(ShortcutEntry::id).toList();
         assertThat(simulation).containsExactly("simulation.start", "simulation.pause", "simulation.startOrPause",
                 "simulation.playBackward", "simulation.restart",
-                "simulation.step", "simulation.stepSize", "simulation.stepMode", "simulation.advance",
+                "simulation.step", "simulation.stepSize", "simulation.advance",
                 "simulation.advanceToClockEdge", "simulation.advanceClockCycle", "simulation.keepHistory",
                 "simulation.rewind", "simulation.rewindToClockEdge", "simulation.rewindClockCycle");
         assertThat(ShortcutCatalog.find("simulation.playBackward").orElseThrow().defaultStroke())

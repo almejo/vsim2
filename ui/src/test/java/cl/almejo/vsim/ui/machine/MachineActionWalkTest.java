@@ -65,7 +65,7 @@ class MachineActionWalkTest {
             "view.zoomTool", "view.zoomToSelection", "file.exportImage", "file.exportPdf", "file.print",
             "edit.copyCapture",
             "simulation.start", "simulation.pause", "simulation.startOrPause", "simulation.restart",
-            "simulation.step", "simulation.stepMode", "simulation.stepSize",
+            "simulation.step", "simulation.stepSize",
             "simulation.keepHistory", // the machine tab's own circuit may keep a history like any other
             "window.newView", "window.newWindow", "window.nextTab", "window.previousTab", "window.closeTab",
             "window.closeComponents", "window.closeWindow", "window.moveGroup", "window.foldGroup",

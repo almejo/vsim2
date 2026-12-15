@@ -159,7 +159,6 @@ public final class ShortcutCatalog {
         window(entries, "simulation.restart", "action.restart", MenuId.SIMULATION, stroke(KeyEvent.VK_F5, menu));
         window(entries, "simulation.step", "shortcut.fixedStep", MenuId.SIMULATION, stroke(KeyEvent.VK_F6, 0));
         window(entries, "simulation.stepSize", "action.stepSize", MenuId.SIMULATION, null);
-        window(entries, "simulation.stepMode", "action.stepMode", MenuId.SIMULATION, null);
         window(entries, "simulation.advance", "action.advance", MenuId.SIMULATION, stroke(KeyEvent.VK_F7, 0));
         window(entries, "simulation.advanceToClockEdge", "action.advanceToClockEdge", MenuId.SIMULATION,
                 stroke(KeyEvent.VK_F7, shift));

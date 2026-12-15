@@ -130,7 +130,7 @@ class SwitchClickEditTest {
                 Map.of(StandardComponentTypes.NEGATE, true));
         waitUntil(() -> document.latestSnapshot().token() == document.netlistToken()
                 && document.latestSnapshot().running() && document.latestNextEventTime().isEmpty());
-        document.setStepMode(true);
+        document.pause();
         long before = awaitSimulation(document).time();
 
         document.interact(toggle.id());
@@ -238,7 +238,7 @@ class SwitchClickEditTest {
         Component toggle = place(document, StandardComponentTypes.SWITCH, 0, 0, Map.of());
         waitUntil(() -> document.latestSnapshot().token() == document.netlistToken()
                 && document.latestSnapshot().running());
-        document.setStepMode(true);
+        document.pause();
         document.interact(toggle.id());
         awaitSimulation(document);
         long clickStep = document.latestStep().orElseThrow().sequence();

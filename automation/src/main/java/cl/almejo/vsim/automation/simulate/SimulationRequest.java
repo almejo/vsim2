@@ -25,7 +25,7 @@ public sealed interface SimulationRequest {
         }
     }
 
-    /** Runs the simulation, as «Iniciar» does (it also leaves «Paso a paso»). */
+    /** Runs the simulation, as «Iniciar» does. */
     record Resume(DocumentId document) implements SimulationRequest {
         public Resume {
             Objects.requireNonNull(document, "document");

@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import javax.swing.Action;
 import javax.swing.KeyStroke;
 import java.beans.PropertyChangeListener;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -73,15 +74,20 @@ public final class AcceleratorTooltip {
     }
 
     /**
-     * What a toolbar button of {@code action} shows as its tooltip: the description or the name, the action's key
-     * and the button's {@code note} ({@link Actions#TOOLBAR_NOTE}), the same text {@code ToolbarTooltips} writes.
+     * What a toolbar button of {@code action} shows as its tooltip: the description or the name with the key
+     * {@code stroke} (empty for none) after it and before the reason it is disabled, when the description says one:
+     * «Avanzar al próximo evento (F7) — Pausa la simulación primero».
      */
-    public static String toolbarText(Action action, String note) {
+    public static String toolbarText(Action action, Optional<KeyStroke> stroke) {
         Object description = action.getValue(Action.SHORT_DESCRIPTION);
         String text = String.valueOf(description != null ? description : action.getValue(Action.NAME));
-        KeyStroke key = ShownAcceleratorItem.acceleratorOf(action);
-        return Actions.withNote(key == null ? text : Messages.format("tooltip.withShortcut", text,
-                KeyNames.describe(key)), note);
+        if (stroke.isEmpty()) {
+            return text;
+        }
+        String reason = Actions.disabledReason(action).map(said -> Messages.format("tooltip.withReason", "", said))
+                .filter(text::endsWith).orElse("");
+        String ownText = text.substring(0, text.length() - reason.length());
+        return Messages.format("tooltip.withShortcut", ownText, KeyNames.describe(stroke.get())) + reason;
     }
 
     /** The name of the key of {@code action} («F8»), or the empty text when it has none. */

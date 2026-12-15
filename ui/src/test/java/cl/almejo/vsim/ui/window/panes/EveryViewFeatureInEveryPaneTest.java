@@ -30,7 +30,7 @@ import cl.almejo.vsim.ui.search.FindExtension;
 import cl.almejo.vsim.ui.search.SearchField;
 import cl.almejo.vsim.ui.sheets.SheetAnchors;
 import cl.almejo.vsim.ui.sheets.SheetsExtension;
-import cl.almejo.vsim.ui.stepping.StepModeExtension;
+import cl.almejo.vsim.ui.stepping.StepExtension;
 import cl.almejo.vsim.ui.tree.CircuitTreeExtension;
 import cl.almejo.vsim.ui.truthtable.TruthTableExtension;
 import cl.almejo.vsim.ui.waveform.WaveformsExtension;
@@ -154,8 +154,8 @@ class EveryViewFeatureInEveryPaneTest {
                         new FindExtension(), true),
                 Arguments.of("Formas de onda", (Function<LibraryService, EditorExtension>) libraryService ->
                         new WaveformsExtension(), true),
-                Arguments.of("Modo paso a paso", (Function<LibraryService, EditorExtension>) libraryService ->
-                        new StepModeExtension(), true),
+                Arguments.of("Avanzar y retroceder", (Function<LibraryService, EditorExtension>) libraryService ->
+                        new StepExtension(), true),
                 Arguments.of("Árbol del circuito", (Function<LibraryService, EditorExtension>) libraryService ->
                         new CircuitTreeExtension(), false),
                 Arguments.of("Plantillas y biblioteca", (Function<LibraryService, EditorExtension>) libraryService ->

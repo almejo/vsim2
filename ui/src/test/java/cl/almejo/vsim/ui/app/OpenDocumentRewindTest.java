@@ -37,7 +37,7 @@ class OpenDocumentRewindTest {
         Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0,
                 Map.of(StandardComponentTypes.VALUE, "0"));
         place(openDocument, StandardComponentTypes.CLOCK, 0, 6, Map.of("time-up", 3, "time-down", 2));
-        SwingUtilities.invokeAndWait(() -> openDocument.setStepMode(true));
+        SwingUtilities.invokeAndWait(() -> openDocument.pause());
         awaitSimulation(openDocument);
         SwingUtilities.invokeAndWait(() -> openDocument.setHistory(true, HistoryLimits.of(LIMIT)));
         edge();

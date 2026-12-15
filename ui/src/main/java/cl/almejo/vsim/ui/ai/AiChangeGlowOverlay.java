@@ -25,7 +25,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * The brief glow over what an AI task changed when it ends (spec §4: «changed parts glow briefly»): the step mode's
+ * The brief glow over what an AI task changed when it ends (spec §4: «changed parts glow briefly»): the steps'
  * glow ({@link StepHighlight}: fully lit, then fading out within 800 ms; with animations off steady for 1.5 s and then
  * out at once) in the scheme's selection colour, a band over each changed wire and a rounded outline around each
  * changed part. Elements no longer in the document are skipped. Its timer runs only while the glow is on, and
@@ -38,7 +38,7 @@ public final class AiChangeGlowOverlay implements CanvasOverlay {
     static final int TIMER_MILLISECONDS = 33;
     /** With animations off the glow is steady for this long and then goes out at once. */
     static final long STEADY_NANOS = TimeUnit.MILLISECONDS.toNanos(1500);
-    /** Opacity of a fully lit glow (0–255), as the step mode's. */
+    /** Opacity of a fully lit glow (0–255), as the steps'. */
     static final int FULL_ALPHA = 140;
     private static final double UNIT = GridPoint.PIXELS_PER_UNIT;
     private static final double PART_MARGIN = UNIT / 2;

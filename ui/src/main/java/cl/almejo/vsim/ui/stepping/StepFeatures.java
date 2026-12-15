@@ -4,12 +4,9 @@ import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.StepResult;
-import cl.almejo.vsim.ui.actions.AcceleratorTooltip;
-import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.waveform.WaveformFeatures;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -19,12 +16,10 @@ import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
-import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -34,34 +29,33 @@ import java.util.OptionalLong;
 import java.util.function.LongSupplier;
 
 /**
- * «Paso a paso» in one editor view (M6.1-B, spec §4): the four Simulación items, the toolbar toggle, «Avanzar»,
- * «Avanzar al próximo flanco de reloj» (half a cycle), «Avanzar un ciclo de reloj» and the status label (right after
- * «Avanzar 10 t», spec §4.4), the glow and pending-outline overlays and the four shortcut registrations. Everything
- * follows the canvas's snapshots: a new {@link StepReport} lights its wires and moves the waveform cursor.
+ * The steps forward in one editor view (M6.1-B, spec §4): «Avanzar al próximo evento», «Avanzar al próximo flanco de
+ * reloj» (half a cycle) and «Avanzar un ciclo de reloj» as Simulación items, toolbar buttons (right after «Avanzar
+ * 10 t», spec §4.4) and keys, the step text and the glow and pending-outline overlays. There is no mode to switch on:
+ * they work whenever the simulation is paused, whoever paused it. Everything follows the canvas's snapshots: a new
+ * {@link StepReport} lights its wires and moves the waveform cursor; running again forgets it.
  * {@link #dispose()} takes it all back. EDT only.
  */
-public final class StepModeFeatures {
+public final class StepFeatures {
 
     private final EditorView view;
     private final OpenDocument openDocument;
     private final LongSupplier nanoClock;
-    private final Action stepModeAction;
-    private final Action advanceAction;
-    private final Action clockEdgeAction;
-    private final Action clockCycleAction;
+    private final StepControl advance;
+    private final StepControl clockEdge;
+    private final StepControl clockCycle;
     private final JMenu simulationMenu;
-    private final JCheckBoxMenuItem stepModeItem;
     private final JMenuItem advanceItem;
     private final JMenuItem clockEdgeItem;
     private final JMenuItem clockCycleItem;
     private final JToolBar.Separator separator = new JToolBar.Separator();
-    private final JToggleButton stepModeButton;
     private final JButton advanceButton;
     private final JButton clockEdgeButton;
     private final JButton clockCycleButton;
     /**
-     * Takes no width while empty (outside the mode), and sits at the end of the simulation group, before the last group's separator, so turning the
-     * mode on moves nothing; wide enough for the usual text once it speaks, so it does not jitter.
+     * The step text. Takes no width while empty (no step since the simulation last ran), and sits at the end of the
+     * simulation group, before the last group's separator, so the first step moves no step button; wide enough for
+     * the usual text once it speaks, so it does not jitter.
      */
     private final JLabel status = new JLabel() {
         @Override
@@ -78,7 +72,6 @@ public final class StepModeFeatures {
     };
     private final StepHighlightOverlay overlay;
     private final PendingOutlineOverlay pendingOverlay;
-    private final Runnable stepModeListener = this::stepModeChanged;
     private final List<Runnable> shortcutRemovers;
     private final List<Runnable> removeOverlays;
     private final Runnable removeSnapshotListener;
@@ -87,50 +80,38 @@ public final class StepModeFeatures {
     private long shownTime;
     private boolean disposed;
 
-    public StepModeFeatures(EditorView view, LongSupplier nanoClock) {
+    public StepFeatures(EditorView view, LongSupplier nanoClock) {
         this.view = view;
         this.openDocument = view.openDocument();
         this.nanoClock = nanoClock;
-        this.stepModeAction = Actions.of(Messages.text("action.stepMode"),
-                () -> openDocument.setStepMode(!openDocument.stepMode()));
-        this.advanceAction = Actions.of(Messages.text("action.advance"), openDocument::advanceToNextEvent);
-        this.clockEdgeAction = Actions.of(Messages.text("action.advanceToClockEdge"),
+        this.advance = new StepControl("action.advance", StepIcons.ADVANCE, openDocument::advanceToNextEvent);
+        this.clockEdge = new StepControl("action.advanceToClockEdge", StepIcons.CLOCK_EDGE,
                 () -> openDocument.advanceToNextClockEdge(ClockEdgeMode.ANY));
-        this.clockCycleAction = Actions.of(Messages.text("action.advanceClockCycle"),
+        this.clockCycle = new StepControl("action.advanceClockCycle", StepIcons.CLOCK_CYCLE,
                 () -> openDocument.advanceToNextClockEdge(ClockEdgeMode.FALLING));
-        // 16 px in the menu, 24 px in the toolbar; ActionIcons (installed after this extension) hides the button
-        // texts and uses the action names as tooltips, like the rest of the main toolbar
-        Icons.install(stepModeAction, StepIcons.MODE);
-        Icons.install(advanceAction, StepIcons.ADVANCE);
-        Icons.install(clockEdgeAction, StepIcons.CLOCK_EDGE);
-        Icons.install(clockCycleAction, StepIcons.CLOCK_CYCLE);
         this.simulationMenu = view.menu(MenuId.SIMULATION);
-        this.stepModeItem = new JCheckBoxMenuItem(stepModeAction);
-        this.advanceItem = new JMenuItem(advanceAction);
-        this.clockEdgeItem = new JMenuItem(clockEdgeAction);
-        this.clockCycleItem = new JMenuItem(clockCycleAction);
+        this.advanceItem = new JMenuItem(advance.action());
+        this.clockEdgeItem = new JMenuItem(clockEdge.action());
+        this.clockCycleItem = new JMenuItem(clockCycle.action());
         int menuIndex = indexAfterFixedStep(simulationMenu.getMenuComponents());
-        simulationMenu.insert(stepModeItem, menuIndex);
-        simulationMenu.insert(advanceItem, menuIndex + 1);
-        simulationMenu.insert(clockEdgeItem, menuIndex + 2);
-        simulationMenu.insert(clockCycleItem, menuIndex + 3);
-        this.stepModeButton = new JToggleButton(stepModeAction);
-        this.advanceButton = new JButton(advanceAction); // text and tooltip come from the action (ActionIcons)
-        this.clockEdgeButton = new JButton(clockEdgeAction);
-        this.clockCycleButton = new JButton(clockCycleAction);
+        simulationMenu.insert(advanceItem, menuIndex);
+        simulationMenu.insert(clockEdgeItem, menuIndex + 1);
+        simulationMenu.insert(clockCycleItem, menuIndex + 2);
+        // ActionIcons (installed after this extension) hides the button texts; the tooltip comes from the action
+        this.advanceButton = new JButton(advance.action());
+        this.clockEdgeButton = new JButton(clockEdge.action());
+        this.clockCycleButton = new JButton(clockCycle.action());
         JToolBar toolBar = view.toolBar();
         int index = indexAfterFixedStep(toolBar.getComponents());
         toolBar.add(separator, index);
-        toolBar.add(stepModeButton, index + 1);
-        toolBar.add(advanceButton, index + 2);
-        toolBar.add(clockEdgeButton, index + 3);
-        toolBar.add(clockCycleButton, index + 4);
+        toolBar.add(advanceButton, index + 1);
+        toolBar.add(clockEdgeButton, index + 2);
+        toolBar.add(clockCycleButton, index + 3);
         status.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 4)); // air after the last control of the left group
         toolBar.add(status, indexOfEndGroupSeparator(toolBar));
-        this.shortcutRemovers = List.of(view.registerShortcutAction("simulation.stepMode", stepModeAction),
-                view.registerShortcutAction("simulation.advance", advanceAction),
-                view.registerShortcutAction("simulation.advanceToClockEdge", clockEdgeAction),
-                view.registerShortcutAction("simulation.advanceClockCycle", clockCycleAction));
+        this.shortcutRemovers = List.of(view.registerShortcutAction("simulation.advance", advance.action()),
+                view.registerShortcutAction("simulation.advanceToClockEdge", clockEdge.action()),
+                view.registerShortcutAction("simulation.advanceClockCycle", clockCycle.action()));
         Runnable repaintPanes = EveryPane.repaint(view);
         this.overlay = new StepHighlightOverlay(() -> view.canvas().scheme(), repaintPanes, nanoClock,
                 () -> Animations.enabled(view.services().preferences()));
@@ -139,17 +120,12 @@ public final class StepModeFeatures {
         this.removeOverlays = List.of(EveryPane.addOverlay(view, overlay), EveryPane.addOverlay(view, pendingOverlay));
         // A step made before this view existed is not this view's to show.
         this.shownSequence = openDocument.latestStep().map(StepReport::sequence).orElse(0L);
-        openDocument.addStepModeListener(stepModeListener);
         this.removeSnapshotListener = EveryPane.addActivePaneSnapshotListener(view, this::snapshotPublished);
         refresh();
     }
 
-    Action stepModeAction() {
-        return stepModeAction;
-    }
-
     Action advanceAction() {
-        return advanceAction;
+        return advance.action();
     }
 
     JButton advanceButton() {
@@ -157,7 +133,7 @@ public final class StepModeFeatures {
     }
 
     Action clockEdgeAction() {
-        return clockEdgeAction;
+        return clockEdge.action();
     }
 
     JButton clockEdgeButton() {
@@ -165,7 +141,7 @@ public final class StepModeFeatures {
     }
 
     Action clockCycleAction() {
-        return clockCycleAction;
+        return clockCycle.action();
     }
 
     JButton clockCycleButton() {
@@ -219,22 +195,21 @@ public final class StepModeFeatures {
     }
 
     /**
-     * Called with every snapshot the canvas shows: a step not shown yet lights its wires and, in the mode or when it
-     * moved time, moves the waveform cursor; then the actions and the label follow the snapshot.
+     * Called with every snapshot the canvas shows: a step not shown yet lights its wires and, when it moved time,
+     * moves the waveform cursor; then the actions and the label follow the snapshot.
      */
     void snapshotPublished(SimulationSnapshot snapshot) {
         if (disposed) {
             return;
         }
-        if (snapshot.time() < shownTime) {
-            overlay.clear(); // «Reiniciar»: what changed before is gone
-        } else if (snapshot.running()) {
-            clearStillOutline(); // running again: the values under a still outline no longer match it
+        // «Reiniciar» (time went back): what changed before is gone; running again: the values no longer match the glow
+        if ((snapshot.time() < shownTime || snapshot.running()) && overlay.current().isPresent()) {
+            overlay.clear();
         }
         shownTime = snapshot.time();
         Optional<StepReport> latest = openDocument.latestStep();
         // A step later than the snapshot was published after the canvas read it (the step is written before its
-        // snapshot): it waits for its own snapshot, the next one. «Reiniciar» forgets it (latestStep() empties).
+        // snapshot): it waits for its own snapshot, the next one. «Reiniciar» and running again forget it.
         if (latest.isPresent() && latest.get().sequence() > shownSequence
                 && latest.get().result().time() <= snapshot.time()) {
             shownSequence = latest.get().sequence();
@@ -244,7 +219,7 @@ public final class StepModeFeatures {
         refresh(snapshot);
     }
 
-    /** Outlines what has an event at the next event time while paused (spec §4.4), in and out of the mode. */
+    /** Outlines what has an event at the next event time while paused (spec §4.4). */
     private void showPending(SimulationSnapshot snapshot) {
         pendingOverlay.show(snapshot.running() ? PendingOutline.NONE
                 : PendingOutline.of(openDocument.latestPendingComponents(), openDocument.document(), snapshot.token()));
@@ -254,8 +229,8 @@ public final class StepModeFeatures {
         // the token of the snapshot that carried the step: if the circuit changed since, paint skips the glow
         overlay.show(StepHighlight.of(result.changedNets(), openDocument.netlist(), snapshot.token(),
                 nanoClock.getAsLong()));
-        // outside the mode a paused click (time unchanged) must not move a cursor the user placed (contract note 10)
-        if (openDocument.stepMode() || result.time() != result.fromTime()) {
+        // a paused click (time unchanged) must not move a cursor the user placed (contract note 10)
+        if (result.time() != result.fromTime()) {
             WaveformFeatures.followStep(view, result.time());
         }
     }
@@ -264,56 +239,26 @@ public final class StepModeFeatures {
         refresh(openDocument.latestSnapshot());
     }
 
-    /** Leaving the mode drops a still outline («Animaciones: No»: it never fades); then the controls follow. */
-    private void stepModeChanged() {
-        if (!disposed && !openDocument.stepMode()) {
-            clearStillOutline();
-        }
-        refresh();
-    }
-
-    /**
-     * With «Animaciones: No» the outline of the last step does not fade, so it goes as soon as it stops being true:
-     * when the simulation runs again or the step mode is left. With animations it fades by itself.
-     */
-    private void clearStillOutline() {
-        if (overlay.current().isPresent() && !Animations.enabled(view.services().preferences())) {
-            overlay.clear();
-        }
-    }
-
     private void refresh(SimulationSnapshot snapshot) {
         if (disposed) {
             return;
         }
-        boolean stepMode = openDocument.stepMode();
         OptionalLong next = openDocument.latestNextEventTime();
-        stepModeAction.putValue(Action.SELECTED_KEY, stepMode);
-        advanceAction.setEnabled(!snapshot.running() && next.isPresent());
-        boolean clockStepsEnabled = !snapshot.running() && openDocument.hasClock();
-        clockEdgeAction.setEnabled(clockStepsEnabled);
-        clockCycleAction.setEnabled(clockStepsEnabled);
-        // the buttons never come and go (I2): outside the mode they are off and the tooltip says how to turn it on;
-        // the actions (menu items, keys) keep their own state
-        showToolbarButton(advanceButton, advanceAction, stepMode);
-        showToolbarButton(clockEdgeButton, clockEdgeAction, stepMode);
-        showToolbarButton(clockCycleButton, clockCycleAction, stepMode);
-        String text = stepMode ? StepStatusText.of(snapshot.time(), openDocument.latestStep(), next) : "";
+        // they never come and go (I2): while they cannot run they are off and the tooltip says why
+        advance.enableUnless(StepReasons.ofEventStep(snapshot.running(), next.isPresent()));
+        String clockReason = StepReasons.ofClockStep(snapshot.running(), openDocument.hasClock());
+        clockEdge.enableUnless(clockReason);
+        clockCycle.enableUnless(clockReason);
+        String text = textOf(snapshot, next);
         if (!text.equals(status.getText())) {
             status.setText(text);
         }
     }
 
-    private static void showToolbarButton(JButton button, Action action, boolean stepMode) {
-        button.setEnabled(stepMode && action.isEnabled());
-        // the key stays in the tooltip in both states: the note is added to what the shortcuts' tooltip says (and
-        // ToolbarTooltips, which follows the note, rewrites it with the key when the shortcuts change)
-        String note = stepMode ? null : Messages.text("step.button.off");
-        button.putClientProperty(Actions.TOOLBAR_NOTE, note);
-        String tooltip = AcceleratorTooltip.toolbarText(action, note);
-        if (!tooltip.equals(button.getToolTipText())) {
-            button.setToolTipText(tooltip);
-        }
+    /** Where a step or a rewind left the simulation and what comes next; nothing after a pause with no step since. */
+    private String textOf(SimulationSnapshot snapshot, OptionalLong next) {
+        return snapshot.running() ? "" : openDocument.latestStep()
+                .map(step -> StepStatusText.of(snapshot.time(), step.result(), next)).orElse("");
     }
 
     public void dispose() {
@@ -322,7 +267,6 @@ public final class StepModeFeatures {
         }
         disposed = true;
         shortcutRemovers.forEach(Runnable::run);
-        openDocument.removeStepModeListener(stepModeListener);
         removeSnapshotListener.run();
         removeOverlays.forEach(Runnable::run);
         overlay.dispose();
@@ -330,13 +274,11 @@ public final class StepModeFeatures {
         simulationMenu.remove(clockCycleItem);
         simulationMenu.remove(clockEdgeItem);
         simulationMenu.remove(advanceItem);
-        simulationMenu.remove(stepModeItem);
         JToolBar toolBar = view.toolBar();
         toolBar.remove(status);
         toolBar.remove(clockCycleButton);
         toolBar.remove(clockEdgeButton);
         toolBar.remove(advanceButton);
-        toolBar.remove(stepModeButton);
         toolBar.remove(separator);
         toolBar.revalidate();
         toolBar.repaint();

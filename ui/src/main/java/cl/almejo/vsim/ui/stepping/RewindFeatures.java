@@ -34,20 +34,20 @@ import java.util.function.Consumer;
  * circuit; also a toggle button before the ◀ ones), the three rewinds as items right after the forward steps and as
  * ◀ buttons left of the ▶ ones (mirrored: the smallest steps meet in the middle), the history
  * meter in the status bar and the status-bar notices when the history is cleared or its future discarded. The memory
- * limit is the one of Preferencias ▸ Simulación. The rewinds work, like the ▶ steps, only in «Paso a paso», and
+ * limit is the one of Preferencias ▸ Simulación. The rewinds work, like the ▶ steps, only while paused, and
  * follow the published history: disabled, never hidden, with the reason in their tooltip. Built after
- * {@link StepModeFeatures}, whose controls it places itself next to; {@link #dispose()} takes it all back. EDT only.
+ * {@link StepFeatures}, whose controls it places itself next to; {@link #dispose()} takes it all back. EDT only.
  */
 public final class RewindFeatures {
 
     private final OpenDocument openDocument;
     private final AppPreferences preferences;
-    private final StepModeFeatures stepMode;
+    private final StepFeatures steps;
     private final Consumer<String> notices;
     private final Action keepHistoryAction;
-    private final Action rewindAction;
-    private final Action rewindToClockEdgeAction;
-    private final Action rewindClockCycleAction;
+    private final StepControl rewind;
+    private final StepControl rewindToClockEdge;
+    private final StepControl rewindClockCycle;
     /** The switch in the toolbar, before the ◀ buttons: the check item's action, always enabled. */
     private final JToggleButton keepHistoryButton;
     private final JButton rewindButton;
@@ -59,43 +59,39 @@ public final class RewindFeatures {
     private long shownNoticeSequence;
     /** The last stop of «Reproducir hacia atrás» at the oldest step said; a newer one goes to the status bar once. */
     private long shownOldestSequence;
-    /** The reasons the tooltips say now, so a change while disabled rewrites them. */
-    private List<String> shownReasons = List.of();
     private boolean disposed;
 
     /**
      * @param notices where the clearing and discarding notices go (the view's status bar; tests collect them)
      */
-    public RewindFeatures(EditorView view, StepModeFeatures stepMode, Consumer<String> notices) {
+    public RewindFeatures(EditorView view, StepFeatures steps, Consumer<String> notices) {
         this.openDocument = view.openDocument();
         this.preferences = view.services().preferences();
-        this.stepMode = stepMode;
+        this.steps = steps;
         this.notices = notices;
         this.keepHistoryAction = Actions.of(Messages.text("action.keepHistory"), this::switchTheHistory);
         Icons.install(keepHistoryAction, StepIcons.KEEP_HISTORY);
-        this.rewindAction = rewindOf("action.rewind", StepIcons.REWIND, RewindKind.EVENT);
-        this.rewindToClockEdgeAction = rewindOf("action.rewindToClockEdge", StepIcons.REWIND_CLOCK_EDGE,
-                RewindKind.CLOCK_EDGE);
-        this.rewindClockCycleAction = rewindOf("action.rewindClockCycle", StepIcons.REWIND_CLOCK_CYCLE,
-                RewindKind.CLOCK_CYCLE);
+        this.rewind = new StepControl("action.rewind", StepIcons.REWIND, () -> openDocument.rewind(RewindKind.EVENT));
+        this.rewindToClockEdge = new StepControl("action.rewindToClockEdge", StepIcons.REWIND_CLOCK_EDGE,
+                () -> openDocument.rewind(RewindKind.CLOCK_EDGE));
+        this.rewindClockCycle = new StepControl("action.rewindClockCycle", StepIcons.REWIND_CLOCK_CYCLE,
+                () -> openDocument.rewind(RewindKind.CLOCK_CYCLE));
         this.keepHistoryButton = new JToggleButton(keepHistoryAction); // selected follows Action.SELECTED_KEY
-        this.rewindButton = new JButton(rewindAction); // text and tooltip come from the action (ActionIcons)
-        this.rewindToClockEdgeButton = new JButton(rewindToClockEdgeAction);
-        this.rewindClockCycleButton = new JButton(rewindClockCycleAction);
+        this.rewindButton = new JButton(rewindAction()); // text and tooltip come from the action (ActionIcons)
+        this.rewindToClockEdgeButton = new JButton(rewindToClockEdgeAction());
+        this.rewindClockCycleButton = new JButton(rewindClockCycleAction());
         NewsTargets.register(rewindButton, NewsTargets.TOOLBAR_REWIND, NewsTargets.Side.BELOW);
         addMenuItems(view);
         addToolbarButtons(view.toolBar());
         teardown.add(view.statusBar().addSimulationIndicator(historyMeter));
         teardown.add(view.registerShortcutAction("simulation.keepHistory", keepHistoryAction));
-        teardown.add(view.registerShortcutAction("simulation.rewind", rewindAction));
-        teardown.add(view.registerShortcutAction("simulation.rewindToClockEdge", rewindToClockEdgeAction));
-        teardown.add(view.registerShortcutAction("simulation.rewindClockCycle", rewindClockCycleAction));
+        teardown.add(view.registerShortcutAction("simulation.rewind", rewindAction()));
+        teardown.add(view.registerShortcutAction("simulation.rewindToClockEdge", rewindToClockEdgeAction()));
+        teardown.add(view.registerShortcutAction("simulation.rewindClockCycle", rewindClockCycleAction()));
         Runnable limitListener = this::limitChanged;
         preferences.addListener(limitListener);
         teardown.add(() -> preferences.removeListener(limitListener));
         Runnable refresh = this::refresh;
-        openDocument.addStepModeListener(refresh);
-        teardown.add(() -> openDocument.removeStepModeListener(refresh));
         openDocument.addHistorySwitchListener(refresh);
         teardown.add(() -> openDocument.removeHistorySwitchListener(refresh));
         teardown.add(EveryPane.addActivePaneSnapshotListener(view, this::snapshotPublished));
@@ -103,14 +99,6 @@ public final class RewindFeatures {
         this.shownNoticeSequence = openDocument.latestHistoryNotice().map(HistoryNotice::sequence).orElse(0L);
         this.shownOldestSequence = openDocument.oldestReachedSequence();
         refresh();
-    }
-
-    private Action rewindOf(String nameKey, String icon, RewindKind kind) {
-        String name = Messages.text(nameKey);
-        Action action = Actions.of(name, () -> openDocument.rewind(kind));
-        action.putValue(Action.SHORT_DESCRIPTION, name); // the tooltip the disabled reason is added to
-        Icons.install(action, icon);
-        return action;
     }
 
     /** The check item: this circuit's history on or off, with the limits of the preferences. */
@@ -123,11 +111,11 @@ public final class RewindFeatures {
         JMenu simulationMenu = view.menu(MenuId.SIMULATION);
         JCheckBoxMenuItem keepHistoryItem = new JCheckBoxMenuItem(keepHistoryAction);
         keepHistoryItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.keepHistory.searchTerms"));
-        JMenuItem rewindItem = new JMenuItem(rewindAction);
+        JMenuItem rewindItem = new JMenuItem(rewindAction());
         rewindItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.rewind.searchTerms"));
-        List<JMenuItem> items = List.of(keepHistoryItem, rewindItem, new JMenuItem(rewindToClockEdgeAction),
-                new JMenuItem(rewindClockCycleAction));
-        int index = Arrays.asList(simulationMenu.getMenuComponents()).indexOf(stepMode.clockCycleItem()) + 1;
+        List<JMenuItem> items = List.of(keepHistoryItem, rewindItem, new JMenuItem(rewindToClockEdgeAction()),
+                new JMenuItem(rewindClockCycleAction()));
+        int index = Arrays.asList(simulationMenu.getMenuComponents()).indexOf(steps.clockCycleItem()) + 1;
         for (JMenuItem item : items) {
             simulationMenu.insert(item, index++);
             teardown.add(() -> simulationMenu.remove(item));
@@ -141,7 +129,7 @@ public final class RewindFeatures {
     private void addToolbarButtons(JToolBar toolBar) {
         teardown.add(toolBar::repaint); // undone last: after every button went
         teardown.add(toolBar::revalidate);
-        int index = Arrays.asList(toolBar.getComponents()).indexOf(stepMode.advanceButton());
+        int index = Arrays.asList(toolBar.getComponents()).indexOf(steps.advanceButton());
         for (AbstractButton button : List.of(keepHistoryButton, rewindClockCycleButton, rewindToClockEdgeButton,
                 rewindButton)) {
             toolBar.add(button, index++);
@@ -154,15 +142,15 @@ public final class RewindFeatures {
     }
 
     Action rewindAction() {
-        return rewindAction;
+        return rewind.action();
     }
 
     Action rewindToClockEdgeAction() {
-        return rewindToClockEdgeAction;
+        return rewindToClockEdge.action();
     }
 
     Action rewindClockCycleAction() {
-        return rewindClockCycleAction;
+        return rewindClockCycle.action();
     }
 
     JToggleButton keepHistoryButton() {
@@ -215,7 +203,7 @@ public final class RewindFeatures {
     }
 
     /**
-     * The rewinds, like the ▶ steps, only in «Paso a paso» and paused, following the published history (the clock
+     * The rewinds, like the ▶ steps, only while paused, following the published history (the clock
      * ones also need a clock); the check follows the circuit's switch and the meter its published history while the
      * switch is on (running or not).
      */
@@ -224,28 +212,13 @@ public final class RewindFeatures {
             return;
         }
         HistorySummary history = openDocument.latestHistory();
-        boolean stepMode = openDocument.stepMode();
-        boolean paused = !openDocument.latestSnapshot().running();
-        String eventReason = RewindReasons.ofEventRewind(history, stepMode);
-        String clockReason = RewindReasons.ofClockRewind(history, stepMode, openDocument.hasClock());
+        boolean running = openDocument.latestSnapshot().running();
+        String clockReason = StepReasons.ofClockRewind(running, history, openDocument.hasClock());
         keepHistoryAction.putValue(Action.SELECTED_KEY, openDocument.keepsHistory());
-        rewindAction.setEnabled(paused && eventReason.isEmpty());
-        rewindToClockEdgeAction.setEnabled(paused && clockReason.isEmpty());
-        rewindClockCycleAction.setEnabled(paused && clockReason.isEmpty());
-        followReasons(eventReason, clockReason);
+        rewind.enableUnless(StepReasons.ofEventRewind(running, history));
+        rewindToClockEdge.enableUnless(clockReason);
+        rewindClockCycle.enableUnless(clockReason);
         historyMeter.show(openDocument.keepsHistory(), history);
-    }
-
-    /** Rewrites the disabled reasons when they change while the actions stay disabled. */
-    private void followReasons(String eventReason, String clockReason) {
-        List<String> reasons = List.of(eventReason, clockReason);
-        if (reasons.equals(shownReasons)) {
-            return;
-        }
-        shownReasons = reasons;
-        Actions.disabledBecause(rewindAction, () -> eventReason);
-        Actions.disabledBecause(rewindToClockEdgeAction, () -> clockReason);
-        Actions.disabledBecause(rewindClockCycleAction, () -> clockReason);
     }
 
     /** Takes back every control, listener and shortcut this view's «volver atrás» added; twice is once. */

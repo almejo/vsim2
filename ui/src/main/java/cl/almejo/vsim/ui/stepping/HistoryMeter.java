@@ -15,7 +15,7 @@ import java.awt.Dimension;
 /**
  * The status bar's meter of the circuit's history (spec 2026-12-14-volver-atras-design §1): «Historia», a thin bar
  * filled with the memory kept against the limit and «12 / 64 MB», the steps and the oldest time in its tooltip. Shown
- * only while the circuit keeps history (a status, not a tool), running or in «Paso a paso». The bar is a
+ * only while the circuit keeps history (a status, not a tool), running or paused. The bar is a
  * {@link JProgressBar}: its colours are the theme's, read when it paints. EDT only.
  */
 final class HistoryMeter extends JPanel {

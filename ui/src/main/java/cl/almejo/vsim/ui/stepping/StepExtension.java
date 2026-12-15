@@ -5,20 +5,20 @@ import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 
 /**
- * Adds the configurable fixed step, «Paso a paso» and its advances (M6.1-B), and «volver atrás» (its rewinds, history
- * switch, meter and notices) to every editor view; the fixed step's arrow and menu item first, so the step-mode
- * controls go right after them, and the rewinds next to those.
+ * Adds the configurable fixed step, the steps forward (M6.1-B), and «volver atrás» (its rewinds, history
+ * switch, meter and notices) to every editor view; the fixed step's arrow and menu item first, so the steps
+ * forward go right after them, and the rewinds next to those.
  */
-public final class StepModeExtension implements EditorExtension {
+public final class StepExtension implements EditorExtension {
 
     @Override
     public Runnable install(EditorView view) {
         FixedStepFeatures fixedStep = new FixedStepFeatures(view, StepSizeDialog.INSTANCE);
-        StepModeFeatures features;
+        StepFeatures features;
         RewindFeatures rewinds;
         HistoryNoticeDisplay historyNotices = HistoryNoticeDisplay.of(view);
         try {
-            features = new StepModeFeatures(view, System::nanoTime);
+            features = new StepFeatures(view, System::nanoTime);
         } catch (RuntimeException exception) {
             fixedStep.dispose();
             throw exception;

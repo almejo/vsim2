@@ -15,7 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.AbstractButton;
-import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JLabel;
 import javax.swing.JToolBar;
 import java.util.ArrayList;
@@ -25,7 +24,7 @@ import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.texts;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class StepModeExtensionTest {
+class StepExtensionTest {
 
     private OpenDocument openDocument;
     private EditorServices services;
@@ -34,7 +33,7 @@ class StepModeExtensionTest {
     void create() {
         openDocument = OpenDocument.createEmpty(StandardComponentTypes.registry());
         services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
-                AppPreferences.inMemory(), new ComponentLibrary(), List.of(new StepModeExtension()));
+                AppPreferences.inMemory(), new ComponentLibrary(), List.of(new StepExtension()));
     }
 
     @AfterEach
@@ -59,18 +58,17 @@ class StepModeExtensionTest {
         try {
             assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar",
                     "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
-                    "Avanzar 10 t", "Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
+                    "Avanzar 10 t", "Tamaño del avance…", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
                     "---", "Pausar al detectar cortocircuito");
-            assertThat(view.menu(MenuId.SIMULATION).getMenuComponent(7)).isInstanceOf(JCheckBoxMenuItem.class);
             int fixedStep = toolBarTexts(view.toolBar()).indexOf("Avanzar 10 t");
-            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 12)).containsExactly(
-                    "Reproducir hacia atrás", "Pausar", "Iniciar", "Reiniciar", "Avanzar 10 t", "arrow", "---", "Paso a paso", "Guardar historia para volver atrás",
+            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 11)).containsExactly(
+                    "Reproducir hacia atrás", "Pausar", "Iniciar", "Reiniciar", "Avanzar 10 t", "arrow", "---", "Guardar historia para volver atrás",
                     "Retroceder un ciclo de reloj",
                     "Retroceder al flanco anterior", "Retroceder al evento anterior", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "label");
-            assertThat(view.shortcutActions()).containsKeys("simulation.stepSize", "simulation.stepMode",
+            assertThat(view.shortcutActions()).containsKeys("simulation.stepSize",
                     "simulation.advance", "simulation.advanceToClockEdge", "simulation.advanceClockCycle",
                     "simulation.keepHistory", "simulation.rewind", "simulation.rewindToClockEdge",
                     "simulation.rewindClockCycle");
@@ -80,32 +78,22 @@ class StepModeExtensionTest {
     }
 
     @Test
-    void twoViewsShareTheModeAndEachTakesBackWhatItAdded() {
-        int listeners = openDocument.stepModeListenerCount();
+    void twoViewsOfACircuitEachTakesBackWhatItAdded() {
         int changeListeners = openDocument.changeListenerCount();
         EditorView first = new EditorView(openDocument, services, NO_WINDOW);
         EditorView second = new EditorView(openDocument, services, NO_WINDOW);
         int toolBarItems = second.toolBar().getComponentCount();
-        // each view: «Paso a paso» and «volver atrás»
-        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners + 4);
         assertThat(openDocument.historySwitchListenerCount()).isEqualTo(2);
 
-        openDocument.setStepMode(true);
-        for (EditorView view : List.of(first, second)) {
-            JCheckBoxMenuItem item = (JCheckBoxMenuItem) view.menu(MenuId.SIMULATION).getMenuComponent(7);
-            assertThat(item.isSelected()).isTrue();
-        }
-
         second.dispose();
-        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners + 2);
+        assertThat(openDocument.historySwitchListenerCount()).isEqualTo(1);
         assertThat(texts(second.menu(MenuId.SIMULATION))).startsWith("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar", "Avanzar 10 t")
-                .doesNotContain("Tamaño del avance…", "Paso a paso", "Avanzar al próximo evento",
+                .doesNotContain("Tamaño del avance…", "Avanzar al próximo evento",
                         "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
                         "Guardar historia para volver atrás", "Retroceder al evento anterior");
-        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 11);
+        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 10);
         assertThat(second.shortcutActions()).isEmpty();
         first.dispose();
-        assertThat(openDocument.stepModeListenerCount()).isEqualTo(listeners);
         assertThat(openDocument.historySwitchListenerCount()).isZero();
         assertThat(openDocument.changeListenerCount()).isEqualTo(changeListeners);
     }

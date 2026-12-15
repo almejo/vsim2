@@ -144,7 +144,6 @@ class PlaybackTransportTest {
         refresh();
 
         assertThat(marked()).containsExactly(actions.playBackward());
-        assertThat(openDocument.stepMode()).isFalse();
         long newest = openDocument.latestHistory().head().orElseThrow().time();
         waitUntil(() -> openDocument.latestSnapshot().time() < newest); // paused before it moved, nothing changes
 

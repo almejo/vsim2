@@ -49,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * M6.1-A with every production extension installed (spec §7.3): the menu, the examples as untitled copies, the ripple
- * of the carry of the 4-bit adder in B's step mode and C's truth table of one «Sumador completo» instance.
+ * of the carry of the 4-bit adder in B's steps and C's truth table of one «Sumador completo» instance.
  */
 class ExamplesEndToEndTest {
 
@@ -172,7 +172,7 @@ class ExamplesEndToEndTest {
     }
 
     @Test
-    void theFourBitAdderRipplesItsCarryOnePressAtATimeInStepMode() throws Exception {
+    void theFourBitAdderRipplesItsCarryOneStepAtATimeWhilePaused() throws Exception {
         // A = 1111, B = 0000: turning Cin on sends a carry through the four «Sumador completo» instances.
         OpenDocument example = openExample("adder-4-bits", Map.of("A0", "1", "A1", "1", "A2", "1", "A3", "1"));
         EditorView view = new EditorView(example, services, NO_WINDOW);
@@ -181,12 +181,11 @@ class ExamplesEndToEndTest {
             assertThat(advance).isNotNull();
             assertThat(advance.getValue(Action.ACCELERATOR_KEY)).isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F7, 0));
             // settled before the mode: the sum display (the third, A + B) can read F while other sums still have
-            // events pending, and those would mix with the carry's steps (same rule as B's settleThenEnterStepMode)
+            // events pending, and those would mix with the carry's steps (same rule as B's settleThenPause)
             waitUntil(() -> example.latestSnapshot().token() == example.netlistToken()
                     && display(example, 2).equals(Value.of(4, 15)) && example.latestNextEventTime().isEmpty());
 
-            example.setStepMode(true);
-            assertThat(example.stepMode()).isTrue();
+            example.pause();
             long before = example.latestStep().map(StepReport::sequence).orElse(-1L);
             example.interact(component(example.document(), "Cin").id());
             long changesAfterTheClick = example.changeCount();

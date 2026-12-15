@@ -59,7 +59,7 @@ final class SimulationTools {
 
     private static Tool simulation(AutomationApi api) {
         return new Tool(SIMULATION, "Pause, resume, restart or read the simulation, and keep its history",
-                "pause and resume as «Pausar» / «Iniciar» (resume leaves «Paso a paso»); restart as «Reiniciar»: "
+                "pause and resume as «Pausar» / «Iniciar»; restart as «Reiniciar»: "
                         + "time 0, switches where they are; status changes nothing. VSim never pauses or resumes by "
                         + "itself what the user started: steps need a paused simulation. history on|off, done "
                         + "before the action, keeps the history vsim_step goes back with (the user's memory "
