@@ -1,0 +1,133 @@
+package cl.almejo.vsim.core.simulation;
+
+import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.value.Value;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * What the window shows of an engine's nets and parts, read at one instant after another: each {@link #read()} says
+ * only what differs from the reading before it. «Play hacia atrás» takes one per instant, so a big circuit costs a pass
+ * over its nets and parts and what changed, never a whole {@link SimulationSnapshot} each time. The circuit must stay
+ * the same between readings. Simulation thread only.
+ */
+final class ShownValues {
+
+    /** The nets and the parts (by index) that changed since the reading before, with what each one had then. */
+    record Difference(int[] nets, Value[] valuesBefore, int[] parts, VisibleState[] statesBefore) {
+    }
+
+    private final SimulationEngine engine;
+    private final RuntimeNet[] nets;
+    private final ComponentInstance[] parts;
+    private final Value[] values;
+    private final VisibleState[] states;
+    private List<Problem> problems;
+    private boolean conflict;
+    // what the reading in progress found changed, filled from the start
+    private final int[] changedNets;
+    private final Value[] valuesBefore;
+    private final int[] changedParts;
+    private final VisibleState[] statesBefore;
+
+    ShownValues(SimulationEngine engine) {
+        this.engine = engine;
+        this.nets = engine.runtimeNets().toArray(RuntimeNet[]::new);
+        this.parts = engine.parts().toArray(ComponentInstance[]::new);
+        this.values = new Value[nets.length];
+        this.states = new VisibleState[parts.length];
+        this.problems = engine.problems();
+        this.conflict = true; // the first reading looks at them again
+        this.changedNets = new int[nets.length];
+        this.valuesBefore = new Value[nets.length];
+        this.changedParts = new int[parts.length];
+        this.statesBefore = new VisibleState[parts.length];
+        for (int index = 0; index < nets.length; index++) {
+            values[index] = nets[index].value;
+        }
+        for (int index = 0; index < parts.length; index++) {
+            states[index] = parts[index].behavior.visibleState();
+        }
+    }
+
+    /** Reads the engine as it is now and says what changed since the last reading. */
+    Difference read() {
+        int netCount = readNets();
+        int partCount = readParts();
+        return new Difference(Arrays.copyOf(changedNets, netCount), Arrays.copyOf(valuesBefore, netCount),
+                Arrays.copyOf(changedParts, partCount), Arrays.copyOf(statesBefore, partCount));
+    }
+
+    private int readNets() {
+        int count = 0;
+        boolean conflictBefore = conflict;
+        conflict = false;
+        for (int index = 0; index < nets.length; index++) {
+            Value value = nets[index].value;
+            conflict |= value.conflict();
+            if (value != values[index] && !value.equals(values[index])) {
+                changedNets[count] = index;
+                valuesBefore[count] = values[index];
+                values[index] = value;
+                count++;
+            }
+        }
+        if (conflict || conflictBefore) { // the other problems are of the wiring, which stays
+            List<Problem> now = engine.problems();
+            problems = now.equals(problems) ? problems : now;
+        }
+        return count;
+    }
+
+    private int readParts() {
+        int count = 0;
+        for (int index = 0; index < parts.length; index++) {
+            VisibleState state = parts[index].behavior.visibleState();
+            if (state != states[index] && !state.equals(states[index])) {
+                changedParts[count] = index;
+                statesBefore[count] = states[index];
+                states[index] = state;
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** The problems at the last reading: the same list while they stay equal. */
+    List<Problem> problems() {
+        return problems;
+    }
+
+    /** Every net's value at the last reading, by index. */
+    Value[] values() {
+        return values.clone();
+    }
+
+    /** Every part's visible state at the last reading, by index. */
+    VisibleState[] states() {
+        return states.clone();
+    }
+
+    int netCount() {
+        return nets.length;
+    }
+
+    int partCount() {
+        return parts.length;
+    }
+
+    /** The id of net {@code index}. */
+    String netId(int index) {
+        return nets[index].id;
+    }
+
+    /** The other ids a snapshot publishes net {@code index} under. */
+    List<String> netAliases(int index) {
+        return nets[index].aliases;
+    }
+
+    String partId(int index) {
+        return parts[index].id;
+    }
+}

@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -48,6 +49,8 @@ public final class SimulationThread implements AutoCloseable {
     private static final long MEMORY_MAP_PUBLISH_INTERVAL_NANOS = 16 * NANOS_PER_MILLISECOND;
     /** A running tick advances the engine for at most this long of real time, then publishes and serves requests. */
     private static final long TICK_BUDGET_NANOS = 10 * NANOS_PER_MILLISECOND;
+    /** While playing backward, a tick builds the instants before the ones shown for at most this long. */
+    private static final long PLAYBACK_BUILD_NANOS = 6 * NANOS_PER_MILLISECOND;
     /** While running, the snapshot is rebuilt at most this often (about 60 per second: what a frame can show). */
     private static final long SNAPSHOT_INTERVAL_NANOS = 16 * NANOS_PER_MILLISECOND;
     /** Nor more often than this many times its own cost, so a huge circuit's snapshot takes at most a fifth. */
@@ -428,7 +431,7 @@ public final class SimulationThread implements AutoCloseable {
     /**
      * «Reproducir hacia atrás» ({@link ReversePlayback}): the saved history is shown from the instant the engine is at
      * back to its oldest step, at the speed of {@link #setSpeed} (at an unlimited one, one instant per tick), the
-     * snapshots, the waveforms' «now» and the Terminal frames going back like a film while the engine stays put. A
+     * snapshots, the waveforms' «now» and the Terminal frames going back like a film. A
      * running simulation or a «Avanzar N t» in progress stops first. It stops by itself at the oldest saved step
      * ({@link #oldestReachedSequence()}); any other request but {@link #setSpeed} and
      * {@link #setPauseOnShortCircuit} stops it first, the engine then put exactly at the instant shown (a normal rewind),
@@ -470,36 +473,36 @@ public final class SimulationThread implements AutoCloseable {
         liveValuesBeforePlayback = engine.liveValueParameters();
         netsBeforePlayback = shown.netValues();
         waveformsAtPlaybackStart = engine.waveforms();
-        playback = ReversePlayback.start(history.get(), shown,
-                segment -> captureSegment(history.get(), segment)).orElse(null);
-        latestPlayingBackward = playback != null;
-    }
-
-    /** Re-simulates {@code segment} and keeps what the window shows at every instant of it. */
-    private PlaybackSegment captureSegment(EngineHistory history, EngineHistory.Segment segment) {
-        PlaybackSegment.Builder frames = new PlaybackSegment.Builder(segment);
-        history.walkSegment(segment, mark -> frames.add(mark, engine.snapshot(),
-                terminalFrames.capture(engine, frames.previousTerminals())));
-        return frames.build();
+        playback = new ReversePlayback(engine, history.get(), shown,
+                previous -> terminalFrames.capture(engine, previous), PlaybackBuilder.Limits.DEFAULT);
+        latestPlayingBackward = true;
     }
 
     /**
      * Moves the playback back by the time owed for {@code elapsedNanos} at the current speed (one instant at an
-     * unlimited one), then builds the segment before the one shown if it is not built yet; at the oldest saved step it
-     * stops there and says so.
+     * unlimited one); at the oldest saved step it stops there and says so. The instants before are built ahead, a
+     * little in every tick; when there is none to show yet, that comes first, with the whole tick for it, and the
+     * thread goes on at once instead of leaving the processor alone.
      */
     private void playBackwardFor(long elapsedNanos) {
-        boolean moved = Double.isInfinite(speed)
+        if (playback.starved()) {
+            playback.buildAhead(timeLeftUntil(tickDeadline));
+        }
+        ReversePlayback.Move move = Double.isInfinite(speed)
                 ? playback.stepBack()
                 : playback.moveBackBy(Math.min(elapsedNanos / (double) NANOS_PER_MILLISECOND,
                         MAXIMUM_MILLISECONDS_PER_TICK) * speed);
-        if (!moved) {
+        if (move == ReversePlayback.Move.AT_THE_OLDEST) {
             stopPlayback();
             oldestReachedSequence++;
             return;
         }
-        playback.buildTheEarlierSegment();
-        saturated = Double.isInfinite(speed);
+        playback.buildAhead(timeLeftUntil(tickDeadline - TICK_BUDGET_NANOS + PLAYBACK_BUILD_NANOS));
+        saturated = Double.isInfinite(speed) || playback.starved();
+    }
+
+    private BooleanSupplier timeLeftUntil(long deadline) {
+        return () -> nanoClock.getAsLong() < deadline;
     }
 
     /**
@@ -510,7 +513,7 @@ public final class SimulationThread implements AutoCloseable {
         ReversePlayback stopping = playback;
         playback = null;
         latestPlayingBackward = false;
-        engine.engineHistory().orElseThrow().goTo(stopping.shownMark());
+        stopping.stop();
         tellRewoundLiveValues(liveValuesBeforePlayback);
         publishStep(new StepResult(waveformsAtPlaybackStart.time(), engine.now(),
                 EngineHistory.changedNets(netsBeforePlayback, engine.netValuesById()), engine.nextEventTime()));
@@ -518,6 +521,15 @@ public final class SimulationThread implements AutoCloseable {
         snapshotDue = true;
         memoryMapStale = true;
         latestHistory = engine.historySummary();
+    }
+
+    /** Something failed: a playback ends with the engine back where it began. */
+    private void abandonPlayback() {
+        if (playback != null) {
+            playback.abandon();
+            playback = null;
+            latestPlayingBackward = false;
+        }
     }
 
     /**
@@ -1309,6 +1321,11 @@ public final class SimulationThread implements AutoCloseable {
         return saturated;
     }
 
+    /** For measurements: rough bytes «Reproducir hacia atrás» holds now; 0 while it does not play. */
+    long playbackBytes() {
+        return playback == null ? 0 : playback.estimatedBytes();
+    }
+
     /** For tests: requests queued and not yet applied. */
     int pendingRequests() {
         return requests.size();
@@ -1361,8 +1378,7 @@ public final class SimulationThread implements AutoCloseable {
             }
         } catch (RuntimeException exception) {
             LOGGER.error("Simulation failed; pausing", exception);
-            playback = null;
-            latestPlayingBackward = false;
+            abandonPlayback();
             publishFailure(exception);
         }
         if (playback == null) {

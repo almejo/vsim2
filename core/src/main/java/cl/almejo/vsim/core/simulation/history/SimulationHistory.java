@@ -92,9 +92,14 @@ public final class SimulationHistory {
     public EngineState photoState(int index) {
         EngineState state = newest;
         for (int older = photos.size() - 2; older >= index; older--) {
-            state = photos.get(older).delta().olderFrom(state);
+            state = olderPhotoState(older, state);
         }
         return state;
+    }
+
+    /** Photo {@code index} as a whole state, rebuilt from {@code next}, the whole state of the photo after it. */
+    public EngineState olderPhotoState(int index, EngineState next) {
+        return photos.get(index).delta().olderFrom(next);
     }
 
     /** The index of the newest photo taken strictly before {@code point}; -1 when there is none. */

@@ -233,6 +233,124 @@ class SimulationThreadPlaybackTest {
     }
 
     @Test
+    void theSpeedHoldsWhenTheInstantsAreFurtherApartThanTheTicks() {
+        pausedWithHistoryAndEvents(HistoryLimits.DEFAULT_EVENTS_PER_PHOTO, 40);
+        long start = thread.latestSnapshot().time();
+        thread.setSpeed(0.1);
+        thread.playBackward();
+        thread.tick();
+
+        for (int tick = 0; tick < 100; tick++) {
+            tickAfter(2); // a fifth of a unit each, the instants 2 and 3 units apart
+        }
+
+        assertThat(start - thread.latestSnapshot().time()).isBetween(20L, 23L);
+    }
+
+    @Test
+    void aSegmentBuiltInSlicesWithAnInputInTheMiddleShowsWhatRewindsToEachInstantShow() {
+        SimulationThread twin = new SimulationThread(new SimulationEngine(), () -> 0);
+        AtomicLong movingClock = new AtomicLong();
+        SimulationThread sliced = new SimulationThread(new SimulationEngine(),
+                () -> movingClock.addAndGet(MILLISECOND)); // every look at the clock costs a millisecond
+        for (SimulationThread each : List.of(sliced, twin)) {
+            runSlicedScenario(each);
+        }
+        List<SimulationSnapshot> rewound = new ArrayList<>();
+        while (twin.latestHistory().canRewind()) {
+            twin.rewind(RewindKind.EVENT);
+            twin.tick();
+            rewound.add(twin.latestSnapshot());
+        }
+        long start = sliced.latestSnapshot().time();
+        sliced.setSpeed(Double.POSITIVE_INFINITY);
+        sliced.playBackward();
+        sliced.tick();
+        assertThat(sliced.playingBackward()).isTrue();
+        assertThat(sliced.latestSnapshot().time()).as("it waits for its first frames").isEqualTo(start);
+        assertThat(sliced.saturated()).as("and goes on building at once").isTrue();
+
+        List<SimulationSnapshot> shown = new ArrayList<>();
+        SimulationSnapshot last = sliced.latestSnapshot();
+        for (int tick = 0; tick < 100_000 && sliced.playingBackward(); tick++) {
+            movingClock.addAndGet(20 * MILLISECOND);
+            sliced.tick();
+            if (sliced.latestSnapshot() != last && sliced.playingBackward()) {
+                last = sliced.latestSnapshot();
+                shown.add(last);
+            }
+        }
+
+        assertThat(shown).hasSameSizeAs(rewound);
+        for (int index = 0; index < shown.size(); index++) {
+            assertSameInstant(shown.get(index), rewound.get(index));
+        }
+        assertSameInstant(sliced.latestSnapshot(), rewound.getLast());
+    }
+
+    /** 2 000 instants on one photo, a click and an undone click in the middle. */
+    private static void runSlicedScenario(SimulationThread each) {
+        each.update(clockAndFlipFlop());
+        each.setHistory(true, HistoryLimits.of(LIMIT));
+        each.pause();
+        each.tick();
+        for (int step = 0; step < 2_000; step++) {
+            if (step == 900 || step == 1_100) {
+                each.interact("s");
+            }
+            each.advanceToNextEvent();
+        }
+        each.tick();
+    }
+
+    private static void assertSameInstant(SimulationSnapshot shown, SimulationSnapshot expected) {
+        assertThat(shown.time()).isEqualTo(expected.time());
+        assertThat(shown.netValues()).isEqualTo(expected.netValues());
+        assertThat(shown.componentStates()).isEqualTo(expected.componentStates());
+        assertThat(shown.problems()).isEqualTo(expected.problems());
+    }
+
+    @Test
+    void theFramesHeldStayWithinTheirBoundHoweverFarApartThePhotosAre() {
+        thread.update(clockAndFlipFlop());
+        thread.setHistory(true, new HistoryLimits(LIMIT, 1_000_000));
+        thread.pause();
+        thread.tick();
+        thread.step(500_000);
+        thread.tick();
+        long start = thread.latestSnapshot().time();
+        thread.setSpeed(1_000);
+        thread.playBackward();
+        thread.tick();
+
+        long mostBytes = 0;
+        for (int tick = 0; tick < 20; tick++) {
+            mostBytes = Math.max(mostBytes, thread.playbackBytes());
+            tickAfter(10);
+        }
+
+        assertThat(start - thread.latestSnapshot().time()).isEqualTo(200_000);
+        assertThat(mostBytes).isPositive().isLessThan(32L * 1024 * 1024);
+    }
+
+    @Test
+    void pausingBeforeAnythingMovedLeavesTheSimulationAsItWasWithNoFutureToDiscard() {
+        pausedWithHistoryAndEvents(5, 30);
+        Shown shown = Shown.of(thread.latestSnapshot());
+        thread.setSpeed(0.1);
+        thread.playBackward();
+        thread.tick();
+
+        thread.pause();
+        thread.interact("s");
+        thread.tick();
+
+        assertThat(thread.latestSnapshot().time()).isEqualTo(shown.time());
+        assertThat(thread.latestHistory().hasFuture()).isFalse();
+        assertThat(thread.latestHistoryNotice()).isEmpty();
+    }
+
+    @Test
     void withTheHistoryOffPlayingBackwardDoesNothing() {
         thread.update(clockAndFlipFlop());
         thread.pause();

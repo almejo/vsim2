@@ -56,7 +56,7 @@ Parte de las [funciones de VSim 2](../funciones.md).
 - Se detiene solo en el paso más antiguo guardado, y lo dice con el mismo aviso de la historia (en la barra de estado y en la franja sobre el circuito): «Llegó al paso más antiguo guardado: la reproducción hacia atrás se detuvo».
 - ⏸ deja la simulación exactamente en el instante que se ve (como si hubieras retrocedido hasta ahí), y ▶ sigue hacia adelante desde ahí, repitiendo tus mismas entradas. Tocar una entrada mientras retrocede (un clic, una tecla) la pausa en ese instante y, como siempre después de volver, descarta la historia posterior. Editar el circuito también la detiene primero.
 - El Terminal muestra su pantalla retrocediendo; mientras retrocede no suena ni agrega nada a «Guardar salida», que queda como estaba en el instante que se ve.
-- Para que vaya fluido aun en circuitos grandes, VSim vuelve a simular una vez cada tramo entre dos fotos de la historia, guarda lo que se ve en cada instante y lo muestra al revés, mientras prepara el tramo anterior.
+- Para que vaya fluido aun en circuitos grandes, VSim vuelve a simular la historia por tramos cortos, de a poco y sin detener lo que se ve, guarda solo lo que cambió de un instante a otro y lo muestra al revés, mientras prepara los tramos anteriores; unos pocos tramos a la vez, así que la memoria no crece con el largo de la historia. Si una velocidad muy alta alcanza lo preparado, la imagen espera un momento en ese instante y sigue desde ahí.
 
 ## Piezas que detienen la simulación
 

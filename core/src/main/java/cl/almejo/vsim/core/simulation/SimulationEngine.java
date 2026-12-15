@@ -18,6 +18,7 @@ import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -1076,6 +1077,27 @@ public final class SimulationEngine {
 
     public SimulationSnapshot snapshot() {
         Map<String, Value> netValues = netValuesById();
+        Map<String, VisibleState> states = new HashMap<>();
+        for (ComponentInstance instance : instances.values()) {
+            VisibleState state = instance.behavior.visibleState();
+            if (!(state instanceof VisibleState.None)) {
+                states.put(instance.id, state);
+            }
+        }
+        return new SimulationSnapshot(revision, token, now(), false, netValues, states, problems(), Optional.empty());
+    }
+
+    /** The nets and the parts of the circuit, for {@link ShownValues}, in an order that stays while it does. */
+    Collection<RuntimeNet> runtimeNets() {
+        return nets.values();
+    }
+
+    Collection<ComponentInstance> parts() {
+        return instances.values();
+    }
+
+    /** Every problem of the circuit now: shorts and what is wrong in the wiring. */
+    List<Problem> problems() {
         List<Problem> problems = new ArrayList<>();
         for (RuntimeNet net : nets.values()) {
             if (net.widthMismatch) {
@@ -1091,15 +1113,10 @@ public final class SimulationEngine {
         }
         problems.addAll(tunnelProblems);
         problems.addAll(connectivityProblems);
-        Map<String, VisibleState> states = new HashMap<>();
         for (ComponentInstance instance : instances.values()) {
             displayBusOverride(instance).ifPresent(problems::add);
-            VisibleState state = instance.behavior.visibleState();
-            if (!(state instanceof VisibleState.None)) {
-                states.put(instance.id, state);
-            }
         }
-        return new SimulationSnapshot(revision, token, now(), false, netValues, states, problems, Optional.empty());
+        return problems;
     }
 
     /**

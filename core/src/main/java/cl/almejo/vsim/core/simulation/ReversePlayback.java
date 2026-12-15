@@ -4,192 +4,200 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.simulation.history.StepMark;
 import cl.almejo.vsim.core.value.Value;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.BooleanSupplier;
+import java.util.function.UnaryOperator;
 
 /**
- * «Play hacia atrás»: the instants of the saved history shown from the newest back, like a film, without touching the
- * engine while they are shown. The segment that ends where the engine was is re-simulated once into
- * {@link PlaybackSegment} frames, and so is, ahead of time, the one before the segment being shown (a double buffer),
- * so a big circuit plays as smoothly as a small one. Moving back applies each frame's differences to the values shown;
- * a whole {@link SimulationSnapshot} is built only when one is published. When the playback stops, the engine is put
- * at {@link #shownMark()} with a normal rewind ({@link EngineHistory#goTo}). Simulation thread only.
+ * «Play hacia atrás»: the instants of the saved history shown from the newest back, like a film. They are shown from
+ * {@link PlaybackPiece}s that {@link PlaybackBuilder} re-simulates a little at a time ({@link #buildAhead}), some ahead
+ * of the instant shown; when the playback catches up with it, it waits at that instant and then goes on from there.
+ * Moving back applies each frame's differences to the values shown; a whole {@link SimulationSnapshot} is built only
+ * when one is published. The playback ends with {@link #stop()}, which puts the engine exactly at the instant shown,
+ * as a rewind there would. Simulation thread only.
  */
 final class ReversePlayback {
 
+    /** The pieces built ahead of the one shown, at most. */
+    private static final int PIECES_AHEAD = 4;
+    /** No other piece is started while the ones ahead weigh this. */
+    private static final long BYTES_AHEAD = 8L << 20;
+
+    /** What a move back did. */
+    enum Move {
+        /** The instant shown is the one asked for. */
+        DONE,
+        /** The instants before are not built yet: it waits at the one shown. */
+        WAITING,
+        /** The oldest saved instant is shown and the one asked for is before it. */
+        AT_THE_OLDEST
+    }
+
     private final EngineHistory history;
-    private final Function<EngineHistory.Segment, PlaybackSegment> builder;
+    private final EngineHistory.Place startPlace;
     private final SimulationSnapshot start;
-    private final StepMark startMark;
-    private PlaybackSegment segment;
-    /** The frame shown in {@link #segment}; its size while the instant shown is still the one the playback began at. */
+    private final PlaybackBuilder builder;
+    private final ShownValues names;
+    /** The piece shown; null while the instant shown is still the one the playback began at. */
+    private PlaybackPiece piece;
     private int index;
-    /** The segment before {@link #segment}, built ahead; null until built, and while there is none. */
-    private PlaybackSegment earlier;
+    private final Deque<PlaybackPiece> ahead = new ArrayDeque<>();
     private final Map<String, Value> nets = new HashMap<>();
     private final Map<String, VisibleState> states = new HashMap<>();
-    private List<Problem> problems;
-    private Map<String, TerminalWindowFrame> terminals = Map.of();
     /** The simulated time the playback has reached at its speed: the instant shown is the newest at or before it. */
     private double playbackTime;
     /** Grows with every instant moved, so the thread knows when there is something new to publish. */
     private long moves;
 
-    private ReversePlayback(EngineHistory history, Function<EngineHistory.Segment, PlaybackSegment> builder,
-                            SimulationSnapshot start, StepMark startMark, PlaybackSegment segment) {
-        this.history = history;
-        this.builder = builder;
-        this.start = start;
-        this.startMark = startMark;
-        this.segment = segment;
-        this.index = segment.size();
-        this.problems = start.problems();
-        this.playbackTime = start.time();
-    }
-
     /**
-     * Begins at the instant the engine is at ({@code shown} is what the window shows there), building the segment that
-     * ends there; empty when the history keeps nothing earlier.
+     * Begins at the instant the engine is at, showing {@code shown}; from here on the engine belongs to the playback
+     * until {@link #stop()} or {@link #abandon()}.
      *
-     * @param builder re-simulates a segment into its frames (it moves the engine)
+     * @param terminals the Terminal frames of the engine now, given the ones of the instant before
      */
-    static Optional<ReversePlayback> start(EngineHistory history, SimulationSnapshot shown,
-                                           Function<EngineHistory.Segment, PlaybackSegment> builder) {
-        StepMark here = history.cursorMark();
-        return history.segmentEndingHere()
-                .map(builder)
-                .map(first -> new ReversePlayback(history, builder, shown, here, first));
+    ReversePlayback(SimulationEngine engine, EngineHistory history, SimulationSnapshot shown,
+                    UnaryOperator<Map<String, TerminalWindowFrame>> terminals, PlaybackBuilder.Limits limits) {
+        this.history = history;
+        this.start = shown;
+        this.startPlace = history.here();
+        this.names = new ShownValues(engine);
+        this.builder = new PlaybackBuilder(history, startPlace, names, terminals, limits);
+        this.playbackTime = shown.time();
     }
 
-    /** Where the instant shown is in the history: where the engine goes when the playback stops. */
+    /** Where the instant shown is in the history. */
     StepMark shownMark() {
-        return atStart() ? startMark : segment.frame(index).mark();
+        return piece == null ? startPlace.cursor() : piece.frame(index).mark();
     }
 
     long shownTime() {
-        return atStart() ? start.time() : segment.frame(index).time();
+        return piece == null ? start.time() : piece.frame(index).time();
     }
 
     long moves() {
         return moves;
     }
 
-    private boolean atStart() {
-        return index == segment.size();
-    }
-
     /**
      * Moves back {@code units} of simulated time at the playback's pace: the instant shown becomes the newest at or
-     * before the time reached.
-     *
-     * @return false when the oldest saved instant is shown and the time reached is before it
+     * before the time reached. A wait is not made up for: the playback goes on from the instant it waited at.
      */
-    boolean moveBackBy(double units) {
+    Move moveBackBy(double units) {
         playbackTime -= units;
         while (shownTime() > playbackTime) {
-            if (!stepBack()) {
-                return false;
+            Move move = stepBack();
+            if (move != Move.DONE) {
+                playbackTime = shownTime();
+                return move;
             }
         }
-        return true;
+        return Move.DONE;
     }
 
-    /**
-     * Shows the instant just before the one shown (at «Máxima», one per tick).
-     *
-     * @return false when the oldest saved instant is shown already
-     */
-    boolean stepBack() {
-        if (index > 0) {
-            if (atStart()) {
-                showWhole(segment);
-            } else {
-                showBefore(segment.frame(index));
-            }
+    /** Shows the instant just before the one shown (at «Máxima», one per tick). */
+    Move stepBack() {
+        if (piece != null && index > 0) {
+            showBefore(piece.frame(index));
             index--;
-            moves++;
-            playbackTime = Math.min(playbackTime, shownTime());
-            return true;
+        } else if (!ahead.isEmpty()) {
+            piece = ahead.removeFirst();
+            index = piece.size() - 1;
+            showNewestOf(piece);
+        } else {
+            return builder.finished() ? Move.AT_THE_OLDEST : Move.WAITING;
         }
-        Optional<PlaybackSegment> before = takeEarlier();
-        while (before.isPresent() && before.get().isEmpty()) {
-            segment = before.get();
-            before = takeEarlier();
-        }
-        if (before.isEmpty()) {
-            return false;
-        }
-        segment = before.get();
-        showWhole(segment);
-        index = segment.size() - 1;
         moves++;
-        playbackTime = Math.min(playbackTime, shownTime());
-        return true;
+        return Move.DONE;
     }
 
-    /** Whether the segment before the one shown still has to be built (the oldest has none). */
-    boolean needsTheEarlierSegment() {
-        return earlier == null && !segment.bounds().oldest();
+    /** Whether the next move would have to wait for instants not built yet. */
+    boolean starved() {
+        return (piece == null || index == 0) && ahead.isEmpty() && !builder.finished();
     }
 
-    /** Builds the segment before the one shown, ahead of time, so moving into it costs nothing then. */
-    void buildTheEarlierSegment() {
-        if (needsTheEarlierSegment()) {
-            earlier = history.segmentBefore(segment.bounds()).map(builder).orElse(null);
+    /** Builds instants before the ones shown while {@code timeLeft} and there are not enough of them ahead. */
+    void buildAhead(BooleanSupplier timeLeft) {
+        while (!builder.finished() && ahead.size() < PIECES_AHEAD && aheadBytes() < BYTES_AHEAD
+                && timeLeft.getAsBoolean()) {
+            builder.build(timeLeft).ifPresent(ahead::addLast);
         }
     }
 
-    /** The bytes of the frames held now (the segment shown and the one built ahead). */
+    private long aheadBytes() {
+        return ahead.stream().mapToLong(PlaybackPiece::estimatedBytes).sum();
+    }
+
+    /** Rough bytes held now: the piece shown, the ones ahead and what the builder keeps, each engine state whole. */
     long estimatedBytes() {
-        return segment.estimatedBytes() + (earlier == null ? 0 : earlier.estimatedBytes());
+        return (piece == null ? 0 : piece.estimatedBytes()) + aheadBytes() + builder.estimatedBytes();
     }
 
-    private Optional<PlaybackSegment> takeEarlier() {
-        buildTheEarlierSegment();
-        Optional<PlaybackSegment> taken = Optional.ofNullable(earlier);
-        earlier = null;
-        return taken;
-    }
-
-    private void showWhole(PlaybackSegment shown) {
-        SimulationSnapshot whole = shown.newest();
-        nets.clear();
-        nets.putAll(whole.netValues());
-        states.clear();
-        states.putAll(whole.componentStates());
-        problems = whole.problems();
-        terminals = shown.frame(shown.size() - 1).terminals();
-    }
-
-    /** From frame {@code later} to the one before it in the same segment. */
-    private void showBefore(PlaybackSegment.Frame later) {
-        nets.putAll(later.netsBefore());
-        for (Map.Entry<String, VisibleState> before : later.statesBefore().entrySet()) {
-            if (before.getValue() instanceof VisibleState.None) {
-                states.remove(before.getKey());
-            } else {
-                states.put(before.getKey(), before.getValue());
-            }
+    /** Leaves the engine exactly at the instant shown: behind the newest position, as a rewind there. */
+    void stop() {
+        if (piece == null) {
+            history.putBack(startPlace);
+        } else {
+            history.goTo(shownMark(), piece.from(), startPlace);
         }
-        PlaybackSegment.Frame shown = segment.frame(index - 1);
-        problems = shown.problems();
-        terminals = shown.terminals();
+    }
+
+    /** Puts the engine back where the playback began (something failed). */
+    void abandon() {
+        history.putBack(startPlace);
+    }
+
+    private void showNewestOf(PlaybackPiece shown) {
+        for (int net = 0; net < names.netCount(); net++) {
+            showNet(net, shown.newestValue(net));
+        }
+        for (int part = 0; part < names.partCount(); part++) {
+            showPart(part, shown.newestState(part));
+        }
+    }
+
+    /** From frame {@code later} to the one before it in the same piece. */
+    private void showBefore(PlaybackPiece.Frame later) {
+        ShownValues.Difference before = later.before();
+        for (int changed = 0; changed < before.nets().length; changed++) {
+            showNet(before.nets()[changed], before.valuesBefore()[changed]);
+        }
+        for (int changed = 0; changed < before.parts().length; changed++) {
+            showPart(before.parts()[changed], before.statesBefore()[changed]);
+        }
+    }
+
+    private void showNet(int net, Value value) {
+        nets.put(names.netId(net), value);
+        for (String alias : names.netAliases(net)) {
+            nets.put(alias, value);
+        }
+    }
+
+    private void showPart(int part, VisibleState state) {
+        if (state instanceof VisibleState.None) {
+            states.remove(names.partId(part));
+        } else {
+            states.put(names.partId(part), state);
+        }
     }
 
     /** What the window shows now: the instant shown, moving by itself. */
     SimulationSnapshot snapshot() {
-        if (atStart()) {
+        if (piece == null) {
             return start.withRunning(true);
         }
+        List<Problem> problems = piece.frame(index).problems();
         return new SimulationSnapshot(start.revision(), start.token(), shownTime(), true, nets, states, problems,
                 Optional.empty());
     }
 
     /** The Terminal frames of the instant shown (empty at the start: the windows keep what they show). */
     Map<String, TerminalWindowFrame> terminals() {
-        return terminals;
+        return piece == null ? Map.of() : piece.frame(index).terminals();
     }
 }
