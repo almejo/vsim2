@@ -61,3 +61,17 @@ tasks.named<Test>("test") {
         outputs.upToDateWhen { false }
     }
 }
+
+// The measurement of the history of «volver atrás» (HistoryMeasurementTest, tag «measurement», left out of `test`):
+// run it alone on a quiet machine, `./gradlew :core:measureHistory`; it prints markdown tables.
+tasks.register<Test>("measureHistory") {
+    description = "Measures the cost of the history (bytes per step, photo and rewind times, forward slowdown)."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { includeTags("measurement") }
+    maxHeapSize = "3g"
+    maxParallelForks = 1
+    testLogging.showStandardStreams = true
+    outputs.upToDateWhen { false }
+}
