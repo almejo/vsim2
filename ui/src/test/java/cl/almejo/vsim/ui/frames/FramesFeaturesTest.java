@@ -392,7 +392,8 @@ class FramesFeaturesTest {
                 names.add(button.getAction().getValue(javax.swing.Action.NAME).toString());
             }
         }
-        assertThat(names).containsExactly("Selección", "Marco", "Mover vista", "Zoom");
+        assertThat(names).containsExactly("Selección", "Marco", "Mover vista", "Zoom",
+                "Reproducir hacia atrás", "Pausar", "Iniciar"); // then the transport, also toggles
         assertThat(texts(view.menu(MenuId.TOOLS))).containsExactly("Selección", "Marco", "Mover vista", "Zoom");
     }
 

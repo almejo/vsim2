@@ -50,7 +50,8 @@ class TextToolExtensionTest {
                 names.add(button.getAction().getValue(javax.swing.Action.NAME).toString());
             }
         }
-        assertThat(names).containsExactly("Selección", "Nota adhesiva", "Texto", "Mover vista", "Zoom");
+        assertThat(names).containsExactly("Selección", "Nota adhesiva", "Texto", "Mover vista", "Zoom",
+                "Reproducir hacia atrás", "Pausar", "Iniciar"); // then the transport, also toggles
         assertThat(texts(view.menu(MenuId.TOOLS)))
                 .containsExactly("Selección", "Nota adhesiva", "Texto", "Mover vista", "Zoom");
         assertThat(view.shortcutActions()).containsKey("view.textTool");
