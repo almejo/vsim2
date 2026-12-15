@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 class StatusBarTest {
 
@@ -500,6 +501,22 @@ class StatusBarTest {
 
         remove.run();
         assertThat(statusBar.getComponentCount()).isEqualTo(before);
+    }
+
+    @Test
+    void aSimulationIndicatorIsCentredOnTheLineOfTheTimeInATallerBar() {
+        statusBar.showSnapshot(snapshot(false, 0, Optional.empty()));
+        installZoomControl(statusBar);
+        JLabel indicator = new JLabel("Historia");
+        statusBar.addSimulationIndicator(indicator);
+        statusBar.setSize(1200, 60);
+        statusBar.doLayout();
+        indicator.getParent().getParent().doLayout();
+        indicator.getParent().doLayout();
+
+        JLabel time = statusBar.timeLabel();
+        int middle = SwingUtilities.convertPoint(indicator, 0, indicator.getHeight() / 2, statusBar).y;
+        assertThat(middle).isCloseTo(time.getY() + time.getHeight() / 2, within(1));
     }
 
     private static JSeparator separatorBefore(JLabel indicator) {

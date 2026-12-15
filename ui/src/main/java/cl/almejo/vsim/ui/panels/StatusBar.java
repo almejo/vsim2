@@ -82,7 +82,8 @@ public final class StatusBar extends JPanel {
     /** What extensions always show (the AI's state), in the stable zone at the right end. */
     private final List<JComponent> indicators = new ArrayList<>();
     /** What extensions show of the simulation's state (the history meter), right after the time and the speed. */
-    private final JPanel simulationIndicators = new JPanel(new MigLayout("insets 0, gap 0"));
+    private final JPanel simulationIndicators = new JPanel(
+            new MigLayout("insets 0, gap 0", "", "[grow, center]"));
     /** The zoom control, at the very end (after the indicators); null until the window gives it. */
     private ZoomControl zoomControl;
 

@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.paint.WordWrap;
+import cl.almejo.vsim.ui.theme.ReadableColors;
 import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.JComponent;
@@ -48,6 +49,8 @@ public final class CanvasNotice extends JComponent {
     private static final AtomicInteger STACKED_COUNTER = new AtomicInteger();
     private static final long FADE_MILLISECONDS = 180;
     private static final int BACKGROUND_ALPHA = 224;
+    /** What the edge of a control needs against what is behind it (conventions.md §7). */
+    private static final double OUTLINE_CONTRAST = 3;
     private static final String SHOWN_PROPERTY = "vsim.canvasNotice";
 
     private final String text;
@@ -296,6 +299,13 @@ public final class CanvasNotice extends JComponent {
         return new Color(base.getRed(), base.getGreen(), base.getBlue(), BACKGROUND_ALPHA);
     }
 
+    /** The edge that sets the notice apart from a canvas of nearly its own colour (the light themes). */
+    private static Color outline() {
+        Color background = toastBackground();
+        return ReadableColors.readableOn(ReadableColors.mutedText(),
+                new Color(background.getRGB()), OUTLINE_CONTRAST); // opaque
+    }
+
     static Color toastForeground() {
         Color foreground = UIManager.getColor("ToolTip.foreground");
         return foreground == null ? Color.WHITE : foreground;
@@ -315,6 +325,8 @@ public final class CanvasNotice extends JComponent {
             painter.setComposite(AlphaComposite.SrcOver.derive(opacity));
             painter.setColor(toastBackground());
             painter.fillRoundRect(0, 0, getWidth(), getHeight(), scaled(CORNER), scaled(CORNER));
+            painter.setColor(outline());
+            painter.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, scaled(CORNER), scaled(CORNER));
             painter.setColor(toastForeground());
             painter.setFont(getFont());
             if (chip == null) {

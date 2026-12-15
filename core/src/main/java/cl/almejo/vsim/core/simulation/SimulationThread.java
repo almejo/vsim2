@@ -418,7 +418,7 @@ public final class SimulationThread implements AutoCloseable {
     /**
      * A rewind waiting in the queue: a repeat of the same kind made before it starts, with nothing else queued in
      * between (F4 held while a rewind re-simulates), joins it, and it goes back by as many in one re-simulation and one
-     * published step (spec §4.4; the user's hand test, 2026-12-15: a held F4 started slow and lagged behind the key).
+     * published step (spec §4.4), so a rewind slower than the key's repeat leaves no backlog.
      */
     private final class QueuedRewind implements Runnable {
 

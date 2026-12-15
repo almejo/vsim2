@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
+import cl.almejo.vsim.ui.theme.ReadableColors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -63,6 +64,24 @@ class CanvasNoticeTest {
         ticker.advance(200);
         assertThat(noticesShown()).isZero();
         assertThat(ticker.isRunning()).as("the ticker stops with the notice").isFalse();
+    }
+
+    @Test
+    void anOutlineSetsItApartFromACanvasOfItsOwnColour() {
+        Color canvas = UIManager.getColor("ToolTip.background") == null ? Color.DARK_GRAY
+                : UIManager.getColor("ToolTip.background");
+        CanvasNotice.show(canvasArea, "Hello", CanvasNotice.Position.TOP, Duration.ofSeconds(2), ticker,
+                ticker::now, false);
+        CanvasNotice notice = notice();
+        BufferedImage image = new BufferedImage(notice.getWidth(), notice.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D painter = image.createGraphics();
+        painter.setColor(canvas);
+        painter.fillRect(0, 0, image.getWidth(), image.getHeight());
+        notice.paint(painter);
+        painter.dispose();
+
+        Color edge = new Color(image.getRGB(image.getWidth() / 2, 0));
+        assertThat(ReadableColors.contrast(edge, canvas)).as("as a control's edge").isGreaterThanOrEqualTo(3);
     }
 
     @Test
