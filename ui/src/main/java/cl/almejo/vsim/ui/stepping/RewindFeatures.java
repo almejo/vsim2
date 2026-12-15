@@ -11,6 +11,7 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
+import cl.almejo.vsim.ui.whatsnew.NewsTargets;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 import cl.almejo.vsim.ui.window.panes.EveryPane;
@@ -89,6 +90,7 @@ public final class RewindFeatures {
         this.rewindButton = new JButton(rewindAction); // text and tooltip come from the action (ActionIcons)
         this.rewindToClockEdgeButton = new JButton(rewindToClockEdgeAction);
         this.rewindClockCycleButton = new JButton(rewindClockCycleAction);
+        NewsTargets.register(rewindButton, NewsTargets.TOOLBAR_REWIND, NewsTargets.Side.BELOW);
         addMenuItems(view);
         addToolbarControls(view.toolBar());
         teardown.add(view.registerShortcutAction("simulation.keepHistory", keepHistoryAction));

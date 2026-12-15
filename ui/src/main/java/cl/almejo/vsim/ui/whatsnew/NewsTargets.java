@@ -28,6 +28,7 @@ public final class NewsTargets {
     public static final String TOOLBAR_WAVEFORMS = "toolbar.waveforms";
     public static final String TOOLBAR_PRESENTATION_MODE = "toolbar.presentationMode";
     public static final String TOOLBAR_SIMULATION = "toolbar.simulation";
+    public static final String TOOLBAR_REWIND = "toolbar.rewind";
     public static final String PALETTE = "palette";
     public static final String CANVAS = "canvas";
     /** The prefix of a menu title's id: {@code menu.file}, {@code menu.view}, … (the {@code MenuId} in lower case). */

@@ -190,6 +190,22 @@ class TipsFileTest {
     }
 
     @Test
+    void rewindingHasACircuitTipThatNamesItsTwoKeys() {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("rewind"))
+                .findFirst().orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("rewind.vsim");
+        assertThat(tip.titleKey()).isEqualTo("tip.rewind.title");
+        for (Locale locale : List.of(Locale.forLanguageTag("es"), Locale.ENGLISH)) {
+            assertThat(Messages.bundle(locale).getString("tip.rewind.text"))
+                    .contains("{simulation.rewind}", "{simulation.keepHistory}");
+        }
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.rewind.title"))
+                .isEqualTo("Volver atrás con F4");
+    }
+
+    @Test
     void tipIdsAreUnique() {
         assertThatThrownBy(() -> TipsFile.parse(List.of(
                 "a | image | t | x | one.png | - | -",
