@@ -12,7 +12,6 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.simulation.SimulationSpeeds;
-import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.ui.about.AboutInformation;
 import cl.almejo.vsim.ui.about.AboutPresenter;
 import cl.almejo.vsim.ui.about.LinkOpener;
@@ -112,6 +111,8 @@ public final class EditorActions {
     private final Action restart;
     private final Action startOrPause;
     private final Action playBackward;
+    /** Why «Reproducir hacia atrás» is off, as its tooltip says it now. */
+    private Optional<String> whyNotPlayBackward = Optional.empty();
     private final Action step;
     private final Action newEmptyTab;
     private final Action newView;
@@ -224,7 +225,6 @@ public final class EditorActions {
         playBackward = Actions.of(Messages.text("action.playBackward"),
                 KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), this::playSimulationBackward);
         playBackward.putValue(Action.SHORT_DESCRIPTION, Messages.text("action.playBackward"));
-        Actions.disabledBecause(playBackward, this::whyNotPlayBackward);
         restart = Actions.of(Messages.text("action.restart"), shortcut(KeyEvent.VK_F5, 0), openDocument::restart);
         step = Actions.of(Messages.text("action.step"), KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0),
                 () -> openDocument.step(stepUnits));
@@ -416,13 +416,15 @@ public final class EditorActions {
         }
     }
 
-    /** Why «Reproducir hacia atrás» cannot play now: the circuit's history is off or keeps nothing earlier. */
-    private String whyNotPlayBackward() {
-        HistorySummary history = openDocument.latestHistory();
-        if (!history.enabled()) {
-            return Messages.text("history.reason.off");
+    /** «Reproducir hacia atrás» is on while it plays or can; off, its tooltip says why, also when the reason changes. */
+    private void refreshPlayBackward(boolean playingBackward) {
+        Optional<String> reason = playingBackward ? Optional.empty()
+                : StepReasons.ofPlayBackward(openDocument.latestHistory());
+        playBackward.setEnabled(reason.isEmpty());
+        if (!reason.equals(whyNotPlayBackward)) {
+            whyNotPlayBackward = reason;
+            Actions.disabledBecause(playBackward, () -> reason.orElse(""));
         }
-        return history.canRewind() ? "" : Messages.text("history.reason.oldest");
     }
 
     public Action undo() { return undo; }
@@ -774,10 +776,10 @@ public final class EditorActions {
      * something earlier or while it plays, and «Avanzar N t» only while paused.
      */
     public void refreshSimulationButtons(boolean running) {
-        boolean backward = openDocument.playingBackward();
+        boolean playingBackward = openDocument.playingBackward();
         step.setEnabled(!running);
-        playBackward.setEnabled(backward || whyNotPlayBackward().isEmpty());
-        if (backward) {
+        refreshPlayBackward(playingBackward);
+        if (playingBackward) {
             markTransport(playBackward);
         } else {
             markTransport(running ? start : pause);

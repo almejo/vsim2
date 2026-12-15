@@ -28,6 +28,8 @@ final class PlaybackPiece {
     private static final long STATE_BYTES = 64;
     /** Rough bytes of one element of a long visible state (a sample, a word, a cell's reference). */
     private static final long ELEMENT_BYTES = 8;
+    /** Rough bytes of a word of a memory's content window (its reference and the boxed number). */
+    private static final long WINDOW_WORD_BYTES = 24;
 
     /**
      * One instant: where it is in the history, what the instant before it had where they differ, its problems, the
@@ -143,7 +145,7 @@ final class PlaybackPiece {
         private static long bytesOf(VisibleState state) {
             return STATE_BYTES + switch (state) {
                 case VisibleState.TimeDiagramState diagram -> diagram.samples().size() * ELEMENT_BYTES;
-                case VisibleState.MemoryState memory -> memory.window().size() * 3 * ELEMENT_BYTES;
+                case VisibleState.MemoryState memory -> memory.window().size() * WINDOW_WORD_BYTES;
                 case VisibleState.LedMatrixState matrix -> matrix.rows().size() * VALUE_BYTES;
                 case VisibleState.TerminalState terminal -> cellBytes(terminal.frame());
                 case VisibleState.UartState uart -> uart.screen().map(screen -> cellBytes(screen.frame())).orElse(0L);

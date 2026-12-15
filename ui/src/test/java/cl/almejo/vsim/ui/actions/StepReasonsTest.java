@@ -1,4 +1,4 @@
-package cl.almejo.vsim.ui.stepping;
+package cl.almejo.vsim.ui.actions;
 
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
@@ -24,40 +24,48 @@ class StepReasonsTest {
 
     @Test
     void whileRunningEveryStepAsksToPauseFirst() {
-        assertThat(StepReasons.ofEventStep(RUNNING, true)).isEqualTo(PAUSE_FIRST);
-        assertThat(StepReasons.ofClockStep(RUNNING, false)).isEqualTo(PAUSE_FIRST);
-        assertThat(StepReasons.ofEventRewind(RUNNING, at(5))).isEqualTo(PAUSE_FIRST);
-        assertThat(StepReasons.ofClockRewind(RUNNING, at(5), true)).isEqualTo(PAUSE_FIRST);
-        assertThat(StepReasons.ofEventRewind(RUNNING, HistorySummary.off(LIMIT))).isEqualTo(PAUSE_FIRST);
+        assertThat(StepReasons.ofEventStep(RUNNING, true)).contains(PAUSE_FIRST);
+        assertThat(StepReasons.ofClockStep(RUNNING, false)).contains(PAUSE_FIRST);
+        assertThat(StepReasons.ofEventRewind(RUNNING, at(5))).contains(PAUSE_FIRST);
+        assertThat(StepReasons.ofClockRewind(RUNNING, at(5), true)).contains(PAUSE_FIRST);
+        assertThat(StepReasons.ofEventRewind(RUNNING, HistorySummary.off(LIMIT))).contains(PAUSE_FIRST);
     }
 
     @Test
     void pausedTheEventStepNeedsSomethingPendingAndTheClockOnesAClock() {
         assertThat(StepReasons.ofEventStep(PAUSED, true)).isEmpty();
         assertThat(StepReasons.ofEventStep(PAUSED, false))
-                .isEqualTo("Sin eventos pendientes: el circuito está estable");
+                .contains("Sin eventos pendientes: el circuito está estable");
         assertThat(StepReasons.ofClockStep(PAUSED, true)).isEmpty();
-        assertThat(StepReasons.ofClockStep(PAUSED, false)).isEqualTo("El circuito no tiene reloj");
+        assertThat(StepReasons.ofClockStep(PAUSED, false)).contains("El circuito no tiene reloj");
     }
 
     @Test
     void offTheHistoryAsksToSwitchItOnForEveryRewind() {
         assertThat(StepReasons.ofEventRewind(PAUSED, HistorySummary.off(LIMIT)))
-                .isEqualTo("Activa Simulación ▸ Guardar historia para volver atrás");
+                .contains("Activa Simulación ▸ Guardar historia para volver atrás");
         assertThat(StepReasons.ofClockRewind(PAUSED, HistorySummary.off(LIMIT), false))
-                .isEqualTo("Activa Simulación ▸ Guardar historia para volver atrás");
+                .contains("Activa Simulación ▸ Guardar historia para volver atrás");
     }
 
     @Test
     void atTheOldestStepItSaysSo() {
-        assertThat(StepReasons.ofEventRewind(PAUSED, at(0))).isEqualTo("Es el paso más antiguo guardado");
-        assertThat(StepReasons.ofClockRewind(PAUSED, at(0), true)).isEqualTo("Es el paso más antiguo guardado");
+        assertThat(StepReasons.ofEventRewind(PAUSED, at(0))).contains("Es el paso más antiguo guardado");
+        assertThat(StepReasons.ofClockRewind(PAUSED, at(0), true)).contains("Es el paso más antiguo guardado");
     }
 
     @Test
     void theClockRewindsAlsoNeedAClockAndTheEventOneDoesNot() {
         assertThat(StepReasons.ofEventRewind(PAUSED, at(5))).isEmpty();
-        assertThat(StepReasons.ofClockRewind(PAUSED, at(5), false)).isEqualTo("El circuito no tiene reloj");
+        assertThat(StepReasons.ofClockRewind(PAUSED, at(5), false)).contains("El circuito no tiene reloj");
         assertThat(StepReasons.ofClockRewind(PAUSED, at(5), true)).isEmpty();
+    }
+
+    @Test
+    void playingBackwardOnlyNeedsSomethingEarlier() {
+        assertThat(StepReasons.ofPlayBackward(HistorySummary.off(LIMIT)))
+                .contains("Activa Simulación ▸ Guardar historia para volver atrás");
+        assertThat(StepReasons.ofPlayBackward(at(0))).contains("Es el paso más antiguo guardado");
+        assertThat(StepReasons.ofPlayBackward(at(5))).isEmpty();
     }
 }

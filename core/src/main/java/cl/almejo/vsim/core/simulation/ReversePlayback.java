@@ -43,7 +43,7 @@ final class ReversePlayback {
     private final EngineHistory.Place startPlace;
     private final SimulationSnapshot start;
     private final PlaybackBuilder builder;
-    private final ShownValues names;
+    private final ShownValues shown;
     private final Map<String, Map<String, Object>> startLiveValues;
     /** The piece shown; null while the instant shown is still the one the playback began at. */
     private PlaybackPiece piece;
@@ -57,20 +57,20 @@ final class ReversePlayback {
     private long moves;
 
     /**
-     * Begins at the instant the engine is at, showing {@code shown}; from here on the engine belongs to the playback
-     * until {@link #stop()} or {@link #abandon()}.
+     * Begins at the instant the engine is at, showing {@code shownAtStart}; from here on the engine belongs to the
+     * playback until {@link #stop()} or {@link #abandon()}.
      *
      * @param windows what the other windows show of the engine now, given the instant before
      */
-    ReversePlayback(SimulationEngine engine, EngineHistory history, SimulationSnapshot shown,
+    ReversePlayback(SimulationEngine engine, EngineHistory history, SimulationSnapshot shownAtStart,
                     UnaryOperator<OpenWindows> windows, PlaybackBuilder.Limits limits) {
         this.history = history;
-        this.start = shown;
+        this.start = shownAtStart;
         this.startPlace = history.here();
-        this.names = new ShownValues(engine);
-        this.startLiveValues = names.liveValues(startPlace.cursor().inputSequence());
-        this.builder = new PlaybackBuilder(history, startPlace, names, windows, limits);
-        this.playbackTime = shown.time();
+        this.shown = new ShownValues(engine);
+        this.startLiveValues = shown.liveValues(startPlace.cursor().inputSequence());
+        this.builder = new PlaybackBuilder(history, startPlace, shown, windows, limits);
+        this.playbackTime = shownAtStart.time();
     }
 
     /** Where the instant shown is in the history. */
@@ -186,12 +186,12 @@ final class ReversePlayback {
         history.putBack(startPlace);
     }
 
-    private void showNewestOf(PlaybackPiece shown) {
-        for (int net = 0; net < names.netCount(); net++) {
-            showNet(net, shown.newestValue(net));
+    private void showNewestOf(PlaybackPiece newest) {
+        for (int net = 0; net < shown.netCount(); net++) {
+            showNet(net, newest.newestValue(net));
         }
-        for (int part = 0; part < names.partCount(); part++) {
-            showPart(part, shown.newestState(part));
+        for (int part = 0; part < shown.partCount(); part++) {
+            showPart(part, newest.newestState(part));
         }
     }
 
@@ -207,17 +207,17 @@ final class ReversePlayback {
     }
 
     private void showNet(int net, Value value) {
-        nets.put(names.netId(net), value);
-        for (String alias : names.netAliases(net)) {
+        nets.put(shown.netId(net), value);
+        for (String alias : shown.netAliases(net)) {
             nets.put(alias, value);
         }
     }
 
     private void showPart(int part, VisibleState state) {
         if (state instanceof VisibleState.None) {
-            states.remove(names.partId(part));
+            states.remove(shown.partId(part));
         } else {
-            states.put(names.partId(part), state);
+            states.put(shown.partId(part), state);
         }
     }
 

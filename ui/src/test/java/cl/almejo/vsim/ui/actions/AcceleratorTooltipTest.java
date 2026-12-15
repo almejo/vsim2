@@ -8,6 +8,8 @@ import javax.swing.Action;
 import javax.swing.KeyStroke;
 import java.awt.event.KeyEvent;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The tooltip says the key the action has now and, while it is disabled, why (I1, I15). */
@@ -73,5 +75,27 @@ class AcceleratorTooltipTest {
 
         assertThat(description(configure)).isEqualTo("Selecciona un solo componente");
         assertThat(Actions.disabledReason(configure)).contains("Selecciona un solo componente");
+    }
+
+    @Test
+    void theToolbarKeyGoesAfterTheTextAndBeforeTheReasonTheTooltipSays() {
+        KeyStroke key = KeyStroke.getKeyStroke("F8");
+        String[] reason = {"Selecciona algo primero"};
+        Action configure = Actions.of("Configurar…", () -> { });
+        configure.putValue(Action.SHORT_DESCRIPTION, "Configurar el componente");
+        Actions.disabledBecause(configure, () -> reason[0]);
+        assertThat(AcceleratorTooltip.toolbarText(configure, Optional.of(key)))
+                .isEqualTo("Configurar el componente (F8)");
+
+        configure.setEnabled(false);
+        reason[0] = "Selecciona un solo componente"; // the tooltip says the old one until it is refreshed
+
+        assertThat(AcceleratorTooltip.toolbarText(configure, Optional.of(key)))
+                .isEqualTo("Configurar el componente (F8) — Selecciona algo primero");
+        assertThat(AcceleratorTooltip.toolbarText(configure, Optional.empty()))
+                .isEqualTo("Configurar el componente — Selecciona algo primero");
+
+        configure.putValue(Action.SHORT_DESCRIPTION, "Otra cosa"); // somebody else wrote it
+        assertThat(AcceleratorTooltip.toolbarText(configure, Optional.of(key))).isEqualTo("Otra cosa (F8)");
     }
 }

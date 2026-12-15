@@ -27,6 +27,7 @@ final class PlaybackBuilder {
      * @param checkpointBytes the engine states kept between two photos are spread so they weigh about this at most
      */
     record Limits(long eventsPerPiece, long pieceBytes, long checkpointBytes) {
+        /** {@code PlaybackMeasurementTest} measures what they cost (waits, longest tick, bytes held). */
         static final Limits DEFAULT = new Limits(10_000, 4L << 20, 8L << 20);
     }
 

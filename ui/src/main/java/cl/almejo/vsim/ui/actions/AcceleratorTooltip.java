@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import javax.swing.Action;
 import javax.swing.KeyStroke;
 import java.beans.PropertyChangeListener;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -21,10 +22,29 @@ public final class AcceleratorTooltip {
 
     /** The action property holding the refresh of the one follower that writes its tooltip. */
     private static final String FOLLOWER = "vsim.tooltipFollower";
+    /** The action property holding the {@link Written} tooltip of its follower. */
+    private static final String WRITTEN = "vsim.tooltipWritten";
     private static final Set<String> FOLLOWED = Set.of(Action.ACCELERATOR_KEY, Actions.SHOWN_ACCELERATOR, "enabled",
             Actions.DISABLED_REASON);
 
     private AcceleratorTooltip() {
+    }
+
+    /** A tooltip as its follower wrote it: the action's own text (empty for none) and, while disabled, the reason. */
+    private record Written(String text, Optional<String> reason) {
+
+        static Written of(Action action, String text) {
+            return new Written(text, Actions.disabledReason(action));
+        }
+
+        /** The text with {@code key} after it (empty for none), then the reason; null (no tooltip) when all is empty. */
+        String whole(Optional<KeyStroke> key) {
+            String keyed = key.map(stroke -> Messages.format("tooltip.withShortcut", text, KeyNames.describe(stroke)))
+                    .orElse(text);
+            String described = reason.map(why -> keyed.isEmpty() ? why
+                    : Messages.format("tooltip.withReason", keyed, why)).orElse(keyed);
+            return described.isEmpty() ? null : described;
+        }
     }
 
     /** Installs the tooltip «text (key)» and refreshes it when the key changes; returns a refresh for text changes. */
@@ -54,11 +74,16 @@ public final class AcceleratorTooltip {
         follow(action, () -> text);
     }
 
+    private static void write(Action action, Written tooltip) {
+        action.putValue(WRITTEN, tooltip); // first: who follows the description reads it
+        action.putValue(Action.SHORT_DESCRIPTION, tooltip.whole(Optional.empty()));
+    }
+
     private static Runnable follow(Action action, Supplier<String> text) {
         Runnable[] self = new Runnable[1];
         Runnable refresh = () -> {
             if (action.getValue(FOLLOWER) == self[0]) {
-                action.putValue(Action.SHORT_DESCRIPTION, describe(action, text.get()));
+                write(action, Written.of(action, text.get()));
             }
         };
         self[0] = refresh;
@@ -80,14 +105,13 @@ public final class AcceleratorTooltip {
      */
     public static String toolbarText(Action action, Optional<KeyStroke> stroke) {
         Object description = action.getValue(Action.SHORT_DESCRIPTION);
-        String text = String.valueOf(description != null ? description : action.getValue(Action.NAME));
-        if (stroke.isEmpty()) {
-            return text;
+        if (action.getValue(WRITTEN) instanceof Written written && !written.text().isEmpty()
+                && Objects.equals(description, written.whole(Optional.empty()))) {
+            return written.whole(stroke);
         }
-        String reason = Actions.disabledReason(action).map(said -> Messages.format("tooltip.withReason", "", said))
-                .filter(text::endsWith).orElse("");
-        String ownText = text.substring(0, text.length() - reason.length());
-        return Messages.format("tooltip.withShortcut", ownText, KeyNames.describe(stroke.get())) + reason;
+        // no follower, or somebody else wrote the description since (an action held off says only the hold's reason)
+        String text = String.valueOf(description != null ? description : action.getValue(Action.NAME));
+        return new Written(text, Optional.empty()).whole(stroke);
     }
 
     /** The name of the key of {@code action} («F8»), or the empty text when it has none. */
@@ -99,13 +123,5 @@ public final class AcceleratorTooltip {
     private static String withKey(Action action, String text) {
         KeyStroke key = ShownAcceleratorItem.acceleratorOf(action);
         return key == null ? text : Messages.format("tooltip.withKey", text, KeyNames.describe(key));
-    }
-
-    /** The text with the reason while disabled; null (no tooltip) when both are empty. */
-    private static String describe(Action action, String text) {
-        String described = Actions.disabledReason(action)
-                .map(reason -> text.isEmpty() ? reason : Messages.format("tooltip.withReason", text, reason))
-                .orElse(text);
-        return described.isEmpty() ? null : described;
     }
 }

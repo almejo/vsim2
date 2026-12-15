@@ -158,10 +158,27 @@ public final class StatusBar extends JPanel {
         }
     }
 
+    /** How the simulation moves, as the bar's run state says it. */
+    public enum RunState {
+        PAUSED("status.paused"), RUNNING("status.running"), RUNNING_BACKWARD("status.playingBackward");
+
+        private final String textKey;
+
+        RunState(String textKey) {
+            this.textKey = textKey;
+        }
+    }
+
+    /** {@link #showSnapshot(SimulationSnapshot, RunState)} of a simulation paused or running forward. */
     public void showSnapshot(SimulationSnapshot snapshot) {
-        running = snapshot.running();
+        showSnapshot(snapshot, snapshot.running() ? RunState.RUNNING : RunState.PAUSED);
+    }
+
+    /** Shows the time, the failure and the run state {@code state} of the simulation at {@code snapshot}. */
+    public void showSnapshot(SimulationSnapshot snapshot, RunState state) {
+        running = state != RunState.PAUSED;
         snapshotTime = snapshot.time();
-        simulation.setText(Messages.text(running ? "status.running" : "status.paused"));
+        simulation.setText(Messages.text(state.textKey));
         if (runStateClickable) {
             simulation.setToolTipText(runStateTip());
         }
@@ -171,13 +188,6 @@ public final class StatusBar extends JPanel {
         }
         failure.setText(snapshot.failure().map(reason -> Messages.format("status.failure", reason)).orElse(""));
         failure.setVisible(snapshot.failure().isPresent());
-    }
-
-    /** While the simulation runs backward («Reproducir hacia atrás»), the run state says so. */
-    public void showPlayingBackward(boolean backward) {
-        if (running && backward) {
-            simulation.setText(Messages.text("status.playingBackward"));
-        }
     }
 
     /**
@@ -483,8 +493,7 @@ public final class StatusBar extends JPanel {
 
     /** Shows {@code text} for four seconds; a new notice replaces the one on screen and restarts the time. */
     public void showNotice(String text) {
-        if (importantNoticeShown) {
-            waitingNotice = Optional.of(() -> showNotice(text));
+        if (waitsForTheImportantNotice(() -> showNotice(text))) {
             return;
         }
         showNotice(text, NOTICE_MILLISECONDS);
@@ -519,8 +528,7 @@ public final class StatusBar extends JPanel {
 
     /** {@link #showNotice(String, String, Runnable)} with {@code actionIcon} next to the button's text (or none). */
     public void showNotice(String text, String actionText, Icon actionIcon, Runnable action) {
-        if (importantNoticeShown) {
-            waitingNotice = Optional.of(() -> showNotice(text, actionText, actionIcon, action));
+        if (waitsForTheImportantNotice(() -> showNotice(text, actionText, actionIcon, action))) {
             return;
         }
         showNotice(text, ACTION_NOTICE_MILLISECONDS);
@@ -532,6 +540,14 @@ public final class StatusBar extends JPanel {
             action.run();
         };
         revalidate();
+    }
+
+    /** Whether an important notice is on screen; {@code notice} then shows when it ends (the last one given). */
+    private boolean waitsForTheImportantNotice(Runnable notice) {
+        if (importantNoticeShown) {
+            waitingNotice = Optional.of(notice);
+        }
+        return importantNoticeShown;
     }
 
     private void showNotice(String text, int milliseconds) {

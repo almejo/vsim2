@@ -13,32 +13,27 @@ public final class StepExtension implements EditorExtension {
 
     @Override
     public Runnable install(EditorView view) {
+        Teardown teardown = new Teardown(); // undone last first; also what was added when a later part fails
+        try {
+            addTo(view, teardown);
+        } catch (RuntimeException exception) {
+            teardown.run();
+            throw exception;
+        }
+        return teardown::run;
+    }
+
+    private static void addTo(EditorView view, Teardown teardown) {
         FixedStepFeatures fixedStep = new FixedStepFeatures(view, StepSizeDialog.INSTANCE);
-        StepFeatures features;
-        RewindFeatures rewinds;
-        HistoryNoticeDisplay historyNotices = HistoryNoticeDisplay.of(view);
-        try {
-            features = new StepFeatures(view, System::nanoTime);
-        } catch (RuntimeException exception) {
-            fixedStep.dispose();
-            throw exception;
-        }
-        try {
-            rewinds = new RewindFeatures(view, features, historyNotices::show);
-        } catch (RuntimeException exception) {
-            features.dispose();
-            fixedStep.dispose();
-            throw exception;
-        }
-        // undone last first: the step text, the rewinds, their notices, the steps, the arrow
-        Teardown teardown = new Teardown();
         teardown.add(fixedStep::dispose);
-        teardown.add(features::dispose);
+        StepFeatures steps = new StepFeatures(view, System::nanoTime);
+        teardown.add(steps::dispose);
+        HistoryNoticeDisplay historyNotices = HistoryNoticeDisplay.of(view);
         teardown.add(historyNotices::dispose);
+        RewindFeatures rewinds = new RewindFeatures(view, steps, historyNotices::show);
         teardown.add(rewinds::dispose);
         // after the history meter, so a step moves nothing; in the status bar because the toolbar of a 1280 px window
         // has no room for it
-        teardown.add(view.statusBar().addSimulationIndicator(features.status()));
-        return teardown::run;
+        teardown.add(view.statusBar().addSimulationIndicator(steps.status()));
     }
 }

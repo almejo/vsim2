@@ -24,6 +24,7 @@ final class HistoryNoticeDisplay {
 
     private static final Duration BANNER_DURATION = Duration.ofMillis(StatusBar.NOTICE_MILLISECONDS);
     private static final int FRAME_MILLISECONDS = 16;
+    private static final Runnable NOTHING_TO_HIDE = () -> { };
 
     private final StatusBar statusBar;
     private final JComponent area;
@@ -31,7 +32,7 @@ final class HistoryNoticeDisplay {
     private final Supplier<FrameTicker> tickers;
     private final LongSupplier clock;
     private final BooleanSupplier fade;
-    private Runnable hideBanner = () -> { };
+    private Runnable hideBanner = NOTHING_TO_HIDE;
 
     /**
      * @param area      the circuit area the banner sits over
@@ -44,10 +45,10 @@ final class HistoryNoticeDisplay {
                          Supplier<FrameTicker> tickers, LongSupplier clock, BooleanSupplier fade) {
         this.statusBar = Objects.requireNonNull(statusBar, "statusBar");
         this.area = Objects.requireNonNull(area, "area");
-        this.areaShown = areaShown;
-        this.tickers = tickers;
-        this.clock = clock;
-        this.fade = fade;
+        this.areaShown = Objects.requireNonNull(areaShown, "areaShown");
+        this.tickers = Objects.requireNonNull(tickers, "tickers");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.fade = Objects.requireNonNull(fade, "fade");
     }
 
     /** The real thing for {@code view}: its status bar and circuit area, Swing timers, the system clock. */
@@ -64,12 +65,12 @@ final class HistoryNoticeDisplay {
         hideBanner.run();
         hideBanner = areaShown.getAsBoolean()
                 ? CanvasNotice.show(area, text, CanvasNotice.Position.TOP, BANNER_DURATION, tickers.get(), clock, fade)
-                : () -> { };
+                : NOTHING_TO_HIDE;
     }
 
     /** Takes a banner still shown away (the view goes). */
     void dispose() {
         hideBanner.run();
-        hideBanner = () -> { };
+        hideBanner = NOTHING_TO_HIDE;
     }
 }

@@ -16,7 +16,11 @@ import java.util.Map;
  */
 final class ShownValues {
 
-    /** The nets and the parts (by index) that changed since the reading before, with what each one had then. */
+    /**
+     * The nets and the parts (by index) that changed since the reading before, with what each one had then. Arrays on
+     * purpose, not copied: there is one per instant of the history, read in one pass. Nobody changes them once
+     * {@link #read()} gave them, and differences are never compared.
+     */
     record Difference(int[] nets, Value[] valuesBefore, int[] parts, VisibleState[] statesBefore) {
     }
 

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.StepResult;
+import cl.almejo.vsim.ui.actions.StepReasons;
 import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.waveform.WaveformFeatures;
@@ -78,20 +79,11 @@ public final class StepFeatures {
         this.advanceItem = new JMenuItem(advance.action());
         this.clockEdgeItem = new JMenuItem(clockEdge.action());
         this.clockCycleItem = new JMenuItem(clockCycle.action());
-        int menuIndex = indexAfterFixedStep(simulationMenu.getMenuComponents());
-        simulationMenu.insert(advanceItem, menuIndex);
-        simulationMenu.insert(clockEdgeItem, menuIndex + 1);
-        simulationMenu.insert(clockCycleItem, menuIndex + 2);
-        // ActionIcons (installed after this extension) hides the button texts; the tooltip comes from the action
+        addMenuItems();
         this.advanceButton = new JButton(advance.action());
         this.clockEdgeButton = new JButton(clockEdge.action());
         this.clockCycleButton = new JButton(clockCycle.action());
-        JToolBar toolBar = view.toolBar();
-        int index = indexAfterFixedStep(toolBar.getComponents());
-        toolBar.add(separator, index);
-        toolBar.add(advanceButton, index + 1);
-        toolBar.add(clockEdgeButton, index + 2);
-        toolBar.add(clockCycleButton, index + 3);
+        addToolbarButtons();
         status.setMinimumSize(new Dimension(0, 0));
         status.setVisible(false);
         this.shortcutRemovers = List.of(view.registerShortcutAction("simulation.advance", advance.action()),
@@ -103,10 +95,31 @@ public final class StepFeatures {
         this.pendingOverlay = new PendingOutlineOverlay(() -> view.canvas().scheme(), openDocument.registry(),
                 repaintPanes);
         this.removeOverlays = List.of(EveryPane.addOverlay(view, overlay), EveryPane.addOverlay(view, pendingOverlay));
-        // A step made before this view existed is not this view's to show.
-        this.shownSequence = openDocument.latestStep().map(StepReport::sequence).orElse(0L);
+        this.shownSequence = latestStepSequence();
         this.removeSnapshotListener = EveryPane.addActivePaneSnapshotListener(view, this::snapshotPublished);
         refresh();
+    }
+
+    private void addMenuItems() {
+        int index = indexAfterFixedStep(simulationMenu.getMenuComponents());
+        simulationMenu.insert(advanceItem, index);
+        simulationMenu.insert(clockEdgeItem, index + 1);
+        simulationMenu.insert(clockCycleItem, index + 2);
+    }
+
+    /** {@code ActionIcons}, installed after this, hides the buttons' texts; their tooltips come from the actions. */
+    private void addToolbarButtons() {
+        JToolBar toolBar = view.toolBar();
+        int index = indexAfterFixedStep(toolBar.getComponents());
+        toolBar.add(separator, index);
+        toolBar.add(advanceButton, index + 1);
+        toolBar.add(clockEdgeButton, index + 2);
+        toolBar.add(clockCycleButton, index + 3);
+    }
+
+    /** The last step made so far: one made before this view existed is not this view's to show. */
+    private long latestStepSequence() {
+        return openDocument.latestStep().map(StepReport::sequence).orElse(0L);
     }
 
     Action advanceAction() {
@@ -221,7 +234,7 @@ public final class StepFeatures {
         OptionalLong next = openDocument.latestNextEventTime();
         // they never come and go (I2): while they cannot run they are off and the tooltip says why
         advance.enableUnless(StepReasons.ofEventStep(snapshot.running(), next.isPresent()));
-        String clockReason = StepReasons.ofClockStep(snapshot.running(), openDocument.hasClock());
+        Optional<String> clockReason = StepReasons.ofClockStep(snapshot.running(), openDocument.hasClock());
         clockEdge.enableUnless(clockReason);
         clockCycle.enableUnless(clockReason);
         showStepText(snapshot, next);

@@ -1,0 +1,56 @@
+package cl.almejo.vsim.ui.actions;
+
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
+import cl.almejo.vsim.ui.i18n.Messages;
+
+import java.util.Optional;
+
+/**
+ * Why a step forward («Avanzar…»), one backward («Retroceder…») or «Reproducir hacia atrás» (spec
+ * 2026-12-14-volver-atras-design §1) cannot run now, as its tooltip says it: the steps all need a paused simulation;
+ * then the event one needs something pending, the clock ones a clock, and what goes back a history that is on and keeps
+ * something earlier. Empty when it can. Pure, so the rules are tested without a view.
+ */
+public final class StepReasons {
+
+    private StepReasons() {
+    }
+
+    /** «Avanzar al próximo evento». */
+    public static Optional<String> ofEventStep(boolean running, boolean somethingPending) {
+        return whileRunning(running).or(() -> reasonUnless(somethingPending, "step.stable"));
+    }
+
+    /** «Avanzar al próximo flanco de reloj» and «Avanzar un ciclo de reloj». */
+    public static Optional<String> ofClockStep(boolean running, boolean hasClock) {
+        return whileRunning(running).or(() -> withoutClock(hasClock));
+    }
+
+    /** «Retroceder al evento anterior». */
+    public static Optional<String> ofEventRewind(boolean running, HistorySummary history) {
+        return whileRunning(running).or(() -> ofPlayBackward(history));
+    }
+
+    /** «Retroceder al flanco anterior» and «… un ciclo de reloj», which also need a clock. */
+    public static Optional<String> ofClockRewind(boolean running, HistorySummary history, boolean hasClock) {
+        return ofEventRewind(running, history).or(() -> withoutClock(hasClock));
+    }
+
+    /** «Reproducir hacia atrás», which a running simulation does not stop: only the past is missing. */
+    public static Optional<String> ofPlayBackward(HistorySummary history) {
+        return reasonUnless(history.enabled(), "history.reason.off")
+                .or(() -> reasonUnless(history.canRewind(), "history.reason.oldest"));
+    }
+
+    private static Optional<String> whileRunning(boolean running) {
+        return reasonUnless(!running, "step.reason.running");
+    }
+
+    private static Optional<String> withoutClock(boolean hasClock) {
+        return reasonUnless(hasClock, "step.reason.noClock");
+    }
+
+    private static Optional<String> reasonUnless(boolean possible, String reasonKey) {
+        return possible ? Optional.empty() : Optional.of(Messages.text(reasonKey));
+    }
+}

@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.actions.StepReasons;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.app.Teardown;
@@ -213,7 +214,7 @@ public final class RewindFeatures {
         }
         HistorySummary history = openDocument.latestHistory();
         boolean running = openDocument.latestSnapshot().running();
-        String clockReason = StepReasons.ofClockRewind(running, history, openDocument.hasClock());
+        Optional<String> clockReason = StepReasons.ofClockRewind(running, history, openDocument.hasClock());
         keepHistoryAction.putValue(Action.SELECTED_KEY, openDocument.keepsHistory());
         rewind.enableUnless(StepReasons.ofEventRewind(running, history));
         rewindToClockEdge.enableUnless(clockReason);

@@ -178,4 +178,21 @@ class PlaybackTransportTest {
         assertThat(order.indexOf(actions.playBackward())).isEqualTo(order.indexOf(actions.startOrPause()) + 1);
         assertThat(actions.playBackward().getValue(Action.NAME)).isEqualTo(Messages.text("action.playBackward"));
     }
+
+    @Test
+    void theReasonPlayingBackwardIsOffFollowsTheHistorySwitchedOnWithNothingEarlier() {
+        perform(actions.pause());
+        awaitSimulation(openDocument);
+        refresh();
+        assertThat(actions.playBackward().getValue(Action.SHORT_DESCRIPTION).toString())
+                .endsWith("Activa Simulación ▸ Guardar historia para volver atrás");
+
+        openDocument.setHistory(true, preferences.historyLimits());
+        awaitSimulation(openDocument);
+        refresh();
+
+        assertThat(actions.playBackward().isEnabled()).isFalse();
+        assertThat(actions.playBackward().getValue(Action.SHORT_DESCRIPTION).toString())
+                .endsWith("Es el paso más antiguo guardado");
+    }
 }

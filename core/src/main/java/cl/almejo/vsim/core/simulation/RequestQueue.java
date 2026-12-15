@@ -31,9 +31,9 @@ final class RequestQueue {
         }
     }
 
-    /** The next request to serve; null when none is waiting. */
-    Runnable poll() {
-        return queue.poll();
+    /** The next request to serve; empty when none is waiting. */
+    Optional<Runnable> poll() {
+        return Optional.ofNullable(queue.poll());
     }
 
     int size() {

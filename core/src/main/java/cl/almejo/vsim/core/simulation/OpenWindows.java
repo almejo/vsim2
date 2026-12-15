@@ -23,4 +23,9 @@ record OpenWindows(Map<String, TerminalWindowFrame> terminals, Optional<MappedMe
         Objects.requireNonNull(terminals, "terminals");
         Objects.requireNonNull(memory, "memory");
     }
+
+    /** The memory simulated as {@code componentId} as it was then; empty when it was not the one asked for. */
+    Optional<MemoryImage> memoryOf(String componentId) {
+        return memory.filter(mapped -> mapped.componentId().equals(componentId)).map(MappedMemory::image);
+    }
 }

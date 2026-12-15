@@ -1,10 +1,12 @@
 package cl.almejo.vsim.ui.stepping;
 
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.actions.StepReasons;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 
 import javax.swing.Action;
+import java.util.Optional;
 
 /**
  * The action of one step forward or backward, shared by its menu item, its toolbar button and its key: off with its
@@ -14,7 +16,7 @@ final class StepControl {
 
     private final Action action;
     /** The reason the tooltip says now, so it is rewritten when it changes while the action stays off. */
-    private String shownReason = "";
+    private Optional<String> shownReason = Optional.empty();
 
     StepControl(String nameKey, String icon, Runnable step) {
         String name = Messages.text(nameKey);
@@ -28,11 +30,11 @@ final class StepControl {
     }
 
     /** On when {@code reason} is empty; else off, saying it. */
-    void enableUnless(String reason) {
+    void enableUnless(Optional<String> reason) {
         action.setEnabled(reason.isEmpty());
         if (!reason.equals(shownReason)) {
             shownReason = reason;
-            Actions.disabledBecause(action, () -> reason);
+            Actions.disabledBecause(action, () -> reason.orElse(""));
         }
     }
 }

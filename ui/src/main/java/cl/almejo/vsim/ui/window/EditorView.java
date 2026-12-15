@@ -1483,12 +1483,18 @@ public final class EditorView extends JPanel implements CanvasHost {
     /** The status bar follows the simulation of the active pane only. */
     private void showSnapshotOf(CircuitCanvas pane, SimulationSnapshot snapshot) {
         if (pane == canvas()) {
-            statusBar.showSnapshot(snapshot);
-            statusBar.showPlayingBackward(openDocument.playingBackward());
+            statusBar.showSnapshot(snapshot, runStateOf(snapshot));
             statusBar.showPauseNotice(openDocument.latestPauseNotice());
             statusBar.showSpeed(openDocument.achievedSpeed());
             actions.refreshSimulationButtons(snapshot.running());
         }
+    }
+
+    private StatusBar.RunState runStateOf(SimulationSnapshot snapshot) {
+        if (!snapshot.running()) {
+            return StatusBar.RunState.PAUSED;
+        }
+        return openDocument.playingBackward() ? StatusBar.RunState.RUNNING_BACKWARD : StatusBar.RunState.RUNNING;
     }
 
     /** What {@link #configurePane} did to {@code pane} is undone: it goes away. */
