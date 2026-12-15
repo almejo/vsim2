@@ -180,6 +180,27 @@ class PlaybackTransportTest {
     }
 
     @Test
+    void theFixedStepSaysToPauseFirstWhileItRunsAndFollowsItsSize() {
+        awaitSimulation(openDocument);
+        refresh();
+        assertThat(actions.step().isEnabled()).isFalse();
+        assertThat(Actions.disabledReason(actions.step())).contains("Pausa la simulación primero");
+        assertThat(actions.step().getValue(Action.SHORT_DESCRIPTION))
+                .isEqualTo("Avanza la simulación 10 unidades de tiempo — Pausa la simulación primero");
+
+        actions.setStepUnits(1_000);
+        assertThat(actions.step().getValue(Action.SHORT_DESCRIPTION))
+                .isEqualTo("Avanza la simulación 1 000 unidades de tiempo — Pausa la simulación primero");
+
+        perform(actions.pause());
+        awaitSimulation(openDocument);
+        refresh();
+        assertThat(actions.step().isEnabled()).isTrue();
+        assertThat(actions.step().getValue(Action.SHORT_DESCRIPTION))
+                .isEqualTo("Avanza la simulación 1 000 unidades de tiempo");
+    }
+
+    @Test
     void theReasonPlayingBackwardIsOffFollowsTheHistorySwitchedOnWithNothingEarlier() {
         perform(actions.pause());
         awaitSimulation(openDocument);

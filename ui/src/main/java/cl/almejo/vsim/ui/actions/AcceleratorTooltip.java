@@ -37,7 +37,7 @@ public final class AcceleratorTooltip {
             return new Written(text, Actions.disabledReason(action));
         }
 
-        /** The text with {@code key} after it (empty for none), then the reason; null (no tooltip) when all is empty. */
+        /** The text with {@code key} after it, if any, then the reason; null (no tooltip) when all is empty. */
         String whole(Optional<KeyStroke> key) {
             String keyed = key.map(stroke -> Messages.format("tooltip.withShortcut", text, KeyNames.describe(stroke)))
                     .orElse(text);
@@ -58,6 +58,14 @@ public final class AcceleratorTooltip {
      */
     public static Runnable install(Action action, Supplier<String> text, Supplier<String> suffix) {
         return follow(action, () -> withKey(action, text.get()) + suffix.get());
+    }
+
+    /**
+     * As {@link #install(Action, Supplier)}, without the key: for an action of the toolbar, whose buttons add it
+     * ({@link #toolbarText}).
+     */
+    static Runnable installWithoutKey(Action action, Supplier<String> text) {
+        return follow(action, text);
     }
 
     /**

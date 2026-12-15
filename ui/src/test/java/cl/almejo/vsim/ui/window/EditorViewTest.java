@@ -608,7 +608,8 @@ class EditorViewTest {
 
         assertThat(view.actions().stepUnits()).isEqualTo(10_000);
         assertThat(step.getValue(Action.NAME)).isEqualTo("Avanzar 10 000 t");
-        assertThat(step.getValue(Action.SHORT_DESCRIPTION)).isEqualTo("Avanza la simulación 10 000 unidades de tiempo");
+        assertThat(step.getValue(Action.SHORT_DESCRIPTION)).asString()
+                .startsWith("Avanza la simulación 10 000 unidades de tiempo");
         assertThat(view.menu(MenuId.SIMULATION).getItem(5).getText()).isEqualTo("Avanzar 10 000 t");
     }
 
@@ -635,7 +636,8 @@ class EditorViewTest {
     void theStepSaysHowFarItGoesAndTheSpeedSelectorExplainsItself() {
         Action step = view.actions().step();
         assertThat(step.getValue(Action.NAME)).isEqualTo("Avanzar 10 t");
-        assertThat(step.getValue(Action.SHORT_DESCRIPTION)).isEqualTo("Avanza la simulación 10 unidades de tiempo");
+        assertThat(step.getValue(Action.SHORT_DESCRIPTION)).asString()
+                .startsWith("Avanza la simulación 10 unidades de tiempo");
         assertThat(view.menu(MenuId.SIMULATION).getItem(5).getText()).isEqualTo("Avanzar 10 t");
 
         int index = 0;

@@ -647,8 +647,9 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<Optional<TerminalReading>> requestTerminalReading(String componentId, int historyLines,
                                                                               int byteCount) {
-        return answered(waitingReadings, Optional::empty, () -> playback.read(() -> engine.terminal(componentId).map(terminal ->
-                TerminalReading.of(terminal.screen(), historyLines, byteCount, engine.now()))));
+        return answered(waitingReadings, Optional::empty,
+                () -> playback.read(() -> engine.terminal(componentId).map(terminal ->
+                        TerminalReading.of(terminal.screen(), historyLines, byteCount, engine.now()))));
     }
 
     /**
@@ -1273,7 +1274,8 @@ public final class SimulationThread implements AutoCloseable {
             return reportOf(status, engine.now(), 0, List.of());
         }
         SimulationSnapshot shown = playback.shown();
-        return new RequestReport(status, shown, playback.read(engine::nextEventTime), shown.time(), 0, List.of(), Optional.empty(), Optional.ofNullable(latestPauseNotice));
+        return new RequestReport(status, shown, playback.read(engine::nextEventTime), shown.time(), 0,
+                List.of(), Optional.empty(), Optional.ofNullable(latestPauseNotice));
     }
 
     /**

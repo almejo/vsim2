@@ -16,6 +16,11 @@ public final class StepReasons {
     private StepReasons() {
     }
 
+    /** «Avanzar N t». */
+    public static Optional<String> ofFixedStep(boolean running) {
+        return whileRunning(running);
+    }
+
     /** «Avanzar al próximo evento». */
     public static Optional<String> ofEventStep(boolean running, boolean somethingPending) {
         return whileRunning(running).or(() -> reasonUnless(somethingPending, "step.stable"));

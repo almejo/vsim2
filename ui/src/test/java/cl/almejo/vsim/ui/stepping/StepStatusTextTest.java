@@ -25,27 +25,32 @@ class StepStatusTextTest {
     }
 
     @Test
-    void theNextEventTimeWithSpacedThousandsTheCurrentOneIsAlreadyInTheStatusBar() {
+    void theNextEventTimeGroupedAsTheStatusBarsTimeBesideIt() {
         assertThat(StepStatusText.of(1_234, step(1_234, 1_234), OptionalLong.of(1_235)))
-                .isEqualTo("próximo: 1 235");
+                .isEqualTo("próximo: 1.235");
         assertThat(StepStatusText.inFull(1_234, step(1_230, 1_234), OptionalLong.of(1_235))).as("the tooltip")
-                .isEqualTo("(+4) · próximo evento: t = 1 235");
+                .isEqualTo("(+4) · próximo evento: t = 1.235");
+        assertThat(StepStatusText.inFull(1_234, step(1_230, 1_234), OptionalLong.of(1_235)))
+                .endsWith(Messages.format("status.time", 1_235L));
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(StepStatusText.of(1_235, step(1_000_235, 1_235), OptionalLong.of(1_236)))
+                .isEqualTo("(−999,000) · next: 1,236");
     }
 
     @Test
     void rightAfterAStepThatMovedTimeTheJumpIsShown() {
         assertThat(StepStatusText.of(2_000, step(1_000, 2_000), OptionalLong.of(3_000)))
-                .isEqualTo("(+1 000) · próximo: 3 000");
+                .isEqualTo("(+1.000) · próximo: 3.000");
         assertThat(StepStatusText.of(2_000, step(2_000, 2_000), OptionalLong.of(2_001)))
-                .as("a click while paused does not move time").isEqualTo("próximo: 2 001");
+                .as("a click while paused does not move time").isEqualTo("próximo: 2.001");
         assertThat(StepStatusText.of(2_010, step(1_000, 2_000), OptionalLong.of(3_000)))
-                .as("after Paso the old jump is gone").isEqualTo("próximo: 3 000");
+                .as("after Paso the old jump is gone").isEqualTo("próximo: 3.000");
     }
 
     @Test
     void rightAfterARewindTheJumpBackIsShown() {
         assertThat(StepStatusText.of(1_000, step(3_000, 1_000), OptionalLong.of(1_001)))
-                .isEqualTo("(−2 000) · próximo: 1 001");
+                .isEqualTo("(−2.000) · próximo: 1.001");
     }
 
     private static StepResult edgeStep(long fromTime, long time, ClockEdge edge) {

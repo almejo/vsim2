@@ -114,6 +114,7 @@ public final class EditorActions {
     /** Why «Reproducir hacia atrás» is off, as its tooltip says it now. */
     private Optional<String> whyNotPlayBackward = Optional.empty();
     private final Action step;
+    private final Runnable refreshStepTooltip;
     private final Action newEmptyTab;
     private final Action newView;
     private final Action newWindowWithCircuit;
@@ -228,6 +229,9 @@ public final class EditorActions {
         restart = Actions.of(Messages.text("action.restart"), shortcut(KeyEvent.VK_F5, 0), openDocument::restart);
         step = Actions.of(Messages.text("action.step"), KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0),
                 () -> openDocument.step(stepUnits));
+        refreshStepTooltip = AcceleratorTooltip.installWithoutKey(step,
+                () -> Messages.format("tooltip.step", TimeAxis.format(stepUnits)));
+        Actions.disabledBecause(step, () -> StepReasons.ofFixedStep(true).orElseThrow()); // only a run turns it off
         setStepUnits(stepUnits);
         newEmptyTab = Actions.of(Messages.text("action.newEmptyTab"), shortcut(KeyEvent.VK_T, 0),
                 window::newEmptyTab);
@@ -416,7 +420,7 @@ public final class EditorActions {
         }
     }
 
-    /** «Reproducir hacia atrás» is on while it plays or can; off, its tooltip says why, also when the reason changes. */
+    /** «Reproducir hacia atrás» is on while it plays or can; off, its tooltip says why, and follows the reason. */
     private void refreshPlayBackward(boolean playingBackward) {
         Optional<String> reason = playingBackward ? Optional.empty()
                 : StepReasons.ofPlayBackward(openDocument.latestHistory());
@@ -483,9 +487,8 @@ public final class EditorActions {
             throw new IllegalArgumentException("the step must be at least 1 time unit: " + units);
         }
         stepUnits = units;
-        String formatted = TimeAxis.format(units);
-        step.putValue(Action.NAME, Messages.format("action.stepBy", formatted));
-        step.putValue(Action.SHORT_DESCRIPTION, Messages.format("tooltip.step", formatted));
+        step.putValue(Action.NAME, Messages.format("action.stepBy", TimeAxis.format(units)));
+        refreshStepTooltip.run();
     }
 
     public long stepUnits() {

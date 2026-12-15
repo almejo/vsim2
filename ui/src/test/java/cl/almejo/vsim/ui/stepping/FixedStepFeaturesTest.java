@@ -109,8 +109,8 @@ class FixedStepFeaturesTest {
             for (EditorView each : List.of(view, second)) {
                 Action step = each.actions().step();
                 assertThat(step.getValue(Action.NAME)).isEqualTo("Avanzar 100 t");
-                assertThat(step.getValue(Action.SHORT_DESCRIPTION))
-                        .isEqualTo("Avanza la simulación 100 unidades de tiempo");
+                assertThat(step.getValue(Action.SHORT_DESCRIPTION)).asString()
+                        .startsWith("Avanza la simulación 100 unidades de tiempo");
             }
         } finally {
             secondFeatures.dispose();

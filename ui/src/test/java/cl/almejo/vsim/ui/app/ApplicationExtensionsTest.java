@@ -505,12 +505,12 @@ class ApplicationExtensionsTest {
                     .filter(candidate -> candidate.getAction() == step)
                     .findFirst().orElseThrow();
             assertThat(step.getValue(Action.ACCELERATOR_KEY)).isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0));
-            assertThat(button.getToolTipText()).isEqualTo("Avanza la simulación 10 unidades de tiempo (F6)");
+            assertThat(button.getToolTipText()).startsWith("Avanza la simulación 10 unidades de tiempo (F6)");
 
             preferences.setStepUnits(100);
 
             assertThat(step.getValue(Action.NAME)).isEqualTo("Avanzar 100 t");
-            assertThat(button.getToolTipText()).isEqualTo("Avanza la simulación 100 unidades de tiempo (F6)");
+            assertThat(button.getToolTipText()).startsWith("Avanza la simulación 100 unidades de tiempo (F6)");
             assertThat(view.shortcutActions().get("simulation.stepSize").getValue(Action.ACCELERATOR_KEY)).isNull();
         } finally {
             view.dispose();
