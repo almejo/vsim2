@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.component.standard.TerminalBehavior;
 import cl.almejo.vsim.core.component.standard.TerminalScreenPart;
 import cl.almejo.vsim.core.simulation.history.EngineState;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
@@ -77,7 +78,7 @@ public final class SimulationEngine {
     private EngineHistory history;
     /** The history's memory limit, last set by {@link #setHistoryEnabled}. */
     private long historyLimitBytes;
-    /** Events between two photos of the history ({@link EngineHistory#EVENTS_PER_PHOTO}; other values in tests). */
+    /** Events between two photos of the history ({@link #setEventsPerPhoto}). */
     private int eventsPerPhoto = EngineHistory.EVENTS_PER_PHOTO;
     /** Why the history was last cleared, until {@link #takeHistoryCleared()} takes it; null when not. */
     private HistoryClearReason historyCleared;
@@ -1103,8 +1104,8 @@ public final class SimulationEngine {
 
     /**
      * Switches the history of «volver atrás» on or off (spec 2026-12-14-volver-atras-design §1, §4.7): on, the engine
-     * takes a restorable photo every {@link EngineHistory#EVENTS_PER_PHOTO} events or so and logs the inputs, keeping
-     * about {@code limitBytes} (when on already, only the limit changes: a smaller one drops old steps at once); off, it
+     * takes a restorable photo every so many events ({@link #setEventsPerPhoto}) and logs the inputs, keeping about
+     * {@code limitBytes} (when on already, only the limit changes: a smaller one drops old steps at once); off, it
      * forgets everything ({@link HistoryClearReason#TURNED_OFF}) and costs nothing.
      */
     public void setHistoryEnabled(boolean enabled, long limitBytes) {
@@ -1180,12 +1181,20 @@ public final class SimulationEngine {
         historyCleared = reason;
     }
 
-    /** For a measurement or a test: events between two photos from the next time the history is switched on. */
-    void setEventsPerPhoto(int events) {
+    /**
+     * Events between two photos of the history ({@link HistoryLimits#eventsPerPhoto()}; Preferencias ▸ Simulación):
+     * a running history takes it from its next photo, keeping what it holds.
+     *
+     * @throws IllegalArgumentException when {@code events} is less than one
+     */
+    public void setEventsPerPhoto(int events) {
         if (events < 1) {
             throw new IllegalArgumentException("at least one event between photos: " + events);
         }
         eventsPerPhoto = events;
+        if (history != null) {
+            history.setEventsPerPhoto(events);
+        }
     }
 
     /** For tests: whether re-simulated waveform values are checked against the recorded ones (spec §4.8). */

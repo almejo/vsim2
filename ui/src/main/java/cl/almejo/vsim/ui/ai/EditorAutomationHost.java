@@ -30,6 +30,7 @@ import cl.almejo.vsim.automation.EditorSetting;
 import cl.almejo.vsim.automation.ProposalAnswer;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.TerminalReading;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.automation.ProposedPreference;
 import cl.almejo.vsim.automation.check.TextMeasure;
 import cl.almejo.vsim.automation.present.PresentationPace;
@@ -140,17 +141,17 @@ public final class EditorAutomationHost implements AutomationHost {
         this.reads = new ReadHostSupport(windowsOf);
         // An id VSim never gave is an INVALID_REFERENCE, a closed circuit's DOCUMENT_CLOSED (documentOf).
         this.simulation = new SimulationHostSupport(id -> Optional.of(placeOf(id)), SwingUtilities::invokeLater,
-                queue, this::historyLimitBytes);
+                queue, this::historyLimits);
         this.edits = new EditHostSupport(id -> Optional.of(placeOf(id)), this.windows::libraryComponents, queue);
         this.exports = new ExportHostSupport(windowsOf, UserFolders::documents,
                 ForkJoinPool.commonPool(), SwingUtilities::invokeLater, Clock.systemDefaultZone(),
                 FolderOpener.desktop(), sheetAnchors);
     }
 
-    /** The user's memory limit for a history the AI switches on; the default without preferences (a test host). */
-    private long historyLimitBytes() {
-        return proposals.map(PreferenceProposals::historyLimitBytes)
-                .orElse(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES);
+    /** The user's limits for a history the AI switches on; the defaults without preferences (a test host). */
+    private HistoryLimits historyLimits() {
+        return proposals.map(PreferenceProposals::historyLimits)
+                .orElseGet(() -> HistoryLimits.of(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES));
     }
 
     @Override

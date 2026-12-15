@@ -103,9 +103,9 @@ public final class RewindFeatures {
         return action;
     }
 
-    /** The check item: this circuit's history on or off, with the limit of the preferences. */
+    /** The check item: this circuit's history on or off, with the limits of the preferences. */
     private void switchTheHistory() {
-        openDocument.setHistory(!openDocument.keepsHistory(), preferences.historyLimitBytes());
+        openDocument.setHistory(!openDocument.keepsHistory(), preferences.historyLimits());
     }
 
     /** The check item and the three rewinds, right after «Avanzar un ciclo de reloj». */
@@ -167,10 +167,10 @@ public final class RewindFeatures {
         return historyMeter;
     }
 
-    /** The limit changed (here, in another window, in Preferencias): a circuit keeping history follows it. */
+    /** The limit or the photo interval changed (in Preferencias): a circuit keeping history follows them. */
     private void limitChanged() {
         if (!disposed) {
-            openDocument.setHistoryLimit(preferences.historyLimitBytes());
+            openDocument.setHistoryLimits(preferences.historyLimits());
         }
     }
 

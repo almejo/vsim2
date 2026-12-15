@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.VisibleState.TerminalState;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalTypes;
 import cl.almejo.vsim.core.library.InterfacePins;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.ByteLog;
 import cl.almejo.vsim.core.terminal.TerminalCell;
@@ -303,7 +304,7 @@ class SimulationThreadTerminalTest {
 
     @Test
     void afterARewindTheWindowGetsTheBytesOfTheNewEpochAlthoughItAcknowledgedLaterNumbers() {
-        thread.setHistory(true, 64L * 1024 * 1024);
+        thread.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
         start();
         thread.pause();
         type("ab");

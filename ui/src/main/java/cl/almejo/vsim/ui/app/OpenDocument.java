@@ -63,6 +63,7 @@ import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.TerminalReading;
 import cl.almejo.vsim.core.simulation.TerminalRequest;
 import cl.almejo.vsim.core.simulation.TerminalWindowFrame;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.TypingEdit;
@@ -172,7 +173,7 @@ public final class OpenDocument implements AutoCloseable {
      * never saved with the file, shared by the circuit's views and body places; the limit last handed with it.
      */
     private boolean keepsHistory;
-    private long historyLimitBytes;
+    private HistoryLimits historyLimits = HistoryLimits.of(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES);
     private final Listeners<Runnable> historySwitchListeners = new Listeners<>();
     private final Listeners<Runnable> speedListeners = new Listeners<>();
     /** The speed last handed to the engine; on a body place unused (the parent's engine is the one). */
@@ -1598,21 +1599,23 @@ public final class OpenDocument implements AutoCloseable {
 
     /**
      * Switches the history of «volver atrás» on or off, keeping about {@code limitBytes} (spec
-     * 2026-12-14-volver-atras-design §1, §4.7): one history per circuit, shared by its views and body places. The
+     * 2026-12-14-volver-atras-design §1, §4.7), with its memory limit and photo interval: one history per circuit,
+     * shared by its views and body places, never sharing its memory with another circuit's. The
      * switch listeners hear it when it really switches; a new limit alone reaches only a history that is on.
      */
-    public void setHistory(boolean enabled, long limitBytes) {
+    public void setHistory(boolean enabled, HistoryLimits limits) {
+        Objects.requireNonNull(limits, "limits");
         if (body != null) {
-            body.parent.setHistory(enabled, limitBytes);
+            body.parent.setHistory(enabled, limits);
             return;
         }
-        if (enabled == keepsHistory && (!enabled || limitBytes == historyLimitBytes)) {
+        if (enabled == keepsHistory && (!enabled || limits.equals(historyLimits))) {
             return;
         }
         boolean switched = enabled != keepsHistory;
         keepsHistory = enabled;
-        historyLimitBytes = limitBytes;
-        simulation.setHistory(enabled, limitBytes);
+        historyLimits = limits;
+        simulation.setHistory(enabled, limits);
         if (switched) {
             historySwitchListeners.fire(Runnable::run);
         }
@@ -1623,11 +1626,19 @@ public final class OpenDocument implements AutoCloseable {
         return circuit().keepsHistory;
     }
 
-    /** The memory limit changed (Preferencias ▸ Simulación): a circuit keeping history follows it, else nothing. */
-    public void setHistoryLimit(long limitBytes) {
+    /**
+     * The memory limit or the photo interval changed (Preferencias ▸ Simulación): a circuit keeping history follows
+     * them, keeping what it holds (a smaller limit drops its oldest steps); one with it off takes them when switched on.
+     */
+    public void setHistoryLimits(HistoryLimits limits) {
         if (keepsHistory()) {
-            setHistory(true, limitBytes);
+            setHistory(true, limits);
         }
+    }
+
+    /** The limits last handed with the history switched on. */
+    public HistoryLimits historyLimits() {
+        return circuit().historyLimits;
     }
 
     /** Hears every switching of {@link #keepsHistory()} on or off, by any view or by the AI; EDT. */

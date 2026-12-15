@@ -4,6 +4,7 @@ import cl.almejo.vsim.automation.AutomationError;
 import cl.almejo.vsim.automation.AutomationException;
 import cl.almejo.vsim.automation.ProposalAnswer;
 import cl.almejo.vsim.automation.ProposedPreference;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.Listeners;
 
@@ -40,9 +41,9 @@ public final class PreferenceProposals {
         this.preferences = Objects.requireNonNull(preferences, "preferences");
     }
 
-    /** The user's memory limit for the history of «volver atrás», in bytes: the AI switches the history on with it. */
-    public long historyLimitBytes() {
-        return preferences.historyLimitBytes();
+    /** The user's limits for the history of «volver atrás» (memory, photo interval): the AI switches it on so. */
+    public HistoryLimits historyLimits() {
+        return preferences.historyLimits();
     }
 
     /** Shows a new proposal; {@link AutomationError#INVALID_PARAMETER} for a value the preference does not offer. */

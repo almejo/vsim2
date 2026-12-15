@@ -376,6 +376,23 @@ class SimulationEngineHistoryTest {
     }
 
     @Test
+    void anotherPhotoIntervalAppliesToTheRunningHistoryFromItsNextPhoto() {
+        engine.update(clockAndFlipFlop());
+        engine.setHistoryEnabled(true, LIMIT);
+        engine.advance(200);
+        long onePhoto = engine.historySummary().bytes();
+        Position oldest = engine.historySummary().oldest().orElseThrow();
+
+        engine.setEventsPerPhoto(4);
+        engine.advance(200);
+
+        assertThat(engine.historySummary().bytes()).as("photos every 4 events now, nothing cleared")
+                .isGreaterThan(onePhoto);
+        assertThat(engine.historySummary().oldest()).contains(oldest);
+        assertThatThrownBy(() -> engine.setEventsPerPhoto(0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void theSummaryCountsTheStepsAndKnowsWhereTheEngineIs() {
         startWithHistory();
         assertThat(engine.historySummary().canRewind()).isFalse();

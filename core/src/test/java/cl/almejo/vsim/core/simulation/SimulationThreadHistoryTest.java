@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.simulation;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class SimulationThreadHistoryTest {
     /** The circuit with the history on, paused, a few clock edges run. */
     private void pausedWithHistoryAndEdges(int edges) {
         thread.update(clockAndFlipFlop("0"));
-        thread.setHistory(true, LIMIT);
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
         thread.pause();
         thread.tick();
         for (int edge = 0; edge < edges; edge++) {
@@ -64,7 +65,7 @@ class SimulationThreadHistoryTest {
         thread.tick();
         assertThat(thread.latestHistory().enabled()).isFalse();
 
-        thread.setHistory(true, LIMIT);
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
         thread.tick();
 
         HistorySummary summary = thread.latestHistory();
@@ -94,7 +95,7 @@ class SimulationThreadHistoryTest {
     @Test
     void aRewindWhileRunningPausesFirst() {
         thread.update(clockAndFlipFlop("0"));
-        thread.setHistory(true, LIMIT);
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
         thread.resume();
         thread.tick();
         nanos.addAndGet(50_000_000L);
@@ -154,7 +155,7 @@ class SimulationThreadHistoryTest {
     @Test
     void clearingAHistoryThatKeptNothingSaysNothing() {
         thread.update(clockAndFlipFlop("0"));
-        thread.setHistory(true, LIMIT);
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
         thread.pause();
         thread.tick();
 
@@ -168,7 +169,7 @@ class SimulationThreadHistoryTest {
     void switchingTheHistoryOffAfterStepsSaysItWasCleared() {
         pausedWithHistoryAndEdges(2);
 
-        thread.setHistory(false, LIMIT);
+        thread.setHistory(false, HistoryLimits.of(LIMIT));
         thread.tick();
 
         assertThat(thread.latestHistoryNotice().orElseThrow().clearReason())
@@ -220,7 +221,7 @@ class SimulationThreadHistoryTest {
     @Test
     void theAisRewindIsRefusedWhileRunning() {
         thread.update(clockAndFlipFlop("0"));
-        thread.setHistory(true, LIMIT);
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
         thread.resume();
         thread.tick();
 
@@ -281,9 +282,25 @@ class SimulationThreadHistoryTest {
     }
 
     @Test
+    void thePhotoIntervalTravelsWithTheLimit() {
+        thread.update(clockAndFlipFlop("0"));
+        thread.pause();
+        thread.setHistory(true, new HistoryLimits(LIMIT, 4));
+        thread.tick();
+        long onePhoto = thread.latestHistory().bytes();
+
+        for (int edge = 0; edge < 20; edge++) {
+            thread.advanceToNextClockEdge(ClockEdgeMode.ANY);
+            thread.tick();
+        }
+
+        assertThat(thread.latestHistory().bytes()).as("a photo every 4 events").isGreaterThan(onePhoto);
+    }
+
+    @Test
     void theHistorySummaryCanBeAskedForAfterTheEarlierRequests() {
         thread.update(clockAndFlipFlop("0"));
-        thread.setHistory(true, LIMIT);
+        thread.setHistory(true, HistoryLimits.of(LIMIT));
         CompletableFuture<HistorySummary> summary = thread.requestHistorySummary();
 
         thread.tick();

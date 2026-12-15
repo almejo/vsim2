@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.simulation;
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.TypingEdit;
@@ -370,17 +371,17 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Switches the history of «volver atrás» on or off, with its memory limit (spec 2026-12-14-volver-atras-design
-     * §1, §4.7; see {@link SimulationEngine#setHistoryEnabled}); queued like every request. Switching it off clears
-     * it, said by {@link #latestHistoryNotice()} when it kept something.
-     *
-     * @throws IllegalArgumentException when {@code limitBytes} is not positive
+     * Switches the history of «volver atrás» on or off, with its memory limit and photo interval (spec
+     * 2026-12-14-volver-atras-design §1, §4.7; see {@link SimulationEngine#setHistoryEnabled} and
+     * {@link SimulationEngine#setEventsPerPhoto}); queued like every request. Switching it off clears it, said by
+     * {@link #latestHistoryNotice()} when it kept something; new limits keep what it holds.
      */
-    public void setHistory(boolean enabled, long limitBytes) {
-        if (limitBytes <= 0) {
-            throw new IllegalArgumentException("the history's limit must be positive: " + limitBytes);
-        }
-        requests.add(() -> engine.setHistoryEnabled(enabled, limitBytes));
+    public void setHistory(boolean enabled, HistoryLimits limits) {
+        Objects.requireNonNull(limits, "limits");
+        requests.add(() -> {
+            engine.setEventsPerPhoto(limits.eventsPerPhoto());
+            engine.setHistoryEnabled(enabled, limits.bytes());
+        });
     }
 
     /** What the history keeps and where the engine is in it, refreshed after every request and every tick. */

@@ -21,6 +21,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.TerminalReading;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.netlist.PinRef;
@@ -44,7 +45,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
-import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 /**
  * The editor's side of the AI's simulation (IA.1 Task 4): checks a request against the open circuit on the EDT, hands
@@ -69,18 +70,18 @@ final class SimulationHostSupport {
     private final Function<DocumentId, Optional<OpenDocument>> documents;
     private final Executor editorThread;
     private final EditorQueue queue;
-    private final LongSupplier historyLimitBytes;
+    private final Supplier<HistoryLimits> historyLimits;
 
     /**
      * @param documents         the open circuit with that id, empty when there is none; called on the EDT
      * @param editorThread      runs a task on the EDT later ({@code SwingUtilities::invokeLater})
      * @param queue             refuses the jobs still waiting for the EDT once the AI is turned off
-     * @param historyLimitBytes the user's memory limit for the history (Preferencias): the AI switches the history on
-     *                          with it and cannot change it
+     * @param historyLimits     the user's limits for the history (Preferencias): the AI switches the history on with
+     *                          them and cannot change them
      */
     SimulationHostSupport(Function<DocumentId, Optional<OpenDocument>> documents, Executor editorThread,
-                          EditorQueue queue, LongSupplier historyLimitBytes) {
-        this.historyLimitBytes = Objects.requireNonNull(historyLimitBytes, "historyLimitBytes");
+                          EditorQueue queue, Supplier<HistoryLimits> historyLimits) {
+        this.historyLimits = Objects.requireNonNull(historyLimits, "historyLimits");
         this.documents = Objects.requireNonNull(documents, "documents");
         this.editorThread = Objects.requireNonNull(editorThread, "editorThread");
         this.queue = Objects.requireNonNull(queue, "queue");
@@ -226,7 +227,7 @@ final class SimulationHostSupport {
                     new Started(document.restartWithin(restart.eventBudget()), restart.eventBudget(), List.of(),
                             List.of(), true);
             case SimulationRequest.History history -> {
-                history.enabled().ifPresent(enabled -> document.setHistory(enabled, historyLimitBytes.getAsLong()));
+                history.enabled().ifPresent(enabled -> document.setHistory(enabled, historyLimits.get()));
                 yield new Started(document.simulationReport(), 0, List.of(), List.of(), true);
             }
             case SimulationRequest.SetInputs setInputs -> {

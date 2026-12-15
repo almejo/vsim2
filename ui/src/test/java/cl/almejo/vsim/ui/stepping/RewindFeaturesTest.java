@@ -168,7 +168,7 @@ class RewindFeaturesTest {
     void theCheckItemFollowsTheDocumentWhoeverSwitchesIt() {
         OtherTab secondView = otherTab(openDocument);
         try {
-            openDocument.setHistory(true, preferences.historyLimitBytes()); // as the AI does, on the EDT
+            openDocument.setHistory(true, preferences.historyLimits()); // as the AI does, on the EDT
 
             assertThat(features.keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(true);
             assertThat(secondView.features().keepHistoryAction().getValue(Action.SELECTED_KEY)).isEqualTo(true);
@@ -210,6 +210,17 @@ class RewindFeaturesTest {
         showLatestSnapshot();
 
         assertThat(features.historyMeter().amount().getText()).endsWith(" / 8 MB");
+    }
+
+    @Test
+    void anotherPhotoIntervalInThePreferencesReachesTheCircuitKeepingHistory() {
+        perform(features.keepHistoryAction());
+
+        preferences.setEventsPerPhoto(2_000);
+
+        assertThat(openDocument.historyLimits().eventsPerPhoto()).isEqualTo(2_000);
+        assertThat(openDocument.historyLimits().bytes()).isEqualTo(64L * 1024 * 1024);
+        assertThat(openDocument.keepsHistory()).as("nothing switched off").isTrue();
     }
 
     @Test

@@ -99,6 +99,7 @@ public final class PreferencesForm {
     private final JSpinner fontSizeSpinner = new JSpinner();
     /** «Memoria para la historia» of «volver atrás», in MB. */
     private final JSpinner historyMegabytesSpinner = new JSpinner();
+    private final JSpinner eventsPerPhotoSpinner = new JSpinner();
     private final CustomColorSchemes customSchemes;
     private final SchemeEditorDialog.Opener schemeEditorOpener;
     private final SchemeEditorPanel.ColorChooser colorChooser;
@@ -192,6 +193,7 @@ public final class PreferencesForm {
         wireTextFont();
         wireInterface();
         wireHistoryMegabytes();
+        wireEventsPerPhoto();
         general = buildGeneral();
         appearance = buildAppearance();
         accessibility = buildAccessibility();
@@ -260,7 +262,7 @@ public final class PreferencesForm {
                 .build();
     }
 
-    /** «Simulación»: Volver atrás (the history's memory; the switch itself is in the Simulación menu). */
+    /** «Simulación»: Volver atrás (the history's memory and photos; each circuit's switch is in the Simulación menu). */
     private PreferencesPage buildSimulation() {
         return PreferencesPage.builder()
                 .section("preferences.section.history")
@@ -268,7 +270,25 @@ public final class PreferencesForm {
                         historyMegabytesSpinner, "growx 0",
                         new PreferenceRow.Placed(new JLabel(Messages.text("preferences.historyMegabytes.note")),
                                 "skip 1")))
+                .row(PreferenceRow.labeled("eventsPerPhoto", "preferences.eventsPerPhoto",
+                        eventsPerPhotoSpinner, "growx 0, split 2",
+                        new PreferenceRow.Placed(new JLabel(Messages.text("preferences.eventsPerPhoto.unit")), ""),
+                        new PreferenceRow.Placed(new JLabel(Messages.text("preferences.eventsPerPhoto.note")),
+                                "skip 1")))
                 .build();
+    }
+
+    /**
+     * «Una foto cada N eventos», 1 000 to 1 000 000 in steps of 1 000, stored at once: every open circuit's history
+     * takes it from its next photo.
+     */
+    private void wireEventsPerPhoto() {
+        eventsPerPhotoSpinner.setModel(new SpinnerNumberModel(preferences.eventsPerPhoto(),
+                AppPreferences.MINIMUM_EVENTS_PER_PHOTO, AppPreferences.MAXIMUM_EVENTS_PER_PHOTO,
+                AppPreferences.MINIMUM_EVENTS_PER_PHOTO));
+        eventsPerPhotoSpinner.setToolTipText(Messages.text("preferences.eventsPerPhoto.tooltip"));
+        eventsPerPhotoSpinner.addChangeListener(
+                event -> preferences.setEventsPerPhoto((Integer) eventsPerPhotoSpinner.getValue()));
     }
 
     /** 8 to 1024 MB, stored at once: every open circuit's history follows it, a smaller one dropping old steps. */
@@ -301,6 +321,10 @@ public final class PreferencesForm {
 
     JSpinner historyMegabytesSpinner() {
         return historyMegabytesSpinner;
+    }
+
+    JSpinner eventsPerPhotoSpinner() {
+        return eventsPerPhotoSpinner;
     }
 
     /**

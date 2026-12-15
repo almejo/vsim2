@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.app;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.simulation.ClockEdgeMode;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ class OpenDocumentRewindTest {
         place(openDocument, StandardComponentTypes.CLOCK, 0, 6, Map.of("time-up", 3, "time-down", 2));
         SwingUtilities.invokeAndWait(() -> openDocument.setStepMode(true));
         awaitSimulation(openDocument);
-        SwingUtilities.invokeAndWait(() -> openDocument.setHistory(true, LIMIT));
+        SwingUtilities.invokeAndWait(() -> openDocument.setHistory(true, HistoryLimits.of(LIMIT)));
         edge();
         openDocument.interact(toggle.id()); // 0 -> 1
         awaitSimulation(openDocument);

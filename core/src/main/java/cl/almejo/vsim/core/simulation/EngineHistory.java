@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.simulation.history.EngineState;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.LoggedInput;
 import cl.almejo.vsim.core.simulation.history.Position;
@@ -27,15 +28,15 @@ import java.util.function.Supplier;
 final class EngineHistory implements Scheduler.Watcher {
 
     /**
-     * Events between two photos (spec §2): a rewind re-simulates at most about this many events (plus those of the
-     * time it ends in). A first value, to be tuned by measurement; package-visible so a measurement can vary it.
+     * Events between two photos by default (spec §2): a rewind re-simulates at most about this many events (plus those
+     * of the time it ends in). The user may choose another (Preferencias ▸ Simulación).
      */
-    static final int EVENTS_PER_PHOTO = 10_000;
+    static final int EVENTS_PER_PHOTO = HistoryLimits.DEFAULT_EVENTS_PER_PHOTO;
 
     private final SimulationEngine engine;
     private final Scheduler scheduler;
     private final SimulationHistory history;
-    private final int eventsPerPhoto;
+    private int eventsPerPhoto;
     /** The newest position reached, while the engine is behind it after a rewind; null when it is at the head. */
     private StepMark head;
     /** The sequence of the next logged input to replay while behind the head or while rebuilding. */
@@ -63,6 +64,14 @@ final class EngineHistory implements Scheduler.Watcher {
 
     void setLimitBytes(long limitBytes) {
         history.setLimitBytes(limitBytes);
+    }
+
+    /** Another photo interval, from the next photo on: nothing kept is dropped or taken again. */
+    void setEventsPerPhoto(int events) {
+        eventsPerPhoto = events;
+        if (!rebuilding) {
+            scheduler.setWatchMark(nextMark());
+        }
     }
 
     /**

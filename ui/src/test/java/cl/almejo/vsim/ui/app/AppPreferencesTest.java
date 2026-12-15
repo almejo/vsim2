@@ -291,6 +291,27 @@ class AppPreferencesTest {
     }
 
     @Test
+    void aPhotoEveryTenThousandEventsBetweenOneThousandAndAMillion() {
+        preferences.addListener(changes::incrementAndGet);
+        assertThat(preferences.eventsPerPhoto()).isEqualTo(AppPreferences.DEFAULT_EVENTS_PER_PHOTO).isEqualTo(10_000);
+
+        preferences.setEventsPerPhoto(50_000);
+
+        assertThat(preferences.eventsPerPhoto()).isEqualTo(50_000);
+        assertThat(preferences.historyLimits().eventsPerPhoto()).isEqualTo(50_000);
+        assertThat(preferences.historyLimits().bytes()).isEqualTo(preferences.historyLimitBytes());
+        assertThat(node.get("simulation.eventsPerPhoto", null)).isEqualTo("50000");
+        assertThat(changes).hasValue(1);
+        assertThatThrownBy(() -> preferences.setEventsPerPhoto(999)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> preferences.setEventsPerPhoto(1_000_001))
+                .isInstanceOf(IllegalArgumentException.class);
+        node.put("simulation.eventsPerPhoto", "often");
+        assertThat(preferences.eventsPerPhoto()).as("unreadable").isEqualTo(10_000);
+        node.put("simulation.eventsPerPhoto", "10");
+        assertThat(preferences.eventsPerPhoto()).as("out of range").isEqualTo(10_000);
+    }
+
+    @Test
     void theHistoryLimitIsSixtyFourMegabytesBetweenEightAndOneThousandTwentyFour() {
         preferences.addListener(changes::incrementAndGet);
         assertThat(preferences.historyMegabytes()).isEqualTo(AppPreferences.DEFAULT_HISTORY_MEGABYTES).isEqualTo(64);

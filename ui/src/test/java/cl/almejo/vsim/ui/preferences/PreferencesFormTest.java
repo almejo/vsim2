@@ -449,6 +449,23 @@ class PreferencesFormTest {
     }
 
     @Test
+    void thePhotoIntervalIsAThousandToAMillionEventsInThousandsAndStoredAtOnce() {
+        PreferencesForm form = form();
+        javax.swing.SpinnerNumberModel model = (javax.swing.SpinnerNumberModel) form.eventsPerPhotoSpinner()
+                .getModel();
+        assertThat(model.getMinimum()).isEqualTo(1_000);
+        assertThat(model.getMaximum()).isEqualTo(1_000_000);
+        assertThat(model.getStepSize()).isEqualTo(1_000);
+        assertThat(form.eventsPerPhotoSpinner().getValue()).isEqualTo(10_000);
+        assertThat(form.eventsPerPhotoSpinner().getToolTipText()).contains("retroceder");
+
+        form.eventsPerPhotoSpinner().setValue(20_000);
+
+        assertThat(preferences.eventsPerPhoto()).isEqualTo(20_000);
+        assertThat(form.simulation().filter("foto")).isPositive();
+    }
+
+    @Test
     void theSizeStaysBetweenEightAndTwentyFour() {
         PreferencesForm form = form();
         javax.swing.SpinnerNumberModel model = (javax.swing.SpinnerNumberModel) form.fontSizeSpinner().getModel();

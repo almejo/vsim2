@@ -4,6 +4,7 @@ import cl.almejo.vsim.automation.present.PresentationPace;
 import cl.almejo.vsim.automation.present.PresentationSettings;
 import cl.almejo.vsim.core.io.LegacyGateMigration;
 import cl.almejo.vsim.core.io.verilog.VerilogLevel;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.layout.CircuitTidyOptions;
 import cl.almejo.vsim.core.wiring.TidyOptions;
 import cl.almejo.vsim.ui.minimap.MapCorner;
@@ -347,6 +348,7 @@ public final class AppPreferences {
     static final String SHORTCUTS = "shortcuts";
     static final String STEP_UNITS = "simulation.stepUnits";
     static final String HISTORY_MEGABYTES = "simulation.historyMegabytes";
+    static final String EVENTS_PER_PHOTO = "simulation.eventsPerPhoto";
     static final String EXPORT_DIRECTORY = "export.directory";
     static final String EXPORT_SCALE = "export.scale";
     static final String EXPORT_PRINT_BACKGROUND = "export.printBackground";
@@ -438,6 +440,11 @@ public final class AppPreferences {
     public static final int DEFAULT_HISTORY_MEGABYTES = 64;
     public static final int MINIMUM_HISTORY_MEGABYTES = 8;
     public static final int MAXIMUM_HISTORY_MEGABYTES = 1_024;
+    public static final int DEFAULT_EVENTS_PER_PHOTO = HistoryLimits.DEFAULT_EVENTS_PER_PHOTO;
+    /** Photos at least this far apart: closer ones would slow the simulation and fill the memory for little gain. */
+    public static final int MINIMUM_EVENTS_PER_PHOTO = 1_000;
+    /** Photos at most this far apart: a «retroceder» re-simulates up to this many events. */
+    public static final int MAXIMUM_EVENTS_PER_PHOTO = 1_000_000;
     private static final long BYTES_PER_MEGABYTE = 1024L * 1024;
     /** {@link #DEFAULT_HISTORY_MEGABYTES} in bytes: the limit of a history with no preferences at hand. */
     public static final long DEFAULT_HISTORY_LIMIT_BYTES = DEFAULT_HISTORY_MEGABYTES * BYTES_PER_MEGABYTE;
@@ -654,6 +661,33 @@ public final class AppPreferences {
     /** {@link #historyMegabytes()} in bytes, as the simulation takes it. */
     public long historyLimitBytes() {
         return historyMegabytes() * BYTES_PER_MEGABYTE;
+    }
+
+    /** The memory limit and the photo interval every circuit's history takes (each circuit keeps its own history). */
+    public HistoryLimits historyLimits() {
+        return new HistoryLimits(historyLimitBytes(), eventsPerPhoto());
+    }
+
+    /** «Una foto cada N eventos» of the history; the default when nothing valid is stored. */
+    public int eventsPerPhoto() {
+        try {
+            int stored = Integer.parseInt(read(EVENTS_PER_PHOTO, ""));
+            return stored >= MINIMUM_EVENTS_PER_PHOTO && stored <= MAXIMUM_EVENTS_PER_PHOTO
+                    ? stored : DEFAULT_EVENTS_PER_PHOTO;
+        } catch (NumberFormatException exception) {
+            return DEFAULT_EVENTS_PER_PHOTO;
+        }
+    }
+
+    /**
+     * {@link #MINIMUM_EVENTS_PER_PHOTO} to {@link #MAXIMUM_EVENTS_PER_PHOTO} (IllegalArgumentException otherwise);
+     * every open circuit's history takes it from its next photo.
+     */
+    public void setEventsPerPhoto(int events) {
+        if (events < MINIMUM_EVENTS_PER_PHOTO || events > MAXIMUM_EVENTS_PER_PHOTO) {
+            throw new IllegalArgumentException("events per photo out of range: " + events);
+        }
+        put(EVENTS_PER_PHOTO, Integer.toString(events));
     }
 
     /**
