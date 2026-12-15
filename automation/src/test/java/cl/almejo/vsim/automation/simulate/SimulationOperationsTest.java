@@ -13,6 +13,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.simulation.InputOutcome;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
@@ -127,10 +128,12 @@ class SimulationOperationsTest {
         HistorySummary summary = new HistorySummary(true, 12, 4_096, 1_000_000, Optional.of(new Position(10, 40)),
                 Optional.of(new Position(30, 90)), Optional.of(new Position(50, 120)));
 
-        assertThat(HistoryStatus.of(summary)).isEqualTo(new HistoryStatus(true, 12, Optional.of("40"),
-                Optional.of("90"), Optional.of("120")));
-        assertThat(HistoryStatus.of(HistorySummary.off(5))).isEqualTo(
-                new HistoryStatus(false, 0, Optional.empty(), Optional.empty(), Optional.empty()));
+        HistoryLimits limits = new HistoryLimits(128L * 1024 * 1024, 5_000);
+
+        assertThat(HistoryStatus.of(summary, limits)).isEqualTo(new HistoryStatus(true, 12, Optional.of("40"),
+                Optional.of("90"), Optional.of("120"), 128, 5_000));
+        assertThat(HistoryStatus.of(HistorySummary.off(5), limits)).isEqualTo(
+                new HistoryStatus(false, 0, Optional.empty(), Optional.empty(), Optional.empty(), 128, 5_000));
     }
 
     @Test

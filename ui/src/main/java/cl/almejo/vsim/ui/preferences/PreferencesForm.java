@@ -274,6 +274,8 @@ public final class PreferencesForm {
                         eventsPerPhotoSpinner, "growx 0, split 2",
                         new PreferenceRow.Placed(new JLabel(Messages.text("preferences.eventsPerPhoto.unit")), ""),
                         new PreferenceRow.Placed(new JLabel(Messages.text("preferences.eventsPerPhoto.note")),
+                                "skip 1"),
+                        new PreferenceRow.Placed(new JLabel(Messages.text("preferences.historyCircuit.note")),
                                 "skip 1")))
                 .build();
     }
@@ -295,6 +297,7 @@ public final class PreferencesForm {
     private void wireHistoryMegabytes() {
         historyMegabytesSpinner.setModel(new SpinnerNumberModel(preferences.historyMegabytes(),
                 AppPreferences.MINIMUM_HISTORY_MEGABYTES, AppPreferences.MAXIMUM_HISTORY_MEGABYTES, 8));
+        historyMegabytesSpinner.setToolTipText(Messages.text("preferences.historyMegabytes.tooltip"));
         historyMegabytesSpinner.addChangeListener(
                 event -> preferences.setHistoryMegabytes((Integer) historyMegabytesSpinner.getValue()));
     }

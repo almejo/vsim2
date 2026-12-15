@@ -180,8 +180,9 @@ class ShortcutsExtensionTest {
         int withOneView = preferences.listenerCount();
         EditorView second = newView();
         // the shortcuts follow it, and so do the pane (it repaints when «Animaciones» changes and re-tells the
-        // gesture phrase when the invert key changes) and the wires' Editar ▸ «Dibujar cables»
-        assertThat(preferences.listenerCount()).isEqualTo(withOneView + 4);
+        // gesture phrase when the invert key changes), the wires' Editar ▸ «Dibujar cables» and the circuit's
+        // Propiedades ▸ «Historia para volver atrás» (it shows the preferences' values while it follows them)
+        assertThat(preferences.listenerCount()).isEqualTo(withOneView + 5);
         views.remove(second);
         second.dispose();
         assertThat(preferences.listenerCount()).isEqualTo(withOneView);

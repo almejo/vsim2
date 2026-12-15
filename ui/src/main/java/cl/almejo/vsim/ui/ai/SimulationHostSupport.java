@@ -138,7 +138,8 @@ final class SimulationHostSupport {
                     combined.report(), pending.started().asked(), pending.started().observed(),
                     notice -> pauseReason(pending.document(), notice));
             result.complete(combined.history() == null ? receipt
-                    : receipt.withHistory(HistoryStatus.of(combined.history())));
+                    : receipt.withHistory(HistoryStatus.of(combined.history(),
+                            pending.document().historyLimits())));
         } catch (RuntimeException exception) {
             result.completeExceptionally(exception);
         }

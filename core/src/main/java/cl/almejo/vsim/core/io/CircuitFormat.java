@@ -77,7 +77,9 @@ public final class CircuitFormat {
      * {@code expected} values, one string per pin id ({@link MachineTestEntries}; an entry with only {@code name}, the
      * earlier placeholder, reads as one empty column). Added to 7 after its release (optional, no bump, the user's
      * decision of 2026-12-02): a part's {@code "mirrored": true}, written only for a mirrored part; an older VSim
-     * ignores it and opens that part unmirrored.
+     * ignores it and opens that part unmirrored; and the circuit's own history settings, {@code "historyOverride":
+     * {"megabytes", "eventsPerPhoto"}}, written only when the circuit has them (an older VSim ignores them and follows
+     * its preferences; invalid values are clamped or ignored on read, never a failed load).
      * <p>
      * Format 7 is frozen as of release 0.9 ({@code MachineFormatFrozenTest} and its files in
      * {@code machine-format-7}). Later milestones may only add optional fields: a field that is absent means what it

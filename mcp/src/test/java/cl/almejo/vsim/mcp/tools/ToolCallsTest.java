@@ -559,7 +559,7 @@ class ToolCallsTest {
         host.simulation = request -> {
             return host.receipt(request.document(), SimulationReceipt.Outcome.COMPLETED).withHistory(
                     new cl.almejo.vsim.automation.simulate.HistoryStatus(true, 7, Optional.of("10"),
-                            Optional.of("50"), Optional.of("60")));
+                            Optional.of("50"), Optional.of("60"), 128, 5_000));
         };
 
         Map<String, Object> answer = call("vsim_simulation",
@@ -569,7 +569,8 @@ class ToolCallsTest {
                 new SimulationRequest.History(new DocumentId("circuit-1"), Optional.of(true)));
         assertThat(map(answer, "history")).containsEntry("enabled", true).containsEntry("steps", 7)
                 .containsEntry("oldestTime", "10").containsEntry("cursorTime", "50")
-                .containsEntry("headTime", "60");
+                .containsEntry("headTime", "60").containsEntry("limitMegabytes", 128)
+                .containsEntry("eventsPerPhoto", 5_000);
     }
 
     @Test

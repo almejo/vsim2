@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.command.History;
 import cl.almejo.vsim.core.command.InsideEditRefusedException;
 import cl.almejo.vsim.core.command.LoosensPins;
+import cl.almejo.vsim.core.command.SetHistoryOverrideCommand;
 import cl.almejo.vsim.core.command.SetSimulationSpeedCommand;
 import cl.almejo.vsim.core.command.SetSwitchValueCommand;
 import cl.almejo.vsim.core.command.WrapsCommand;
@@ -64,6 +65,7 @@ import cl.almejo.vsim.core.simulation.TerminalReading;
 import cl.almejo.vsim.core.simulation.TerminalRequest;
 import cl.almejo.vsim.core.simulation.TerminalWindowFrame;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
+import cl.almejo.vsim.core.simulation.history.HistoryOverride;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.TypingEdit;
@@ -174,7 +176,10 @@ public final class OpenDocument implements AutoCloseable {
      * never saved with the file, shared by the circuit's views and body places; the limit last handed with it.
      */
     private boolean keepsHistory;
+    /** The limits in force for this circuit's history: its own settings when it has them, else the preferences'. */
     private HistoryLimits historyLimits = HistoryLimits.of(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES);
+    /** The limits of Preferencias as last handed in: what a circuit without settings of its own follows. */
+    private HistoryLimits preferenceLimits = historyLimits;
     private final Listeners<Runnable> historySwitchListeners = new Listeners<>();
     private final Listeners<Runnable> speedListeners = new Listeners<>();
     /** The speed last handed to the engine; on a body place unused (the parent's engine is the one). */
@@ -261,6 +266,7 @@ public final class OpenDocument implements AutoCloseable {
         simulation.resume();
         // M6.1-E: names an older VSim stored by default become live; not a command, the document stays unmodified.
         ProbeNames.forgetDefaultNames(document, this.registry);
+        historyLimits = limitsInForce(); // a circuit saved with settings of its own turns its history on with them
     }
 
     public static OpenDocument createEmpty(ComponentTypeRegistry registry) {
@@ -1323,6 +1329,7 @@ public final class OpenDocument implements AutoCloseable {
     /** The history moved (an edit, an undo or a redo): the speed, the change count and the content version follow. */
     private void historyChanged(History changed) {
         followSpeed();
+        followHistoryLimits();
         changeCount++;
         Command top = changed.undoCommand().orElse(null);
         if (top != topOfHistory) {
@@ -1564,17 +1571,20 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /**
-     * Switches the history of «volver atrás» on or off, keeping about {@code limitBytes} (spec
-     * 2026-12-14-volver-atras-design §1, §4.7), with its memory limit and photo interval: one history per circuit,
-     * shared by its views and body places, never sharing its memory with another circuit's. The
-     * switch listeners hear it when it really switches; a new limit alone reaches only a history that is on.
+     * Switches the history of «volver atrás» on or off (spec 2026-12-14-volver-atras-design §1, §4.7): one history per
+     * circuit, shared by its views and body places, never sharing its memory with another circuit's.
+     * {@code preferenceLimits} are Preferencias' memory limit and photo interval; the circuit's own settings
+     * ({@link #historyOverride()}) take their place when it has them. The switch listeners hear it when it really
+     * switches; new limits alone reach only a history that is on.
      */
-    public void setHistory(boolean enabled, HistoryLimits limits) {
-        Objects.requireNonNull(limits, "limits");
+    public void setHistory(boolean enabled, HistoryLimits preferenceLimits) {
+        Objects.requireNonNull(preferenceLimits, "preferenceLimits");
         if (body != null) {
-            body.parent.setHistory(enabled, limits);
+            body.parent.setHistory(enabled, preferenceLimits);
             return;
         }
+        this.preferenceLimits = preferenceLimits;
+        HistoryLimits limits = limitsInForce();
         if (enabled == keepsHistory && (!enabled || limits.equals(historyLimits))) {
             return;
         }
@@ -1587,25 +1597,61 @@ public final class OpenDocument implements AutoCloseable {
         }
     }
 
+    private HistoryLimits limitsInForce() {
+        return document.historyOverride().map(HistoryOverride::limits).orElse(preferenceLimits);
+    }
+
     /** Whether this circuit keeps a history to go back in; off until someone (the user, the AI) switches it on. */
     public boolean keepsHistory() {
         return circuit().keepsHistory;
     }
 
     /**
-     * The memory limit or the photo interval changed (Preferencias ▸ Simulación): a circuit keeping history follows
-     * them, keeping what it holds (a smaller limit drops its oldest steps); one with it off takes them when switched
-     * on.
+     * The memory limit or the photo interval changed (Preferencias ▸ Simulación): a circuit keeping history that
+     * follows the preferences takes them, keeping what it holds (a smaller limit drops its oldest steps); one with
+     * settings of its own keeps them, and one with the history off takes the preferences when switched on.
      */
-    public void setHistoryLimits(HistoryLimits limits) {
+    public void setHistoryLimits(HistoryLimits preferenceLimits) {
         if (keepsHistory()) {
-            setHistory(true, limits);
+            setHistory(true, preferenceLimits);
         }
     }
 
-    /** The limits last handed with the history switched on. */
+    /** The limits in force for this circuit's history (the next one, with it off), as last handed to the engine. */
     public HistoryLimits historyLimits() {
         return circuit().historyLimits;
+    }
+
+    /**
+     * The history settings this circuit keeps of its own instead of Preferencias' (Propiedades ▸ «Historia para
+     * volver atrás»); empty when it follows the preferences. A body tab shows its circuit's: only the open
+     * circuit's settings count, never a definition's.
+     */
+    public Optional<HistoryOverride> historyOverride() {
+        return circuit().document.historyOverride();
+    }
+
+    /**
+     * Gives the circuit its own history settings, or takes it back to the preferences' (empty): one undo step of the
+     * circuit (a body tab's choice goes to its circuit). It does not clear the history nor count as an edit for it,
+     * and the simulation is not restarted: a history that is on takes the new limits as the preferences' own change
+     * does (a smaller memory limit drops its oldest steps).
+     */
+    public void setHistoryOverride(Optional<HistoryOverride> override) {
+        if (body != null) {
+            body.parent.setHistoryOverride(override);
+            return;
+        }
+        SetHistoryOverrideCommand.changing(document, override).ifPresent(this::execute);
+    }
+
+    /** Puts the history on the limits in force after an undo step (execute, undo, redo) changed the circuit's own. */
+    private void followHistoryLimits() {
+        if (keepsHistory) {
+            setHistory(true, preferenceLimits);
+        } else {
+            historyLimits = limitsInForce();
+        }
     }
 
     /** Hears every switching of {@link #keepsHistory()} on or off, by any view or by the AI; EDT. */

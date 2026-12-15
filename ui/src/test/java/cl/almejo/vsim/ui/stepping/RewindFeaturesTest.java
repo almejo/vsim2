@@ -245,6 +245,24 @@ class RewindFeaturesTest {
     }
 
     @Test
+    void aCircuitWithSettingsOfItsOwnShowsItsLimitAndKeepsItWhenThePreferencesChange() {
+        openDocument.setHistoryOverride(java.util.Optional.of(new cl.almejo.vsim.core.simulation.history.HistoryOverride(
+                256, 5_000)));
+        perform(features.keepHistoryAction());
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+        assertThat(features.historyMeter().amount().getText()).endsWith(" / 256 MB");
+
+        preferences.setHistoryMegabytes(8);
+        preferences.setEventsPerPhoto(2_000);
+        awaitSimulation(openDocument);
+        showLatestSnapshot();
+
+        assertThat(features.historyMeter().amount().getText()).endsWith(" / 256 MB");
+        assertThat(openDocument.historyLimits().eventsPerPhoto()).isEqualTo(5_000);
+    }
+
+    @Test
     void theLimitOfThePreferencesReachesOnlyTheCircuitsKeepingHistory() {
         try (OtherTab other = otherTab(OpenDocument.createEmpty(StandardComponentTypes.registry()))) {
             preferences.setHistoryMegabytes(8);

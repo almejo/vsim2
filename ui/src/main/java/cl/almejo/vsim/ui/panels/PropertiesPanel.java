@@ -27,6 +27,7 @@ import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.tunnel.TunnelKind;
 import cl.almejo.vsim.core.tunnel.Tunnels;
+import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.Selection;
 import cl.almejo.vsim.ui.clipboard.FragmentRefusingTransferHandler;
@@ -102,6 +103,10 @@ public final class PropertiesPanel extends VerticalScrollPanel {
     private JTextField textField;
     /** «Nombre del circuito», shown with nothing selected; null otherwise. */
     private JTextField circuitNameField;
+    /** Where «Historia para volver atrás» takes the preferences' values from; none until the editor gives them. */
+    private AppPreferences historyPreferences;
+    /** «Historia para volver atrás», shown with nothing selected once there are preferences; null otherwise. */
+    private HistorySettingsRows historyRows;
     private NoteTextArea noteArea;
     private ParameterForm parameterForm;
     private final Supplier<ColorScheme> scheme;
@@ -160,6 +165,15 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         selection.addListener(this::selectionChanged);
         openDocument.document().addListener(documentListener);
         openDocument.addChangeListener(historyListener);
+        rebuild();
+    }
+
+    /**
+     * Shows «Historia para volver atrás» with nothing selected: the circuit's own memory and photo interval, or
+     * {@code preferences}' values while it follows them. Without preferences (a bare panel) the group is not there.
+     */
+    public void showHistorySettings(AppPreferences preferences) {
+        historyPreferences = Objects.requireNonNull(preferences, "preferences");
         rebuild();
     }
 
@@ -284,6 +298,14 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         disposed = true;
         openDocument.document().removeListener(documentListener);
         openDocument.removeChangeListener(historyListener);
+        disposeHistoryRows();
+    }
+
+    private void disposeHistoryRows() {
+        if (historyRows != null) {
+            historyRows.dispose();
+            historyRows = null;
+        }
     }
 
     /** The circuit's problems, as the strip's badge counts them: the circuit card (nothing selected) shows them. */
@@ -424,6 +446,7 @@ public final class PropertiesPanel extends VerticalScrollPanel {
     private void rebuild() {
         generation++;
         removeAll();
+        disposeHistoryRows();
         descriptionBox = null;
         textField = null;
         circuitNameField = null;
@@ -446,6 +469,7 @@ public final class PropertiesPanel extends VerticalScrollPanel {
             card.setProblems(problemErrors, problemWarnings);
             addSection("properties.section.general");
             showCircuitName();
+            showHistoryRows();
         } else if (shown.size() > 1) {
             showCard(PropertyCard.forElement(Messages.format("properties.several", shown.size()), "select"));
             List<TextLabel> notes = shownNotes();
@@ -496,6 +520,17 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         pendingEdits = apply;
     }
 
+    private void showHistoryRows() {
+        if (historyPreferences != null) {
+            historyRows = new HistorySettingsRows(openDocument, historyPreferences);
+            historyRows.addTo(this);
+        }
+    }
+
+    HistorySettingsRows historyRows() {
+        return historyRows;
+    }
+
     private void renameCircuit(JTextField field) {
         if (field.getText().isBlank()) {
             error.setText(Messages.text("properties.emptyCircuitName"));
@@ -513,6 +548,9 @@ public final class PropertiesPanel extends VerticalScrollPanel {
 
     /** Shows the circuit's name again after an undo, a redo or the AI changed it, unless the user is typing it. */
     private void historyChanged() {
+        if (!disposed && historyRows != null) {
+            historyRows.refresh();
+        }
         if (!disposed && shown.isEmpty() && card.isCircuit()) {
             card.setCircuitName(openDocument.document().name()); // the card follows even while the name is typed
         }

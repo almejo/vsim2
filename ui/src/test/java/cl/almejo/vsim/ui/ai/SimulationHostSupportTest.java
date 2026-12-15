@@ -284,6 +284,26 @@ class SimulationHostSupportTest {
     }
 
     @Test
+    void theHistoryStatusSaysTheLimitsInForceAndTheAiSwitchesItOnWithTheCircuitsOwnSettings() throws Exception {
+        OpenDocument document = example("counter-4-bits");
+        DocumentId counter = summary().id();
+        api.pause(counter);
+
+        SimulationReceipt preferences = api.history(counter, Optional.of(true));
+        document.setHistoryOverride(Optional.of(new cl.almejo.vsim.core.simulation.history.HistoryOverride(128, 5_000)));
+        SimulationReceipt own = api.history(counter, Optional.empty());
+
+        assertThat(preferences.history()).hasValueSatisfying(history -> {
+            assertThat(history.limitMegabytes()).isEqualTo(64);
+            assertThat(history.eventsPerPhoto()).isEqualTo(100_000);
+        });
+        assertThat(own.history()).hasValueSatisfying(history -> {
+            assertThat(history.limitMegabytes()).isEqualTo(128);
+            assertThat(history.eventsPerPhoto()).isEqualTo(5_000);
+        });
+    }
+
+    @Test
     void theAiSwitchesTheHistoryOnAndGoesBackThroughTheClockThenOffRefusesTheRewind() throws Exception {
         example("counter-4-bits");
         DocumentId counter = summary().id();

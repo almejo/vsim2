@@ -90,6 +90,21 @@ class OpenDocumentBodyTest {
     }
 
     @Test
+    void theHistorySettingsOfABodyTabAreTheOpenCircuitsNotTheDefinitions() {
+        withTwoBlocks();
+        OpenDocument body = body(BLOCK, Optional.of(FIRST.value()));
+
+        body.setHistoryOverride(Optional.of(new cl.almejo.vsim.core.simulation.history.HistoryOverride(128, 5_000)));
+
+        assertThat(openDocument.historyOverride()).isPresent();
+        assertThat(body.historyOverride()).isEqualTo(openDocument.historyOverride());
+        assertThat(body.document().historyOverride()).as("the working copy of the definition keeps none").isEmpty();
+        assertThat(openDocument.isModified()).isTrue();
+        openDocument.history().undo();
+        assertThat(body.historyOverride()).isEmpty();
+    }
+
+    @Test
     void openBodyShowsTheWorkingCopyWithTheSameIds() {
         withTwoBlocks();
 

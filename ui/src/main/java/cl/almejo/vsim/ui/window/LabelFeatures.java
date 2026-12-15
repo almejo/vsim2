@@ -44,6 +44,7 @@ public final class LabelFeatures {
         PropertiesPanel properties = new PropertiesPanel(view.openDocument(), view.selection(),
                 view.selectionMoves(), () -> view.canvas().scheme(), view.services().painters());
         properties.onNotice(view.statusBar()::showNotice);
+        properties.showHistorySettings(view.services().preferences());
         view.inspector().addTab(InspectorPanel.PROPERTIES, Messages.text("inspector.properties"),
                 InspectorPanel.PROPERTIES_ICON, PropertiesPanel.inScrollPane(properties));
         view.inspector().showShortcut(InspectorPanel.PROPERTIES, view.inspectorToggleAction(InspectorPanel.PROPERTIES));

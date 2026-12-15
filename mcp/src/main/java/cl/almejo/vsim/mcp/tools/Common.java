@@ -72,6 +72,8 @@ final class Common {
                         .property("oldestTime", Schema.string("Oldest time kept"))
                         .property("cursorTime", Schema.string("Now"))
                         .property("headTime", Schema.string("Newest time reached"))
+                        .property("limitMegabytes", Schema.integer("Memory limit in force for this circuit, in MB"))
+                        .property("eventsPerPhoto", Schema.integer("Events between two photos, in force for this circuit"))
                         .required("enabled", "steps").build())
                 .required("outcome", "time", "eventsProcessed", "running")
                 .build();
