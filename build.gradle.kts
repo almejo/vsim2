@@ -54,7 +54,9 @@ subprojects {
         // The source checks (PMD per module, CPD over the four) run with the tests: `test` does not run `check`, and
         // CI and the pre-commit command are `./gradlew test ...`. Both are up to date unless a source changes.
         dependsOn(tasks.named("pmdMain"), rootProject.tasks.named("cpdMain"))
-        useJUnitPlatform()
+        // Measurements (@Tag("measurement"), run alone with a task of their own) are not part of `test`.
+        val isNormalTest = name == "test"
+        useJUnitPlatform { if (isNormalTest) excludeTags("measurement") }
         // Two test JVMs per module (with org.gradle.parallel): the fastest setting measured on 2026-10-28; more forks
         // were slower and made timing-sensitive tests flaky.
         maxParallelForks = 2
