@@ -5,15 +5,23 @@ import cl.almejo.vsim.core.bundled.ExampleSimulation;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.io.CircuitFormat;
 import cl.almejo.vsim.core.simulation.history.EngineState;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.simulation.history.SimulationHistory;
 import cl.almejo.vsim.core.simulation.history.StepMark;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -319,5 +327,250 @@ class HistoryMeasurementTest {
                         + " |");
             }
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // A circuit file given at run time: -PmeasureCircuit=<path> (-PmeasureCycles=<clock cycles>, -PmeasureRepetitions)
+    // ---------------------------------------------------------------------------------------------------------------
+
+    private static final long UNLIMITED = 1_500L * 1024 * 1024;
+
+    /** One configuration of the history: {@code eventsPerPhoto} 0 means off. */
+    private record Setting(String name, int eventsPerPhoto, long limitBytes) {
+    }
+
+    /** What one timed run gave. */
+    private record Outcome(long nanos, long cpuNanos, long events, HistorySummary summary, long heapBytes, SimulationEngine engine) {
+    }
+
+    private static SimulationEngine engineOf(CircuitDocument document) {
+        return new ExampleSimulation(document, Map.of()).engine();
+    }
+
+    private static long periodOf(CircuitDocument document) {
+        for (Component component : document.components()) {
+            if (StandardComponentTypes.CLOCK.equals(component.typeId())) {
+                return ((Number) component.parameters().get("time-up")).longValue()
+                        + ((Number) component.parameters().get("time-down")).longValue();
+            }
+        }
+        throw new IllegalStateException("no clock at the top level of the circuit");
+    }
+
+    private static String terminalOf(CircuitDocument document) {
+        for (Component component : document.components()) {
+            if (StandardComponentTypes.TERMINAL.equals(component.typeId())) {
+                return component.id().value();
+            }
+        }
+        return null;
+    }
+
+    private static void runCycles(SimulationEngine engine, long period, long cycles) {
+        for (long cycle = 0; cycle < cycles; cycle++) {
+            engine.advance(period);
+        }
+    }
+
+    private static String terminalText(SimulationEngine engine, String terminalId) {
+        if (terminalId == null) {
+            return "(no terminal)";
+        }
+        return engine.terminal(terminalId).map(terminal -> terminal.screen().frame().text()).orElse("(no screen)");
+    }
+
+    private static Outcome timedRun(CircuitDocument document, Setting setting, long period, long cycles) {
+        SimulationEngine engine = engineOf(document);
+        long heapBefore = 0;
+        if (setting.eventsPerPhoto() > 0) {
+            engine.setEventsPerPhoto(setting.eventsPerPhoto());
+            heapBefore = usedHeap();
+            engine.setHistoryEnabled(true, setting.limitBytes());
+        }
+        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        long cpuStart = threads.getCurrentThreadCpuTime();
+        long start = System.nanoTime();
+        runCycles(engine, period, cycles);
+        long nanos = System.nanoTime() - start;
+        long cpuNanos = threads.getCurrentThreadCpuTime() - cpuStart;
+        HistorySummary summary = engine.historySummary();
+        long heap = setting.eventsPerPhoto() > 0 ? usedHeap() - heapBefore : 0;
+        return new Outcome(nanos, cpuNanos, engine.eventsRun(), summary, heap, engine);
+    }
+
+    private static String load() {
+        return System.getProperty("vsim.measure.circuit", "");
+    }
+
+    /**
+     * Measures a circuit file given at run time ({@code -PmeasureCircuit=path}; skipped without it): the same span of
+     * clock cycles with the history off and on (a photo every 1 000, 10 000 and 100 000 events, with 64 MB and with
+     * a limit nothing reaches), interleaved and repeated; then the rewind times and a determinism check (the same
+     * Terminal text and net values with the history on or off, and after rewinding some cycles and running them
+     * again). The file is only read: it is not part of the repository.
+     */
+    @Test
+    void measureACircuitFileGivenAtRunTime() throws Exception {
+        Assumptions.assumeTrue(!load().isEmpty(), "no -PmeasureCircuit given");
+        CircuitDocument document = new CircuitFormat(StandardComponentTypes.registry())
+                .read(Files.readString(Path.of(load())));
+        long period = periodOf(document);
+        String terminalId = terminalOf(document);
+        long cycles = Long.getLong("vsim.measure.cycles", 1_000);
+        int repetitions = Integer.getInteger("vsim.measure.repetitions", 3);
+        long rewindCycles = Long.getLong("vsim.measure.rewindCycles", 100);
+        System.out.println("load at start: " + Files.readString(Path.of("/proc/loadavg")).trim());
+        List<Setting> settings = List.of(new Setting("off", 0, 0),
+                new Setting("1 000 / 64 MB", 1_000, SIXTY_FOUR_MEGABYTES),
+                new Setting("10 000 / 64 MB", 10_000, SIXTY_FOUR_MEGABYTES),
+                new Setting("100 000 / 64 MB", 100_000, SIXTY_FOUR_MEGABYTES),
+                new Setting("1 000 / unlimited", 1_000, UNLIMITED),
+                new Setting("10 000 / unlimited", 10_000, UNLIMITED),
+                new Setting("100 000 / unlimited", 100_000, UNLIMITED));
+        SimulationEngine shape = engineOf(document);
+        EngineState shapeState = shape.saveState();
+        System.out.println("circuit: " + shapeState.behaviors().size() + " parts, " + shapeState.pins().size()
+                + " pins, " + shapeState.nets().size() + " nets; clock period " + period + " time units; terminal "
+                + (terminalId == null ? "none" : "yes"));
+        // warm-up: the JIT sees both the plain and the history paths
+        timedRun(document, settings.get(0), period, Math.max(20, cycles / 5));
+        timedRun(document, settings.get(2), period, Math.max(20, cycles / 5));
+        List<List<Outcome>> outcomes = new ArrayList<>();
+        List<List<String>> loads = new ArrayList<>();
+        for (Setting setting : settings) {
+            outcomes.add(new ArrayList<>());
+            loads.add(new ArrayList<>());
+        }
+        for (int repetition = 0; repetition < repetitions; repetition++) {
+            for (int index = 0; index < settings.size(); index++) {
+                String before = Files.readString(Path.of("/proc/loadavg")).split(" ")[0];
+                Outcome outcome = timedRun(document, settings.get(index), period, cycles);
+                outcomes.get(index).add(outcome);
+                loads.get(index).add(before + ">" + Files.readString(Path.of("/proc/loadavg")).split(" ")[0]);
+                System.out.println("  run " + (repetition + 1) + " " + settings.get(index).name() + ": "
+                        + millis(outcome.nanos()) + " ms wall, " + millis(outcome.cpuNanos()) + " ms cpu, " + outcome.events() + " events, load " + loads.get(index)
+                        .get(repetition));
+                if (repetition < repetitions - 1) {
+                    outcomes.get(index).set(repetition, new Outcome(outcome.nanos(), outcome.cpuNanos(), outcome.events(),
+                            outcome.summary(), outcome.heapBytes(), null));
+                }
+            }
+        }
+        printCircuitTables(settings, outcomes, period, cycles, document);
+        System.out.println("load at end: " + Files.readString(Path.of("/proc/loadavg")).trim());
+        checkDeterminism(document, period, cycles, rewindCycles, terminalId);
+        long firstOutput = firstOutputCycle(document, period, cycles, terminalId);
+        if (firstOutput >= 0) {
+            System.out.println("\n(the Terminal first shows text after " + firstOutput + " cycles; checking again "
+                    + "while it is being written)");
+            checkDeterminism(document, period, firstOutput + 40, rewindCycles, terminalId);
+        }
+    }
+
+    /** The first cycle after which the Terminal shows something, or -1. */
+    private static long firstOutputCycle(CircuitDocument document, long period, long cycles, String terminalId) {
+        SimulationEngine engine = engineOf(document);
+        for (long cycle = 1; cycle <= cycles && terminalId != null; cycle++) {
+            engine.advance(period);
+            if (!terminalText(engine, terminalId).isBlank()) {
+                return cycle;
+            }
+        }
+        return -1;
+    }
+
+    private void printCircuitTables(List<Setting> settings, List<List<Outcome>> outcomes, long period, long cycles,
+                                    CircuitDocument document) {
+        long events = outcomes.get(0).get(0).events();
+        System.out.println("\n## Circuit file: " + cycles + " clock cycles = " + cycles * period + " time units, "
+                + events + " events with the history off (median of " + outcomes.get(0).size() + " runs)\n");
+        System.out.println("| configuration | wall ms | events/s (wall) | wall slowdown | cpu ms | cpu slowdown | history bytes | B/event | steps kept |"
+                + " heap bytes | photo ms med/max | rewind EVENT ms med/max | rewind CYCLE ms med/max |");
+        System.out.println("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+        long offMedian = median(outcomes.get(0).stream().map(Outcome::nanos).toList());
+        long offCpuMedian = median(outcomes.get(0).stream().map(Outcome::cpuNanos).toList());
+        for (int index = 0; index < settings.size(); index++) {
+            Setting setting = settings.get(index);
+            List<Outcome> runs = outcomes.get(index);
+            long nanos = median(runs.stream().map(Outcome::nanos).toList());
+            long cpuNanos = median(runs.stream().map(Outcome::cpuNanos).toList());
+            Outcome last = runs.get(runs.size() - 1);
+            double eventsPerSecond = last.events() / (nanos / 1e9);
+            if (setting.eventsPerPhoto() == 0) {
+                System.out.println("| " + setting.name() + " | " + millis(nanos) + " | "
+                        + String.format("%.0f", eventsPerSecond) + " | 1.00x | " + millis(cpuNanos)
+                        + " | 1.00x | - | - | - | - | - | - | - |");
+                continue;
+            }
+            List<Long> eventRewinds = new ArrayList<>();
+            List<Long> cycleRewinds = new ArrayList<>();
+            sampleRewinds(last.engine(), new Subject("file", () -> null, events, null), setting.eventsPerPhoto(),
+                    eventRewinds, cycleRewinds);
+            List<Long> photoTimes = photoTimes(document, setting.eventsPerPhoto(), period);
+            HistorySummary summary = last.summary();
+            System.out.println("| " + setting.name() + " | " + millis(nanos) + " | "
+                    + String.format("%.0f", eventsPerSecond) + " | "
+                    + String.format("%.2fx", (double) nanos / offMedian) + " | " + millis(cpuNanos) + " | "
+                    + String.format("%.2fx", (double) cpuNanos / offCpuMedian) + " | " + summary.bytes() + " | "
+                    + String.format("%.1f", (double) summary.bytes() / Math.max(1, summary.head().orElseThrow().eventsRun()
+                            - summary.oldest().orElseThrow().eventsRun())) + " | "
+                    + summary.steps() + " | " + last.heapBytes() + " | " + millis(median(photoTimes)) + "/"
+                    + millis(Collections.max(photoTimes)) + " | " + millis(median(eventRewinds)) + "/"
+                    + millis(Collections.max(eventRewinds)) + " | " + millis(median(cycleRewinds)) + "/"
+                    + millis(Collections.max(cycleRewinds)) + " |");
+            System.out.println("    (photos taken about " + Math.max(1, last.events() / setting.eventsPerPhoto())
+                    + "; kept summary: oldest " + summary.oldest().map(Position::eventsRun).orElse(-1L)
+                    + " head " + summary.head().map(Position::eventsRun).orElse(-1L) + ")");
+        }
+    }
+
+    /** Time of {@code saveState} plus the delta, for 20 photos taken along a fresh run. */
+    private static List<Long> photoTimes(CircuitDocument document, int eventsPerPhoto, long period) {
+        SimulationEngine engine = engineOf(document);
+        SimulationHistory history = new SimulationHistory(UNLIMITED);
+        List<Long> times = new ArrayList<>();
+        history.start(engine.saveState(), new StepMark(new Position(engine.eventsRun(), engine.now()), 0, 0));
+        for (int photo = 0; photo < 20; photo++) {
+            long target = engine.eventsRun() + eventsPerPhoto;
+            while (engine.eventsRun() < target) {
+                engine.advance(period / 20);
+            }
+            long start = System.nanoTime();
+            EngineState state = engine.saveState();
+            history.record(state, new StepMark(new Position(engine.eventsRun(), engine.now()), 0, photo + 1));
+            times.add(System.nanoTime() - start);
+        }
+        return times;
+    }
+
+    private static void checkDeterminism(CircuitDocument document, long period, long cycles, long rewindCycles,
+                                         String terminalId) {
+        System.out.println("\n## Determinism\n");
+        SimulationEngine off = engineOf(document);
+        runCycles(off, period, cycles);
+        SimulationEngine on = engineOf(document);
+        on.setHistoryEnabled(true, SIXTY_FOUR_MEGABYTES);
+        runCycles(on, period, cycles);
+        String textOff = terminalText(off, terminalId);
+        System.out.println("- terminal text, history off:\n```\n" + textOff + "\n```");
+        System.out.println("- terminal text equal off/on: " + textOff.equals(terminalText(on, terminalId))
+                + "; events equal: " + (off.eventsRun() == on.eventsRun()) + " (" + off.eventsRun() + "); net values equal: "
+                + off.snapshot().netValues().equals(on.snapshot().netValues()));
+        long reached = on.now();
+        long eventsReached = on.eventsRun();
+        int rewound = 0;
+        for (long cycle = 0; cycle < rewindCycles; cycle++) {
+            if (on.rewind(RewindKind.CLOCK_CYCLE).isPresent()) {
+                rewound++;
+            }
+        }
+        System.out.println("- rewound " + rewound + " clock cycles: time " + on.now() + " (from " + reached + "), events "
+                + on.eventsRun() + " (from " + eventsReached + ")");
+        System.out.println("- terminal text after the rewind:\n```\n" + terminalText(on, terminalId) + "\n```");
+        on.runUntil(reached);
+        System.out.println("- after running forward again to time " + on.now() + ": events " + on.eventsRun()
+                + " (equal: " + (on.eventsRun() == eventsReached) + "); terminal text equal to the straight run: "
+                + textOff.equals(terminalText(on, terminalId)) + "; net values equal to the straight run: "
+                + off.snapshot().netValues().equals(on.snapshot().netValues()));
     }
 }

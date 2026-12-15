@@ -75,5 +75,10 @@ tasks.register<Test>("measureHistory") {
     testLogging.showStandardStreams = true
     // -PmeasureOnly=big measures only the subjects whose name contains it
     systemProperty("vsim.measure.only", providers.gradleProperty("measureOnly").getOrElse(""))
+    // -PmeasureCircuit=<path to a .vsim> (-PmeasureCycles=N, -PmeasureRepetitions=N, -PmeasureHeap=6g): the file case
+    systemProperty("vsim.measure.circuit", providers.gradleProperty("measureCircuit").getOrElse(""))
+    systemProperty("vsim.measure.cycles", providers.gradleProperty("measureCycles").getOrElse("1000"))
+    systemProperty("vsim.measure.repetitions", providers.gradleProperty("measureRepetitions").getOrElse("3"))
+    maxHeapSize = providers.gradleProperty("measureHeap").getOrElse("3g")
     outputs.upToDateWhen { false }
 }
