@@ -437,15 +437,13 @@ public final class AppPreferences {
     public static final long DEFAULT_STEP_UNITS = 10;
     public static final long MAXIMUM_STEP_UNITS = 1_000_000_000;
     /** «Memoria para la historia» of «volver atrás» (spec 2026-12-14-volver-atras-design §4.7), in MB. */
-    public static final int DEFAULT_HISTORY_MEGABYTES = 64;
-    public static final int MINIMUM_HISTORY_MEGABYTES = 8;
-    public static final int MAXIMUM_HISTORY_MEGABYTES = 1_024;
+    public static final int DEFAULT_HISTORY_MEGABYTES = HistoryLimits.DEFAULT_MEGABYTES;
+    public static final int MINIMUM_HISTORY_MEGABYTES = HistoryLimits.MINIMUM_MEGABYTES;
+    public static final int MAXIMUM_HISTORY_MEGABYTES = HistoryLimits.MAXIMUM_MEGABYTES;
     public static final int DEFAULT_EVENTS_PER_PHOTO = HistoryLimits.DEFAULT_EVENTS_PER_PHOTO;
-    /** Photos at least this far apart: closer ones would slow the simulation and fill the memory for little gain. */
-    public static final int MINIMUM_EVENTS_PER_PHOTO = 1_000;
-    /** Photos at most this far apart: a «retroceder» re-simulates up to this many events. */
-    public static final int MAXIMUM_EVENTS_PER_PHOTO = 1_000_000;
-    private static final long BYTES_PER_MEGABYTE = 1024L * 1024;
+    public static final int MINIMUM_EVENTS_PER_PHOTO = HistoryLimits.MINIMUM_EVENTS_PER_PHOTO;
+    public static final int MAXIMUM_EVENTS_PER_PHOTO = HistoryLimits.MAXIMUM_EVENTS_PER_PHOTO;
+    private static final long BYTES_PER_MEGABYTE = HistoryLimits.BYTES_PER_MEGABYTE;
     /** {@link #DEFAULT_HISTORY_MEGABYTES} in bytes: the limit of a history with no preferences at hand. */
     public static final long DEFAULT_HISTORY_LIMIT_BYTES = DEFAULT_HISTORY_MEGABYTES * BYTES_PER_MEGABYTE;
 

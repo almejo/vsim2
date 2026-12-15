@@ -1,9 +1,10 @@
 package cl.almejo.vsim.core.document;
 
-import cl.almejo.vsim.core.simulation.SimulationSpeeds;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionGraph;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.simulation.SimulationSpeeds;
+import cl.almejo.vsim.core.simulation.history.HistoryOverride;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -52,6 +53,7 @@ public final class CircuitDocument {
     private boolean pendingStructuralChange;
     private String name = "";
     private double simulationSpeed = SimulationSpeeds.DEFAULT;
+    private Optional<HistoryOverride> historyOverride = Optional.empty();
     private final List<Runnable> probeListeners = new CopyOnWriteArrayList<>();
     private List<Probe> probes = List.of();
     private long nextProbeNumber = 1;
@@ -72,6 +74,19 @@ public final class CircuitDocument {
             throw new IllegalArgumentException("unknown simulation speed: " + speed);
         }
         simulationSpeed = speed;
+    }
+
+    /**
+     * The history settings this circuit keeps of its own instead of Preferencias'; empty (the default) when it follows
+     * the preferences. Saved with the file; not a document change, so choosing it neither clears the history of
+     * «volver atrás» nor restarts the simulation. Only the open circuit's own counts, never its definitions'.
+     */
+    public Optional<HistoryOverride> historyOverride() {
+        return historyOverride;
+    }
+
+    public void setHistoryOverride(Optional<HistoryOverride> override) {
+        historyOverride = Objects.requireNonNull(override, "override");
     }
 
     public String name() {
@@ -105,6 +120,7 @@ public final class CircuitDocument {
         CircuitDocument copy = new CircuitDocument();
         copy.name = name;
         copy.simulationSpeed = simulationSpeed;
+        copy.historyOverride = historyOverride;
         copy.definitions.putAll(definitions);
         copy.unsupportedDrawings.addAll(unsupportedDrawings);
         orders.forEach((id, order) -> copy.put(element(id).orElseThrow(), order));

@@ -15,6 +15,16 @@ public record HistoryLimits(long bytes, int eventsPerPhoto) {
      */
     public static final int DEFAULT_EVENTS_PER_PHOTO = 100_000;
 
+    /** The memory a history may keep unless the user chose otherwise, in MB (the one source of the bounds: here). */
+    public static final int DEFAULT_MEGABYTES = 64;
+    public static final int MINIMUM_MEGABYTES = 8;
+    public static final int MAXIMUM_MEGABYTES = 1_024;
+    /** Photos at least this far apart: closer ones would slow the simulation and fill the memory for little gain. */
+    public static final int MINIMUM_EVENTS_PER_PHOTO = 1_000;
+    /** Photos at most this far apart: a «retroceder» re-simulates up to this many events. */
+    public static final int MAXIMUM_EVENTS_PER_PHOTO = 1_000_000;
+    public static final long BYTES_PER_MEGABYTE = 1024L * 1024;
+
     public HistoryLimits {
         if (bytes <= 0) {
             throw new IllegalArgumentException("the history's limit must be positive: " + bytes);

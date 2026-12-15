@@ -37,6 +37,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.MachineChannels;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.SimulationSpeeds;
+import cl.almejo.vsim.core.simulation.history.HistoryOverride;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -50,6 +51,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -301,7 +303,32 @@ public final class CircuitFormat {
                        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<FrameEntry> frames,
                        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<GuideEntries.GuideEntry> guides,
                        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<StickyNoteEntry> stickyNotes,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) Object simulationSpeed) {
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Object simulationSpeed,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Object historyOverride) {
+    }
+
+    /** The circuit's own history settings, written only when it has them (so other circuits save the same bytes). */
+    private static Map<String, Integer> historyOverrideEntry(Optional<HistoryOverride> override) {
+        return override.map(CircuitFormat::historyOverrideMap).orElse(null);
+    }
+
+    private static Map<String, Integer> historyOverrideMap(HistoryOverride override) {
+        Map<String, Integer> entry = new LinkedHashMap<>();
+        entry.put("megabytes", override.megabytes());
+        entry.put("eventsPerPhoto", override.eventsPerPhoto());
+        return entry;
+    }
+
+    /**
+     * The settings a file stores, its numbers clamped to Preferencias' bounds; anything that is not an entry with two
+     * numbers (missing, text, null, a list) means no override: the circuit follows the preferences, the load never fails.
+     */
+    private static Optional<HistoryOverride> historyOverride(Object entry) {
+        if (entry instanceof Map<?, ?> map && map.get("megabytes") instanceof Number megabytes
+                && map.get("eventsPerPhoto") instanceof Number eventsPerPhoto) {
+            return Optional.of(HistoryOverride.clamped(megabytes.doubleValue(), eventsPerPhoto.doubleValue()));
+        }
+        return Optional.empty();
     }
 
     private static final String MAXIMUM_SPEED = "max";
@@ -388,7 +415,7 @@ public final class CircuitFormat {
                 document.frames().stream().map(CircuitFormat::frameEntry).toList(),
                 document.guides().stream().map(GuideEntries::entry).toList(),
                 document.stickyNotes().stream().map(CircuitFormat::stickyNoteEntry).toList(),
-                speedEntry(document.simulationSpeed()));
+                speedEntry(document.simulationSpeed()), historyOverrideEntry(document.historyOverride()));
         try {
             return mapper.writeValueAsString(file);
         } catch (JsonProcessingException exception) {
@@ -463,6 +490,7 @@ public final class CircuitFormat {
         document.setProbes(probes(entries(file.probes())));
         document.setGuides(guides);
         document.setSimulationSpeed(speed(file.simulationSpeed()));
+        document.setHistoryOverride(historyOverride(file.historyOverride()));
         return document;
     }
 
