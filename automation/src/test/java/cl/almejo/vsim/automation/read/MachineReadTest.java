@@ -33,8 +33,8 @@ class MachineReadTest {
                 List.of(new OutputAssignment("stop", true)));
         MachineState green = new MachineState("green", "Verde", new DiagramPoint(100, 0),
                 List.of(new OutputAssignment("stop", false)));
-        StateMachine machine = new StateMachine(List.of(red, green), List.of(), Optional.of("red"), List.of(), List.of(), false, false,
-                StateMachine.EDGE_FALLING, List.of())
+        StateMachine machine = new StateMachine(List.of(red, green), List.of(), Optional.of("red"), List.of(),
+                List.of(), false, false, StateMachine.EDGE_FALLING, List.of())
                 .withTransitions(List.of(new MachineTransition("t1", "red", "green", "go", List.of())))
                 .withPinNames(List.of("go"), List.of("stop"));
         ComponentDefinition definition = MachineDefinitions.edited(MachineDefinitions.create("semaforo", "Semáforo"),

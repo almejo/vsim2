@@ -174,7 +174,8 @@ public final class CircuitReader {
         }
         return new PartView(component.id().value(), component.typeId(), component.label(), component.position(),
                 component.rotation().name(), parameters, boundsOf(component, source), pins,
-                SubcircuitTypes.definitionIdOf(component.typeId()).map(definition -> component.appearance().isPresent()),
+                SubcircuitTypes.definitionIdOf(component.typeId())
+                .map(definition -> component.appearance().isPresent()),
                 machine(source, component), component.mirrored() ? Optional.of(true) : Optional.empty());
     }
 
@@ -279,8 +280,8 @@ public final class CircuitReader {
             bounds = bounds == null ? elementBounds : unionWithoutOverflow(bounds, elementBounds);
         }
         return new Summary(document.components().size(), document.wires().size(), document.frames().size(),
-                document.labels().size(), document.stickyNotes().size(), document.guides().size(), source.netlist().nets().size(),
-                Optional.ofNullable(bounds), partsByType,
+                document.labels().size(), document.stickyNotes().size(), document.guides().size(),
+                source.netlist().nets().size(), Optional.ofNullable(bounds), partsByType,
                 document.definitions().stream().map(ComponentDefinition::name).toList());
     }
 

@@ -170,8 +170,8 @@ class EditServiceTest {
 
     @Test
     void anExplicitParameterWinsOverThePresetsDefault() {
-        service.edit(request(new PlacePart(Optional.of("plain"), "nand", 0, 0, Rotation.R0, Map.of("negate", false), ""),
-                new PlacePart(Optional.of("wide"), "nor", 10, 0, Rotation.R0, Map.of("inputs", 4), ""),
+        service.edit(request(new PlacePart(Optional.of("plain"), "nand", 0, 0, Rotation.R0, Map.of("negate", false),
+                ""), new PlacePart(Optional.of("wide"), "nor", 10, 0, Rotation.R0, Map.of("inputs", 4), ""),
                 new PlacePart(Optional.of("default"), "nand", 20, 0, Rotation.R0, Map.of(), "")));
 
         assertThat(circuit.document().components()).extracting(component -> component.typeId())
@@ -956,12 +956,14 @@ class EditServiceTest {
     @Test
     void aPartItCouldNotSeparateIsAWarning() {
         EditReceipt placed = service.edit(request(place("first", "and", 10, 10), place("second", "and", 11, 11),
-                new MakeFrame(Optional.of("box"), "Caja", List.of("new:first", "new:second"), Optional.empty(), false)));
+                new MakeFrame(Optional.of("box"), "Caja", List.of("new:first", "new:second"), Optional.empty(),
+                false)));
 
         EditReceipt receipt = service.edit(request(new TidyWires(List.of(placed.aliases().get("second")), true)));
 
         assertThat(receipt.warnings()).anyMatch(warning -> warning.contains("could not be separated")
-                && (warning.contains(placed.aliases().get("first")) || warning.contains(placed.aliases().get("second"))));
+                && (warning.contains(placed.aliases().get("first"))
+                || warning.contains(placed.aliases().get("second"))));
         // no fixed reason: room, fixed neighbours, nets and frames may each be the cause
         assertThat(receipt.warnings()).noneMatch(warning -> warning.contains("without joining"));
     }

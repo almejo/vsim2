@@ -452,8 +452,8 @@ public final class Storyboard implements PresentationService.StageBoundary {
     private void requireNoPendingStep(String taskId) {
         if (stepPending.test(taskId)) {
             throw new AutomationException(AutomationError.NOT_ALLOWED, "A step of task " + taskId + " still waits "
-                    + "for «Siguiente»: call vsim_await_step until it is applied, stale or stopped. Nothing was changed",
-                    Map.of("taskId", taskId));
+                    + "for «Siguiente»: call vsim_await_step until it is applied, stale or stopped. Nothing was "
+                    + "changed", Map.of("taskId", taskId));
         }
     }
 

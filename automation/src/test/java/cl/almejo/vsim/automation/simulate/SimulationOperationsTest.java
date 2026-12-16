@@ -104,7 +104,8 @@ class SimulationOperationsTest {
         operations.step(DOCUMENT, StepKind.PREVIOUS_CLOCK_CYCLE, 1, 0);
 
         assertThat(host.requests).containsExactly(
-                new SimulationRequest.Step(DOCUMENT, StepKind.PREVIOUS_EVENT, 3, SimulationOperations.DEFAULT_EVENT_BUDGET),
+                new SimulationRequest.Step(DOCUMENT, StepKind.PREVIOUS_EVENT, 3,
+                SimulationOperations.DEFAULT_EVENT_BUDGET),
                 new SimulationRequest.Step(DOCUMENT, StepKind.PREVIOUS_CLOCK_CYCLE, 1,
                         SimulationOperations.DEFAULT_EVENT_BUDGET));
         assertError(() -> operations.step(DOCUMENT, StepKind.PREVIOUS_CLOCK_EDGE, 10_001, 0),

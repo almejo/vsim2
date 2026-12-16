@@ -197,7 +197,8 @@ class CircuitReaderTest {
 
         CircuitView view = CircuitReader.read(fixture.source(), ReadFilter.SUMMARY, Optional.empty());
 
-        assertThat(view.stickyNotes()).extracting(CircuitView.StickyNoteView::position, CircuitView.StickyNoteView::width,
+        assertThat(view.stickyNotes())
+                .extracting(CircuitView.StickyNoteView::position, CircuitView.StickyNoteView::width,
                 CircuitView.StickyNoteView::height, CircuitView.StickyNoteView::color, CircuitView.StickyNoteView::kind,
                 CircuitView.StickyNoteView::text, CircuitView.StickyNoteView::items,
                 CircuitView.StickyNoteView::folded).containsExactly(

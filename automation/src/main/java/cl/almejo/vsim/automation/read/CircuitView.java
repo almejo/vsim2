@@ -24,8 +24,8 @@ import java.util.Optional;
  */
 public record CircuitView(DocumentId document, DocumentVersion version, String name, Summary summary,
                           List<PartView> parts, List<WireView> wires, List<FrameView> frames, List<NoteView> notes,
-                          List<StickyNoteView> stickyNotes, List<GuideView> guides, List<NetView> nets, int matchingElements,
-                          Optional<String> nextCursor) {
+                          List<StickyNoteView> stickyNotes, List<GuideView> guides, List<NetView> nets,
+                          int matchingElements, Optional<String> nextCursor) {
 
     public CircuitView {
         parts = List.copyOf(parts);
@@ -41,8 +41,8 @@ public record CircuitView(DocumentId document, DocumentVersion version, String n
      * The whole circuit in numbers: {@code bounds} of everything (empty for an empty circuit), how many parts of each
      * type, and the names of its user components.
      */
-    public record Summary(int parts, int wires, int frames, int notes, int stickyNotes, int guides, int nets, Optional<Bounds> bounds,
-                          Map<String, Integer> partsByType, List<String> userComponents) {
+    public record Summary(int parts, int wires, int frames, int notes, int stickyNotes, int guides, int nets,
+            Optional<Bounds> bounds, Map<String, Integer> partsByType, List<String> userComponents) {
 
         public Summary {
             partsByType = Map.copyOf(partsByType);

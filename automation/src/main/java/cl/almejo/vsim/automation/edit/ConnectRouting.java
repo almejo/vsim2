@@ -182,7 +182,8 @@ final class ConnectRouting {
     /** The net's pins as the AI names them, in a stable order. */
     List<PinReference> references(Net net) {
         return net.pins().stream()
-                .sorted(Comparator.comparing((PinRef pin) -> pin.componentId().value()).thenComparingInt(PinRef::pinIndex))
+                .sorted(Comparator.comparing((PinRef pin) -> pin.componentId().value())
+                .thenComparingInt(PinRef::pinIndex))
                 .map(naming)
                 .toList();
     }

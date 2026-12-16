@@ -556,7 +556,8 @@ final class EditPlanner {
                 || parameters.containsKey(TerminalTypes.OUTPUT_FILE))) {
             throw new AutomationException(AutomationError.NOT_ALLOWED, "A Terminal's " + TerminalTypes.SAVE_OUTPUT
                     + " and " + TerminalTypes.OUTPUT_FILE + " are not parameters the AI sets: saving the output "
-                    + "writes a file of the user's, so the user turns it on and chooses the file in the editor (ask the "
+                    + "writes a file of the user's, so the user turns it on and chooses the file in the editor (ask "
+                    + "the "
                     + "user to do it)");
         }
     }
@@ -664,7 +665,8 @@ final class EditPlanner {
         Netlist before = netlists.of(candidate);
         ConnectRouting.Outcome outcome = routing.connect(from, to, operation.via());
         followWidths(before, Set.of());
-        if (outcome.widthRefusal().isPresent() && netlists.of(candidate).netForPin(from).orElseThrow().widthMismatch()) {
+        if (outcome.widthRefusal().isPresent()
+                && netlists.of(candidate).netForPin(from).orElseThrow().widthMismatch()) {
             throw outcome.widthRefusal().get();
         }
         outcome.warnings().forEach(warning -> warnings.add(at() + warning));
@@ -705,7 +707,8 @@ final class EditPlanner {
         }
         ConnectedWidths.follow(candidate, registry, before, placedIds).changes().forEach(change ->
                 warnings.add(at() + change.componentId().value() + " (" + change.typeId() + ") took the width of "
-                        + "what it was connected to: " + change.previousWidth() + " -> " + change.newWidth() + " bits"));
+                        + "what it was connected to: " + change.previousWidth() + " -> " + change.newWidth()
+                        + " bits"));
     }
 
     // --- shapes ---
@@ -854,7 +857,8 @@ final class EditPlanner {
             return requireDefinition(reference);
         }
         return MachineReferences.byIdOrName(candidate.definitions(), reference).orElseThrow(() ->
-                new AutomationException(AutomationError.INVALID_REFERENCE, "The circuit has no component " + reference + "; its own are "
+                new AutomationException(AutomationError.INVALID_REFERENCE,
+                "The circuit has no component " + reference + "; its own are "
                 + candidate.definitions().stream().map(ComponentDefinition::name).toList()));
     }
 
@@ -1000,7 +1004,8 @@ final class EditPlanner {
                 .orElseGet(() -> new StickyChecklist(operation.items().orElseThrow().stream()
                         .map(item -> new StickyItem(item, false)).toList()));
         StickyNote note = new StickyNote(candidate.newStickyNoteId(), new GridPoint(operation.x(), operation.y()),
-                operation.width().orElse(StickyNote.DEFAULT_WIDTH), operation.height().orElse(StickyNote.DEFAULT_HEIGHT),
+                operation.width().orElse(StickyNote.DEFAULT_WIDTH),
+                operation.height().orElse(StickyNote.DEFAULT_HEIGHT),
                 operation.color().orElse(StickyColor.YELLOW), content, operation.folded());
         new AddElementsCommand(List.of(note)).apply(candidate);
         nameElement(alias, note.id());
@@ -1249,7 +1254,8 @@ final class EditPlanner {
         if (name.isEmpty()) {
             throw new AutomationException(AutomationError.INVALID_PARAMETER, "A component needs a name");
         }
-        boolean taken = candidate.definitions().stream().anyMatch(definition -> definition.name().equalsIgnoreCase(name));
+        boolean taken = candidate.definitions().stream()
+                .anyMatch(definition -> definition.name().equalsIgnoreCase(name));
         if (taken) {
             throw new AutomationException(AutomationError.INVALID_PARAMETER, "The circuit has a component named "
                     + name + " already; choose another name");

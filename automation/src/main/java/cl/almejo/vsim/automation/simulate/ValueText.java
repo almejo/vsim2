@@ -35,7 +35,8 @@ public final class ValueText {
             }
             number = new BigInteger(digits, radix);
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("\"" + text + "\" is not a value: write 0b1010, 0x3F or a decimal number");
+            throw new IllegalArgumentException("\"" + text
+                    + "\" is not a value: write 0b1010, 0x3F or a decimal number");
         }
         if (number.bitLength() > width) {
             throw new IllegalArgumentException("\"" + text + "\" does not fit in " + width
