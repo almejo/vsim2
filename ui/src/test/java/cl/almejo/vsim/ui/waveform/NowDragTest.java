@@ -240,4 +240,40 @@ class NowDragTest {
         ticker.advance(32);
         assertThat(stage.now).isEqualTo(220);
     }
+
+    @Test
+    void pressedInsideTheMarginTheViewWaitsUntilTheMouseLeavesItOnce() {
+        stage.newest = 1_000;
+        stage.now = 390;
+        drag.press(390);
+        drag.move(383);
+        ticker.advance(300);
+        assertThat(axis.startTime()).as("a slow start towards the past").isZero();
+        assertThat(stage.now).isEqualTo(383);
+
+        drag.move(300);
+        drag.move(383);
+        ticker.advance(300);
+        assertThat(axis.startTime()).as("it left the margin and came back").isPositive();
+    }
+
+    @Test
+    void pressedInsideTheMarginGoingFurtherToThatSideMovesTheViewAtOnce() {
+        stage.newest = 1_000;
+        stage.now = 380;
+        drag.press(380);
+        drag.move(390);
+        ticker.advance(300);
+        assertThat(axis.startTime()).isPositive();
+    }
+
+    @Test
+    void pressedInsideOneMarginTheOtherOneMovesTheViewAtOnce() {
+        stage.oldest = -1_000;
+        stage.now = 390;
+        drag.press(390);
+        drag.move(5);
+        ticker.advance(300);
+        assertThat(axis.startTime()).isNegative();
+    }
 }

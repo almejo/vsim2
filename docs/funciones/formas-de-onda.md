@@ -26,10 +26,10 @@ La línea roja de «ahora» se puede arrastrar para llevar el circuito a cualqui
 - **El cursor:** se queda donde lo pusiste; si estaba justo en «ahora» al empezar, va con la línea.
 - **Pausa:** al empezar a arrastrar la simulación se pausa (también si corría hacia adelante o hacia atrás) y sigue en pausa al soltar. Soltar entre dos eventos deja la simulación en ese instante exacto.
 - **Límites:** la línea se detiene en el instante guardado más antiguo y en el último simulado, y la franja sobre el circuito lo dice una vez: «Es el paso más antiguo guardado», «Hasta aquí se ha simulado. Avanza con F7 o ▶» (con tus teclas).
-- **Los costados:** en los últimos 24 píxeles del panel, o fuera de él, la vista se desplaza sola hacia ese lado, más rápido cuanto más afuera, aunque el ratón esté quieto, y «ahora» la sigue hasta el límite.
+- **Los costados:** en los últimos 24 píxeles del panel, o fuera de él, la vista se desplaza sola hacia ese lado, más rápido cuanto más afuera, aunque el ratón esté quieto, y «ahora» la sigue hasta el límite. Si tomaste la línea ya en un costado (con «Seguir» está en el derecho), la vista no se mueve hasta que el ratón salga de ahí o vaya más hacia afuera.
 - **Esc:** mientras arrastras, devuelve todo a donde estaba al empezar, en pausa.
 - **«Seguir»:** queda prendido pero espera: la vista no se mueve durante el arrastre ni al soltar. Vuelve a actuar cuando la simulación se mueve de otra forma (▶, ◀, un paso, la IA) o al apretarlo; si estaba apagado, sigue apagado.
-- **Rueda y zoom:** se ignoran durante el arrastre; después valen como siempre.
+- **Rueda, zoom y teclas:** la rueda, el zoom, ← / →, Supr y Retroceso se ignoran durante el arrastre; después valen como siempre.
 - **Sin pasos:** arrastrar no publica un paso: no se iluminan cables ni se mueve el cursor.
 - **Sin historia:** con la historia apagada la manija se ve gris, con cursor de prohibido y el tooltip «Activa Simulación ▸ Guardar historia para volver atrás»; si intentas arrastrarla, la franja dice lo mismo. Nunca se esconde.
 - **Clic derecho en las ondas:** «Llevar la simulación a este instante (t = …)» pausa, va ahí y se queda, con las mismas reglas que un arrastre; no mueve el cursor. Se ve apagado, diciendo por qué, si la historia está apagada, el instante es anterior al más antiguo guardado o todavía no se simuló.

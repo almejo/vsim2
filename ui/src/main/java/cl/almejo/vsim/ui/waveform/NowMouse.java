@@ -21,6 +21,8 @@ abstract class NowMouse extends MouseAdapter {
     private final Cursor usualCursor;
     /** The press that took now, for a click on it: its place and its keys are the click's. */
     private MouseEvent pressOnNow;
+    /** Whether the last press here was {@link #pressedElsewhere}: only then are the moves after it the part's own. */
+    private boolean elsewhere;
 
     NowMouse(WaveformPanel panel, JComponent part, boolean inRuler, Cursor usualCursor) {
         this.panel = Objects.requireNonNull(panel, "panel");
@@ -39,6 +41,11 @@ abstract class NowMouse extends MouseAdapter {
     void draggedElsewhere(MouseEvent event) {
     }
 
+    /** Whether the part has a menu; without one, the popup trigger is a press like any other, which never takes now. */
+    boolean hasMenu() {
+        return false;
+    }
+
     /** The platform's popup trigger, on the press or on the release, never in the middle of a drag of now. */
     void popupTriggered(MouseEvent event) {
     }
@@ -50,18 +57,19 @@ abstract class NowMouse extends MouseAdapter {
     @Override
     public final void mousePressed(MouseEvent event) {
         boolean left = SwingUtilities.isLeftMouseButton(event);
-        if (event.isPopupTrigger() && !panel.nowDrag().isPressed()) {
-            popupTriggered(event);
-            return;
-        }
         if (panel.nowDrag().isPressed() && !left) {
             return; // another button in the middle of the gesture
         }
-        if (left && panel.grabsNow(event.getPoint(), inRuler)) {
+        panel.nowDrag().stop(); // pressed again: the release of the last one never came
+        elsewhere = false;
+        if (event.isPopupTrigger() && hasMenu()) {
+            popupTriggered(event);
+        } else if (left && !event.isPopupTrigger() && panel.grabsNow(event.getPoint(), inRuler)) {
             pressOnNow = event;
             panel.plot().requestFocusInWindow(); // so Esc comes here during the drag
             panel.nowDrag().press(event.getX());
         } else {
+            elsewhere = true;
             pressedElsewhere(event);
         }
     }
@@ -70,7 +78,7 @@ abstract class NowMouse extends MouseAdapter {
     public final void mouseDragged(MouseEvent event) {
         if (panel.nowDrag().isPressed()) {
             panel.nowDrag().move(event.getX());
-        } else {
+        } else if (elsewhere) {
             draggedElsewhere(event);
         }
     }
@@ -100,14 +108,17 @@ abstract class NowMouse extends MouseAdapter {
     @Override
     public final void mouseExited(MouseEvent event) {
         if (!panel.nowDrag().isPressed()) {
-            panel.lightNow(false);
+            panel.pointerGone();
         }
     }
 
     private void showWhatItDoes(MouseEvent event) {
-        boolean over = panel.grabsNow(event.getPoint(), inRuler);
-        panel.lightNow(over);
-        part.setCursor(over ? cursorOverNow() : usualCursor);
+        if (part.contains(event.getPoint())) {
+            panel.pointerAt(event.getPoint(), inRuler);
+        } else {
+            panel.pointerGone(); // let go out of here
+        }
+        part.setCursor(panel.grabsNow(event.getPoint(), inRuler) ? cursorOverNow() : usualCursor);
     }
 
     private Cursor cursorOverNow() {

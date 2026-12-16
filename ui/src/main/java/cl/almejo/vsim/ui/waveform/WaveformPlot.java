@@ -68,6 +68,11 @@ final class WaveformPlot extends JComponent implements Scrollable {
             }
 
             @Override
+            boolean hasMenu() {
+                return true;
+            }
+
+            @Override
             void popupTriggered(MouseEvent event) {
                 requestFocusInWindow();
                 menuShower.show(panel.plotMenu(event.getX()), event.getX(), event.getY());

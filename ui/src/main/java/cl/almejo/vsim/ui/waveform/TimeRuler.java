@@ -10,6 +10,7 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -17,14 +18,17 @@ import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
- * The ruler above the traces: 1-2-5 ticks in simulation units (none before t = 0), «t = …» (the current time) at the right end and
- * «cursor t = …» next to the cursor. Dragging the handle of now moves the simulation ({@link NowMouse}), dragging the
- * rest pans the time axis; its tooltip says since when the history is complete.
+ * The ruler above the traces: 1-2-5 ticks in simulation units (none before t = 0), «t = …» (the current time) at the
+ * right end, or beside the handle of now when that is there, and «cursor t = …» next to the cursor. Dragging the
+ * handle of now moves the simulation ({@link NowMouse}), dragging the rest pans the time axis; its tooltip says since
+ * when the history is complete.
  */
 final class TimeRuler extends JComponent {
 
     private static final int RULER_HEIGHT = 30;
     private static final int TICK_LENGTH = 6;
+    /** Between the mark of a tick and its number. */
+    private static final int TICK_GAP = 3;
     private static final int PADDING = 4;
 
     /** The height of the ruler at the current interface size. */
@@ -76,6 +80,18 @@ final class TimeRuler extends JComponent {
         return new Dimension(100, rulerHeight());
     }
 
+    /** Where «t = …» goes: at the right end, or just before the body of the handle where they would meet. */
+    private Rectangle timeLabelPlace(FontMetrics metrics, String label, int nowMiddle) {
+        int width = metrics.stringWidth(label) + 2 * PADDING;
+        Rectangle handle = NowHandle.outline(nowMiddle, getWidth(), getHeight()).getBounds();
+        boolean meet = handle.x < getWidth() && handle.x + handle.width > getWidth() - width;
+        return new Rectangle((meet ? handle.x : getWidth()) - width, 0, width, labelHeight(metrics));
+    }
+
+    private static int labelHeight(FontMetrics metrics) {
+        return metrics.getHeight() + 2;
+    }
+
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D graphics2D = (Graphics2D) graphics.create();
@@ -87,32 +103,32 @@ final class TimeRuler extends JComponent {
             graphics2D.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             FontMetrics metrics = graphics2D.getFontMetrics();
             int baseline = metrics.getAscent() + 2;
+            WaveMarks marks = panel.marks();
+            int nowMiddle = WaveformPainter.nowMiddle(axis, marks.now(), getWidth());
+            String now = TimeAxis.timeLabel(panel.displayed().time());
+            Rectangle nowPlace = timeLabelPlace(metrics, now, nowMiddle);
             graphics2D.setColor(scheme.diagramTrace());
             for (long tick : visibleTicks()) {
                 int x = (int) Math.floor(axis.xOf(tick));
                 graphics2D.drawLine(x, getHeight() - WaveformPainter.scaled(TICK_LENGTH), x, getHeight());
-                graphics2D.drawString(TimeAxis.format(tick), x + 3, baseline);
+                String number = TimeAxis.format(tick);
+                if (!nowPlace.intersects(x + TICK_GAP, 0, metrics.stringWidth(number), nowPlace.height)) {
+                    graphics2D.drawString(number, x + TICK_GAP, baseline);
+                }
             }
-            String now = TimeAxis.timeLabel(panel.displayed().time());
-            int nowWidth = metrics.stringWidth(now);
-            graphics2D.setColor(scheme.diagramBackground());
-            graphics2D.fillRect(getWidth() - nowWidth - 2 * PADDING, 0, nowWidth + 2 * PADDING, getHeight());
-            graphics2D.setColor(scheme.diagramTrace());
-            graphics2D.drawString(now, getWidth() - nowWidth - PADDING, baseline);
+            graphics2D.drawString(now, nowPlace.x + PADDING, baseline);
             Optional<String> label = cursorLabel();
             if (label.isPresent()) {
                 int x = (int) Math.floor(axis.xOf(axis.cursor().getAsLong()));
                 int labelWidth = metrics.stringWidth(label.get());
                 graphics2D.setColor(scheme.selection());
                 graphics2D.drawLine(x, 0, x, getHeight());
-                graphics2D.fillRect(x + 1, 0, labelWidth + 2 * PADDING, metrics.getHeight() + 2);
+                graphics2D.fillRect(x + 1, 0, labelWidth + 2 * PADDING, labelHeight(metrics));
                 graphics2D.setColor(scheme.diagramBackground());
                 graphics2D.drawString(label.get(), x + 1 + PADDING, baseline);
             }
             // over the cursor: after a step both are at now, and the handle is what can be dragged
-            WaveMarks marks = panel.marks();
-            NowHandle.paint(graphics2D, scheme, marks, WaveformPainter.nowMiddle(axis, marks.now(), getWidth()),
-                    getWidth(), getHeight());
+            NowHandle.paint(graphics2D, scheme, marks, nowMiddle, getWidth(), getHeight());
         } finally {
             graphics2D.dispose();
         }

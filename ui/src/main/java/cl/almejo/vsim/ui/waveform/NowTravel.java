@@ -2,7 +2,7 @@ package cl.almejo.vsim.ui.waveform;
 
 import cl.almejo.vsim.core.simulation.HistoryNotice;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
-import cl.almejo.vsim.core.simulation.StepReport;
+import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
@@ -43,9 +43,12 @@ final class NowTravel implements NowDrag.Stage {
     /** The snapshot with the last instant asked for, once a drag ended; empty while none waits or holds the view. */
     private Optional<CompletableFuture<SimulationSnapshot>> landing = Optional.empty();
     private boolean cursorGoesAlong;
-    /** Whether the simulation was seen at rest since the drag began: from then on, running is somebody else's doing. */
-    private boolean seenAtRest;
-    private long stepsBefore;
+    /**
+     * The snapshot with the first instant a drag asked for; empty before asking. What was asked of the simulation
+     * before the drag is served by then, and arriving forgets the last step: a run or a step seen later is somebody
+     * else's doing.
+     */
+    private Optional<CompletableFuture<SimulationSnapshot>> firstLanding = Optional.empty();
     private long clearingsBefore;
 
     /**
@@ -88,8 +91,8 @@ final class NowTravel implements NowDrag.Stage {
             return;
         }
         long landed = landing.get().join().time();
-        if (moves() || openDocument.latestSnapshot().time() != landed) {
-            letGo();
+        if (movedByOthers() || openDocument.latestSnapshot().time() != landed || landedElsewhere(landed)) {
+            followAgain();
         } else if (place.isPresent() && displayed.get().time() == landed) {
             place = Optional.empty();
             changed.run();
@@ -103,8 +106,35 @@ final class NowTravel implements NowDrag.Stage {
         axis.release();
     }
 
-    private boolean moves() {
-        return openDocument.latestSnapshot().running() || openDocument.playingBackward();
+    /** {@link #letGo} because the simulation moved in another way: the view goes with it at once. */
+    private void followAgain() {
+        letGo();
+        axis.follow(displayed.get().time(), displayed.get().headTime());
+        changed.run();
+    }
+
+    /** Whether the simulation, once at an instant of the drag, moved on in another way: a run, a step, «Reiniciar». */
+    private boolean movedByOthers() {
+        return openDocument.latestSnapshot().running() || openDocument.playingBackward() || stepped() || restarted();
+    }
+
+    /** Whether a step moved the time since the last arrival; an input given at one instant (a paused click) does not. */
+    private boolean stepped() {
+        return openDocument.latestStep().filter(step -> step.result().time() != step.result().fromTime()).isPresent();
+    }
+
+    private boolean restarted() {
+        return openDocument.latestHistoryNotice().filter(notice -> notice.sequence() > clearingsBefore)
+                .flatMap(HistoryNotice::clearReason).filter(HistoryClearReason.RESTART::equals).isPresent();
+    }
+
+    /**
+     * Whether something served together with the last instant asked for took the simulation away from it. A history just
+     * cut or begun again limits where that instant is: arriving at its end is arriving.
+     */
+    private boolean landedElsewhere(long landed) {
+        return history().oldest().isPresent()
+                && place.filter(line -> Math.clamp(line, oldest(), Math.max(oldest(), newest())) != landed).isPresent();
     }
 
     private HistorySummary history() {
@@ -135,20 +165,14 @@ final class NowTravel implements NowDrag.Stage {
 
     @Override
     public NowDrag.Interruption interruption() {
-        if (moves()) {
-            return seenAtRest ? NowDrag.Interruption.MOVED : NowDrag.Interruption.NONE;
+        if (firstLanding.filter(CompletableFuture::isDone).isEmpty()) {
+            return NowDrag.Interruption.NONE;
         }
-        seenAtRest = true;
-        if (!history().enabled() || clearings() > clearingsBefore) {
-            return NowDrag.Interruption.HISTORY_GONE;
+        if (movedByOthers()) {
+            return NowDrag.Interruption.MOVED;
         }
-        return steps() > stepsBefore ? NowDrag.Interruption.MOVED : NowDrag.Interruption.NONE;
-    }
-
-    /** The last step that moved the time: an input given at one instant (a paused click) is not one. */
-    private long steps() {
-        return openDocument.latestStep().filter(step -> step.result().time() != step.result().fromTime())
-                .map(StepReport::sequence).orElse(0L);
+        return !history().enabled() || clearings() > clearingsBefore
+                ? NowDrag.Interruption.HISTORY_GONE : NowDrag.Interruption.NONE;
     }
 
     /** The last time the history was cleared; discarding its later part only brings the newest instant closer. */
@@ -165,10 +189,9 @@ final class NowTravel implements NowDrag.Stage {
     private void begin(boolean cursorMayGoAlong) {
         place = Optional.of(now());
         landing = Optional.empty();
+        firstLanding = Optional.empty();
         axis.hold();
         cursorGoesAlong = cursorMayGoAlong && axis.cursor().isPresent() && axis.cursor().getAsLong() == now();
-        seenAtRest = !moves();
-        stepsBefore = steps();
         clearingsBefore = clearings();
     }
 
@@ -221,6 +244,9 @@ final class NowTravel implements NowDrag.Stage {
             axis.setCursor(time);
         }
         openDocument.goToTime(time);
+        if (firstLanding.isEmpty()) {
+            firstLanding = Optional.of(openDocument.simulationPublished());
+        }
         changed.run();
     }
 
@@ -233,10 +259,10 @@ final class NowTravel implements NowDrag.Stage {
     public void ended(NowDrag.Interruption why) {
         openDocument.endTravel();
         if (why == NowDrag.Interruption.MOVED) {
-            letGo();
+            followAgain();
         } else {
             landing = Optional.of(openDocument.simulationPublished());
+            changed.run();
         }
-        changed.run();
     }
 }

@@ -23,15 +23,21 @@ import org.junit.jupiter.api.Test;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Graphics2D;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
+import java.awt.image.BufferedImage;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
@@ -597,6 +603,315 @@ class WaveformDragTest {
             assertThat(shown).isEmpty();
             release(panel.plot(), nowX() - 30);
             settle();
+        });
+    }
+
+    /**
+     * Keeps the simulation thread busy until the returned latch opens, so all that is asked meanwhile waits together
+     * and is served at once.
+     */
+    private CountDownLatch holdSimulation() {
+        CountDownLatch held = new CountDownLatch(1);
+        CountDownLatch opened = new CountDownLatch(1);
+        waitUntil(() -> {
+            openDocument.simulationPublished().thenRun(() -> holdOffTheEventThread(held, opened));
+            return awaitLatch(held, 20);
+        });
+        return opened;
+    }
+
+    private static void holdOffTheEventThread(CountDownLatch held, CountDownLatch opened) {
+        if (!SwingUtilities.isEventDispatchThread()) { // a future already complete runs this on the thread that asks
+            held.countDown();
+            awaitLatch(opened, 5_000);
+        }
+    }
+
+    private static boolean awaitLatch(CountDownLatch latch, long milliseconds) {
+        try {
+            return latch.await(milliseconds, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(exception);
+        }
+    }
+
+    private static void dragWithTheRightButton(JComponent component, double x) {
+        mouse(component, MouseEvent.MOUSE_DRAGGED, x, 10, InputEvent.BUTTON3_DOWN_MASK, MouseEvent.NOBUTTON);
+    }
+
+    @Test
+    void theRightButtonPansTheRulerFromWhereItWasPressed() {
+        onEventThread(() -> {
+            double start = panel.axis().startTime();
+            popupPress(panel.ruler(), 300, false);
+            dragWithTheRightButton(panel.ruler(), 310);
+
+            assertThat(panel.axis().startTime()).as("10 px, not a leap").isCloseTo(start - 25, within(1e-6));
+        });
+    }
+
+    @Test
+    void aSecondButtonLeftDownAfterADragOfNowMovesNothing() {
+        onEventThread(() -> {
+            press(panel.ruler(), nowX());
+            drag(panel.ruler(), 500);
+            mouse(panel.ruler(), MouseEvent.MOUSE_PRESSED, 500, 10,
+                    InputEvent.BUTTON1_DOWN_MASK | InputEvent.BUTTON3_DOWN_MASK, MouseEvent.BUTTON3);
+            mouse(panel.ruler(), MouseEvent.MOUSE_RELEASED, 500, 10, InputEvent.BUTTON3_DOWN_MASK, MouseEvent.BUTTON1);
+            double start = panel.axis().startTime();
+            dragWithTheRightButton(panel.ruler(), 400);
+
+            assertThat(panel.axis().startTime()).isEqualTo(start);
+        });
+    }
+
+    @Test
+    void losingTheFocusInTheMiddleOfADragOfTheHandleLeavesTheViewStillUntilTheNextPress() {
+        onEventThread(() -> {
+            press(panel.ruler(), nowX());
+            drag(panel.ruler(), 500);
+            panel.mouseMayBeLost();
+            assertNothingLeftRunning();
+            assertThat(panel.nowDrag().isPressed()).as("the button is still down").isTrue();
+            double start = panel.axis().startTime();
+            drag(panel.ruler(), 400);
+            assertThat(panel.axis().startTime()).isEqualTo(start);
+
+            press(panel.ruler(), 100); // the release never came here
+            drag(panel.ruler(), 120);
+            assertThat(panel.axis().startTime()).as("it pans as ever").isCloseTo(start - 50, within(1e-6));
+        });
+    }
+
+    @Test
+    void aStepServedTogetherWithTheLastInstantOfTheDragIsNotTakenForIt() {
+        List<Runnable> steps = List.of(openDocument::advanceToNextEvent, () -> openDocument.rewind(RewindKind.EVENT));
+        for (Runnable step : steps) {
+            onEventThread(() -> {
+                panel.followButton().doClick(0);
+                panel.followButton().doClick(0);
+                double start = panel.axis().startTime();
+                long target = openDocument.latestSnapshot().time() == 730 ? 930 : 730;
+                CountDownLatch opened = holdSimulation();
+                press(panel.plot(), nowX());
+                drag(panel.plot(), panel.axis().xOf(target));
+                release(panel.plot(), panel.axis().xOf(target));
+                step.run();
+                opened.countDown();
+                settle();
+                settle();
+
+                assertThat(openDocument.latestSnapshot().time()).isNotEqualTo(target);
+                assertThat(panel.marks().now()).isEqualTo(openDocument.latestSnapshot().time());
+                assertThat(panel.axis().startTime()).as("Seguir follows again").isNotEqualTo(start);
+            });
+        }
+    }
+
+    @Test
+    void aTravelLimitedByAHistoryJustCutStillHoldsTheView() {
+        onEventThread(() -> {
+            dragTo(730);
+            double start = panel.axis().startTime();
+            CountDownLatch opened = holdSimulation();
+            openDocument.interact(toggle.id()); // the later part goes: 1 500 will not be there
+            jumpItem(panel.axis().xOf(1_500)).doClick(0);
+            opened.countDown();
+            settle();
+            settle();
+
+            assertThat(openDocument.latestSnapshot().time()).isEqualTo(730);
+            assertThat(panel.marks().now()).isEqualTo(730);
+            assertThat(panel.axis().startTime()).isEqualTo(start);
+        });
+    }
+
+    @Test
+    void restartingDuringADragLetsTheViewFollowAgain() {
+        onEventThread(() -> {
+            double start = panel.axis().startTime();
+            press(panel.plot(), nowX());
+            drag(panel.plot(), 300);
+            settle();
+            openDocument.restart();
+            settle();
+            ticker.advance(32);
+            assertFollowsAtTheStart(start);
+        });
+    }
+
+    @Test
+    void restartingRightAfterADragLetsTheViewFollowAgain() {
+        onEventThread(() -> {
+            double start = panel.axis().startTime();
+            press(panel.plot(), nowX());
+            drag(panel.plot(), 300);
+            CountDownLatch opened = holdSimulation();
+            release(panel.plot(), 300);
+            openDocument.restart();
+            opened.countDown();
+            assertFollowsAtTheStart(start);
+        });
+    }
+
+    private void assertFollowsAtTheStart(double viewBefore) {
+        settle();
+        settle();
+        assertThat(openDocument.latestSnapshot().time()).isZero();
+        assertThat(panel.marks().now()).isZero();
+        assertThat(panel.axis().startTime()).isNotEqualTo(viewBefore);
+        assertNothingLeftRunning();
+    }
+
+    @Test
+    void theKeysOfTheCursorAndOfRemovingRowsDoNothingDuringADrag() {
+        onEventThread(() -> {
+            panel.selectProbe(panel.channelIds().get(1));
+            panel.axis().setCursor(400);
+            press(panel.plot(), nowX());
+            drag(panel.plot(), 500);
+            panel.moveCursorToEdge(1);
+            panel.removeSelected();
+            assertThat(panel.axis().cursor()).hasValue(400);
+            assertThat(panel.channelIds()).hasSize(2);
+            release(panel.plot(), 500);
+
+            panel.moveCursorToEdge(1);
+            panel.removeSelected();
+            assertThat(panel.axis().cursor()).hasValue(450);
+            assertThat(panel.channelIds()).hasSize(1);
+        });
+    }
+
+    @Test
+    void aSlowStartFromTheRightEdgeGoesBackWithoutTheViewMoving() {
+        onEventThread(() -> {
+            double start = panel.axis().startTime();
+            press(panel.plot(), nowX());
+            drag(panel.plot(), nowX() - 6);
+            long place = panel.marks().now();
+            ticker.advance(500);
+
+            assertThat(place).isLessThan(END);
+            assertThat(panel.marks().now()).isEqualTo(place);
+            assertThat(panel.axis().startTime()).isEqualTo(start);
+            release(panel.plot(), nowX());
+        });
+    }
+
+    @Test
+    void theMenuJustInsideTheOldestInstantIgnoresAnEdgeBeforeIt() {
+        onEventThread(() -> {
+            openDocument.setHistory(false, LIMITS);
+            openDocument.step(3); // 3 units after the edge at 2 000
+            openDocument.setHistory(true, LIMITS);
+            openDocument.step(1_000);
+            settle();
+            assertThat(openDocument.latestHistory().oldest().orElseThrow().time()).isEqualTo(2_003);
+            panel.axis().fit(1_500, 3_003);
+
+            javax.swing.JMenuItem inside = jumpItem(Math.ceil(panel.axis().xOf(2_003.5)));
+            assertThat(inside.isEnabled()).isTrue();
+            assertThat(inside.getText()).contains("2 00").doesNotContain("2 000");
+            assertThat(jumpItem(panel.axis().xOf(2_000)).isEnabled()).as("before it").isFalse();
+        });
+    }
+
+    @Test
+    void aStepAskedBeforeTheDragAndServedDuringItDoesNotEndIt() {
+        onEventThread(() -> {
+            openDocument.step(3_000_000); // far from any photo: arriving takes a while, with the step published
+            settle();
+            long end = openDocument.latestSnapshot().time();
+            panel.axis().fit(end - 1_600_000, end); // as much as fits
+            CountDownLatch opened = holdSimulation();
+            openDocument.rewind(RewindKind.EVENT);
+            press(panel.plot(), nowX());
+            drag(panel.plot(), 500);
+            assertThat(panel.marks().dragging()).isTrue();
+            CompletableFuture<?> arrived = openDocument.simulationPublished();
+            opened.countDown();
+            while (!arrived.isDone()) {
+                ticker.advance(16);
+            }
+
+            assertThat(panel.marks().dragging()).isTrue();
+            openDocument.advanceToNextEvent();
+            settle();
+            ticker.advance(16);
+            assertThat(panel.marks().dragging()).as("one asked after it began does").isFalse();
+            release(panel.plot(), 500);
+        });
+    }
+
+    @Test
+    void theBandGoesOutWhenTheLineLeavesAStillPointer() {
+        onEventThread(() -> {
+            panel.axis().setFollowing(false);
+            hover(panel.plot(), nowX());
+            assertThat(panel.marks().lit()).isTrue();
+            openDocument.goToTime(1_000);
+            openDocument.endTravel();
+            settle();
+
+            assertThat(panel.marks().now()).isEqualTo(1_000);
+            assertThat(panel.marks().lit()).isFalse();
+        });
+    }
+
+    private BufferedImage paintedRuler() {
+        BufferedImage image = new BufferedImage(WIDTH, panel.ruler().getHeight(),
+                BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        panel.ruler().paint(graphics);
+        graphics.dispose();
+        return image;
+    }
+
+    /** Whether some pixel of the ruler's texts (above its tick marks) is drawn from {@code left} to {@code right}. */
+    private boolean textBetween(BufferedImage image, int left, int right) {
+        int marks = panel.ruler().getHeight() - WaveformPainter.scaled(16); // over the handle's body too
+        for (int x = left; x < right; x++) {
+            for (int y = 0; y < marks; y++) {
+                if (image.getRGB(x, y) != panel.scheme().diagramBackground().getRGB()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The width of «t = 2 000» with its margins, as the ruler writes it. */
+    private int timeLabelWidth() {
+        return paintedRuler().createGraphics().getFontMetrics().stringWidth(TimeAxis.timeLabel(END)) + 8;
+    }
+
+    @Test
+    void atTheRightEdgeTheTimeOfTheRulerEndsWhereTheHandleBegins() {
+        onEventThread(() -> {
+            int handle = NowHandle.outline((int) nowX(), WIDTH, TimeRuler.rulerHeight()).getBounds().x;
+            BufferedImage image = paintedRuler();
+
+            assertThat(textBetween(image, handle + 1, WIDTH)).as("nothing over the handle").isFalse();
+            assertThat(textBetween(image, handle - timeLabelWidth(), handle)).as("the time, beside it").isTrue();
+        });
+    }
+
+    @Test
+    void aTickUnderTheTimeOfTheRulerKeepsItsMarkAndLosesItsNumber() {
+        onEventThread(() -> {
+            int label = WIDTH - timeLabelWidth();
+            for (int tick : List.of(label - 8, WIDTH - 20)) {
+                panel.axis().fit(0, 2 * END); // now in the middle: the time is at the end of the ruler
+                panel.axis().slideBy(panel.axis().xOf(3_500) - tick - 0.5);
+                assertThat(panel.ruler().visibleTicks()).contains(3_500L);
+                BufferedImage image = paintedRuler();
+
+                assertThat(new Color(image.getRGB(tick, image.getHeight() - 2)))
+                        .isEqualTo(panel.scheme().diagramTrace());
+                assertThat(textBetween(image, label - 5, label)).as("a number cut by the time").isFalse();
+            }
         });
     }
 }

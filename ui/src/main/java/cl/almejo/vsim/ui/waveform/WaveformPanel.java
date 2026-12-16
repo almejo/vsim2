@@ -103,8 +103,8 @@ public final class WaveformPanel extends JPanel {
     private List<ChannelRows.ChannelRow> cachedRows = List.of();
     private Map<String, LongFunction<String>> cachedValueNames = Map.of();
     private Map<String, LongFunction<Optional<StateColor>>> cachedValueColors = Map.of();
-    /** Whether the pointer is over now or its handle. */
-    private boolean nowLit;
+    /** Where the pointer is in the plot or the ruler, out of a drag. */
+    private Optional<Pointer> pointer = Optional.empty();
     private boolean disposed;
 
     public WaveformPanel(OpenDocument openDocument, ProbeActions actions, Supplier<ColorScheme> scheme,
@@ -387,7 +387,7 @@ public final class WaveformPanel extends JPanel {
         OptionalLong oldest = history.enabled()
                 ? history.oldest().map(position -> OptionalLong.of(position.time())).orElse(OptionalLong.empty())
                 : OptionalLong.empty();
-        return new WaveMarks(travel.now(), hasChannels() && travel.reasonAgainst().isEmpty(), nowLit, oldest,
+        return new WaveMarks(travel.now(), hasChannels() && travel.reasonAgainst().isEmpty(), isNowLit(), oldest,
                 OptionalLong.of(displayed.headTime()), isDraggingNow());
     }
 
@@ -415,12 +415,30 @@ public final class WaveformPanel extends JPanel {
                 && NowHandle.grabs(middle, point, inRuler);
     }
 
-    /** The pointer entered or left now and its handle. */
-    void lightNow(boolean lit) {
-        if (lit != nowLit) {
-            nowLit = lit;
+    /** A place of the plot or of the ruler, in its own pixels. */
+    private record Pointer(Point point, boolean inRuler) {
+    }
+
+    /** The pointer is at {@code point} of the plot or the ruler: now lights up while it is over it. */
+    void pointerAt(Point point, boolean inRuler) {
+        movePointer(Optional.of(new Pointer(point, inRuler)));
+    }
+
+    void pointerGone() {
+        movePointer(Optional.empty());
+    }
+
+    private void movePointer(Optional<Pointer> moved) {
+        boolean litBefore = isNowLit();
+        pointer = moved;
+        if (isNowLit() != litBefore) {
             repaintAll();
         }
+    }
+
+    /** Whether the pointer is over now, asked at each paint: the line also moves under a still pointer. */
+    private boolean isNowLit() {
+        return pointer.filter(at -> grabsNow(at.point(), at.inRuler())).isPresent();
     }
 
     /** What the pointer says over now: what dragging it does, or why it cannot be dragged. */
@@ -430,9 +448,7 @@ public final class WaveformPanel extends JPanel {
 
     /** The plot lost the focus, as when another window comes to the front: the release may never come. */
     void mouseMayBeLost() {
-        if (isDraggingNow()) {
-            nowDrag().stop();
-        }
+        nowDrag().loseTheMouse();
     }
 
     /** The part of the plot whose waves are older than the saved history. */
@@ -522,8 +538,9 @@ public final class WaveformPanel extends JPanel {
         return !selection.isEmpty();
     }
 
+    /** Never while now is dragged over those rows. */
     private boolean canRemoveSelected() {
-        return channels.editable() && hasSelection();
+        return channels.editable() && hasSelection() && !isDraggingNow();
     }
 
     /** Supr / Retroceso: removes the selected channels in one undo step; nothing stays selected. */
@@ -622,7 +639,7 @@ public final class WaveformPanel extends JPanel {
      * reason as tooltip when it cannot. The cursor and the chosen rows stay as they are.
      */
     JPopupMenu plotMenu(int x) {
-        long time = snappedTime(x);
+        long time = timeToJumpTo(x);
         JMenuItem item = new JMenuItem(Actions.of(
                 Messages.format("waveform.now.goHere", TimeAxis.timeLabel(time)), () -> travel.jumpTo(time)));
         Optional<String> reason = travel.reasonAgainstJumpTo(time);
@@ -631,6 +648,15 @@ public final class WaveformPanel extends JPanel {
         JPopupMenu menu = new JPopupMenu();
         menu.add(item);
         return menu;
+    }
+
+    /** As a click there, but an edge out of what can be reached is ignored when the time under {@code x} is in it. */
+    private long timeToJumpTo(double x) {
+        long snapped = snappedTime(x);
+        long under = Math.round(axis.timeAt(x));
+        boolean onlyTheEdgeIsOut = travel.reasonAgainstJumpTo(snapped).isPresent()
+                && travel.reasonAgainstJumpTo(under).isEmpty();
+        return onlyTheEdgeIsOut ? under : snapped;
     }
 
     /** «t = 1 237 · Δt = 3»: the time under {@code x} and, with a cursor, the distance from it. */
@@ -665,8 +691,14 @@ public final class WaveformPanel extends JPanel {
         return name.isEmpty() ? time : Messages.format("waveform.valueHover", name, time);
     }
 
-    /** ← / →: the cursor jumps to the previous / next edge of the selected row, scrolling it into view. */
+    /**
+     * ← / →: the cursor jumps to the previous / next edge of the selected row, scrolling it into view; not while now is
+     * dragged, which holds the view.
+     */
     void moveCursorToEdge(int direction) {
+        if (isDraggingNow()) {
+            return;
+        }
         Optional<Trace> trace = selectedProbe().flatMap(displayed::trace);
         if (trace.isEmpty()) {
             return;

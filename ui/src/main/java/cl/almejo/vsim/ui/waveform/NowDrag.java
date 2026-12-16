@@ -70,7 +70,7 @@ final class NowDrag {
         void ended(Interruption why);
     }
 
-    /** {@code SPENT}: refused, cancelled or interrupted, with the button still down; the rest of it does nothing. */
+    /** {@code SPENT}: refused, cancelled, interrupted or the mouse lost, the button still down; the rest does nothing. */
     private enum Phase { IDLE, PRESSED, DRAGGING, SPENT }
 
     private final Stage stage;
@@ -80,6 +80,8 @@ final class NowDrag {
     private Phase phase = Phase.IDLE;
     private double pressedAt;
     private double pointer;
+    /** Whether the mouse was out of the margin it was pressed in, if any, at some moment of this drag. */
+    private boolean leftThePressedMargin;
     private long begin;
     private long lastFrame;
     /** The limit the mouse is past now, said already. */
@@ -105,7 +107,7 @@ final class NowDrag {
         if (phase == Phase.PRESSED && Math.abs(x - pressedAt) >= START_PIXELS) {
             start(x);
         } else if (phase == Phase.DRAGGING && !interrupted()) {
-            pointer = x;
+            pointTo(x);
             follow();
         }
     }
@@ -125,7 +127,14 @@ final class NowDrag {
         }
     }
 
-    /** The mouse or the panel went away: a drag ends where it is, and nothing is waited for any more. */
+    /** The rest of the mouse may never come (the focus went): a drag ends where it is, the button still down. */
+    void loseTheMouse() {
+        if (phase == Phase.DRAGGING) {
+            end(Interruption.NONE, Phase.SPENT);
+        }
+    }
+
+    /** The button is up, or the panel went away: a drag ends where it is, and nothing is waited for any more. */
     void stop() {
         if (phase == Phase.DRAGGING) {
             end(Interruption.NONE, Phase.IDLE);
@@ -151,12 +160,36 @@ final class NowDrag {
         }
         phase = Phase.DRAGGING;
         begin = stage.now();
-        pointer = x;
+        leftThePressedMargin = false;
+        pointTo(x);
         past = Optional.empty();
         lastFrame = clock.getAsLong();
         stage.started();
         stage.goTo(placeUnderTheMouse()); // even where it is already: it pauses
         ticker.start(this::frame);
+    }
+
+    private void pointTo(double x) {
+        pointer = x;
+        if (intoAMargin(x) == 0 || Math.signum(intoAMargin(x)) != Math.signum(intoAMargin(pressedAt))) {
+            leftThePressedMargin = true;
+        }
+    }
+
+    /** How many pixels {@code x} is into the margin of a side, or past it: negative at the left, 0 in neither. */
+    private double intoAMargin(double x) {
+        int margin = WaveformPainter.scaled(SIDE_MARGIN);
+        return x < margin ? x - margin : Math.max(0, x - (axis.width() - margin));
+    }
+
+    /**
+     * As {@link #intoAMargin} for the mouse, but 0 while it has not left the margin it was pressed in nor gone further
+     * to that side: now is usually at the right edge, and a slow start from there goes back, not on.
+     */
+    private double intoTheSideItGoesTo() {
+        double into = intoAMargin(pointer);
+        boolean furtherOut = Math.signum(into) * (pointer - pressedAt) > 0;
+        return leftThePressedMargin || furtherOut ? into : 0;
     }
 
     private void end(Interruption why, Phase next) {
@@ -212,8 +245,7 @@ final class NowDrag {
 
     /** Near a side, or past it, the view moves that way for {@code elapsed} milliseconds, up to the limit. */
     private boolean slideAtASide(long elapsed) {
-        int margin = WaveformPainter.scaled(SIDE_MARGIN);
-        double into = pointer < margin ? pointer - margin : Math.max(0, pointer - (axis.width() - margin));
+        double into = intoTheSideItGoesTo();
         double beyond = WaveformPainter.scaled(BEYOND_THE_LIMIT);
         boolean somewhereToGo = into < 0 ? axis.xOf(stage.oldest()) < beyond
                 : into > 0 && axis.xOf(stage.newest()) > axis.width() - beyond;
