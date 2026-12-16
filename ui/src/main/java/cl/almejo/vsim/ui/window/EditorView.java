@@ -227,17 +227,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         this.selectionMoves = new SelectionMoves(services.preferences(), statusBar::showNotice);
         CircuitCanvas canvas = newPane();
         this.canvasPanes = new CanvasPanes(this::newPane, canvas);
-        this.actions = new EditorActions(openDocument, this::canvas, selection, new ToolChoice() {
-            @Override
-            public void choose(Supplier<? extends Tool> newTool) {
-                setToolOnEveryPane(newTool);
-            }
-
-            @Override
-            public void useDefault() {
-                useDefaultToolOnEveryPane();
-            }
-        }, window, AboutPresenter.swing());
+        this.actions = new EditorActions(openDocument, this::canvas, selection, toolChoice(), window,
+                AboutPresenter.swing());
         actions.runStepsWith(new UndoInItsPlace(this));
         this.selectionActions = new SelectionActions(openDocument, this::canvas, selection, actions,
                 FragmentClipboard.system());
@@ -247,10 +238,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         this.leftColumn = new LeftColumn(palette, services.preferences(), services.appearance()::interfaceZoom, viewFocus,
                 () -> viewFocus.request(focusTarget()));
         createInspectorToggles();
-
         this.menuBar = actions.createMenuBar();
         indexMenus();
-
         addLeftColumnItems();
         this.capturedKeys = new CapturedKeys(keyboardCapture, openDocument, new WindowShortcuts(),
                 statusBar::showNotice);
@@ -260,12 +249,41 @@ public final class EditorView extends JPanel implements CanvasHost {
         addZoomAndToolItems();
         editorToolBar = new EditorToolBar(actions);
         toolBar = editorToolBar.toolBar();
-
         this.canvasArea = new CanvasArea(canvasPanes);
         this.bottomDock = new BottomDock(canvasArea);
         this.inspectorSplit = new InspectorSplit(bottomDock, inspector);
         this.split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftColumn, inspectorSplit);
         this.leftColumnWidth = new LeftColumnWidth(split, services.preferences(), services.appearance(), leftColumn);
+        layOutSplit();
+        followPanesSelectionAndStatus(canvas);
+        inlineEditor = new InlineTextEditor(this::canvas);
+        configurePanesAndPalette(canvas);
+        labelFeatures = LabelFeatures.install(this);
+        labelFeatures.properties().addComponentRows(new KeyboardInspectorRows(openDocument));
+        problems = new ProblemsController(this);
+        followPlaceOfAComponentTab();
+        appearanceListener = this::repaintPanes;
+        services.appearance().addListener(appearanceListener);
+        textFontListener = this::repaintPanes;
+        TextFonts.addListener(textFontListener);
+        installExtensions();
+    }
+
+    private ToolChoice toolChoice() {
+        return new ToolChoice() {
+            @Override
+            public void choose(Supplier<? extends Tool> newTool) {
+                setToolOnEveryPane(newTool);
+            }
+
+            @Override
+            public void useDefault() {
+                useDefaultToolOnEveryPane();
+            }
+        };
+    }
+
+    private void layOutSplit() {
         split.setContinuousLayout(true);
         split.setResizeWeight(0);
         // the strip of the right panel's sections stays on the edge when the panel closes, so it is outside the split
@@ -274,7 +292,10 @@ public final class EditorView extends JPanel implements CanvasHost {
         add(splitAndStrip, BorderLayout.CENTER);
         add(statusBar, BorderLayout.SOUTH);
         registerNewsTargets();
+    }
 
+    /** The panes, the selection, the keyboard capture and the status bar follow each other. */
+    private void followPanesSelectionAndStatus(CircuitCanvas canvas) {
         canvasPanes.addPanesListener(this::panesChanged);
         knownPanes = List.copyOf(canvasPanes.panes());
         canvasPanes.addActiveListener(this::activePaneChanged);
@@ -286,7 +307,10 @@ public final class EditorView extends JPanel implements CanvasHost {
         statusBar.showZoom(canvas.viewport().zoom());
         statusBar.onRunStateClicked(() -> performIfEnabled(actions.pause()),
                 () -> performIfEnabled(actions.start()));
-        inlineEditor = new InlineTextEditor(this::canvas);
+    }
+
+    /** Every pane gets its listeners and gestures; the palette gets its focus, escape and drop handling. */
+    private void configurePanesAndPalette(CircuitCanvas canvas) {
         forEachPane(this::configurePane);
         forEachPane(pane -> pane.setPaletteActionDrop(MachineCreation.PALETTE_ID, this::dropNewMachine));
         forEachPane(pane -> pane.addDrawingListener(actions::refresh)); // Deshacer drops a corner while a wire is drawn
@@ -301,18 +325,19 @@ public final class EditorView extends JPanel implements CanvasHost {
         toolChanged(canvas.tool());
         palette.setFileDropHandler(this::dropFiles);
         installSelectionActions();
-        labelFeatures = LabelFeatures.install(this);
-        labelFeatures.properties().addComponentRows(new KeyboardInspectorRows(openDocument));
-        problems = new ProblemsController(this);
+    }
+
+    /** A component tab (a body) shows a hint while it has no values and explains the edits it refuses. */
+    private void followPlaceOfAComponentTab() {
         if (openDocument.isBody()) {
             openDocument.addChangeListener(placeHintListener);
             removeRefusalListener = openDocument.addRefusalListener(this::explainRefusal);
             showPlaceHint();
         }
-        appearanceListener = this::repaintPanes;
-        services.appearance().addListener(appearanceListener);
-        textFontListener = this::repaintPanes;
-        TextFonts.addListener(textFontListener);
+    }
+
+    /** Installs the extensions; when one fails, the ones installed so far are undone and the failure goes on. */
+    private void installExtensions() {
         try {
             for (EditorExtension extension : services.extensions()) {
                 extensionDisposers.add(extension.install(this));
@@ -325,7 +350,7 @@ public final class EditorView extends JPanel implements CanvasHost {
                 exception.addSuppressed(disposeFailure);
             }
             throw exception;
-        }
+    }
     }
 
     /** Edit menu entries (platform shortcuts, so text fields keep their own Ctrl+X/C/V/A) and context menu items. */

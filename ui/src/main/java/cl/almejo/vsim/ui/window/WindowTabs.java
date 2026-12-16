@@ -157,6 +157,11 @@ public final class WindowTabs extends JPanel {
                             List<Consumer<EditorView>> travellers) {
     }
 
+    /** What opens a tab's view the first time it shows, and what watches for it to be shown. */
+    private record FirstShow(InitialView initialView, Runnable initialViewWatch,
+                             Optional<ViewState> initialViewState) {
+    }
+
     /**
      * One tab: its view on its place, and what opens its view the first time it shows. A component tab owns its body
      * place: the place is closed (its working copy and document listener released) when the tab goes.
@@ -192,17 +197,16 @@ public final class WindowTabs extends JPanel {
         private String definitionName;
 
         private TabEntry(String id, OpenDocument document, Optional<String> definitionId, OpenDocument place,
-                         EditorView view, InitialView initialView, Runnable initialViewWatch,
-                         RememberedSplit rememberedSplit, Optional<ViewState> initialViewState) {
+                         EditorView view, FirstShow firstShow, RememberedSplit rememberedSplit) {
             this.id = id;
             this.document = document;
             this.definitionId = definitionId;
             this.place = place;
             this.view = view;
-            this.initialView = initialView;
-            this.initialViewWatch = initialViewWatch;
+            this.initialView = firstShow.initialView();
+            this.initialViewWatch = firstShow.initialViewWatch();
             this.rememberedSplit = rememberedSplit;
-            this.initialViewState = initialViewState;
+            this.initialViewState = firstShow.initialViewState();
             this.definitionName = definitionId.map(definition -> nameOf(document, definition)).orElse("");
         }
 
@@ -433,7 +437,8 @@ public final class WindowTabs extends JPanel {
         RememberedSplit split = new RememberedSplit(splitStore, view.canvasPanes(), document::path, definitionId,
                 Delay.swing());
         new WindowMenu(view.menu(MenuId.WINDOW), host::everyTab);
-        TabEntry entry = new TabEntry(id, document, definitionId, place, view, watcher, watch, split, initialView);
+        TabEntry entry = new TabEntry(id, document, definitionId, place, view,
+                new FirstShow(watcher, watch, initialView), split);
         definitionId.filter(definition -> place.isBody()).ifPresent(definition -> {
             Runnable listener = () -> definitionGone(document, definition);
             place.addBodyRemovedListener(listener);
