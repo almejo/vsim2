@@ -35,6 +35,7 @@ public final class PreparedEdit {
     PreparedEdit(EditRequest request, Optional<AiTask> task, EditPlanner.PlannedEdit planned,
                  ReplaceContentCommand content, EditReceipt.ElementChanges changes, EditableCircuit circuit,
                  Optional<Command> pieceWrite) {
+        Objects.requireNonNull(circuit, "circuit");
         this.pieceWrite = Objects.requireNonNull(pieceWrite, "pieceWrite");
         this.request = Objects.requireNonNull(request, "request");
         this.task = Objects.requireNonNull(task, "task");

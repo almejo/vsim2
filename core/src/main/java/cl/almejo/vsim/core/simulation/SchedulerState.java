@@ -39,19 +39,20 @@ public final class SchedulerState {
     final Value[] driveValues;
 
     /** The pending work, as the four arrays the state keeps (see the fields of the same names). */
-    record Queue(long[] momentTimes, int[] momentSizes, Scheduler.Event[] events, Value[] driveValues) {
+    record PendingEvents(long[] momentTimes, int[] momentSizes, Scheduler.Event[] events, Value[] driveValues) {
     }
 
-    SchedulerState(long now, long eventsRun, long timesRun, long eventLimit, boolean haltRequested, Queue queue) {
+    SchedulerState(long now, long eventsRun, long timesRun, long eventLimit, boolean haltRequested,
+                   PendingEvents pending) {
         this.now = now;
         this.eventsRun = eventsRun;
         this.timesRun = timesRun;
         this.eventLimit = eventLimit;
         this.haltRequested = haltRequested;
-        this.momentTimes = queue.momentTimes();
-        this.momentSizes = queue.momentSizes();
-        this.events = queue.events();
-        this.driveValues = queue.driveValues();
+        this.momentTimes = pending.momentTimes();
+        this.momentSizes = pending.momentSizes();
+        this.events = pending.events();
+        this.driveValues = pending.driveValues();
     }
 
     /** Rough number of bytes this state holds, for the history's memory limit. */

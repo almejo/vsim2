@@ -137,6 +137,13 @@ public final class AiServerService {
         }
     }
 
+    /**
+     * What runs the server and tells its time: {@code serverThread} binds the port (and probes a taken one) off the
+     * EDT, {@code clock} says since when the server runs.
+     */
+    record ServerRuntime(Executor serverThread, Clock clock) {
+    }
+
     private final AppPreferences preferences;
     private final AutomationApi api;
     private final AiTasks tasks;
@@ -164,10 +171,6 @@ public final class AiServerService {
     /** The port given on the command line for this run, moved by «Usar el siguiente libre»; never remembered. */
     private OptionalInt sessionPort;
     private final Optional<String> invalidSessionPort;
-
-    /** What runs the server and tells its time: {@code serverThread} binds the port (and probes a taken one) off the
-     * EDT, {@code clock} says since when the server runs. */
-    record ServerRuntime(Executor serverThread, Clock clock) { }
 
     public AiServerService(AppPreferences preferences, AutomationApi api) {
         this(preferences, api, QueuedWork.NONE);

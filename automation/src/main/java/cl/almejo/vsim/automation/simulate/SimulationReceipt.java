@@ -104,31 +104,30 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
      */
     public static SimulationReceipt of(DocumentId document, DocumentVersion version, DocumentVersion currentVersion,
                                        long netlistToken, int eventBudget, RequestReport report,
-                                       List<InputValue> asked, List<ObservedPin> observed) {
+                                       List<InputValue> askedInputs, List<ObservedPin> askedPins) {
         return of(document, version, currentVersion, netlistToken, eventBudget, report,
-                new Asked(asked, observed), notice -> notice.messageKey() + " " + notice.arguments());
+                new Asked(askedInputs, askedPins), notice -> notice.messageKey() + " " + notice.arguments());
     }
 
     /**
-     * The receipt of {@code report}: {@code asked} are the values of a {@code set_inputs} in the order sent (matched
-     * one to one with the report's outcomes), {@code observed} the pins of a {@code read_signals}, and
-     * {@code reasonOf} says a part's pause as the user reads it in the status bar.
+     * The receipt of {@code report}: {@code asked} has the values of a {@code set_inputs} in the order sent (matched
+     * one to one with the report's outcomes) and the pins of a {@code read_signals}, and {@code reasonOf} says a
+     * part's pause as the user reads it in the status bar.
      */
     public static SimulationReceipt of(DocumentId document, DocumentVersion version, DocumentVersion currentVersion,
-                                       long netlistToken, int eventBudget, RequestReport report, Asked questions,
+                                       long netlistToken, int eventBudget, RequestReport report, Asked asked,
                                        Function<PauseNotice, String> reasonOf) {
-        List<InputValue> asked = questions.inputs();
-        List<ObservedPin> observed = questions.pins();
+        List<InputValue> askedInputs = asked.inputs();
         List<InputResult> inputs = new ArrayList<>();
         List<InputOutcome> outcomes = report.inputs();
-        for (int index = 0; index < asked.size(); index++) {
-            InputValue value = asked.get(index);
+        for (int index = 0; index < askedInputs.size(); index++) {
+            InputValue value = askedInputs.get(index);
             inputs.add(index < outcomes.size()
                     ? new InputResult(value.elementId(), value.value(), outcomes.get(index).accepted(),
                     outcomes.get(index).reason())
                     : new InputResult(value.elementId(), value.value(), false, "not set"));
         }
-        List<SignalValue> signals = observed.stream()
+        List<SignalValue> signals = asked.pins().stream()
                 .map(pin -> SignalValue.of(pin.pin(), report.snapshot().netValue(pin.netId())))
                 .toList();
         return new SimulationReceipt(document, version, currentVersion, netlistToken,
