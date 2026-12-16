@@ -283,7 +283,12 @@ final class InferenceCircuit {
         for (StateBit bit : stateBits) {
             boolean fromLogic = false;
             for (int pinIndex : asynchronousPins(bit)) {
-                fromLogic |= !acceptAsReset(netOf(bit.flipFlop(), pinIndex));
+                Optional<String> net = netOf(bit.flipFlop(), pinIndex);
+                if (canBeReset(net)) {
+                    recordResetSources(net);
+                } else {
+                    fromLogic = true;
+                }
             }
             if (fromLogic) {
                 obstacles.add(InferenceObstacle.of(Kind.ASYNC_PIN_FROM_LOGIC, bit.name()));
@@ -352,17 +357,15 @@ final class InferenceCircuit {
         return false;
     }
 
-    private boolean acceptAsReset(Optional<String> net) {
-        if (net.isEmpty()) {
-            return true;
-        }
-        List<FlatPinRef> drivers = drivers(net.get());
-        if (drivers.stream().anyMatch(pin -> InstancePath.isNested(pin.componentId())
-                || !RESET_SOURCES.contains(typeIdOf(pin)))) {
-            return false;
-        }
-        drivers.forEach(pin -> resetSources.add(pin.componentId()));
-        return true;
+    /** Whether the net, when there is one, is driven only by top-level switches, buttons, input pins or constants. */
+    private boolean canBeReset(Optional<String> net) {
+        return net.isEmpty() || drivers(net.get()).stream().noneMatch(pin -> InstancePath.isNested(pin.componentId())
+                || !RESET_SOURCES.contains(typeIdOf(pin)));
+    }
+
+    /** The parts that drive the net, when there is one, are the machine's reset: not inputs of the machine. */
+    private void recordResetSources(Optional<String> net) {
+        net.ifPresent(netId -> drivers(netId).forEach(pin -> resetSources.add(pin.componentId())));
     }
 
     private void findSignals() {
