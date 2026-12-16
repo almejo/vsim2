@@ -85,7 +85,7 @@ public final class MachineTestRunner {
                         .toList())));
     }
 
-    private static MachineTestRuns.Run run(StateMachine machine, MachineTest test,
+    static MachineTestRuns.Run run(StateMachine machine, MachineTest test,
                                            MachineTestOutcomes.Outcome outcome, Optional<String> name) {
         MachineTestRun.TestResult result = outcome.result();
         List<MachineTestRuns.ComparedDifference> compared = new ArrayList<>();

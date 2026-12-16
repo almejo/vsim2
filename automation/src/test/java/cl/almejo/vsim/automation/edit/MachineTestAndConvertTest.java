@@ -26,6 +26,7 @@ import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.DefinitionPin;
+import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.logic.GeneratorOptions;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.convert.ConversionCheck;
@@ -117,6 +118,61 @@ class MachineTestAndConvertTest {
         });
         assertThat(api.readMachine(DOCUMENT_ID, "Detector").tests()).singleElement()
                 .satisfies(test -> assertThat(test.verdict()).isEqualTo("FAIL"));
+    }
+
+    @Test
+    void theComparedDifferencesNameTheColumnTheOutputAndBothValues() {
+        service.edit(request(change(new SetTest("Dos unos", Map.of("x", "0110110"), Map.of("Z", "0001001"),
+                Optional.empty()))));
+        service.edit(request(new CreateMachine(Optional.of("o"), "Otra", 0, 0),
+                new EditMachine("Otra", new AddState(Optional.empty(), "S1", 200, 0, Map.of("Z", true), false)),
+                new EditMachine("Otra", new AddArrow(Optional.empty(), "S0", "S1", "x", Map.of())),
+                new EditMachine("Otra", new AddArrow(Optional.empty(), "S0", "S0", "", Map.of())),
+                new EditMachine("Otra", new AddArrow(Optional.empty(), "S1", "S0", "", Map.of()))));
+        compareDetectorWith("Otra");
+
+        MachineTestRuns runs = api.runMachineTest(DOCUMENT_ID, "Detector", Optional.empty(), Optional.empty());
+
+        assertThat(runs.runs()).singleElement().satisfies(run -> assertThat(run.comparedDifferences())
+                .containsExactly(
+                new MachineTestRuns.ComparedDifference(2, "Z", 0, "1"),
+                new MachineTestRuns.ComparedDifference(3, "Z", 1, "0"),
+                new MachineTestRuns.ComparedDifference(5, "Z", 0, "1"),
+                new MachineTestRuns.ComparedDifference(6, "Z", 1, "0")));
+    }
+
+    @Test
+    void aComparedOutputWithNoValueSaysQuestionMarkForTheComponent() {
+        service.edit(request(change(new SetTest("Dos unos", Map.of("x", "0110110"), Map.of("Z", "0001001"),
+                Optional.empty()))));
+        service.edit(request(new ConvertMachine(Optional.of("c"), "Detector", "Detector · circuito", 40, 10,
+                StateEncoding.GRAY, FlipFlopKind.D, GeneratorOptions.DEFAULTS)));
+        ComponentDefinition converted = definitionNamed("Detector · circuito");
+        CircuitFragment body = converted.body();
+        List<Component> onlyThePins = body.components().stream().filter(component ->
+                component.typeId().equals(InterfacePins.INPUT_PIN)
+                        || component.typeId().equals(InterfacePins.OUTPUT_PIN)).toList();
+        circuit.document().putDefinition(converted.withBody(new CircuitFragment(onlyThePins, List.of(),
+                body.labels(), body.definitions(), body.frames(), body.stickyNotes())));
+        compareDetectorWith("Detector · circuito");
+
+        MachineTestRuns runs = api.runMachineTest(DOCUMENT_ID, "Detector", Optional.empty(), Optional.empty());
+
+        assertThat(runs.runs()).singleElement().satisfies(run -> {
+            assertThat(run.comparedDifferences()).isNotEmpty();
+            assertThat(run.comparedDifferences()).extracting(MachineTestRuns.ComparedDifference::component)
+                    .containsOnly("?");
+            assertThat(run.comparedDifferences()).extracting(MachineTestRuns.ComparedDifference::column)
+                    .containsExactly(0, 1, 2, 3, 4, 5, 6);
+        });
+    }
+
+    private void compareDetectorWith(String componentName) {
+        ComponentDefinition detector = definitionNamed("Detector");
+        StateMachine detectorMachine = detector.machine().orElseThrow();
+        circuit.document().putDefinition(detector.withMachine(detectorMachine.withTests(detectorMachine.tests()
+                .stream().map(saved -> saved.withCompareWith(Optional.of(definitionNamed(componentName).id())))
+                .toList())));
     }
 
     /**
