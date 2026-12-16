@@ -11,9 +11,9 @@ import java.awt.Shape;
 import java.awt.geom.Path2D;
 
 /**
- * The handle of «now» in the waveforms: a solid pentagon 16 px wide and 18 tall (a 16 × 9 body whose lower side ends
- * in a point 3 px inside the plot, on the line of now) with three grip marks, hung from the ruler. Geometry and
- * painting here, pure of any window; every size goes through {@link WaveformPainter#scaled}.
+ * The handle of «now» in the waveforms: a solid pentagon (a body whose lower side ends in a point inside the plot, on
+ * the line of now) with three grip marks, hung from the ruler. Geometry and painting here, pure of any window; every
+ * size goes through {@link WaveformPainter#scaled}.
  */
 final class NowHandle {
 
@@ -25,6 +25,19 @@ final class NowHandle {
 
         Zone(int reach) {
             this.reach = reach;
+        }
+    }
+
+    /**
+     * Where the handle is, in the ruler's pixels: the middle of the line of now, the plot's width (the body stays
+     * inside it at the right edge) and the ruler's height, which the handle hangs from.
+     */
+    record Place(int nowMiddle, int plotWidth, int rulerHeight) {
+
+        /** Where the body is centred: on the line, or whole inside the plot when the line is at its right edge. */
+        private int bodyCentre() {
+            int half = WaveformPainter.scaled(HALF_WIDTH);
+            return nowMiddle < plotWidth ? Math.min(nowMiddle, plotWidth - half) : nowMiddle;
         }
     }
 
@@ -40,34 +53,29 @@ final class NowHandle {
     private NowHandle() {
     }
 
-    /** Where the body is centred: on the line, or whole inside the plot when the line is at its right edge. */
-    private static int bodyCentre(int nowMiddle, int plotWidth) {
-        int half = WaveformPainter.scaled(HALF_WIDTH);
-        return nowMiddle < plotWidth ? Math.min(nowMiddle, plotWidth - half) : nowMiddle;
-    }
-
     /**
-     * The pentagon in the ruler's coordinates (its top-left is the ruler's): its point is at {@code nowMiddle}, 3 px
+     * The pentagon in the ruler's coordinates (its top-left is the ruler's): its point is on the line of now, a little
      * under the ruler's bottom; at the right edge the body moves inside the plot and the point stays on the line.
      */
-    static Shape outline(int nowMiddle, int plotWidth, int rulerHeight) {
+    static Shape outline(Place place) {
         int half = WaveformPainter.scaled(HALF_WIDTH);
-        int centre = bodyCentre(nowMiddle, plotWidth);
+        int centre = place.bodyCentre();
+        int rulerHeight = place.rulerHeight();
         int top = rulerHeight - WaveformPainter.scaled(BODY_TOP_ABOVE_RULER_BOTTOM);
         int shoulder = rulerHeight - WaveformPainter.scaled(BODY_BOTTOM_ABOVE_RULER_BOTTOM);
         Path2D.Double pentagon = new Path2D.Double();
         pentagon.moveTo(centre - half, top);
         pentagon.lineTo(centre + half, top);
         pentagon.lineTo(centre + half, shoulder);
-        pentagon.lineTo(nowMiddle, rulerHeight + WaveformPainter.scaled(POINT_INTO_PLOT));
+        pentagon.lineTo(place.nowMiddle(), rulerHeight + WaveformPainter.scaled(POINT_INTO_PLOT));
         pentagon.lineTo(centre - half, shoulder);
         pentagon.closePath();
         return pentagon;
     }
 
     /**
-     * Whether a press at {@code point} takes now: 18 px to each side of it in the ruler, 6 px in any row of the plot.
-     * Only the horizontal distance matters; {@code zone} says in which of the two the point is.
+     * Whether a press at {@code point} takes now: near enough to it, as much as {@code zone} allows (more in the ruler,
+     * where the handle is wide, than in the rows). Only the horizontal distance matters.
      */
     static boolean grabs(int nowMiddle, Point point, Zone zone) {
         return Math.abs(point.x - nowMiddle) <= WaveformPainter.scaled(zone.reach);
@@ -78,13 +86,12 @@ final class NowHandle {
      * pixels with its origin moved up by the ruler's height). Usable: solid in {@link ColorScheme#waveNow} with the
      * grip in the waves' background; not usable: a grey outline over the background, with a grey grip, never hidden.
      */
-    static void paint(Graphics2D graphics, ColorScheme scheme, WaveMarks marks, int nowMiddle, int plotWidth,
-                      int rulerHeight) {
+    static void paint(Graphics2D graphics, ColorScheme scheme, WaveMarks marks, Place place) {
         Graphics2D copy = (Graphics2D) graphics.create();
         try {
             copy.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             copy.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            Shape pentagon = outline(nowMiddle, plotWidth, rulerHeight);
+            Shape pentagon = outline(place);
             Color gripColor;
             if (marks.usable()) {
                 copy.setColor(scheme.waveNow());
@@ -98,18 +105,20 @@ final class NowHandle {
                 copy.draw(pentagon);
                 gripColor = scheme.waveNowOff();
             }
-            paintGrip(copy, gripColor, bodyCentre(nowMiddle, plotWidth), rulerHeight);
+            paintGrip(copy, gripColor, place);
         } finally {
             copy.dispose();
         }
     }
 
-    private static void paintGrip(Graphics2D graphics, Color color, int centre, int rulerHeight) {
+    private static void paintGrip(Graphics2D graphics, Color color, Place place) {
+        int centre = place.bodyCentre();
+        int rulerHeight = place.rulerHeight();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         graphics.setColor(color);
         int top = rulerHeight - WaveformPainter.scaled(GRIP_TOP_ABOVE_RULER_BOTTOM);
         int height = WaveformPainter.scaled(GRIP_TOP_ABOVE_RULER_BOTTOM - BODY_BOTTOM_ABOVE_RULER_BOTTOM);
-        int width = Math.max(1, WaveformPainter.scaled(1));
+        int width = WaveformPainter.thinLine();
         for (int mark = -1; mark <= 1; mark++) {
             graphics.fillRect(centre + mark * WaveformPainter.scaled(GRIP_SPACING), top, width, height);
         }

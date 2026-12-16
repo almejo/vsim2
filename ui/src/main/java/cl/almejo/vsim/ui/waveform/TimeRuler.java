@@ -25,6 +25,7 @@ import java.util.OptionalLong;
  */
 final class TimeRuler extends JComponent {
 
+    /** Taller than the ruler was, so the handle of now fits under the tick numbers (the spec says how much). */
     private static final int RULER_HEIGHT = 30;
     private static final int TICK_LENGTH = 6;
     /** Between the mark of a tick and its number. */
@@ -54,7 +55,7 @@ final class TimeRuler extends JComponent {
                 panel.scrollBy(dragX - event.getX());
                 dragX = event.getX();
             }
-        };
+        }.install();
     }
 
     /** «cursor t = 1 234» while a cursor is set. */
@@ -81,9 +82,9 @@ final class TimeRuler extends JComponent {
     }
 
     /** Where «t = …» goes: at the right end, or just before the body of the handle where they would meet. */
-    private Rectangle timeLabelPlace(FontMetrics metrics, String label, int nowMiddle) {
+    private Rectangle timeLabelPlace(FontMetrics metrics, String label, NowHandle.Place handlePlace) {
         int width = metrics.stringWidth(label) + 2 * PADDING;
-        Rectangle handle = NowHandle.outline(nowMiddle, getWidth(), getHeight()).getBounds();
+        Rectangle handle = NowHandle.outline(handlePlace).getBounds();
         boolean meet = handle.x < getWidth() && handle.x + handle.width > getWidth() - width;
         return new Rectangle((meet ? handle.x : getWidth()) - width, 0, width, labelHeight(metrics));
     }
@@ -104,33 +105,47 @@ final class TimeRuler extends JComponent {
             FontMetrics metrics = graphics2D.getFontMetrics();
             int baseline = metrics.getAscent() + 2;
             WaveMarks marks = panel.marks();
-            int nowMiddle = WaveformPainter.nowMiddle(axis, marks.now(), getWidth());
+            NowHandle.Place handlePlace = new NowHandle.Place(
+                    WaveformPainter.nowMiddle(axis, marks.now(), getWidth()), getWidth(), getHeight());
             String now = TimeAxis.timeLabel(panel.displayed().time());
-            Rectangle nowPlace = timeLabelPlace(metrics, now, nowMiddle);
+            Rectangle nowPlace = timeLabelPlace(metrics, now, handlePlace);
             graphics2D.setColor(scheme.diagramTrace());
-            for (long tick : visibleTicks()) {
-                int x = (int) Math.floor(axis.xOf(tick));
-                graphics2D.drawLine(x, getHeight() - WaveformPainter.scaled(TICK_LENGTH), x, getHeight());
-                String number = TimeAxis.format(tick);
-                if (!nowPlace.intersects(x + TICK_GAP, 0, metrics.stringWidth(number), nowPlace.height)) {
-                    graphics2D.drawString(number, x + TICK_GAP, baseline);
-                }
-            }
+            paintTicks(graphics2D, axis, metrics, baseline, nowPlace);
             graphics2D.drawString(now, nowPlace.x + PADDING, baseline);
-            Optional<String> label = cursorLabel();
-            if (label.isPresent()) {
-                int x = (int) Math.floor(axis.xOf(axis.cursor().getAsLong()));
-                int labelWidth = metrics.stringWidth(label.get());
-                graphics2D.setColor(scheme.selection());
-                graphics2D.drawLine(x, 0, x, getHeight());
-                graphics2D.fillRect(x + 1, 0, labelWidth + 2 * PADDING, labelHeight(metrics));
-                graphics2D.setColor(scheme.diagramBackground());
-                graphics2D.drawString(label.get(), x + 1 + PADDING, baseline);
-            }
+            paintCursorMark(graphics2D, scheme, axis, metrics, baseline);
             // over the cursor: after a step both are at now, and the handle is what can be dragged
-            NowHandle.paint(graphics2D, scheme, marks, nowMiddle, getWidth(), getHeight());
+            NowHandle.paint(graphics2D, scheme, marks, handlePlace);
         } finally {
             graphics2D.dispose();
         }
+    }
+
+    /** The marks and numbers of the ticks, but for the numbers that would be under the label of now. */
+    private void paintTicks(Graphics2D graphics, TimeAxis axis, FontMetrics metrics, int baseline,
+                            Rectangle nowPlace) {
+        for (long tick : visibleTicks()) {
+            int x = (int) Math.floor(axis.xOf(tick));
+            graphics.drawLine(x, getHeight() - WaveformPainter.scaled(TICK_LENGTH), x, getHeight());
+            String number = TimeAxis.format(tick);
+            if (!nowPlace.intersects(x + TICK_GAP, 0, metrics.stringWidth(number), nowPlace.height)) {
+                graphics.drawString(number, x + TICK_GAP, baseline);
+            }
+        }
+    }
+
+    /** The cursor's line, with «cursor t = …» beside it, while a cursor is set. */
+    private void paintCursorMark(Graphics2D graphics, ColorScheme scheme, TimeAxis axis, FontMetrics metrics,
+                                 int baseline) {
+        Optional<String> label = cursorLabel();
+        if (label.isEmpty()) {
+            return;
+        }
+        int x = (int) Math.floor(axis.xOf(axis.cursor().getAsLong()));
+        int labelWidth = metrics.stringWidth(label.get());
+        graphics.setColor(scheme.selection());
+        graphics.drawLine(x, 0, x, getHeight());
+        graphics.fillRect(x + 1, 0, labelWidth + 2 * PADDING, labelHeight(metrics));
+        graphics.setColor(scheme.diagramBackground());
+        graphics.drawString(label.get(), x + 1 + PADDING, baseline);
     }
 }

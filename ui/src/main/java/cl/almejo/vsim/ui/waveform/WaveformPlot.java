@@ -5,6 +5,7 @@ import cl.almejo.vsim.ui.actions.Keys;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.panels.ComponentEvents;
+import cl.almejo.vsim.ui.panels.FocusEvents;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.swing.JComponent;
@@ -24,8 +25,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
@@ -82,28 +81,27 @@ final class WaveformPlot extends JComponent implements Scrollable {
             void clickedOnNow(MouseEvent press) {
                 clicked(press);
             }
-        };
+        }.install();
         addComponentListener(ComponentEvents.onResized(() -> panel.plotResized(getWidth())));
-        addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent event) {
-                focused = true;
-                repaint();
-                panel.selectionFocusChanged();
-            }
-
-            @Override
-            public void focusLost(FocusEvent event) {
-                focused = false;
-                panel.mouseMayBeLost();
-                repaint();
-                panel.selectionFocusChanged();
-            }
-        });
+        addFocusListener(FocusEvents.onGained(this::gainedFocus));
+        addFocusListener(FocusEvents.onLost(this::lostFocus));
         addMouseWheelListener(event -> panel.wheel(event.getX(), event.getPreciseWheelRotation(),
                 event.isControlDown() || event.isMetaDown()));
         bindKey(KeyEvent.VK_LEFT, "previousEdge", -1);
         bindKey(KeyEvent.VK_RIGHT, "nextEdge", 1);
+    }
+
+    private void gainedFocus() {
+        focused = true;
+        repaint();
+        panel.selectionFocusChanged();
+    }
+
+    private void lostFocus() {
+        focused = false;
+        panel.mouseMayBeLost();
+        repaint();
+        panel.selectionFocusChanged();
     }
 
     /** The row under {@code press} is chosen and the cursor goes there. */

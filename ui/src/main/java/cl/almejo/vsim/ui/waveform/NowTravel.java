@@ -30,7 +30,8 @@ import java.util.function.Supplier;
  */
 final class NowTravel implements NowDrag.Stage {
 
-    private static final String ADVANCE_ID = "simulation.advance";
+    /** The shortcut of «Avanzar al próximo evento»: its key goes into the notice of the newest instant. */
+    static final String ADVANCE_ID = "simulation.advance";
 
     private final OpenDocument openDocument;
     private final TimeAxis axis;
@@ -219,13 +220,22 @@ final class NowTravel implements NowDrag.Stage {
     }
 
     /**
+     * Where a right-click goes: the {@code snapped} time (the edge next to the click), but the {@code under} time (the
+     * one exactly under the mouse) when only the edge is out of reach and the mouse is in it.
+     */
+    long timeToJumpTo(long snapped, long under) {
+        boolean onlyTheEdgeIsOut = reasonAgainstJumpTo(snapped).isPresent() && reasonAgainstJumpTo(under).isEmpty();
+        return onlyTheEdgeIsOut ? under : snapped;
+    }
+
+    /**
      * A drag that ended at {@code time}: it pauses, the line is there at once, the view stays held, and the cursor does
      * not move, not even from now.
      */
     void jumpTo(long time) {
         begin();
         goTo(time);
-        ended(NowDrag.Interruption.NONE);
+        ended(NowDrag.LET_GO);
     }
 
     @Override

@@ -70,7 +70,7 @@ public final class WaveformFeatures {
         panel.setAnimations(() -> Animations.enabled(view.services().preferences()));
         this.historyNotices = view.historyNotices();
         panel.setNotices(historyNotices::show,
-                () -> new KeyBindings(view.services().preferences()).strokeFor("simulation.advance"));
+                () -> new KeyBindings(view.services().preferences()).strokeFor(NowTravel.ADVANCE_ID));
         dock.setContent(panel);
         this.toggle = Actions.of(Messages.text("menu.view.waveforms"), () -> toggleDock(dock));
         Icons.install(toggle, WaveformIcons.PANEL); // the menu item's icon and the toolbar toggle's

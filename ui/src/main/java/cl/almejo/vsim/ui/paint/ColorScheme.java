@@ -32,6 +32,10 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
     private static final Color NOW_ON_LIGHT = new Color(0xA83232);
     private static final List<Color> OFF_GREYS = List.of(new Color(0x9AA1AB), new Color(0x6B7280),
             new Color(0xC4C9D1), new Color(0x4B5563));
+    /**
+     * The contrast a grey of {@link #OFF_GREYS} needs against the diagram background: above the 3 of WCAG 2.1's
+     * non-text contrast (graphics), with a margin. The spec of the drag does not give it: a choice of this code.
+     */
     private static final double OFF_CONTRAST = 3.5;
 
     /**

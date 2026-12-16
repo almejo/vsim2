@@ -378,13 +378,13 @@ public final class WaveformPanel extends JPanel {
 
     /**
      * What the painters need besides the snapshot: now, at the mouse while it is dragged; usable while the history is
-     * on and there are rows to see it move in; the part it does not reach and the newest instant simulated; whether the
-     * pointer is over now, and drags it.
+     * on and there are rows to see it move in; the part it does not reach; whether the pointer is over now, and drags
+     * it.
      */
     WaveMarks marks() {
         return new WaveMarks(travel.now(), hasChannels() && travel.reasonAgainst().isEmpty(), isNowLit(),
                 WithoutHistory.of(displayed, channelIds(), travel.oldestSaved(), axis, axis.width()),
-                OptionalLong.of(displayed.headTime()), isDraggingNow());
+                isDraggingNow());
     }
 
     /** Whether the line of now is being dragged: the mouse may go out of the panel, which stays where it is. */
@@ -407,7 +407,7 @@ public final class WaveformPanel extends JPanel {
         int width = axis.width();
         int middle = WaveformPainter.nowMiddle(axis, travel.now(), width);
         boolean besideIt = zone == NowHandle.Zone.RULER || probeAt(point.y).isPresent();
-        return channels.hasChannels() && besideIt && middle >= 0 && middle <= width
+        return hasChannels() && besideIt && middle >= 0 && middle <= width
                 && NowHandle.grabs(middle, point, zone);
     }
 
@@ -641,13 +641,9 @@ public final class WaveformPanel extends JPanel {
         return menu;
     }
 
-    /** As a click there, but an edge out of what can be reached is ignored when the time under {@code x} is in it. */
+    /** As a click there ({@code x} snapped to an edge), but see {@link NowTravel#timeToJumpTo}. */
     private long timeToJumpTo(double x) {
-        long snapped = snappedTime(x);
-        long under = Math.round(axis.timeAt(x));
-        boolean onlyTheEdgeIsOut = travel.reasonAgainstJumpTo(snapped).isPresent()
-                && travel.reasonAgainstJumpTo(under).isEmpty();
-        return onlyTheEdgeIsOut ? under : snapped;
+        return travel.timeToJumpTo(snappedTime(x), Math.round(axis.timeAt(x)));
     }
 
     /** «t = 1 237 · Δt = 3»: the time under {@code x} and, with a cursor, the distance from it. */

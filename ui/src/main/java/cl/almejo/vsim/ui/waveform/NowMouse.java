@@ -29,6 +29,10 @@ abstract class NowMouse extends MouseAdapter {
         this.part = Objects.requireNonNull(part, "part");
         this.zone = Objects.requireNonNull(zone, "zone");
         this.usualCursor = Objects.requireNonNull(usualCursor, "usualCursor");
+    }
+
+    /** Puts this on its part: its usual pointer and its mouse listeners. */
+    final void install() {
         part.setCursor(usualCursor);
         part.addMouseListener(this);
         part.addMouseMotionListener(this);

@@ -30,7 +30,7 @@ final class WaveFoot {
      */
     static void paintNoHistoryLabel(Graphics2D graphics, ColorScheme scheme, Optional<WithoutHistory> part,
                                     Rectangle foot) {
-        if (part.isEmpty() || !useSmallFont(graphics)) {
+        if (part.isEmpty() || !setSmallFont(graphics)) {
             return;
         }
         String label = Messages.text("waveform.noHistory");
@@ -50,7 +50,7 @@ final class WaveFoot {
      */
     static void paintTimeChip(Graphics2D graphics, ColorScheme scheme, WaveMarks marks, TimeAxis axis, Rectangle foot,
                               Rectangle visible) {
-        if (!marks.dragging() || !useSmallFont(graphics)) {
+        if (!marks.dragging() || !setSmallFont(graphics)) {
             return;
         }
         String time = TimeAxis.timeLabel(marks.now());
@@ -72,8 +72,11 @@ final class WaveFoot {
         return foot.height >= metrics.getHeight() + WaveformPainter.scaled(GAP);
     }
 
-    /** The interface's font, a little smaller, as the values of the buses; false without a look and feel. */
-    private static boolean useSmallFont(Graphics2D graphics) {
+    /**
+     * Sets on {@code graphics} the interface's font, a little smaller, as the values of the buses; false (and the font
+     * left as it was) without a look and feel.
+     */
+    private static boolean setSmallFont(Graphics2D graphics) {
         Font font = UIManager.getFont("Label.font");
         if (font == null) {
             return false;

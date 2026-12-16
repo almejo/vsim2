@@ -51,7 +51,7 @@ public final class WaveformPainter {
     private static final int FUTURE_VEIL_ALPHA = 150;
     /** Width of the line of «now», in unscaled pixels. */
     private static final int NOW_WIDTH = 2;
-    /** The soft band along the line when the pointer is on its handle: 10 px, 28 % of its colour. */
+    /** The soft band along the line when the pointer is on its handle: how wide, and how much of its colour. */
     private static final int BAND_WIDTH = 10;
     private static final int BAND_ALPHA = 72;
     /** The veil and the hatch over what was recorded before the history's oldest instant. */
@@ -66,6 +66,11 @@ public final class WaveformPainter {
         Font font = UIManager.getFont("Label.font");
         float size = font == null ? REFERENCE_FONT_SIZE : font.getSize2D();
         return Math.round(pixels * size / REFERENCE_FONT_SIZE);
+    }
+
+    /** The width of a thin line (an edge of the history): one scaled pixel, never less than one. */
+    static int thinLine() {
+        return Math.max(1, scaled(1));
     }
 
     /** The height of one channel row at the current interface size. */
@@ -86,41 +91,15 @@ public final class WaveformPainter {
     private WaveformPainter() {
     }
 
-    public static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
-                             int width, ColorScheme scheme) {
-        paint(graphics, snapshot, channelIds, axis, width, scheme, Map.of());
-    }
-
-    /** As above; {@code formats} gives a channel id its bus format ({@link Probe#FORMAT_HEX} when absent). */
-    public static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
-                             int width, ColorScheme scheme, Map<String, String> formats) {
-        paint(graphics, snapshot, channelIds, axis, width, scheme, formats, Map.of());
-    }
-
     /**
-     * As above; {@code valueNames} gives a channel the names its values stand for (a machine's state row): such a row
-     * is a band per value with its name, 1-bit too, and «—» while it is Z.
+     * Paints the rows of {@code channelIds} from {@code snapshot} over {@code width} pixels. {@code formats} gives a
+     * channel id its bus format ({@link Probe#FORMAT_HEX} when absent); {@code valueNames} gives a channel the names its
+     * values stand for (a machine's state row): such a row is a band per value with its name, 1-bit too, and «—» while
+     * it is Z; {@code valueColors} gives a named row the colours the user gave its values: a band of a value with a
+     * colour is filled with the scheme's {@link ColorScheme#waveStateFill} shade of it, read now, and its name written
+     * in {@link ColorScheme#waveStateFillText}. {@code marks} says where «now» and the edges of the saved history are,
+     * and what the handle is.
      */
-    public static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
-                             int width, ColorScheme scheme, Map<String, String> formats,
-                             Map<String, LongFunction<String>> valueNames) {
-        paint(graphics, snapshot, channelIds, axis, width, scheme, formats, valueNames, Map.of());
-    }
-
-    /**
-     * As above; {@code valueColors} gives a named row the colours the user gave its values (a machine's states, hito
-     * 3): a band of a value with a colour is filled with the scheme's {@link ColorScheme#waveStateFill} shade of it,
-     * read now, and its name written in {@link ColorScheme#waveStateFillText}.
-     */
-    public static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
-                             int width, ColorScheme scheme, Map<String, String> formats,
-                             Map<String, LongFunction<String>> valueNames,
-                             Map<String, LongFunction<Optional<StateColor>>> valueColors) {
-        paint(graphics, snapshot, channelIds, axis, width, scheme, formats, valueNames, valueColors,
-                WaveMarks.plain(snapshot));
-    }
-
-    /** As above; {@code marks} says where «now» and the edges of the saved history are, and what the handle is. */
     static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
                       int width, ColorScheme scheme, Map<String, String> formats,
                       Map<String, LongFunction<String>> valueNames,
@@ -156,7 +135,7 @@ public final class WaveformPainter {
         }
         paintDimmedFuture(graphics, marks.now(), snapshot.headTime(), axis, width, height, scheme);
         marks.withoutHistory().ifPresent(part -> paintNoHistory(graphics, part, height, scheme));
-        paintNewest(graphics, marks, axis, width, height, scheme);
+        paintNewest(graphics, marks, snapshot.headTime(), axis, width, height, scheme);
         paintNow(graphics, marks, axis, width, height, scheme);
         OptionalLong cursor = axis.cursor();
         if (cursor.isPresent()) {
@@ -186,10 +165,8 @@ public final class WaveformPainter {
     }
 
     /**
-     * The line of «now» (at {@code marks.now()}), in {@link ColorScheme#waveNow} and two pixels wide, so it is not
-     * taken for the cursor (which is painted over it: both are at now after a step), grey while the handle cannot be
-     * used. At the right edge, where «Seguir» keeps it, it stays inside. A soft band along it shows the pointer on
-     * the handle or dragging it, and the handle's point enters the plot.
+     * The line of «now» (at {@code marks.now()}) and what goes with it: the soft band when the pointer is on the handle
+     * or drags it, the line itself, and the handle's point, which enters the plot from the ruler.
      */
     private static void paintNow(Graphics2D graphics, WaveMarks marks, TimeAxis axis, int width, int height,
                                  ColorScheme scheme) {
@@ -199,32 +176,52 @@ public final class WaveformPainter {
         }
         Color color = marks.usable() ? scheme.waveNow() : scheme.waveNowOff();
         if (marks.lit() || marks.dragging()) {
-            double band = scaled(BAND_WIDTH);
-            graphics.setColor(PainterSupport.withAlpha(color, BAND_ALPHA));
-            graphics.fill(new Rectangle2D.Double(left + scaled(NOW_WIDTH) / 2.0 - band / 2, 0, band, height));
+            paintNowBand(graphics, color, left, height);
         }
+        paintNowLine(graphics, color, left, height);
+        paintHandleTip(graphics, scheme, marks,
+                new NowHandle.Place(nowMiddle(axis, marks.now(), width), width, TimeRuler.rulerHeight()));
+    }
+
+    /** A soft band along the line: it shows the pointer on the handle, or the handle dragged. */
+    private static void paintNowBand(Graphics2D graphics, Color color, double left, int height) {
+        double band = scaled(BAND_WIDTH);
+        graphics.setColor(PainterSupport.withAlpha(color, BAND_ALPHA));
+        graphics.fill(new Rectangle2D.Double(left + scaled(NOW_WIDTH) / 2.0 - band / 2, 0, band, height));
+    }
+
+    /**
+     * The line itself, in {@code color} ({@link ColorScheme#waveNow}, grey while the handle cannot be used) and wide
+     * enough not to be taken for the cursor, which is painted over it: both are at now after a step. At the right
+     * edge, where «Seguir» keeps it, it stays inside ({@link #nowLeft}).
+     */
+    private static void paintNowLine(Graphics2D graphics, Color color, double left, int height) {
         graphics.setColor(color);
         graphics.fill(new Rectangle2D.Double(left, 0, scaled(NOW_WIDTH), height));
-        int rulerHeight = TimeRuler.rulerHeight();
+    }
+
+    /** The last pixels of the handle's point, which lie in the plot: the ruler paints the rest. */
+    private static void paintHandleTip(Graphics2D graphics, ColorScheme scheme, WaveMarks marks,
+                                       NowHandle.Place place) {
         Graphics2D shifted = (Graphics2D) graphics.create();
         try {
-            shifted.translate(0, -rulerHeight);
-            NowHandle.paint(shifted, scheme, marks, nowMiddle(axis, marks.now(), width), width, rulerHeight);
+            shifted.translate(0, -place.rulerHeight());
+            NowHandle.paint(shifted, scheme, marks, place);
         } finally {
             shifted.dispose();
         }
     }
 
-    /** A thin line at the newest simulated instant, while now is behind it. */
-    private static void paintNewest(Graphics2D graphics, WaveMarks marks, TimeAxis axis, int width, int height,
-                                    ColorScheme scheme) {
-        if (marks.newest().isEmpty() || marks.newest().getAsLong() <= marks.now()) {
+    /** A thin line at the newest simulated instant ({@code head}), while now is behind it. */
+    private static void paintNewest(Graphics2D graphics, WaveMarks marks, long head, TimeAxis axis, int width,
+                                    int height, ColorScheme scheme) {
+        if (head <= marks.now()) {
             return;
         }
-        double x = Math.floor(axis.xOf(marks.newest().getAsLong()));
+        double x = Math.floor(axis.xOf(head));
         if (x >= 0 && x < width) {
             graphics.setColor(scheme.waveEdge());
-            graphics.fill(new Rectangle2D.Double(x, 0, Math.max(1, scaled(1)), height));
+            graphics.fill(new Rectangle2D.Double(x, 0, thinLine(), height));
         }
     }
 
@@ -244,7 +241,7 @@ public final class WaveformPainter {
         graphics.setClip(clip);
         if (part.edgeVisible()) {
             graphics.setColor(scheme.waveEdge());
-            graphics.fill(new Rectangle2D.Double(part.right(), 0, Math.max(1, scaled(1)), height));
+            graphics.fill(new Rectangle2D.Double(part.right(), 0, thinLine(), height));
         }
     }
 
@@ -254,7 +251,7 @@ public final class WaveformPainter {
         return x <= width ? Math.min(x, width - scaled(NOW_WIDTH)) : x;
     }
 
-    /** The middle of the line of «now», where the ruler's mark points. */
+    /** The middle of the line of «now», where the ruler's handle points. */
     static int nowMiddle(TimeAxis axis, long now, int width) {
         return (int) nowLeft(axis, now, width) + scaled(NOW_WIDTH) / 2;
     }

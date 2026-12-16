@@ -15,7 +15,8 @@ import java.util.function.LongSupplier;
  */
 final class NowDrag {
 
-    static final double START_PIXELS = 4;
+    /** How far the mouse moves before a press is a drag and not a click (the spec's value, not scaled). */
+    private static final double START_PIXELS = 4;
     static final int FRAME_MILLISECONDS = 16;
     /** Within this distance of a side of the plot, or past it, the view moves by itself. */
     private static final int SIDE_MARGIN = 24;
@@ -31,8 +32,14 @@ final class NowDrag {
     /** An end of what the simulation can be taken to. */
     enum Limit { OLDEST, NEWEST }
 
-    /** Why a drag cannot go on: something else moved the simulation, or the history it goes through went. */
+    /**
+     * Why a drag cannot go on: something else moved the simulation ({@code MOVED}), or the history it goes through
+     * went ({@code HISTORY_GONE}); {@code NONE} when the stage sees nothing of the kind.
+     */
     enum Interruption { NONE, MOVED, HISTORY_GONE }
+
+    /** What {@link Stage#ended} is told when nobody interrupted: the user let go, or cancelled. */
+    static final Interruption LET_GO = Interruption.NONE;
 
     /** What the gesture moves and who shows it: the simulation and the panel, or a test's list. */
     interface Stage {
@@ -58,6 +65,7 @@ final class NowDrag {
         /** A drag was tried with a {@link #reasonAgainst()}. */
         void refused(String reason);
 
+        /** The mouse went past {@code limit} of what the history can reach, once per arrival: the stage says so. */
         void limitReached(Limit limit);
 
         /** The line goes to {@code time}, and the simulation as soon as it can. */
@@ -66,7 +74,7 @@ final class NowDrag {
         /** The view moved by itself under the mouse. */
         void viewMoved();
 
-        /** The drag ended and its ticker stopped: let go ({@link Interruption#NONE}) or interrupted. */
+        /** The drag ended and its ticker stopped: the user let go ({@link NowDrag#LET_GO}) or it was interrupted. */
         void ended(Interruption why);
     }
 
@@ -106,7 +114,7 @@ final class NowDrag {
     void move(double x) {
         if (phase == Phase.PRESSED && Math.abs(x - pressedAt) >= START_PIXELS) {
             start(x);
-        } else if (phase == Phase.DRAGGING && !interrupted()) {
+        } else if (phase == Phase.DRAGGING && !endIfInterrupted()) {
             pointTo(x);
             follow();
         }
@@ -123,21 +131,21 @@ final class NowDrag {
     void cancel() {
         if (phase == Phase.DRAGGING) {
             stage.goTo(begin);
-            end(Interruption.NONE, Phase.SPENT);
+            end(LET_GO, Phase.SPENT);
         }
     }
 
     /** The rest of the mouse may never come (the focus went): a drag ends where it is, the button still down. */
     void loseTheMouse() {
         if (phase == Phase.DRAGGING) {
-            end(Interruption.NONE, Phase.SPENT);
+            end(LET_GO, Phase.SPENT);
         }
     }
 
     /** The button is up, or the panel went away: a drag ends where it is, and nothing is waited for any more. */
     void stop() {
         if (phase == Phase.DRAGGING) {
-            end(Interruption.NONE, Phase.IDLE);
+            end(LET_GO, Phase.IDLE);
         }
         phase = Phase.IDLE;
     }
@@ -199,7 +207,8 @@ final class NowDrag {
         stage.ended(why);
     }
 
-    private boolean interrupted() {
+    /** Ends the drag when the stage says something interrupted it; whether it did. */
+    private boolean endIfInterrupted() {
         Interruption why = stage.interruption();
         if (why == Interruption.NONE) {
             return false;
@@ -208,8 +217,9 @@ final class NowDrag {
         return true;
     }
 
+    /** A frame of the ticker, which starts with the drag and stops in {@link #end}: no frame comes after it. */
     private void frame() {
-        if (phase != Phase.DRAGGING || interrupted()) {
+        if (endIfInterrupted()) {
             return;
         }
         long now = clock.getAsLong();
