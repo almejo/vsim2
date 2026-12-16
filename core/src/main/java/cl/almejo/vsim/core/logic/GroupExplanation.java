@@ -75,18 +75,7 @@ public record GroupExplanation(Term term, Minimization.Form form, List<VariableR
             throw new IllegalArgumentException("the term uses inputs beyond " + inputCount + ": " + term);
         }
         boolean sumOfProducts = form == Minimization.Form.SUM_OF_PRODUCTS;
-        List<VariableRole> variables = new ArrayList<>();
-        for (int input = 0; input < inputCount; input++) {
-            String name = spec.inputNames().get(input);
-            if (!term.uses(input, inputCount)) {
-                variables.add(new VariableRole(input, name, VariableBehavior.CHANGES, ""));
-                continue;
-            }
-            boolean value = term.valueOf(input, inputCount);
-            String literal = sumOfProducts ? TermText.productLiteral(name, value) : TermText.sumLiteral(name, value);
-            variables.add(new VariableRole(input, name,
-                    value ? VariableBehavior.STAYS_ONE : VariableBehavior.STAYS_ZERO, literal));
-        }
+        List<VariableRole> variables = variableRoles(term, spec, sumOfProducts);
         String termText = sumOfProducts
                 ? TermText.product(term, spec.inputNames())
                 : TermText.sum(term, spec.inputNames());
@@ -102,6 +91,30 @@ public record GroupExplanation(Term term, Minimization.Form form, List<VariableR
             }
         }
 
+        List<AlgebraStep> steps = algebraSteps(term, inputCount, cellTerms);
+        return new GroupExplanation(term, form, variables, termText, cellTerms, steps, dontCareRows);
+    }
+
+    /** How each input behaves across the group: it changes, or stays at one value (with its literal in the term). */
+    private static List<VariableRole> variableRoles(Term term, TruthTableSpec spec, boolean sumOfProducts) {
+        int inputCount = spec.inputCount();
+        List<VariableRole> variables = new ArrayList<>();
+        for (int input = 0; input < inputCount; input++) {
+            String name = spec.inputNames().get(input);
+            if (!term.uses(input, inputCount)) {
+                variables.add(new VariableRole(input, name, VariableBehavior.CHANGES, ""));
+                continue;
+            }
+            boolean value = term.valueOf(input, inputCount);
+            String literal = sumOfProducts ? TermText.productLiteral(name, value) : TermText.sumLiteral(name, value);
+            variables.add(new VariableRole(input, name,
+                    value ? VariableBehavior.STAYS_ONE : VariableBehavior.STAYS_ZERO, literal));
+        }
+        return variables;
+    }
+
+    /** The reduction of the group's cells, one step per input that changes: the cells that differ in it combine. */
+    private static List<AlgebraStep> algebraSteps(Term term, int inputCount, List<Term> cellTerms) {
         List<AlgebraStep> steps = new ArrayList<>();
         List<Term> current = cellTerms;
         for (int input = 0; input < inputCount; input++) {
@@ -123,7 +136,7 @@ public record GroupExplanation(Term term, Minimization.Form form, List<VariableR
             steps.add(new AlgebraStep(input, combinations));
             current = next;
         }
-        return new GroupExplanation(term, form, variables, termText, cellTerms, steps, dontCareRows);
+        return steps;
     }
 
     /** How many cells the group covers (1, 2, 4, 8 or 16). */

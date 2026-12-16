@@ -198,14 +198,11 @@ public final class WireRouter {
         GridPoint start = walk.start();
         int net = walk.net();
         Predicate<GridPoint> goal = walk.goal();
-        Predicate<GridPoint> allowed = walk.allowed();
         int mostStates = walk.limits().mostStates();
-        int longestWire = walk.limits().longestWire();
-        ToIntFunction<GridPoint> estimate = walk.estimate();
         Passage passage = walk.passage();
         PriorityQueue<Step> pending = new PriorityQueue<>(BEST_FIRST);
         int first = states.add(start, START, 0, StateTable.NONE);
-        pending.add(new Step(first, 0, 0, estimate.applyAsInt(start)));
+        pending.add(new Step(first, 0, 0, walk.estimate().applyAsInt(start)));
         while (!pending.isEmpty() && states.size() < mostStates) {
             Step step = pending.poll();
             int slot = step.slot();
@@ -213,39 +210,51 @@ public final class WireRouter {
                 continue;
             }
             GridPoint point = states.point(slot);
-            int heading = states.heading(slot);
             if (!point.equals(start) && goal.test(point) && !passage.isCrossing(point, net)) {
                 return Optional.of(corners(slot, states));
             }
-            boolean crossing = heading != START && passage.isCrossing(point, net);
-            for (int direction = 0; direction < DIRECTIONS.length; direction++) {
-                if (crossing && direction != heading) {
-                    continue;
-                }
-                GridPoint next = point.translate(DIRECTIONS[direction][0], DIRECTIONS[direction][1]);
-                int passing = allowed.test(next) ? passage.cost(next, net, direction % 2 == 0) : BLOCKED;
-                if (passing < 0) {
-                    continue;
-                }
-                int left = estimate.applyAsInt(next);
-                int length = step.length() + 1;
-                if ((long) length + left > longestWire) {
-                    continue;
-                }
-                boolean bends = heading != START && direction != heading;
-                int cost = step.cost() + 1 + passing + (bends ? BEND_COST : 0);
-                int nextSlot = states.slotOf(next, direction);
-                if (nextSlot == StateTable.NONE) {
-                    nextSlot = states.add(next, direction, cost, slot);
-                } else if (cost < states.cost(nextSlot)) {
-                    states.update(nextSlot, cost, slot);
-                } else {
-                    continue;
-                }
-                pending.add(new Step(nextSlot, cost, length, cost + left));
-            }
+            expand(walk, states, pending, step, point);
         }
         return Optional.empty();
+    }
+
+    /** Queues the places next to {@code point}, the place {@code step} reached, that a wire may go on to. */
+    private static void expand(Walk walk, StateTable states, PriorityQueue<Step> pending, Step step,
+                               GridPoint point) {
+        int net = walk.net();
+        Predicate<GridPoint> allowed = walk.allowed();
+        int longestWire = walk.limits().longestWire();
+        ToIntFunction<GridPoint> estimate = walk.estimate();
+        Passage passage = walk.passage();
+        int slot = step.slot();
+        int heading = states.heading(slot);
+        boolean crossing = heading != START && passage.isCrossing(point, net);
+        for (int direction = 0; direction < DIRECTIONS.length; direction++) {
+            if (crossing && direction != heading) {
+                continue;
+            }
+            GridPoint next = point.translate(DIRECTIONS[direction][0], DIRECTIONS[direction][1]);
+            int passing = allowed.test(next) ? passage.cost(next, net, direction % 2 == 0) : BLOCKED;
+            if (passing < 0) {
+                continue;
+            }
+            int left = estimate.applyAsInt(next);
+            int length = step.length() + 1;
+            if ((long) length + left > longestWire) {
+                continue;
+            }
+            boolean bends = heading != START && direction != heading;
+            int cost = step.cost() + 1 + passing + (bends ? BEND_COST : 0);
+            int nextSlot = states.slotOf(next, direction);
+            if (nextSlot == StateTable.NONE) {
+                nextSlot = states.add(next, direction, cost, slot);
+            } else if (cost < states.cost(nextSlot)) {
+                states.update(nextSlot, cost, slot);
+            } else {
+                continue;
+            }
+            pending.add(new Step(nextSlot, cost, length, cost + left));
+        }
     }
 
     /** The start, every bend and the goal of the path that ends at {@code last}. */

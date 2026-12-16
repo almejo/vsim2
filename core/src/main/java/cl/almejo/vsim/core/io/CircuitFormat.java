@@ -444,7 +444,23 @@ public final class CircuitFormat {
         ComponentTypeRegistry local = registry.copy();
         local.addResolver(SubcircuitTypes.resolverFor(document));
         DefinitionEntries.readInto(document, entries(file.definitions()), local);
-        for (ComponentEntry entry : entries(file.components())) {
+        readComponents(document, local, entries(file.components()));
+        readEntries(document, entries(file.wires()), "wires", WireEntry::id, CircuitFormat::wire);
+        readEntries(document, entries(file.labels()), "labels", LabelEntry::id, CircuitFormat::label);
+        readEntries(document, entries(file.frames()), "frames", FrameEntry::id, CircuitFormat::frame);
+        readEntries(document, entries(file.stickyNotes()), "stickyNotes", StickyNoteEntry::id,
+                CircuitFormat::stickyNote);
+        document.setProbes(probes(entries(file.probes())));
+        document.setGuides(guides);
+        document.setSimulationSpeed(speed(file.simulationSpeed()));
+        document.setHistoryOverride(historyOverride(file.historyOverride()));
+        return document;
+    }
+
+    /** The components of the file, each with its type resolved against {@code local} and its parameters checked. */
+    private void readComponents(CircuitDocument document, ComponentTypeRegistry local,
+                                List<ComponentEntry> components) throws CircuitFormatException {
+        for (ComponentEntry entry : components) {
             requireEntry(entry, "components");
             ComponentType type = local.find(entry.type()).orElseThrow(() -> new CircuitFormatException(
                     CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE, String.valueOf(entry.type())));
@@ -457,43 +473,20 @@ public final class CircuitFormat {
                 throw exception.atElement("components", entry.id(), entry.type());
             }
         }
-        for (WireEntry entry : entries(file.wires())) {
-            requireEntry(entry, "wires");
+    }
+
+    /** Adds what each entry of {@code key} reads to {@code document}; a refusal names the entry it came from. */
+    private static <T> void readEntries(CircuitDocument document, List<T> entries, String key,
+                                        Function<T, String> idOf, Function<T, DocumentElement> reader)
+            throws CircuitFormatException {
+        for (T entry : entries) {
+            requireEntry(entry, key);
             try {
-                add(document, () -> wire(entry));
+                add(document, () -> reader.apply(entry));
             } catch (CircuitFormatException exception) {
-                throw exception.atElement("wires", entry.id(), null);
+                throw exception.atElement(key, idOf.apply(entry), null);
             }
         }
-        for (LabelEntry entry : entries(file.labels())) {
-            requireEntry(entry, "labels");
-            try {
-                add(document, () -> label(entry));
-            } catch (CircuitFormatException exception) {
-                throw exception.atElement("labels", entry.id(), null);
-            }
-        }
-        for (FrameEntry entry : entries(file.frames())) {
-            requireEntry(entry, "frames");
-            try {
-                add(document, () -> frame(entry));
-            } catch (CircuitFormatException exception) {
-                throw exception.atElement("frames", entry.id(), null);
-            }
-        }
-        for (StickyNoteEntry entry : entries(file.stickyNotes())) {
-            requireEntry(entry, "stickyNotes");
-            try {
-                add(document, () -> stickyNote(entry));
-            } catch (CircuitFormatException exception) {
-                throw exception.atElement("stickyNotes", entry.id(), null);
-            }
-        }
-        document.setProbes(probes(entries(file.probes())));
-        document.setGuides(guides);
-        document.setSimulationSpeed(speed(file.simulationSpeed()));
-        document.setHistoryOverride(historyOverride(file.historyOverride()));
-        return document;
     }
 
     /** The JSON tree of {@code json}; {@code null} or malformed text is {@code INVALID_JSON}. */

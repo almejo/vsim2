@@ -188,7 +188,8 @@ public final class ConvertedSelection {
         if (!DefinitionBuilder.sameOrder(pinOrder, defaultPinOrder())) {
             throw new IllegalArgumentException("the pin order must list each pin once: " + pinOrder);
         }
-        return DefinitionBuilder.assemble(document, ids, id, name, pinOrder, pinNames(), renamed, keepMemoryLinks, registry);
+        return DefinitionBuilder.assemble(document, ids, id, name,
+                new DefinitionBuilder.PinNaming(pinOrder, pinNames(), renamed), keepMemoryLinks, registry);
     }
 
     /**

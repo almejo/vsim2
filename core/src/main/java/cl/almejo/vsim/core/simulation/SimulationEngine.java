@@ -352,6 +352,19 @@ public final class SimulationEngine {
             }
             nextNets.put(net.id, net);
         }
+        addPrivateNets(nextNets);
+        nets = nextNets;
+        aliasRoots = nextAliases;
+        nets.values().forEach(net -> net.resolve(now()));
+        initializeCreated(created);
+        // Apply zero-delay drives due now (initial values of new components) before notifying inputs,
+        // so replacing a component never exposes a transient Z to its neighbours.
+        scheduler.runUntil(now());
+        nets.values().forEach(this::deliver);
+    }
+
+    /** A net of its own for each pin the netlist leaves unconnected, so every pin has one. */
+    private void addPrivateNets(Map<String, RuntimeNet> nextNets) {
         for (ComponentInstance instance : instances.values()) {
             for (PinState pin : instance.pins) {
                 if (pin.net == null) {
@@ -363,19 +376,15 @@ public final class SimulationEngine {
                 }
             }
         }
-        nets = nextNets;
-        aliasRoots = nextAliases;
-        nets.values().forEach(net -> net.resolve(now()));
+    }
+
+    private void initializeCreated(List<ComponentInstance> created) {
         for (ComponentInstance instance : created) {
             for (PinState pin : instance.pins) {
                 pin.lastSeen = instance.input(pin.index);
             }
             instance.behavior.initialize(instance);
         }
-        // Apply zero-delay drives due now (initial values of new components) before notifying inputs,
-        // so replacing a component never exposes a transient Z to its neighbours.
-        scheduler.runUntil(now());
-        nets.values().forEach(this::deliver);
     }
 
     private static void validate(FlatCircuit circuit) {
