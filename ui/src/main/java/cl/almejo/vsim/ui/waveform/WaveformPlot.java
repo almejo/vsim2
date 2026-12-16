@@ -195,7 +195,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
         if (color == null) {
             return;
         }
-        int thickness = Math.max(2, WaveformPainter.scaled(2));
+        int thickness = WaveformPainter.focusRingWidth();
         graphics.setColor(color);
         graphics.setStroke(new BasicStroke(thickness));
         graphics.drawRect(thickness / 2, thickness / 2, getWidth() - thickness, getHeight() - thickness);

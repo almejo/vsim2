@@ -248,10 +248,18 @@ public final class WaveformPainter {
         }
     }
 
-    /** Where the line of «now» starts: inside the plot when now is its right edge; past {@code width} out of sight. */
+    /** How wide the plot's focus ring is; the line of now keeps clear of it at the right edge. */
+    static int focusRingWidth() {
+        return Math.max(2, scaled(2));
+    }
+
+    /**
+     * Where the line of «now» starts: inside the plot, beside the focus ring, when now is its right edge; past
+     * {@code width} out of sight.
+     */
     private static double nowLeft(TimeAxis axis, long now, int width) {
         double x = Math.floor(axis.xOf(now));
-        return x <= width ? Math.min(x, width - scaled(NOW_WIDTH)) : x;
+        return x <= width ? Math.min(x, width - focusRingWidth() - scaled(NOW_WIDTH)) : x;
     }
 
     /** The middle of the line of «now», where the ruler's handle points. */

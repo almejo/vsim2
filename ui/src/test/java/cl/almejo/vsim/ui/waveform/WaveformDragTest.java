@@ -24,9 +24,12 @@ import org.junit.jupiter.api.Test;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics2D;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
@@ -159,6 +162,33 @@ class WaveformDragTest {
     private void assertNothingLeftRunning() {
         assertThat(ticker.isRunning()).isFalse();
         assertThat(panel.marks().dragging()).isFalse();
+    }
+
+    @Test
+    void atTheRightEdgeTheFocusRingLeavesTheLineOfNowInSightDownToTheBottom() {
+        onEventThread(() -> {
+            Object originalFocusColor = UIManager.get("Component.focusColor");
+            UIManager.put("Component.focusColor", Color.BLUE);
+            try {
+                for (FocusListener listener : panel.plot().getFocusListeners()) {
+                    listener.focusGained(new FocusEvent(panel.plot(), FocusEvent.FOCUS_GAINED));
+                }
+                int height = panel.plot().getHeight();
+                BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
+                Graphics2D graphics = image.createGraphics();
+                panel.plot().paint(graphics);
+                graphics.dispose();
+
+                int middle = (int) nowX();
+                assertThat(middle).as("at the right edge").isGreaterThan(WIDTH - 10);
+                for (int y : List.of(10, height / 2, height - 10)) {
+                    assertThat(new Color(image.getRGB(middle, y))).isEqualTo(panel.scheme().waveNow());
+                    assertThat(new Color(image.getRGB(WIDTH - 1, y))).as("the ring").isEqualTo(Color.BLUE);
+                }
+            } finally {
+                UIManager.put("Component.focusColor", originalFocusColor);
+            }
+        });
     }
 
     @Test
