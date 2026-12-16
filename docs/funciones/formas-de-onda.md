@@ -30,7 +30,7 @@ La línea roja de «ahora» se puede arrastrar para llevar el circuito a cualqui
 - **Esc:** mientras arrastras, devuelve todo a donde estaba al empezar, en pausa.
 - **«Seguir»:** queda prendido pero espera: la vista no se mueve durante el arrastre ni al soltar. Vuelve a actuar cuando la simulación se mueve de otra forma (▶, ◀, un paso, la IA) o al apretarlo; si estaba apagado, sigue apagado.
 - **Rueda, zoom y teclas:** la rueda, el zoom, ← / →, Supr y Retroceso se ignoran durante el arrastre; después valen como siempre.
-- **Sin pasos:** arrastrar no publica un paso: no se iluminan cables ni se mueve el cursor.
+- **Sin pasos:** arrastrar no publica un paso, así que no se iluminan cables, y el cursor no salta a «ahora» como con un paso (solo acompaña a la línea si ya estaba justo ahí).
 - **Sin historia:** con la historia apagada la manija se ve gris, con cursor de prohibido y el tooltip «Activa Simulación ▸ Guardar historia para volver atrás»; si intentas arrastrarla, la franja dice lo mismo. Nunca se esconde.
-- **Clic derecho en las ondas:** «Llevar la simulación a este instante (t = …)» pausa, va ahí y se queda, con las mismas reglas que un arrastre; no mueve el cursor. Se ve apagado, diciendo por qué, si la historia está apagada, el instante es anterior al más antiguo guardado o todavía no se simuló.
+- **Clic derecho en las ondas:** «Llevar la simulación a este instante (t = …)» pausa, va ahí y se queda, con las mismas reglas que un arrastre; no mueve el cursor. Queda apagado y dice por qué si la historia está apagada, el instante es anterior al más antiguo guardado o todavía no se simuló.
 - **Lo anterior a la historia:** con la historia prendida, lo grabado antes de su instante más antiguo se ve rayado y velado, con una línea fina en el borde y «sin historia» donde cabe. Al ir hacia atrás, una línea fina marca el último instante simulado.
