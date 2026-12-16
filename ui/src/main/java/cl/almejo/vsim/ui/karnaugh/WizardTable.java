@@ -58,43 +58,51 @@ final class WizardTable extends JTable {
         sizeColumns();
         model.addListener(this::modelChanged);
         hover.addListener(this::repaint);
-        MouseAdapter mouse = new MouseAdapter() {
-            @Override
-            public void mouseMoved(MouseEvent event) {
-                hover.setRow(rowAtPoint(event.getPoint()));
-            }
-
-            @Override
-            public void mouseExited(MouseEvent event) {
-                hover.setRow(-1);
-            }
-
-            @Override
-            public void mousePressed(MouseEvent event) {
-                if (editsCells && event.getButton() == MouseEvent.BUTTON1) {
-                    int row = rowAtPoint(event.getPoint());
-                    int output = outputOf(columnAtPoint(event.getPoint()));
-                    if (row >= 0 && output >= 0) {
-                        model.cycle(output, row);
-                    }
-                }
-            }
-        };
+        MouseAdapter mouse = new TableMouse();
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
         if (editable) {
-            bindKey("karnaugh.zero", (output, row) -> model.setValue(output, row, LogicValue.ZERO),
-                    StandardKeys.ZERO, StandardKeys.ZERO_ON_KEYPAD);
-            bindKey("karnaugh.one", (output, row) -> model.setValue(output, row, LogicValue.ONE),
-                    StandardKeys.ONE, StandardKeys.ONE_ON_KEYPAD);
-            bindKey("karnaugh.dontCare", (output, row) -> model.setValue(output, row, LogicValue.DONT_CARE),
-                    FixedKeys.KARNAUGH_DONT_CARE);
-            bindKey("karnaugh.cycle", model::cycle, StandardKeys.SPACE);
-            // Shift+X (an upper-case X) writes X too.
-            KeyStroke shiftX = FixedKeys.KARNAUGH_DONT_CARE_UPPER_CASE;
-            getInputMap(JComponent.WHEN_FOCUSED).put(shiftX, "karnaugh.dontCare");
-            boundKeys.add(shiftX);
+            bindEditingKeys();
         }
+    }
+
+    /** The pointer: hovering lights the row in the maps, a left click changes the cell it is on. */
+    private final class TableMouse extends MouseAdapter {
+        @Override
+        public void mouseMoved(MouseEvent event) {
+            hover.setRow(rowAtPoint(event.getPoint()));
+        }
+
+        @Override
+        public void mouseExited(MouseEvent event) {
+            hover.setRow(-1);
+        }
+
+        @Override
+        public void mousePressed(MouseEvent event) {
+            if (editsCells && event.getButton() == MouseEvent.BUTTON1) {
+                int row = rowAtPoint(event.getPoint());
+                int output = outputOf(columnAtPoint(event.getPoint()));
+                if (row >= 0 && output >= 0) {
+                    model.cycle(output, row);
+                }
+            }
+        }
+    }
+
+    /** 0, 1, X and Space write the cell under the cursor. */
+    private void bindEditingKeys() {
+        bindKey("karnaugh.zero", (output, row) -> model.setValue(output, row, LogicValue.ZERO),
+                StandardKeys.ZERO, StandardKeys.ZERO_ON_KEYPAD);
+        bindKey("karnaugh.one", (output, row) -> model.setValue(output, row, LogicValue.ONE),
+                StandardKeys.ONE, StandardKeys.ONE_ON_KEYPAD);
+        bindKey("karnaugh.dontCare", (output, row) -> model.setValue(output, row, LogicValue.DONT_CARE),
+                FixedKeys.KARNAUGH_DONT_CARE);
+        bindKey("karnaugh.cycle", model::cycle, StandardKeys.SPACE);
+        // Shift+X (an upper-case X) writes X too.
+        KeyStroke shiftX = FixedKeys.KARNAUGH_DONT_CARE_UPPER_CASE;
+        getInputMap(JComponent.WHEN_FOCUSED).put(shiftX, "karnaugh.dontCare");
+        boundKeys.add(shiftX);
     }
 
     /** Off for good: the table only shows the values (the table of «Circuito desde expresiones» in the wizard). */

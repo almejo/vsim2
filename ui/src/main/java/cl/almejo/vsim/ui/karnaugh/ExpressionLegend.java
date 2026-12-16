@@ -70,41 +70,7 @@ final class ExpressionLegend extends VerticalScrollPanel {
         Paragraph instructions = new Paragraph(Messages.text("expressions.legend.instructions"));
         content.add(instructions, "span 4, growx, " + Paragraphs.WRAP + ", gapbottom 8");
         for (Row row : Row.values()) {
-            JLabel name = new JLabel(Messages.text(row.nameKey));
-            name.setFont(name.getFont().deriveFont(Font.BOLD));
-            names.put(row, name);
-            content.add(name, "top");
-            if (row.insertion.isEmpty()) {
-                content.add(new JLabel(""), "top");
-            } else {
-                JButton button = new OutlinedButton(row.insertion);
-                button.setToolTipText(Messages.text("expressions.legend.insert"));
-                button.setFocusable(false); // the caret stays in the line being typed
-                button.putClientProperty("JComponent.minimumWidth", BUTTON_WIDTH); // FlatLaf's default is wider
-                // Flat and light, like a toolbar button (the legend is a reference, not a row of commands), with a faint
-                // outline so it still reads as clickable before the mouse is over it.
-                button.putClientProperty("JButton.buttonType", "toolBarButton");
-                button.setFont(button.getFont().deriveFont(Font.BOLD));
-                button.addActionListener(event -> insert.accept(row.insertion));
-                buttons.put(row, button);
-                content.add(button, "top, sg insert");
-            }
-            // The detail wraps only when the dialog is too narrow for the row; the example never does.
-            Paragraph detail = new Paragraph(Messages.text(row.detailKey));
-            details.put(row, detail);
-            if (row.exampleKey == null) {
-                content.add(detail, "span 2, growx, wmin 80");
-            } else {
-                content.add(detail, "growx, wmin 80");
-                JLabel example = new JLabel(Messages.text(row.exampleKey)) {
-                    @Override
-                    public Color getForeground() {
-                        return WizardColors.sidePanelMuted();
-                    }
-                };
-                examples.put(row, example);
-                content.add(example, "top");
-            }
+            addRow(row, insert);
         }
         toggle.setFocusable(false);
         toggle.addActionListener(event -> setExpanded(!expanded));
@@ -117,6 +83,45 @@ final class ExpressionLegend extends VerticalScrollPanel {
         add(header, BorderLayout.NORTH);
         add(content, BorderLayout.CENTER);
         setExpanded(true);
+    }
+
+    /** One row of the legend: its name, the button typing its notation (if any), its detail and its example. */
+    private void addRow(Row row, Consumer<String> insert) {
+        JLabel name = new JLabel(Messages.text(row.nameKey));
+        name.setFont(name.getFont().deriveFont(Font.BOLD));
+        names.put(row, name);
+        content.add(name, "top");
+        if (row.insertion.isEmpty()) {
+            content.add(new JLabel(""), "top");
+        } else {
+            JButton button = new OutlinedButton(row.insertion);
+            button.setToolTipText(Messages.text("expressions.legend.insert"));
+            button.setFocusable(false); // the caret stays in the line being typed
+            button.putClientProperty("JComponent.minimumWidth", BUTTON_WIDTH); // FlatLaf's default is wider
+            // Flat and light, like a toolbar button (the legend is a reference, not a row of commands), with a faint
+            // outline so it still reads as clickable before the mouse is over it.
+            button.putClientProperty("JButton.buttonType", "toolBarButton");
+            button.setFont(button.getFont().deriveFont(Font.BOLD));
+            button.addActionListener(event -> insert.accept(row.insertion));
+            buttons.put(row, button);
+            content.add(button, "top, sg insert");
+        }
+        // The detail wraps only when the dialog is too narrow for the row; the example never does.
+        Paragraph detail = new Paragraph(Messages.text(row.detailKey));
+        details.put(row, detail);
+        if (row.exampleKey == null) {
+            content.add(detail, "span 2, growx, wmin 80");
+        } else {
+            content.add(detail, "growx, wmin 80");
+            JLabel example = new JLabel(Messages.text(row.exampleKey)) {
+                @Override
+                public Color getForeground() {
+                    return WizardColors.sidePanelMuted();
+                }
+            };
+            examples.put(row, example);
+            content.add(example, "top");
+        }
     }
 
     /**
