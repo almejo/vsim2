@@ -192,78 +192,84 @@ final class ShapeCanvas extends JPanel {
         setLayout(null);
         setFocusable(true);
         setToolTipText(Messages.text("shape.canvas.hint"));
-        MouseAdapter mouse = new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                press(event);
-            }
-
-            @Override
-            public void mouseDragged(MouseEvent event) {
-                drag(event);
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent event) {
-                release(event);
-            }
-
-            @Override
-            public void mouseClicked(MouseEvent event) {
-                click(event);
-            }
-
-            @Override
-            public void mouseMoved(MouseEvent event) {
-                pointerMoved(event);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent event) {
-                hoveredPin = Optional.empty();
-                hoveredText = -1;
-                insertion = Optional.empty();
-                removal = Optional.empty();
-                curveTarget = Optional.empty();
-                hoveredHandle = Optional.empty();
-                repaint();
-            }
-
-            @Override
-            public void mouseWheelMoved(MouseWheelEvent event) {
-                if (event.isControlDown()) {
-                    // The main editor's wheel zoom: one step per notch, the point under the cursor stays put.
-                    zoomAt(event.getX(), event.getY(),
-                            zoom() * Math.pow(Viewport.ZOOM_STEP, -event.getPreciseWheelRotation()));
-                } else {
-                    fitPending = false;
-                    viewport.panBy(0, -event.getPreciseWheelRotation() * 24);
-                    repaint();
-                }
-            }
-        };
+        MouseAdapter mouse = new CanvasMouse();
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
         addMouseWheelListener(mouse);
-        addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent event) {
-                if (event.getKeyCode() == KeyEvent.VK_SHIFT) {
-                    shiftChanged(true);
-                } else if (event.getKeyCode() == KeyEvent.VK_CONTROL) {
-                    controlChanged(true);
-                }
-            }
+        addKeyListener(new CanvasKeys());
+    }
 
-            @Override
-            public void keyReleased(KeyEvent event) {
-                if (event.getKeyCode() == KeyEvent.VK_SHIFT) {
-                    shiftChanged(false);
-                } else if (event.getKeyCode() == KeyEvent.VK_CONTROL) {
-                    controlChanged(false);
-                }
+    /** The pointer: presses, drags, clicks and the wheel go to the tool's methods of this canvas. */
+    private final class CanvasMouse extends MouseAdapter {
+        @Override
+        public void mousePressed(MouseEvent event) {
+            press(event);
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent event) {
+            drag(event);
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent event) {
+            release(event);
+        }
+
+        @Override
+        public void mouseClicked(MouseEvent event) {
+            click(event);
+        }
+
+        @Override
+        public void mouseMoved(MouseEvent event) {
+            pointerMoved(event);
+        }
+
+        @Override
+        public void mouseExited(MouseEvent event) {
+            hoveredPin = Optional.empty();
+            hoveredText = -1;
+            insertion = Optional.empty();
+            removal = Optional.empty();
+            curveTarget = Optional.empty();
+            hoveredHandle = Optional.empty();
+            repaint();
+        }
+
+        @Override
+        public void mouseWheelMoved(MouseWheelEvent event) {
+            if (event.isControlDown()) {
+                // The main editor's wheel zoom: one step per notch, the point under the cursor stays put.
+                zoomAt(event.getX(), event.getY(),
+                        zoom() * Math.pow(Viewport.ZOOM_STEP, -event.getPreciseWheelRotation()));
+            } else {
+                fitPending = false;
+                viewport.panBy(0, -event.getPreciseWheelRotation() * 24);
+                repaint();
             }
-        });
+        }
+    }
+
+    /** Shift and Ctrl change what a drag does while they are held. */
+    private final class CanvasKeys extends KeyAdapter {
+        @Override
+        public void keyPressed(KeyEvent event) {
+            if (event.getKeyCode() == KeyEvent.VK_SHIFT) {
+                shiftChanged(true);
+            } else if (event.getKeyCode() == KeyEvent.VK_CONTROL) {
+                controlChanged(true);
+            }
+        }
+
+        @Override
+        public void keyReleased(KeyEvent event) {
+            if (event.getKeyCode() == KeyEvent.VK_SHIFT) {
+                shiftChanged(false);
+            } else if (event.getKeyCode() == KeyEvent.VK_CONTROL) {
+                controlChanged(false);
+            }
+        }
     }
 
     void setTool(ShapeTool selected) {
@@ -847,10 +853,7 @@ final class ShapeCanvas extends JPanel {
         pointer = where;
         lastDragPoint = where;
         if (panning) {
-            fitPending = false;
-            viewport.panBy(where.x - pressed.x, where.y - pressed.y);
-            pressed = where;
-            repaint();
+            dragPan(where);
             return;
         }
         if (isPathTool()) {
@@ -880,16 +883,11 @@ final class ShapeCanvas extends JPanel {
                 }
                 dragPin(where, shift);
             } else if (tool == ShapeTool.NODES && nodeDrag && nodeIndex >= 0) {
-                SymbolPoint original = chosenPoint((SymbolPath) beforeDrag.elements().get(pathIndex));
-                SymbolPoint target = shift ? axisLocked(original, end) : end;
-                dragging = beforeDrag.moveNode(pathIndex, nodeIndex, target, snap);
-                dragTip = Optional.of(Messages.text("shape.drag.axis"));
+                dragNode(end, shift);
             } else if (rubberBand) {
                 dragBand(end);
             } else if (tool == ShapeTool.SELECT || tool == ShapeTool.NODES) {
-                SymbolPoint moved = shift ? axisLocked(start, end) : end;
-                dragging = beforeDrag.moveSelection(moved.x() - start.x(), moved.y() - start.y(), snap);
-                dragTip = Optional.of(Messages.text("shape.drag.axis"));
+                dragSelection(end, shift);
             } else {
                 dragNewFigure(end, shift);
             }
@@ -899,6 +897,28 @@ final class ShapeCanvas extends JPanel {
             // A constrained figure at the box edge can be invalid until the pointer returns inside.
             preview.accept(dragging == null ? beforeDrag : dragging);
         }
+    }
+
+    private void dragPan(Point where) {
+        fitPending = false;
+        viewport.panBy(where.x - pressed.x, where.y - pressed.y);
+        pressed = where;
+        repaint();
+    }
+
+    /** Nodos: the grabbed node follows the pointer (along one axis with Shift). */
+    private void dragNode(SymbolPoint end, boolean shift) {
+        SymbolPoint original = chosenPoint((SymbolPath) beforeDrag.elements().get(pathIndex));
+        SymbolPoint target = shift ? axisLocked(original, end) : end;
+        dragging = beforeDrag.moveNode(pathIndex, nodeIndex, target, snap);
+        dragTip = Optional.of(Messages.text("shape.drag.axis"));
+    }
+
+    /** Selección or Nodos: the selected figures follow the pointer (along one axis with Shift). */
+    private void dragSelection(SymbolPoint end, boolean shift) {
+        SymbolPoint moved = shift ? axisLocked(start, end) : end;
+        dragging = beforeDrag.moveSelection(moved.x() - start.x(), moved.y() - start.y(), snap);
+        dragTip = Optional.of(Messages.text("shape.drag.axis"));
     }
 
     /** Nodos or «Curvar tramo»: the grabbed handle follows the pointer (along one axis with Shift). */
@@ -1433,6 +1453,11 @@ final class ShapeCanvas extends JPanel {
         if (!hoveredPin.equals(wasHoveredPin) || hoveredText != wasHoveredText) {
             repaint();
         }
+        showHoverFeedback(event);
+    }
+
+    /** The cursor and the hint the tool gives over what the pointer is on; the first case that fits decides. */
+    private void showHoverFeedback(MouseEvent event) {
         if (isNodeTool()) {
             controlHeld = event.isControlDown();
             hoverNodeTool(event.getPoint());

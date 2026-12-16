@@ -112,16 +112,14 @@ final class AppearanceFeatures {
         }
         ComponentDefinition starting = source.get();
         Optional<Component> instance = instanceId.flatMap(id -> document().component(id));
-        ComponentAppearance draft = instance.flatMap(Component::appearance).orElseGet(() -> ComponentAppearance.of(source.get()));
-        ShapeEditScope scope = instanceId.isPresent() ? ShapeEditScope.INSTANCE : libraryScope
-                ? ShapeEditScope.LIBRARY_DEFINITION : ShapeEditScope.CIRCUIT_DEFINITION;
+        ComponentAppearance draft = instance.flatMap(Component::appearance)
+                .orElseGet(() -> ComponentAppearance.of(source.get()));
+        ShapeEditScope scope = startingScope(instanceId, libraryScope);
         Optional<DefinitionBundle> librarySnapshot = library.library().find(definitionId);
         while (true) {
             boolean appliesToCircuit = !libraryScope || librarySnapshot.filter(this::matchesCircuitBundle).isPresent();
-            List<String> parents = appliesToCircuit
-                    ? DefinitionUpdateSafety.containingNames(circuit().document(), definitionId) : List.of();
-            ShapeEditRequest request = buildRequest(starting, draft, scope, instanceId, instance, definitionId,
-                    libraryScope, appliesToCircuit, parents);
+            ShapeEditRequest request = buildRequest(starting, draft, scope,
+                    new EditedShape(instanceId, definitionId, libraryScope), instance, appliesToCircuit);
             Optional<ShapeEditResult> result = editor.edit(view, request);
             if (result.isEmpty()) {
                 return;
@@ -136,8 +134,8 @@ final class AppearanceFeatures {
                 return;
             }
             Optional<DefinitionBundle> latestBundle = library.library().find(definitionId);
-            if (!latest.get().equals(starting) || !latestInstance.equals(instance)
-                    || libraryScope && !latestBundle.equals(librarySnapshot)) {
+            if (changedMeanwhile(starting, latest.get(), instance, latestInstance, libraryScope, librarySnapshot,
+                    latestBundle)) {
                 if (!prompts.reopenStale(view)) {
                     return;
                 }
@@ -148,28 +146,68 @@ final class AppearanceFeatures {
                 librarySnapshot = latestBundle;
                 continue;
             }
-            ComponentAppearance originalEffective = instance.flatMap(Component::appearance)
-                    .orElseGet(() -> ComponentAppearance.of(latest.get()));
-            if (scope == ShapeEditScope.INSTANCE && draft.equals(originalEffective)
-                    && request.initialScope() == ShapeEditScope.INSTANCE
-                    || scope != ShapeEditScope.INSTANCE && draft.equals(ComponentAppearance.of(starting))) {
-                        return;
-                    }
-            try {
-                if (apply(scope, draft, starting, instanceId, definitionId, appliesToCircuit, latestBundle)) {
-                    return;
-                }
-            } catch (UnsafeDefinitionUpdateException exception) {
-                dialogs.showMessage(view, Messages.format(exception.messageKey(),
-                        String.join(", ", exception.containingNames())));
+            if (changesNothing(scope, draft, request.initialScope(), starting, instance.flatMap(Component::appearance)
+                    .orElseGet(() -> ComponentAppearance.of(latest.get())))) {
+                return;
+            }
+            if (applyOrExplain(scope, draft, starting, instanceId, definitionId, appliesToCircuit, latestBundle)) {
+                return;
             }
         }
     }
 
+    private static ShapeEditScope startingScope(Optional<ElementId> instanceId, boolean libraryScope) {
+        if (instanceId.isPresent()) {
+            return ShapeEditScope.INSTANCE;
+        }
+        return libraryScope ? ShapeEditScope.LIBRARY_DEFINITION : ShapeEditScope.CIRCUIT_DEFINITION;
+    }
+
+    /** {@link #apply}, with the refusal of an unsafe definition update told to the user; false when it must go on. */
+    private boolean applyOrExplain(ShapeEditScope scope, ComponentAppearance draft, ComponentDefinition starting,
+                                   Optional<ElementId> instanceId, String definitionId, boolean appliesToCircuit,
+                                   Optional<DefinitionBundle> latestBundle) {
+        try {
+            return apply(scope, draft, starting, instanceId, definitionId, appliesToCircuit, latestBundle);
+        } catch (UnsafeDefinitionUpdateException exception) {
+            dialogs.showMessage(view, Messages.format(exception.messageKey(),
+                    String.join(", ", exception.containingNames())));
+            return false;
+        }
+    }
+
+    /** What the editor is opened on: a piece's own shape, or a definition's, in the circuit or in the library. */
+    private record EditedShape(Optional<ElementId> instanceId, String definitionId, boolean libraryScope) {
+    }
+
+    /**
+     * Whether the shape changed under the user's open editor: the definition, the piece or (for a library
+     * definition) the library's bundle.
+     */
+    private static boolean changedMeanwhile(ComponentDefinition starting, ComponentDefinition latest,
+                                            Optional<Component> instance, Optional<Component> latestInstance,
+                                            boolean libraryScope, Optional<DefinitionBundle> librarySnapshot,
+                                            Optional<DefinitionBundle> latestBundle) {
+        return !latest.equals(starting) || !latestInstance.equals(instance)
+                || libraryScope && !latestBundle.equals(librarySnapshot);
+    }
+
+    /** Whether the accepted draft is the shape the editor was opened with, so there is nothing to apply. */
+    private static boolean changesNothing(ShapeEditScope scope, ComponentAppearance draft,
+                                          ShapeEditScope initialScope, ComponentDefinition starting,
+                                          ComponentAppearance originalEffective) {
+        return scope == ShapeEditScope.INSTANCE && draft.equals(originalEffective)
+                && initialScope == ShapeEditScope.INSTANCE
+                || scope != ShapeEditScope.INSTANCE && draft.equals(ComponentAppearance.of(starting));
+    }
+
     private ShapeEditRequest buildRequest(ComponentDefinition starting, ComponentAppearance draft, ShapeEditScope scope,
-                                          Optional<ElementId> instanceId, Optional<Component> instance,
-                                          String definitionId, boolean libraryScope, boolean appliesToCircuit,
-                                          List<String> parents) {
+                                          EditedShape edited, Optional<Component> instance,
+                                          boolean appliesToCircuit) {
+        List<String> parents = appliesToCircuit
+                ? DefinitionUpdateSafety.containingNames(circuit().document(), edited.definitionId()) : List.of();
+        String definitionId = edited.definitionId();
+        boolean libraryScope = edited.libraryScope();
         int count = (int) circuit().document().components().stream()
                 .filter(piece -> piece.typeId().equals(SubcircuitTypes.typeIdOf(definitionId)))
                 .filter(piece -> piece.appearance().isEmpty()).count();
@@ -178,7 +216,7 @@ final class AppearanceFeatures {
                 && library.library().find(definitionId).filter(this::matchesCircuitBundle).isPresent();
         boolean circuitUsesOtherVersion = libraryScope && !appliesToCircuit
                 && circuit().document().definition(definitionId).isPresent();
-        return new ShapeEditRequest(starting, draft, scope, instanceId.isPresent(),
+        return new ShapeEditRequest(starting, draft, scope, edited.instanceId().isPresent(),
                 !parents.isEmpty(), String.join(", ", parents), count, instanceName, savesToLibrary,
                 circuitUsesOtherVersion);
     }
