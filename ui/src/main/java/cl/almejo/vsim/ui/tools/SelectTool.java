@@ -306,15 +306,7 @@ public final class SelectTool implements Tool {
     private void press(ToolContext context, CanvasMouseEvent event) {
         Optional<DocumentElement> hit = context.hitTester()
                 .elementAt(context.openDocument().document(), event.gridPosition());
-        if (event.button() == CanvasMouseEvent.SECONDARY) {
-            if (isIdle()) {
-                pressSecondary(context, event, hit);
-            } else {
-                cancelGesture(context); // a right press in the middle of a gesture cancels it, like Escape
-            }
-            return;
-        }
-        if (event.button() != CanvasMouseEvent.PRIMARY) {
+        if (pressedWithOtherButton(context, event, hit)) {
             return;
         }
         releaseHeldButton(context); // a new press: the release of the last one was lost
@@ -351,6 +343,25 @@ public final class SelectTool implements Tool {
             pressPin(context, event, pin.get());
             return;
         }
+        pressPlain(context, event, hit);
+    }
+
+    /** A press with the secondary button (the context menu, or the end of a gesture) or any but the primary one. */
+    private boolean pressedWithOtherButton(ToolContext context, CanvasMouseEvent event,
+                                           Optional<DocumentElement> hit) {
+        if (event.button() == CanvasMouseEvent.SECONDARY) {
+            if (isIdle()) {
+                pressSecondary(context, event, hit);
+            } else {
+                cancelGesture(context); // a right press in the middle of a gesture cancels it, like Escape
+            }
+            return true;
+        }
+        return event.button() != CanvasMouseEvent.PRIMARY;
+    }
+
+    /** A plain primary press on a wire not selected, on an element, or on nothing (a rubber band). */
+    private void pressPlain(ToolContext context, CanvasMouseEvent event, Optional<DocumentElement> hit) {
         pressedElement = hit.orElse(null);
         if (hit.isPresent() && hit.get() instanceof Wire pressedWire
                 && !context.selection().contains(pressedWire.id())) {
@@ -482,28 +493,7 @@ public final class SelectTool implements Tool {
                 && !(hit.get() instanceof Component pressed && onFoldToggle(context, pressed, event))) {
             if (hit.get() instanceof Component component) {
                 context.selection().select(component.id());
-                if (toggledByFirstClick != null && toggledByFirstClick.id().equals(component.id())
-                        && InterfacePins.isBusInput(component)) {
-                    // the first click toggled the pin: put its value back, then edit that value
-                    context.openDocument().setInputValue(component.id(), toggledByFirstClick.valueBefore());
-                    context.editValue(component, toggledByFirstClick.valueBefore());
-                } else if (EnterableInstances.definitionOf(context.openDocument(), component).isPresent()) {
-                    // a user component opens inside; its Propiedades stay in the inspector and the menu (spec §4.4)
-                    context.enterComponent(component);
-                } else if (MemoryTypes.kindOf(component.typeId()).isPresent()) {
-                    context.editMemory(component);
-                } else if ((component.typeId().equals(StandardComponentTypes.TERMINAL)
-                        || component.typeId().equals(StandardComponentTypes.UART_16550))
-                        && TerminalScreenArea.isOnScreen(
-                        typeOf(context, component), component, event.gridPosition())) {
-                    context.editTerminal(component);
-                } else if (component.typeId().equals(StandardComponentTypes.CONSTANT)
-                        || InterfacePins.isBusInput(component) && !takesValueFromOutside(context, component)
-                        || Tunnels.isTunnel(component.typeId())) {
-                    context.editValue(component);
-                } else {
-                    context.configure(component);
-                }
+                editOrOpenOnRepeatedClick(context, event, component, toggledByFirstClick);
                 return true;
             }
             if (hit.get() instanceof TextLabel label) {
@@ -513,6 +503,33 @@ public final class SelectTool implements Tool {
             }
         }
         return false;
+    }
+
+    /** What the second click on {@code component} does: edit its value, enter it, open its editor or configure it. */
+    private void editOrOpenOnRepeatedClick(ToolContext context, CanvasMouseEvent event, Component component,
+                                           ToggledBusInput toggledByFirstClick) {
+        if (toggledByFirstClick != null && toggledByFirstClick.id().equals(component.id())
+                && InterfacePins.isBusInput(component)) {
+            // the first click toggled the pin: put its value back, then edit that value
+            context.openDocument().setInputValue(component.id(), toggledByFirstClick.valueBefore());
+            context.editValue(component, toggledByFirstClick.valueBefore());
+        } else if (EnterableInstances.definitionOf(context.openDocument(), component).isPresent()) {
+            // a user component opens inside; its Propiedades stay in the inspector and the menu (spec §4.4)
+            context.enterComponent(component);
+        } else if (MemoryTypes.kindOf(component.typeId()).isPresent()) {
+            context.editMemory(component);
+        } else if ((component.typeId().equals(StandardComponentTypes.TERMINAL)
+                || component.typeId().equals(StandardComponentTypes.UART_16550))
+                && TerminalScreenArea.isOnScreen(
+                typeOf(context, component), component, event.gridPosition())) {
+            context.editTerminal(component);
+        } else if (component.typeId().equals(StandardComponentTypes.CONSTANT)
+                || InterfacePins.isBusInput(component) && !takesValueFromOutside(context, component)
+                || Tunnels.isTunnel(component.typeId())) {
+            context.editValue(component);
+        } else {
+            context.configure(component);
+        }
     }
 
     /** A press with Shift or Ctrl held: toggles the pin's component or the element, or starts a band when empty. */
