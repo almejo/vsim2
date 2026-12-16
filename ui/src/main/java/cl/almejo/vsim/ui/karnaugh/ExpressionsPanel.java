@@ -232,11 +232,11 @@ public final class ExpressionsPanel extends JPanel {
 
     private JPanel buttonBar() {
         // «Ver en Karnaugh…» is a way to look at the table, not an option of «Simplificar»: it sits at the bottom left.
-        JPanel buttonBar = new JPanel(new MigLayout("insets 6 12 10 12, fillx", "[][grow][][]"));
-        buttonBar.add(wizardLink);
-        buttonBar.add(controls.createButton(), "skip 1");
-        buttonBar.add(close, "gapleft 12");
-        return buttonBar;
+        JPanel bar = new JPanel(new MigLayout("insets 6 12 10 12, fillx", "[][grow][][]"));
+        bar.add(wizardLink);
+        bar.add(controls.createButton(), "skip 1");
+        bar.add(close, "gapleft 12");
+        return bar;
     }
 
     private void wireListeners(AppPreferences preferences) {

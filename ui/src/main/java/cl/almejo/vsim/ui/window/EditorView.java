@@ -230,9 +230,7 @@ public final class EditorView extends JPanel implements CanvasHost {
         this.actions = new EditorActions(openDocument, this::canvas, selection, toolChoice(), window,
                 AboutPresenter.swing());
         actions.runStepsWith(new UndoInItsPlace(this));
-        this.selectionActions = new SelectionActions(openDocument, this::canvas, selection, actions,
-                FragmentClipboard.system());
-        selectionActions.showNoticesWith(this::showNotice);
+        this.selectionActions = newSelectionActions();
         this.palette = new PalettePanel(openDocument.registry(), services.painters(), services.appearance(),
                 this::choosePaletteEntry);
         this.leftColumn = new LeftColumn(palette, services.preferences(), services.appearance()::interfaceZoom,
@@ -241,11 +239,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         this.menuBar = actions.createMenuBar();
         indexMenus();
         addLeftColumnItems();
-        this.capturedKeys = new CapturedKeys(keyboardCapture, openDocument, new WindowShortcuts(),
-                statusBar::showNotice);
-        capturedKeys.useClipboard(FragmentClipboard.system()::readPlainText);
-        this.zoomControl = new ZoomControl(new ActivePaneZoom(), new ZoomControl.Actions(actions.zoomOut(),
-                actions.zoomIn(), actions.zoomReset(), actions.zoomToFit(), actions.zoomToSelection()));
+        this.capturedKeys = newCapturedKeys();
+        this.zoomControl = newZoomControl();
         addZoomAndToolItems();
         editorToolBar = new EditorToolBar(actions);
         toolBar = editorToolBar.toolBar();
@@ -255,11 +250,15 @@ public final class EditorView extends JPanel implements CanvasHost {
         this.split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftColumn, inspectorSplit);
         this.leftColumnWidth = new LeftColumnWidth(split, services.preferences(), services.appearance(), leftColumn);
         layOutSplit();
-        followPanesSelectionAndStatus(canvas);
+        registerNewsTargets();
+        followPanes();
+        followSelection();
+        showInitialStatus();
         inlineEditor = new InlineTextEditor(this::canvas);
-        configurePanesAndPalette(canvas);
-        labelFeatures = LabelFeatures.install(this);
-        labelFeatures.properties().addComponentRows(new KeyboardInspectorRows(openDocument));
+        configurePanes();
+        configurePalette();
+        installSelectionActions();
+        labelFeatures = installLabelFeatures();
         problems = new ProblemsController(this);
         followPlaceOfAComponentTab();
         appearanceListener = this::repaintPanes;
@@ -267,6 +266,31 @@ public final class EditorView extends JPanel implements CanvasHost {
         textFontListener = this::repaintPanes;
         TextFonts.addListener(textFontListener);
         installExtensions();
+    }
+
+    private SelectionActions newSelectionActions() {
+        SelectionActions created = new SelectionActions(openDocument, this::canvas, selection, actions,
+                FragmentClipboard.system());
+        created.showNoticesWith(this::showNotice);
+        return created;
+    }
+
+    private CapturedKeys newCapturedKeys() {
+        CapturedKeys created = new CapturedKeys(keyboardCapture, openDocument, new WindowShortcuts(),
+                statusBar::showNotice);
+        created.useClipboard(FragmentClipboard.system()::readPlainText);
+        return created;
+    }
+
+    private ZoomControl newZoomControl() {
+        return new ZoomControl(new ActivePaneZoom(), new ZoomControl.Actions(actions.zoomOut(), actions.zoomIn(),
+                actions.zoomReset(), actions.zoomToFit(), actions.zoomToSelection()));
+    }
+
+    private LabelFeatures installLabelFeatures() {
+        LabelFeatures installed = LabelFeatures.install(this);
+        installed.properties().addComponentRows(new KeyboardInspectorRows(openDocument));
+        return installed;
     }
 
     private ToolChoice toolChoice() {
@@ -291,26 +315,36 @@ public final class EditorView extends JPanel implements CanvasHost {
         splitAndStrip.add(inspector.strip(), BorderLayout.EAST);
         add(splitAndStrip, BorderLayout.CENTER);
         add(statusBar, BorderLayout.SOUTH);
-        registerNewsTargets();
     }
 
-    /** The panes, the selection, the keyboard capture and the status bar follow each other. */
-    private void followPanesSelectionAndStatus(CircuitCanvas canvas) {
+    /** The window learns when panes come and go and which one is active. */
+    private void followPanes() {
         canvasPanes.addPanesListener(this::panesChanged);
         knownPanes = List.copyOf(canvasPanes.panes());
         canvasPanes.addActiveListener(this::activePaneChanged);
+    }
+
+    /**
+     * The status bar counts the selection, a keyboard captured for a part is let go when it is deselected, and the
+     * capture's own changes are heard.
+     */
+    private void followSelection() {
         selection.addListener(() -> statusBar.showSelection(selection.ids().size()));
         selection.addListener(this::releaseKeyboardIfDeselected);
         keyboardCapture.addListener(this::keyboardCaptureChanged);
+    }
+
+    /** The status bar starts empty, with the zoom of the first pane and its run-state clicks wired. */
+    private void showInitialStatus() {
         statusBar.showSnapshot(SimulationSnapshot.EMPTY);
         statusBar.setZoomControl(zoomControl);
-        statusBar.showZoom(canvas.viewport().zoom());
+        statusBar.showZoom(canvas().viewport().zoom());
         statusBar.onRunStateClicked(() -> performIfEnabled(actions.pause()),
                 () -> performIfEnabled(actions.start()));
     }
 
-    /** Every pane gets its listeners and gestures; the palette gets its focus, escape and drop handling. */
-    private void configurePanesAndPalette(CircuitCanvas canvas) {
+    /** Every pane gets its listeners and gestures, and the window's zoom and Esc keys. */
+    private void configurePanes() {
         forEachPane(this::configurePane);
         forEachPane(pane -> pane.setPaletteActionDrop(MachineCreation.PALETTE_ID, this::dropNewMachine));
         forEachPane(pane -> pane.addDrawingListener(actions::refresh)); // Deshacer drops a corner while a wire is drawn
@@ -320,12 +354,15 @@ public final class EditorView extends JPanel implements CanvasHost {
                 pane.addDrawingListener(() -> releaseKeyboardWhileDrawing(pane))); // its keys are the path's
         bindZoomKeys();
         bindEscapeToTheTool();
+    }
+
+    /** The palette gets its focus, Esc and file-drop handling, and starts showing the tool the panes have. */
+    private void configurePalette() {
         palette.setFocusAfterMouseChoice(() -> canvas().requestFocusInWindow());
         palette.useKeyboardFocus(viewFocus);
         palette.setEscapeAction(this::escapeToCanvas);
-        toolChanged(canvas.tool());
+        toolChanged(canvas().tool());
         palette.setFileDropHandler(this::dropFiles);
-        installSelectionActions();
     }
 
     /** A component tab (a body) shows a hint while it has no values and explains the edits it refuses. */
@@ -351,7 +388,7 @@ public final class EditorView extends JPanel implements CanvasHost {
                 exception.addSuppressed(disposeFailure);
             }
             throw exception;
-    }
+        }
     }
 
     /** Edit menu entries (platform shortcuts, so text fields keep their own Ctrl+X/C/V/A) and context menu items. */
