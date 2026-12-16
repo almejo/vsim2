@@ -125,9 +125,12 @@ class SimulationThreadHistoryTest {
         thread.rewind(RewindKind.CLOCK_EDGE);
         thread.rewind(RewindKind.EVENT);
         thread.rewind(RewindKind.CLOCK_EDGE);
-        thread.tick();
-
-        assertThat(thread.latestStep().orElseThrow().sequence()).isEqualTo(stepsBefore + 3);
+        assertThat(thread.pendingRequests()).as("only the two edges in a row joined").isEqualTo(3);
+        for (int rewind = 1; rewind <= 3; rewind++) { // each one is shown in its own tick
+            thread.tick();
+            assertThat(thread.latestStep().orElseThrow().sequence()).isEqualTo(stepsBefore + rewind);
+        }
+        assertThat(thread.pendingRequests()).isZero();
     }
 
     /** The time {@code thread} is at after the {@code edge}-th forward edge step (0 is the first), run on it now. */

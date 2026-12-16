@@ -239,6 +239,22 @@ class SimulationThreadPlaybackTest {
     }
 
     @Test
+    void eachRewindIsShownBeforeTheNextOneIsServedSoAHeldKeyNeverFreezesTheScreen() {
+        List<Shown> forward = pausedWithHistoryAndEvents(5, 30);
+        int last = forward.indexOf(Shown.of(thread.latestSnapshot()));
+
+        thread.rewind(RewindKind.EVENT);
+        thread.rewind(RewindKind.CLOCK_EDGE); // another kind: it waits behind the first, as a repeat made meanwhile
+        thread.tick();
+
+        assertThat(thread.pendingRequests()).as("the second one waits for the next tick").isEqualTo(1);
+        assertThat(Shown.of(thread.latestSnapshot())).isEqualTo(forward.get(last - 1));
+        thread.tick();
+        assertThat(thread.pendingRequests()).isZero();
+        assertThat(thread.latestSnapshot().time()).isLessThan(forward.get(last - 1).time());
+    }
+
+    @Test
     void pressingStartWhilePlayingBackwardRunsForwardFromTheShownInstant() {
         pausedWithHistoryAndEvents(5, 30);
         thread.setSpeed(0.5);

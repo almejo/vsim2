@@ -1319,9 +1319,7 @@ public final class SimulationThread implements AutoCloseable {
         firstTick = false;
         lastTickNanos = now;
         try {
-            for (Optional<Runnable> request = requests.poll(); request.isPresent(); request = requests.poll()) {
-                serve(request.get());
-            }
+            serveRequests();
             pauseForPart();
             if (playback.playing()) {
                 playback.moveBackFor(elapsedNanos, speed, now);
@@ -1365,6 +1363,23 @@ public final class SimulationThread implements AutoCloseable {
         Map<String, Map<String, Object>> values = engine.takeLiveValuesReplayed();
         if (!values.isEmpty()) {
             rewoundLiveValuesListener.accept(Map.copyOf(values));
+        }
+    }
+
+    /**
+     * Serves what waits, up to the first rewind: it is shown in this tick and the rest waits for the next one. With F4
+     * held and a rewind slower than the key's repeat there is always another one waiting, and nothing would be shown
+     * until the key is let go.
+     */
+    private void serveRequests() {
+        boolean rewound = false;
+        while (!rewound) {
+            Optional<Runnable> request = requests.poll();
+            if (request.isEmpty()) {
+                return;
+            }
+            serve(request.get());
+            rewound = request.get() instanceof QueuedRewind;
         }
     }
 
