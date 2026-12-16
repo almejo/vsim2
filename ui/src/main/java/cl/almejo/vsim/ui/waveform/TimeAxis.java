@@ -83,11 +83,6 @@ public final class TimeAxis {
         return timeAt(width);
     }
 
-    /** While following, puts {@code now} at the right edge. */
-    public void follow(long now) {
-        follow(now, now);
-    }
-
     /**
      * While following, puts {@code now} at the right edge, or, after going back, as far left of it as what was
      * recorded later (until {@code head}) needs, up to {@link #LATER_SHARE} of the plot: it shows, dimmed. It grows

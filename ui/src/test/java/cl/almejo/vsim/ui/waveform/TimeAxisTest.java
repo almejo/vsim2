@@ -21,7 +21,7 @@ class TimeAxisTest {
     @Test
     void aNewAxisShowsTheLastFourThousandUnitsAndFollowsTheCurrentTime() {
         axis.setWidth(800);
-        axis.follow(10_000);
+        axis.follow(10_000, 10_000);
         assertThat(axis.isFollowing()).isTrue();
         assertThat(axis.scale()).isCloseTo(0.2, within(1e-12));
         assertThat(axis.startTime()).isCloseTo(6_000, within(1e-9));
@@ -48,7 +48,7 @@ class TimeAxisTest {
     @Test
     void scrollingByHandStopsFollowingAndZoomKeepsTheTimeUnderThePointer() {
         axis.setWidth(800);
-        axis.follow(10_000);
+        axis.follow(10_000, 10_000);
         axis.scrollBy(-100);
         assertThat(axis.isFollowing()).isFalse();
         assertThat(axis.startTime()).isCloseTo(5_500, within(1e-9));
@@ -58,7 +58,7 @@ class TimeAxisTest {
         assertThat(axis.scale()).isCloseTo(0.4, within(1e-12));
         assertThat(axis.timeAt(200)).isCloseTo(under, within(1e-9));
 
-        axis.follow(20_000);
+        axis.follow(20_000, 20_000);
         assertThat(axis.startTime()).as("not following any more").isCloseTo(5_500 + 1_000 - 500, within(1e-9));
     }
 
@@ -78,13 +78,13 @@ class TimeAxisTest {
     @Test
     void whileFollowingZoomKeepsTheRightEdge() {
         axis.setWidth(800);
-        axis.follow(10_000);
+        axis.follow(10_000, 10_000);
         axis.zoomIn();
         assertThat(axis.isFollowing()).isTrue();
         assertThat(axis.endTime()).isCloseTo(10_000, within(1e-9));
         axis.setFollowing(false);
         axis.setFollowing(true);
-        axis.follow(12_000);
+        axis.follow(12_000, 12_000);
         assertThat(axis.endTime()).isCloseTo(12_000, within(1e-9));
     }
 
@@ -108,7 +108,7 @@ class TimeAxisTest {
     @Test
     void showDelaysUsesTwentyPixelsPerUnitAroundTheGivenTime() {
         axis.setWidth(800);
-        axis.follow(5_000);
+        axis.follow(5_000, 5_000);
         axis.showDelays(1_000);
         assertThat(axis.scale()).isEqualTo(TimeAxis.DELAY_SCALE);
         assertThat(axis.isFollowing()).isFalse();

@@ -48,7 +48,8 @@ public final class WaveformPainter {
     private static final BasicStroke LINE = new BasicStroke(1f);
     /** How opaque the veil over the future after a rewind is (0..255): the trace stays visible beneath it. */
     private static final int FUTURE_VEIL_ALPHA = 150;
-    static final int NOW_WIDTH = 2;
+    /** Width of the line of «now», in unscaled pixels. */
+    private static final int NOW_WIDTH = 2;
     private static final BasicStroke HIGH_IMPEDANCE = new BasicStroke(1f, BasicStroke.CAP_BUTT,
             BasicStroke.JOIN_MITER, 10f, new float[]{3f, 3f}, 0f);
 
@@ -172,11 +173,22 @@ public final class WaveformPainter {
      */
     private static void paintNow(Graphics2D graphics, long now, TimeAxis axis, int width, int height,
                                  ColorScheme scheme) {
-        double x = Math.floor(axis.xOf(now));
-        if (x <= width) {
+        double left = nowLeft(axis, now, width);
+        if (left <= width) {
             graphics.setColor(scheme.waveNow());
-            graphics.fill(new Rectangle2D.Double(Math.min(x, width - scaled(NOW_WIDTH)), 0, scaled(NOW_WIDTH), height));
+            graphics.fill(new Rectangle2D.Double(left, 0, scaled(NOW_WIDTH), height));
         }
+    }
+
+    /** Where the line of «now» starts: inside the plot when now is its right edge; past {@code width} out of sight. */
+    private static double nowLeft(TimeAxis axis, long now, int width) {
+        double x = Math.floor(axis.xOf(now));
+        return x <= width ? Math.min(x, width - scaled(NOW_WIDTH)) : x;
+    }
+
+    /** The middle of the line of «now», where the ruler's mark points. */
+    static int nowMiddle(TimeAxis axis, long now, int width) {
+        return (int) nowLeft(axis, now, width) + scaled(NOW_WIDTH) / 2;
     }
 
     /**

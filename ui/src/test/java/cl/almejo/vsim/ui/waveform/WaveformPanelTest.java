@@ -1,5 +1,8 @@
 package cl.almejo.vsim.ui.waveform;
 
+import java.awt.image.BufferedImage;
+import java.awt.Graphics2D;
+import java.awt.Color;
 import cl.almejo.vsim.core.command.SetLabelCommand;
 import cl.almejo.vsim.core.command.SetProbesCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -632,5 +635,21 @@ class WaveformPanelTest {
     void aOneBitRowHasNoFormatChoice() {
         List<String> ids = chain();
         assertThat(texts(panel.rowMenu(ids.get(0)))).doesNotContain("Mostrar como");
+    }
+
+    @Test
+    void theRulersMarkOfNowShowsAtTheRightEdgeToo() {
+        TimeRuler ruler = panel.ruler();
+        ruler.setSize(400, ruler.getPreferredSize().height);
+        panel.axis().setWidth(400);
+        panel.display(new WaveformSnapshot(1, 10_000, Map.of()));
+        BufferedImage image = new BufferedImage(400, ruler.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        ruler.paint(graphics);
+        graphics.dispose();
+
+        int middle = WaveformPainter.nowMiddle(panel.axis(), 10_000, 400);
+        assertThat(middle).isLessThan(400);
+        assertThat(new Color(image.getRGB(middle - 1, ruler.getHeight() - 3))).isEqualTo(panel.scheme().waveNow());
     }
 }
