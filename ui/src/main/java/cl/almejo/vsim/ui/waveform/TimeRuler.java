@@ -24,7 +24,7 @@ import java.util.OptionalLong;
  */
 final class TimeRuler extends JComponent {
 
-    private static final int RULER_HEIGHT = 22;
+    private static final int RULER_HEIGHT = 30;
     private static final int TICK_LENGTH = 6;
     private static final int PADDING = 4;
 
@@ -103,8 +103,9 @@ final class TimeRuler extends JComponent {
             graphics2D.fillRect(getWidth() - nowWidth - 2 * PADDING, 0, nowWidth + 2 * PADDING, getHeight());
             graphics2D.setColor(scheme.diagramTrace());
             graphics2D.drawString(now, getWidth() - nowWidth - PADDING, baseline);
-            graphics2D.setColor(scheme.waveNow());
-            paintNowMark(graphics2D, WaveformPainter.nowMiddle(axis, panel.displayed().time(), getWidth()));
+            WaveMarks marks = panel.marks();
+            NowHandle.paint(graphics2D, scheme, marks, WaveformPainter.nowMiddle(axis, marks.now(), getWidth()),
+                    getWidth(), getHeight());
             Optional<String> label = cursorLabel();
             if (label.isPresent()) {
                 int x = (int) Math.floor(axis.xOf(axis.cursor().getAsLong()));
@@ -118,12 +119,5 @@ final class TimeRuler extends JComponent {
         } finally {
             graphics2D.dispose();
         }
-    }
-
-    /** A triangle pointing down at the line of «now» in the plot. */
-    private void paintNowMark(Graphics2D graphics, int middle) {
-        int size = WaveformPainter.scaled(TICK_LENGTH);
-        int[] across = {middle - size, middle + size, middle};
-        graphics.fillPolygon(across, new int[] {getHeight() - size, getHeight() - size, getHeight()}, across.length);
     }
 }

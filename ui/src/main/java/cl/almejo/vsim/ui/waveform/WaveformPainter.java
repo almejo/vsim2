@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
 import cl.almejo.vsim.ui.canvas.BusValueText;
+import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 
 import javax.swing.UIManager;
@@ -50,6 +51,13 @@ public final class WaveformPainter {
     private static final int FUTURE_VEIL_ALPHA = 150;
     /** Width of the line of «now», in unscaled pixels. */
     private static final int NOW_WIDTH = 2;
+    /** The soft band along the line when the pointer is on its handle: 10 px, 28 % of its colour. */
+    private static final int BAND_WIDTH = 10;
+    private static final int BAND_ALPHA = 72;
+    /** The veil and the hatch over what was recorded before the history's oldest instant. */
+    private static final int VEIL_ALPHA = 176;
+    private static final int HISTORY_HATCH_ALPHA = 70;
+    private static final int HISTORY_HATCH_SPACING = 9;
     private static final BasicStroke HIGH_IMPEDANCE = new BasicStroke(1f, BasicStroke.CAP_BUTT,
             BasicStroke.JOIN_MITER, 10f, new float[]{3f, 3f}, 0f);
 
@@ -108,11 +116,20 @@ public final class WaveformPainter {
                              int width, ColorScheme scheme, Map<String, String> formats,
                              Map<String, LongFunction<String>> valueNames,
                              Map<String, LongFunction<Optional<StateColor>>> valueColors) {
+        paint(graphics, snapshot, channelIds, axis, width, scheme, formats, valueNames, valueColors,
+                WaveMarks.plain(snapshot));
+    }
+
+    /** As above; {@code marks} says where «now» and the edges of the saved history are, and what the handle is. */
+    static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
+                      int width, ColorScheme scheme, Map<String, String> formats,
+                      Map<String, LongFunction<String>> valueNames,
+                      Map<String, LongFunction<Optional<StateColor>>> valueColors, WaveMarks marks) {
         // Pure strokes: lines and the bus outlines land on the same pixel rows (normalization shifts paths by a row).
         Object strokeControl = graphics.getRenderingHint(RenderingHints.KEY_STROKE_CONTROL);
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         try {
-            paintRows(graphics, snapshot, channelIds, axis, width, scheme, formats, valueNames, valueColors);
+            paintRows(graphics, snapshot, channelIds, axis, width, scheme, formats, valueNames, valueColors, marks);
         } finally {
             graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
                     strokeControl == null ? RenderingHints.VALUE_STROKE_DEFAULT : strokeControl);
@@ -122,7 +139,8 @@ public final class WaveformPainter {
     private static void paintRows(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds,
                                   TimeAxis axis, int width, ColorScheme scheme, Map<String, String> formats,
                                   Map<String, LongFunction<String>> valueNames,
-                                  Map<String, LongFunction<Optional<StateColor>>> valueColors) {
+                                  Map<String, LongFunction<Optional<StateColor>>> valueColors,
+                                  WaveMarks marks) {
         int height = channelIds.size() * rowHeight();
         graphics.setColor(scheme.diagramBackground());
         graphics.fill(new Rectangle2D.Double(0, 0, width, height));
@@ -136,8 +154,10 @@ public final class WaveformPainter {
                         valueNames.get(channelIds.get(row)), valueColors.get(channelIds.get(row)));
             }
         }
-        paintDimmedFuture(graphics, snapshot, axis, width, height, scheme);
-        paintNow(graphics, snapshot.time(), axis, width, height, scheme);
+        paintDimmedFuture(graphics, marks.now(), snapshot.headTime(), axis, width, height, scheme);
+        paintNoHistory(graphics, snapshot, channelIds, marks, axis, width, height, scheme);
+        paintNewest(graphics, marks, axis, width, height, scheme);
+        paintNow(graphics, marks, axis, width, height, scheme);
         OptionalLong cursor = axis.cursor();
         if (cursor.isPresent()) {
             double x = pixel(axis.xOf(cursor.getAsLong()));
@@ -152,12 +172,12 @@ public final class WaveformPainter {
      * after now is the future, veiled with the diagram's background (read from {@code scheme} now) so it stays
      * readable but clearly apart; the veil starts where now is, over the whole height.
      */
-    private static void paintDimmedFuture(Graphics2D graphics, WaveformSnapshot snapshot, TimeAxis axis, int width,
+    private static void paintDimmedFuture(Graphics2D graphics, long now, long head, TimeAxis axis, int width,
                                           int height, ColorScheme scheme) {
-        if (snapshot.headTime() <= snapshot.time()) {
+        if (head <= now) {
             return;
         }
-        double left = Math.max(0, Math.floor(axis.xOf(snapshot.time())));
+        double left = Math.max(0, Math.floor(axis.xOf(now)));
         if (left >= width) {
             return;
         }
@@ -168,16 +188,110 @@ public final class WaveformPainter {
     }
 
     /**
-     * The line of «now», in {@link ColorScheme#waveNow} and two pixels wide, so it is not taken for the cursor (which
-     * is painted over it: both are at now after a step). At the right edge, where «Seguir» keeps it, it stays inside.
+     * The line of «now» (at {@code marks.now()}), in {@link ColorScheme#waveNow} and two pixels wide, so it is not
+     * taken for the cursor (which is painted over it: both are at now after a step), grey while the handle cannot be
+     * used. At the right edge, where «Seguir» keeps it, it stays inside. A soft band along it shows the pointer on
+     * the handle or dragging it, and the handle's point enters the plot.
      */
-    private static void paintNow(Graphics2D graphics, long now, TimeAxis axis, int width, int height,
+    private static void paintNow(Graphics2D graphics, WaveMarks marks, TimeAxis axis, int width, int height,
                                  ColorScheme scheme) {
-        double left = nowLeft(axis, now, width);
-        if (left <= width) {
-            graphics.setColor(scheme.waveNow());
-            graphics.fill(new Rectangle2D.Double(left, 0, scaled(NOW_WIDTH), height));
+        double left = nowLeft(axis, marks.now(), width);
+        if (left > width) {
+            return;
         }
+        Color color = marks.usable() ? scheme.waveNow() : scheme.waveNowOff();
+        if (marks.lit() || marks.dragging()) {
+            double band = scaled(BAND_WIDTH);
+            graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), BAND_ALPHA));
+            graphics.fill(new Rectangle2D.Double(left + scaled(NOW_WIDTH) / 2.0 - band / 2, 0, band, height));
+        }
+        graphics.setColor(color);
+        graphics.fill(new Rectangle2D.Double(left, 0, scaled(NOW_WIDTH), height));
+        int rulerHeight = TimeRuler.rulerHeight();
+        Graphics2D shifted = (Graphics2D) graphics.create();
+        try {
+            shifted.translate(0, -rulerHeight);
+            NowHandle.paint(shifted, scheme, marks, nowMiddle(axis, marks.now(), width), width, rulerHeight);
+        } finally {
+            shifted.dispose();
+        }
+    }
+
+    /** A thin line at the newest simulated instant, while now is behind it. */
+    private static void paintNewest(Graphics2D graphics, WaveMarks marks, TimeAxis axis, int width, int height,
+                                    ColorScheme scheme) {
+        if (marks.newest().isEmpty() || marks.newest().getAsLong() <= marks.now()) {
+            return;
+        }
+        double x = Math.floor(axis.xOf(marks.newest().getAsLong()));
+        if (x >= 0 && x < width) {
+            graphics.setColor(scheme.diagramTrace());
+            graphics.fill(new Rectangle2D.Double(x, 0, Math.max(1, scaled(1)), height));
+        }
+    }
+
+    /**
+     * What was recorded before the oldest instant the history keeps (where there are waves) is veiled and hatched,
+     * with a thin line at the edge and «sin historia» where it fits.
+     */
+    private static void paintNoHistory(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds,
+                                       WaveMarks marks, TimeAxis axis, int width, int height, ColorScheme scheme) {
+        if (marks.historyFrom().isEmpty()) {
+            return;
+        }
+        long oldest = marks.historyFrom().getAsLong();
+        OptionalLong firstWave = channelIds.stream().map(snapshot::trace).flatMap(Optional::stream)
+                .map(Trace::firstTime).flatMapToLong(OptionalLong::stream).min();
+        if (firstWave.isEmpty() || firstWave.getAsLong() >= oldest) {
+            return;
+        }
+        double edge = Math.floor(axis.xOf(oldest));
+        double from = Math.max(0, Math.floor(axis.xOf(firstWave.getAsLong())));
+        double to = Math.min(edge, width);
+        if (to <= from) {
+            return;
+        }
+        Shape clip = graphics.getClip();
+        graphics.clip(new Rectangle2D.Double(from, 0, to - from, height));
+        Color background = scheme.diagramBackground();
+        graphics.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(), VEIL_ALPHA));
+        graphics.fill(new Rectangle2D.Double(from, 0, to - from, height));
+        Color trace = scheme.diagramTrace();
+        graphics.setColor(new Color(trace.getRed(), trace.getGreen(), trace.getBlue(), HISTORY_HATCH_ALPHA));
+        graphics.setStroke(LINE);
+        double spacing = scaled(HISTORY_HATCH_SPACING);
+        for (double x = Math.floor((from - height) / spacing) * spacing; x < to; x += spacing) {
+            graphics.draw(new Line2D.Double(x, height, x + height, 0));
+        }
+        graphics.setClip(clip);
+        if (edge >= 0 && edge < width) {
+            graphics.setColor(trace);
+            graphics.fill(new Rectangle2D.Double(edge, 0, Math.max(1, scaled(1)), height));
+            paintNoHistoryLabel(graphics, from, edge, height, scheme);
+        }
+    }
+
+    /** «sin historia» at the foot of the hatched part, against the background, when it fits there. */
+    private static void paintNoHistoryLabel(Graphics2D graphics, double from, double edge, int height,
+                                            ColorScheme scheme) {
+        Font font = UIManager.getFont("Label.font");
+        if (font == null) {
+            return;
+        }
+        graphics.setFont(font.deriveFont(busTextSize()));
+        FontMetrics metrics = graphics.getFontMetrics();
+        String label = Messages.text("waveform.noHistory");
+        int padding = scaled(4);
+        int room = metrics.stringWidth(label) + 2 * padding;
+        if (edge - from < room + padding) {
+            return;
+        }
+        double left = edge - room - padding;
+        double top = height - metrics.getHeight() - padding;
+        graphics.setColor(scheme.diagramBackground());
+        graphics.fill(new Rectangle2D.Double(left, top, room, metrics.getHeight() + padding));
+        graphics.setColor(scheme.diagramTrace());
+        graphics.drawString(label, (float) (left + padding), (float) (top + metrics.getAscent()));
     }
 
     /** Where the line of «now» starts: inside the plot when now is its right edge; past {@code width} out of sight. */

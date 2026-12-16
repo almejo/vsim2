@@ -76,6 +76,24 @@ class TimeAxisTest {
     }
 
     @Test
+    void whileHeldFollowMovesNothingAndReleasingGoesBackToFollowing() {
+        axis.setWidth(800);
+        axis.follow(10_000, 10_000);
+        double start = axis.startTime();
+
+        axis.hold();
+        assertThat(axis.isHeld()).isTrue();
+        assertThat(axis.isFollowing()).as("following does not change").isTrue();
+        axis.follow(12_000, 12_000);
+        assertThat(axis.startTime()).isEqualTo(start);
+
+        axis.release();
+        assertThat(axis.isHeld()).isFalse();
+        axis.follow(12_000, 12_000);
+        assertThat(axis.endTime()).isCloseTo(12_000, within(1e-9));
+    }
+
+    @Test
     void whileFollowingZoomKeepsTheRightEdge() {
         axis.setWidth(800);
         axis.follow(10_000, 10_000);

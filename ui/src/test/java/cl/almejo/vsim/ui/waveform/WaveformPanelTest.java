@@ -650,6 +650,15 @@ class WaveformPanelTest {
 
         int middle = WaveformPainter.nowMiddle(panel.axis(), 10_000, 400);
         assertThat(middle).isLessThan(400);
-        assertThat(new Color(image.getRGB(middle - 1, ruler.getHeight() - 3))).isEqualTo(panel.scheme().waveNow());
+        // the history is off in this panel: the handle is a grey outline, whole inside the plot, its point on the line
+        Color grey = panel.scheme().waveNowOff();
+        int outlinePixels = 0;
+        for (int x = middle - 17; x < 400; x++) {
+            for (int y = ruler.getHeight() - 16; y < ruler.getHeight(); y++) {
+                outlinePixels += new Color(image.getRGB(x, y)).equals(grey) ? 1 : 0;
+            }
+        }
+        assertThat(outlinePixels).isPositive();
+        assertThat(new Color(image.getRGB(middle, ruler.getHeight() - 1))).isNotEqualTo(panel.scheme().diagramBackground());
     }
 }

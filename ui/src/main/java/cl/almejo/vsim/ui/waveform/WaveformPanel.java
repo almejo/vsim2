@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.waveform;
 
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.machine.StateColor;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
 import cl.almejo.vsim.ui.actions.Actions;
@@ -353,6 +354,19 @@ public final class WaveformPanel extends JPanel {
     }
 
     /** Channel id to the colours its values have, for the rows that have them (a machine's state row). */
+    /**
+     * What the painters need besides the snapshot: usable while the history is on, its oldest instant, the newest
+     * simulated one; «lit» and «dragging» stay off until the handle takes the mouse.
+     */
+    WaveMarks marks() {
+        HistorySummary history = openDocument.latestHistory();
+        OptionalLong oldest = history.enabled()
+                ? history.oldest().map(position -> OptionalLong.of(position.time())).orElse(OptionalLong.empty())
+                : OptionalLong.empty();
+        return new WaveMarks(displayed.time(), history.enabled(), false, oldest,
+                OptionalLong.of(displayed.headTime()), false);
+    }
+
     Map<String, LongFunction<Optional<StateColor>>> valueColors() {
         rows();
         return cachedValueColors;
