@@ -96,7 +96,7 @@ final class ViewCreationTarget implements CreationTarget {
         String name = bundle.root().name();
         PlaceDefinitionTool.arm(view, bundle, PlaceDefinitionTool.Extras.of("command.createTableComponent",
                 Messages.format("karnaugh.place.hint", name), Messages.format("karnaugh.place.cancelled", name),
-                false));
+                PlaceDefinitionTool.AfterPlacing.STAY));
         // As in insertFloating: the dialog closes in this same event, so ask for the focus after it.
         SwingUtilities.invokeLater(view.canvas()::requestFocusInWindow);
     }

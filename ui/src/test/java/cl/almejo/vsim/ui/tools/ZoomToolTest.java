@@ -309,4 +309,35 @@ class ZoomToolTest {
     private static int alpha(BufferedImage image, int x, int y) {
         return image.getRGB(x, y) >>> 24;
     }
+
+    @Test
+    void theMiddleButtonStartsNothing() {
+        CanvasMouseEvent middle = screen(100, 100, CanvasMouseEvent.MIDDLE, false, false);
+        tool.mousePressed(context, middle);
+        tool.mouseDragged(context, screen(500, 400, CanvasMouseEvent.MIDDLE, false, false));
+
+        assertThat(tool.band()).isNull();
+        assertThat(context.lastCursor()).isNull();
+        tool.mouseReleased(context, screen(500, 400, CanvasMouseEvent.MIDDLE, false, false));
+        assertThat(context.viewport.zoom()).isEqualTo(1.0);
+        assertThat(context.zoomTargets).isEmpty();
+    }
+
+    @Test
+    void theCrosshairShowsOnlyOnceAPrimaryDragPassesTheThreshold() {
+        tool.mousePressed(context, screen(100, 100));
+        tool.mouseDragged(context, screen(103, 102));
+        assertThat(context.lastCursor()).as("under the threshold").isNull();
+        tool.mouseDragged(context, screen(300, 300));
+        assertThat(context.lastCursor()).isEqualTo(CanvasCursor.CROSSHAIR);
+    }
+
+    @Test
+    void aSecondaryDragNeverShowsTheCrosshair() {
+        tool.mousePressed(context, screen(100, 100, CanvasMouseEvent.SECONDARY, false, false));
+        tool.mouseDragged(context, screen(300, 300, CanvasMouseEvent.SECONDARY, false, false));
+
+        assertThat(context.lastCursor()).isNull();
+        assertThat(tool.band()).isNull();
+    }
 }
