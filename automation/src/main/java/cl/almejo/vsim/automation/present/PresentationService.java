@@ -227,13 +227,13 @@ public final class PresentationService {
         TaskPresentation presentation;
         synchronized (this) {
             presentation = presentationOf(task);
-            Decision retry = retryOfPending(presentation, request, task);
-            if (retry != null) {
-                return retry;
+            Optional<Decision> retry = retryOfPending(presentation, request, task);
+            if (retry.isPresent()) {
+                return retry.get();
             }
         }
         PresentationSettings settings = host.presentationSettings(request.document());
-        Optional<Decision> unpresented = decisionWithoutPresenting(circuit, request, settings);
+        Optional<Decision> unpresented = replayOrApplyWithoutPresenting(circuit, request, settings);
         if (unpresented.isPresent()) {
             return unpresented.get();
         }
@@ -270,21 +270,24 @@ public final class PresentationService {
         return new Decision(Optional.empty(), true, presentation, delay, settings.pause(), stageIndex, stepIndex);
     }
 
-    /** The answer to a request while a step waits for «Siguiente»: its retry, null when none waits; else a refusal. */
-    private Decision retryOfPending(TaskPresentation presentation, EditRequest request, AiTask task) {
+    /** The answer to a request while a step waits for «Siguiente»: its retry, empty when none waits; else a refusal. */
+    private Optional<Decision> retryOfPending(TaskPresentation presentation, EditRequest request, AiTask task) {
         PendingStep pending = presentation.pending;
         if (pending == null) {
-            return null;
+            return Optional.empty();
         }
         if (pending.prepared().request().equals(request)) {
-            return Decision.retried(pending.answer());
+            return Optional.of(Decision.retried(pending.answer()));
         }
         throw stillWaiting(task, pending);
     }
 
-    /** A replayed request, or a request of the working mode (not presenting): empty when the step is to be shown. */
-    private Optional<Decision> decisionWithoutPresenting(EditableCircuit circuit, EditRequest request,
-                                                         PresentationSettings settings) {
+    /**
+     * Answers a replayed request, or applies at once a request of the working mode (not presenting): empty, with
+     * nothing applied, when the step is to be shown.
+     */
+    private Optional<Decision> replayOrApplyWithoutPresenting(EditableCircuit circuit, EditRequest request,
+                                                              PresentationSettings settings) {
         Optional<EditReceipt> earlier = edits.replay(request);
         if (earlier.isPresent()) {
             return Optional.of(Decision.retried(new PresentedEdit(earlier.get(),

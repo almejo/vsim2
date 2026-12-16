@@ -658,15 +658,16 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             DiagramPoint point = diagramPoint(event);
             Point2D at = asPoint(point);
             MachineDiagramGeometry geometry = MachineDiagramGeometry.of(machine.get());
-            boolean selecting = rememberSelectionKeys(event);
-            if (swallowsSecondPressOfUnfold(event, machine.get(), at)) {
+            boolean selecting = selectionKeysApply(event.isShiftDown(), event.isControlDown());
+            rememberSelectionKeys(event, selecting);
+            if (consumeUnfoldDoubleClick(event, machine.get(), at)) {
                 return;
             }
             if (event.getClickCount() >= 2) {
                 doubleClick(machine.get(), geometry, point);
                 return;
             }
-            if (pressedWithNoteOrTextTool(point)) {
+            if (addNoteOrTextOnPress(point)) {
                 return;
             }
             Optional<MachineDiagramGeometry.StateHit> hit = geometry.stateHitAt(at, borderBand(),
@@ -690,20 +691,23 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             pressOutsideStates(event, machine.get(), geometry, point);
         }
 
-        /** Takes what the selection keys at the press mean and clears the release flags; true when the keys apply. */
-        private boolean rememberSelectionKeys(MouseEvent event) {
-            boolean selecting = selectionKeysApply(event.isShiftDown(), event.isControlDown());
+        /** Keeps what the selection keys mean at the press ({@code selecting}: they apply); clears release flags. */
+        private void rememberSelectionKeys(MouseEvent event, boolean selecting) {
             elementPress = selecting ? SelectionModifiers.elementPress(event.isShiftDown(), event.isControlDown())
                     : SelectionModifiers.ElementPress.PLAIN;
             bandMode = SelectionModifiers.bandMode(event.isShiftDown(), event.isControlDown());
             removeOnRelease = false;
             aloneOnRelease = false;
             unfoldOnRelease = false;
-            return selecting;
         }
 
-        /** The second press of a double click whose first click unfolded the note: it does nothing. */
-        private boolean swallowsSecondPressOfUnfold(MouseEvent event, StateMachine machine, Point2D at) {
+        /**
+         * Forgets that the last click unfolded a note; when this press is the second of a double click whose first
+         * click did, it does nothing.
+         *
+         * @return {@code true} for that second press, which {@code mousePressed} then stops on
+         */
+        private boolean consumeUnfoldDoubleClick(MouseEvent event, StateMachine machine, Point2D at) {
             Optional<String> unfoldedByTheFirstClick = justUnfolded;
             justUnfolded = Optional.empty();
             return event.getClickCount() >= 2 && unfoldedByTheFirstClick.isPresent()
@@ -711,8 +715,12 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
                     .equals(unfoldedByTheFirstClick);
         }
 
-        /** The palette's «Nota» or «Texto» is chosen: the press adds one there; true when it did. */
-        private boolean pressedWithNoteOrTextTool(DiagramPoint point) {
+        /**
+         * With the palette's «Nota» or «Texto» chosen, adds one at the press and puts the tool away.
+         *
+         * @return {@code true} when one was added, so {@code mousePressed} stops on it
+         */
+        private boolean addNoteOrTextOnPress(DiagramPoint point) {
             if (palette.noteButton().isSelected()) {
                 palette.clearTool();
                 addNote(point);

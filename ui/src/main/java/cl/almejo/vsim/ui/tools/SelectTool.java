@@ -307,7 +307,7 @@ public final class SelectTool implements Tool {
     private void press(ToolContext context, CanvasMouseEvent event) {
         Optional<DocumentElement> hit = context.hitTester()
                 .elementAt(context.openDocument().document(), event.gridPosition());
-        if (pressedWithOtherButton(context, event, hit)) {
+        if (handleNonPrimaryPress(context, event, hit)) {
             return;
         }
         releaseHeldButton(context); // a new press: the release of the last one was lost
@@ -347,9 +347,14 @@ public final class SelectTool implements Tool {
         pressPlain(context, event, hit);
     }
 
-    /** A press with the secondary button (the context menu, or the end of a gesture) or any but the primary one. */
-    private boolean pressedWithOtherButton(ToolContext context, CanvasMouseEvent event,
-                                           Optional<DocumentElement> hit) {
+    /**
+     * Takes a press with the secondary button (opens the context menu, or ends the gesture) and ignores one with any
+     * button but the primary.
+     *
+     * @return {@code true} when the press was not a primary one, so it has been dealt with and {@code press} stops
+     */
+    private boolean handleNonPrimaryPress(ToolContext context, CanvasMouseEvent event,
+                                          Optional<DocumentElement> hit) {
         if (event.button() == CanvasMouseEvent.SECONDARY) {
             if (isIdle()) {
                 pressSecondary(context, event, hit);
