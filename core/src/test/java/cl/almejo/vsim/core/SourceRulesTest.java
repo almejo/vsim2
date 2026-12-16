@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -149,5 +150,76 @@ class SourceRulesTest {
 
         assertThat(problems).as("spec volver-atras §4.2: a behaviour with state saves it, or the history rewinds wrong")
                 .isEmpty();
+    }
+
+    /** The package where every key of the ui is declared (and its sub-packages). */
+    private static final String SHORTCUTS_FOLDER = "ui/src/main/java/cl/almejo/vsim/ui/shortcuts/";
+
+    /** A call of {@code getKeyStroke} (also split from its class by a line break) or a static import of it. */
+    private static final Pattern KEY_STROKE_BUILDER = Pattern.compile(
+            "\\bgetKeyStroke\\s*\\(|(?m)^import static javax\\.swing\\.KeyStroke\\.(?:getKeyStroke|\\*)\\s*;");
+
+    private static final Pattern COMMENT_OR_STRING = Pattern.compile(
+            "/\\*.*?\\*/|//[^\\n]*|\"(?:[^\"\\\\\\n]|\\\\.)*\"", Pattern.DOTALL);
+
+    /** Comments and string contents blanked, line breaks kept, so a match has its real line number. */
+    private static String withoutCommentsOrStrings(String text) {
+        Matcher matcher = COMMENT_OR_STRING.matcher(text);
+        StringBuilder blanked = new StringBuilder();
+        while (matcher.find()) {
+            matcher.appendReplacement(blanked, Matcher.quoteReplacement(
+                    matcher.group().replaceAll("[^\\n]", " ")));
+        }
+        matcher.appendTail(blanked);
+        return blanked.toString();
+    }
+
+    /** The lines of {@code text} (a ui source outside {@code ui.shortcuts}) that build a {@code KeyStroke} by hand. */
+    static List<Integer> keyStrokeBuilderLines(String text) {
+        String code = withoutCommentsOrStrings(text);
+        List<Integer> lines = new ArrayList<>();
+        Matcher matcher = KEY_STROKE_BUILDER.matcher(code);
+        while (matcher.find()) {
+            String before = code.substring(0, matcher.start());
+            lines.add(1 + (int) before.chars().filter(character -> character == '\n').count());
+        }
+        return lines;
+    }
+
+    /**
+     * conventions.md §7: every key of the ui is declared in {@code ui.shortcuts} ({@code StandardKeys},
+     * {@code FixedKeys}, the catalog); nobody builds a {@code KeyStroke} anywhere else. There is no list of allowed
+     * files. A {@code VK_} constant in a key listener is not checked: only the builders of a stroke are.
+     */
+    @Test
+    void noKeyStrokeIsBuiltInTheUiOutsideTheShortcutsPackage() {
+        List<String> problems = new ArrayList<>();
+        for (JavaSource source : mainSources()) {
+            String path = source.path().toString().replace('\\', '/');
+            if (!source.module().equals("ui") || path.contains(SHORTCUTS_FOLDER)) {
+                continue;
+            }
+            for (int line : keyStrokeBuilderLines(source.text())) {
+                problems.add(path + ":" + line + " builds a KeyStroke; declare it in cl.almejo.vsim.ui.shortcuts");
+            }
+        }
+
+        assertThat(problems).as("conventions.md §7: keys are declared only in ui.shortcuts").isEmpty();
+    }
+
+    @Test
+    void theKeyStrokeRuleSeesACallSplitOverLinesAndAStaticImportButNotAnEventLookup() {
+        String split = "class A {\n    Object key = KeyStroke\n            .getKeyStroke(KeyEvent.VK_A, 0);\n}\n";
+        String imported = "import static javax.swing.KeyStroke.getKeyStroke;\nclass A {\n}\n";
+        String wildcard = "import static javax.swing.KeyStroke.*;\nclass A {\n}\n";
+        String fine = "class A {\n    // KeyStroke.getKeyStroke(1, 0)\n"
+                + "    /** {@code KeyStroke.getKeyStroke(1, 0)} */\n"
+                + "    Object key = KeyStroke.getKeyStrokeForEvent(event);\n"
+                + "    String text = \"getKeyStroke(\";\n}\n";
+
+        assertThat(keyStrokeBuilderLines(split)).containsExactly(3);
+        assertThat(keyStrokeBuilderLines(imported)).containsExactly(1);
+        assertThat(keyStrokeBuilderLines(wildcard)).containsExactly(1);
+        assertThat(keyStrokeBuilderLines(fine)).isEmpty();
     }
 }

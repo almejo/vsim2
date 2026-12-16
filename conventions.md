@@ -128,6 +128,14 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
   cached in fields (theme and scheme change live). Check light **and** dark themes, including text contrast.
 - Shortcuts are declared in `ShortcutCatalog` (one id, default stroke, scope); actions are mapped by id. New menu items
   or shortcuts update the exact-list tests.
+- **Every key of the ui is declared in `cl.almejo.vsim.ui.shortcuts`, nowhere else builds a `KeyStroke`.** A stroke that
+  is a default of the catalog is read by id (`ShortcutCatalog.defaultStroke(id)`); the keys of one panel or window that
+  the user cannot change (waveforms, shape editor, memory editor, machine diagram…) are named constants of `FixedKeys`
+  and `MachineKeys`, grouped by panel, and are not catalog entries (they do not appear in Atajos); the Enter, Esc, Tab,
+  arrows… of a field or a dialog are in `StandardKeys`, each stroke declared once. A key computed at run time gets a
+  small factory there, never a generic `stroke(code, modifiers)`. `SourceRulesTest` fails on `KeyStroke.getKeyStroke(`
+  (and on a static import of it) in `ui/src/main/java` outside `ui/shortcuts`, with no list of exceptions;
+  `getKeyStrokeForEvent` is fine. A `VK_` constant in a key listener (`keyPressed`) is not checked.
 - Dialogs, choosers, confirmations, clipboards and timers are **injectable** (an `Opener`, a confirmation interface, a
   `FrameTicker`), so tests never show a window or wait on a real clock.
 - Preferences go through `AppPreferences`.
