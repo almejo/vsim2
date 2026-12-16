@@ -31,27 +31,26 @@ public final class TemplateFeatures {
     /** Takes the badge overlay and the kept-versions warning back from every pane. */
     private final Runnable removeFromPanes;
 
+    /** What the install registered on shared objects, and how to take it back (see {@link #dispose}). */
+    private record Registrations(Runnable menuItemsRemover, Runnable removeFromPanes, Runnable problemsListener) {
+    }
+
     private TemplateFeatures(EditorView view, LibraryService service, TemplateActions actions, LibraryPalette palette,
-                             Action importComponent, Runnable menuItemsRemover, LibraryVersionBadge badge,
-                             Runnable problemsListener, Runnable removeFromPanes) {
+                             Action importComponent, LibraryVersionBadge badge, Registrations registrations) {
         this.view = view;
         this.service = service;
         this.actions = actions;
         this.palette = palette;
         this.importComponent = importComponent;
-        this.menuItemsRemover = menuItemsRemover;
+        this.menuItemsRemover = registrations.menuItemsRemover();
         this.badge = badge;
-        this.problemsListener = problemsListener;
-        this.removeFromPanes = removeFromPanes;
+        this.problemsListener = registrations.problemsListener();
+        this.removeFromPanes = registrations.removeFromPanes();
     }
 
     public static TemplateFeatures install(EditorView view, LibraryService service, LibraryDialogs dialogs) {
         TemplateActions actions = new TemplateActions(view.openDocument(), view::canvas, service, dialogs);
-        JMenu edit = view.menu(MenuId.EDIT);
-        JPopupMenu.Separator editSeparator = new JPopupMenu.Separator();
-        edit.add(editSeparator);
-        JMenuItem createItem = edit.add(actions.createComponent());
-        JMenuItem updateItem = edit.add(actions.updateComponent());
+        Runnable removeEditItems = addEditItems(view, actions);
         view.addContextMenuContributor(actions.contributor());
         Runnable removeEnterRows = view.labelFeatures().properties().addComponentRows(actions.enterRows());
         Runnable removeDescriptionRows = view.labelFeatures().properties().addComponentRows(actions.descriptionRows());
@@ -63,8 +62,10 @@ public final class TemplateFeatures {
         JMenuItem importItem = new JMenuItem(importComponent);
         importItem.setText(Messages.text("menu.file.import.component"));
         Runnable importItemRemover = ImportMenu.add(view.menu(MenuId.FILE), importItem);
-        Runnable menuItemsRemover = () -> removeEditItems(importItemRemover, edit, updateItem, createItem,
-                editSeparator);
+        Runnable menuItemsRemover = () -> {
+            importItemRemover.run();
+            removeEditItems.run();
+        };
 
         LibraryPalette palette = new LibraryPalette(view, service, dialogs, importer, importComponent);
         palette.install();
@@ -80,32 +81,49 @@ public final class TemplateFeatures {
                 view.problems());
         outdatedPieces.install();
 
-        // Also on library changes: whether a broken file "can be deleted" depends on what the library holds.
+        Runnable problemsListener = showLibraryProblemsOnChanges(view, service);
+        Runnable removeWarnings = addKeptVersionsWarning(view, dialogs);
+        Runnable removeFromPanes = () -> removeFromTheView(removeEnterRows, removeDescriptionRows, removeWarnings,
+                removeBadges, outdatedPieces);
+        return new TemplateFeatures(view, service, actions, palette, importComponent, badge,
+                new Registrations(menuItemsRemover, removeFromPanes, problemsListener));
+    }
+
+    /** Editar's «Crear componente…» and «Actualizar componente…», after a separator; the remover takes them back. */
+    private static Runnable addEditItems(EditorView view, TemplateActions actions) {
+        JMenu edit = view.menu(MenuId.EDIT);
+        JPopupMenu.Separator editSeparator = new JPopupMenu.Separator();
+        edit.add(editSeparator);
+        JMenuItem createItem = edit.add(actions.createComponent());
+        JMenuItem updateItem = edit.add(actions.updateComponent());
+        return () -> {
+            edit.remove(updateItem);
+            edit.remove(createItem);
+            edit.remove(editSeparator);
+        };
+    }
+
+    /** Also on library changes: whether a broken file "can be deleted" depends on what the library holds. */
+    private static Runnable showLibraryProblemsOnChanges(EditorView view, LibraryService service) {
         Runnable problemsListener = () -> showLibraryProblems(view, service);
         service.addProblemsListener(problemsListener);
         service.library().addListener(problemsListener);
         problemsListener.run();
+        return problemsListener;
+    }
 
-        // A drop or paste keeps this circuit's version of a nested definition (R4); say so as a palette click does.
-        // The message is worked out now and shown after the drop finishes (a dialog inside a drop can hang it).
+    /**
+     * A drop or paste keeps this circuit's version of a nested definition (R4); say so as a palette click does.
+     * The message is worked out now and shown after the drop finishes (a dialog inside a drop can hang it).
+     */
+    private static Runnable addKeptVersionsWarning(EditorView view, LibraryDialogs dialogs) {
         Consumer<CircuitFragment> keptVersionsWarning = fragment -> KeptVersions
                 .message(view.openDocument().document(), fragment)
                 .ifPresent(message -> SwingUtilities.invokeLater(() -> dialogs.showMessage(view.canvas(), message)));
-        Runnable removeWarnings = view.forEachPane(pane -> {
+        return view.forEachPane(pane -> {
             pane.addIncomingFragmentListener(keptVersionsWarning);
             return () -> pane.removeIncomingFragmentListener(keptVersionsWarning);
         });
-        return new TemplateFeatures(view, service, actions, palette, importComponent, menuItemsRemover, badge,
-                problemsListener, () -> removeFromTheView(removeEnterRows, removeDescriptionRows, removeWarnings,
-                removeBadges, outdatedPieces));
-    }
-
-    private static void removeEditItems(Runnable importItemRemover, JMenu edit, JMenuItem updateItem,
-                                        JMenuItem createItem, JPopupMenu.Separator editSeparator) {
-        importItemRemover.run();
-        edit.remove(updateItem);
-        edit.remove(createItem);
-        edit.remove(editSeparator);
     }
 
     private static void showLibraryProblems(EditorView view, LibraryService service) {

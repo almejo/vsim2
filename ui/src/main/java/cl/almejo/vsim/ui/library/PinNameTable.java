@@ -44,6 +44,14 @@ final class PinNameTable extends JTable {
         setFillsViewportHeight(true);
         setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
+        DefaultCellEditor editor = nameEditor();
+        TextChanges.onChange(editorField, this::typed);
+        setDefaultEditor(Object.class, editor);
+        setDefaultRenderer(Object.class, problemRenderer(problem));
+    }
+
+    /** The cell editor of a name: it remembers the name it started from, so Esc gives it back. */
+    private DefaultCellEditor nameEditor() {
         DefaultCellEditor editor = new DefaultCellEditor(editorField) {
             @Override
             public java.awt.Component getTableCellEditorComponent(JTable table, Object value, boolean selected,
@@ -73,9 +81,12 @@ final class PinNameTable extends JTable {
                 }
             }
         });
-        TextChanges.onChange(editorField, this::typed);
-        setDefaultEditor(Object.class, editor);
-        setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+        return editor;
+    }
+
+    /** The renderer of the names: a row with a problem is in the error color, its reason the tooltip. */
+    private static DefaultTableCellRenderer problemRenderer(IntFunction<Optional<String>> problem) {
+        return new DefaultTableCellRenderer() {
             @Override
             public java.awt.Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
                                                                     boolean focused, int row, int column) {
@@ -88,7 +99,7 @@ final class PinNameTable extends JTable {
                 setToolTipText(reason.orElse(null));
                 return this;
             }
-        });
+        };
     }
 
     /** The form changed: while a name is being edited only the rows' colors change, otherwise the rows too. */
