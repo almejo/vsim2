@@ -26,11 +26,10 @@ import java.awt.Rectangle;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 /**
- * The traces of the waveform panel. Click: select the row (Ctrl+clic and Mayús+clic as in the names) and put the
+ * The traces of the waveform panel. Dragging the line of now moves the simulation ({@link NowMouse}). Click: select the row (Ctrl+clic and Mayús+clic as in the names) and put the
  * cursor (snapped to an edge); hover: «t = … · Δt = …», after the whole name of the state under the pointer in a
  * machine's state row; wheel: scroll time; Ctrl+wheel: zoom around the pointer; ← / → with focus: previous / next edge
  * of the last clicked selected row.
@@ -46,18 +45,21 @@ final class WaveformPlot extends JComponent implements Scrollable {
         this.panel = panel;
         setOpaque(true);
         setFocusable(true);
-        setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
         ToolTipManager.sharedInstance().registerComponent(this);
-        addMouseListener(new MouseAdapter() {
+        new NowMouse(panel, this, false, Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)) {
             @Override
-            public void mousePressed(MouseEvent event) {
+            void pressedElsewhere(MouseEvent press) {
                 requestFocusInWindow();
-                if (SwingUtilities.isLeftMouseButton(event)) {
-                    panel.probeAt(event.getY()).ifPresent(probeId -> panel.clickRow(probeId, RowClick.of(event)));
-                    panel.placeCursor(event.getX());
+                if (SwingUtilities.isLeftMouseButton(press)) {
+                    clicked(press);
                 }
             }
-        });
+
+            @Override
+            void clickedOnNow(MouseEvent press) {
+                clicked(press);
+            }
+        };
         addComponentListener(ComponentEvents.onResized(() -> panel.plotResized(getWidth())));
         addFocusListener(new FocusAdapter() {
             @Override
@@ -70,6 +72,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
             @Override
             public void focusLost(FocusEvent event) {
                 focused = false;
+                panel.mouseMayBeLost();
                 repaint();
                 panel.selectionFocusChanged();
             }
@@ -80,6 +83,12 @@ final class WaveformPlot extends JComponent implements Scrollable {
         bindKey(KeyEvent.VK_RIGHT, "nextEdge", 1);
     }
 
+    /** The row under {@code press} is chosen and the cursor goes there. */
+    private void clicked(MouseEvent press) {
+        panel.probeAt(press.getY()).ifPresent(probeId -> panel.clickRow(probeId, RowClick.of(press)));
+        panel.placeCursor(press.getX());
+    }
+
     private void bindKey(int keyCode, String name, int direction) {
         Keys.bind(this, WHEN_FOCUSED, KeyStroke.getKeyStroke(keyCode, 0), name,
                 Actions.of(name, () -> panel.moveCursorToEdge(direction)));
@@ -87,7 +96,8 @@ final class WaveformPlot extends JComponent implements Scrollable {
 
     @Override
     public String getToolTipText(MouseEvent event) {
-        return panel.hoverText(event.getX(), event.getY());
+        return panel.grabsNow(event.getPoint(), false) ? panel.nowToolTip()
+                : panel.hoverText(event.getX(), event.getY());
     }
 
     @Override
@@ -103,6 +113,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
             WaveformPainter.paint(graphics2D, panel.displayed(), panel.channelIds(), axis, getWidth(),
                     panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors(), panel.marks());
             WaveFoot.paintNoHistoryLabel(graphics2D, panel.scheme(), panel.withoutHistory(), foot());
+            WaveFoot.paintTimeChip(graphics2D, panel.scheme(), panel.marks(), axis, foot(), getVisibleRect());
             if (showsEmptyHint()) {
                 paintEmptyHint(graphics2D);
             }

@@ -10,6 +10,7 @@ import cl.almejo.vsim.ui.actions.Keys;
 import cl.almejo.vsim.ui.actions.ShownAcceleratorItem;
 import cl.almejo.vsim.ui.actions.TextPrompt;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -34,6 +35,7 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyEvent;
@@ -47,6 +49,7 @@ import java.util.OptionalLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongFunction;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -65,7 +68,7 @@ public final class WaveformPanel extends JPanel {
     private static final String REMOVE_SELECTED = "removeSelectedChannels";
     private static final String REMOVE_SELECTED_BACKSPACE = "removeSelectedChannelsWithBackspace";
     private static final String SELECT_EVERY_CHANNEL = "selectEveryChannel";
-    private static final String SELECT_NO_CHANNEL = "selectNoChannel";
+    private static final String ESCAPE = "escapeInTheWaveforms";
     /** The bits after the point «Punto fijo» offers in a bus row's menu (those under the channel's width). */
     private static final int[] FIXED_FRACTION_CHOICES = {2, 4, 8, 12, 16};
 
@@ -75,6 +78,7 @@ public final class WaveformPanel extends JPanel {
     private final TextPrompt prompt;
     private final Consumer<String> showInCircuit;
     private final TimeAxis axis = new TimeAxis();
+    private final NowTravel travel;
     private final JToolBar toolBar = new JToolBar();
     private final JToggleButton followButton;
     private final PinToggle pinButton = new PinToggle();
@@ -99,6 +103,8 @@ public final class WaveformPanel extends JPanel {
     private List<ChannelRows.ChannelRow> cachedRows = List.of();
     private Map<String, LongFunction<String>> cachedValueNames = Map.of();
     private Map<String, LongFunction<Optional<StateColor>>> cachedValueColors = Map.of();
+    /** Whether the pointer is over now or its handle. */
+    private boolean nowLit;
     private boolean disposed;
 
     public WaveformPanel(OpenDocument openDocument, ProbeActions actions, Supplier<ColorScheme> scheme,
@@ -110,6 +116,7 @@ public final class WaveformPanel extends JPanel {
         this.prompt = prompt;
         this.showInCircuit = showInCircuit;
         this.channels = new ProbeChannels(openDocument, this::displayName);
+        this.travel = new NowTravel(openDocument, axis, this::displayed, this::axisChanged);
         this.names = new ChannelNameColumn(this);
         this.plot = new WaveformPlot(this);
         this.ruler = new TimeRuler(this);
@@ -147,17 +154,32 @@ public final class WaveformPanel extends JPanel {
         timer = new Timer(TIMER_MILLISECONDS, event -> timerTick());
         rowBlink = new Blink(names::repaint, this::animationsOn);
         bindSelectionKeys();
-        addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
-                updateTimer();
-            }
-        });
+        addHierarchyListener(this::hierarchyChanged);
         updateTimer();
+    }
+
+    /** Came on screen or went out of it: the timer follows, and a drag of now ends out of sight. */
+    private void hierarchyChanged(HierarchyEvent event) {
+        if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) {
+            return;
+        }
+        updateTimer();
+        if (!isShowing()) {
+            nowDrag().stop();
+        }
     }
 
     /** Whether the row blink (going to a probe) may blink; with «No» the row stays lit, still, for the same time. */
     public void setAnimations(BooleanSupplier animations) {
         this.animations = animations;
+    }
+
+    /**
+     * Where what dragging now has to say goes (a limit reached, why it cannot be dragged): the view's notices of the
+     * history. {@code advanceKey} is the key of «Avanzar al próximo evento» now, which one of them names.
+     */
+    public void setNotices(Consumer<String> notices, Supplier<Optional<KeyStroke>> advanceKey) {
+        travel.setNotices(notices, advanceKey);
     }
 
     /** The document's probes changed: rows, plot height and timer follow. */
@@ -261,6 +283,7 @@ public final class WaveformPanel extends JPanel {
     }
 
     public void dispose() {
+        nowDrag().stop();
         disposed = true;
         timer.stop();
         rowBlink.dispose();
@@ -297,6 +320,7 @@ public final class WaveformPanel extends JPanel {
                 rows(); // remembers what the names are now built from
             }
             WaveformSnapshot latest = channels.latest();
+            travel.look();
             if (latest != displayed) {
                 display(latest);
             } else if (namesChanged) {
@@ -354,16 +378,61 @@ public final class WaveformPanel extends JPanel {
     }
 
     /**
-     * What the painters need besides the snapshot: usable while the history is on, its oldest instant, the newest
-     * simulated one; «lit» and «dragging» stay off until the handle takes the mouse.
+     * What the painters need besides the snapshot: now, at the mouse while it is dragged; usable while the history is
+     * on and there are rows to see it move in; its oldest instant and the newest simulated one; whether the pointer is
+     * over now, and drags it.
      */
     WaveMarks marks() {
         HistorySummary history = openDocument.latestHistory();
         OptionalLong oldest = history.enabled()
                 ? history.oldest().map(position -> OptionalLong.of(position.time())).orElse(OptionalLong.empty())
                 : OptionalLong.empty();
-        return new WaveMarks(displayed.time(), history.enabled(), false, oldest,
-                OptionalLong.of(displayed.headTime()), false);
+        return new WaveMarks(travel.now(), hasChannels() && travel.reasonAgainst().isEmpty(), nowLit, oldest,
+                OptionalLong.of(displayed.headTime()), isDraggingNow());
+    }
+
+    /** Whether the line of now is being dragged: the mouse may go out of the panel, which stays where it is. */
+    boolean isDraggingNow() {
+        return nowDrag().isDragging();
+    }
+
+    /** The gesture that drags now. */
+    NowDrag nowDrag() {
+        return travel.drag();
+    }
+
+    /** Replaces what moves the view while now is dragged past a side, so tests never wait. */
+    void useDragTicker(FrameTicker ticker, LongSupplier clock) {
+        travel.useTicker(ticker, clock);
+    }
+
+    /** Whether a press at {@code point} of the plot or the ruler takes now: never out of sight, nor without rows. */
+    boolean grabsNow(Point point, boolean inRuler) {
+        int width = axis.width();
+        int middle = WaveformPainter.nowMiddle(axis, travel.now(), width);
+        boolean besideIt = inRuler || probeAt(point.y).isPresent();
+        return channels.hasChannels() && besideIt && middle >= 0 && middle <= width
+                && NowHandle.grabs(middle, point, inRuler);
+    }
+
+    /** The pointer entered or left now and its handle. */
+    void lightNow(boolean lit) {
+        if (lit != nowLit) {
+            nowLit = lit;
+            repaintAll();
+        }
+    }
+
+    /** What the pointer says over now: what dragging it does, or why it cannot be dragged. */
+    String nowToolTip() {
+        return travel.reasonAgainst().orElseGet(() -> Messages.text("waveform.now.drag"));
+    }
+
+    /** The plot lost the focus, as when another window comes to the front: the release may never come. */
+    void mouseMayBeLost() {
+        if (isDraggingNow()) {
+            nowDrag().stop();
+        }
     }
 
     /** The part of the plot whose waves are older than the saved history. */
@@ -473,6 +542,19 @@ public final class WaveformPanel extends JPanel {
         selectionChanged();
     }
 
+    /** Esc in the panel: the drag of now going on is cancelled and nothing else; without one, no row stays chosen. */
+    private void escape() {
+        if (isDraggingNow()) {
+            nowDrag().cancel();
+        } else {
+            selectNoChannel();
+        }
+    }
+
+    private boolean escapeDoesSomething() {
+        return isDraggingNow() || hasSelection();
+    }
+
     /** Esc in the panel, and after a remove. */
     private void selectNoChannel() {
         selection.clear();
@@ -488,7 +570,7 @@ public final class WaveformPanel extends JPanel {
 
     /**
      * The panel's own keys, while the names or the plot has the focus (as ← / →, never on the canvas): Supr and
-     * Retroceso remove the selected rows, Ctrl/⌘+A selects every row, Esc selects none.
+     * Retroceso remove the selected rows, Ctrl/⌘+A selects every row, Esc cancels a drag of now or selects none.
      */
     private void bindSelectionKeys() {
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, REMOVE_KEY, REMOVE_SELECTED, this::canRemoveSelected,
@@ -499,7 +581,7 @@ public final class WaveformPanel extends JPanel {
                 KeyStroke.getKeyStroke(KeyEvent.VK_A, ShortcutCatalog.menuMask()), SELECT_EVERY_CHANNEL,
                 this::selectEveryChannel);
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
-                SELECT_NO_CHANNEL, this::hasSelection, this::selectNoChannel);
+                ESCAPE, this::escapeDoesSomething, this::escape);
     }
 
     /** The probe of the row at {@code y}, if any. */
@@ -583,10 +665,11 @@ public final class WaveformPanel extends JPanel {
 
     /**
      * Wheel = scroll time; Ctrl+wheel = zoom around the pointer, {@link #WHEEL_ZOOM_FACTOR} per notch, in proportion
-     * to {@code rotation} (a trackpad sends many fractions of a notch); wheel up zooms in. A rotation of 0 does nothing.
+     * to {@code rotation} (a trackpad sends many fractions of a notch); wheel up zooms in. A rotation of 0 does
+     * nothing, nor any while now is dragged, which moves the view itself.
      */
     void wheel(double x, double rotation, boolean zoom) {
-        if (rotation == 0) {
+        if (rotation == 0 || isDraggingNow()) {
             return;
         }
         if (zoom) {
@@ -826,6 +909,7 @@ public final class WaveformPanel extends JPanel {
     }
 
     private void followToggled() {
+        travel.letGo();
         axis.setFollowing(followButton.isSelected());
         axis.follow(displayed.time(), displayed.headTime());
         repaintAll();

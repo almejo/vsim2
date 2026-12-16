@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.waveform;
 
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.swing.UIManager;
 import java.awt.Font;
@@ -12,7 +13,7 @@ import java.util.Optional;
 
 /**
  * What the waveforms write in the strip under their rows, free while the plot is taller than them, so no row's value is
- * covered: «sin historia» next to the edge of the saved history. Every size goes through
+ * covered: «sin historia» next to the edge of the saved history, and the time of now while it is dragged. Every size goes through
  * {@link WaveformPainter#scaled}.
  */
 final class WaveFoot {
@@ -41,6 +42,30 @@ final class WaveFoot {
         }
         graphics.setColor(scheme.waveEdge());
         graphics.drawString(label, (float) left, foot.y + WaveformPainter.scaled(GAP) + metrics.getAscent());
+    }
+
+    /**
+     * While now is dragged, its time under the line: in {@code foot} with room there, else at the bottom of what is
+     * {@code visible} of the plot, over the rows (it is there only while dragging).
+     */
+    static void paintTimeChip(Graphics2D graphics, ColorScheme scheme, WaveMarks marks, TimeAxis axis, Rectangle foot,
+                              Rectangle visible) {
+        if (!marks.dragging() || !useSmallFont(graphics)) {
+            return;
+        }
+        String time = TimeAxis.timeLabel(marks.now());
+        FontMetrics metrics = graphics.getFontMetrics();
+        int padding = WaveformPainter.scaled(PADDING);
+        int width = metrics.stringWidth(time) + 2 * padding;
+        int height = metrics.getHeight();
+        int middle = WaveformPainter.nowMiddle(axis, marks.now(), foot.width);
+        int left = Math.max(0, Math.min(middle - width / 2, foot.width - width));
+        int top = hasRoom(foot, metrics) ? foot.y + WaveformPainter.scaled(GAP)
+                : visible.y + visible.height - height;
+        graphics.setColor(scheme.waveNow());
+        graphics.fillRect(left, top, width, height);
+        graphics.setColor(ReadableColors.readableOn(scheme.diagramBackground(), scheme.waveNow()));
+        graphics.drawString(time, left + padding, top + metrics.getAscent());
     }
 
     private static boolean hasRoom(Rectangle foot, FontMetrics metrics) {

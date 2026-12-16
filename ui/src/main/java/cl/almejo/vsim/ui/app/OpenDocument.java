@@ -180,6 +180,8 @@ public final class OpenDocument implements AutoCloseable {
     private HistoryLimits historyLimits = HistoryLimits.of(AppPreferences.DEFAULT_HISTORY_LIMIT_BYTES);
     /** The limits of Preferencias as last handed in: what a circuit without settings of its own follows. */
     private HistoryLimits preferenceLimits = historyLimits;
+    /** Between the first {@link #goToTime} of a drag and its {@link #endTravel()}: the pause was asked for already. */
+    private boolean travelling;
     private final Listeners<Runnable> historySwitchListeners = new Listeners<>();
     private final Listeners<Runnable> speedListeners = new Listeners<>();
     /** The speed last handed to the engine; on a body place unused (the parent's engine is the one). */
@@ -1702,6 +1704,35 @@ public final class OpenDocument implements AutoCloseable {
         }
         releaseButtons();
         playbackFollower.play();
+    }
+
+    /**
+     * Takes the simulation to {@code time} in its saved history, limited to what it keeps ({@link
+     * SimulationThread#goToTime}): «arrastrar las ondas». The first call of a travel pauses it as «Pausar» does (a run,
+     * a playback, the held push buttons); the next ones only ask for another time, so the ones waiting join into the
+     * newest. A body place takes its circuit there. Nothing happens, not even the pause, with the history off.
+     * {@link #endTravel()} says that no more are coming.
+     */
+    public void goToTime(long time) {
+        if (body != null) {
+            body.parent.goToTime(time);
+            return;
+        }
+        if (!keepsHistory) {
+            return;
+        }
+        if (!travelling) {
+            travelling = true;
+            pause(); // once: asked between two travels it would keep them from joining
+        }
+        simulationAtRest().goToTime(time);
+    }
+
+    /** The travel of {@link #goToTime} ended: the next one pauses again, and what made this one quick is forgotten. */
+    public void endTravel() {
+        OpenDocument main = circuit();
+        main.travelling = false;
+        main.simulation.releaseKeptStates();
     }
 
     /** Whether the history is playing backwards, as of the latest published snapshot; safe from any thread. */

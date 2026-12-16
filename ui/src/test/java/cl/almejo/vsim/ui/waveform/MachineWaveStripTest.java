@@ -26,6 +26,8 @@ import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateColor;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.StateMachineTypes;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.ui.UiTestSupport;
@@ -226,11 +228,38 @@ class MachineWaveStripTest {
         assertThat(panel.valueColors().get(state).apply(codeOfS0)).isEmpty();
     }
 
+    private static ComponentDefinition machineWithTheInputsAsABus() {
+        StateMachine detector = MachineFixtures.detector();
+        return MachineDefinitions.regenerated(MachineFixtures.definition(
+                detector.withPinNames(List.of("x", "y"), detector.outputNames()).withBus(true, false)));
+    }
+
+    @Test
+    void withTheInputsAsABusTheStripKeepsTheLaterPartAfterGoingBack() {
+        ComponentDefinition machine = machineWithTheInputsAsABus();
+        document = OpenDocument.createEmpty(registry);
+        document.execute(new PutDefinitionsCommand(List.of(machine)));
+        Component piece = UiTestSupport.place(document, SubcircuitTypes.typeIdOf(machine.id()), 20, 0, Map.of());
+        Component clock = switchOn(piece, machine, MachineLimits.CLOCK);
+        document.pause();
+        document.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        WaveformPanel panel = panelOf(viewOf(placeOf(machine.id(), Optional.of(piece.id().value())), true));
+        document.step(100);
+        document.interact(clock.id());
+        document.step(100);
+        document.rewind(RewindKind.EVENT);
+        document.rewind(RewindKind.EVENT);
+        long time = UiTestSupport.awaitSimulation(document).time();
+        UiTestSupport.waitUntil(() -> document.latestWaveforms().time() == time);
+        panel.timerTick();
+
+        assertThat(document.latestWaveforms().headTime()).isGreaterThan(time);
+        assertThat(panel.displayed().headTime()).isEqualTo(document.latestWaveforms().headTime());
+    }
+
     @Test
     void withTheInputsAsABusTheStripStillShowsOneRowPerNameReadFromItsBit() {
-        StateMachine detector = MachineFixtures.detector();
-        ComponentDefinition machine = MachineDefinitions.regenerated(MachineFixtures.definition(
-                detector.withPinNames(List.of("x", "y"), detector.outputNames()).withBus(true, false)));
+        ComponentDefinition machine = machineWithTheInputsAsABus();
         document = OpenDocument.createEmpty(registry);
         document.execute(new PutDefinitionsCommand(List.of(machine)));
         Component piece = UiTestSupport.place(document, SubcircuitTypes.typeIdOf(machine.id()), 20, 0, Map.of());

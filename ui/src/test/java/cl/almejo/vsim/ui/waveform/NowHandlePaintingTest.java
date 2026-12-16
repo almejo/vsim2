@@ -277,4 +277,37 @@ class NowHandlePaintingTest {
         assertThat(count(plot(axis, withHistory, scheme, 300, trace(0)), scheme.waveEdge(), 0, 198, 0,
                 ROWS_HEIGHT - 1)).isZero();
     }
+
+    private static BufferedImage withChip(int plotHeight, long now, boolean dragging) {
+        BufferedImage image = new BufferedImage(WIDTH, plotHeight, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        WaveMarks marks = new WaveMarks(now, true, false, OptionalLong.empty(), OptionalLong.empty(), dragging);
+        WaveFoot.paintTimeChip(graphics, ColorScheme.LIGHT, marks, axis(),
+                new Rectangle(0, ROWS_HEIGHT, WIDTH, plotHeight - ROWS_HEIGHT), new Rectangle(0, 0, WIDTH, plotHeight));
+        graphics.dispose();
+        return image;
+    }
+
+    @Test
+    void theTimeOfADragGoesUnderTheRowsWithRoomElseAtTheBottomOfWhatIsSeen() {
+        Color red = ColorScheme.LIGHT.waveNow();
+        BufferedImage roomy = withChip(ROWS_HEIGHT + 40, 200, true);
+        assertThat(count(roomy, red, 0, WIDTH - 1, ROWS_HEIGHT, ROWS_HEIGHT + 39)).isPositive();
+        assertThat(count(roomy, red, 0, WIDTH - 1, 0, ROWS_HEIGHT - 1)).as("over the rows").isZero();
+        assertThat(count(roomy, red, 180, 220, ROWS_HEIGHT, ROWS_HEIGHT + 39)).as("under the line").isPositive();
+
+        BufferedImage full = withChip(ROWS_HEIGHT, 200, true);
+        assertThat(count(full, red, 0, WIDTH - 1, ROWS_HEIGHT - 4, ROWS_HEIGHT - 1)).as("at the bottom").isPositive();
+        assertThat(count(withChip(ROWS_HEIGHT + 40, 200, false), red, 0, WIDTH - 1, 0, ROWS_HEIGHT + 39))
+                .as("only while dragging").isZero();
+    }
+
+    @Test
+    void atASideOfThePlotTheTimeOfADragIsWhole() {
+        Color red = ColorScheme.LIGHT.waveNow();
+        int middle = count(withChip(ROWS_HEIGHT + 40, 100, true), red, 0, WIDTH - 1, 0, ROWS_HEIGHT + 39);
+
+        assertThat(count(withChip(ROWS_HEIGHT + 40, 399, true), red, 0, WIDTH - 1, 0, ROWS_HEIGHT + 39))
+                .isCloseTo(middle, org.assertj.core.api.Assertions.within(60));
+    }
 }

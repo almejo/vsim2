@@ -34,7 +34,7 @@ class HistoryNoticeDisplayTest {
         root.doLayout();
         root.getLayeredPane().setSize(800, 600);
         canvasArea.setSize(800, 600);
-        display = new HistoryNoticeDisplay(statusBar, canvasArea, () -> areaShown, () -> ticker, ticker::now,
+        display = new HistoryNoticeDisplay(statusBar, () -> canvasArea, () -> areaShown, () -> ticker, ticker::now,
                 () -> true);
     }
 

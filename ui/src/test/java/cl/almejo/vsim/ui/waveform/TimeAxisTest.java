@@ -162,4 +162,18 @@ class TimeAxisTest {
         assertThat(TimeAxis.format(1_234_567)).isEqualTo("1 234 567");
         assertThat(TimeAxis.format(-5)).isEqualTo("-5");
     }
+
+    @Test
+    void whileHeldAZoomKeepsTheTimeUnderThePointerSinceNowIsNotAtTheRightEdge() {
+        TimeAxis axis = new TimeAxis();
+        axis.setWidth(400);
+        axis.follow(10_000, 10_000);
+        axis.hold();
+        double underThePointer = axis.timeAt(100);
+
+        axis.zoomAround(100, 2);
+
+        assertThat(axis.timeAt(100)).isCloseTo(underThePointer, within(1e-6));
+        assertThat(axis.isFollowing()).isTrue();
+    }
 }

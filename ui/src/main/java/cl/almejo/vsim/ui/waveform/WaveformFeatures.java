@@ -14,6 +14,8 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.problems.NetBlink;
 import cl.almejo.vsim.ui.problems.ProblemNavigator;
+import cl.almejo.vsim.ui.shortcuts.KeyBindings;
+import cl.almejo.vsim.ui.stepping.HistoryNoticeDisplay;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import cl.almejo.vsim.ui.tools.SelectTool;
 import cl.almejo.vsim.ui.window.BottomDock;
@@ -43,6 +45,7 @@ public final class WaveformFeatures {
     private final ProbeActions actions;
     private final NetBlink blink;
     private final WaveformPanel panel;
+    private final HistoryNoticeDisplay historyNotices;
     private final Action toggle;
     private final Runnable dockListener;
     private final Runnable menuRemover;
@@ -65,6 +68,9 @@ public final class WaveformFeatures {
         this.panel = new WaveformPanel(openDocument, actions, () -> view.canvas().scheme(), prompt, this::showInCircuit,
                 this::hidePanel);
         panel.setAnimations(() -> Animations.enabled(view.services().preferences()));
+        this.historyNotices = HistoryNoticeDisplay.of(view);
+        panel.setNotices(historyNotices::show,
+                () -> new KeyBindings(view.services().preferences()).strokeFor("simulation.advance"));
         dock.setContent(panel);
         this.toggle = Actions.of(Messages.text("menu.view.waveforms"), () -> toggleDock(dock));
         Icons.install(toggle, WaveformIcons.PANEL); // the menu item's icon and the toolbar toggle's
@@ -284,6 +290,7 @@ public final class WaveformFeatures {
         view.bottomDock().removeDockListener(dockListener);
         blink.dispose();
         panel.dispose();
+        historyNotices.dispose();
         menuRemover.run();
         view.bottomDock().hideDock();
         view.bottomDock().setContent(null);

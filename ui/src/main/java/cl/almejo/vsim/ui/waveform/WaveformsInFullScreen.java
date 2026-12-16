@@ -263,7 +263,7 @@ final class WaveformsInFullScreen {
         // what the dock shows: the panel, or what shows instead of it (BottomDock.contentInstead)
         edgeBar.add(lent.get(), BorderLayout.CENTER);
         stage.get().add(edgeBar, JLayeredPane.PALETTE_LAYER);
-        unregister = edgeBars.get().register(EdgeBars.Edge.BOTTOM, edgeBar, () -> false);
+        unregister = edgeBars.get().register(EdgeBars.Edge.BOTTOM, edgeBar, panel::isDraggingNow);
         stage.get().revalidate();
         stage.get().repaint();
     }

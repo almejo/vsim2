@@ -117,16 +117,21 @@ public final class TimeAxis {
 
     /** Moves the view {@code pixels} towards later times (negative: earlier) and stops following. */
     public void scrollBy(double pixels) {
-        startTime += pixels / scale;
+        slideBy(pixels);
         following = false;
+    }
+
+    /** Moves the view as {@link #scrollBy}, «Seguir» staying as it is (dragging now past a side of the plot). */
+    void slideBy(double pixels) {
+        startTime += pixels / scale;
     }
 
     /**
      * Multiplies the scale by {@code factor} (clamped), keeping the time under {@code x} in place; while following,
-     * the right edge stays in place instead.
+     * the right edge stays in place instead (not while held: now is not there then).
      */
     public void zoomAround(double x, double factor) {
-        double anchorX = following ? width : x;
+        double anchorX = following && !held ? width : x;
         double anchorTime = timeAt(anchorX);
         scale = clamp(scale * factor);
         scaleChosen = true;

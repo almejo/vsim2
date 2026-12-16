@@ -3,6 +3,8 @@ package cl.almejo.vsim.ui.fullscreen;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.document.ProbeTarget;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
+import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.actions.TextPrompt;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.waveform.WaveformPanel;
@@ -18,11 +20,14 @@ import org.junit.jupiter.api.Test;
 import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.JMenuItem;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Optional;
 
@@ -487,5 +492,45 @@ class FullScreenWaveformsTest {
         assertThat(waveformsToggle().isSelected()).isTrue();
         assertThat(isOnScreen(panel())).as("pinned: docked again").isTrue();
         assertThat(canvasAreaHeight()).isLessThan(wholeHeight());
+    }
+
+    private static void mouse(Component component, int id, int x, int modifiers, int button) {
+        component.dispatchEvent(new MouseEvent(component, id, 0, modifiers, x, 5, 1, false, button));
+    }
+
+    private Component plot() {
+        for (Component child : panel().getComponents()) {
+            if (child instanceof JScrollPane scroll) {
+                return scroll.getViewport().getView();
+            }
+        }
+        throw new AssertionError("no plot");
+    }
+
+    @Test
+    void thePanelStaysWhileNowIsDraggedOutOfItAndHidesAfterLettingGo() throws Exception {
+        addAProbe();
+        view.openDocument().setHistory(true, HistoryLimits.of(1024 * 1024));
+        UiTestSupport.awaitSimulation(view.openDocument());
+        openThePanel();
+        enter();
+        restAtTheBottomEdge();
+        SwingUtilities.invokeAndWait(() -> { }); // the plot hears its new size
+        Component plot = plot();
+        int now = plot.getWidth() - 1; // «Seguir» keeps it at the right edge
+        SwingUtilities.invokeAndWait(() -> {
+            mouse(plot, MouseEvent.MOUSE_PRESSED, now, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1);
+            mouse(plot, MouseEvent.MOUSE_DRAGGED, now - 100, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.NOBUTTON);
+        });
+        pointerToTheMiddle();
+        fixture.barTicker.advance(HIDE_TIME);
+        fixture.layOut();
+        assertThat(isOnScreen(panel())).as("dragging").isTrue();
+
+        SwingUtilities.invokeAndWait(() -> mouse(plot, MouseEvent.MOUSE_RELEASED, now - 100, 0, MouseEvent.BUTTON1));
+        pointerToTheMiddle();
+        fixture.barTicker.advance(HIDE_TIME);
+        fixture.layOut();
+        assertThat(isOnScreen(panel())).as("let go, the pointer elsewhere").isFalse();
     }
 }

@@ -11,7 +11,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Optional;
@@ -19,8 +18,8 @@ import java.util.OptionalLong;
 
 /**
  * The ruler above the traces: 1-2-5 ticks in simulation units (none before t = 0), «t = …» (the current time) at the right end and
- * «cursor t = …» next to the cursor. Dragging it pans the time axis; its tooltip says since when the history is
- * complete.
+ * «cursor t = …» next to the cursor. Dragging the handle of now moves the simulation ({@link NowMouse}), dragging the
+ * rest pans the time axis; its tooltip says since when the history is complete.
  */
 final class TimeRuler extends JComponent {
 
@@ -39,22 +38,19 @@ final class TimeRuler extends JComponent {
     TimeRuler(WaveformPanel panel) {
         this.panel = panel;
         setOpaque(true);
-        setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         ToolTipManager.sharedInstance().registerComponent(this);
-        MouseAdapter drag = new MouseAdapter() {
+        new NowMouse(panel, this, true, Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)) {
             @Override
-            public void mousePressed(MouseEvent event) {
-                dragX = event.getX();
+            void pressedElsewhere(MouseEvent press) {
+                dragX = press.getX();
             }
 
             @Override
-            public void mouseDragged(MouseEvent event) {
+            void draggedElsewhere(MouseEvent event) {
                 panel.scrollBy(dragX - event.getX());
                 dragX = event.getX();
             }
         };
-        addMouseListener(drag);
-        addMouseMotionListener(drag);
     }
 
     /** «cursor t = 1 234» while a cursor is set. */
@@ -72,7 +68,7 @@ final class TimeRuler extends JComponent {
 
     @Override
     public String getToolTipText(MouseEvent event) {
-        return panel.rulerToolTip();
+        return panel.grabsNow(event.getPoint(), true) ? panel.nowToolTip() : panel.rulerToolTip();
     }
 
     @Override
@@ -103,9 +99,6 @@ final class TimeRuler extends JComponent {
             graphics2D.fillRect(getWidth() - nowWidth - 2 * PADDING, 0, nowWidth + 2 * PADDING, getHeight());
             graphics2D.setColor(scheme.diagramTrace());
             graphics2D.drawString(now, getWidth() - nowWidth - PADDING, baseline);
-            WaveMarks marks = panel.marks();
-            NowHandle.paint(graphics2D, scheme, marks, WaveformPainter.nowMiddle(axis, marks.now(), getWidth()),
-                    getWidth(), getHeight());
             Optional<String> label = cursorLabel();
             if (label.isPresent()) {
                 int x = (int) Math.floor(axis.xOf(axis.cursor().getAsLong()));
@@ -116,6 +109,10 @@ final class TimeRuler extends JComponent {
                 graphics2D.setColor(scheme.diagramBackground());
                 graphics2D.drawString(label.get(), x + 1 + PADDING, baseline);
             }
+            // over the cursor: after a step both are at now, and the handle is what can be dragged
+            WaveMarks marks = panel.marks();
+            NowHandle.paint(graphics2D, scheme, marks, WaveformPainter.nowMiddle(axis, marks.now(), getWidth()),
+                    getWidth(), getHeight());
         } finally {
             graphics2D.dispose();
         }
