@@ -158,12 +158,18 @@ class SourceRulesTest {
     /** The package where every key of the ui is declared (and its sub-packages). */
     private static final String SHORTCUTS_FOLDER = "ui/src/main/java/cl/almejo/vsim/ui/shortcuts/";
 
-    /** A call of {@code getKeyStroke} (also split from its class by a line break) or a static import of it. */
+    /**
+     * A call of {@code getKeyStroke} or {@code getAWTKeyStroke} (also split from its class by a line break) or a static
+     * import of either; {@code getKeyStrokeForEvent} and {@code getAWTKeyStrokeForEvent} look an event up and are fine.
+     */
     private static final Pattern KEY_STROKE_BUILDER = Pattern.compile(
-            "\\bgetKeyStroke\\s*\\(|(?m)^import static javax\\.swing\\.KeyStroke\\.(?:getKeyStroke|\\*)\\s*;");
+            "\\bget(?:AWT)?KeyStroke\\s*\\(|(?m)^import static (?:javax\\.swing\\.KeyStroke|java\\.awt\\.AWTKeyStroke)"
+                    + "\\.(?:get(?:AWT)?KeyStroke|\\*)\\s*;");
 
+    /** A comment, a text block, a string or a character literal (so {@code '"'} does not open a string). */
     private static final Pattern COMMENT_OR_STRING = Pattern.compile(
-            "/\\*.*?\\*/|//[^\\n]*|\"(?:[^\"\\\\\\n]|\\\\.)*\"", Pattern.DOTALL);
+            "/\\*.*?\\*/|//[^\\n]*|\"\"\"(?:\\\\.|.)*?\"\"\"|\"(?:[^\"\\\\\\n]|\\\\.)*\""
+                    + "|'(?:[^'\\\\\\n]|\\\\[^\\n]+?)'", Pattern.DOTALL);
 
     /** Comments and string contents blanked, line breaks kept, so a match has its real line number. */
     private static String withoutCommentsOrStrings(String text) {
@@ -224,6 +230,37 @@ class SourceRulesTest {
         assertThat(keyStrokeBuilderLines(imported)).containsExactly(1);
         assertThat(keyStrokeBuilderLines(wildcard)).containsExactly(1);
         assertThat(keyStrokeBuilderLines(fine)).isEmpty();
+    }
+
+    @Test
+    void theKeyStrokeRuleSeesTheAwtBuilderAndNotItsEventLookup() {
+        String call = "class A {\n    Object key = AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, 0);\n}\n";
+        String imported = "import static java.awt.AWTKeyStroke.getAWTKeyStroke;\nclass A {\n}\n";
+        String wildcard = "import static java.awt.AWTKeyStroke.*;\nclass A {\n}\n";
+        String lookup = "class A {\n    Object key = AWTKeyStroke.getAWTKeyStrokeForEvent(event);\n}\n";
+
+        assertThat(keyStrokeBuilderLines(call)).containsExactly(2);
+        assertThat(keyStrokeBuilderLines(imported)).containsExactly(1);
+        assertThat(keyStrokeBuilderLines(wildcard)).containsExactly(1);
+        assertThat(keyStrokeBuilderLines(lookup)).isEmpty();
+    }
+
+    @Test
+    void aQuoteCharacterLiteralDoesNotHideTheCodeAfterIt() {
+        String code = "class A {\n    char quote = '\"';\n    Object key = KeyStroke.getKeyStroke(1, 0);\n"
+                + "    char escaped = '\\'';\n    Object other = KeyStroke.getKeyStroke(2, 0);\n}\n";
+
+        assertThat(keyStrokeBuilderLines(code)).containsExactly(3, 5);
+    }
+
+    @Test
+    void aTextBlockIsBlankedAndTheCodeAfterItIsSeen() {
+        String quotes = "\"\"\"";
+        String code = "class A {\n    String text = " + quotes
+                + "\n        KeyStroke.getKeyStroke(1, 0) \"quoted\"\n        " + quotes
+                + ";\n    Object key = KeyStroke.getKeyStroke(2, 0);\n}\n";
+
+        assertThat(keyStrokeBuilderLines(code)).containsExactly(5);
     }
 
     private static final int MAXIMUM_LINE_LENGTH = 120;

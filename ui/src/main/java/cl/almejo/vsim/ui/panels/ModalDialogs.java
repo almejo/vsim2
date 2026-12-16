@@ -1,13 +1,13 @@
 package cl.almejo.vsim.ui.panels;
 
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
+
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Dialog;
-
-import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 /**
  * The modal dialogs whose close box and Esc do what their «Cancelar» does (the groups window, the memory editor, the

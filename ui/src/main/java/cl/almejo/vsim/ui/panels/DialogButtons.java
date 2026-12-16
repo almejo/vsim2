@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.panels;
 
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.JButton;
@@ -22,8 +23,6 @@ import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.util.Optional;
-
-import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 /**
  * What every dialog of VSim shares (I5, I6, I7, V2): the action button on the left and «Cancelar» (or «Cerrar») on

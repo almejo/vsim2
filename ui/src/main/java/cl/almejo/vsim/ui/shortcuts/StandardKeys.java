@@ -1,8 +1,10 @@
 package cl.almejo.vsim.ui.shortcuts;
 
 import javax.swing.KeyStroke;
+import java.awt.AWTKeyStroke;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.util.Set;
 
 /**
  * The keys every field, list, tree and dialog takes the same way (Enter, Esc, Tab, Space, the arrows, Delete, the
@@ -25,6 +27,10 @@ public final class StandardKeys {
     public static final KeyStroke BACK_SPACE = KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0);
     public static final KeyStroke DELETE = KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0);
     public static final KeyStroke INSERT = KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, 0);
+
+    /** Tab and Shift+Tab as the window's focus traversal keys take them: the set Swing wants for a traversal. */
+    public static final Set<AWTKeyStroke> FORWARD_TRAVERSAL = Set.of(TAB);
+    public static final Set<AWTKeyStroke> BACKWARD_TRAVERSAL = Set.of(SHIFT_TAB);
 
     public static final KeyStroke UP = KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0);
     public static final KeyStroke DOWN = KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0);

@@ -81,9 +81,16 @@ public final class FixedKeys {
     private FixedKeys() {
     }
 
-    /** The key of a tool of the shape editor, given by its letter («V»): the plain key, not the typed character. */
+    /**
+     * The key of a tool of the shape editor, given by its letter («V»): the plain key, not the typed character.
+     *
+     * @throws IllegalArgumentException when {@code letter} is not exactly one letter
+     */
     public static KeyStroke shapeKey(String letter) {
-        return KeyStroke.getKeyStroke(letter);
+        if (letter.length() != 1 || !Character.isLetter(letter.charAt(0))) {
+            throw new IllegalArgumentException("A shape tool key is one letter, not «" + letter + "»");
+        }
+        return KeyStroke.getKeyStroke(KeyEvent.getExtendedKeyCodeForChar(Character.toUpperCase(letter.charAt(0))), 0);
     }
 
     /** The key a text calls «Ctrl»: Control, or Command (⌘) on macOS where the menu modifier is Meta. */

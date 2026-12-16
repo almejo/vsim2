@@ -8,6 +8,7 @@ import java.awt.event.KeyEvent;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** The fixed and standard keys, written out: what each constant is, as the panels bound it before they moved here. */
 class FixedKeysTest {
@@ -17,6 +18,34 @@ class FixedKeysTest {
 
     private static KeyStroke pressed(int keyCode, int modifiers) {
         return KeyStroke.getKeyStroke(keyCode, modifiers);
+    }
+
+    /**
+     * These constants are a panel's own keys: they do not follow the catalog when the user rebinds an action, and they
+     * stay as they are if a default of the catalog changes. They are the same stroke as a default today, so this test
+     * names which ones: when a default changes, the test fails and someone decides if the panel's key (and its help
+     * text) should change too.
+     */
+    @Test
+    void aShapeToolKeyIsOneLetterAndNothingElse() {
+        assertThatThrownBy(() -> FixedKeys.shapeKey("ctrl X")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> FixedKeys.shapeKey("")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> FixedKeys.shapeKey("1")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theFixedKeysThatEqualADefaultOfTheCatalogAreTheseAndNoOther() {
+        assertThat(StandardKeys.UNDO).isEqualTo(ShortcutCatalog.defaultStroke("edit.undo"));
+        assertThat(StandardKeys.REDO_WITH_SHIFT).isEqualTo(ShortcutCatalog.defaultStroke("edit.redo"));
+        assertThat(StandardKeys.COPY).isEqualTo(ShortcutCatalog.defaultStroke("edit.copy"));
+        assertThat(StandardKeys.PASTE).isEqualTo(ShortcutCatalog.defaultStroke("edit.paste"));
+        assertThat(StandardKeys.SELECT_ALL).isEqualTo(ShortcutCatalog.defaultStroke("edit.selectAll"));
+        assertThat(StandardKeys.FIND).isEqualTo(ShortcutCatalog.defaultStroke("edit.find"));
+        assertThat(FixedKeys.SHAPE_DUPLICATE).isEqualTo(ShortcutCatalog.defaultStroke("edit.duplicate"));
+        assertThat(FixedKeys.MEMORY_FIND_NEXT).isEqualTo(ShortcutCatalog.defaultStroke("edit.findNext"));
+        assertThat(FixedKeys.MEMORY_FIND_PREVIOUS).isEqualTo(ShortcutCatalog.defaultStroke("edit.findPrevious"));
+        assertThat(StandardKeys.REDO).as("Ctrl+Y is a second redo key of the fields, not the catalog's")
+                .isNotEqualTo(ShortcutCatalog.defaultStroke("edit.redo"));
     }
 
     @Test
@@ -75,6 +104,7 @@ class FixedKeysTest {
         assertThat(FixedKeys.SHAPE_DUPLICATE).isEqualTo(pressed(KeyEvent.VK_D, CTRL));
         assertThat(FixedKeys.SHAPE_MAGNET).isEqualTo(pressed(KeyEvent.VK_M, 0));
         assertThat(FixedKeys.shapeKey("V")).isEqualTo(pressed(KeyEvent.VK_V, 0));
+        assertThat(FixedKeys.shapeKey("v")).isEqualTo(pressed(KeyEvent.VK_V, 0));
         assertThat(FixedKeys.MEMORY_GO_TO).isEqualTo(pressed(KeyEvent.VK_G, CTRL));
         assertThat(FixedKeys.MEMORY_FIND_NEXT).isEqualTo(pressed(KeyEvent.VK_F3, 0));
         assertThat(FixedKeys.MEMORY_FIND_PREVIOUS).isEqualTo(pressed(KeyEvent.VK_F3, SHIFT));
