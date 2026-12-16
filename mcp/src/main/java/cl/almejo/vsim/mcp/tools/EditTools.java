@@ -107,6 +107,8 @@ final class EditTools {
         return Schema.object(description).property("op", Schema.constant(kind)).required("op");
     }
 
+    // A flat list of the operations' schemas, in the order the tool documents them: it reads worse split in pieces.
+    @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     private static Map<String, Object> operations() {
         Map<String, Object> parameters = Schema.mapOf("Parameter values by name (a number, a text or true/false)",
                 Schema.anyValue(""));
@@ -252,10 +254,7 @@ final class EditTools {
     private static EditOperation operationOf(Arguments operation) {
         String kind = operation.string("op");
         return switch (kind) {
-            case "PlacePart" -> new EditOperation.PlacePart(operation.optionalString("alias"),
-                    operation.string("typeId"), operation.integer("x"), operation.integer("y"), rotationOf(operation),
-                    operation.parameters("parameters"), operation.string("label", ""),
-                    operation.bool("mirrored", false));
+            case "PlacePart" -> placePartOf(operation);
             case "SetParameters" -> new EditOperation.SetParameters(operation.string("target"),
                     operation.parameters("parameters"));
             case "SetLabel" -> new EditOperation.SetLabel(operation.string("target"),
@@ -269,18 +268,8 @@ final class EditTools {
             case "MakeFrame" -> new EditOperation.MakeFrame(operation.optionalString("alias"),
                     operation.string("title"), operation.strings("targets"), operation.optionalBounds("bounds"),
                     operation.bool("locked", false));
-            case "AddNote" -> new EditOperation.AddNote(operation.optionalString("alias"), operation.string("text"),
-                    operation.integer("x"), operation.integer("y"), operation.optionalObject("style")
-                    .map(style -> styleOf(style).applyTo(NoteStyle.PLAIN)).orElse(NoteStyle.PLAIN));
-            case "AddStickyNote" -> new EditOperation.AddStickyNote(operation.optionalString("alias"),
-                    operation.integer("x"), operation.integer("y"),
-                    operation.has("width") ? OptionalInt.of(operation.integer("width")) : OptionalInt.empty(),
-                    operation.has("height") ? OptionalInt.of(operation.integer("height")) : OptionalInt.empty(),
-                    operation.has("color") ? Optional.of(operation.enumeration("color", StickyColor.class))
-                            : Optional.empty(),
-                    operation.optionalString("text"),
-                    operation.has("items") ? Optional.of(operation.strings("items")) : Optional.empty(),
-                    operation.bool("folded", false));
+            case "AddNote" -> addNoteOf(operation);
+            case "AddStickyNote" -> addStickyNoteOf(operation);
             case "SetStickyItem" -> new EditOperation.SetStickyItem(operation.string("target"),
                     operation.integer("index"), operation.bool("done", true));
             case "AddGuide" -> new EditOperation.AddGuide(
@@ -294,12 +283,7 @@ final class EditTools {
             case "PlaceInstance" -> new EditOperation.PlaceInstance(operation.optionalString("alias"),
                     operation.string("definition"), operation.integer("x"), operation.integer("y"),
                     rotationOf(operation), operation.bool("mirrored", false));
-            case "SetComponentShape" -> new EditOperation.SetComponentShape(operation.optionalString("instance"),
-                    operation.optionalString("definition"), operation.has("template")
-                    ? Optional.of(operation.enumeration("template", SymbolTemplates.Template.class))
-                    : Optional.empty(), operation.objects("pins").stream()
-                    .map(pin -> new EditOperation.SetComponentShape.PinPosition(pin.string("name"),
-                            pin.integer("x"), pin.integer("y"))).toList(), operation.bool("clear", false));
+            case "SetComponentShape" -> componentShapeOf(operation);
             case "SetMemoryContents" -> new EditOperation.SetMemoryContents(operation.string("component"),
                     operation.longValue("firstAddress"), operation.strings("words"));
             case "TidyWires" -> new EditOperation.TidyWires(operation.strings("targets"),
@@ -307,6 +291,40 @@ final class EditTools {
                     operation.bool("straighten", false));
             default -> throw operation.invalid("op", "is not an operation VSim knows: " + kind);
         };
+    }
+
+    private static EditOperation.PlacePart placePartOf(Arguments operation) {
+        return new EditOperation.PlacePart(operation.optionalString("alias"),
+                operation.string("typeId"), operation.integer("x"), operation.integer("y"), rotationOf(operation),
+                operation.parameters("parameters"), operation.string("label", ""),
+                operation.bool("mirrored", false));
+    }
+
+    private static EditOperation.AddNote addNoteOf(Arguments operation) {
+        return new EditOperation.AddNote(operation.optionalString("alias"), operation.string("text"),
+                operation.integer("x"), operation.integer("y"), operation.optionalObject("style")
+                .map(style -> styleOf(style).applyTo(NoteStyle.PLAIN)).orElse(NoteStyle.PLAIN));
+    }
+
+    private static EditOperation.AddStickyNote addStickyNoteOf(Arguments operation) {
+        return new EditOperation.AddStickyNote(operation.optionalString("alias"),
+                operation.integer("x"), operation.integer("y"),
+                operation.has("width") ? OptionalInt.of(operation.integer("width")) : OptionalInt.empty(),
+                operation.has("height") ? OptionalInt.of(operation.integer("height")) : OptionalInt.empty(),
+                operation.has("color") ? Optional.of(operation.enumeration("color", StickyColor.class))
+                        : Optional.empty(),
+                operation.optionalString("text"),
+                operation.has("items") ? Optional.of(operation.strings("items")) : Optional.empty(),
+                operation.bool("folded", false));
+    }
+
+    private static EditOperation.SetComponentShape componentShapeOf(Arguments operation) {
+        return new EditOperation.SetComponentShape(operation.optionalString("instance"),
+                operation.optionalString("definition"), operation.has("template")
+                ? Optional.of(operation.enumeration("template", SymbolTemplates.Template.class))
+                : Optional.empty(), operation.objects("pins").stream()
+                .map(pin -> new EditOperation.SetComponentShape.PinPosition(pin.string("name"),
+                        pin.integer("x"), pin.integer("y"))).toList(), operation.bool("clear", false));
     }
 
     /** How «Presentar» took the call; a call that was not paced is APPLIED when it changed the circuit. */
