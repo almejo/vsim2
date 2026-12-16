@@ -130,8 +130,8 @@ class SourceRulesTest {
 
     /** A field declaration at class-member level (four spaces of indent), whatever its modifiers. */
     private static final Pattern FIELD = Pattern.compile(
-            "(?m)^    (?! )(?:(?:private|protected|public|final|static|volatile) )*[\\w<>\\[\\],.? ]+ \\w+(?: = "
-            + "[^;]*)?;$");
+            "(?m)^    (?! )(?:(?:private|protected|public|final|static|volatile) )*"
+            + "[\\w<>\\[\\],.? ]+ \\w+(?: = [^;]*)?;$");
 
     /** Whether the source declares an instance field that is not final. */
     private static boolean hasMutableField(String text) {

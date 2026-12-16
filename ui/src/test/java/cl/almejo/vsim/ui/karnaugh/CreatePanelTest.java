@@ -133,8 +133,8 @@ class CreatePanelTest {
                     .containsExactly("A", "B", "C", "D", "P", "M");
         });
         assertThat(controls().resultText()).isEqualTo(
-                "✓ El circuito cumple la tabla. El componente «BCD» irá a «Componentes de este circuito» cuando lo "
-                + "sueltes.");
+                "✓ El circuito cumple la tabla. El componente «BCD» irá a "
+                + "«Componentes de este circuito» cuando lo sueltes.");
         assertThat(target.notices).singleElement().asString().endsWith("Haz clic en el circuito para dejarlo.");
         assertThat(closed).isEqualTo(1);
     }

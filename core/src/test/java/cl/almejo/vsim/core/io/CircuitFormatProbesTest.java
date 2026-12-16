@@ -152,8 +152,8 @@ class CircuitFormatProbesTest {
                         "probes[1]: duplicate id p1"),
                 arguments("[{\"id\":\"p1\",\"wire\":\"a/b\"}]", "probes[0]: element id must not contain"),
                 arguments("[{\"id\":\"machine:c1:state\",\"wire\":\"w1\"}]",
-                        "probes[0]: id machine:c1:state starts with machine:, which only a machine's own channels "
-                        + "use"));
+                        "probes[0]: id machine:c1:state starts with machine:, "
+                        + "which only a machine's own channels use"));
     }
 
     @ParameterizedTest

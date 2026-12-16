@@ -244,9 +244,7 @@ class ShapeEditorPanelTest {
 
         panel.apply(shaped.movePin(INPUT, new GridPoint(2, 2)));
         assertThat(panel.statusText()).isEqualTo("1 aviso.");
-        assertThat(panel.messageLines())
-                .anyMatch(line ->
-                line.contains(
+        assertThat(panel.messageLines()).anyMatch(line -> line.contains(
                 "A no está en el borde de la caja: el cable tendrá que entrar al componente para llegar a él. "
                 + "Arrástralo al borde punteado."));
         assertThat(panel.acceptButton().isEnabled()).isTrue();

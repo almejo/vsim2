@@ -234,8 +234,8 @@ public final class GateShowcase {
         }
         frame(left, top, 120, rowTop - top, "Mezcla: constante de bus, separador y NAND de 8 entradas", FrameTint.GRAY);
         builder.text(left + 2, top + 3,
-                "El separador abre el byte en 8 cables; el AND de 8 entradas está negado: se apaga solo si todos son "
-                + "1");
+                "El separador abre el byte en 8 cables; el AND de 8 entradas "
+                + "está negado: se apaga solo si todos son 1");
     }
 
     // ----------------------------------------------------------------------------------------------- the cells

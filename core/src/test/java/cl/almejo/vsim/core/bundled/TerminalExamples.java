@@ -122,8 +122,8 @@ public final class TerminalExamples {
 
         builder.text(2, 0, "Hola, terminal");
         builder.text(2, 56,
-                "Prueba: la ROM «Mensaje» guarda «Hola, terminal» y el contador la recorre con el reloj: la Terminal "
-                + "lo escribe");
+                "Prueba: la ROM «Mensaje» guarda «Hola, terminal» y el contador la "
+                + "recorre con el reloj: la Terminal lo escribe");
         builder.text(2, 58,
                 "una vez y el contador se detiene en la palabra 32, cuando su bit más alto («listo») se enciende y "
                 + "cambia la «Fuente».");

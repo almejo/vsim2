@@ -556,8 +556,8 @@ final class EditPlanner {
                 || parameters.containsKey(TerminalTypes.OUTPUT_FILE))) {
             throw new AutomationException(AutomationError.NOT_ALLOWED, "A Terminal's " + TerminalTypes.SAVE_OUTPUT
                     + " and " + TerminalTypes.OUTPUT_FILE + " are not parameters the AI sets: saving the output "
-                    + "writes a file of the user's, so the user turns it on and chooses the file in the editor (ask "
-                    + "the "
+                    + "writes a file of the user's, so the user turns it on and "
+                    + "chooses the file in the editor (ask the "
                     + "user to do it)");
         }
     }
