@@ -55,7 +55,6 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
-import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 import java.awt.event.ActionEvent;
 import java.awt.geom.Point2D;
@@ -160,8 +159,9 @@ public final class ProblemsController {
         simulationMenu.addSeparator();
         pauseItem = new JCheckBoxMenuItem(pauseOnShortCircuit);
         simulationMenu.add(pauseItem);
-        pauseListener = pauseMenuListener();
-        simulationMenu.addMenuListener(pauseListener);
+        // another window of the same document may have changed the option
+        pauseListener = Menus.onOpen(simulationMenu,
+                () -> pauseOnShortCircuit.putValue(Action.SELECTED_KEY, openDocument.pauseOnShortCircuit()));
         this.stopFollowingAnimations = Animations.onChange(view.services().preferences(), this::refreshPulse);
         openDocument.document().addListener(structureListener);
         if (circuit != openDocument) {
@@ -192,24 +192,6 @@ public final class ProblemsController {
         };
         action.putValue(Action.SELECTED_KEY, openDocument.pauseOnShortCircuit());
         return action;
-    }
-
-    private MenuListener pauseMenuListener() {
-        return new MenuListener() {
-                @Override
-                public void menuSelected(MenuEvent event) {
-                    // Another window of the same document may have changed the option.
-                    pauseOnShortCircuit.putValue(Action.SELECTED_KEY, openDocument.pauseOnShortCircuit());
-                }
-
-                @Override
-                public void menuDeselected(MenuEvent event) {
-                }
-
-                @Override
-                public void menuCanceled(MenuEvent event) {
-                }
-        };
     }
 
     /**
