@@ -554,7 +554,11 @@ class SimulationHostSupportTest {
         SwingUtilities.invokeAndWait(counter::playBackward);
         long start = counter.latestSnapshot().time();
         waitUntil(() -> counter.playingBackward() && counter.latestSnapshot().time() < start - 20);
-        SwingUtilities.invokeAndWait(() -> { }); // the document has followed an instant: a pause stops there, not where it began
+        // An instant is published a moment before the document is told of it: once another one shows, it was told of this
+        // one, and after the event thread it has followed it. A pause then stops at an instant, not where it began.
+        long shown = counter.latestSnapshot().time();
+        waitUntil(() -> counter.latestSnapshot().time() < shown);
+        SwingUtilities.invokeAndWait(() -> { });
         return counter;
     }
 
