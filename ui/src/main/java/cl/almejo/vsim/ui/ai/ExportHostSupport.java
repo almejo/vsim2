@@ -263,7 +263,6 @@ final class ExportHostSupport {
     private Prepared preparePdf(ExportTarget target, ExportRequest request, ColorScheme windowScheme,
                                 boolean showBusValues, Optional<AppPreferences> preferences) {
         OpenDocument document = target.document();
-        ExportRequest.PdfOptions chosen = request.pdf();
         Set<ElementId> selection = request.scope() instanceof ExportRequest.Scope.Elements elements
                 ? elementIds(document, elements.elementIds()) : Set.of();
         // The sheets shown on the canvas hold «Todo el circuito» only (sheets spec §0a); a selection or a frame is

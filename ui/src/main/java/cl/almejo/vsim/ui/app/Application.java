@@ -218,18 +218,46 @@ public final class Application {
                 PresentationModeWatcher.Target.of(automationApi), presentationModeThread());
         preferences.addListener(presentationWatcher::refresh); // lives as long as the application
         Animations.followInScrolling(preferences); // lives as long as the application
-        this.aiServer = new AiServerService(preferences, automationApi,
-                new AiServerService.QueuedWork() {
-                    @Override
-                    public void refuse() {
-                        automationHost.refuseQueuedWork();
-                    }
+        this.aiServer = new AiServerService(preferences, automationApi, queuedWork(),
+                SessionPort.fromLaunch(System::getProperty, System::getenv));
+        followAiServer();
+        this.presentation = new PresentationExtension(
+                PresentationEvents.of(automationApi, automationHost::addRequestListener),
+                presentationControls, automationHost::documentId, placeMarks);
+        this.services = new EditorServices(PainterRegistry.standard(), appearance, preferences, library,
+                editorExtensions(libraryService, SwingLibraryDialogs.INSTANCE,
+                        new OpenFolder(this::initialDirectory, this::rememberDirectory),
+                        new AiExtension(aiServer, automationHost::documentId, proposals,
+                                applicationWindows::settingsOverride), presentation, new PrintExtension(sheetAnchors),
+                        sheetAnchors, startHold));
+        // Lives as long as the application: it follows the preferences and is never disposed.
+        this.themeManager = ThemeManager.forCurrentPlatform(preferences, appearance);
+        this.presentingWindows = new PresentingWindows<>(themeManager::setPresenting);
+        this.textFontManager = new TextFontManager(preferences);
+        this.recentFiles = new RecentFiles(preferences);
+        this.sessionStore = new SessionStore(preferences);
+        this.recoveryStore = new RecoveryStore(preferences.dataDirectory().resolve("recovery"));
+        this.autosave = AutosaveService.create(recoveryStore, new MachineTestRecovery());
+        tellFailedCopies();
+    }
 
-                    @Override
-                    public void accept() {
-                        automationHost.acceptQueuedWork();
-                    }
-                }, SessionPort.fromLaunch(System::getProperty, System::getenv));
+    /** What the AI server does with the work that waits in the host when it stops and when it starts again. */
+    private AiServerService.QueuedWork queuedWork() {
+        return new AiServerService.QueuedWork() {
+            @Override
+            public void refuse() {
+                automationHost.refuseQueuedWork();
+            }
+
+            @Override
+            public void accept() {
+                automationHost.acceptQueuedWork();
+            }
+        };
+    }
+
+    /** Keeps the proposals, «Presentar» and the marks of where the AI works up to date with the server. */
+    private void followAiServer() {
         automationHost.addRequestListener(aiServer::requestServed);
         aiServer.addListener(new AiServerService.Listener() {
             @Override
@@ -256,23 +284,10 @@ public final class Application {
             }
         });
         automationHost.addPlaceListener(placeMarks::touched); // lives as long as the application
-        this.presentation = new PresentationExtension(
-                PresentationEvents.of(automationApi, automationHost::addRequestListener),
-                presentationControls, automationHost::documentId, placeMarks);
-        this.services = new EditorServices(PainterRegistry.standard(), appearance, preferences, library,
-                editorExtensions(libraryService, SwingLibraryDialogs.INSTANCE, this::initialDirectory,
-                        this::rememberDirectory,
-                        new AiExtension(aiServer, automationHost::documentId, proposals,
-                                applicationWindows::settingsOverride), presentation, new PrintExtension(sheetAnchors),
-                        sheetAnchors, startHold));
-        // Lives as long as the application: it follows the preferences and is never disposed.
-        this.themeManager = ThemeManager.forCurrentPlatform(preferences, appearance);
-        this.presentingWindows = new PresentingWindows<>(themeManager::setPresenting);
-        this.textFontManager = new TextFontManager(preferences);
-        this.recentFiles = new RecentFiles(preferences);
-        this.sessionStore = new SessionStore(preferences);
-        this.recoveryStore = new RecoveryStore(preferences.dataDirectory().resolve("recovery"));
-        this.autosave = AutosaveService.create(recoveryStore, new MachineTestRecovery());
+    }
+
+    /** The status bars say when a recovery copy can not be made or written, and when it can again. */
+    private void tellFailedCopies() {
         CannotSaveNotices cannotSaveNotices = new CannotSaveNotices(this::statusBarsOf);
         autosave.onSerializationFailure(cannotSaveNotices::cannotSave);
         autosave.onSerializationRecovered(cannotSaveNotices::canSaveAgain);
@@ -287,21 +302,27 @@ public final class Application {
      */
     public static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs) {
         SheetAnchors sheetAnchors = new SheetAnchors();
-        return editorExtensions(libraryService, libraryDialogs, () -> Path.of(System.getProperty("user.home")),
-                path -> { }, AiExtension.inactive(), PresentationExtension.inactive(),
+        return editorExtensions(libraryService, libraryDialogs,
+                new OpenFolder(() -> Path.of(System.getProperty("user.home")), path -> { }), AiExtension.inactive(), PresentationExtension.inactive(),
                 new PrintExtension(PrinterAccess.none(), sheetAnchors), sheetAnchors, new StartupHold());
+    }
+
+    /** The folder «Abrir» starts in, and {@code chosen}, which remembers the one the user picks. */
+    record OpenFolder(Supplier<Path> start, Consumer<Path> chosen) {
     }
 
     /**
      * The extensions of every editor view, in install order. Package-private so a test can install them all.
-     * {@code startDirectory} and {@code chosen} are the folder «Abrir» starts in and remembers, shared with the
-     * table import's file chooser. {@code ai} is the AI's panel and status line over the application's server,
+     * {@code folder} is the one of «Abrir», shared with the table import's file chooser. {@code ai} is the AI's panel and status line over the application's server,
      * {@code presentation} its «Presentar» toggle and floating panel, {@code print} «Imprimir…» over the system's
      * printers or none, {@code sheetAnchors} where the shown print sheets of each document are anchored,
      * {@code startHold} what keeps the start's popups back while its recovery question is open.
      */
+    // A flat list whose order is what it says (each extension finds the menus and buttons of the earlier ones): in
+    // pieces that order would be lost.
+    @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs,
-                                                  Supplier<Path> startDirectory, Consumer<Path> chosen,
+                                                  OpenFolder folder,
                                                   AiExtension ai, PresentationExtension presentation,
                                                   PrintExtension print, SheetAnchors sheetAnchors,
                                                   StartupHold startHold) {
@@ -346,7 +367,7 @@ public final class Application {
         editorExtensions.add(new MinimapExtension(presentation::panelOver));
         editorExtensions.add(new LensExtension()); // «Lupa» right after «Mirar adentro»
         editorExtensions.add(new SplitViewsExtension());
-        editorExtensions.add(new KarnaughExtension(libraryService, startDirectory, chosen));
+        editorExtensions.add(new KarnaughExtension(libraryService, folder.start(), folder.chosen()));
         editorExtensions.add(new FindExtension());
         editorExtensions.add(new TunnelsExtension());
         editorExtensions.add(new FavoritesExtension());
@@ -372,8 +393,8 @@ public final class Application {
         editorExtensions.add(new PreferencesFeature(ai.server()));
         editorExtensions.add(new RecentFilesFeature());
         editorExtensions.add(new ExamplesFeature());
-        editorExtensions.add(new LogisimImportExtension(startDirectory, chosen));
-        editorExtensions.add(new VerilogImportExtension(startDirectory, chosen)); // the last item of Importar
+        editorExtensions.add(new LogisimImportExtension(folder.start(), folder.chosen()));
+        editorExtensions.add(new VerilogImportExtension(folder.start(), folder.chosen())); // the last item of Importar
         editorExtensions.add(new ShortcutEchoExtension()); // after every menu item and button, before the strokes
         editorExtensions.add(new ShortcutsExtension());
         // a machine's tab: last, so it sees every menu item, button and shortcut it disables
