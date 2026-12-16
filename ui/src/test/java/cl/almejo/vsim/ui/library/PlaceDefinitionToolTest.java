@@ -156,4 +156,75 @@ class PlaceDefinitionToolTest {
             assertThat(context.openDocument().document().definitions()).isEmpty();
         }
     }
+
+    @Test
+    void aRefusalAtTheClickIsToldAskedBeforeAnythingIsPlacedAndNoCancelFollowsInAnyPane() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            CircuitDocument document = context.openDocument().document();
+            java.util.List<Integer> placedWhenAsked = new java.util.ArrayList<>();
+            PlaceDefinitionTool.Extras extras = extras(false).refusingWhen(() -> {
+                placedWhenAsked.add(document.components().size() + document.definitions().size());
+                return Optional.of("Changed meanwhile");
+            });
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras);
+            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras);
+            context.setTool(tool);
+
+            tool.mousePressed(context, TestToolContext.at(10, 10));
+            tool.deactivated(context);
+            otherPane.deactivated(context);
+
+            assertThat(placedWhenAsked).containsExactly(0);
+            assertThat(context.notices).containsExactly("Changed meanwhile");
+            assertThat(document.components()).isEmpty();
+            assertThat(document.definitions()).isEmpty();
+            assertThat(context.tool).isSameAs(context.defaultTool);
+        }
+    }
+
+    @Test
+    void theCancelIsToldOnceWhicheverPaneEndsFirst() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            PlaceDefinitionTool.Extras extras = extras(false);
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras);
+            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras);
+
+            otherPane.deactivated(context);
+            tool.deactivated(context);
+
+            assertThat(context.notices).containsExactly("Nothing was added");
+        }
+    }
+
+    @Test
+    void shiftCopiesTellNoCancelAfterTheFirstWasPlaced() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras(false));
+            context.setTool(tool);
+
+            tool.mousePressed(context, TestToolContext.event(0, 0, CanvasMouseEvent.PRIMARY, 1, true));
+            tool.mousePressed(context, TestToolContext.event(10, 0, CanvasMouseEvent.PRIMARY, 1, true));
+            tool.deactivated(context);
+
+            assertThat(context.openDocument().document().components()).hasSize(2);
+            assertThat(context.notices).isEmpty();
+        }
+    }
+
+    @Test
+    void thePlainExtrasAreSafeToShareAndNeverTellAnything() {
+        try (TestToolContext context = TestToolContext.withNewDocument()) {
+            PlaceDefinitionTool first = new PlaceDefinitionTool(doubleInverter, PlaceDefinitionTool.Extras.NONE);
+            PlaceDefinitionTool second = new PlaceDefinitionTool(doubleInverter, PlaceDefinitionTool.Extras.NONE);
+
+            second.deactivated(context);
+            first.mousePressed(context, TestToolContext.at(10, 10));
+            first.deactivated(context);
+            second.mousePressed(context, TestToolContext.at(30, 10));
+
+            assertThat(context.notices).isEmpty();
+            assertThat(context.openDocument().document().components()).hasSize(2);
+            assertThat(context.openDocument().history().undoDescription()).contains("command.add");
+        }
+    }
 }
