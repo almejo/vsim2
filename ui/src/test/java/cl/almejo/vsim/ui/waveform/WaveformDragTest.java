@@ -387,6 +387,23 @@ class WaveformDragTest {
     }
 
     @Test
+    void aStepThatInterruptsADragAlsoMakesTheLineWalk() {
+        onEventThread(() -> {
+            double start = panel.axis().startTime();
+            press(panel.plot(), nowX());
+            drag(panel.plot(), panel.axis().xOf(660));
+            settle();
+            openDocument.step(300);
+            settle();
+            ticker.advance(32);
+
+            assertNothingLeftRunning();
+            assertThat(panel.marks().now()).isEqualTo(960);
+            assertThat(panel.axis().startTime()).as("only the line moves").isCloseTo(start, within(1e-6));
+        });
+    }
+
+    @Test
     void afterADragGoingBackLeavesTheLineWhereItWasLetGo() {
         onEventThread(() -> {
             dragTo(660);

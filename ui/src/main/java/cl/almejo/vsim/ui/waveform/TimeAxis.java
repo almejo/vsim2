@@ -97,20 +97,20 @@ public final class TimeAxis {
             return;
         }
         double visible = width / scale;
-        double place = width - Math.clamp((double) head - now, 0, visible * LATER_SHARE) * scale;
-        startTime = now - (walking.isPresent() ? walkTo(place, now) : place) / scale;
+        double placeX = width - Math.clamp((double) head - now, 0, visible * LATER_SHARE) * scale;
+        double nowX = walking.isPresent() ? walkedX(walking.getAsLong(), now, placeX) : placeX;
+        walking = nowX == placeX ? OptionalLong.empty() : OptionalLong.of(now);
+        startTime = now - nowX / scale;
     }
 
     /**
-     * Where the line of now goes on its way to {@code place}: with the view still while that brings it closer, and
+     * Where the line of now, last at {@code previous}, is on its way to {@code placeX}: with the view still while that brings it closer, and
      * where it was, the view moving instead, while it would take it away. Out of sight it goes to its place at once.
      */
-    private double walkTo(double place, long now) {
-        double previous = xOf(walking.getAsLong());
-        boolean inSight = previous >= 0 && previous <= width;
-        double next = inSight ? Math.clamp(xOf(now), Math.min(previous, place), Math.max(previous, place)) : place;
-        walking = next == place ? OptionalLong.empty() : OptionalLong.of(now);
-        return next;
+    private double walkedX(long previous, long now, double placeX) {
+        double previousX = xOf(previous);
+        boolean inSight = previousX >= 0 && previousX <= width;
+        return inSight ? Math.clamp(xOf(now), Math.min(previousX, placeX), Math.max(previousX, placeX)) : placeX;
     }
 
     /** While held (a drag of the line of now), {@link #follow} moves nothing; {@link #isFollowing} does not change. */
