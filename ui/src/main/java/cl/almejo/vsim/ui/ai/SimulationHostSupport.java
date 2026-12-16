@@ -358,10 +358,7 @@ final class SimulationHostSupport {
                     + " has no pin " + pin.pinName() + (pin.index() == 0 ? "" : " number " + pin.index()),
                     Map.of("elementId", pin.elementId(), "pins", names));
         }
-        int found = pinIndex;
-        return document.netlist().netForPin(new PinRef(component.id(), pinIndex))
-                .map(net -> net.id().value())
-                .orElseGet(() -> "p:" + component.id().value() + "#" + found);
+        return document.netlist().netIdOf(new PinRef(component.id(), pinIndex));
     }
 
     private static ComponentType typeOf(OpenDocument document, Component component) {
