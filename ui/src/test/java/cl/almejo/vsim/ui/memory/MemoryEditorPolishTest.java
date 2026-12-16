@@ -254,4 +254,29 @@ class MemoryEditorPolishTest {
         assertThat(dialog.content().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
                 .get(KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0))).isNotNull();
     }
+
+    @Test
+    void everyKeyOfTheEditorIsBoundWhereItWas() {
+        MemoryEditorDialog dialog = dialog(StandardComponentTypes.ROM, Map.of(MemoryTypes.WORDS, "32"));
+        int ctrl = InputEvent.CTRL_DOWN_MASK;
+        int shift = InputEvent.SHIFT_DOWN_MASK;
+        javax.swing.InputMap window = dialog.content().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        javax.swing.InputMap table = dialog.table().getInputMap(JComponent.WHEN_FOCUSED);
+        javax.swing.InputMap find = dialog.findField().getInputMap(JComponent.WHEN_FOCUSED);
+
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_G, ctrl))).isEqualTo("memory.goTo");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_F, ctrl))).isEqualTo("memory.find");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0))).isEqualTo("memory.find.next");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_F3, shift))).isEqualTo("memory.find.previous");
+        assertThat(table.get(KeyStroke.getKeyStroke(KeyEvent.VK_C, ctrl))).isEqualTo("copy");
+        assertThat(table.get(KeyStroke.getKeyStroke(KeyEvent.VK_V, ctrl))).isEqualTo("paste");
+        assertThat(table.get(KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl))).isEqualTo("memory.undo");
+        assertThat(table.get(KeyStroke.getKeyStroke(KeyEvent.VK_Y, ctrl))).isEqualTo("memory.redo");
+        assertThat(table.get(KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl | shift))).isEqualTo("memory.redo");
+        assertThat(find.get(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0))).isEqualTo("memory.find.next");
+        assertThat(find.get(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, shift))).isEqualTo("memory.find.previous");
+        assertThat(find.get(KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0))).isEqualTo("memory.find.next");
+        assertThat(find.get(KeyStroke.getKeyStroke(KeyEvent.VK_F3, shift))).isEqualTo("memory.find.previous");
+        assertThat(find.get(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0))).isEqualTo("memory.find.close");
+    }
 }

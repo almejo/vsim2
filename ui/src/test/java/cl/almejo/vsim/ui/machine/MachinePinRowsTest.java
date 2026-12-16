@@ -213,6 +213,17 @@ class MachinePinRowsTest {
     }
 
     @Test
+    void escapeClosesTheFieldOfANewPin() {
+        EditorView view = tabOf(MachineFixtures.detector());
+        MachinePinTable inputs = pins(view).table(Side.INPUT);
+        inputs.addButton().doClick();
+
+        pressKey(inputs.newNameField().orElseThrow(), KeyEvent.VK_ESCAPE, 0);
+
+        assertThat(inputs.newNameField()).isEmpty();
+    }
+
+    @Test
     void theNoArrowTextIsDrawnWithTheReadableWarningColour() {
         EditorView view = tabOf(MachineFixtures.detector());
         MachinePinTable inputs = pins(view).table(Side.INPUT);

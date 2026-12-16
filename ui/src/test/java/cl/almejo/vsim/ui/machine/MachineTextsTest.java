@@ -500,6 +500,14 @@ class MachineTextsTest {
         }
     }
 
+    @Test
+    void theDiagramsCanvasTakesEscapeToCancelAndF2ToEditAText() {
+        var keys = canvas.getInputMap(javax.swing.JComponent.WHEN_FOCUSED);
+
+        assertThat(keys.get(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0))).isEqualTo("machine-cancel");
+        assertThat(keys.get(KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0))).isNotNull();
+    }
+
     /** Final review finding 6: the hints of a note and a text name the key «Borrar» has now, not «Supr». */
     @Test
     void theHintsOfANoteAndATextNameTheKeyOfBorrar() {

@@ -110,6 +110,15 @@ class MachineTestTableTest {
         action.actionPerformed(new ActionEvent(table.grid(), ActionEvent.ACTION_PERFORMED, ""));
     }
 
+    @Test
+    void escapeLeavesTheNameOfATestAsItWasWhileTheTabIsRenamed() {
+        JTextField editor = table.startRenaming(0);
+
+        assertThat(editor.getInputMap(JComponent.WHEN_FOCUSED).get(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)))
+                .isEqualTo("cancelRename");
+        assertThat(editor.getActionMap().get("cancelRename")).isNotNull();
+    }
+
     /** Presses the «+» header after the last column, as a click on it. */
     private void clickPlusColumn() {
         int x = model().columnCount() * model().layout().columnWidth() + 2;

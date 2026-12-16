@@ -107,6 +107,33 @@ class StickyNotesPanelTest {
     }
 
     @Test
+    void enterOnTheListOfNotesChoosesTheSelectedRow() {
+        add(0, 0, new StickyText("hello"), false);
+        javax.swing.JList<?> list = firstList(panel);
+
+        Object name = list.getInputMap(javax.swing.JComponent.WHEN_FOCUSED)
+                .get(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ENTER, 0));
+
+        assertThat(name).isEqualTo("chooseNote");
+        assertThat(list.getActionMap().get(name)).isNotNull();
+    }
+
+    private static javax.swing.JList<?> firstList(Container container) {
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof javax.swing.JList<?> found) {
+                return found;
+            }
+            if (child instanceof Container nested) {
+                javax.swing.JList<?> found = firstList(nested);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Test
     void emptyDocumentShowsTheHintAndNoBadge() {
         assertThat(panel.showsHint()).isTrue();
         assertThat(panel.hint().getText()).contains("No hay notas adhesivas");

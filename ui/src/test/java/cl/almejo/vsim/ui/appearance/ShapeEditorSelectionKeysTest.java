@@ -174,6 +174,27 @@ class ShapeEditorSelectionKeysTest {
                 .point();
     }
 
+    @Test
+    void everyOtherKeyOfTheEditorIsBoundWhereItWas() {
+        ShapeEditorPanel panel = panelWithFigure();
+        int ctrl = InputEvent.CTRL_DOWN_MASK;
+        javax.swing.InputMap window = panel.getInputMap(ShapeEditorPanel.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        javax.swing.InputMap canvas = panel.canvas().getInputMap(javax.swing.JComponent.WHEN_FOCUSED);
+
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0))).isEqualTo("shape.escape");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0))).isEqualTo("shape.enter");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl))).isEqualTo("shape.undo");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_Y, ctrl))).isEqualTo("shape.redo");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl | SHIFT))).isEqualTo("shape.redoAgain");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_D, ctrl))).isEqualTo("shape.duplicate");
+        assertThat(window.get(KeyStroke.getKeyStroke(KeyEvent.VK_A, ctrl))).isEqualTo("shape.selectAll");
+        for (ShapeTool tool : ShapeTool.values()) {
+            assertThat(canvas.get(KeyStroke.getKeyStroke(tool.key()))).as("tool %s", tool).isNotNull();
+        }
+        assertThat(canvas.get(KeyStroke.getKeyStroke("M"))).isNotNull();
+        assertThat(canvas.get(KeyStroke.getKeyStroke(KeyEvent.VK_V, 0))).isNotNull();
+    }
+
     private static ShapeEditorPanel panelWithFigure() {
         ComponentDefinition definition = ShapeEditorPanelTest.definition();
         ShapeEditorPanel panel = panel(definition);

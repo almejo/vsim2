@@ -299,6 +299,14 @@ class KarnaughWizardTest {
     }
 
     @Test
+    void theWindowTakesTheMenuModifierAndZToUndoTheRestartOfThePractice() {
+        assertThat(wizard.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .get(KeyStroke.getKeyStroke(KeyEvent.VK_Z, java.awt.event.InputEvent.CTRL_DOWN_MASK)))
+                .isEqualTo("undoPracticeRestart");
+        assertThat(wizard.getActionMap().get("undoPracticeRestart")).isNotNull();
+    }
+
+    @Test
     void aClickOutsideEveryGroupOrEscapeLetsThePinGo() {
         model.load(KarnaughModelTest.bcd());
         wizard.goTo(KarnaughWizard.Step.GROUPS);

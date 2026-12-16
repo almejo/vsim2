@@ -149,6 +149,20 @@ class GroupsWindowTest {
     }
 
     @Test
+    void theStripTakesTheArrowsAndTheSpaceBarWhileItHasTheFocus() {
+        GroupsWindow window = windowFor(splitter(8, "0-3|4-7"));
+        BitStrip strip = named(window.content(), "groups.strip", BitStrip.class);
+        javax.swing.InputMap keys = strip.getInputMap(javax.swing.JComponent.WHEN_FOCUSED);
+
+        assertThat(keys.get(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_LEFT, 0)))
+                .isEqualTo("groups.strip.higher");
+        assertThat(keys.get(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_RIGHT, 0)))
+                .isEqualTo("groups.strip.lower");
+        assertThat(keys.get(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_SPACE, 0)))
+                .isEqualTo("groups.strip.toggle");
+    }
+
+    @Test
     void aClickOnTheStripMovesTheBitToTheSelectedPin() {
         GroupsWindow window = windowFor(splitter(8, "0-3|4-7"));
         named(window.content(), "groups.pin.0", AbstractButton.class).doClick();

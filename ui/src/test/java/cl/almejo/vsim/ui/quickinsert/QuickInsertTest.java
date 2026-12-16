@@ -276,6 +276,18 @@ class QuickInsertTest {
     }
 
     @Test
+    void tabAndShiftTabSwitchTheTabsFromTheSearchField() {
+        showFavorites();
+        view.canvas().tool().mousePressed(view.canvas(), at(10, 10, 2));
+        JTextField field = shown.searchField();
+
+        assertThat(field.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0))).isEqualTo("nextTab");
+        assertThat(field.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_TAB,
+                java.awt.event.InputEvent.SHIFT_DOWN_MASK))).isEqualTo("previousTab");
+        assertThat(field.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0))).isEqualTo("previous");
+    }
+
+    @Test
     void theShortcutsAreFoundByNameAndPlaceTheirGateWithNegateOn() {
         view.canvas().tool().mousePressed(view.canvas(), at(10, 20, 2));
         shown.setQuery("xnor");
