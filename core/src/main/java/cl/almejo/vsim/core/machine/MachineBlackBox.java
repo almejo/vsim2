@@ -80,11 +80,15 @@ public final class MachineBlackBox {
         return compile(alone, aloneRegistry, parts);
     }
 
-    /** The part that drives or reads pin {@code index} of the box: its pin, and the id of its part in the circuit. */
-    private record InterfacePart(int index, PinSpec spec, ElementId partId) {
+    /** The part that drives or reads pin {@code index} of the box: its pin, and its id in the circuit. */
+    private record InterfacePart(int index, PinSpec spec) {
 
         boolean isInput() {
             return spec.direction() == PinDirection.INPUT;
+        }
+
+        ElementId partId() {
+            return new ElementId((isInput() ? "in-" : "out-") + index);
         }
     }
 
@@ -94,11 +98,8 @@ public final class MachineBlackBox {
         List<InterfacePart> parts = new ArrayList<>();
         List<DefinitionPin> pinout = component.pinout();
         for (int index = 0; index < pinout.size(); index++) {
-            PinSpec pin = pinout.get(index).spec();
-            boolean input = pin.direction() == PinDirection.INPUT;
-            InterfacePart part = new InterfacePart(index, pin,
-                    new ElementId((input ? "in-" : "out-") + index));
-            addPart(alone, registry, instance, part, stub(pin.position(), component));
+            InterfacePart part = new InterfacePart(index, pinout.get(index).spec());
+            addPart(alone, registry, instance, part, stub(part.spec().position(), component));
             parts.add(part);
         }
         return parts;

@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.library.PlaceDefinitionTool;
+import cl.almejo.vsim.ui.library.PlaceDefinitionTool.AfterPlacing;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import java.util.List;
@@ -25,15 +26,15 @@ final class MachinePlacing {
 
     /** The three ways to get a component to place: its undo step, its cancel sentence and what happens after. */
     enum Kind {
-        CONVERT("command.convertMachine", "machine.place.cancelled.convert", PlaceDefinitionTool.AfterPlacing.STAY),
-        DUPLICATE("command.duplicateMachine", "machine.place.cancelled.duplicate", PlaceDefinitionTool.AfterPlacing.STAY),
-        INFER("command.inferMachine", "machine.place.cancelled.infer", PlaceDefinitionTool.AfterPlacing.OPEN_ITS_TAB);
+        CONVERT("command.convertMachine", "machine.place.cancelled.convert", AfterPlacing.STAY),
+        DUPLICATE("command.duplicateMachine", "machine.place.cancelled.duplicate", AfterPlacing.STAY),
+        INFER("command.inferMachine", "machine.place.cancelled.infer", AfterPlacing.OPEN_ITS_TAB);
 
         private final String undoLabel;
         private final String cancelledKey;
-        private final PlaceDefinitionTool.AfterPlacing afterPlacing;
+        private final AfterPlacing afterPlacing;
 
-        Kind(String undoLabel, String cancelledKey, PlaceDefinitionTool.AfterPlacing afterPlacing) {
+        Kind(String undoLabel, String cancelledKey, AfterPlacing afterPlacing) {
             this.undoLabel = undoLabel;
             this.cancelledKey = cancelledKey;
             this.afterPlacing = afterPlacing;

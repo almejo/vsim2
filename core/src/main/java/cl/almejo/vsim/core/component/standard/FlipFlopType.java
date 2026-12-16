@@ -6,10 +6,10 @@ import java.util.Optional;
 
 /**
  * The flip-flops as the tools that read or build them see them («¿Qué máquina es?», «Convertir a circuito»): each one's
- * type, its data pins by name in the order {@link #next} reads them, and its next Q, what {@link ClockedFlipFlopBehavior}
- * and its kinds do on the edge (a test holds them to it). The clock is {@link SequentialTypes#CLOCK_PIN}, Q
- * {@link SequentialTypes#OUTPUT_PIN}; the asynchronous pins are {@link SequentialTypes#CLEAR_PIN} and
- * {@link SequentialTypes#PRESET_PIN}.
+ * type, its data pins by name in the order {@link #next} reads them, and its next Q. The simulated JK, SR and T follow
+ * the same table ({@link #actionFor}); D has its own rule, since it also stores an undefined value. The clock is
+ * {@link SequentialTypes#CLOCK_PIN}, Q {@link SequentialTypes#OUTPUT_PIN}; the asynchronous pins are
+ * {@link SequentialTypes#CLEAR_PIN} and {@link SequentialTypes#PRESET_PIN}.
  */
 public enum FlipFlopType {
 

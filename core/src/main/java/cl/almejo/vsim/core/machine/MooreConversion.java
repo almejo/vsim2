@@ -30,15 +30,23 @@ final class MooreConversion {
     private final List<String> added = new ArrayList<>();
     private final SplitPlacement placement;
 
-    MooreConversion(StateMachine machine, List<String> shifted, StateReach reach) {
+    private MooreConversion(StateMachine machine, List<String> shifted, StateReach reach) {
         this.machine = machine;
         this.shifted = shifted;
         this.order = new OutputOrder(machine);
         this.placement = new SplitPlacement(reach, machine.notes(), machine.texts());
     }
 
-    /** The change of this machine; it fills in the result, so it is asked once. */
-    KindChangePreview preview() {
+    /**
+     * The change of {@code machine}, whose outputs {@code shifted} move into the states; a split's new state is placed
+     * clear of the others as {@code reach} says. Each call works on lists of its own.
+     */
+    static KindChangePreview of(StateMachine machine, List<String> shifted, StateReach reach) {
+        return new MooreConversion(machine, shifted, reach).convert();
+    }
+
+    /** Fills in the lists of the result, so it runs once per instance ({@link #of}). */
+    private KindChangePreview convert() {
         machine.states().forEach(this::addCopies);
         machine.transitions().forEach(this::addArrowCopies);
         machine.states().stream().filter(state -> StayingStates.staysForSomeInput(machine, state.id()))
@@ -78,8 +86,7 @@ final class MooreConversion {
 
     /** The moved outputs while in {@code state} with no arrow taken: its own Moore values, else 0. */
     private List<Boolean> ownValues(MachineState state) {
-        Map<String, Boolean> values = OutputAssignment.valuesOf(state.outputs());
-        return shifted.stream().map(output -> values.getOrDefault(output, false)).toList();
+        return shiftedValues(OutputAssignment.valuesOf(state.outputs()));
     }
 
     /** The moved outputs while the arrow is taken: its own, else its source's Moore value, else 0. */
@@ -87,6 +94,11 @@ final class MooreConversion {
         Map<String, Boolean> values = OutputAssignment.valuesOf(
                 machine.state(transition.fromId()).orElseThrow().outputs());
         values.putAll(OutputAssignment.valuesOf(transition.outputs()));
+        return shiftedValues(values);
+    }
+
+    /** The values of the moved outputs in their order, 0 for one that {@code values} does not give. */
+    private List<Boolean> shiftedValues(Map<String, Boolean> values) {
         return shifted.stream().map(output -> values.getOrDefault(output, false)).toList();
     }
 

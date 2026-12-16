@@ -14,7 +14,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The private net the engine gives a pin no net lists (here, an empty netlist) is the id the netlist, the compiler and the UI use. */
+/** The private net the engine gives a pin no net lists (here, an empty netlist) has the id the netlist says. */
 class PrivateNetIdTest {
 
     @Test

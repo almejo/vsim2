@@ -1,6 +1,6 @@
 package cl.almejo.vsim.core.component.standard;
 
-/** What a flip-flop does to Q at a falling edge, from its data bits (the one table is {@link FlipFlopType#actionFor}). */
+/** What a flip-flop does to Q at a falling edge; {@link FlipFlopType#actionFor} says it from the data bits. */
 enum EdgeAction {
     /** Q stays; a flip-flop that holds drives nothing and schedules no event. */
     HOLD,

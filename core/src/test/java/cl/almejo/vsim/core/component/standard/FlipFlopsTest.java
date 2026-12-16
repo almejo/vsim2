@@ -290,6 +290,35 @@ class FlipFlopsTest {
     }
 
     @Test
+    void anSrFlipFlopWithEitherInputUndefinedAtTheEdgeLeavesBothOutputsInZ() {
+        for (int definedInput : new int[]{FIRST_INPUT, SECOND_INPUT}) {
+            GateHarness harness = new GateHarness(SequentialTypes.FLIP_FLOP_SR).set(TWO_INPUT_CLOCK, Value.ZERO)
+                    .set(definedInput, Value.ONE).advance(2);
+
+            fallingEdge(harness, TWO_INPUT_CLOCK);
+
+            assertThat(harness.output(TWO_INPUT_OUTPUT)).isEqualTo(Value.HIGH_IMPEDANCE);
+            assertThat(harness.output(TWO_INPUT_NOT_OUTPUT)).isEqualTo(Value.HIGH_IMPEDANCE);
+        }
+    }
+
+    @Test
+    void togglingAnUndefinedQLeavesItInZAndASetDefinesItAgain() {
+        GateHarness harness = new GateHarness(SequentialTypes.FLIP_FLOP_JK).set(TWO_INPUT_CLOCK, Value.ZERO)
+                .set(FIRST_INPUT, Value.ONE).advance(2);
+        fallingEdge(harness, TWO_INPUT_CLOCK);
+
+        harness.set(SECOND_INPUT, Value.ONE);
+        fallingEdge(harness, TWO_INPUT_CLOCK);
+        assertThat(harness.output(TWO_INPUT_OUTPUT)).as("J K = 11 over Z").isEqualTo(Value.HIGH_IMPEDANCE);
+        assertThat(harness.output(TWO_INPUT_NOT_OUTPUT)).isEqualTo(Value.HIGH_IMPEDANCE);
+
+        harness.set(SECOND_INPUT, Value.ZERO);
+        fallingEdge(harness, TWO_INPUT_CLOCK);
+        assertThat(harness.output(TWO_INPUT_OUTPUT)).as("J K = 10").isEqualTo(Value.ONE);
+    }
+
+    @Test
     void theOutputsOfADefinedBitAreShared() {
         assertThat(ClockedFlipFlopBehavior.Outputs.of(Value.ZERO)).isSameAs(ClockedFlipFlopBehavior.Outputs.POWER_ON);
         assertThat(ClockedFlipFlopBehavior.Outputs.of(Value.ONE)).isSameAs(ClockedFlipFlopBehavior.Outputs.SET);

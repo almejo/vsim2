@@ -21,13 +21,18 @@ final class MealyConversion {
     private final List<String> shifted;
     private final OutputOrder order;
 
-    MealyConversion(StateMachine machine, List<String> shifted) {
+    private MealyConversion(StateMachine machine, List<String> shifted) {
         this.machine = machine;
         this.shifted = shifted;
         this.order = new OutputOrder(machine);
     }
 
-    KindChangePreview preview() {
+    /** The change of {@code machine}, whose outputs {@code shifted} move to the arrows. */
+    static KindChangePreview of(StateMachine machine, List<String> shifted) {
+        return new MealyConversion(machine, shifted).convert();
+    }
+
+    private KindChangePreview convert() {
         List<MachineTransition> transitions = new ArrayList<>();
         for (MachineTransition transition : machine.transitions()) {
             transitions.add(transition.withOutputs(mealyOutputs(transition)));

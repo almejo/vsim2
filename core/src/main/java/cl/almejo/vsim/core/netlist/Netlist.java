@@ -9,6 +9,9 @@ import java.util.Optional;
 
 public record Netlist(List<Net> nets, Map<NetId, Net> byId, Map<PinRef, Net> byPin, Map<ElementId, Net> byWire) {
 
+    /** How the id of a pin's private net starts ({@link #privateNetId}). */
+    static final String PRIVATE_NET_PREFIX = "p:";
+
     public static final Netlist EMPTY = of(List.of());
 
     public static Netlist of(List<Net> nets) {
@@ -46,7 +49,7 @@ public record Netlist(List<Net> nets, Map<NetId, Net> byId, Map<PinRef, Net> byP
      * format ({@code p:<component>#<pin>}) stays.
      */
     public static String privateNetId(String componentId, int pinIndex) {
-        return "p:" + componentId + "#" + pinIndex;
+        return PRIVATE_NET_PREFIX + componentId + "#" + pinIndex;
     }
 
     public Optional<Net> netForWire(ElementId wireId) {

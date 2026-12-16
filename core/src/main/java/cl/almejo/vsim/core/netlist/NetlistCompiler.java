@@ -34,6 +34,11 @@ import java.util.stream.Stream;
  */
 public final class NetlistCompiler {
 
+    /** The kind of a pin's anchor, whose text is the pin's {@link Netlist#privateNetId}; it sorts before a wire's. */
+    private static final String PIN_ANCHOR = Netlist.PRIVATE_NET_PREFIX;
+    /** The kind of a wire's anchor. */
+    private static final String WIRE_ANCHOR = "w:";
+
     private final ComponentTypeRegistry registry;
 
     public NetlistCompiler(ComponentTypeRegistry registry) {
@@ -153,10 +158,6 @@ public final class NetlistCompiler {
                     .orElseThrow(() -> new IllegalStateException("net without pins or wires at " + points));
         }
     }
-
-    /** The kinds of anchor; their order puts pins first. A pin's text is its {@link Netlist#privateNetId}. */
-    private static final String PIN_ANCHOR = "p:";
-    private static final String WIRE_ANCHOR = "w:";
 
     /** Orders anchors: pins before wires, then by the numeric part of the element id, then by pin index. */
     private static final Comparator<Anchor> ANCHOR_ORDER = Comparator

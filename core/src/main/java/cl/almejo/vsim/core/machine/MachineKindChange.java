@@ -107,7 +107,7 @@ public final class MachineKindChange {
         }
         List<String> shifted = kind.outputsInStates().stream()
                 .filter(output -> !kind.outputsOnArrows().contains(output)).toList();
-        return new MealyConversion(machine, shifted).preview();
+        return MealyConversion.of(machine, shifted);
     }
 
     /**
@@ -126,7 +126,7 @@ public final class MachineKindChange {
         if (!kind.mealy()) {
             return unchanged(Direction.TO_MOORE, machine);
         }
-        return new MooreConversion(machine, kind.outputsOnArrows(), reach).preview();
+        return MooreConversion.of(machine, kind.outputsOnArrows(), reach);
     }
 
     private static KindChangePreview unchanged(Direction direction, StateMachine machine) {

@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.machine.TestColumn;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MachineTestRunnerTest {
 
     @Test
-    void aRunWithNoColumnsHasNoStatesNoOutputsAndNoFinalState() {
-        StateMachine machine = StateMachine.initial();
+    void aRunWithNoColumnsHasNoStatesNoBitsAndNoFinalState() {
+        StateMachine machine = StateMachine.initial().withPinNames(List.of("x"), List.of("Z"));
         MachineTest test = new MachineTest("t", "Sin arranque", List.of(TestColumn.EMPTY));
         MachineTestRun.TestResult result = new MachineTestRun.TestResult(List.of(),
                 Optional.of(MachineTestRun.TestStop.NO_INITIAL_STATE));
@@ -29,7 +30,7 @@ class MachineTestRunnerTest {
         assertThat(run.finalState()).isEmpty();
         assertThat(run.mismatches()).isEmpty();
         assertThat(run.comparedDifferences()).isEmpty();
-        assertThat(run.outputs()).allSatisfy((pinName, bits) -> assertThat(bits).isEmpty());
+        assertThat(run.outputs()).containsExactly(Map.entry("Z", ""));
         assertThat(run.stop()).contains("NO_INITIAL_STATE");
         assertThat(run.verdict()).isEqualTo("NOTHING_EXPECTED");
     }
