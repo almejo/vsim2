@@ -116,8 +116,20 @@ class MachineTestModeTest {
     }
 
     private MachineTestMode start() {
-        mode.startTest();
+        onTheEventThread(mode::startTest);
         return mode.testMode().orElseThrow();
+    }
+
+    /**
+     * Runs {@code work} where the user's clicks run: the simulation and the comparisons answer there meanwhile, and a
+     * change made from the test's own thread can cross one of them.
+     */
+    private static void onTheEventThread(Runnable work) {
+        try {
+            javax.swing.SwingUtilities.invokeAndWait(work);
+        } catch (InterruptedException | java.lang.reflect.InvocationTargetException exception) {
+            throw new AssertionError(exception);
+        }
     }
 
     private void assertTheCircuitIsUntouched() {
@@ -694,8 +706,8 @@ class MachineTestModeTest {
 
     /** A component of the circuit with {@code machine}'s pins (a machine of its own, as a student's would be). */
     private void addComponent(String id, StateMachine machine) {
-        document.document().putDefinition(MachineDefinitions.edited(
-                MachineDefinitions.create(id, "Circuito " + id), machine));
+        onTheEventThread(() -> document.document().putDefinition(MachineDefinitions.edited(
+                MachineDefinitions.create(id, "Circuito " + id), machine)));
     }
 
     /**
@@ -715,13 +727,13 @@ class MachineTestModeTest {
     }
 
     private void runForColumns(MachineTestSession session, int columns) {
-        session.editTests(tests -> {
+        onTheEventThread(() -> session.editTests(tests -> {
             MachineTest test = MachineTest.empty(tests.isEmpty() ? "p1" : tests.getFirst().id(), "Prueba 1", columns);
             for (int column = 0; column < columns; column++) {
                 test = MachineTests.withInput(test, column, inputId(), true);
             }
             return List.of(test);
-        }, "poner x");
+        }, "poner x"));
     }
 
     @Test
@@ -742,7 +754,7 @@ class MachineTestModeTest {
         MachineTestMode test = start();
         runForColumns(test, 5);
 
-        test.compareWith(Optional.of("copia"));
+        onTheEventThread(() -> test.compareWith(Optional.of("copia")));
         MachineTestComparison comparison = awaitReading(test);
 
         assertThat(test.machine().tests().getFirst().compareWith()).contains("copia");
@@ -754,7 +766,7 @@ class MachineTestModeTest {
             assertThat(table.comparedDiffers(column, outputId())).as("column " + column).isFalse();
         }
         assertThat(test.undoName()).hasValueSatisfying(name -> assertThat(name).contains("comparar"));
-        test.undo();
+        onTheEventThread(() -> test.undo());
         assertThat(test.machine().tests().getFirst().compareWith()).isEmpty();
         assertTheCircuitIsUntouched();
     }
@@ -766,7 +778,7 @@ class MachineTestModeTest {
         MachineTestMode test = start();
         runForColumns(test, 5);
 
-        test.compareWith(Optional.of("distinta"));
+        onTheEventThread(() -> test.compareWith(Optional.of("distinta")));
         MachineTestComparison comparison = awaitReading(test);
 
         MachineTestTableModel table = MachineTestTableModel.of(test.machine(), 0, 0, comparison.reading());
@@ -783,7 +795,7 @@ class MachineTestModeTest {
         MachineTestMode test = start();
         runForColumns(test, 3);
 
-        test.compareWith(Optional.of("rota"));
+        onTheEventThread(() -> test.compareWith(Optional.of("rota")));
         awaitComparisons();
 
         assertThat(test.comparison().state()).isEqualTo(MachineTestComparison.State.FAILED);
@@ -796,11 +808,11 @@ class MachineTestModeTest {
         addComponent("copia", real);
         MachineTestMode test = start();
         runForColumns(test, 3);
-        test.compareWith(Optional.of("copia"));
+        onTheEventThread(() -> test.compareWith(Optional.of("copia")));
         awaitReading(test);
 
-        document.document().removeDefinition("copia");
-        test.draftChanged();
+        onTheEventThread(() -> document.document().removeDefinition("copia"));
+        onTheEventThread(() -> test.draftChanged());
 
         MachineTestComparison comparison = test.comparison();
         assertThat(comparison.state()).isEqualTo(MachineTestComparison.State.MISSING);
@@ -815,10 +827,10 @@ class MachineTestModeTest {
         MachineTestMode test = start();
         runForColumns(test, 3);
 
-        test.bar().chooseComparison(1);
+        onTheEventThread(() -> test.bar().chooseComparison(1));
         awaitReading(test);
         assertThat(test.comparison().chosenId()).contains("copia");
-        test.bar().chooseComparison(0);
+        onTheEventThread(() -> test.bar().chooseComparison(0));
 
         assertThat(test.comparison().chosenId()).isEmpty();
         assertThat(test.comparison().reading()).isEmpty();
