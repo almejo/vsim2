@@ -39,6 +39,10 @@ abstract class NowMouse extends MouseAdapter {
     void draggedElsewhere(MouseEvent event) {
     }
 
+    /** The platform's popup trigger, on the press or on the release, never in the middle of a drag of now. */
+    void popupTriggered(MouseEvent event) {
+    }
+
     /** A press on now that was let go without dragging it, told on the release. */
     void clickedOnNow(MouseEvent press) {
     }
@@ -46,6 +50,10 @@ abstract class NowMouse extends MouseAdapter {
     @Override
     public final void mousePressed(MouseEvent event) {
         boolean left = SwingUtilities.isLeftMouseButton(event);
+        if (event.isPopupTrigger() && !panel.nowDrag().isPressed()) {
+            popupTriggered(event);
+            return;
+        }
         if (panel.nowDrag().isPressed() && !left) {
             return; // another button in the middle of the gesture
         }
@@ -69,6 +77,10 @@ abstract class NowMouse extends MouseAdapter {
 
     @Override
     public final void mouseReleased(MouseEvent event) {
+        if (event.isPopupTrigger() && !panel.nowDrag().isPressed()) {
+            popupTriggered(event);
+            return;
+        }
         if (!SwingUtilities.isLeftMouseButton(event) || !panel.nowDrag().isPressed()) {
             return;
         }

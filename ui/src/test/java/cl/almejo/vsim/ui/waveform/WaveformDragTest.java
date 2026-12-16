@@ -503,4 +503,100 @@ class WaveformDragTest {
             assertThat(awaitSimulation(openDocument).time()).isEqualTo(END);
         });
     }
+
+    private static void popupPress(JComponent component, double x, boolean left) {
+        component.dispatchEvent(new MouseEvent(component, MouseEvent.MOUSE_PRESSED, 0,
+                left ? InputEvent.BUTTON1_DOWN_MASK : InputEvent.BUTTON3_DOWN_MASK, (int) Math.round(x), 10, 1, true,
+                left ? MouseEvent.BUTTON1 : MouseEvent.BUTTON3));
+    }
+
+    private javax.swing.JMenuItem jumpItem(double x) {
+        return (javax.swing.JMenuItem) panel.plotMenu((int) Math.round(x)).getComponent(0);
+    }
+
+    @Test
+    void theMenuTakesThePausedSimulationToTheInstantUnderTheMouseAndLeavesTheCursorAndTheRows() {
+        onEventThread(() -> {
+            panel.selectRow(panel.channelIds().get(1));
+            panel.axis().setCursor(END);
+            openDocument.resume();
+            settle();
+            double x = panel.axis().xOf(730);
+            javax.swing.JMenuItem item = jumpItem(x);
+            assertThat(item.isEnabled()).isTrue();
+            assertThat(item.getText()).contains("730");
+            item.doClick();
+            settle();
+
+            assertThat(openDocument.latestSnapshot().time()).isEqualTo(730);
+            assertThat(awaitSimulation(openDocument).running()).isFalse();
+            assertThat(panel.marks().now()).isEqualTo(730);
+            assertThat(panel.axis().cursor()).as("not even when it was at now").hasValue(END);
+            assertThat(panel.selectedIds()).containsExactly(panel.channelIds().get(1));
+            assertThat(panel.axis().isFollowing()).as("the view stays while Seguir waits").isTrue();
+            assertThat(panel.axis().startTime()).isCloseTo(0, within(1e-6));
+            assertNothingLeftRunning();
+        });
+    }
+
+    @Test
+    void theInstantIsRoundedAndSnapsToAnEdgeWithinFourPixels() {
+        onEventThread(() -> {
+            // the clock edges are at multiples of 50; 800 px for 2 000 units: 0.4 px per unit, so 4 px = 10 units
+            assertThat(jumpItem(panel.axis().xOf(1_000) + 3).getText()).contains("1 000");
+            assertThat(jumpItem(panel.axis().xOf(775.4)).getText()).contains("775");
+        });
+    }
+
+    @Test
+    void theMenuIsDisabledWithItsReasonBeforeTheOldestAfterTheNewestAndWithTheHistoryOff() {
+        onEventThread(() -> {
+            panel.axis().fit(-1_000, 4_000);
+            javax.swing.JMenuItem before = jumpItem(panel.axis().xOf(-500));
+            assertThat(before.isEnabled()).isFalse();
+            assertThat(before.getToolTipText()).isEqualTo(cl.almejo.vsim.ui.i18n.Messages.text("waveform.now.goHere.before"));
+            javax.swing.JMenuItem after = jumpItem(panel.axis().xOf(3_000));
+            assertThat(after.isEnabled()).isFalse();
+            assertThat(after.getToolTipText()).isEqualTo(cl.almejo.vsim.ui.i18n.Messages.text("waveform.now.goHere.after"));
+            assertThat(jumpItem(panel.axis().xOf(1_000)).isEnabled()).isTrue();
+
+            openDocument.setHistory(false, LIMITS);
+            settle();
+            javax.swing.JMenuItem off = jumpItem(panel.axis().xOf(1_000));
+            assertThat(off.isEnabled()).isFalse();
+            assertThat(off.getToolTipText()).isEqualTo(HISTORY_OFF);
+        });
+    }
+
+    @Test
+    void thePopupOpensOnThePlatformsTriggerWithoutPlacingTheCursorOrChoosingRows() {
+        onEventThread(() -> {
+            List<javax.swing.JPopupMenu> shown = new java.util.ArrayList<>();
+            panel.plot().showMenusWith((menu, x, y) -> shown.add(menu));
+            popupPress(panel.plot(), 300, false);
+            assertThat(shown).hasSize(1);
+            assertThat(panel.axis().cursor()).isEmpty();
+            assertThat(panel.selectedIds()).isEmpty();
+
+            mouse(panel.plot(), MouseEvent.MOUSE_RELEASED, 300, 10, 0, MouseEvent.BUTTON3);
+            assertThat(shown).as("a plain release is no trigger").hasSize(1);
+            panel.plot().dispatchEvent(new MouseEvent(panel.plot(), MouseEvent.MOUSE_RELEASED, 0, 0, 300, 10, 1, true,
+                    MouseEvent.BUTTON3));
+            assertThat(shown).as("on a platform whose trigger is the release").hasSize(2);
+        });
+    }
+
+    @Test
+    void noPopupOpensDuringADrag() {
+        onEventThread(() -> {
+            List<javax.swing.JPopupMenu> shown = new java.util.ArrayList<>();
+            panel.plot().showMenusWith((menu, x, y) -> shown.add(menu));
+            press(panel.plot(), nowX());
+            drag(panel.plot(), nowX() - 30);
+            popupPress(panel.plot(), 300, false);
+            assertThat(shown).isEmpty();
+            release(panel.plot(), nowX() - 30);
+            settle();
+        });
+    }
 }

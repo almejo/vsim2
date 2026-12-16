@@ -8,6 +8,7 @@ import cl.almejo.vsim.ui.panels.ComponentEvents;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.swing.JComponent;
+import javax.swing.JPopupMenu;
 import javax.swing.JViewport;
 import javax.swing.KeyStroke;
 import javax.swing.Scrollable;
@@ -40,6 +41,17 @@ final class WaveformPlot extends JComponent implements Scrollable {
 
     private final WaveformPanel panel;
     private boolean focused;
+    private MenuShower menuShower = (menu, x, y) -> menu.show(this, x, y);
+
+    /** Where a popup menu is shown; tests replace it so that none opens. */
+    @FunctionalInterface
+    interface MenuShower {
+        void show(JPopupMenu menu, int x, int y);
+    }
+
+    void showMenusWith(MenuShower newShower) {
+        menuShower = newShower;
+    }
 
     WaveformPlot(WaveformPanel panel) {
         this.panel = panel;
@@ -53,6 +65,12 @@ final class WaveformPlot extends JComponent implements Scrollable {
                 if (SwingUtilities.isLeftMouseButton(press)) {
                     clicked(press);
                 }
+            }
+
+            @Override
+            void popupTriggered(MouseEvent event) {
+                requestFocusInWindow();
+                menuShower.show(panel.plotMenu(event.getX()), event.getX(), event.getY());
             }
 
             @Override

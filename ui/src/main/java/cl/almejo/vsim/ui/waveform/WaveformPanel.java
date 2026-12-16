@@ -602,14 +602,35 @@ public final class WaveformPanel extends JPanel {
 
     /** A click in the plot: the cursor goes to the nearest edge of any channel within 4 px, else under the mouse. */
     void placeCursor(double x) {
+        axis.setCursor(snappedTime(x));
+        axisChanged();
+    }
+
+    /** The time under {@code x}, rounded; an edge of any channel within 4 px wins. */
+    private long snappedTime(double x) {
         long floor = (long) Math.floor(axis.timeAt(x));
         List<Long> candidates = new ArrayList<>();
         for (Trace trace : ownTraces()) {
             trace.previousEdge(floor + 1).ifPresent(candidates::add);
             trace.nextEdge(floor).ifPresent(candidates::add);
         }
-        axis.setCursor(axis.snap(x, candidates));
-        axisChanged();
+        return axis.snap(x, candidates);
+    }
+
+    /**
+     * The menu of a right-click on the waves at {@code x}: «Llevar la simulación a este instante (t = …)», with its
+     * reason as tooltip when it cannot. The cursor and the chosen rows stay as they are.
+     */
+    JPopupMenu plotMenu(int x) {
+        long time = snappedTime(x);
+        JMenuItem item = new JMenuItem(Actions.of(
+                Messages.format("waveform.now.goHere", TimeAxis.timeLabel(time)), () -> travel.jumpTo(time)));
+        Optional<String> reason = travel.reasonAgainstJumpTo(time);
+        item.setEnabled(reason.isEmpty());
+        reason.ifPresent(item::setToolTipText);
+        JPopupMenu menu = new JPopupMenu();
+        menu.add(item);
+        return menu;
     }
 
     /** «t = 1 237 · Δt = 3»: the time under {@code x} and, with a cursor, the distance from it. */

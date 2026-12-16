@@ -159,13 +159,39 @@ final class NowTravel implements NowDrag.Stage {
 
     @Override
     public void started() {
+        begin(true);
+    }
+
+    private void begin(boolean cursorMayGoAlong) {
         place = Optional.of(now());
         landing = Optional.empty();
         axis.hold();
-        cursorGoesAlong = axis.cursor().isPresent() && axis.cursor().getAsLong() == now();
+        cursorGoesAlong = cursorMayGoAlong && axis.cursor().isPresent() && axis.cursor().getAsLong() == now();
         seenAtRest = !moves();
         stepsBefore = steps();
         clearingsBefore = clearings();
+    }
+
+    /**
+     * Why the simulation cannot be taken to {@code time} (the right-click menu): the history off, before the oldest
+     * saved instant, or after the newest simulated one. Empty when it can.
+     */
+    Optional<String> reasonAgainstJumpTo(long time) {
+        return reasonAgainst()
+                .or(() -> history().oldest().filter(oldest -> time < oldest.time())
+                        .map(oldest -> Messages.text("waveform.now.goHere.before")))
+                .or(() -> history().head().filter(head -> time > head.time())
+                        .map(head -> Messages.text("waveform.now.goHere.after")));
+    }
+
+    /**
+     * A drag that ended at {@code time}: it pauses, the line is there at once, the view stays held, and the cursor does
+     * not move, not even from now.
+     */
+    void jumpTo(long time) {
+        begin(false);
+        goTo(time);
+        ended(NowDrag.Interruption.NONE);
     }
 
     @Override
