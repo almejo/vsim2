@@ -170,7 +170,8 @@ class ParameterFormTest {
     @Test
     void spinnerTextFieldsKeepInvalidTextWhenFocusIsLost() {
         ParameterForm form = form(StandardComponentTypes.BUFFER, Map.of());
-        JFormattedTextField field = ((JSpinner.DefaultEditor) ((JSpinner) form.editor("delay")).getEditor()).getTextField();
+        JFormattedTextField field = ((JSpinner.DefaultEditor) ((JSpinner) form.editor("delay")).getEditor())
+                .getTextField();
         assertThat(field.getFocusLostBehavior()).isEqualTo(JFormattedTextField.COMMIT);
     }
 

@@ -212,7 +212,8 @@ final class StartupSplash {
             try {
                 graphics2D.setColor(BACKGROUND);
                 graphics2D.fillRect(0, 0, getWidth(), getHeight());
-                graphics2D.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                graphics2D.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                 graphics2D.drawImage(picture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, null);
             } finally {
                 graphics2D.dispose();

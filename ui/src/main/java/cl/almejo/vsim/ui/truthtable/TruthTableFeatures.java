@@ -416,7 +416,8 @@ public final class TruthTableFeatures {
             running = false;
             stopProgressDelay.run();
             if (!closed) {
-                display.showMessage(Messages.format("truthTable.failed", String.valueOf(throwable.getMessage() == null ? throwable.getClass().getSimpleName()
+                display.showMessage(Messages.format("truthTable.failed",
+                        String.valueOf(throwable.getMessage() == null ? throwable.getClass().getSimpleName()
                         : throwable.getMessage())));
             }
         }

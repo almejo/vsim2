@@ -49,13 +49,15 @@ class AppearanceEndToEndTest {
             Runnable remove = install(fixture, editor, new Prompts());
             try {
                 changeShape(fixture, instance);
-                assertThat(fixture.openDocument.document().component(instance.id()).orElseThrow().appearance()).isPresent();
+                assertThat(fixture.openDocument.document().component(instance.id()).orElseThrow().appearance())
+                        .isPresent();
                 assertThat(fixture.openDocument.document().definition("negador")).contains(before);
                 assertThat(fixture.library.find("negador").orElseThrow().root()).isEqualTo(before);
                 fixture.openDocument.history().undo();
                 assertThat(fixture.openDocument.document().component(instance.id())).contains(instance);
                 fixture.openDocument.history().redo();
-                assertThat(fixture.openDocument.document().component(instance.id()).orElseThrow().appearance()).isPresent();
+                assertThat(fixture.openDocument.document().component(instance.id()).orElseThrow().appearance())
+                        .isPresent();
             } finally { remove.run(); }
         }
     }
@@ -91,14 +93,16 @@ class AppearanceEndToEndTest {
             int libraryListeners = fixture.library.listenerCount();
             int documentListeners = fixture.openDocument.changeListenerCount();
             AtomicInteger opens = new AtomicInteger();
-            Runnable remove = install(fixture, (owner, request) -> { opens.incrementAndGet(); return Optional.empty(); }, new Prompts());
+            Runnable remove = install(fixture,
+                    (owner, request) -> { opens.incrementAndGet(); return Optional.empty(); }, new Prompts());
             changeShape(fixture, instance);
             assertThat(opens).hasValue(1);
             assertThat(fixture.openDocument.document().revision()).isEqualTo(revision);
             remove.run();
             assertThat(fixture.library.listenerCount()).isEqualTo(libraryListeners);
             assertThat(fixture.openDocument.changeListenerCount()).isEqualTo(documentListeners);
-            assertThat(menu(fixture, instance).getComponents()).noneMatch(component -> component instanceof JMenuItem item
+            assertThat(menu(fixture, instance).getComponents())
+                    .noneMatch(component -> component instanceof JMenuItem item
                     && item.getText().equals(Messages.text("shape.change")));
         }
     }
@@ -198,7 +202,8 @@ class AppearanceEndToEndTest {
     }
 
     private static Runnable install(TemplateFixture fixture, ShapeEditor editor, AppearancePrompts prompts) {
-        return new AppearanceExtension(fixture.service, fixture.dialogs, Optional.of(editor), prompts).install(fixture.view);
+        return new AppearanceExtension(fixture.service, fixture.dialogs, Optional.of(editor), prompts)
+                .install(fixture.view);
     }
 
     private static ShapeEditResult shaped(ShapeEditRequest request, ShapeEditScope scope) {

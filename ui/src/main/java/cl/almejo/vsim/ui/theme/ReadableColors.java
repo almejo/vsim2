@@ -120,7 +120,8 @@ public final class ReadableColors {
         if (contrast(color, background) >= minimum) {
             return color;
         }
-        Color target = contrast(Color.WHITE, background) >= contrast(Color.BLACK, background) ? Color.WHITE : Color.BLACK;
+        Color target = contrast(Color.WHITE, background) >= contrast(Color.BLACK, background) ? Color.WHITE
+                : Color.BLACK;
         for (int step = 1; step <= READABLE_STEPS; step++) {
             Color candidate = new Color(mix(target.getRed(), color.getRed(), (double) step / READABLE_STEPS),
                     mix(target.getGreen(), color.getGreen(), (double) step / READABLE_STEPS),

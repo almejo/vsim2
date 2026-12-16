@@ -31,12 +31,15 @@ class VerilogErrorsPanelTest {
 
     @Test
     void theMessagesThatAreNotYosysWordsAreSaidInTheInterfaceLanguage() {
-        assertThat(VerilogErrorsPanel.line(YosysMessage.exitCode(3))).isEqualTo("Yosys terminó con el código 3 sin decir nada.");
-        assertThat(VerilogErrorsPanel.line(YosysMessage.noOutput())).isEqualTo("Yosys no escribió el resultado (out.json).");
+        assertThat(VerilogErrorsPanel.line(YosysMessage.exitCode(3)))
+                .isEqualTo("Yosys terminó con el código 3 sin decir nada.");
+        assertThat(VerilogErrorsPanel.line(YosysMessage.noOutput()))
+                .isEqualTo("Yosys no escribió el resultado (out.json).");
         assertThat(VerilogErrorsPanel.line(YosysMessage.notANetlist()))
                 .isEqualTo("Yosys escribió un out.json que no es un circuito.");
         Messages.initialize(Locale.ENGLISH);
-        assertThat(VerilogErrorsPanel.line(YosysMessage.exitCode(3))).isEqualTo("Yosys ended with code 3 and said nothing.");
+        assertThat(VerilogErrorsPanel.line(YosysMessage.exitCode(3)))
+                .isEqualTo("Yosys ended with code 3 and said nothing.");
     }
 
     @Test

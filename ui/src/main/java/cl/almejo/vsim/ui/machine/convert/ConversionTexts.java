@@ -76,7 +76,8 @@ public final class ConversionTexts {
         if (kind.moore() && kind.mealy()) {
             return Messages.text("machine.convert.diagram.kind.both");
         }
-        return Messages.text(kind.mealy() ? "machine.convert.diagram.kind.mealy" : "machine.convert.diagram.kind.moore");
+        return Messages.text(kind.mealy() ? "machine.convert.diagram.kind.mealy"
+                : "machine.convert.diagram.kind.moore");
     }
 
     /** The warnings of the machine (they never block): «S3 no se alcanza desde el estado inicial». */

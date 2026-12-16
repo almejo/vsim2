@@ -22,7 +22,8 @@ class SwitchBoxTest {
     void aBooleanParameterIsEditedWithASwitchThatIsStillACheckBox() {
         ParameterForm gate = new ParameterForm(StandardComponentTypes.registry().require(StandardComponentTypes.AND),
                 Map.of());
-        assertThat(gate.editor(StandardComponentTypes.NEGATE)).isInstanceOf(SwitchBox.class).isInstanceOf(JCheckBox.class);
+        assertThat(gate.editor(StandardComponentTypes.NEGATE)).isInstanceOf(SwitchBox.class)
+                .isInstanceOf(JCheckBox.class);
     }
 
     @Test

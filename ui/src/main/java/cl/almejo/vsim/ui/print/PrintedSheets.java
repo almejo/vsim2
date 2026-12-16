@@ -81,7 +81,8 @@ public final class PrintedSheets {
         if (!options.skipEmptySheets() || !layout.tiled()) {
             return all(layout);
         }
-        return of(SheetGrid.of(layout), PrintScopes.drawnBounds(input, area, options.blackAndWhite()), area.clip(), true);
+        return of(SheetGrid.of(layout), PrintScopes.drawnBounds(input, area, options.blackAndWhite()), area.clip(),
+                true);
     }
 
     /** Where {@code bounds} is drawn once cut to {@code clip}; empty when the clip cuts it all away. */

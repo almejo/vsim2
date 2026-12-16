@@ -43,7 +43,8 @@ class NowHandleTest {
         assertThat(bounds.width).isEqualTo(16);
         assertThat(bounds.height).isEqualTo(18);
         assertThat(bounds.y + bounds.height).as("the point, 3 px under the ruler").isEqualTo(30 + 3);
-        assertThat(NowHandle.outline(new NowHandle.Place(100, 400, 30)).contains(100.5, 32)).as("the point is on the line")
+        assertThat(NowHandle.outline(new NowHandle.Place(100, 400, 30)).contains(100.5, 32))
+                .as("the point is on the line")
                 .isTrue();
     }
 

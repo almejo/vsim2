@@ -304,7 +304,8 @@ public final class MemoryMapPanel extends JPanel {
             wordsPerCell = maximumWordsPerCell();
             firstAddress = 0;
         }
-        titleLabel.setText(Messages.format("memory.map.title", MemoryNames.displayName(document.document(), memory), Messages.componentName(kind.id()),
+        titleLabel.setText(Messages.format("memory.map.title", MemoryNames.displayName(document.document(), memory),
+                Messages.componentName(kind.id()),
                 Messages.choiceName(MemoryTypes.WORDS, String.valueOf(words)), width));
         boolean ram = kind == MemoryKind.RAM;
         restoreButton.setVisible(ram);
@@ -718,8 +719,10 @@ public final class MemoryMapPanel extends JPanel {
             if (request == null) {
                 return;
             }
-            Color background = getBackground() != null ? getBackground() : ThemeColors.ui("Panel.background", Color.WHITE);
-            Color foreground = getForeground() != null ? getForeground() : ThemeColors.ui("Label.foreground", Color.BLACK);
+            Color background = getBackground() != null ? getBackground()
+                    : ThemeColors.ui("Panel.background", Color.WHITE);
+            Color foreground = getForeground() != null ? getForeground()
+                    : ThemeColors.ui("Label.foreground", Color.BLACK);
             Color empty = blend(background, foreground, 0.10);
             Color[] readShades = shades(empty, accessColor(scheme.get(), MemoryAccess.READ));
             Color[] writeShades = shades(empty, accessColor(scheme.get(), MemoryAccess.WRITE));

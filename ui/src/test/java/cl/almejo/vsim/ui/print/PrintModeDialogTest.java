@@ -506,7 +506,8 @@ class PrintModeDialogTest {
         assertThat(dialog.noticeKind()).isEqualTo(NoticeLabel.Kind.INFO);
         assertThat(java.text.MessageFormat.format(
                 Messages.bundle(Locale.ENGLISH).getString("print.printer.paperMismatch"), "Letter", "A4"))
-                .isEqualTo("The printer defaults to Letter: if Letter is in the tray, a sheet of A4 will come out cut.");
+                .isEqualTo(
+                "The printer defaults to Letter: if Letter is in the tray, a sheet of A4 will come out cut.");
     }
 
     @Test

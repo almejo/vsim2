@@ -38,7 +38,8 @@ class PropertiesPanelRefusalTest {
         ComponentType type = openDocument.registry().require(StandardComponentTypes.FLIP_FLOP_DATA);
         Component flipFlop = place(openDocument, StandardComponentTypes.FLIP_FLOP_DATA, 10, 10,
                 Map.of(StandardComponentTypes.SHOW_INVERTED, false));
-        Component shown = flipFlop.withParameters(type.resolveParameters(Map.of(StandardComponentTypes.SHOW_INVERTED, true)));
+        Component shown = flipFlop.withParameters(type.resolveParameters(Map.of(StandardComponentTypes.SHOW_INVERTED,
+                true)));
         GridPoint output = type.pinLocation(flipFlop, 1);
         GridPoint future = type.pinLocation(shown, 3);
         addWire(openDocument, output.x(), output.y(), 2 * future.x() - output.x(), 2 * future.y() - output.y());

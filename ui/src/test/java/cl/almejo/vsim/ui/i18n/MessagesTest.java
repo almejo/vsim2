@@ -210,7 +210,8 @@ class MessagesTest {
         assertThat(Messages.text("action.undo")).isEqualTo("Undo");
         assertThat(Messages.format("action.undoNamed", Messages.commandName("command.move"))).isEqualTo("Undo move");
         Messages.initialize(Locale.forLanguageTag("es-CL"));
-        assertThat(Messages.format("action.undoNamed", Messages.commandName("command.move"))).isEqualTo("Deshacer mover");
+        assertThat(Messages.format("action.undoNamed", Messages.commandName("command.move")))
+                .isEqualTo("Deshacer mover");
         assertThat(Messages.format("status.shortCircuits", 1)).isEqualTo("⚠ 1 cortocircuito");
         assertThat(Messages.format("status.shortCircuits", 3)).isEqualTo("⚠ 3 cortocircuitos");
     }
@@ -221,14 +222,16 @@ class MessagesTest {
         assertThat(Messages.componentName("clock")).isEqualTo("Reloj");
         assertThat(Messages.choiceName("color", "green")).isEqualTo("Verde");
         assertThat(Messages.text("no.such.key")).isEqualTo("!no.such.key!");
-        assertThat(Messages.readError(new CircuitFormatException(CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE, "lamp")))
+        assertThat(Messages.readError(new CircuitFormatException(CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE,
+                "lamp")))
                 .isEqualTo("Tipo de componente desconocido: lamp");
     }
 
     @Test
     void newerAndForeignFilesSayWhatToDo() {
         assertThat(Messages.readError(new CircuitFormatException(CircuitFormatException.Reason.NEWER_FORMAT, "3")))
-                .isEqualTo("Este archivo es de una versión más nueva de VSim 2 (formato 3). Actualiza VSim para abrirlo.");
+                .isEqualTo(
+                "Este archivo es de una versión más nueva de VSim 2 (formato 3). Actualiza VSim para abrirlo.");
         assertThat(Messages.readError(new CircuitFormatException(CircuitFormatException.Reason.NOT_VSIM_FILE, "x")))
                 .isEqualTo("Este archivo no es de VSim.");
         Messages.initialize(java.util.Locale.ENGLISH);

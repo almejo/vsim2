@@ -80,7 +80,8 @@ final class SchemePreview extends JComponent {
                 Messages.text("schemeEditor.sample.text")));
         Bounds content = CircuitBounds.of(document, registry).orElseThrow();
         document.add(new Frame(document.newFrameId(), new GridPoint(content.x() - 2, content.y() - 3),
-                Math.max(Frame.MINIMUM_WIDTH, content.width() + 4), Math.max(Frame.MINIMUM_HEIGHT, content.height() + 4),
+                Math.max(Frame.MINIMUM_WIDTH, content.width() + 4),
+                Math.max(Frame.MINIMUM_HEIGHT, content.height() + 4),
                 Messages.text("schemeEditor.sample.frame"), FrameTint.BLUE, false));
         sampleBounds = CircuitBounds.of(document, registry).orElseThrow();
         selection = Set.of(not.id());

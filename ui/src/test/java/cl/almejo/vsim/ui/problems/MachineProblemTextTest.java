@@ -46,7 +46,8 @@ class MachineProblemTextTest {
                 Optional.of("a"), List.of("x", "y"));
 
         assertThat(sentenceOf(machine, Kind.NONDETERMINISTIC))
-                .isEqualTo("Desde «A», «x» y «x + y» se cumplen a la vez con x = 1, y = 0: la máquina no sabe a cuál ir.");
+                .isEqualTo(
+                "Desde «A», «x» y «x + y» se cumplen a la vez con x = 1, y = 0: la máquina no sabe a cuál ir.");
     }
 
     @Test
@@ -54,7 +55,8 @@ class MachineProblemTextTest {
         StateMachine machine = machine(List.of(state("a", "A"), state("b", "B"), state("c", "C")),
                 List.of(arrow("t1", "a", "b", ""), arrow("t2", "b", "a", "x")), Optional.of("a"), List.of("x"));
 
-        assertThat(sentenceOf(machine, Kind.UNREACHABLE_STATE)).isEqualTo("El estado «C» no se alcanza desde el inicio.");
+        assertThat(sentenceOf(machine, Kind.UNREACHABLE_STATE))
+                .isEqualTo("El estado «C» no se alcanza desde el inicio.");
         assertThat(sentenceOf(machine, Kind.STAYS_FOR_SOME_INPUT))
                 .isEqualTo("En «B» no se dice qué pasa con x = 0: se queda en «B». ¿Es lo que querías?");
     }

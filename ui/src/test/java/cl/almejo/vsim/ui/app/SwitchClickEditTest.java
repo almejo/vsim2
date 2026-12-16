@@ -187,7 +187,8 @@ class SwitchClickEditTest {
 
         assertThat(document.netlist()).isSameAs(netlist);
         assertThat(document.netlistToken()).isEqualTo(token);
-        assertThat(document.latestSnapshot().token()).as("the snapshot before the click still matches").isEqualTo(token);
+        assertThat(document.latestSnapshot().token()).as("the snapshot before the click still matches")
+                .isEqualTo(token);
         assertThat(awaitSimulation(document).token()).isEqualTo(token);
         document.history().undo();
         assertThat(document.netlistToken()).isEqualTo(token);

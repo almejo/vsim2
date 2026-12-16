@@ -273,7 +273,8 @@ class PagePreviewTest {
 
         int shown = skipping.pages().get(preview.selectedSheet()).layoutIndex();
         for (PagePainter.Page page : skipping.pages()) {
-            assertThat(Math.abs(page.layoutIndex() - skippedIndex)).isGreaterThanOrEqualTo(Math.abs(shown - skippedIndex));
+            assertThat(Math.abs(page.layoutIndex() - skippedIndex))
+                    .isGreaterThanOrEqualTo(Math.abs(shown - skippedIndex));
         }
     }
 

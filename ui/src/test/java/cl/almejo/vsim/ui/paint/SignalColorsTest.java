@@ -35,18 +35,22 @@ class SignalColorsTest {
 
     @Test
     void wireTakesTheValueOfItsNetWhenTheSnapshotMatchesTheNetlist() {
-        assertThat(SignalColors.wireColor(Optional.of(NET), snapshot(7, Value.ONE), 7, SCHEME)).isEqualTo(SCHEME.wireOne());
+        assertThat(SignalColors.wireColor(Optional.of(NET), snapshot(7, Value.ONE), 7, SCHEME))
+                .isEqualTo(SCHEME.wireOne());
     }
 
     @Test
     void staleSnapshotPaintsWiresInTheUnknownColor() {
-        assertThat(SignalColors.wireColor(Optional.of(NET), snapshot(6, Value.ONE), 7, SCHEME)).isEqualTo(SCHEME.wireUnknown());
+        assertThat(SignalColors.wireColor(Optional.of(NET), snapshot(6, Value.ONE), 7, SCHEME))
+                .isEqualTo(SCHEME.wireUnknown());
     }
 
     @Test
     void wireWithoutNetOrValueIsUnknown() {
-        assertThat(SignalColors.wireColor(Optional.empty(), snapshot(7, Value.ONE), 7, SCHEME)).isEqualTo(SCHEME.wireUnknown());
-        SimulationSnapshot empty = new SimulationSnapshot(1, 7, 0, true, Map.of(), Map.of(), List.of(), Optional.empty());
+        assertThat(SignalColors.wireColor(Optional.empty(), snapshot(7, Value.ONE), 7, SCHEME))
+                .isEqualTo(SCHEME.wireUnknown());
+        SimulationSnapshot empty = new SimulationSnapshot(1, 7, 0, true, Map.of(), Map.of(), List.of(),
+                Optional.empty());
         assertThat(SignalColors.wireColor(Optional.of(NET), empty, 7, SCHEME)).isEqualTo(SCHEME.wireUnknown());
     }
 }

@@ -106,8 +106,8 @@ final class EquationsStep extends JPanel {
     private JTextArea paragraph(String text, int style) {
         texts.add(text);
         JTextArea paragraph = Paragraphs.of(text, style);
-        paragraph.setBorder(BorderFactory.createEmptyBorder(UIScale.scale(EDGE), UIScale.scale(SIDE), UIScale.scale(EDGE),
-                UIScale.scale(SIDE)));
+        paragraph.setBorder(BorderFactory.createEmptyBorder(UIScale.scale(EDGE), UIScale.scale(SIDE),
+                UIScale.scale(EDGE), UIScale.scale(SIDE)));
         return paragraph;
     }
 

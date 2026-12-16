@@ -79,7 +79,8 @@ class MachinePainterTest {
         for (int x = 0; x < image.getWidth(); x++) {
             for (int y = 0; y < image.getHeight(); y++) {
                 Color pixel = new Color(image.getRGB(x, y));
-                int distance = Math.abs(pixel.getRed() - orange.getRed()) + Math.abs(pixel.getGreen() - orange.getGreen())
+                int distance = Math.abs(pixel.getRed() - orange.getRed())
+                        + Math.abs(pixel.getGreen() - orange.getGreen())
                         + Math.abs(pixel.getBlue() - orange.getBlue());
                 if (distance < 60) {
                     count++;

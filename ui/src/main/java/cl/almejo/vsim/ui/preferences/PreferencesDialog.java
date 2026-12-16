@@ -79,8 +79,8 @@ public final class PreferencesDialog {
     /** The content with its only button, which is not the initial value, so it does not take the focus on opening. */
     static JOptionPane optionPane(PreferencesPanel panel) {
         // in a scroll pane: a dialog cut to a small screen (200 % size) keeps «Cerrar» in reach
-        return new JOptionPane(DialogButtons.scrolling(panel), JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null,
-                new Object[]{Messages.text("preferences.close")}, null);
+        return new JOptionPane(DialogButtons.scrolling(panel), JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION,
+                null, new Object[]{Messages.text("preferences.close")}, null);
     }
 
     /**
@@ -106,7 +106,8 @@ public final class PreferencesDialog {
         groups.add(group("accessibility", false, form.accessibility(), form.accessibility()::filter));
         groups.add(group("files", false, form.files(), form.files()::filter));
         groups.add(group("simulation", false, form.simulation(), form.simulation()::filter));
-        groups.add(group("verilog", false, verilog, query -> matchingTexts(verilog.searchTexts(), VERILOG_KEYWORDS_KEY, query)));
+        groups.add(group("verilog", false, verilog,
+                query -> matchingTexts(verilog.searchTexts(), VERILOG_KEYWORDS_KEY, query)));
         groups.add(group(SHORTCUTS_GROUP, true, shortcuts, query -> {
             shortcuts.setQuery(query.strip());
             return shortcuts.matchCount(query.strip());

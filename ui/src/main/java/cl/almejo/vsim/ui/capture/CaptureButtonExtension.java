@@ -30,7 +30,8 @@ public final class CaptureButtonExtension implements EditorExtension {
     /** The real thing: the system clipboard, Swing timers, the system clock and the global animations setting. */
     public CaptureButtonExtension() {
         this(ImageClipboard.system(), CaptureButtonFeatures::swingTicker, System::currentTimeMillis,
-                Animations::enabled, KeyDispatchers.focusManager(), CaptureButtonFeatures::inWindowOwnedByTheViewsWindow);
+                Animations::enabled, KeyDispatchers.focusManager(),
+                CaptureButtonFeatures::inWindowOwnedByTheViewsWindow);
     }
 
     /**

@@ -227,11 +227,14 @@ class TemplateEditingTest {
                 .filter(component -> InterfacePins.isInterface(component.typeId()))
                 .filter(component -> !component.id().equals(source.id()) && !component.id().equals(sink.id()))
                 .toList();
-        assertThat(pasted).hasSize(2).allSatisfy(component -> assertThat(InterfacePins.widthOf(component)).isEqualTo(8));
+        assertThat(pasted).hasSize(2)
+                .allSatisfy(component -> assertThat(InterfacePins.widthOf(component)).isEqualTo(8));
         Netlist netlist = netlist();
-        Component pastedInput = pasted.stream().filter(component -> component.typeId().equals(InterfacePins.INPUT_PIN)).findFirst()
+        Component pastedInput = pasted.stream().filter(component -> component.typeId().equals(InterfacePins.INPUT_PIN))
+                .findFirst()
                 .orElseThrow();
-        Component pastedOutput = pasted.stream().filter(component -> component.typeId().equals(InterfacePins.OUTPUT_PIN)).findFirst()
+        Component pastedOutput = pasted.stream()
+                .filter(component -> component.typeId().equals(InterfacePins.OUTPUT_PIN)).findFirst()
                 .orElseThrow();
         assertThat(netlist.netForPin(new PinRef(source.id(), 0)).orElseThrow().pins())
                 .contains(new PinRef(pastedInput.id(), 0));

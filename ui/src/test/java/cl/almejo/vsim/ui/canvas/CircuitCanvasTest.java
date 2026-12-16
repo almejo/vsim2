@@ -78,7 +78,8 @@ class CircuitCanvasTest {
             new CircuitRenderer(openDocument.registry(), PainterRegistry.standard(), ColorScheme.LIGHT),
             new CanvasHost() {
                 @Override
-                public void showContextMenu(CircuitCanvas source, Optional<DocumentElement> target, Point2D screenPosition) {
+                public void showContextMenu(CircuitCanvas source, Optional<DocumentElement> target,
+                        Point2D screenPosition) {
                     menus.add(target);
                 }
 
@@ -149,7 +150,8 @@ class CircuitCanvasTest {
     void pressReachesTheToolInGridCoordinates() {
         RecordingTool tool = new RecordingTool();
         canvas.setTool(tool);
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 17, 23, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 17, 23, InputEvent.BUTTON1_DOWN_MASK,
+                MouseEvent.BUTTON1));
         CanvasMouseEvent event = tool.pressed.get(0);
         assertThat(event.gridPosition().getX()).isCloseTo(17 / 8.0, within(1e-9));
         assertThat(event.snapped().x()).isEqualTo(2);
@@ -161,8 +163,10 @@ class CircuitCanvasTest {
     void middleDragPansInsteadOfUsingTheTool() {
         RecordingTool tool = new RecordingTool();
         canvas.setTool(tool);
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON2_DOWN_MASK, MouseEvent.BUTTON2));
-        canvas.getMouseMotionListeners()[0].mouseDragged(mouse(MouseEvent.MOUSE_DRAGGED, 30, 15, InputEvent.BUTTON2_DOWN_MASK, MouseEvent.NOBUTTON));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON2_DOWN_MASK,
+                MouseEvent.BUTTON2));
+        canvas.getMouseMotionListeners()[0].mouseDragged(mouse(MouseEvent.MOUSE_DRAGGED, 30, 15,
+                InputEvent.BUTTON2_DOWN_MASK, MouseEvent.NOBUTTON));
         canvas.getMouseListeners()[0].mouseReleased(mouse(MouseEvent.MOUSE_RELEASED, 30, 15, 0, MouseEvent.BUTTON2));
         assertThat(tool.pressed).isEmpty();
         assertThat(canvas.viewport().gridToScreen(0, 0)).isEqualTo(new Point2D.Double(20, 5));
@@ -266,14 +270,20 @@ class CircuitCanvasTest {
     void losingFocusForgetsSpaceAndAPanInProgress() {
         RecordingTool tool = new RecordingTool();
         canvas.setTool(tool);
-        canvas.getKeyListeners()[0].keyPressed(new KeyEvent(canvas, KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_SPACE, ' '));
-        canvas.getFocusListeners()[0].focusLost(new java.awt.event.FocusEvent(canvas, java.awt.event.FocusEvent.FOCUS_LOST));
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1));
+        canvas.getKeyListeners()[0].keyPressed(new KeyEvent(canvas, KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_SPACE,
+                ' '));
+        canvas.getFocusListeners()[0].focusLost(new java.awt.event.FocusEvent(canvas,
+                java.awt.event.FocusEvent.FOCUS_LOST));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON1_DOWN_MASK,
+                MouseEvent.BUTTON1));
         assertThat(tool.pressed).hasSize(1);
 
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON2_DOWN_MASK, MouseEvent.BUTTON2));
-        canvas.getFocusListeners()[0].focusLost(new java.awt.event.FocusEvent(canvas, java.awt.event.FocusEvent.FOCUS_LOST));
-        canvas.getMouseMotionListeners()[0].mouseDragged(mouse(MouseEvent.MOUSE_DRAGGED, 30, 15, InputEvent.BUTTON2_DOWN_MASK, MouseEvent.NOBUTTON));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON2_DOWN_MASK,
+                MouseEvent.BUTTON2));
+        canvas.getFocusListeners()[0].focusLost(new java.awt.event.FocusEvent(canvas,
+                java.awt.event.FocusEvent.FOCUS_LOST));
+        canvas.getMouseMotionListeners()[0].mouseDragged(mouse(MouseEvent.MOUSE_DRAGGED, 30, 15,
+                InputEvent.BUTTON2_DOWN_MASK, MouseEvent.NOBUTTON));
         assertThat(canvas.viewport().gridToScreen(0, 0)).isEqualTo(new Point2D.Double(0, 0));
     }
 
@@ -300,8 +310,10 @@ class CircuitCanvasTest {
 
     @Test
     void rightClickAsksTheHostForAContextMenu() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 16, 16, InputEvent.BUTTON3_DOWN_MASK, MouseEvent.BUTTON3));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 16, 16, InputEvent.BUTTON3_DOWN_MASK,
+                MouseEvent.BUTTON3));
         assertThat(menus).containsExactly(Optional.of(gate));
     }
 
@@ -319,7 +331,8 @@ class CircuitCanvasTest {
 
     @Test
     void deletingTheSelectedElementPrunesTheSelection() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.selection().select(gate.id());
         openDocument.history().undo();
         assertThat(canvas.selection().isEmpty()).isTrue();
@@ -344,7 +357,8 @@ class CircuitCanvasTest {
 
     @Test
     void removingASelectedElementDropsItFromTheSelection() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.selection().select(gate.id());
         openDocument.history().undo();
         assertThat(canvas.selection().isEmpty()).isTrue();
@@ -383,7 +397,8 @@ class CircuitCanvasTest {
         AtomicBoolean animations = new AtomicBoolean(false);
         canvas.setAnimations(animations::get);
         canvas.overrideOnScreen(() -> true);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
 
         canvas.selection().select(gate.id());
         assertThat(canvas.isAnimatingSelection()).isFalse();
@@ -401,7 +416,8 @@ class CircuitCanvasTest {
     @Test
     void theAntsClockRunsOnlyWhileTheCanvasIsOnScreen() {
         onScreen = false;
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.selection().select(gate.id());
         assertThat(canvas.isAnimatingSelection()).isFalse();
         onScreen = true;
@@ -427,7 +443,8 @@ class CircuitCanvasTest {
                     public void configure(Component component) {
                     }
                 });
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         hidden.selection().select(gate.id());
         assertThat(hidden.isAnimatingSelection()).isFalse();
         hidden.dispose();
@@ -435,7 +452,8 @@ class CircuitCanvasTest {
 
     @Test
     void theAntsClockRunsOnlyWhileSomethingIsSelected() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         assertThat(canvas.isAnimatingSelection()).isFalse();
         canvas.selection().select(gate.id());
         assertThat(canvas.isAnimatingSelection()).isTrue();
@@ -445,8 +463,10 @@ class CircuitCanvasTest {
 
     @Test
     void theAntsClockRunsWhileABandIsBeingDragged() {
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 300, 300, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1));
-        canvas.getMouseMotionListeners()[0].mouseDragged(mouse(MouseEvent.MOUSE_DRAGGED, 400, 380, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.NOBUTTON));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 300, 300,
+                InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1));
+        canvas.getMouseMotionListeners()[0].mouseDragged(mouse(MouseEvent.MOUSE_DRAGGED, 400, 380,
+                InputEvent.BUTTON1_DOWN_MASK, MouseEvent.NOBUTTON));
         assertThat(canvas.isAnimatingSelection()).isTrue();
         canvas.getMouseListeners()[0].mouseReleased(mouse(MouseEvent.MOUSE_RELEASED, 400, 380, 0, MouseEvent.BUTTON1));
         assertThat(canvas.isAnimatingSelection()).isFalse();
@@ -454,7 +474,8 @@ class CircuitCanvasTest {
 
     @Test
     void aTickStopsTheClockWhenNothingIsLeftToAnimate() {
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 300, 300, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 300, 300,
+                InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1));
         assertThat(canvas.isAnimatingSelection()).isTrue();
         canvas.tool().keyPressed(canvas, KeyEvent.VK_ESCAPE, false); // the band ends without going through the canvas
         assertThat(canvas.isAnimatingSelection()).as("still running until the next tick").isTrue();
@@ -464,7 +485,8 @@ class CircuitCanvasTest {
 
     @Test
     void aTickAdvancesThePhaseWhileSomethingIsSelected() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.selection().select(gate.id());
         canvas.animationTick();
         assertThat(canvas.selectionDashPhase()).isEqualTo(1.0);
@@ -472,7 +494,8 @@ class CircuitCanvasTest {
 
     @Test
     void aDisposedCanvasNeverRestartsTheClock() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.selection().select(gate.id());
         canvas.dispose();
         assertThat(canvas.isAnimatingSelection()).isFalse();
@@ -483,7 +506,8 @@ class CircuitCanvasTest {
 
     @Test
     void removingTheCanvasFromItsWindowStopsTheClock() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.selection().select(gate.id());
         canvas.removeNotify();
         assertThat(canvas.isAnimatingSelection()).isFalse();
@@ -585,7 +609,8 @@ class CircuitCanvasTest {
     @Test
     void droppingAFragmentFromAnotherWindowFloatsItAtTheDropPoint() {
         try (OpenDocument source = OpenDocument.createEmpty(StandardComponentTypes.registry())) {
-            Component gate = place(source, StandardComponentTypes.BUFFER, 3, 3, Map.of(StandardComponentTypes.NEGATE, true));
+            Component gate = place(source, StandardComponentTypes.BUFFER, 3, 3,
+                    Map.of(StandardComponentTypes.NEGATE, true));
             assertThat(canvas.dropFragment(fragmentJsonOf(source, gate), new Point(80, 72))).isTrue();
             assertThat(canvas.tool()).isInstanceOfSatisfying(FloatingSelectionTool.class, floating -> {
                 assertThat(floating.position()).isEqualTo(new GridPoint(10, 9));
@@ -599,7 +624,8 @@ class CircuitCanvasTest {
     void theTransferHandlerTakesTheFragmentFlavorAndFragmentText() {
         canvas.setSize(400, 300);
         try (OpenDocument source = OpenDocument.createEmpty(StandardComponentTypes.registry())) {
-            String json = fragmentJsonOf(source, place(source, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true)));
+            String json = fragmentJsonOf(source,
+                    place(source, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true)));
             TransferHandler handler = canvas.getTransferHandler();
             assertThat(handler.importData(new TransferHandler.TransferSupport(canvas, new FragmentTransferable(json))))
                     .isTrue();
@@ -673,7 +699,8 @@ class CircuitCanvasTest {
     void draggingTheSelectionOverAnotherWindowStartsTheDragOut() {
         canvas.setSize(400, 300);
         canvas.overrideWindowProbe(point -> true);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         primaryPress(56, 56);
         primaryDrag(72, 64);
         primaryDrag(392, 64);
@@ -693,7 +720,8 @@ class CircuitCanvasTest {
     @Test
     void aMoveHeldAtTheEdgeScrollsTheViewAndKeepsMoving() {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         primaryPress(56, 56);
         primaryDrag(392, 64);
         assertThat(canvas.isAutoscrolling()).isTrue();
@@ -714,7 +742,8 @@ class CircuitCanvasTest {
             asked.add(point);
             return false;
         });
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         primaryPress(56, 56);
         primaryDrag(72, 64);
         primaryDrag(-16, 64);
@@ -730,7 +759,8 @@ class CircuitCanvasTest {
     @Test
     void aRubberBandHeldAtTheEdgeScrollsAndReachesWhatWasOffScreen() {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 24, 36, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 24, 36,
+                Map.of(StandardComponentTypes.NEGATE, true));
         primaryPress(180, 150);
         primaryDrag(240, 295);
         assertThat(canvas.isAutoscrolling()).isTrue();
@@ -785,7 +815,8 @@ class CircuitCanvasTest {
 
     @Test
     void theSelectionIsExportedAsAFragment() throws Exception {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         CanvasTransferHandler handler = (CanvasTransferHandler) canvas.getTransferHandler();
         assertThat(handler.createTransferable(canvas)).isNull();
         canvas.selection().select(gate.id());
@@ -799,7 +830,8 @@ class CircuitCanvasTest {
     @Test
     void droppingADraggedOutSelectionBackOnItsCanvasMovesIt() throws Exception {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         primaryPress(56, 56);
         primaryDrag(72, 64);
         assertThat(canvas.beginDragOut()).isTrue();
@@ -883,7 +915,8 @@ class CircuitCanvasTest {
     @Test
     void aStaleDragOutIsForgottenOnTheNextPress() {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         primaryPress(56, 56);
         primaryDrag(72, 64);
         assertThat(canvas.beginDragOut()).isTrue(); // and the toolkit never calls exportDone
@@ -891,7 +924,8 @@ class CircuitCanvasTest {
         primaryRelease(300, 250);
         assertThat(canvas.isDraggingOut()).isFalse();
         try (OpenDocument source = OpenDocument.createEmpty(StandardComponentTypes.registry())) {
-            Component other = place(source, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+            Component other = place(source, StandardComponentTypes.BUFFER, 0, 0,
+                    Map.of(StandardComponentTypes.NEGATE, true));
             assertThat(canvas.dropFragment(fragmentJsonOf(source, other), new Point(160, 160))).isTrue();
         }
         assertThat(canvas.tool()).isInstanceOf(FloatingSelectionTool.class);
@@ -927,7 +961,8 @@ class CircuitCanvasTest {
     @Test
     void theDragOutCarriesItsOrigin() throws Exception {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         Transferable transferable = dragOut(canvas, 56, 56);
 
         assertThat(transferable.isDataFlavorSupported(CanvasDragTransferable.ORIGIN_FLAVOR)).isTrue();
@@ -943,7 +978,8 @@ class CircuitCanvasTest {
     @Test
     void aDropBackOnItsOwnCanvasMovesEvenAfterTheToolkitEndedTheDrag() {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         Transferable transferable = dragOut(canvas, 56, 56);
         canvas.endDragOut(); // exportDone arrived before the drop was handled
 
@@ -1007,7 +1043,8 @@ class CircuitCanvasTest {
     @Test
     void aDropOnAnotherViewOfTheSameDocumentMovesAsOneStep() {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         CircuitCanvas secondView = canvasOf(openDocument);
         try {
             Transferable transferable = dragOut(canvas, 56, 56);
@@ -1029,7 +1066,8 @@ class CircuitCanvasTest {
     @Test
     void controlAtTheDropCopiesIntoTheSameDocument() {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         CircuitCanvas secondView = canvasOf(openDocument);
         try {
             Transferable transferable = dragOut(canvas, 56, 56);
@@ -1105,7 +1143,8 @@ class CircuitCanvasTest {
     @Test
     void aMoveSkipsElementsThatNoLongerExist() {
         canvas.setSize(400, 300);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 5, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         Component led = place(openDocument, StandardComponentTypes.LED, 20, 5, Map.of());
         canvas.selection().set(List.of(gate.id(), led.id()));
         CircuitCanvas secondView = canvasOf(openDocument);
@@ -1180,7 +1219,8 @@ class CircuitCanvasTest {
         spaceKey(KeyEvent.KEY_RELEASED);
         assertThat(cursorType()).isEqualTo(Cursor.HAND_CURSOR);
 
-        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON2_DOWN_MASK, MouseEvent.BUTTON2));
+        canvas.getMouseListeners()[0].mousePressed(mouse(MouseEvent.MOUSE_PRESSED, 10, 10, InputEvent.BUTTON2_DOWN_MASK,
+                MouseEvent.BUTTON2));
         assertThat(cursorType()).isEqualTo(Cursor.MOVE_CURSOR);
         canvas.getMouseListeners()[0].mouseReleased(mouse(MouseEvent.MOUSE_RELEASED, 30, 15, 0, MouseEvent.BUTTON2));
         assertThat(cursorType()).isEqualTo(Cursor.HAND_CURSOR);

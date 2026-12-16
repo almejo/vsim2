@@ -167,8 +167,10 @@ class KeyboardPainterTest {
 
         assertThat(pixelAt(light, EMPTY_TITLE_X, EMPTY_TITLE_Y)).isEqualTo(0xFFD81B60);
         assertThat(pixelAt(dark, EMPTY_TITLE_X, EMPTY_TITLE_Y)).isEqualTo(0xFFFF7AAC);
-        assertThat(KeyboardPainter.captureColor(ColorScheme.LIGHT, "automatic")).isEqualTo(ColorScheme.LIGHT.selection());
-        assertThat(KeyboardPainter.captureColor(ColorSchemes.DARK, "automatic")).isEqualTo(ColorSchemes.DARK.selection());
+        assertThat(KeyboardPainter.captureColor(ColorScheme.LIGHT, "automatic"))
+                .isEqualTo(ColorScheme.LIGHT.selection());
+        assertThat(KeyboardPainter.captureColor(ColorSchemes.DARK, "automatic"))
+                .isEqualTo(ColorSchemes.DARK.selection());
     }
 
     @Test

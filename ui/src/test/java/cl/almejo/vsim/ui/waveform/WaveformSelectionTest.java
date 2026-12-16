@@ -43,9 +43,10 @@ class WaveformSelectionTest {
         // Switch c1 → NOT c2 → NOT c3 → LED c4: channels c1.out, c2.out, c3.out
         ids = actions.addSelection(List.of(
                 place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of()).id(),
-                place(openDocument, StandardComponentTypes.BUFFER, 4, -1, Map.of(StandardComponentTypes.NEGATE, true)).id(),
-                place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true)).id(),
-                place(openDocument, StandardComponentTypes.LED, 11, -2, Map.of()).id())).addedIds();
+                place(openDocument, StandardComponentTypes.BUFFER, 4, -1, Map.of(StandardComponentTypes.NEGATE, true))
+                .id(),
+                place(openDocument, StandardComponentTypes.BUFFER, 8, -1, Map.of(StandardComponentTypes.NEGATE, true))
+                .id(), place(openDocument, StandardComponentTypes.LED, 11, -2, Map.of()).id())).addedIds();
         panel.probesChanged();
     }
 

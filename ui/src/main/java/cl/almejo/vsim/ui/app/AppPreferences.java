@@ -592,7 +592,8 @@ public final class AppPreferences {
             return base.resolve("VSim2").resolve("components");
         }
         String dataHome = environment.get("XDG_DATA_HOME");
-        Path base = dataHome == null || dataHome.isBlank() ? home.resolve(".local").resolve("share") : Path.of(dataHome);
+        Path base = dataHome == null || dataHome.isBlank() ? home.resolve(".local").resolve("share")
+                : Path.of(dataHome);
         return base.resolve("vsim2").resolve("components");
     }
 
@@ -1258,7 +1259,8 @@ public final class AppPreferences {
      * chose. Recovery copies live in {@code dataDirectory().resolve("recovery")} (Assumption 15).
      */
     public Path dataDirectory() {
-        return dataDirectory(System.getProperty("os.name", ""), System.getenv(), Path.of(System.getProperty("user.home")));
+        return dataDirectory(System.getProperty("os.name", ""), System.getenv(),
+                Path.of(System.getProperty("user.home")));
     }
 
     public static Path dataDirectory(String osName, Map<String, String> environment, Path home) {

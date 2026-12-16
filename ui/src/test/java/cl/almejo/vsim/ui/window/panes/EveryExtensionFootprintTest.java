@@ -61,7 +61,8 @@ class EveryExtensionFootprintTest {
         static Footprint of(CircuitCanvas pane) {
             CircuitCanvas.PaneHooks hooks = pane.paneHooks();
             return new Footprint(pane.overlayCount(), pane.snapshotListenerCount(), pane.edgeHandles().size(),
-                    hooks.pressInterceptors(), hooks.toolTipOverrides(), hooks.incomingFragmentListeners(), hooks.placementListeners(), hooks.selectToolDelegates(),
+                    hooks.pressInterceptors(), hooks.toolTipOverrides(), hooks.incomingFragmentListeners(),
+                    hooks.placementListeners(), hooks.selectToolDelegates(),
                     hooks.toolTipProvider() ? 1 : 0, sizeOf(pane.getInputMap(JComponent.WHEN_FOCUSED).keys()),
                     sizeOf(pane.getActionMap().keys()), pane.getMouseListeners().length,
                     pane.getMouseMotionListeners().length, pane.getMouseWheelListeners().length,

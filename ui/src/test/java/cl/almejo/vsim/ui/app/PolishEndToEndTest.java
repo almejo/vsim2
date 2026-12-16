@@ -90,7 +90,8 @@ class PolishEndToEndTest {
     void liveNamesSurviveSaveAndReopenAndMarkersAndTheZoomLabelWork() throws Exception {
         OpenDocument original = track(OpenDocument.createEmpty(registry));
         Component toggle = place(original, StandardComponentTypes.SWITCH, 0, 10, Map.of()); // out (4,11)
-        Component gate = place(original, StandardComponentTypes.BUFFER, 4, 9, Map.of(StandardComponentTypes.NEGATE, true));       // (4,11) → (8,11)
+        Component gate = place(original, StandardComponentTypes.BUFFER, 4, 9,
+                Map.of(StandardComponentTypes.NEGATE, true));       // (4,11) → (8,11)
         ProbeActions actions = new ProbeActions(original);
         List<String> ids = actions.addSelection(List.of(toggle.id(), gate.id())).addedIds();
         original.execute(new SetLabelCommand(gate.id(), "A"));

@@ -53,7 +53,8 @@ class ExpressionsPanelTest {
     }
 
     private void open(Background background) {
-        panel = new ExpressionsPanel(target, background, preferences, KarnaughCost.GENERATOR, (owner, spec) -> wizardTables.add(spec));
+        panel = new ExpressionsPanel(target, background, preferences, KarnaughCost.GENERATOR,
+                (owner, spec) -> wizardTables.add(spec));
         panel.setOnClose(() -> closed++);
         panel.setDiscardConfirmation(parent -> {
             discardQuestions++;
@@ -407,14 +408,16 @@ class ExpressionsPanelTest {
         assertThat(scroll.getVerticalScrollBar().isVisible()).as("enough lines to scroll").isTrue();
         assertThat(scroll.getHorizontalScrollBar().isVisible()).isFalse();
         int wide = panel.lineField(0).getWidth();
-        assertThat(rightEdgeInViewport(scroll, panel.lineField(0))).isLessThanOrEqualTo(scroll.getViewport().getWidth());
+        assertThat(rightEdgeInViewport(scroll, panel.lineField(0)))
+                .isLessThanOrEqualTo(scroll.getViewport().getWidth());
         assertThat(wide).as("the line takes the room there is").isGreaterThan(scroll.getViewport().getWidth() / 2);
 
         panel.setSize(900, 660);
         layOut(panel);
         assertThat(scroll.getHorizontalScrollBar().isVisible()).isFalse();
         assertThat(panel.lineField(0).getWidth()).as("it shrinks with the dialog").isLessThan(wide);
-        assertThat(rightEdgeInViewport(scroll, panel.lineField(0))).isLessThanOrEqualTo(scroll.getViewport().getWidth());
+        assertThat(rightEdgeInViewport(scroll, panel.lineField(0)))
+                .isLessThanOrEqualTo(scroll.getViewport().getWidth());
 
         panel.setSize(panel.dialogSize().width + 200, 660);
         layOut(panel);

@@ -113,7 +113,9 @@ class MemoryInspectorRowsTest {
                 continue; // nothing inside a hidden part shows (the buttons of a scroll bar not needed now)
             }
             java.awt.Rectangle inRoot = javax.swing.SwingUtilities.convertRectangle(container, child.getBounds(), root);
-            if (inRoot.x + inRoot.width > width || (child instanceof javax.swing.JComponent && child.isVisible() && inRoot.width <= 0 && !(child instanceof JLabel label && label.getText().isEmpty()))) {
+            if (inRoot.x + inRoot.width > width
+                    || (child instanceof javax.swing.JComponent && child.isVisible() && inRoot.width <= 0
+                    && !(child instanceof JLabel label && label.getText().isEmpty()))) {
                 outside.add(child.getClass().getSimpleName() + " " + child.getName() + " " + inRoot);
             }
             if (child instanceof Container nested) {
@@ -261,7 +263,8 @@ class MemoryInspectorRowsTest {
         Container inspector = inspectorShowing(rom);
         links.watcherOf(document).orElseThrow().poll();
 
-        assertThat(named(inspector, "memory.inspector.problem", javax.swing.text.JTextComponent.class).getText()).startsWith("No se encuentra");
+        assertThat(named(inspector, "memory.inspector.problem", javax.swing.text.JTextComponent.class).getText())
+                .startsWith("No se encuentra");
     }
 
     @Test
@@ -279,7 +282,8 @@ class MemoryInspectorRowsTest {
         grow.doClick();
         assertThat(words(rom)).isEqualTo("512");
         assertThat(document.changeCount()).isEqualTo(changes + 1);
-        assertThat(named(view.labelFeatures().properties(), "memory.inspector.hidden", javax.swing.text.JTextComponent.class)).isNull();
+        assertThat(named(view.labelFeatures().properties(), "memory.inspector.hidden",
+                javax.swing.text.JTextComponent.class)).isNull();
         document.history().undo();
         assertThat(words(rom)).isEqualTo("256");
     }

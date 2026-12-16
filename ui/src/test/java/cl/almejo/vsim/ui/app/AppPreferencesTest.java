@@ -423,7 +423,8 @@ class AppPreferencesTest {
         preferences.setTheme(AppPreferences.Theme.DARK);
         preferences.setColorScheme(Optional.of("classic"));
         preferences.setLanguage(Optional.of("en"));
-        Path components = Path.of("/data/components").toAbsolutePath(); // absolute on every system (D:\data\… on Windows)
+        Path components = Path.of("/data/components")
+                .toAbsolutePath(); // absolute on every system (D:\data\… on Windows)
         preferences.setLibraryDirectory(Optional.of(components));
 
         AppPreferences reread = new AppPreferences(node);

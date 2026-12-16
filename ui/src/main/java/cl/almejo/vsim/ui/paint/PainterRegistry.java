@@ -124,7 +124,8 @@ public final class PainterRegistry {
     static Optional<String> aluOperation(VisibleState state) {
         if (state instanceof VisibleState.AluState alu) {
             int operation = alu.operation();
-            return Optional.of(operation >= 0 && operation < ALU_OPERATIONS.size() ? ALU_OPERATIONS.get(operation) : "?");
+            return Optional.of(operation >= 0 && operation < ALU_OPERATIONS.size() ? ALU_OPERATIONS.get(operation)
+                    : "?");
         }
         return state instanceof VisibleState.None ? Optional.of(ALU_OPERATIONS.getFirst()) : Optional.empty();
     }

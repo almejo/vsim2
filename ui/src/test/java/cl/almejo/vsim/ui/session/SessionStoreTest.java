@@ -132,7 +132,8 @@ class SessionStoreTest {
         node.put("inspectorOpen", "true");
         node.put("inspectorTab", "nonsense");
         node.put("inspectorWidth", "3");
-        assertThat(store.load().getFirst().inspector().orElseThrow().selectedTab()).isEqualTo(InspectorPanel.PROPERTIES);
+        assertThat(store.load().getFirst().inspector().orElseThrow().selectedTab())
+                .isEqualTo(InspectorPanel.PROPERTIES);
         assertThat(store.load().getFirst().inspector().orElseThrow().width()).isGreaterThan(100);
 
         node.put("inspectorWidth", "999999");

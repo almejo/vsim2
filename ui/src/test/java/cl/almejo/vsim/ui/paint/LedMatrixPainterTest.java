@@ -58,7 +58,8 @@ class LedMatrixPainterTest {
     }
 
     private static double distance(Color first, Color second) {
-        return Math.sqrt(Math.pow(first.getRed() - second.getRed(), 2) + Math.pow(first.getGreen() - second.getGreen(), 2)
+        return Math.sqrt(Math.pow(first.getRed() - second.getRed(), 2)
+                + Math.pow(first.getGreen() - second.getGreen(), 2)
                 + Math.pow(first.getBlue() - second.getBlue(), 2));
     }
 

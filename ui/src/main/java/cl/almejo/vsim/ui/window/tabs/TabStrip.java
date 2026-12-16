@@ -163,7 +163,8 @@ public final class TabStrip extends JComponent implements Accessible {
     private record FoldMotion(boolean folding, long startMilliseconds) {
     }
 
-    private sealed interface Hit permits TabHit, CloseHit, BadgeHit, ScrollLeft, ScrollRight, NewTabButton, ListButton, Nothing {
+    private sealed interface Hit permits TabHit, CloseHit, BadgeHit, ScrollLeft, ScrollRight, NewTabButton, ListButton,
+            Nothing {
     }
 
     private record TabHit(TabBox box) implements Hit {

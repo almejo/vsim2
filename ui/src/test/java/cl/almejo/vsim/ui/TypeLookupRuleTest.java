@@ -39,7 +39,8 @@ class TypeLookupRuleTest {
                     String content = Files.readString(file);
                     Matcher matcher = LOOKUP_BY_TYPE_ID.matcher(content);
                     while (matcher.find()) {
-                        int line = 1 + (int) content.substring(0, matcher.start()).chars().filter(ch -> ch == '\n').count();
+                        int line = 1 + (int) content.substring(0, matcher.start()).chars().filter(ch -> ch == '\n')
+                                .count();
                         offenders.add(file.getFileName() + ":" + line + ": " + matcher.group().strip());
                     }
                 }
@@ -50,7 +51,9 @@ class TypeLookupRuleTest {
 
     @Test
     void theRuleAlsoCatchesALookupSplitAcrossLines() {
-        assertThat(LOOKUP_BY_TYPE_ID.matcher("registry.require(document.component(id).orElseThrow()\n            .typeId())").find())
+        assertThat(
+                LOOKUP_BY_TYPE_ID.matcher(
+                "registry.require(document.component(id).orElseThrow()\n            .typeId())").find())
                 .isTrue();
         assertThat(LOOKUP_BY_TYPE_ID.matcher("registry.require(component.typeId())").find()).isTrue();
         assertThat(LOOKUP_BY_TYPE_ID.matcher("registry.require(\"a\");\nother.typeId())").find()).isFalse();

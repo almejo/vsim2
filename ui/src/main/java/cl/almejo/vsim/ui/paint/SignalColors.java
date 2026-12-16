@@ -20,7 +20,8 @@ public final class SignalColors {
      * Color of a wire on {@code net}. Net ids belong to one netlist: when the snapshot was produced for another
      * netlist (its token differs) the value cannot be trusted and the wire is drawn in the unknown color.
      */
-    public static Color wireColor(Optional<Net> net, SimulationSnapshot snapshot, long netlistToken, ColorScheme scheme) {
+    public static Color wireColor(Optional<Net> net, SimulationSnapshot snapshot, long netlistToken,
+            ColorScheme scheme) {
         return WireState.of(net, snapshot, netlistToken).color(scheme);
     }
 }

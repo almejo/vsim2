@@ -101,8 +101,10 @@ public final class PainterSupport {
         double reach = Math.hypot(box.getWidth(), box.getHeight()) / 2;
         Point2D down = localDirection(graphics, 0, 1, reach);
         return new GradientPaint(
-                (float) (box.getCenterX() - down.getX()), (float) (box.getCenterY() - down.getY()), scheme.componentFill(),
-                (float) (box.getCenterX() + down.getX()), (float) (box.getCenterY() + down.getY()), scheme.componentShade());
+                (float) (box.getCenterX() - down.getX()), (float) (box.getCenterY() - down.getY()),
+                scheme.componentFill(),
+                (float) (box.getCenterX() + down.getX()), (float) (box.getCenterY() + down.getY()),
+                scheme.componentShade());
     }
 
     static void outline(Graphics2D graphics, Shape shape, ColorScheme scheme) {
@@ -172,7 +174,8 @@ public final class PainterSupport {
     }
 
     /** Draws {@code text} centered on the local point, but always upright on screen whatever the rotation. */
-    static void centeredText(Graphics2D graphics, String text, double centerX, double centerY, float size, Color color) {
+    static void centeredText(Graphics2D graphics, String text, double centerX, double centerY, float size,
+            Color color) {
         uprightText(graphics, text, centerX, centerY, size, color, ALIGN_CENTER);
     }
 
@@ -279,7 +282,8 @@ public final class PainterSupport {
             for (int index = 0; index < lines.size(); index++) {
                 double width = FallbackText.width(metrics, lines.get(index), upright);
                 FallbackText.draw(upright, lines.get(index), (float) (place.anchorX() - width * alignment),
-                        (float) (top + (index + 0.5) * lineHeight + (metrics.getAscent() - metrics.getDescent()) / 2.0));
+                        (float) (top + (index + 0.5) * lineHeight + (metrics.getAscent() - metrics.getDescent())
+                        / 2.0));
             }
         } finally {
             upright.dispose();
@@ -402,7 +406,8 @@ public final class PainterSupport {
     /** The local vector that points like the screen vector (screenX, screenY), scaled to {@code length}. */
     static Point2D localDirection(Graphics2D graphics, double screenX, double screenY, double length) {
         try {
-            Point2D local = graphics.getTransform().createInverse().deltaTransform(new Point2D.Double(screenX, screenY), null);
+            Point2D local = graphics.getTransform().createInverse()
+                    .deltaTransform(new Point2D.Double(screenX, screenY), null);
             double norm = Math.hypot(local.getX(), local.getY());
             return new Point2D.Double(local.getX() / norm * length, local.getY() / norm * length);
         } catch (NoninvertibleTransformException exception) {

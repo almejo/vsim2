@@ -478,7 +478,9 @@ class EndToEndScenariosTest {
     void undoingTheTaskReturnsTheCircuitToWhereTheAiStarted() throws Exception {
         String document = openCircuit("Mi circuito");
         OpenDocument circuit = open.getLast();
-        onEditor(() -> UiTestSupport.place(circuit, StandardComponentTypes.AND, 40, 40, Map.of(StandardComponentTypes.NEGATE, true)));
+        onEditor(() ->
+                UiTestSupport.place(circuit, StandardComponentTypes.AND, 40, 40,
+                Map.of(StandardComponentTypes.NEGATE, true)));
         Map<String, Object> start = withoutVersions(call("vsim_read_circuit", Map.of("document", document,
                 "detail", "FULL")));
         String task = beginTask(document, "Inversor", "Inversor", "Componente");
@@ -554,7 +556,9 @@ class EndToEndScenariosTest {
         OpenDocument circuit = open.getLast();
         EditorView view = windowFor(circuit);
         view.services().preferences().setPrintDirectory(exportFolder);
-        onEditor(() -> UiTestSupport.place(circuit, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true)));
+        onEditor(() ->
+                UiTestSupport.place(circuit, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true)));
         Path existing = exportFolder.resolve("inversor.pdf");
         Files.writeString(existing, "the user's own file");
 
@@ -584,7 +588,9 @@ class EndToEndScenariosTest {
         String document = openCircuit("Inversor");
         OpenDocument circuit = open.getLast();
         windowFor(circuit);
-        onEditor(() -> UiTestSupport.place(circuit, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true)));
+        onEditor(() ->
+                UiTestSupport.place(circuit, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true)));
 
         McpSchema.CallToolResult result = client.callTool(McpSchema.CallToolRequest.builder("vsim_window_picture")
                 .arguments(Map.of("document", document)).build());

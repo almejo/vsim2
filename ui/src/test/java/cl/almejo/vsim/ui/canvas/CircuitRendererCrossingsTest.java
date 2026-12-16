@@ -121,7 +121,8 @@ class CircuitRendererCrossingsTest {
 
         BufferedImage image = render();
 
-        assertThat(new Color(image.getRGB(COLUMN, 40))).as("the T's dot").isEqualTo(ColorScheme.LIGHT.componentStroke());
+        assertThat(new Color(image.getRGB(COLUMN, 40))).as("the T's dot")
+                .isEqualTo(ColorScheme.LIGHT.componentStroke());
         assertThat(background(image, COLUMN, 44, ColorScheme.LIGHT)).as("the T's vertical wire").isFalse();
         assertThat(new Color(image.getRGB(24, 80))).as("the junction's dot")
                 .isEqualTo(ColorScheme.LIGHT.componentStroke());
@@ -145,7 +146,8 @@ class CircuitRendererCrossingsTest {
         wire(document, 1, 5, 13, 5);
         wire(document, 7, 1, 7, 13);
         place(StandardComponentTypes.LED, 6, -2, Map.of()); // its 1-bit input (offset 1, 3) ends the vertical at (7, 1)
-        place(StandardComponentTypes.BUS_SPLITTER, 7, 13, Map.of(StandardComponentTypes.WIDTH, 4)); // 4-bit pin at (7, 13)
+        place(StandardComponentTypes.BUS_SPLITTER, 7, 13,
+                Map.of(StandardComponentTypes.WIDTH, 4)); // 4-bit pin at (7, 13)
 
         BufferedImage image = render();
 

@@ -288,7 +288,8 @@ final class ShapeCanvas extends JPanel {
         refusal = Optional.empty();
         curveTarget = Optional.empty();
         overBoxHandle = false;
-        setCursor(selected == ShapeTool.PAN ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+        setCursor(selected == ShapeTool.PAN ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+                : Cursor.getDefaultCursor());
         repaint();
     }
 
@@ -808,7 +809,8 @@ final class ShapeCanvas extends JPanel {
             side = -side;
         }
         double bulge = side * length / DEFAULT_BULGE_DIVISOR;
-        return new SymbolPoint((int) Math.round(middleX + normalX * bulge), (int) Math.round(middleY + normalY * bulge));
+        return new SymbolPoint((int) Math.round(middleX + normalX * bulge),
+                (int) Math.round(middleY + normalY * bulge));
     }
 
     private boolean controlInsideBox(double x, double y) {
@@ -1112,7 +1114,8 @@ final class ShapeCanvas extends JPanel {
             SymbolDraft view = current.get();
             if (figure >= 0 && view.elements().get(figure) instanceof SymbolText) {
                 beginText(event.getPoint(), figure);
-            } else if (figure >= 0 && tool == ShapeTool.NODES && view.elements().get(figure) instanceof SymbolPath path) {
+            } else if (figure >= 0 && tool == ShapeTool.NODES
+                    && view.elements().get(figure) instanceof SymbolPath path) {
                 if (!path.closed() && path.nodes().size() >= 3
                         && screen(path.nodes().getFirst().point().x(), path.nodes().getFirst().point().y())
                         .distance(event.getPoint()) < hitRadius()) {
@@ -1255,7 +1258,8 @@ final class ShapeCanvas extends JPanel {
 
     /** Opens the shared inline editor over the text (or where a new one goes); a blank text on confirm is no text. */
     private void beginText(Point location, int index) {
-        SymbolText existing = index >= 0 && current.get().elements().get(index) instanceof SymbolText found ? found : null;
+        SymbolText existing = index >= 0 && current.get().elements().get(index) instanceof SymbolText found ? found
+                : null;
         SymbolPoint anchor = existing == null ? point(location) : existing.anchor();
         TextSize size = existing == null ? TextSize.MEDIUM : existing.size();
         Rectangle2D area = existing == null ? newTextArea(anchor, size) : SymbolPainter.textBlock(existing,
@@ -1583,13 +1587,15 @@ final class ShapeCanvas extends JPanel {
 
     /** «Ya hay un pin aquí (A)» for the pin being dragged or selected, when it sits on another one. */
     Optional<String> coincidenceCallout() {
-        return pin.flatMap(selected -> coincidences().stream().filter(found -> found.pin().equals(selected)).findFirst())
+        return pin.flatMap(selected -> coincidences().stream().filter(found -> found.pin().equals(selected))
+                .findFirst())
                 .map(found -> Messages.format("shape.pin.coincides", found.otherName()));
     }
 
     /** «Op · entrada · 2 bits» for the selected pin. */
     Optional<String> pinCallout() {
-        return pin.flatMap(selected -> definition.pinout().stream().filter(candidate -> candidate.source().equals(selected))
+        return pin.flatMap(selected -> definition.pinout().stream()
+                .filter(candidate -> candidate.source().equals(selected))
                 .findFirst()).map(found -> Messages.format("shape.pin.row", found.spec().name(),
                 Messages.text(MESSAGE_PREFIX + "direction." + found.spec().direction().name().toLowerCase(Locale.ROOT)),
                 found.spec().width()));
@@ -1616,7 +1622,8 @@ final class ShapeCanvas extends JPanel {
         if (!path.hasTwoHandles(nodeIndex)) {
             return Optional.of(coordinates);
         }
-        String kind = Messages.text(current.get().smooth(pathIndex, nodeIndex) ? "shape.node.smooth" : "shape.node.corner");
+        String kind = Messages.text(current.get().smooth(pathIndex, nodeIndex) ? "shape.node.smooth"
+                : "shape.node.corner");
         return Optional.of(Messages.format("shape.node.label", coordinates, kind));
     }
 

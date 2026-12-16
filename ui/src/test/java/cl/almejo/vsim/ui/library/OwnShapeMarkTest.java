@@ -56,7 +56,8 @@ class OwnShapeMarkTest {
             Component shaped = shapedInverter(fixture, 10, 10);
             Runnable remove = install(fixture);
             try {
-                fixture.service.save(new DefinitionBundle(ExampleDefinitions.inverter().withName("Negador"), List.of()));
+                fixture.service.save(new DefinitionBundle(ExampleDefinitions.inverter().withName("Negador"),
+                        List.of()));
                 LibraryVersionBadge badge = fixture.features.badge();
                 assertThat(badge.outdatedIds()).containsExactly(ExampleDefinitions.INVERTER);
                 BufferedImage image = new BufferedImage(200, 200, BufferedImage.TYPE_INT_ARGB);

@@ -186,7 +186,8 @@ final class ShortcutSheetPanel extends JPanel {
         JLabel heading = new ThemedLabel(ReadableColors::mutedText, group.title().toUpperCase(Locale.ROOT));
         Font font = heading.getFont();
         heading.setFont(font.deriveFont(Map.of(TextAttribute.WEIGHT, TextAttribute.WEIGHT_BOLD,
-                TextAttribute.SIZE, FontFloor.size(font, font.getSize2D() * HEADING_SCALE), TextAttribute.TRACKING, HEADING_TRACKING)));
+                TextAttribute.SIZE, FontFloor.size(font, font.getSize2D() * HEADING_SCALE), TextAttribute.TRACKING,
+                HEADING_TRACKING)));
         panel.add(heading, "span 2, gapbottom 6, align left");
         for (SheetSelection.Row row : group.rows()) {
             panel.add(new KeycapsLabel(row.keys()));

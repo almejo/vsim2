@@ -73,7 +73,8 @@ class ShortcutsTableModelTest {
         assertThat(column(0)).containsExactly("Archivo", "Guardar", "Guardar como…", "Simulación",
                 "Guardar historia para volver atrás");
         model.setFilter("SELECCION");
-        assertThat(column(0)).containsExactly("Editar", "Seleccionar todo", "Enmarcar selección", "Ver", "Zoom a la selección",
+        assertThat(column(0))
+                .containsExactly("Editar", "Seleccionar todo", "Enmarcar selección", "Ver", "Zoom a la selección",
                 "Herramientas", "Selección");
         model.setFilter("zzz");
         assertThat(model.getRowCount()).isZero();
@@ -214,6 +215,7 @@ class ShortcutsTableModelTest {
         assertThat(model.message()).isEqualTo(Messages.format("shortcuts.needsModifier", KeyNames.describe(bare)));
         assertThat(bindings.strokeFor("view.selectTool")).isEmpty();
         model.beginCapture("edit.rotateClockwise");
-        assertThat(model.offer(KeyStroke.getKeyStroke(KeyEvent.VK_T, 0))).isEqualTo(ShortcutsTableModel.Outcome.ASSIGNED);
+        assertThat(model.offer(KeyStroke.getKeyStroke(KeyEvent.VK_T, 0)))
+                .isEqualTo(ShortcutsTableModel.Outcome.ASSIGNED);
     }
 }

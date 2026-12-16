@@ -209,7 +209,8 @@ class LibraryPaletteTest {
 
     @Test
     void aClosedWindowNoLongerFollowsTheLibrary() throws Exception {
-        TemplateFixture second = new TemplateFixture(fixture, OpenDocument.createEmpty(StandardComponentTypes.registry()));
+        TemplateFixture second = new TemplateFixture(fixture,
+                OpenDocument.createEmpty(StandardComponentTypes.registry()));
         second.close();
 
         fixture.service.save(inverter);

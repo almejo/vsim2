@@ -66,7 +66,8 @@ class ConnectionsSheetTest {
     @Test
     void whenThePieceItselfIsBlockedOnlyVolverIsOffered() {
         ConnectionsSheet sheet = new ConnectionsSheet(question(true));
-        assertThat(buttons(sheet)).extracting(JButton::getText).containsExactly(Messages.text("shape.connections.back"));
+        assertThat(buttons(sheet)).extracting(JButton::getText)
+                .containsExactly(Messages.text("shape.connections.back"));
         assertThat(sheet.defaultButton().getText()).isEqualTo(Messages.text("shape.connections.back"));
         assertThat(labelNamed(sheet, "blocked").getText()).contains(Messages.text("shape.connections.blocked"));
     }

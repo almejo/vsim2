@@ -184,7 +184,8 @@ class ArrowKeyMoveTest {
 
         OpenDocument reference = OpenDocument.createEmpty(StandardComponentTypes.registry());
         try {
-            Component referenceGate = place(reference, StandardComponentTypes.BUFFER, 5, 5, Map.of(StandardComponentTypes.NEGATE, true));
+            Component referenceGate = place(reference, StandardComponentTypes.BUFFER, 5, 5,
+                    Map.of(StandardComponentTypes.NEGATE, true));
             teeWires(reference);
             CircuitDocument referenceDocument = reference.document();
             reference.execute(MoveWithWiresCommand.of(referenceDocument, reference.registry(),
@@ -213,7 +214,8 @@ class ArrowKeyMoveTest {
 
     @Test
     void aDifferentSelectionStartsANewUndoStep() {
-        Component other = place(openDocument, StandardComponentTypes.BUFFER, 20, 20, Map.of(StandardComponentTypes.NEGATE, true));
+        Component other = place(openDocument, StandardComponentTypes.BUFFER, 20, 20,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.selection().select(gate.id());
         press(KeyEvent.VK_RIGHT, 0);
         canvas.selection().select(other.id());

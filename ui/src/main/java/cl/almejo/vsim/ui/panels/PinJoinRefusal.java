@@ -34,8 +34,10 @@ public final class PinJoinRefusal {
     /** The sentence for {@code join}, naming its pin. */
     static String sentence(PinJoinCheck.PinJoin join) {
         return switch (join.kind()) {
-            case NEW_PIN_TOUCHES -> Messages.format("properties.newPinTouches", FlipFlopPainter.shownPinName(join.pinName()));
-            case JOINS_ANOTHER_NET -> Messages.format("groups.pinJoinsAnotherNet", FlipFlopPainter.shownPinName(join.pinName()));
+            case NEW_PIN_TOUCHES ->
+                    Messages.format("properties.newPinTouches", FlipFlopPainter.shownPinName(join.pinName()));
+            case JOINS_ANOTHER_NET ->
+                    Messages.format("groups.pinJoinsAnotherNet", FlipFlopPainter.shownPinName(join.pinName()));
         };
     }
 }

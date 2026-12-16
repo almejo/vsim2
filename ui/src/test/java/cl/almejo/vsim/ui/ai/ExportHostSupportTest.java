@@ -354,7 +354,8 @@ class ExportHostSupportTest {
     @Test
     void theOnlyElementsExportedAreTheOnesNamed() throws Exception {
         preferences.setExportDirectory(remembered);
-        Component second = onEditor(() -> place(document, StandardComponentTypes.AND, 40, 0, Map.of(StandardComponentTypes.NEGATE, true)));
+        Component second = onEditor(() ->
+                place(document, StandardComponentTypes.AND, 40, 0, Map.of(StandardComponentTypes.NEGATE, true)));
 
         ExportReceipt all = export(request(ExportRequest.Format.PNG, new ExportRequest.Scope.WholeCircuit()));
         ExportReceipt one = export(request(ExportRequest.Format.PNG,

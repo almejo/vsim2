@@ -168,7 +168,8 @@ final class YosysProbe {
      * answer is the first one's (too old, or why it did not run), or missing when the PATH has none.
      */
     Status checkConfiguredOrPath(Optional<String> configured) {
-        Optional<YosysCommand> typed = configured.map(YosysCommand::parse).filter(command -> !command.words().isEmpty());
+        Optional<YosysCommand> typed = configured.map(YosysCommand::parse)
+                .filter(command -> !command.words().isEmpty());
         if (typed.isPresent()) {
             return check(typed);
         }

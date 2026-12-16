@@ -566,7 +566,8 @@ public final class PreferencesForm {
      * tema».
      */
     private void deleteScheme() {
-        selectedCustomScheme().filter(custom -> deleteConfirmer.confirm(appearance, custom.name())).ifPresent(custom -> {
+        selectedCustomScheme().filter(custom -> deleteConfirmer.confirm(appearance, custom.name()))
+                .ifPresent(custom -> {
             customSchemes.delete(custom.id());
             refreshSchemes();
         });

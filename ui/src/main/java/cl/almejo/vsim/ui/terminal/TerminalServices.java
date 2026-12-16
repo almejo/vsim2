@@ -85,7 +85,8 @@ public record TerminalServices(TerminalWindowServices windows, Supplier<FrameTic
     private static boolean confirmOutputFile(java.awt.Component owner, String terminalName, String shownFile) {
         String record = Messages.text("terminal.output.confirm.record");
         String skip = Messages.text("terminal.output.confirm.skip");
-        int answer = JOptionPane.showOptionDialog(owner, Messages.format("terminal.output.confirm.message", terminalName, shownFile),
+        int answer = JOptionPane.showOptionDialog(owner,
+                Messages.format("terminal.output.confirm.message", terminalName, shownFile),
                 Messages.text("terminal.output.confirm.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
                 null, new Object[]{record, skip}, skip);
         return answer == JOptionPane.YES_OPTION;

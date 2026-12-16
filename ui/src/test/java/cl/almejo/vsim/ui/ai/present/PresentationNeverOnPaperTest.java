@@ -132,8 +132,10 @@ class PresentationNeverOnPaperTest {
 
     @Test
     void aProposedAndAnAppliedStepExportTheSamePngSvgAndPdfSheets() throws IOException {
-        Component kept = place(openDocument, StandardComponentTypes.BUFFER, -10, -5, Map.of(StandardComponentTypes.NEGATE, true));
-        Component doomed = place(openDocument, StandardComponentTypes.BUFFER, -10, 5, Map.of(StandardComponentTypes.NEGATE, true));
+        Component kept = place(openDocument, StandardComponentTypes.BUFFER, -10, -5,
+                Map.of(StandardComponentTypes.NEGATE, true));
+        Component doomed = place(openDocument, StandardComponentTypes.BUFFER, -10, 5,
+                Map.of(StandardComponentTypes.NEGATE, true));
         byte[] plainPng = png("plain");
         String plainSvg = svg("plain");
         int[] plainSheet = pdfSheet(false);

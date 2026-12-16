@@ -138,7 +138,8 @@ class BusInputValueEditorTest {
         double centerX = box.getCenterX() / GridPoint.PIXELS_PER_UNIT;
         int wireY = (int) Math.round(box.getCenterY() / GridPoint.PIXELS_PER_UNIT);
         openDocument.execute(new AddElementsCommand(List.of(new Wire(openDocument.document().newWireId(),
-                new GridPoint((int) Math.floor(centerX) - 3, wireY), new GridPoint((int) Math.ceil(centerX) + 3, wireY)))));
+                new GridPoint((int) Math.floor(centerX) - 3, wireY),
+                new GridPoint((int) Math.ceil(centerX) + 3, wireY)))));
         assertThat(box.contains(centerX * GridPoint.PIXELS_PER_UNIT, wireY * GridPoint.PIXELS_PER_UNIT)).isTrue();
 
         doubleClickAt(centerX, wireY);

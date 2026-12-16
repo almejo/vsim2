@@ -64,7 +64,8 @@ class KarnaughExtensionTest {
     @Test
     void theLogicMenuItemOpensAFreshWizardOnTheTable() {
         JMenu logic = view.menu(MenuId.LOGIC);
-        assertThat(texts(logic)).containsExactly("Circuito desde tabla de verdad…", "Circuito desde expresiones…", "---",
+        assertThat(texts(logic))
+                .containsExactly("Circuito desde tabla de verdad…", "Circuito desde expresiones…", "---",
                 "Practicar Karnaugh…");
         JMenuItem fromTable = logicItem("Circuito desde tabla de verdad…");
         assertThat(view.shortcutActions().get("tools.circuitFromTruthTable")).isSameAs(fromTable.getAction());

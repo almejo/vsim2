@@ -245,7 +245,8 @@ final class MachineConvertEntries {
                 .flatMap(ComponentDefinition::machine);
         boolean unchanged = now.filter(target.stateMachine()::equals).isPresent();
         boolean changedByOurPlacing = now.filter(afterOurPlacing::equals).isPresent();
-        return unchanged || changedByOurPlacing ? Optional.empty() : Optional.of(Messages.text("machine.convert.stale"));
+        return unchanged || changedByOurPlacing ? Optional.empty()
+                : Optional.of(Messages.text("machine.convert.stale"));
     }
 
     /**

@@ -214,7 +214,8 @@ class RewindFeaturesTest {
             assertThat(openDocument.latestSnapshot().running()).isTrue();
             assertThat(features.historyMeter().isVisible()).isTrue();
             assertThat(features.historyMeter().amount().getText()).endsWith(" / 64 MB");
-            assertThat(features.historyMeter().bar().getValue()).isBetween(0, features.historyMeter().bar().getMaximum());
+            assertThat(features.historyMeter().bar().getValue())
+                    .isBetween(0, features.historyMeter().bar().getMaximum());
             other.features().snapshotPublished(other.document().latestSnapshot());
             assertThat(other.features().historyMeter().isVisible()).as("the other tab's circuit keeps none").isFalse();
 
@@ -246,7 +247,8 @@ class RewindFeaturesTest {
 
     @Test
     void aCircuitWithSettingsOfItsOwnShowsItsLimitAndKeepsItWhenThePreferencesChange() {
-        openDocument.setHistoryOverride(java.util.Optional.of(new cl.almejo.vsim.core.simulation.history.HistoryOverride(
+        openDocument.setHistoryOverride(
+                java.util.Optional.of(new cl.almejo.vsim.core.simulation.history.HistoryOverride(
                 256, 5_000)));
         perform(features.keepHistoryAction());
         awaitSimulation(openDocument);
@@ -484,6 +486,7 @@ class RewindFeaturesTest {
         showLatestSnapshot();
         showLatestSnapshot();
 
-        assertThat(notices).containsExactly("Llegó al paso más antiguo guardado: la reproducción hacia atrás se detuvo");
+        assertThat(notices)
+                .containsExactly("Llegó al paso más antiguo guardado: la reproducción hacia atrás se detuvo");
     }
 }

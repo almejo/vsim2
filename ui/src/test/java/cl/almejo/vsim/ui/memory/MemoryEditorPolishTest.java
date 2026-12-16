@@ -186,7 +186,8 @@ class MemoryEditorPolishTest {
             MemoryEditorDialog dialog = dialog(StandardComponentTypes.ROM, linked
                     ? Map.of(MemoryTypes.WORDS, "16", MemoryTypes.LINK, "x.hex") : Map.of(MemoryTypes.WORDS, "16"));
             JTable table = dialog.table();
-            for (Color[] colors : new Color[][]{{Color.BLACK, Color.WHITE}, {new Color(0xE0E0E0), new Color(0x2B2B2B)}}) {
+            for (Color[] colors
+                    : new Color[][]{{Color.BLACK, Color.WHITE}, {new Color(0xE0E0E0), new Color(0x2B2B2B)}}) {
                 table.setForeground(colors[0]);
                 table.setBackground(colors[1]);
                 Color address = table.prepareRenderer(table.getCellRenderer(0, 0), 0, 0).getForeground();

@@ -28,7 +28,8 @@ public final class MemoryMapExtension implements EditorExtension {
         MemoryMapPanel panel = new MemoryMapPanel(view.openDocument(), actions.apply(view),
                 () -> view.services().appearance().scheme());
         panel.setAnimations(() -> Animations.enabled(view.services().preferences()));
-        view.inspector().addTab(InspectorPanel.MEMORY_MAP, Messages.text("memory.map.tab"), InspectorPanel.MEMORY_MAP_ICON,
+        view.inspector()
+                .addTab(InspectorPanel.MEMORY_MAP, Messages.text("memory.map.tab"), InspectorPanel.MEMORY_MAP_ICON,
                 panel);
         view.inspector().showShortcut(InspectorPanel.MEMORY_MAP, view.inspectorToggleAction(InspectorPanel.MEMORY_MAP));
         Runnable selectionListener = () -> panel.follow(view.selection().ids());

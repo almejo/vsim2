@@ -127,7 +127,8 @@ class ZoomToolViewTest {
         Point2D centre = right.viewport().screenToGrid((bandLeft + bandRight) / 2.0, (bandTop + bandBottom) / 2.0);
         drag(right, bandLeft, bandTop, bandRight, bandBottom);
 
-        double expectedZoom = Math.min(width / (double) (bandRight - bandLeft), height / (double) (bandBottom - bandTop));
+        double expectedZoom = Math.min(width / (double) (bandRight - bandLeft),
+                height / (double) (bandBottom - bandTop));
         assertThat(expectedZoom).as("about half the pane each way: twice as big").isCloseTo(2.0, within(0.05));
         assertThat(right.viewState().zoom()).isCloseTo(expectedZoom, within(1e-9));
         assertThat(right.viewState().centerX()).isCloseTo(centre.getX(), within(1e-9));

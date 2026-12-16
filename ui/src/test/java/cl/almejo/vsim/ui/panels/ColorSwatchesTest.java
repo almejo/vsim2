@@ -359,7 +359,8 @@ class ColorSwatchesTest {
             hostedIn(600, swatches);
 
             assertThat(lines(swatches)).isEqualTo(1);
-            assertThat(swatches.swatch(7).getX() + swatches.swatch(7).getWidth()).isLessThanOrEqualTo(swatches.getWidth());
+            assertThat(swatches.swatch(7).getX() + swatches.swatch(7).getWidth())
+                    .isLessThanOrEqualTo(swatches.getWidth());
         }
 
         @Test

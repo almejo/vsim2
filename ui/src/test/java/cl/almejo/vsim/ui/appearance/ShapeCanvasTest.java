@@ -153,7 +153,8 @@ class ShapeCanvasTest {
     void theBoxIsFittedAndCentredWhenTheEditorOpensWhateverItsProportions() {
         for (GridSize size : new GridSize[]{new GridSize(6, 8), new GridSize(20, 4)}) {
             ComponentDefinition definition = ShapeEditorPanelTest.definition();
-            AtomicReference<SymbolDraft> draft = new AtomicReference<>(SymbolDraft.of(ComponentAppearance.of(definition),
+            AtomicReference<SymbolDraft> draft =
+                    new AtomicReference<>(SymbolDraft.of(ComponentAppearance.of(definition),
                     definition.pinout(), false).resizeBox(size));
             ShapeCanvas canvas = new ShapeCanvas(definition, draft::get, draft::set, draft::set,
                     () -> ColorSchemes.LIGHT, () -> { });
@@ -256,7 +257,8 @@ class ShapeCanvasTest {
         canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_DRAGGED, 0, MouseEvent.BUTTON1_DOWN_MASK,
                 152, 136, 0, false, MouseEvent.NOBUTTON));
         assertThat(canvas.dragTip().orElseThrow()).startsWith("8 × 6").contains(Messages.text("shape.drag.ctrl"));
-        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_RELEASED, 0, 0, 152, 136, 1, false, MouseEvent.BUTTON1));
+        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_RELEASED, 0, 0, 152, 136, 1, false,
+                MouseEvent.BUTTON1));
         assertThat(canvas.dragTip()).isEmpty();
 
         // The figure's own corner handle: the rectangle (8 x 6 units, grown with the box) shrinks from its corner.
@@ -289,10 +291,12 @@ class ShapeCanvasTest {
         ComponentDefinition definition = ShapeEditorPanelTest.definition();
         SymbolDraft original = SymbolDraft.of(ComponentAppearance.of(definition), definition.pinout(), false)
                 .applyTemplate(SymbolTemplates.Template.RECTANGLE)
-                .addText(new SymbolText(new SymbolPoint(8, 8), Optional.of("uno"), TextSize.MEDIUM, TextAlignment.LEFT));
+                .addText(new SymbolText(new SymbolPoint(8, 8), Optional.of("uno"), TextSize.MEDIUM,
+                TextAlignment.LEFT));
         AtomicReference<SymbolDraft> draft = new AtomicReference<>(original);
         ShapeCanvas canvas = canvas(definition, draft);
-        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_CLICKED, 0, 0, 78, 78, 2, false, MouseEvent.BUTTON1));
+        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_CLICKED, 0, 0, 78, 78, 2, false,
+                MouseEvent.BUTTON1));
         JTextArea field = canvas.textEditor().area();
 
         field.setText("dos");
@@ -309,10 +313,12 @@ class ShapeCanvasTest {
         ComponentDefinition definition = ShapeEditorPanelTest.definition();
         SymbolDraft original = SymbolDraft.of(ComponentAppearance.of(definition), definition.pinout(), false)
                 .applyTemplate(SymbolTemplates.Template.RECTANGLE)
-                .addText(new SymbolText(new SymbolPoint(8, 8), Optional.of("uno"), TextSize.MEDIUM, TextAlignment.LEFT));
+                .addText(new SymbolText(new SymbolPoint(8, 8), Optional.of("uno"), TextSize.MEDIUM,
+                TextAlignment.LEFT));
         AtomicReference<SymbolDraft> draft = new AtomicReference<>(original);
         ShapeCanvas canvas = canvas(definition, draft);
-        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_CLICKED, 0, 0, 78, 78, 2, false, MouseEvent.BUTTON1));
+        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_CLICKED, 0, 0, 78, 78, 2, false,
+                MouseEvent.BUTTON1));
         assertThat(canvas.operationActive()).isTrue();
 
         draft.set(SymbolDraft.of(ComponentAppearance.of(definition), definition.pinout(), false));
@@ -506,8 +512,10 @@ class ShapeCanvasTest {
     private static ComponentDefinition twoPinDefinition() {
         ElementId first = new ElementId("first");
         ElementId second = new ElementId("second");
-        Component input = new Component(first, InterfacePins.INPUT_PIN, new GridPoint(0, 0), Rotation.R0, Map.of(), "A");
-        Component other = new Component(second, InterfacePins.INPUT_PIN, new GridPoint(0, 4), Rotation.R0, Map.of(), "B");
+        Component input = new Component(first, InterfacePins.INPUT_PIN, new GridPoint(0, 0), Rotation.R0, Map.of(),
+                "A");
+        Component other = new Component(second, InterfacePins.INPUT_PIN, new GridPoint(0, 4), Rotation.R0, Map.of(),
+                "B");
         return new ComponentDefinition("test", "Prueba", "", new GridSize(6, 4),
                 List.of(new DefinitionPin(PinSpec.input("A", 0, 2, 1), first),
                         new DefinitionPin(PinSpec.input("B", 0, 3, 1), second)),

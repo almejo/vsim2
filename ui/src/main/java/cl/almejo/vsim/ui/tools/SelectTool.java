@@ -1563,7 +1563,8 @@ public final class SelectTool implements Tool {
             return false;
         }
         ComponentType type = typeOf(context, component);
-        return !MultiBitLayout.isMultiBit(type) || MultiBitCells.bitAt(type, component, event.gridPosition()).isPresent();
+        return !MultiBitLayout.isMultiBit(type)
+                || MultiBitCells.bitAt(type, component, event.gridPosition()).isPresent();
     }
 
     private boolean acceptsTyping(ToolContext context, Component component) {

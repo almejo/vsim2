@@ -64,7 +64,8 @@ final class StepGhostOverlay {
         if (preview.changedBounds().isPresent()) {
             return preview.changedBounds();
         }
-        List<DocumentElement> elements = new ArrayList<>(GhostChangePainter.drawable(preview.ghostElements(), registry));
+        List<DocumentElement> elements = new ArrayList<>(GhostChangePainter.drawable(preview.ghostElements(),
+                registry));
         preview.removedIds().stream().flatMap(id -> document.element(id).stream()).forEach(elements::add);
         return DrawnBounds.of(elements, registry);
     }

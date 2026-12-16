@@ -80,8 +80,8 @@ class MultiBitSwitchPainterTest {
 
     @Test
     void theBodyStaysWhereTheLeadLeavesRoomForItOnTheLeftSide() {
-        BufferedImage image = draw(Map.of("width", 4, "side", "left"), new VisibleState.SwitchState(Value.of(4, 0b1000)),
-                ColorScheme.LIGHT);
+        BufferedImage image = draw(Map.of("width", 4, "side", "left"),
+                new VisibleState.SwitchState(Value.of(4, 0b1000)), ColorScheme.LIGHT);
 
         int bodyX = (ORIGIN_UNITS + MultiBitLayout.LEAD_UNITS) * UNIT;
         assertThat(cellColor(image, 4, 3, bodyX, ORIGIN_UNITS * UNIT))
@@ -100,8 +100,8 @@ class MultiBitSwitchPainterTest {
 
     @Test
     void aStateNarrowerThanTheTypeWhileTheWidthChangesPaintsTheParameterBits() {
-        BufferedImage image = draw(Map.of("width", 6, "value", "0b100000"), new VisibleState.SwitchState(Value.of(1, 0)),
-                ColorScheme.LIGHT);
+        BufferedImage image = draw(Map.of("width", 6, "value", "0b100000"),
+                new VisibleState.SwitchState(Value.of(1, 0)), ColorScheme.LIGHT);
 
         int corner = ORIGIN_UNITS * UNIT;
         assertThat(cellColor(image, 6, 5, corner, corner))
@@ -112,8 +112,8 @@ class MultiBitSwitchPainterTest {
 
     @Test
     void aStateWiderThanTheTypeDoesNotThrowEither() {
-        BufferedImage image = draw(Map.of("width", 2, "value", "0b10"), new VisibleState.SwitchState(Value.of(6, 0b111111)),
-                ColorScheme.LIGHT);
+        BufferedImage image = draw(Map.of("width", 2, "value", "0b10"),
+                new VisibleState.SwitchState(Value.of(6, 0b111111)), ColorScheme.LIGHT);
 
         int corner = ORIGIN_UNITS * UNIT;
         assertThat(cellColor(image, 2, 0, corner, corner))

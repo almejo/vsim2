@@ -123,7 +123,8 @@ final class TerminalCursorPainter {
         double[] radii = new double[STAR_POINTS * 2];
         for (int index = 0; index < radii.length; index++) {
             radii[index] = index % 2 == 0
-                    ? HALF_BOX_PERCENT * (0.45 + 0.55 * Math.abs(Math.sin(seconds * (1.6 + index * 0.41) + index * 1.9)))
+                    ? HALF_BOX_PERCENT
+                    * (0.45 + 0.55 * Math.abs(Math.sin(seconds * (1.6 + index * 0.41) + index * 1.9)))
                     : HALF_BOX_PERCENT * (0.16 + 0.12 * Math.sin(seconds * 3.3 + index * 2.7));
         }
         return radii;

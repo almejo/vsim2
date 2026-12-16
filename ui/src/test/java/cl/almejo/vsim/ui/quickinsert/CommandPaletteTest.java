@@ -258,7 +258,8 @@ class CommandPaletteTest {
 
     @Test
     void aReboundShortcutIsTheOneTheTabsShowAndThePaletteAnswers() {
-        KeyStroke rebound = KeyStroke.getKeyStroke(KeyEvent.VK_J, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK);
+        KeyStroke rebound = KeyStroke.getKeyStroke(KeyEvent.VK_J,
+                InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK);
         new KeyBindings(view.services().preferences()).assign("help.findAction", rebound);
         insert();
 

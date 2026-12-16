@@ -305,7 +305,8 @@ public final class Application {
     public static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs) {
         SheetAnchors sheetAnchors = new SheetAnchors();
         return editorExtensions(libraryService, libraryDialogs,
-                new OpenFolder(() -> Path.of(System.getProperty("user.home")), path -> { }), AiExtension.inactive(), PresentationExtension.inactive(),
+                new OpenFolder(() -> Path.of(System.getProperty("user.home")), path -> { }), AiExtension.inactive(),
+                PresentationExtension.inactive(),
                 new PrintExtension(PrinterAccess.none(), sheetAnchors), sheetAnchors, new StartupHold());
     }
 
@@ -321,14 +322,14 @@ public final class Application {
      * of each document are anchored, {@code startHold} what keeps the start's popups back while its recovery question
      * is open.
      */
-    // A flat list whose order is what it says (each extension finds the menus and buttons of the earlier ones): in
-    // pieces that order would be lost.
     @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs,
                                                   OpenFolder folder,
                                                   AiExtension ai, PresentationExtension presentation,
                                                   PrintExtension print, SheetAnchors sheetAnchors,
                                                   StartupHold startHold) {
+        // A flat list whose order is what it says (each extension finds the menus and buttons of the earlier ones): in
+        // pieces that order would be lost.
         List<EditorExtension> editorExtensions = new ArrayList<>();
         // M6: waveforms before ActionIcons, recents after PreferencesFeature, shortcuts last. M6.1: the steps and
         // the truth table before ActionIcons, the examples after RecentFilesFeature (its submenu goes after
@@ -499,7 +500,8 @@ public final class Application {
      */
     private void openStartupFiles(Optional<RecoveryChoices<RecoveryCopy>> choices, Optional<StandIn> standIn,
                                   AtomicReference<StandIn> unused, List<Path> circuits, List<RecoveryCopy> reopened) {
-        List<RecoveryCopy> recovered = choices.map(offered -> askAboutRecoveryCopies(offered, standIn.map(StandIn::window).orElse(null)))
+        List<RecoveryCopy> recovered = choices.map(offered ->
+                askAboutRecoveryCopies(offered, standIn.map(StandIn::window).orElse(null)))
                 .orElse(List.of());
         StartupSequence.Plan plan = StartupSequence.plan(recovered, preferences.restoreSession(), sessionStore.load(),
                 circuits, Files::isRegularFile);

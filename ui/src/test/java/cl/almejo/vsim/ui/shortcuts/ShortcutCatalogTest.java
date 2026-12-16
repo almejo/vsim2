@@ -28,7 +28,8 @@ class ShortcutCatalogTest {
             "edit.label", "view.circuitTree", "view.palette",
             "view.properties", "view.problems", "view.notes", "view.memoryMap",
             "view.zoomIn", "view.zoomOut", "view.zoomReset", "view.zoomToFit", "view.zoomToSelection",
-            "view.zoomField", "view.centerView", "view.selectTool", "view.panTool", "simulation.start", "simulation.pause", "simulation.step", "window.newEmptyTab", "window.newView",
+            "view.zoomField", "view.centerView", "view.selectTool", "view.panTool", "simulation.start",
+            "simulation.pause", "simulation.step", "window.newEmptyTab", "window.newView",
             "window.newWindow", "window.moveGroup", "window.foldGroup", "window.nextTab", "window.previousTab",
             "window.closeTab", "window.closeComponents", "window.reopenClosedTab", "window.closeWindow");
 
@@ -58,7 +59,8 @@ class ShortcutCatalogTest {
     void snapIsMenuMayusMUnderVerAndWhatItSnapsToHasNoDefault() {
         assertThat(ShortcutCatalog.find("view.snap")).contains(new ShortcutEntry("view.snap", "action.snap",
                 MenuId.VIEW, Scope.WINDOW,
-                Optional.of(KeyStroke.getKeyStroke(KeyEvent.VK_M, ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK))));
+                Optional.of(KeyStroke.getKeyStroke(KeyEvent.VK_M,
+                ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK))));
         for (String id : List.of("view.snapToParts", "view.snapToGuides", "view.snapToGridLines")) {
             assertThat(ShortcutCatalog.find(id).orElseThrow().defaultStroke()).as(id).isEmpty();
             assertThat(ShortcutCatalog.find(id).orElseThrow().scope()).as(id).isEqualTo(Scope.WINDOW);
@@ -76,8 +78,8 @@ class ShortcutCatalogTest {
                 "view.zoomToFit", "view.zoomToSelection", "view.zoomField", "view.centerView", "view.cycleGrid",
                 "view.snap", "view.snapToParts", "view.snapToGuides", "view.snapToGridLines", "view.showGuides",
                 "view.addHorizontalGuide", "view.addVerticalGuide", "view.clearGuides", "view.busValues",
-                "view.highlightNet", "view.showSheets", "view.minimap", "view.lens", "view.magnifier", "view.presentationMode",
-                "view.aiPresent", "view.showUsedShortcuts");
+                "view.highlightNet", "view.showSheets", "view.minimap", "view.lens", "view.magnifier",
+                "view.presentationMode", "view.aiPresent", "view.showUsedShortcuts");
         assertThat(ShortcutCatalog.find("view.aiPresent")).contains(new ShortcutEntry("view.aiPresent",
                 "action.aiPresent", MenuId.VIEW, Scope.WINDOW, Optional.empty()));
         assertThat(ShortcutCatalog.find("view.presentationMode")).contains(new ShortcutEntry("view.presentationMode",
@@ -236,7 +238,8 @@ class ShortcutCatalogTest {
         assertThat(ShortcutCatalog.find("simulation.rewindToClockEdge").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F4, InputEvent.SHIFT_DOWN_MASK));
         assertThat(ShortcutCatalog.find("simulation.rewindClockCycle").orElseThrow().defaultStroke())
-                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F4, ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK));
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F4,
+                ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK));
         assertThat(ShortcutCatalog.find("simulation.step").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0));
         assertThat(ShortcutCatalog.find("simulation.step").orElseThrow().nameKey())

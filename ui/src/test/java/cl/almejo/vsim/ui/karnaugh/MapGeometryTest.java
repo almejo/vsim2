@@ -123,7 +123,8 @@ class MapGeometryTest {
             assertThat(luminance(dark)).as("index " + index).isGreaterThan(luminance(light));
         }
         assertThat(GroupPalette.color(GroupPalette.size(), false)).isEqualTo(GroupPalette.color(0, false));
-        assertThat(GroupPalette.fill(0, false, false).getAlpha()).isLessThan(GroupPalette.fill(0, false, true).getAlpha());
+        assertThat(GroupPalette.fill(0, false, false).getAlpha())
+                .isLessThan(GroupPalette.fill(0, false, true).getAlpha());
     }
 
     private static double luminance(Color color) {

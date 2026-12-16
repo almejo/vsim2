@@ -259,7 +259,8 @@ public final class ColorSchemes {
 
     /** Scheme ids in the order the preferences dialog lists them. */
     public static List<String> ids() {
-        return List.of(CLASSIC_ID, LIGHT_ID, DARK_ID, PASTEL_ID, CSIM_ID, TWILIGHT_ID, PLACA_ID, LOGISIM_ID, CHIPMUNK_ID);
+        return List.of(CLASSIC_ID, LIGHT_ID, DARK_ID, PASTEL_ID, CSIM_ID, TWILIGHT_ID, PLACA_ID, LOGISIM_ID,
+                CHIPMUNK_ID);
     }
 
     public static Optional<ColorScheme> byId(String id) {

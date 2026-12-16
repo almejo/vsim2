@@ -41,7 +41,8 @@ class PlatformDarkModeProbeTest {
 
     @Test
     void gnomeReadsTheColorScheme() {
-        assertThat(new PlatformDarkModeProbe("Linux", answering(Optional.of("'prefer-dark'\n"))).prefersDark()).isTrue();
+        assertThat(new PlatformDarkModeProbe("Linux", answering(Optional.of("'prefer-dark'\n"))).prefersDark())
+                .isTrue();
         assertThat(new PlatformDarkModeProbe("Linux", answering(Optional.of("'default'\n"))).prefersDark()).isFalse();
         assertThat(commands.get(0)).containsExactly("gsettings", "get", "org.gnome.desktop.interface", "color-scheme");
     }

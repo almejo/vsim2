@@ -36,7 +36,8 @@ class VerilogErrorsPicturesTest {
 
     private static final String FOLDER_VARIABLE = "VSIM_VERILOG_ERRORS_PICTURES";
     private static final String LOG = String.join("\n", "-- Executing script file `<inline>' --",
-            "1. Executing Verilog-2005 frontend: con-error.v", "Parsing SystemVerilog input from `con-error.v' to AST representation.",
+            "1. Executing Verilog-2005 frontend: con-error.v",
+            "Parsing SystemVerilog input from `con-error.v' to AST representation.",
             "con-error.v:5: ERROR: syntax error, unexpected ';'", "", "ERROR: Parser error in line con-error.v:5", "");
 
     private LookAndFeel original;
@@ -52,7 +53,8 @@ class VerilogErrorsPicturesTest {
         return List.of(new YosysMessage(Optional.of("con-error.v"), OptionalInt.of(5), "syntax error, unexpected ';'"),
                 new YosysMessage(Optional.of("semaforo.v"), OptionalInt.of(12),
                         "Module `\\hoja' referenced in module `\\cruce' in cell `\\h' is not part of the design."),
-                new YosysMessage(Optional.empty(), OptionalInt.empty(), "Parser error in the design")).subList(0, count);
+                new YosysMessage(Optional.empty(), OptionalInt.empty(), "Parser error in the design"))
+                .subList(0, count);
     }
 
     private static void layoutDeep(Container container) {
@@ -120,7 +122,8 @@ class VerilogErrorsPicturesTest {
     private static final String MISSING_LOG = String.join("\n", "1. Executing Slang frontend.",
             "contador.sv:12: ERROR: unknown module 'sumador'",
             "ERROR: Design elaboration failed; see full log for details", "");
-    private static final String CRASH_LOG = String.join("\n", "wasmtime._trap.Trap: error while executing at wasm backtrace:",
+    private static final String CRASH_LOG = String.join("\n",
+            "wasmtime._trap.Trap: error while executing at wasm backtrace:",
             "   14: 0x101d469 - yosys.wasm!slang_frontend::Switch::lower(slang_frontend::NetlistContext&)",
             "note: using the `WASMTIME_BACKTRACE_DETAILS=1` environment variable may show more debugging information",
             "", "Caused by:", "    wasm trap: call stack exhausted", "");

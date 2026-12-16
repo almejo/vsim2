@@ -290,7 +290,8 @@ class AiStatusFeaturesTest {
 
     @Test
     void whenTheTaskEndsWhatItChangedGlowsAndTheOverrideIsDropped() {
-        Component part = place(document, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component part = place(document, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         SettingsOverride override = SettingsOverride.of(windowPreferences).orElseThrow();
         TaskInfo task = FakeAiTasks.task("task-1", thisCircuit, "Latch");
         tasks.start(task);
@@ -311,7 +312,8 @@ class AiStatusFeaturesTest {
     @Test
     void whenTheTaskEndsOffScreenTheViewTravelsToWhatItChangedAndVerLoQueHizoIsOffered() {
         windowPreferences.setAnimateViewMoves(true);
-        Component far = place(document, StandardComponentTypes.BUFFER, 300, 200, Map.of(StandardComponentTypes.NEGATE, true));
+        Component far = place(document, StandardComponentTypes.BUFFER, 300, 200,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().setSize(400, 300);
         ManualFrameTicker ticker = new ManualFrameTicker().drive(view.canvas());
         TaskInfo task = FakeAiTasks.task("task-1", thisCircuit, "Latch");
@@ -330,7 +332,8 @@ class AiStatusFeaturesTest {
     @Test
     void whenWhatTheTaskChangedIsAlreadyOnScreenTheViewStaysStill() {
         windowPreferences.setAnimateViewMoves(true);
-        Component near = place(document, StandardComponentTypes.BUFFER, 4, 4, Map.of(StandardComponentTypes.NEGATE, true));
+        Component near = place(document, StandardComponentTypes.BUFFER, 4, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().setSize(400, 300);
         new ManualFrameTicker().drive(view.canvas());
         ViewState before = view.canvas().viewState();
@@ -347,7 +350,8 @@ class AiStatusFeaturesTest {
     @Test
     void withoutAnimatedViewMovesTheViewJumpsToWhatTheTaskChanged() {
         windowPreferences.setAnimateViewMoves(false);
-        Component far = place(document, StandardComponentTypes.BUFFER, 300, 200, Map.of(StandardComponentTypes.NEGATE, true));
+        Component far = place(document, StandardComponentTypes.BUFFER, 300, 200,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().setSize(400, 300);
         TaskInfo task = FakeAiTasks.task("task-1", thisCircuit, "Latch");
         tasks.start(task);
@@ -361,7 +365,8 @@ class AiStatusFeaturesTest {
     @Test
     void verLoQueHizoTravelsThereAgainAfterTheUserLookedElsewhere() {
         windowPreferences.setAnimateViewMoves(false);
-        Component far = place(document, StandardComponentTypes.BUFFER, 300, 200, Map.of(StandardComponentTypes.NEGATE, true));
+        Component far = place(document, StandardComponentTypes.BUFFER, 300, 200,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().setSize(400, 300);
         TaskInfo task = FakeAiTasks.task("task-1", thisCircuit, "Latch");
         tasks.start(task);

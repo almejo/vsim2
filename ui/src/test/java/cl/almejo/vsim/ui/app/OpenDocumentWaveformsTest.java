@@ -68,7 +68,8 @@ class OpenDocumentWaveformsTest {
     @Test
     void aProbeIsResolvedRecordedGoesWithItsDeletedNetAndUndoBringsItBackWithItsHistory() {
         Component toggle = place(document, StandardComponentTypes.SWITCH, 0, 0, Map.of());   // out (4,1), value 1
-        Component gate = place(document, StandardComponentTypes.BUFFER, 4, -1, Map.of(StandardComponentTypes.NEGATE, true));       // (4,1) → (8,1)
+        Component gate = place(document, StandardComponentTypes.BUFFER, 4, -1,
+                Map.of(StandardComponentTypes.NEGATE, true));       // (4,1) → (8,1)
         Probe probe = addProbe(gate, 1);
         String netId = document.netlist().netForPin(new PinRef(gate.id(), 1)).orElseThrow().id().value();
 

@@ -971,7 +971,8 @@ class WaveformDragTest {
     @Test
     void atTheRightEdgeTheTimeOfTheRulerEndsWhereTheHandleBegins() {
         onEventThread(() -> {
-            int handle = NowHandle.outline(new NowHandle.Place((int) nowX(), WIDTH, TimeRuler.rulerHeight())).getBounds().x;
+            int handle = NowHandle.outline(new NowHandle.Place((int) nowX(), WIDTH, TimeRuler.rulerHeight()))
+                    .getBounds().x;
             BufferedImage image = paintedRuler();
 
             assertThat(textBetween(image, handle + 1, WIDTH)).as("nothing over the handle").isFalse();

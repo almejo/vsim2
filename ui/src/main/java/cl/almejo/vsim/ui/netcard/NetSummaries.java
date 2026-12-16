@@ -175,7 +175,8 @@ public final class NetSummaries {
                 }
             }
             return drivers.stream()
-                    .map(driver -> drivenBy(shortCircuit, driver).map(found -> driver.withValue(NetCardText.value(found)))
+                    .map(driver -> drivenBy(shortCircuit, driver)
+                    .map(found -> driver.withValue(NetCardText.value(found)))
                             .orElse(driver))
                     .toList();
         }

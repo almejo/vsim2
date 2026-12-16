@@ -20,7 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 class ConstantPainterTest {
 
-    private static final List<String> FORMATS = List.of("auto", "binary", "hex", "octal", "decimal", "signed", "ascii", "float", "fixed");
+    private static final List<String> FORMATS = List.of("auto", "binary", "hex", "octal", "decimal", "signed", "ascii",
+            "float", "fixed");
     private static final List<Integer> WIDTHS = List.of(1, 4, 8, 16, 32);
 
     private final ComponentType constant = StandardComponentTypes.registry().require(StandardComponentTypes.CONSTANT);

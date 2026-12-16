@@ -54,6 +54,7 @@ public final class ComponentDrawing {
 
     public static Rectangle2D documentBounds(ComponentType type, Component component) {
         Bounds bounds = type.bounds(component);
-        return new Rectangle2D.Double(bounds.x() * UNIT, bounds.y() * UNIT, bounds.width() * UNIT, bounds.height() * UNIT);
+        return new Rectangle2D.Double(bounds.x() * UNIT, bounds.y() * UNIT, bounds.width() * UNIT,
+                bounds.height() * UNIT);
     }
 }

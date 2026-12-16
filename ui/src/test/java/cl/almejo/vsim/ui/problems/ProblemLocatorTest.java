@@ -116,8 +116,8 @@ class ProblemLocatorTest {
         Net net = shortedNet();
         GridPoint position = new GridPoint(4, 3);
 
-        assertThat(ProblemLocator.boundsOf(new ConnectivityProblem("n:x", net.wires().iterator().next().value(), 0, position,
-                ConnectivityProblem.Cause.UNSUPPORTED_DRAWING), openDocument))
+        assertThat(ProblemLocator.boundsOf(new ConnectivityProblem("n:x", net.wires().iterator().next().value(), 0,
+                position, ConnectivityProblem.Cause.UNSUPPORTED_DRAWING), openDocument))
                 .contains(Bounds.of(position, position));
     }
 

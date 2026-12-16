@@ -52,7 +52,8 @@ final class MachineKindChangeText {
                     QuotedNames.list(split.stateIds().stream().map(id -> nameOf(preview.result(), id)).toList())));
         }
         if (preview.merges().isEmpty() && preview.splits().isEmpty()) {
-            lines.add(Messages.text(byDirection(direction, "machine.kindChange.noMerges", "machine.kindChange.noSplits")));
+            lines.add(Messages.text(byDirection(direction, "machine.kindChange.noMerges",
+                    "machine.kindChange.noSplits")));
         }
         for (String transitionId : preview.addedTransitionIds()) {
             preview.result().transition(transitionId).ifPresent(transition -> lines.add(Messages.format(

@@ -107,7 +107,8 @@ final class ShortcutSheetFeatures {
         if (disposed || source == null || MenuSelectionManager.defaultManager().getSelectedPath().length > 0) {
             return false;
         }
-        if (isOpen() && isPlainEscape(event) && SwingUtilities.getRootPane(source) == SwingUtilities.getRootPane(view)) {
+        if (isOpen() && isPlainEscape(event)
+                && SwingUtilities.getRootPane(source) == SwingUtilities.getRootPane(view)) {
             close();
             event.consume();
             return true;
@@ -280,7 +281,8 @@ final class ShortcutSheetFeatures {
     private Optional<Action> shortcutsPreferences() {
         Action preferencesAction = view.shortcutActions().get(PREFERENCES_ID);
         int shortcutsIndex = PreferencesDialog.GROUP_IDS.indexOf(PreferencesDialog.SHORTCUTS_GROUP);
-        if (preferencesAction == null || !(preferencesAction.getValue(Actions.PALETTE_ENTRIES) instanceof List<?> groups)
+        if (preferencesAction == null
+                || !(preferencesAction.getValue(Actions.PALETTE_ENTRIES) instanceof List<?> groups)
                 || groups.size() <= shortcutsIndex
                 || !(groups.get(shortcutsIndex) instanceof Action shortcutsGroup)) {
             return Optional.empty();

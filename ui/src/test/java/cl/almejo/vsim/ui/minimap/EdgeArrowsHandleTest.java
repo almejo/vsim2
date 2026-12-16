@@ -49,7 +49,8 @@ class EdgeArrowsHandleTest {
         assertThat(areas.get(Direction.EAST).getMaxX()).isLessThanOrEqualTo(PANE.width);
         assertThat(areas.get(Direction.EAST).getCenterY()).isBetween(10 * PIXELS_PER_UNIT, 14 * PIXELS_PER_UNIT + 20);
         assertThat(areas.get(Direction.SOUTH).getMaxY()).isLessThanOrEqualTo(PANE.height);
-        assertThat(areas.get(Direction.SOUTH).getCenterX()).isBetween(20 * PIXELS_PER_UNIT - 5, 24 * PIXELS_PER_UNIT + 5);
+        assertThat(areas.get(Direction.SOUTH).getCenterX())
+                .isBetween(20 * PIXELS_PER_UNIT - 5, 24 * PIXELS_PER_UNIT + 5);
     }
 
     @Test
@@ -167,7 +168,8 @@ class EdgeArrowsHandleTest {
     void aCornerArrowAvoidsTheMapInTheSameCorner() {
         FakeMapHost host = new FakeMapHost(PANE).part(5, 5).part(120, 100);
         Rectangle free = handleOn(host).arrowAreas(PANE).get(Direction.SOUTH_EAST);
-        mapArea = new Rectangle(PANE.width - MapPlacement.CORNER_GAP - 220, PANE.height - MapPlacement.CORNER_GAP - 140, 220, 140);
+        mapArea = new Rectangle(PANE.width - MapPlacement.CORNER_GAP - 220, PANE.height - MapPlacement.CORNER_GAP - 140,
+                220, 140);
         Rectangle slid = handleOn(host).arrowAreas(PANE).get(Direction.SOUTH_EAST);
         assertThat(free.intersects(mapArea)).isTrue();
         assertThat(slid.intersects(mapArea)).isFalse();

@@ -82,7 +82,8 @@ class ImportReportPanelTest {
         assertThat(all(panel, JLabel.class)).extracting(JLabel::getText).anyMatch(text -> text.contains("1200"));
         List<String> texts = all(panel, JTextArea.class).stream().map(JTextArea::getText).toList();
         assertThat(texts).contains("resumen", Messages.format(LogisimNotes.NO_DELAY, "Bit Extender", "2"));
-        assertThat(texts.stream().filter(text -> text.equals(Messages.format(LogisimNotes.NO_DELAY, "Bit Extender", "2"))))
+        assertThat(texts.stream()
+                .filter(text -> text.equals(Messages.format(LogisimNotes.NO_DELAY, "Bit Extender", "2"))))
                 .hasSize(1);
     }
 

@@ -189,8 +189,10 @@ class KeyBindingsTest {
     void aStoredStrokeThatIsNotAKeyPressIsInvalid() {
         preferences.shortcutsNode().put("file.save", "typed a");
         preferences.shortcutsNode().put("file.open", "ctrl released K");
-        assertThat(bindings.strokeFor("file.save")).isEqualTo(ShortcutCatalog.find("file.save").orElseThrow().defaultStroke());
-        assertThat(bindings.strokeFor("file.open")).isEqualTo(ShortcutCatalog.find("file.open").orElseThrow().defaultStroke());
+        assertThat(bindings.strokeFor("file.save"))
+                .isEqualTo(ShortcutCatalog.find("file.save").orElseThrow().defaultStroke());
+        assertThat(bindings.strokeFor("file.open"))
+                .isEqualTo(ShortcutCatalog.find("file.open").orElseThrow().defaultStroke());
     }
 
     /** «Paso a paso» went away (pausing is that state): a key someone gave it is free, and nothing breaks. */

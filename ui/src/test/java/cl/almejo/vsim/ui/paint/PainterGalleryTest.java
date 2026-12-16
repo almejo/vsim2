@@ -55,7 +55,8 @@ class PainterGalleryTest {
         types.add(SubcircuitTypes.typeOf(ExampleDefinitions.inverter()));
         types.add(SubcircuitTypes.typeOf(ExampleDefinitions.byteBuffer()));
         for (String pinTypeId : List.of(InterfacePins.INPUT_PIN, InterfacePins.OUTPUT_PIN)) {
-            types.add(StandardComponentTypes.registry().require(pinTypeId).specializedFor(Map.of(InterfacePins.WIDTH, 8)));
+            types.add(StandardComponentTypes.registry().require(pinTypeId)
+                    .specializedFor(Map.of(InterfacePins.WIDTH, 8)));
         }
         return types;
     }
@@ -145,7 +146,8 @@ class PainterGalleryTest {
         }
         TerminalScreen screen = new TerminalScreen(TerminalSettings.vt(4, 20));
         for (byte value : ("> hola\r\n\u001b[31mrojo \u001b[1;32mverde \u001b[0;44mazul\u001b[0m\r\n"
-                + "\u001b[7m inverso \u001b[0m \u001b[4mraya\u001b[0m\r\nfact(5)=120").getBytes(StandardCharsets.UTF_8)) {
+                + "\u001b[7m inverso \u001b[0m \u001b[4mraya\u001b[0m\r\nfact(5)=120")
+                .getBytes(StandardCharsets.UTF_8)) {
             screen.write(value & 0xFF, 0);
         }
         VisibleState state = new VisibleState.TerminalState(1, screen.version(), screen.frame(), false);

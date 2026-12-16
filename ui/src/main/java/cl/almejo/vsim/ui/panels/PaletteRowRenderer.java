@@ -25,7 +25,8 @@ final class PaletteRowRenderer extends DefaultTreeCellRenderer {
         super.getTreeCellRendererComponent(owner, value, selected, expanded, leaf, row, focused);
         Object item = ((DefaultMutableTreeNode) value).getUserObject();
         setDisabledIcon(null); // the renderer is shared: a disabled entry's icon must not stay for the next row
-        setEnabled(owner.isEnabled() && item != TopSection.EMPTY && item != TopSection.NO_RESULTS && !panel.isDisabled(item));
+        setEnabled(owner.isEnabled() && item != TopSection.EMPTY && item != TopSection.NO_RESULTS
+                && !panel.isDisabled(item));
         getAccessibleContext().setAccessibleName(PalettePanel.isEntryItem(item) ? panel.accessibleName(item) : null);
         if (item instanceof PaletteEntry entry) {
             setText(entry.name());

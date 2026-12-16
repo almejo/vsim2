@@ -97,7 +97,8 @@ final class HistorySettingsRows {
 
     private void valueEdited() {
         if (!following && !useDefaults.isSelected()) {
-            choose(Optional.of(new HistoryOverride((Integer) megabytes.getValue(), (Integer) eventsPerPhoto.getValue())));
+            choose(Optional.of(new HistoryOverride((Integer) megabytes.getValue(),
+                    (Integer) eventsPerPhoto.getValue())));
         }
     }
 

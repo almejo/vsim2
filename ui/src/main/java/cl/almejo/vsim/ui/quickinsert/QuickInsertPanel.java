@@ -336,8 +336,8 @@ final class QuickInsertPanel extends JPanel {
         int other = components ? ActionMatcher.filter(content.actions(), query).size()
                 : matchingComponents(query).size();
         if (other > 0) {
-            return Messages.format(components ? "commandPalette.otherTab.actions" : "commandPalette.otherTab.components",
-                    other, trimmed);
+            return Messages.format(components ? "commandPalette.otherTab.actions"
+                    : "commandPalette.otherTab.components", other, trimmed);
         }
         return components ? Messages.text("quickInsert.noResults")
                 : Messages.format("commandPalette.actions.noResults", trimmed);

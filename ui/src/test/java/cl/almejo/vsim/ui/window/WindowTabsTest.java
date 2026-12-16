@@ -609,7 +609,8 @@ class WindowTabsTest {
         WindowSession saved = tabs.session(BOUNDS).orElseThrow();
         other.restore(saved, byFile(counter));
         assertThat(other.views()).allSatisfy(restored ->
-                assertThat(restored.inspector().state()).isEqualTo(new InspectorState(false, InspectorPanel.NOTES, 333)));
+                assertThat(restored.inspector().state())
+                .isEqualTo(new InspectorState(false, InspectorPanel.NOTES, 333)));
 
         tabs.restore(new WindowSession(BOUNDS, List.of(TabState.main(counterFile, MAIN_VIEW)), 0, List.of()),
                 byFile(counter));

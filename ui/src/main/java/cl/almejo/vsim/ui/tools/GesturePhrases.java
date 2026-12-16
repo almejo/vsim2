@@ -43,12 +43,13 @@ final class GesturePhrases {
         parts.add(Messages.text("gesture.moving"));
         AppPreferences.InvertModifier invertKey = preferences.invertModifier();
         if (invertKey != AppPreferences.InvertModifier.NONE) {
-            parts.add(Messages.format(preferences.wiresFollow() ? "gesture.invertWiresStay" : "gesture.invertWiresFollow",
-                    InvertModifierNames.of(invertKey)));
+            parts.add(Messages.format(preferences.wiresFollow() ? "gesture.invertWiresStay"
+                    : "gesture.invertWiresFollow", InvertModifierNames.of(invertKey)));
         }
         parts.add(Messages.text("gesture.copyOnRelease"));
         if (slidingAWire) {
-            parts.add(Messages.format("gesture.slideWire", InvertModifierNames.of(WiresFollow.segmentKey(preferences))));
+            parts.add(Messages.format("gesture.slideWire",
+                    InvertModifierNames.of(WiresFollow.segmentKey(preferences))));
         }
         parts.add(Messages.text("gesture.cancel"));
         return String.join(Messages.text("gesture.separator"), parts);

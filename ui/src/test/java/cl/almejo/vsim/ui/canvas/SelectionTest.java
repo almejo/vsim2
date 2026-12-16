@@ -36,7 +36,8 @@ class SelectionTest {
         ElementId selected = new ElementId("l1");
         selection.select(selected);
         selection.addListener(changes::incrementAndGet);
-        selection.retain(new DocumentChange(Set.of(new ElementId("c2")), Set.of(new ElementId("w3")), Set.of(selected)));
+        selection.retain(new DocumentChange(Set.of(new ElementId("c2")), Set.of(new ElementId("w3")),
+                Set.of(selected)));
         assertThat(selection.contains(selected)).isTrue();
         assertThat(changes).hasValue(0);
         selection.retain(new DocumentChange(Set.of(), Set.of(selected), Set.of()));

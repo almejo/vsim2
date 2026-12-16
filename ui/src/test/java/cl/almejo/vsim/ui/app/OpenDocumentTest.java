@@ -144,7 +144,8 @@ class OpenDocumentTest {
         place(document, StandardComponentTypes.SWITCH, 0, 0, Map.of("value", "1"));
         Component led = place(document, StandardComponentTypes.LED, 3, -2, Map.of());
         waitUntil(() -> document.latestSnapshot().token() == document.netlistToken()
-                && document.latestSnapshot().componentState(led.id().value()).equals(new VisibleState.LedState(Value.ONE)));
+                && document.latestSnapshot().componentState(led.id().value())
+                .equals(new VisibleState.LedState(Value.ONE)));
     }
 
     @Test
@@ -221,7 +222,8 @@ class OpenDocumentTest {
 
     @Test
     void importedDocumentNeedsSaveAs() throws Exception {
-        OpenDocument document = track(OpenDocument.open(Path.of("../core/src/test/resources/vsim1/one-gate.json"), registry));
+        OpenDocument document = track(OpenDocument.open(Path.of("../core/src/test/resources/vsim1/one-gate.json"),
+                registry));
         assertThat(document.isImportedFromVsim1()).isTrue();
         assertThat(document.path()).isEmpty();
         assertThat(document.needsSaveAs()).isTrue();
@@ -239,7 +241,8 @@ class OpenDocumentTest {
         place(document, StandardComponentTypes.BUFFER, 5, 0, Map.of(StandardComponentTypes.NEGATE, true));
         String before = Files.readString(good);
 
-        assertThatThrownBy(() -> document.save(directory.resolve("missing-folder/x.vsim"))).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> document.save(directory.resolve("missing-folder/x.vsim")))
+                .isInstanceOf(IOException.class);
 
         assertThat(document.isModified()).isTrue();
         assertThat(document.path()).contains(good.toAbsolutePath());

@@ -95,7 +95,8 @@ class EditHostSupportTest {
     @Test
     void anEditPreparedBeforeTheUsersMoveIsStale() throws Exception {
         EditRequest prepared = request("op-1", Optional.empty(), placePart("gate", "and", 0, 0));
-        SwingUtilities.invokeAndWait(() -> place(circuit, StandardComponentTypes.BUFFER, 20, 0, Map.of(StandardComponentTypes.NEGATE, true)));
+        SwingUtilities.invokeAndWait(() ->
+                place(circuit, StandardComponentTypes.BUFFER, 20, 0, Map.of(StandardComponentTypes.NEGATE, true)));
 
         assertThatThrownBy(() -> api.editStep(prepared, Optional.empty()).receipt())
                 .isInstanceOfSatisfying(AutomationException.class,

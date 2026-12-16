@@ -116,7 +116,8 @@ class RecentFilesTest {
 
         assertThat(recentFiles.entries()).containsExactly(first, third);
         assertThat(recentFiles.stateFor(first)).isEmpty();
-        assertThat(recentFiles.stateFor(third)).contains(new WindowState(1, 2, 300, 200, true, new ViewState(1.0, 0.5, -2)));
+        assertThat(recentFiles.stateFor(third))
+                .contains(new WindowState(1, 2, 300, 200, true, new ViewState(1.0, 0.5, -2)));
     }
 
     @Test

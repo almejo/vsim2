@@ -24,7 +24,8 @@ public interface PdfFileChooser {
     static PdfFileChooser swing() {
         return (parent, directory, suggestedName) -> FileDialogs.chooseSave(parent, directory,
                 withPdfExtension(Path.of(suggestedName)).toString(),
-                new FileNameExtensionFilter(Messages.text("print.filter.pdf"), "pdf"), PdfFileChooser::withPdfExtension);
+                new FileNameExtensionFilter(Messages.text("print.filter.pdf"), "pdf"),
+                PdfFileChooser::withPdfExtension);
     }
 
     /** {@code path}, with «.pdf» added unless it already ends in it (any case). */

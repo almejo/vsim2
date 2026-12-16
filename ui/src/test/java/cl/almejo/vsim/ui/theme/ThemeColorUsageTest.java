@@ -18,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ThemeColorUsageTest {
 
     /** Where the disabled colour is right: a disabled control, a ruler tick, an icon-like star, a FlatLaf style key. */
-    private static final Set<String> REALLY_DISABLED = Set.of("SwitchBox.java", "PreferenceRow.java", "RulerColors.java",
+    private static final Set<String> REALLY_DISABLED = Set.of("SwitchBox.java", "PreferenceRow.java",
+            "RulerColors.java",
             "ReadableColors.java", "FavoriteStar.java", "PdfExportDialog.java", "PropertyCard.java");
 
     @Test

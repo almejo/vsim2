@@ -464,8 +464,8 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         error.setText(" ");
         shown = selection.ids();
         if (shown.isEmpty()) {
-            showCard(PropertyCard.forCircuit(openDocument.document().name(), openDocument.document().components().size(),
-                    openDocument.document().wires().size()));
+            showCard(PropertyCard.forCircuit(openDocument.document().name(),
+                    openDocument.document().components().size(), openDocument.document().wires().size()));
             card.setProblems(problemErrors, problemWarnings);
             addSection("properties.section.general");
             showCircuitName();
@@ -570,7 +570,8 @@ public final class PropertiesPanel extends VerticalScrollPanel {
             case null -> showCard(PropertyCard.forElement(Messages.text("properties.none"), "select"));
             case Component component -> showComponent(component);
             case TextLabel label -> showText(label);
-            case Wire wire -> showCard(PropertyCard.forElement(Messages.format("properties.wire", length(wire)), "wire"));
+            case Wire wire ->
+                    showCard(PropertyCard.forElement(Messages.format("properties.wire", length(wire)), "wire"));
             case Frame frame -> showFrame(frame);
             case StickyNote note -> showStickyNote(note);
         }
@@ -711,8 +712,8 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         Map<NoteStyle.Role, ColorSwatches<NoteColor>> rows = new EnumMap<>(NoteStyle.Role.class);
         for (NoteStyle.Role role : NoteStyle.Role.values()) {
             List<NoteColor> colors = notes.stream().map(note -> note.style().color(role)).distinct().toList();
-            ColorSwatches<NoteColor> swatches = NoteColorSwatches.of(role, List.of(NoteColor.values()), colors.getFirst(),
-                    scheme);
+            ColorSwatches<NoteColor> swatches = NoteColorSwatches.of(role, List.of(NoteColor.values()),
+                    colors.getFirst(), scheme);
             if (colors.size() > 1) {
                 swatches.showNoChoice();
             }
@@ -740,7 +741,8 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         ElementId id = frame.id();
         int built = generation;
         JTextField field = addTextRow(Messages.text("properties.frameTitle"), "name", frame.title());
-        Runnable applyTitle = () -> applyIfCurrent(built, () -> editFrame(id, now -> now.withTitle(field.getText().strip())));
+        Runnable applyTitle = () ->
+                applyIfCurrent(built, () -> editFrame(id, now -> now.withTitle(field.getText().strip())));
         listenForCommit(field, applyTitle);
         textField = field;
         pendingEdits = applyTitle;

@@ -107,7 +107,8 @@ class SelectionActionsTest {
         perform(actions.cut());
 
         assertThat(openDocument.document().component(gate.id())).isEmpty();
-        assertThat(openDocument.document().probes()).as("the input net survives on the switch and its wire; the output net is gone")
+        assertThat(openDocument.document().probes())
+                .as("the input net survives on the switch and its wire; the output net is gone")
                 .containsExactly(input.withTarget(new ProbeTarget.PinTarget(toggle.id(), 0)));
         openDocument.history().undo();
         assertThat(openDocument.document().probes()).containsExactly(input, output);
@@ -290,9 +291,10 @@ class SelectionActionsTest {
         EditorView otherView = new EditorView(other, PainterRegistry.standard(), ColorScheme.LIGHT, NO_WINDOW);
         try {
             otherView.canvas().setSize(400, 300);
-            SelectionActions otherActions = new SelectionActions(other, otherView::canvas, otherView.canvas().selection(),
-                    otherView.actions(), clipboard);
-            Component gate = place(other, StandardComponentTypes.BUFFER, 10, 4, Map.of(StandardComponentTypes.NEGATE, true));
+            SelectionActions otherActions = new SelectionActions(other, otherView::canvas,
+                    otherView.canvas().selection(), otherView.actions(), clipboard);
+            Component gate = place(other, StandardComponentTypes.BUFFER, 10, 4,
+                    Map.of(StandardComponentTypes.NEGATE, true));
             otherView.canvas().selection().select(gate.id());
             perform(otherActions.copy());
 
@@ -317,8 +319,8 @@ class SelectionActionsTest {
         EditorView second = new EditorView(openDocument, PainterRegistry.standard(), ColorScheme.LIGHT, NO_WINDOW);
         try {
             second.canvas().setSize(400, 300);
-            SelectionActions secondActions = new SelectionActions(openDocument, second::canvas, second.canvas().selection(),
-                    second.actions(), clipboard);
+            SelectionActions secondActions = new SelectionActions(openDocument, second::canvas,
+                    second.canvas().selection(), second.actions(), clipboard);
             copyGateAt(10, 4);
 
             perform(secondActions.paste());

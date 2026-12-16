@@ -190,7 +190,8 @@ class FramesFeaturesTest {
     void theContextMenuOffersItOverASelectionAndNotOverAnEmptyCanvas() {
         Component led = place(openDocument, StandardComponentTypes.LED, 10, 10, Map.of());
         view.canvas().selection().select(led.id());
-        List<String> withSelection = menuTexts(view.contextMenu(Optional.of(led), new java.awt.geom.Point2D.Double(10, 10)));
+        List<String> withSelection = menuTexts(view.contextMenu(Optional.of(led),
+                new java.awt.geom.Point2D.Double(10, 10)));
         assertThat(withSelection).contains("Enmarcar selección");
         List<String> onEmpty = menuTexts(view.contextMenu(Optional.empty(), new java.awt.geom.Point2D.Double(50, 50)));
         assertThat(onEmpty).doesNotContain("Enmarcar selección");
@@ -210,8 +211,10 @@ class FramesFeaturesTest {
     @Test
     void deletingALockedBlockSaysSoInTheStatusBarAndUndoBringsItBack() {
         Frame frame = addFrame(true);
-        Component first = place(openDocument, StandardComponentTypes.BUFFER, 4, 4, Map.of(StandardComponentTypes.NEGATE, true));
-        Component second = place(openDocument, StandardComponentTypes.BUFFER, 10, 4, Map.of(StandardComponentTypes.NEGATE, true));
+        Component first = place(openDocument, StandardComponentTypes.BUFFER, 4, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
+        Component second = place(openDocument, StandardComponentTypes.BUFFER, 10, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().set(List.of(frame.id(), first.id(), second.id()));
 
         delete();
@@ -225,14 +228,16 @@ class FramesFeaturesTest {
     @Test
     void deletingAnUnlockedFrameOrPartOfABlockShowsNoNotice() {
         Frame unlocked = addFrame(false);
-        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 4, 4, Map.of(StandardComponentTypes.NEGATE, true));
+        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 4, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().set(List.of(unlocked.id(), inside.id()));
         delete();
         assertThat(view.statusBar().text()).doesNotContain("bloque");
 
         // part of a locked block's contents, without its frame
         Frame locked = addFrame(true);
-        Component deleted = place(openDocument, StandardComponentTypes.BUFFER, 4, 4, Map.of(StandardComponentTypes.NEGATE, true));
+        Component deleted = place(openDocument, StandardComponentTypes.BUFFER, 4, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
         place(openDocument, StandardComponentTypes.BUFFER, 10, 4, Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().set(List.of(deleted.id()));
         delete();
@@ -257,7 +262,8 @@ class FramesFeaturesTest {
 
         view.canvas().selection().select(led.id());
         assertThat(features.frameSelectionAction().isEnabled()).isFalse();
-        List<String> overFrame = menuTexts(view.contextMenu(Optional.of(frame), new java.awt.geom.Point2D.Double(1, 1)));
+        List<String> overFrame = menuTexts(view.contextMenu(Optional.of(frame),
+                new java.awt.geom.Point2D.Double(1, 1)));
         assertThat(overFrame).doesNotContain("Enmarcar selección", "Cerrar candado", "Quitar marco");
     }
 
@@ -292,7 +298,8 @@ class FramesFeaturesTest {
     @Test
     void theCanvasSelectToolGetsTheFrameGesturesUntilDispose() {
         Frame frame = addFrame(true);
-        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 4, 4, Map.of(StandardComponentTypes.NEGATE, true));
+        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 4, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
         Tool select = view.canvas().defaultTool();
         select.mousePressed(view.canvas(), TestToolContext.at(10, 1));
         select.mouseReleased(view.canvas(), TestToolContext.at(10, 1));
@@ -311,7 +318,8 @@ class FramesFeaturesTest {
     @Test
     void aDoubleClickOnAWireInsideALockedFrameSelectsOnlyItsStretchWithTheFrameGesturesInstalled() {
         Frame frame = addFrame(true);
-        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 14, 4, Map.of(StandardComponentTypes.NEGATE, true));
+        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 14, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
         Wire first = addWire(openDocument, 2, 6, 8, 6);
         Wire second = addWire(openDocument, 8, 6, 8, 10);
         Wire apart = addWire(openDocument, 10, 10, 12, 10);
@@ -329,7 +337,8 @@ class FramesFeaturesTest {
     @Test
     void draggingALabelInsideALockedFrameMovesOnlyTheLabel() {
         Frame frame = addFrame(true);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 6, 6, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 6, 6,
+                Map.of(StandardComponentTypes.NEGATE, true));
         openDocument.execute(new SetLabelCommand(gate.id(), "U1"));
         Component labelled = openDocument.document().component(gate.id()).orElseThrow();
         Rectangle2D bounds = LabelLayout.componentLabel(openDocument.registry().typeOf(labelled), labelled)

@@ -33,7 +33,8 @@ class ShapeTemplatesPopupTest {
         assertThat(((GridLayout) grid.getLayout()).getColumns()).isEqualTo(5);
         assertThat(cells(popup)).extracting(cell -> cell.getAccessibleContext().getAccessibleName()).containsExactly(
                 Messages.text("shape.template.default_box"), Messages.text("shape.template.rectangle"),
-                Messages.text("shape.template.square"), Messages.text("shape.template.circle"), Messages.text("shape.template.triangle"),
+                Messages.text("shape.template.square"), Messages.text("shape.template.circle"),
+                Messages.text("shape.template.triangle"),
                 Messages.text("shape.template.alu"), Messages.text("shape.template.mux"),
                 Messages.text("shape.template.and"), Messages.text("shape.template.or"),
                 Messages.text("shape.template.xor"));

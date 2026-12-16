@@ -80,7 +80,8 @@ class TidySummaryTest {
         Messages.initialize(Locale.ENGLISH);
         try {
             assertThat(TidySummary.preview(plan(3, 2, 1)))
-                    .isEqualTo("3 loose ends will be deleted, 2 segments will be merged and 1 detour will be flattened");
+                    .isEqualTo(
+                    "3 loose ends will be deleted, 2 segments will be merged and 1 detour will be flattened");
             assertThat(TidySummary.notice(plan(1, 0, 0))).isEqualTo("1 loose end was deleted");
         } finally {
             Messages.initialize(Messages.SPANISH);

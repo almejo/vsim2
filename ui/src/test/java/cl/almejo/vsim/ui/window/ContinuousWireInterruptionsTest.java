@@ -45,7 +45,8 @@ class ContinuousWireInterruptionsTest {
         view = fixture.view();
         canvas = view.canvas();
         canvas.setSize(400, 300);
-        canvas.applyViewState(new ViewState(1, canvas.getWidth() / 16.0, canvas.getHeight() / 16.0)); // grid 0, 0 at the corner
+        canvas.applyViewState(new ViewState(1, canvas.getWidth() / 16.0,
+                canvas.getHeight() / 16.0)); // grid 0, 0 at the corner
         pinAt(fixture.openDocument(), 5, 5);
         view.actions().refresh();
     }

@@ -200,8 +200,8 @@ final class TerminalScreenPainter {
 
     /** The cell at {@code row}, {@code column} of a screen drawn in {@code screen} with cells of {@code size}. */
     static Rectangle2D cellBounds(Rectangle2D screen, TerminalFontSize size, int row, int column) {
-        return new Rectangle2D.Double(screen.getX() + column * size.cellWidth(), screen.getY() + row * size.cellHeight(),
-                size.cellWidth(), size.cellHeight());
+        return new Rectangle2D.Double(screen.getX() + column * size.cellWidth(),
+                screen.getY() + row * size.cellHeight(), size.cellWidth(), size.cellHeight());
     }
 
     private static void paintCells(Graphics2D graphics, ScreenGrid grid, TerminalFrame frame, GlyphSetting glyphs,
@@ -351,7 +351,8 @@ final class TerminalScreenPainter {
         for (double offset = 0; offset < length; offset += SCANLINE_PERIOD) {
             graphics.fill(sideways
                     ? new Rectangle2D.Double(screen.getX() + offset, screen.getY(), SCANLINE_HEIGHT, screen.getHeight())
-                    : new Rectangle2D.Double(screen.getX(), screen.getY() + offset, screen.getWidth(), SCANLINE_HEIGHT));
+                    : new Rectangle2D.Double(screen.getX(), screen.getY() + offset, screen.getWidth(),
+                    SCANLINE_HEIGHT));
         }
     }
 

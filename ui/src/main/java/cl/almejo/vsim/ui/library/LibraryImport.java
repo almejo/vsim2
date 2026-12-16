@@ -71,7 +71,8 @@ public final class LibraryImport {
                 continue;
             } catch (CircuitFormatException exception) {
                 LOGGER.warn("Could not import {}", file, exception);
-                failures.add(Messages.format("library.import.failed", file.getFileName(), Messages.readError(exception)));
+                failures.add(Messages.format("library.import.failed", file.getFileName(),
+                        Messages.readError(exception)));
                 continue;
             } catch (RuntimeException exception) {
                 // Nothing a file holds may escape to the EDT: an unexpected failure reads as an invalid element.

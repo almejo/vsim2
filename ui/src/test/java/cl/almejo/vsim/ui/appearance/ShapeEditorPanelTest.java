@@ -61,7 +61,8 @@ class ShapeEditorPanelTest {
     void theAddNodeToolCanBeActivatedBeforeSelectingANodeOrFigure() {
         ShapeEditorPanel panel = panel(definition(), false);
         AbstractButton addNode = toolbarButtons(panel).stream()
-                .filter(button -> Messages.text("shape.nodeAdd").equals(button.getAccessibleContext().getAccessibleName()))
+                .filter(button -> Messages.text("shape.nodeAdd")
+                .equals(button.getAccessibleContext().getAccessibleName()))
                 .findFirst().orElseThrow();
         assertThat(addNode.isEnabled()).isTrue();
     }
@@ -71,7 +72,8 @@ class ShapeEditorPanelTest {
         ShapeEditorPanel panel = panel(definition(), false);
         ShapeCanvas canvas = panel.canvas();
         canvas.setTool(ShapeTool.TEXT);
-        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_CLICKED, 0, 0, 90, 90, 1, false, MouseEvent.BUTTON1));
+        canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_CLICKED, 0, 0, 90, 90, 1, false,
+                MouseEvent.BUTTON1));
         JTextArea field = canvas.textEditor().area();
         field.setText("Registro");
         assertThat(panel.hasChanges()).isTrue();
@@ -114,7 +116,8 @@ class ShapeEditorPanelTest {
         panel.redo();
         assertThat(panel.appearance()).isEqualTo(shaped.appearance());
         ShapeEditorPanel reopened = new ShapeEditorPanel(new ShapeEditRequest(definition, shaped.appearance(),
-                ShapeEditScope.INSTANCE, true, false, "", 2, "U1"), AppPreferences.inMemory(), () -> ColorSchemes.LIGHT);
+                ShapeEditScope.INSTANCE, true, false, "", 2, "U1"), AppPreferences.inMemory(),
+                () -> ColorSchemes.LIGHT);
         reopened.undo();
         assertThat(reopened.appearance()).isEqualTo(shaped.appearance());
     }
@@ -203,7 +206,8 @@ class ShapeEditorPanelTest {
         ShapeEditorPanel panel = new ShapeEditorPanel(new ShapeEditRequest(definition(),
                 ComponentAppearance.of(definition()), ShapeEditScope.INSTANCE, true, false, "", 3, "U3", true, false),
                 AppPreferences.inMemory(), () -> ColorSchemes.LIGHT);
-        assertThat(panel.scopeSwitchTexts()).containsExactly("Solo esta pieza (U3)", "Todas las piezas (3 en este circuito)");
+        assertThat(panel.scopeSwitchTexts())
+                .containsExactly("Solo esta pieza (U3)", "Todas las piezas (3 en este circuito)");
         assertThat(panel.scopeDetail()).isEqualTo("El circuito de adentro sigue siendo el del componente.");
         panel.switchScope(ShapeEditScope.CIRCUIT_DEFINITION);
         assertThat(panel.scopeDetail()).isEqualTo("3 piezas cambian. Se guarda también en Mis componentes.");
@@ -240,7 +244,11 @@ class ShapeEditorPanelTest {
 
         panel.apply(shaped.movePin(INPUT, new GridPoint(2, 2)));
         assertThat(panel.statusText()).isEqualTo("1 aviso.");
-        assertThat(panel.messageLines()).anyMatch(line -> line.contains("A no está en el borde de la caja: el cable tendrá que entrar al componente para llegar a él. Arrástralo al borde punteado."));
+        assertThat(panel.messageLines())
+                .anyMatch(line ->
+                line.contains(
+                "A no está en el borde de la caja: el cable tendrá que entrar al componente para llegar a él. "
+                + "Arrástralo al borde punteado."));
         assertThat(panel.acceptButton().isEnabled()).isTrue();
 
         panel.apply(shaped.movePin(INPUT, new GridPoint(0, 3)));
@@ -309,7 +317,8 @@ class ShapeEditorPanelTest {
                 .applyTemplate(SymbolTemplates.Template.RECTANGLE);
         panel.apply(shaped.movePin(INPUT, new GridPoint(2, 2)));
 
-        String expected = "A no está en el borde de la caja: el cable tendrá que entrar al componente para llegar a él. "
+        String expected =
+                "A no está en el borde de la caja: el cable tendrá que entrar al componente para llegar a él. "
                 + "Arrástralo al borde punteado.";
         assertThat(panel.pinRowProblem(0)).isEqualTo(expected);
         for (int column = 0; column < 3; column++) {
@@ -402,18 +411,21 @@ class ShapeEditorPanelTest {
 
     private static ShapeEditorPanel panel(ComponentDefinition definition, boolean locked) {
         return new ShapeEditorPanel(new ShapeEditRequest(definition, ComponentAppearance.of(definition),
-                ShapeEditScope.INSTANCE, true, locked, "A2", 2, "U1"), AppPreferences.inMemory(), () -> ColorSchemes.LIGHT);
+                ShapeEditScope.INSTANCE, true, locked, "A2", 2, "U1"), AppPreferences.inMemory(),
+                () -> ColorSchemes.LIGHT);
     }
 
     static ComponentDefinition definition() {
-        Component input = new Component(INPUT, InterfacePins.INPUT_PIN, new GridPoint(0, 0), Rotation.R0, Map.of(), "A");
+        Component input = new Component(INPUT, InterfacePins.INPUT_PIN, new GridPoint(0, 0), Rotation.R0, Map.of(),
+                "A");
         return new ComponentDefinition("test", "Prueba", "", new GridSize(6, 4),
                 List.of(new DefinitionPin(PinSpec.input("A", 0, 2), INPUT)),
                 new CircuitFragment(List.of(input), List.of(), List.of()));
     }
 
     private static ComponentDefinition twoPinDefinition() {
-        Component first = new Component(INPUT, InterfacePins.INPUT_PIN, new GridPoint(0, 0), Rotation.R0, Map.of(), "A");
+        Component first = new Component(INPUT, InterfacePins.INPUT_PIN, new GridPoint(0, 0), Rotation.R0, Map.of(),
+                "A");
         Component second = new Component(SECOND_INPUT, InterfacePins.INPUT_PIN, new GridPoint(0, 4), Rotation.R0,
                 Map.of(), "B");
         Component output = new Component(OUTPUT, InterfacePins.OUTPUT_PIN, new GridPoint(8, 0), Rotation.R0, Map.of(),

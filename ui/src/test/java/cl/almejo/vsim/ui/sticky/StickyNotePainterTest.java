@@ -104,7 +104,8 @@ class StickyNotePainterTest {
     @Test
     void theDarkVariantDiffersFromTheLightOne() {
         ColorScheme dark = schemes().stream().filter(ColorScheme::isDark).findFirst().orElseThrow();
-        assertThat(dark.stickyPaper(StickyColor.YELLOW)).isNotEqualTo(ColorScheme.LIGHT.stickyPaper(StickyColor.YELLOW));
+        assertThat(dark.stickyPaper(StickyColor.YELLOW))
+                .isNotEqualTo(ColorScheme.LIGHT.stickyPaper(StickyColor.YELLOW));
     }
 
     @Test
@@ -147,7 +148,8 @@ class StickyNotePainterTest {
         // the fold button's centre (8 + 3 + 5 document pixels from the paper's corner) is inked on screen only
         Color atRest = new Color(screen.getRGB(8 + 8, 8 + 8), true);
         assertThat(atRest).isNotEqualTo(ColorScheme.LIGHT.stickyPaper(StickyColor.YELLOW));
-        assertThat(new Color(image.getRGB(8 + 8, 8 + 8), true)).isEqualTo(ColorScheme.LIGHT.stickyPaper(StickyColor.YELLOW));
+        assertThat(new Color(image.getRGB(8 + 8, 8 + 8), true))
+                .isEqualTo(ColorScheme.LIGHT.stickyPaper(StickyColor.YELLOW));
     }
 
     @Test

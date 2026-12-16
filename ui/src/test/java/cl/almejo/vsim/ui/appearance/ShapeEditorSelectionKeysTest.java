@@ -161,7 +161,8 @@ class ShapeEditorSelectionKeysTest {
         String delete = Messages.locale().getLanguage().equals("es") ? "Supr" : "Delete";
 
         assertThat(panel.hintText()).contains(delete);
-        assertThat(Messages.text("shape.hint.pin")).containsIgnoringCase(Messages.locale().getLanguage().equals("es") ? "Mayús" : "Shift");
+        assertThat(Messages.text("shape.hint.pin"))
+                .containsIgnoringCase(Messages.locale().getLanguage().equals("es") ? "Mayús" : "Shift");
         assertThat(Messages.text("shape.hint.nodeSelected")).contains(delete);
     }
 

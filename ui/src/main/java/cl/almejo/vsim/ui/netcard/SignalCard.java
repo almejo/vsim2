@@ -382,7 +382,8 @@ final class SignalCard extends JComponent {
         button.setContentAreaFilled(false);
         button.setBorderPainted(false);
         button.setMargin(new Insets(0, 0, 0, 0));
-        button.setBorder(BorderFactory.createEmptyBorder(UIScale.scale(LINK_PADDING), 0, UIScale.scale(LINK_PADDING), 0));
+        button.setBorder(BorderFactory.createEmptyBorder(UIScale.scale(LINK_PADDING), 0, UIScale.scale(LINK_PADDING),
+                0));
         button.setHorizontalAlignment(SwingConstants.LEADING);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }

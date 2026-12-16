@@ -55,7 +55,8 @@ public final class BusValueText {
         parts.add(Messages.format("bus.tooltip.signed", ConstantValue.display(bits, width, ConstantValue.SIGNED)));
         parts.add(Messages.format("bus.tooltip.octal", ConstantValue.display(bits, width, ConstantValue.OCTAL)));
         if (width == 7 || width == Byte.SIZE) {
-            parts.add(Messages.format("bus.tooltip.character", ConstantValue.display(bits, width, ConstantValue.ASCII)));
+            parts.add(Messages.format("bus.tooltip.character",
+                    ConstantValue.display(bits, width, ConstantValue.ASCII)));
         }
         if (width == 16 || width == 32 || width == 64) {
             parts.add(Messages.format("bus.tooltip.float", ConstantValue.display(bits, width, ConstantValue.FLOAT)));

@@ -107,7 +107,8 @@ class ProblemsPanelTest {
         assertThat(panel.libraryScroll().isVisible()).isFalse();
 
         panel.showLibraryProblems(List.of("roto.vsimcomponent.json no es un componente válido: …"));
-        assertThat(panel.libraryProblemTexts()).containsExactly("roto.vsimcomponent.json no es un componente válido: …");
+        assertThat(panel.libraryProblemTexts())
+                .containsExactly("roto.vsimcomponent.json no es un componente válido: …");
         assertThat(panel.libraryHeader().isVisible()).isTrue();
         assertThat(panel.libraryScroll().isVisible()).isTrue();
 

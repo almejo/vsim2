@@ -224,7 +224,8 @@ class MemoryGridModelTest {
         assertThat(grid.accessAt(3)).isEqualTo(VisibleState.MemoryAccess.WRITE);
         assertThat(grid.accessAt(4)).isEqualTo(VisibleState.MemoryAccess.NONE);
         grid.showAccesses(new MemoryLights(true, 4, true, 3));
-        assertThat(grid.accessAt(3)).as("a write and a read in the same frame").isEqualTo(VisibleState.MemoryAccess.WRITE);
+        assertThat(grid.accessAt(3)).as("a write and a read in the same frame")
+                .isEqualTo(VisibleState.MemoryAccess.WRITE);
         assertThat(grid.accessAt(4)).isEqualTo(VisibleState.MemoryAccess.READ);
         grid.showAccesses(new MemoryLights(true, 3, true, 3));
         assertThat(grid.accessAt(3)).as("the write wins on the same word").isEqualTo(VisibleState.MemoryAccess.WRITE);

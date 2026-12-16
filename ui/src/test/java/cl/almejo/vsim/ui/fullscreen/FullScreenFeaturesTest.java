@@ -122,7 +122,8 @@ class FullScreenFeaturesTest {
         fixture.features.enter();
         assertThat(notices()).hasSize(1);
         assertThat(FullScreenFeatures.noticeText(fixture.preferences))
-                .isEqualTo("Modo presentación · Esc o F11 para salir · lleva el puntero a un borde para ver sus barras");
+                .isEqualTo(
+                "Modo presentación · Esc o F11 para salir · lleva el puntero a un borde para ver sus barras");
         fixture.advance(1_900);
         assertThat(notices()).hasSize(1);
         fixture.advance(200);

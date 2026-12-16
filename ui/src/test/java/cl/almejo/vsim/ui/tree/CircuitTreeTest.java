@@ -495,7 +495,8 @@ class CircuitTreeTest {
         openDocument.execute(new PutDefinitionsCommand(List.of(MachineDefinitions.edited(created,
                 created.machine().orElseThrow().withStates(List.of(
                         new MachineState("s0", "Espera", DiagramPoint.ORIGIN, List.of()),
-                        new MachineState("s1", "Cuenta", DiagramPoint.ORIGIN, List.of(), Optional.of(StateColor.GREEN))))
+                        new MachineState("s1", "Cuenta", DiagramPoint.ORIGIN, List.of(),
+                        Optional.of(StateColor.GREEN))))
                         .withNotes(List.of(new MachineNote("n1", DiagramPoint.ORIGIN, 160, 120, StickyColor.YELLOW,
                                 "Ojo")))))));
         place(openDocument, SubcircuitTypes.typeIdOf("maquina-abc123"), 0, 0, Map.of());

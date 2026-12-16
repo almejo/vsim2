@@ -316,7 +316,8 @@ class ProblemTextTest {
         String text = ProblemText.describe(new cl.almejo.vsim.core.simulation.LinkedFileProblem(memory.id().value(),
                 "rom.hex", cl.almejo.vsim.core.simulation.LinkedFileProblem.Kind.UNREADABLE,
                 "Detalle técnico: rom.hex (Permission denied)"), document, registry);
-        assertThat(text.lines().findFirst().orElseThrow()).contains("rom.hex, que no se puede leer").doesNotContain("(");
+        assertThat(text.lines().findFirst().orElseThrow()).contains("rom.hex, que no se puede leer")
+                .doesNotContain("(");
         assertThat(text.lines().toList()).hasSize(2);
         assertThat(text.lines().toList().get(1)).isEqualTo("Detalle técnico: rom.hex (Permission denied)");
     }

@@ -72,7 +72,8 @@ final class AppearanceFeatures {
     }
 
     private void installOwnShapeMark() {
-        OwnShapeMark mark = new OwnShapeMark(view.openDocument(), () -> view.canvas().scheme(), EveryPane.repaint(view));
+        OwnShapeMark mark = new OwnShapeMark(view.openDocument(), () -> view.canvas().scheme(),
+                EveryPane.repaint(view));
         removals.add(view.forEachPane(pane -> showOwnShapeMark(mark, pane)));
     }
 
@@ -211,7 +212,8 @@ final class AppearanceFeatures {
         int count = (int) circuit().document().components().stream()
                 .filter(piece -> piece.typeId().equals(SubcircuitTypes.typeIdOf(definitionId)))
                 .filter(piece -> piece.appearance().isEmpty()).count();
-        String instanceName = instance.map(piece -> piece.label().isBlank() ? piece.id().value() : piece.label()).orElse("");
+        String instanceName = instance.map(piece -> piece.label().isBlank() ? piece.id().value() : piece.label())
+                .orElse("");
         boolean savesToLibrary = !libraryScope
                 && library.library().find(definitionId).filter(this::matchesCircuitBundle).isPresent();
         boolean circuitUsesOtherVersion = libraryScope && !appliesToCircuit
@@ -236,7 +238,8 @@ final class AppearanceFeatures {
         // a piece's own shape is an edit of the place it lies in; a definition's shape is the circuit's (C1)
         OpenDocument target = scope == ShapeEditScope.INSTANCE ? view.openDocument() : circuit();
         ChangeAppearanceCommand command = scope == ShapeEditScope.INSTANCE
-                ? ChangeAppearanceCommand.forInstance(target.document(), target.registry(), instanceId.orElseThrow(), Optional.of(draft))
+                ? ChangeAppearanceCommand.forInstance(target.document(), target.registry(), instanceId.orElseThrow(),
+                Optional.of(draft))
                 : ChangeAppearanceCommand.forDefinition(target.document(), target.registry(), definitionId, draft);
         if (!confirm(command.plan(), scope == ShapeEditScope.INSTANCE, target.document())) {
             return false;
@@ -254,7 +257,8 @@ final class AppearanceFeatures {
             saveLibrary(DefinitionBundle.of(changed, circuitDocument::definition), true, expectedLibrary);
         }
         if (!command.plan().disconnected().isEmpty()) {
-            view.statusBar().showNotice(Messages.format("shape.connections.notice", command.plan().disconnected().size()));
+            view.statusBar()
+                    .showNotice(Messages.format("shape.connections.notice", command.plan().disconnected().size()));
         }
         return true;
     }
@@ -290,8 +294,8 @@ final class AppearanceFeatures {
     }
 
     private void clear(ElementId instance) {
-        ChangeAppearanceCommand command = ChangeAppearanceCommand.forInstance(document(), view.openDocument().registry(),
-                instance, Optional.empty());
+        ChangeAppearanceCommand command = ChangeAppearanceCommand.forInstance(document(),
+                view.openDocument().registry(), instance, Optional.empty());
         if (confirm(command.plan(), true, document()) && !command.isStale(document())) {
             view.openDocument().execute(command);
         }
@@ -305,7 +309,8 @@ final class AppearanceFeatures {
         List<ConnectionsQuestion.Entry> disconnected = plan.disconnected().stream()
                 .map(pin -> entry(pin, planned)).toList();
         List<ConnectionsQuestion.Entry> kept = plan.keptOldShape().stream().map(contact ->
-                new ConnectionsQuestion.Entry(contact.instanceName(), PinNames.display(contact.pinName()), contact.touchedNetName())).toList();
+                new ConnectionsQuestion.Entry(contact.instanceName(), PinNames.display(contact.pinName()),
+                contact.touchedNetName())).toList();
         return prompts.confirmConnections(view, new ConnectionsQuestion(disconnected, kept, unaffectedPieces(plan),
                 instanceScope && !kept.isEmpty()));
     }

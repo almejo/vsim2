@@ -110,8 +110,8 @@ class YosysCommandPanelTest {
 
     @Test
     void anOldYosysIsTestedAsTooOldInRedWithBothVersions() {
-        YosysCommandPanel panel = panel(probe(new FakeYosysLauncher((command, directory) -> "Yosys 0.50 (git sha1 abc)\n"),
-                true), "yosys-viejo");
+        YosysCommandPanel panel = panel(probe(new FakeYosysLauncher((command, directory) ->
+                "Yosys 0.50 (git sha1 abc)\n"), true), "yosys-viejo");
 
         panel.testButton().doClick();
         runWorker();

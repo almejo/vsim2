@@ -287,7 +287,8 @@ class PresentationOverlaysTest {
 
     @Test
     void aStepOnlyDeletingShowsTheDoomedPartsDimmedAndPointsAtThem() {
-        Component doomed = place(document, StandardComponentTypes.BUFFER, -5, -2, Map.of(StandardComponentTypes.NEGATE, true));
+        Component doomed = place(document, StandardComponentTypes.BUFFER, -5, -2,
+                Map.of(StandardComponentTypes.NEGATE, true));
         plan(task);
         BufferedImage before = paint(view.canvas());
 

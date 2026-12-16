@@ -135,7 +135,8 @@ class ZoomActionsTest {
     void zoomALaSeleccionIsEnabledOnlyWhileSomethingIsSelected() {
         Action zoomToSelection = view.actions().zoomToSelection();
         assertThat(zoomToSelection.isEnabled()).isFalse();
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
 
         view.selection().select(gate.id());
         assertThat(zoomToSelection.isEnabled()).isTrue();
@@ -237,6 +238,7 @@ class ZoomActionsTest {
         assertThat(view.actions().zoomToSelection().getValue(Action.NAME)).isEqualTo("Zoom a la selección");
         assertThat(view.actions().zoomToFit().getValue(Action.SHORT_DESCRIPTION)).isEqualTo("Ver todo el circuito");
         assertThat(view.actions().zoomToSelection().getValue(Action.SHORT_DESCRIPTION))
-                .as("disabled without a selection: the reason follows").isEqualTo("Zoom a la selección — Selecciona algo primero");
+                .as("disabled without a selection: the reason follows")
+                .isEqualTo("Zoom a la selección — Selecciona algo primero");
     }
 }

@@ -57,7 +57,8 @@ final class MachineKindChangePanel {
         for (String line : MachineKindChangeText.lines(preview)) {
             panel.add(new MachineInspectorRows.Hint(line, false), TEXT_ROW);
         }
-        MachineInspectorRows.Hint timing = new MachineInspectorRows.Hint(MachineKindChangeText.timing(preview.direction()), true);
+        MachineInspectorRows.Hint timing =
+                new MachineInspectorRows.Hint(MachineKindChangeText.timing(preview.direction()), true);
         timing.setName(TIMING_NAME);
         panel.add(timing, TEXT_ROW + ", gaptop 8lp");
         return new Parts(panel, before, after);

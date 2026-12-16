@@ -70,7 +70,8 @@ class PaintersTest {
                     new VisibleState.SwitchState(Value.ONE);
             case StandardComponentTypes.CLOCK -> new VisibleState.ClockState(Value.ONE);
             case StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY -> new VisibleState.SevenSegmentsState(Value.of(4, 0x7));
-            case StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE -> new VisibleState.SevenSegmentsState(Value.of(8, 0x5A));
+            case StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE ->
+                    new VisibleState.SevenSegmentsState(Value.of(8, 0x5A));
             case StandardComponentTypes.ALU -> new VisibleState.AluState(1);
             case StandardComponentTypes.KEYBOARD -> new VisibleState.KeyboardState(1, List.of(0x68, 0x69), 2, 2);
             case StandardComponentTypes.TERMINAL -> terminalSample();
@@ -79,7 +80,8 @@ class PaintersTest {
                     Optional.of((VisibleState.TerminalState) terminalSample()));
             case StandardComponentTypes.RAM, StandardComponentTypes.ROM -> new VisibleState.MemoryState(true,
                     VisibleState.MemoryAccess.READ, 2, 0, List.of(0x11L, 0x22L, 0x33L, 0x44L, 0x55L));
-            case StandardComponentTypes.TIME_DIAGRAM -> fullTimeDiagramHistory(StandardComponentTypes.registry().require(typeId));
+            case StandardComponentTypes.TIME_DIAGRAM ->
+                    fullTimeDiagramHistory(StandardComponentTypes.registry().require(typeId));
             default -> VisibleState.NONE;
         };
     }
@@ -265,7 +267,8 @@ class PaintersTest {
             for (int y = 0; y < image.getHeight(); y++) {
                 if (image.getRGB(x, y) != background) {
                     drawn++;
-                    assertThat(allowed.contains(x, y)).as(type.id() + " " + rotation + " pixel " + x + "," + y).isTrue();
+                    assertThat(allowed.contains(x, y)).as(type.id() + " " + rotation + " pixel " + x + "," + y)
+                            .isTrue();
                 }
             }
         }
@@ -293,7 +296,8 @@ class PaintersTest {
 
     @Test
     void switchIsFilledWithTheColorOfItsValue() {
-        BufferedImage image = draw(StandardComponentTypes.SWITCH, Rotation.R0, Map.of(), new VisibleState.SwitchState(Value.ONE));
+        BufferedImage image = draw(StandardComponentTypes.SWITCH, Rotation.R0, Map.of(),
+                new VisibleState.SwitchState(Value.ONE));
         assertThat(new Color(image.getRGB(101, 104))).isEqualTo(SCHEME.wireOne());
     }
 

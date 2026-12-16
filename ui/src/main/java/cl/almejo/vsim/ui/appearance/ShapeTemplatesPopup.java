@@ -53,7 +53,8 @@ public final class ShapeTemplatesPopup {
      * The popup for a box of {@code box} units; choosing a thumbnail closes it and gives {@code chosen} the template.
      * The caller shows it under its button.
      */
-    public static JPopupMenu create(GridSize box, Supplier<ColorScheme> scheme, Consumer<SymbolTemplates.Template> chosen) {
+    public static JPopupMenu create(GridSize box, Supplier<ColorScheme> scheme,
+            Consumer<SymbolTemplates.Template> chosen) {
         JPopupMenu popup = new JPopupMenu();
         JPanel grid = new JPanel(new GridLayout(0, COLUMNS, GAP, GAP));
         grid.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
@@ -73,7 +74,8 @@ public final class ShapeTemplatesPopup {
         cell.setVerticalAlignment(SwingConstants.TOP);
         cell.setVerticalTextPosition(SwingConstants.BOTTOM);
         cell.setHorizontalTextPosition(SwingConstants.CENTER);
-        cell.setPreferredSize(new Dimension(UIScale.scale(CELL_WIDTH), THUMBNAIL + 2 * GAP + 2 * cell.getFontMetrics(cell.getFont()).getHeight()
+        cell.setPreferredSize(new Dimension(UIScale.scale(CELL_WIDTH),
+                THUMBNAIL + 2 * GAP + 2 * cell.getFontMetrics(cell.getFont()).getHeight()
                 + GAP));
         cell.getAccessibleContext().setAccessibleName(caption);
         cell.addActionListener(ignored -> {

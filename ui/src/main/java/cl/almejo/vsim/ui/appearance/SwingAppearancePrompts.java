@@ -23,7 +23,8 @@ public final class SwingAppearancePrompts implements AppearancePrompts {
     @Override
     public boolean reopenStale(Component owner) {
         Object[] choices = {Messages.text("shape.stale.reopen"), Messages.text("shape.stale.discard")};
-        return JOptionPane.showOptionDialog(owner, Messages.text("shape.stale.message"), Messages.text("shape.stale.title"),
+        return JOptionPane.showOptionDialog(owner, Messages.text("shape.stale.message"),
+                Messages.text("shape.stale.title"),
                 JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, choices, choices[0]) == 0;
     }
 }

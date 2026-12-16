@@ -194,8 +194,8 @@ final class ShapeCanvasPainter {
                         : scheme.selection());
                 surface.setStroke(new BasicStroke((float) ((selected ? 2 : 1.5) / zoom())));
                 surface.draw(new Ellipse2D.Double(placement.offset().x() * UNIT - scaled(PIN_RING_RADIUS) / zoom(),
-                        placement.offset().y() * UNIT - scaled(PIN_RING_RADIUS) / zoom(), 2 * scaled(PIN_RING_RADIUS) / zoom(),
-                        2 * scaled(PIN_RING_RADIUS) / zoom()));
+                        placement.offset().y() * UNIT - scaled(PIN_RING_RADIUS) / zoom(),
+                        2 * scaled(PIN_RING_RADIUS) / zoom(), 2 * scaled(PIN_RING_RADIUS) / zoom()));
             }
         }
     }
@@ -361,7 +361,8 @@ final class ShapeCanvasPainter {
             int iconY = y + (height - iconSize) / 2;
             overlay.setStroke(new BasicStroke(2f));
             overlay.draw(new Ellipse2D.Double(textX + 1, iconY + 1, iconSize - 2, iconSize - 2));
-            overlay.draw(new Line2D.Double(textX + 4, iconY + iconSize / 2.0, textX + iconSize - 4, iconY + iconSize / 2.0));
+            overlay.draw(new Line2D.Double(textX + 4, iconY + iconSize / 2.0, textX + iconSize - 4,
+                    iconY + iconSize / 2.0));
             textX += iconSize + iconGap;
         }
         for (int line = 0; line < lines.length; line++) {

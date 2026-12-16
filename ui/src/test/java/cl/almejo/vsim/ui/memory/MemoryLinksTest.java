@@ -120,7 +120,8 @@ class MemoryLinksTest {
 
         assertThat(MemoryContents.decode(parameter(document, rom, MemoryTypes.CONTENTS)))
                 .isEqualTo(MemoryContents.empty().with(0, 0x3A).with(1, 0xC6));
-        assertThat(MemoryLinkPaths.resolve(parameter(document, rom, MemoryTypes.LINK), document.path())).isEqualTo(file);
+        assertThat(MemoryLinkPaths.resolve(parameter(document, rom, MemoryTypes.LINK), document.path()))
+                .isEqualTo(file);
         document.history().undo();
         assertThat(parameter(document, rom, MemoryTypes.CONTENTS)).isEqualTo("@0 7");
         assertThat(parameter(document, rom, MemoryTypes.LINK)).isEmpty();
@@ -170,7 +171,8 @@ class MemoryLinksTest {
         Files.createDirectories(second.getParent());
         document.save(second);
         assertThat(Files.readString(second)).contains("\"link\" : \"../../curso/programas/rom.hex\"");
-        assertThat(MemoryLinkPaths.resolve(parameter(document, rom, MemoryTypes.LINK), document.path())).isEqualTo(file);
+        assertThat(MemoryLinkPaths.resolve(parameter(document, rom, MemoryTypes.LINK), document.path()))
+                .isEqualTo(file);
 
         OpenDocument reopened = track(OpenDocument.open(second, StandardComponentTypes.registry()));
         Component again = reopened.document().components().get(0);
@@ -286,7 +288,8 @@ class MemoryLinksTest {
 
     @Test
     void aCommandIsSplitIntoWordsKeepingQuotedPartsTogether() {
-        assertThat(ExternalEditor.SystemExternalEditor.words("\"C:\\Program Files\\Notepad++\\notepad++.exe\" -multiInst"))
+        assertThat(
+                ExternalEditor.SystemExternalEditor.words("\"C:\\Program Files\\Notepad++\\notepad++.exe\" -multiInst"))
                 .containsExactly("C:\\Program Files\\Notepad++\\notepad++.exe", "-multiInst");
     }
 

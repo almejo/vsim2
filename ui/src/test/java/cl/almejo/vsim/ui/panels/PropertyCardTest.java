@@ -92,7 +92,8 @@ class PropertyCardTest {
             for (boolean dark : new boolean[]{false, true}) {
                 UIManager.setLookAndFeel(FlatLafInstaller.lookAndFeel("linux", dark));
                 paintInto(PropertyCard.forComponent(
-                        StandardComponentTypes.registry().require(StandardComponentTypes.AND), PAINTERS, "AND", "", SCHEME));
+                        StandardComponentTypes.registry().require(StandardComponentTypes.AND), PAINTERS, "AND", "",
+                        SCHEME));
                 paintInto(PropertyCard.forCircuit("x", 1, 2));
                 paintInto(PropertyCard.forElement("Marco", "frame-tool"));
                 paintInto(new SectionHeader("Configuración"));

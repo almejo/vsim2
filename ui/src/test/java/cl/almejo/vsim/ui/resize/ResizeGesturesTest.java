@@ -222,9 +222,11 @@ class ResizeGesturesTest {
         Point2D grip = grip();
 
         tool.mousePressed(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 1, false));
-        tool.mouseReleased(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 1, false));
+        tool.mouseReleased(context,
+                TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 1, false));
         tool.mousePressed(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 2, false));
-        tool.mouseReleased(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 2, false));
+        tool.mouseReleased(context,
+                TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 2, false));
 
         assertThat(width()).isEqualTo(16);
         context.openDocument().history().undo();
@@ -311,6 +313,7 @@ class ResizeGesturesTest {
 
         assertThat(width()).isEqualTo(24);
         assertThat(snapshot.componentState(keyboard.id().value()))
-                .isInstanceOfSatisfying(VisibleState.KeyboardState.class, state -> assertThat(state.size()).isEqualTo(4));
+                .isInstanceOfSatisfying(VisibleState.KeyboardState.class,
+                state -> assertThat(state.size()).isEqualTo(4));
     }
 }

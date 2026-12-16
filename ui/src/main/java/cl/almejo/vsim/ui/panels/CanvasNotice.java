@@ -281,7 +281,8 @@ public final class CanvasNotice extends JComponent {
         }
         FontMetrics metrics = getFontMetrics(getFont());
         int available = areaWidth - 2 * scaled(MARGIN) - 2 * scaled(PADDING_X);
-        lines = available <= 0 || metrics.stringWidth(text) <= available ? List.of(text) : wrap(text, metrics, available);
+        lines = available <= 0 || metrics.stringWidth(text) <= available ? List.of(text)
+                : wrap(text, metrics, available);
         int widest = lines.stream().mapToInt(metrics::stringWidth).max().orElse(0);
         setSize(widest + 2 * scaled(PADDING_X), lines.size() * metrics.getHeight() + 2 * scaled(PADDING_Y));
     }

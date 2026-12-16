@@ -225,7 +225,8 @@ public final class RecoveryStore {
             return List.of();
         }
         try (Stream<Path> children = Files.list(recoveryRoot)) {
-            return children.filter(Files::isDirectory).filter(folder -> !folder.equals(sessionFolder)).sorted().toList();
+            return children.filter(Files::isDirectory).filter(folder -> !folder.equals(sessionFolder)).sorted()
+                    .toList();
         } catch (IOException exception) {
             LOGGER.warn("Could not list the recovery folder {}", recoveryRoot, exception);
             return List.of();

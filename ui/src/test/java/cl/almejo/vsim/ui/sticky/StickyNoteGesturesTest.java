@@ -113,7 +113,8 @@ class StickyNoteGesturesTest {
         Optional<StickyNoteHit> close = StickyNoteHitTester.hit(context.openDocument().document(),
                 gridCentre(layout.closeBox()), 8);
         assertThat(close).contains(new StickyNoteHit(above.id(), StickyPart.CLOSE, StickyNoteHit.NO_ITEM));
-        assertThat(StickyNoteHitTester.hit(context.openDocument().document(), new Point2D.Double(12, 14), 8).orElseThrow().note()).isEqualTo(above.id());
+        assertThat(StickyNoteHitTester.hit(context.openDocument().document(), new Point2D.Double(12, 14), 8)
+                .orElseThrow().note()).isEqualTo(above.id());
         assertThat(StickyNoteHitTester.hit(context.openDocument().document(), new Point2D.Double(40, 40), 8)).isEmpty();
         assertThat(below.id()).isNotEqualTo(above.id());
     }
@@ -133,7 +134,8 @@ class StickyNoteGesturesTest {
     void zoomedFarOutTheCloseButtonIsNotThereToHit() {
         StickyNote note = note(new StickyText("lejos"));
         Point2D closePoint = gridCentre(layout(note).closeBox());
-        assertThat(StickyNoteHitTester.hit(context.openDocument().document(), closePoint, 2).orElseThrow().part()).isEqualTo(StickyPart.BODY);
+        assertThat(StickyNoteHitTester.hit(context.openDocument().document(), closePoint, 2).orElseThrow().part())
+                .isEqualTo(StickyPart.BODY);
     }
 
     // --- close
@@ -245,7 +247,8 @@ class StickyNoteGesturesTest {
 
     @Test
     void aClickOnTheBodySelectsTheNoteEvenOverAPart() {
-        place(context.openDocument(), StandardComponentTypes.BUFFER, 11, 11, Map.of(StandardComponentTypes.NEGATE, true));
+        place(context.openDocument(), StandardComponentTypes.BUFFER, 11, 11,
+                Map.of(StandardComponentTypes.NEGATE, true));
         StickyNote note = note(new StickyText("encima"));
         context.click(tool, 12.5, 13.5);
         assertThat(context.selection.ids()).containsExactly(note.id());

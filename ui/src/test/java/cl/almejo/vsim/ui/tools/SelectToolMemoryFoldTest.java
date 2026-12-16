@@ -107,7 +107,8 @@ class SelectToolMemoryFoldTest {
 
         assertThat(context.selection.ids()).containsExactly(ram.id());
         assertThat(showContents(ram)).isEqualTo(MemoryTypes.SHOW_CONTENTS_YES);
-        assertThat(context.openDocument().history().undoDescription()).isNotEqualTo(Optional.of("command.toggleMemoryContents"));
+        assertThat(context.openDocument().history().undoDescription())
+                .isNotEqualTo(Optional.of("command.toggleMemoryContents"));
     }
 
     @Test

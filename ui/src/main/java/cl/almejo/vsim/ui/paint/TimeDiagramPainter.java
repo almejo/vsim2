@@ -65,7 +65,8 @@ public final class TimeDiagramPainter implements ComponentPainter {
         }
         for (int channel = 0; channel < type.pinCount(); channel++) {
             PainterSupport.centeredText(graphics, type.pin(channel).name(), plotLeft() + NAME_COLUMN / 2,
-                    channelCenter(type, channel), NAME_SIZE, PainterSupport.withAlpha(scheme.diagramTrace(), NAME_ALPHA));
+                    channelCenter(type, channel), NAME_SIZE,
+                    PainterSupport.withAlpha(scheme.diagramTrace(), NAME_ALPHA));
         }
         PainterSupport.pinDots(graphics, type, scheme);
     }

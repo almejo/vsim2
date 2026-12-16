@@ -14,7 +14,8 @@ class TidyProgressTest {
         assertThat(TidyProgress.describe(CircuitTidyProgress.Stage.MOVING, 2, 5)).isEqualTo("Moviendo partes… 2 de 5");
         assertThat(TidyProgress.describe(CircuitTidyProgress.Stage.MOVING_TEXTS, 1, 4))
                 .isEqualTo("Moviendo textos… 1 de 4");
-        assertThat(TidyProgress.describe(CircuitTidyProgress.Stage.WIRES, 7, 0)).isEqualTo("Ordenando cables… pasada 7");
+        assertThat(TidyProgress.describe(CircuitTidyProgress.Stage.WIRES, 7, 0))
+                .isEqualTo("Ordenando cables… pasada 7");
     }
 
     @Test

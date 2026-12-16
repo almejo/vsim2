@@ -492,7 +492,8 @@ final class MachineDiagramPainter {
             MarchingAnts.draw(graphics, geometry.circle(state.id()), MachineColors.selection(scheme), width,
                     antsPhase);
         } else if (!active && marks.dashedStateIds().contains(state.id())) {
-            graphics.setColor(glow.map(found -> glowColour(found, scheme)).orElseGet(() -> MachineColors.muted(scheme)));
+            graphics.setColor(glow.map(found -> glowColour(found, scheme))
+                    .orElseGet(() -> MachineColors.muted(scheme)));
             graphics.setStroke(new BasicStroke(DASHED_STATE_WIDTH, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
                     DASH_MITER_LIMIT, STATE_DASHES, 0f));
             graphics.draw(geometry.circle(state.id()));

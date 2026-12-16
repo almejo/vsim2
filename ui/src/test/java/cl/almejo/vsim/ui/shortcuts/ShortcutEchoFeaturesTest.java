@@ -78,9 +78,11 @@ class ShortcutEchoFeaturesTest {
             ManualFrameTicker ticker = new ManualFrameTicker();
             tickers.add(ticker);
             return ticker;
-        }, clock::get, candidate -> true, new RecordingKeyDispatchers(dispatchers), () -> focusOwner, () -> currentEvent, mac));
+        }, clock::get, candidate -> true, new RecordingKeyDispatchers(dispatchers), () -> focusOwner,
+                () -> currentEvent, mac));
         EditorServices services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
-                preferences, new ComponentLibrary(), List.of(extension, theLensRegistration(), new ShortcutsExtension()));
+                preferences, new ComponentLibrary(),
+                List.of(extension, theLensRegistration(), new ShortcutsExtension()));
         view = new EditorView(openDocument, services, UiTestSupport.NO_WINDOW);
         root = new JRootPane();
         root.setJMenuBar(view.menuBar());

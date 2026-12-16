@@ -43,7 +43,8 @@ class MachineLoopFanTest {
         Point2D second = geometry.arrow("t1").labelAnchor();
 
         assertThat(first.distance(second)).as("no two labels on one place").isGreaterThan(20);
-        assertThat(angleOf(first) + angleOf(second)).as("symmetric around straight up").isCloseTo(-Math.PI, offset(1e-6));
+        assertThat(angleOf(first) + angleOf(second)).as("symmetric around straight up")
+                .isCloseTo(-Math.PI, offset(1e-6));
     }
 
     @Test

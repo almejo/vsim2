@@ -316,7 +316,8 @@ class MachineInferenceEntryTest {
     @Test
     void aFailureShowsAFixedSentenceNeverTheInternalMessage() {
         // a machine without its pins: the reading throws («has no INPUT pin x»)
-        openDocument.execute(new PutDefinitionsCommand(List.of(MachineFixtures.definition(MachineFixtures.detector()))));
+        openDocument.execute(
+                new PutDefinitionsCommand(List.of(MachineFixtures.definition(MachineFixtures.detector()))));
         place(openDocument, SubcircuitTypes.typeIdOf(MachineFixtures.DEFINITION_ID), 0, 0, Map.of());
 
         ask();

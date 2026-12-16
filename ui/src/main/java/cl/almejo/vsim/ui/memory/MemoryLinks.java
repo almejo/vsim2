@@ -148,7 +148,8 @@ public final class MemoryLinks implements MemoryLinkActions {
     @Override
     public void openExternal(EditorView view, ElementId componentId) {
         Optional<Component> component = memory(view.openDocument(), componentId);
-        Optional<Path> file = component.flatMap(memory -> MemoryLinkPaths.linkedFile(memory, view.openDocument().path()));
+        Optional<Path> file = component.flatMap(memory ->
+                MemoryLinkPaths.linkedFile(memory, view.openDocument().path()));
         if (file.isEmpty()) {
             return;
         }

@@ -201,7 +201,8 @@ class TemplateNamesTest {
             int bottomEdgeRow = (OFFSET + SIZE.height() * 8) * zoom;
             for (int index = 0; index < selectName.length; index++) {
                 if (selectName[index]) {
-                    assertThat(index / width).as("S ink is outside the box, below its bottom edge").isGreaterThanOrEqualTo(
+                    assertThat(index / width).as("S ink is outside the box, below its bottom edge")
+                            .isGreaterThanOrEqualTo(
                             bottomEdgeRow);
                 }
             }

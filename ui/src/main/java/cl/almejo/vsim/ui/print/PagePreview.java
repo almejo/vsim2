@@ -418,7 +418,8 @@ final class PagePreview extends JPanel {
 
         private void paintSheets(Graphics2D canvas, PageLayout shownLayout) {
             Color outline = ThemeColors.ui("Component.borderColor", Color.GRAY);
-            Color accent = ThemeColors.ui("Component.accentColor", ThemeColors.ui("List.selectionBackground", Color.BLUE));
+            Color accent = ThemeColors.ui("Component.accentColor",
+                    ThemeColors.ui("List.selectionBackground", Color.BLUE));
             canvas.setStroke(new BasicStroke(1f));
             List<PagePainter.Page> pages = painter.orElseThrow().pages();
             for (int position = 0; position < pages.size(); position++) {

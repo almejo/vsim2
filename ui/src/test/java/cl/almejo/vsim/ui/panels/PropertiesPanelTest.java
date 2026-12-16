@@ -504,7 +504,8 @@ class PropertiesPanelTest {
         panel.circuitNameField().setText("otro nombre bastante largo del circuito de prueba");
         panel.circuitNameField().setCaretPosition(panel.circuitNameField().getText().length());
         for (java.awt.event.FocusListener listener : panel.circuitNameField().getFocusListeners()) {
-            listener.focusLost(new java.awt.event.FocusEvent(panel.circuitNameField(), java.awt.event.FocusEvent.FOCUS_LOST));
+            listener.focusLost(new java.awt.event.FocusEvent(panel.circuitNameField(),
+                    java.awt.event.FocusEvent.FOCUS_LOST));
         }
         assertThat(panel.circuitNameField().getCaretPosition()).isZero();
         Component andGate = place(openDocument, StandardComponentTypes.AND, 0, 0, Map.of());
@@ -870,7 +871,8 @@ class PropertiesPanelTest {
         Component gate = gate(0);
         selection.select(gate.id());
         JFormattedTextField delayField =
-                ((JSpinner.DefaultEditor) ((JSpinner) panel.parameterForm().editor("delay")).getEditor()).getTextField();
+                ((JSpinner.DefaultEditor) ((JSpinner) panel.parameterForm().editor("delay")).getEditor())
+                .getTextField();
         for (JTextComponent field : List.of(panel.textField(), delayField)) {
             TransferHandler handler = field.getTransferHandler();
             FragmentTransferable fragment = new FragmentTransferable("{\"formatVersion\":2,\"kind\":\"fragment\"}");
@@ -1127,7 +1129,8 @@ class PropertiesPanelTest {
     @Test
     void movingALockedFrameFromThePanelMovesItsContentsInOneUndoStep() {
         Frame frame = frame(true);
-        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 6, 6, Map.of(StandardComponentTypes.NEGATE, true));
+        Component inside = place(openDocument, StandardComponentTypes.BUFFER, 6, 6,
+                Map.of(StandardComponentTypes.NEGATE, true));
         selection.select(frame.id());
         panel.frameSpinners()[1].setValue(8);
         assertThat(current(frame).topLeft()).isEqualTo(new GridPoint(2, 8));
@@ -1470,7 +1473,8 @@ class PropertiesPanelTest {
                 Map.of(Tunnels.NAME, "BUS"));
         selection.select(entrance.id());
 
-        ((javax.swing.JComboBox<?>) panel.parameterForm().editor(Tunnels.DIRECTION)).setSelectedItem(Tunnels.UNDIRECTED);
+        ((javax.swing.JComboBox<?>) panel.parameterForm().editor(Tunnels.DIRECTION))
+                .setSelectedItem(Tunnels.UNDIRECTED);
 
         assertThat(notices).containsExactly("El túnel «BUS» ahora no tiene dirección. Ctrl+Z para deshacer.");
         assertThat(current(entrance).parameters()).containsEntry(Tunnels.DIRECTION, Tunnels.UNDIRECTED);

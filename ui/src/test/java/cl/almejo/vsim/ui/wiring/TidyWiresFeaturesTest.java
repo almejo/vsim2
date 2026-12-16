@@ -199,7 +199,8 @@ class TidyWiresFeaturesTest {
     void theDialogChoiceIsSavedAndApplied() {
         answer = Optional.of(new TidyChoice(new CircuitTidyOptions(true, new TidyOptions(true, false, false)), false));
         perform(features.tidyWithOptionsAction());
-        assertThat(preferences.tidyOptions()).isEqualTo(new CircuitTidyOptions(true, new TidyOptions(true, false, false)));
+        assertThat(preferences.tidyOptions())
+                .isEqualTo(new CircuitTidyOptions(true, new TidyOptions(true, false, false)));
         assertThat(openDocument.document().wire(stub)).isEmpty();
         assertThat(openDocument.document().wire(right)).isPresent();
         assertThat(chooserCalls).containsExactly("false|" + CircuitTidyOptions.ALL);
@@ -218,7 +219,8 @@ class TidyWiresFeaturesTest {
     void eachViewTakesBackItsOwnItemsAndShortcuts() {
         EditorView other = newView(OpenDocument.createEmpty(StandardComponentTypes.registry()));
         List<String> before = texts(other.menu(MenuId.EDIT));
-        TidyWiresFeatures extra = new TidyWiresFeatures(other, (parent, selection, initial, planner) -> Optional.empty(),
+        TidyWiresFeatures extra = new TidyWiresFeatures(other,
+                (parent, selection, initial, planner) -> Optional.empty(),
                 directRunner(), directRunner(), (milliseconds, task) -> () -> { }, (parent, onCancel) -> null);
         assertThat(other.shortcutActions()).containsKeys("edit.tidyWires", "edit.tidyWiresOptions");
         assertThat(texts(view.menu(MenuId.EDIT))).contains("Ordenar circuito");
@@ -309,7 +311,8 @@ class TidyWiresFeaturesTest {
     void aLongSummaryWrapsInsteadOfBeingCut() {
         CircuitTidyPlan many = new CircuitTidyPlan(new CircuitDocument(), 30, 32, java.util.Set.of(new ElementId("c1")),
                 TidyPlan.EMPTY);
-        TidyWiresPanel panel = new TidyWiresPanel(false, CircuitTidyOptions.DEFAULTS, (options, selection, onResult) -> {
+        TidyWiresPanel panel = new TidyWiresPanel(false, CircuitTidyOptions.DEFAULTS,
+                (options, selection, onResult) -> {
             onResult.accept(many);
             return () -> { };
         });
@@ -323,7 +326,8 @@ class TidyWiresFeaturesTest {
         }
         assertThat(summary).isNotNull();
         int oneLine = new javax.swing.JLabel("Xg").getPreferredSize().height;
-        assertThat(summary.getPreferredSize().width).isLessThan(new javax.swing.JLabel(panel.summaryText()).getPreferredSize().width);
+        assertThat(summary.getPreferredSize().width)
+                .isLessThan(new javax.swing.JLabel(panel.summaryText()).getPreferredSize().width);
         assertThat(summary.getPreferredSize().height).isGreaterThan(oneLine);
     }
 

@@ -98,7 +98,8 @@ class EveryViewFeatureInEveryPaneTest {
         static Footprint of(CircuitCanvas pane) {
             CircuitCanvas.PaneHooks hooks = pane.paneHooks();
             return new Footprint(pane.overlayCount(), pane.snapshotListenerCount(), pane.edgeHandles().size(),
-                    hooks.pressInterceptors(), hooks.toolTipOverrides(), hooks.incomingFragmentListeners(), hooks.placementListeners(), hooks.selectToolDelegates(),
+                    hooks.pressInterceptors(), hooks.toolTipOverrides(), hooks.incomingFragmentListeners(),
+                    hooks.placementListeners(), hooks.selectToolDelegates(),
                     hooks.toolTipProvider() ? 1 : 0, sizeOf(pane.getInputMap(JComponent.WHEN_FOCUSED).keys()),
                     sizeOf(pane.getActionMap().keys()));
         }
@@ -286,7 +287,8 @@ class EveryViewFeatureInEveryPaneTest {
         List<java.awt.Component> parents = new ArrayList<>();
         List<Path> answers = new ArrayList<>(List.of(directory.resolve("split.png"), directory.resolve("whole.png"),
                 directory.resolve("single.png")));
-        ExportImageFeatures features = new ExportImageFeatures(view, (parent, start, name, scale, background, stickyNotes) -> {
+        ExportImageFeatures features = new ExportImageFeatures(view,
+                (parent, start, name, scale, background, stickyNotes) -> {
             parents.add(parent);
             return Optional.of(new ExportChoice(answers.removeFirst(), ExportChoice.Format.PNG, 1, true));
         }, (parent, message) -> { });

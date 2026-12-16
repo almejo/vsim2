@@ -78,7 +78,8 @@ class EditorViewPanesTest {
         press(second);
         assertThat(view.canvas()).isSameAs(second);
 
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         first.selection().select(gate.id());
         assertThat(second.selection()).isSameAs(first.selection()).isSameAs(view.selection());
         assertThat(second.selection().ids()).containsExactly(gate.id());
@@ -237,7 +238,8 @@ class EditorViewPanesTest {
         CircuitCanvas bottom = view.panes().get(1);
         view.canvasPanes().removeDivider(Orientation.HORIZONTAL);
         assertThat(view.panes()).doesNotContain(bottom);
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.selection().select(gate.id());
         openDocument.history().undo();
         assertThat(view.selection().isEmpty()).isTrue(); // the surviving pane still prunes the shared selection
@@ -248,7 +250,8 @@ class EditorViewPanesTest {
             listener.focusLost(new java.awt.event.FocusEvent(from, java.awt.event.FocusEvent.FOCUS_LOST, false, to));
         }
         for (java.awt.event.FocusListener listener : to.getFocusListeners()) {
-            listener.focusGained(new java.awt.event.FocusEvent(to, java.awt.event.FocusEvent.FOCUS_GAINED, false, from));
+            listener.focusGained(new java.awt.event.FocusEvent(to, java.awt.event.FocusEvent.FOCUS_GAINED, false,
+                    from));
         }
     }
 

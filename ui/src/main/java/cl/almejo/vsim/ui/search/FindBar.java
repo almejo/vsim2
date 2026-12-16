@@ -185,7 +185,8 @@ public final class FindBar extends JPanel {
             Dimension size = super.getPreferredSize();
             FontMetrics metrics = getFontMetrics(getFont());
             int widest = 0;
-            for (String sample : List.of(Messages.text("find.noResults"), Messages.format("find.counter", 9999, 9999))) {
+            for (String sample
+                    : List.of(Messages.text("find.noResults"), Messages.format("find.counter", 9999, 9999))) {
                 widest = Math.max(widest, metrics.stringWidth(sample));
             }
             Insets insets = getInsets();

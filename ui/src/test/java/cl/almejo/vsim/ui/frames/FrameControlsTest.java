@@ -229,7 +229,8 @@ class FrameControlsTest {
     @Test
     void quitarMarcoRemovesOnlyTheFrameEvenWhenLockedInOneUndoStep() {
         Frame frame = frame(true);
-        Component inside = place(context.openDocument(), StandardComponentTypes.BUFFER, 4, 4, Map.of(StandardComponentTypes.NEGATE, true));
+        Component inside = place(context.openDocument(), StandardComponentTypes.BUFFER, 4, 4,
+                Map.of(StandardComponentTypes.NEGATE, true));
         item(menu.build(frame), "Quitar marco").doClick();
         assertThat(context.openDocument().document().frame(frame.id())).isEmpty();
         assertThat(context.openDocument().document().component(inside.id())).contains(inside);

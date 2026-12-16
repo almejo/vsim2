@@ -47,7 +47,8 @@ public final class SchemeEditorPanel extends JPanel {
     private ColorScheme scheme;
 
     public SchemeEditorPanel(NamedColorScheme start, ColorChooser chooser) {
-        super(new MigLayout("insets dialog, wrap 4", "[right][fill, sizegroup colour]24[right][fill, sizegroup colour]"));
+        super(new MigLayout("insets dialog, wrap 4",
+                "[right][fill, sizegroup colour]24[right][fill, sizegroup colour]"));
         this.start = start;
         this.chooser = chooser;
         this.scheme = start.scheme();

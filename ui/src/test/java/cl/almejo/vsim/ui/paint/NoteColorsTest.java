@@ -168,8 +168,10 @@ class NoteColorsTest {
         Color deep = ColorSchemes.LIGHT.noteBackground(whiteOnPurple).orElseThrow();
         Color pale = ColorSchemes.DARK.noteBackground(blackOnPurple).orElseThrow();
 
-        assertThat(ReadableColors.contrast(deep, Color.WHITE)).isGreaterThan(ReadableColors.contrast(deep, Color.BLACK));
-        assertThat(ReadableColors.contrast(pale, Color.BLACK)).isGreaterThan(ReadableColors.contrast(pale, Color.WHITE));
+        assertThat(ReadableColors.contrast(deep, Color.WHITE))
+                .isGreaterThan(ReadableColors.contrast(deep, Color.BLACK));
+        assertThat(ReadableColors.contrast(pale, Color.BLACK))
+                .isGreaterThan(ReadableColors.contrast(pale, Color.WHITE));
         assertThat(ColorSchemes.LIGHT.noteBackground(NoteColor.PURPLE)).as("automatic text: pale on a light board")
                 .isNotEqualTo(Optional.of(deep));
     }

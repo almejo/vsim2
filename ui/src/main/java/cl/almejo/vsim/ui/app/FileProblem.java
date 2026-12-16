@@ -21,7 +21,8 @@ record FileProblem(String message, String details) {
     /** Every bundle key this class can ask for. */
     static final List<String> MESSAGE_KEYS = List.of("fileproblem.title", "fileproblem.title.many",
             "fileproblem.newer", "fileproblem.newer.unknown", "fileproblem.notVsim", "fileproblem.logisim",
-            "fileproblem.damaged", "fileproblem.damaged.at", "fileproblem.empty", "fileproblem.unsupported", "fileproblem.unreadable",
+            "fileproblem.damaged", "fileproblem.damaged.at", "fileproblem.empty", "fileproblem.unsupported",
+            "fileproblem.unreadable",
             "fileproblem.element.components", "fileproblem.element.wires", "fileproblem.element.labels",
             "fileproblem.element.frames", "fileproblem.element.stickyNotes", "fileproblem.element.other",
             "fileproblem.details");

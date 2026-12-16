@@ -53,7 +53,8 @@ class MachineTestsTextTest {
 
     @Test
     void allPassing() {
-        assertThat(MachineTestsText.of(withTests(passing(), passing().withId("ok2")))).isEqualTo("2 pruebas: 2 pasan ✓");
+        assertThat(MachineTestsText.of(withTests(passing(), passing().withId("ok2"))))
+                .isEqualTo("2 pruebas: 2 pasan ✓");
         assertThat(MachineTestsText.of(withTests(passing()))).isEqualTo("1 prueba: pasa ✓");
     }
 

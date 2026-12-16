@@ -55,8 +55,10 @@ class OpenDocumentRewindTest {
 
         // F4 held down: the first rewind's write-back reaches the EDT after the second rewind ran, then the second's
         SwingUtilities.invokeAndWait(() -> {
-            openDocument.followRewoundLiveValues(Map.of(toggle.id().value(), Map.of(StandardComponentTypes.VALUE, "1")));
-            openDocument.followRewoundLiveValues(Map.of(toggle.id().value(), Map.of(StandardComponentTypes.VALUE, "0")));
+            openDocument.followRewoundLiveValues(Map.of(toggle.id().value(),
+                    Map.of(StandardComponentTypes.VALUE, "1")));
+            openDocument.followRewoundLiveValues(Map.of(toggle.id().value(),
+                    Map.of(StandardComponentTypes.VALUE, "0")));
         });
         awaitSimulation(openDocument);
 

@@ -127,7 +127,8 @@ public record ImportReport(List<CircuitGroup> circuits, List<String> information
         if (elements.size() != 1) {
             return Optional.empty();
         }
-        return Optional.of(new Place(host.describeInside(elements.getFirst(), circuit), Optional.of(elements.getFirst())));
+        return Optional.of(new Place(host.describeInside(elements.getFirst(), circuit),
+                Optional.of(elements.getFirst())));
     }
 
     /** Whether there is nothing to warn about (there may be {@link #information} still). */

@@ -66,7 +66,8 @@ class LabelFeaturesTest {
     @Test
     void emptyCanvasContextMenuOffersAddTextHere() {
         List<String> texts = new ArrayList<>();
-        for (java.awt.Component child : view.contextMenu(Optional.empty(), new Point2D.Double(4.4, 6.6)).getComponents()) {
+        for (java.awt.Component child
+                : view.contextMenu(Optional.empty(), new Point2D.Double(4.4, 6.6)).getComponents()) {
             if (child instanceof JMenuItem item) {
                 texts.add(item.getText());
             }

@@ -44,7 +44,8 @@ class DragContactsTest {
 
     @BeforeEach
     void create() {
-        gate = place(context.openDocument(), StandardComponentTypes.BUFFER, 10, 10, Map.of(StandardComponentTypes.NEGATE, true));
+        gate = place(context.openDocument(), StandardComponentTypes.BUFFER, 10, 10,
+                Map.of(StandardComponentTypes.NEGATE, true));
         lamp = place(context.openDocument(), StandardComponentTypes.LED, 29, 9, Map.of());
         addWire(context.openDocument(), 14, 12, 30, 12);
         addWire(context.openDocument(), 10, 15, 10, 25);

@@ -54,7 +54,8 @@ class ShortcutSheetColumnsTest {
         ShortcutSheetPanel panel = new ShortcutSheetPanel(shown -> { }, () -> { }, () -> { });
         panel.setColumns(SheetSelection.groups(SheetSelection.load(),
                 new KeyBindings(AppPreferences.inMemory())));
-        panel.setSize(panel.leastCardWidth() + 2 * 8, 820); // the veil keeps its least margin; the area is as narrow as can show every name
+        panel.setSize(panel.leastCardWidth() + 2 * 8,
+                820); // the veil keeps its least margin; the area is as narrow as can show every name
         panel.doLayout();
         List<String> clipped = new ArrayList<>();
         collectClipped(panel, panel.groupsScroll().getViewport(), clipped);

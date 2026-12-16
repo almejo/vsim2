@@ -285,7 +285,8 @@ public final class TableImportPanel extends JPanel {
     void paste() {
         Optional<String> text = sources.clipboard().get();
         if (text.isEmpty() || text.get().isBlank()) {
-            model.loadFailed(ImportProblem.general("tableImport.clipboardEmpty"), Messages.text("tableImport.clipboard"));
+            model.loadFailed(ImportProblem.general("tableImport.clipboardEmpty"),
+                    Messages.text("tableImport.clipboard"));
             return;
         }
         read(() -> TableSources.readPasted(text.get()), Messages.text("tableImport.clipboard"),

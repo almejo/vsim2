@@ -65,7 +65,8 @@ class MagnifierFeaturesTest {
         fixture.openDocument().execute(new AddElementsCommand(List.of(instance, gate)));
         features = new MagnifierFeatures(view, new MagnifierPresenter() {
             @Override
-            public void show(cl.almejo.vsim.ui.canvas.CircuitCanvas pane, Component shown, java.awt.geom.Point2D point) {
+            public void show(cl.almejo.vsim.ui.canvas.CircuitCanvas pane, Component shown,
+                    java.awt.geom.Point2D point) {
             }
 
             @Override

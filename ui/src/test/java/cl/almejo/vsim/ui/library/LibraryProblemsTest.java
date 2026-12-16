@@ -81,7 +81,8 @@ class LibraryProblemsTest {
         Messages.initialize(Locale.ENGLISH);
         try {
             assertThat(LibraryProblemText.describe(LibraryProblem.directoryGone(gone)))
-                    .isEqualTo("The My components folder " + gone + " no longer exists: VSim will follow its changes again"
+                    .isEqualTo("The My components folder " + gone
+                    + " no longer exists: VSim will follow its changes again"
                             + " once it is back");
         } finally {
             Messages.initialize(Messages.SPANISH);

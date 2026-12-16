@@ -38,7 +38,8 @@ class MemoryMapPanelTest {
     private final OpenDocument document = OpenDocument.createEmpty(StandardComponentTypes.registry());
     private final AtomicLong clock = new AtomicLong(100 * SECOND);
     private final RecordingActions actions = new RecordingActions();
-    private final MemoryMapPanel panel = new MemoryMapPanel(document, actions, () -> ColorScheme.LIGHT, clock::get, () -> true);
+    private final MemoryMapPanel panel = new MemoryMapPanel(document, actions, () -> ColorScheme.LIGHT, clock::get,
+            () -> true);
 
     @AfterEach
     void close() {
@@ -66,7 +67,8 @@ class MemoryMapPanelTest {
         assertThat(panel.emptyText()).isEqualTo("Selecciona una RAM o una ROM para ver su mapa.");
         assertThat(panel.request()).isEmpty();
 
-        Component not = place(document, StandardComponentTypes.BUFFER, 20, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component not = place(document, StandardComponentTypes.BUFFER, 20, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         panel.follow(Set.of(not.id()));
         assertThat(panel.showsEmptyState()).isTrue();
     }
@@ -85,7 +87,8 @@ class MemoryMapPanelTest {
     void switchingTheSelectionToAnotherMemoryChangesTheRequestAndOtherSelectionsKeepTheLastOne() {
         Component ram = ram("256");
         Component rom = place(document, StandardComponentTypes.ROM, 40, 0, Map.of(MemoryTypes.WORDS, "16"));
-        Component not = place(document, StandardComponentTypes.BUFFER, 80, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component not = place(document, StandardComponentTypes.BUFFER, 80, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         panel.follow(Set.of(ram.id()));
 
         panel.follow(Set.of(rom.id()));
@@ -276,7 +279,8 @@ class MemoryMapPanelTest {
         panel.follow(Set.of(ram.id()));
         panel.ingest(frame(Map.of(1, 1L), Map.of(), 1), false);
 
-        assertThat(panel.toolTipAt(1)).isEqualTo("0x0004–0x0007 · leídas 1 vez · escritas 0 veces · la primera vale 00");
+        assertThat(panel.toolTipAt(1))
+                .isEqualTo("0x0004–0x0007 · leídas 1 vez · escritas 0 veces · la primera vale 00");
     }
 
     @Test
@@ -340,8 +344,10 @@ class MemoryMapPanelTest {
         grid.paintComponent(graphics);
         graphics.dispose();
 
-        assertThat(image.getRGB(15, 5)).isEqualTo(MemoryMapPanel.accessColor(ColorScheme.LIGHT, MemoryAccess.READ).getRGB());
-        assertThat(image.getRGB(25, 5)).isNotEqualTo(MemoryMapPanel.accessColor(ColorScheme.LIGHT, MemoryAccess.READ).getRGB());
+        assertThat(image.getRGB(15, 5))
+                .isEqualTo(MemoryMapPanel.accessColor(ColorScheme.LIGHT, MemoryAccess.READ).getRGB());
+        assertThat(image.getRGB(25, 5))
+                .isNotEqualTo(MemoryMapPanel.accessColor(ColorScheme.LIGHT, MemoryAccess.READ).getRGB());
     }
 
     private static final class RecordingActions implements MemoryMapActions {

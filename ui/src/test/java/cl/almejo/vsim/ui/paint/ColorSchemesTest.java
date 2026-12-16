@@ -504,7 +504,8 @@ class ColorSchemesTest {
     void tunnelNamesAreReadableOnTheirTagAndTheColoursCanBeToldApart() {
         for (ColorScheme scheme : ALL) {
             for (int color = Tunnels.NO_COLOR; color < Tunnels.COLOR_COUNT; color++) {
-                assertThat(contrast(scheme.tunnelColor(color), scheme.tunnelSurface())).as("%s colour %d", scheme, color)
+                assertThat(contrast(scheme.tunnelColor(color), scheme.tunnelSurface()))
+                        .as("%s colour %d", scheme, color)
                         .isGreaterThanOrEqualTo(TUNNEL_TEXT);
                 for (int other = color + 1; other < Tunnels.COLOR_COUNT; other++) {
                     assertThat(distance(scheme.tunnelColor(color), scheme.tunnelColor(other)))

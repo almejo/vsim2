@@ -117,7 +117,8 @@ class FramePainterTest {
 
     @Test
     void lightAndDarkSchemesUseDifferentVariantsOfATint() {
-        assertThat(ColorScheme.LIGHT.frameTint(FrameTint.BLUE)).isNotEqualTo(ColorSchemes.DARK.frameTint(FrameTint.BLUE));
+        assertThat(ColorScheme.LIGHT.frameTint(FrameTint.BLUE))
+                .isNotEqualTo(ColorSchemes.DARK.frameTint(FrameTint.BLUE));
     }
 
     @Test
@@ -135,7 +136,8 @@ class FramePainterTest {
         cl.almejo.vsim.core.geometry.Bounds ledBounds = source.registry().typeOf(led).bounds(led);
         int centerX = pixelX(holder[0], ledBounds.x() + ledBounds.width() / 2.0);
         int centerY = pixelY(holder[0], ledBounds.y() + ledBounds.height() / 2.0);
-        assertThat(pixels.getRGB(centerX, centerY)).isNotEqualTo(pixels.getRGB(pixelX(holder[0], 35), pixelY(holder[0], 25)));
+        assertThat(pixels.getRGB(centerX, centerY))
+                .isNotEqualTo(pixels.getRGB(pixelX(holder[0], 35), pixelY(holder[0], 25)));
     }
 
     @Test

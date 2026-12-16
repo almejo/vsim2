@@ -47,7 +47,8 @@ class SelectToolTest {
     }
 
     private Component not(int x, int y) {
-        return place(context.openDocument(), StandardComponentTypes.BUFFER, x, y, Map.of(StandardComponentTypes.NEGATE, true));
+        return place(context.openDocument(), StandardComponentTypes.BUFFER, x, y,
+                Map.of(StandardComponentTypes.NEGATE, true));
     }
 
     @Test
@@ -108,7 +109,8 @@ class SelectToolTest {
         tool.mouseDragged(context, TestToolContext.at(6, 2));
         assertThat(tool.keyPressed(context, KeyEvent.VK_ESCAPE, false)).isTrue();
         tool.mouseReleased(context, TestToolContext.at(6, 2));
-        assertThat(context.openDocument().document().component(gate.id()).orElseThrow().position()).isEqualTo(GridPoint.ORIGIN);
+        assertThat(context.openDocument().document().component(gate.id()).orElseThrow().position())
+                .isEqualTo(GridPoint.ORIGIN);
         assertThat(context.selection.ids()).containsExactly(gate.id());
     }
 
@@ -118,7 +120,8 @@ class SelectToolTest {
         tool.mousePressed(context, TestToolContext.at(2, 2));
         tool.mouseDragged(context, TestToolContext.at(5, 3));
         tool.mouseReleased(context, TestToolContext.event(5, 3, CanvasMouseEvent.SECONDARY, 1, false));
-        assertThat(context.openDocument().document().component(gate.id()).orElseThrow().position()).isEqualTo(GridPoint.ORIGIN);
+        assertThat(context.openDocument().document().component(gate.id()).orElseThrow().position())
+                .isEqualTo(GridPoint.ORIGIN);
         tool.mouseReleased(context, TestToolContext.at(5, 3));
         assertThat(context.openDocument().document().component(gate.id()).orElseThrow().position())
                 .isEqualTo(new GridPoint(3, 1));
@@ -133,7 +136,8 @@ class SelectToolTest {
         String before = context.openDocument().history().undoDescription().toString();
         tool.mouseReleased(context, TestToolContext.at(5, 3));
         assertThat(context.openDocument().history().undoDescription().toString()).isEqualTo(before);
-        assertThat(context.openDocument().document().component(gate.id()).orElseThrow().position()).isEqualTo(GridPoint.ORIGIN);
+        assertThat(context.openDocument().document().component(gate.id()).orElseThrow().position())
+                .isEqualTo(GridPoint.ORIGIN);
     }
 
     @Test
@@ -657,7 +661,8 @@ class SelectToolTest {
     @Test
     void bandEnclosingABusPinsBodyAndValueBoxSelectsIt() {
         Component bus = place(context.openDocument(), StandardComponentTypes.INPUT_PIN, 20, 0, Map.of("width", 8));
-        java.awt.geom.Rectangle2D area = cl.almejo.vsim.ui.canvas.SelectionArea.of(bus, context.openDocument().registry());
+        java.awt.geom.Rectangle2D area = cl.almejo.vsim.ui.canvas.SelectionArea.of(bus,
+                context.openDocument().registry());
         double unit = GridPoint.PIXELS_PER_UNIT;
         context.drag(tool, Math.floor(area.getMinX() / unit) - 1, Math.floor(area.getMinY() / unit) - 1,
                 Math.ceil(area.getMaxX() / unit) + 1, Math.ceil(area.getMaxY() / unit) + 1);

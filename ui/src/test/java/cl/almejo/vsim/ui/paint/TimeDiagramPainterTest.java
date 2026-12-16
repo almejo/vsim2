@@ -88,7 +88,8 @@ class TimeDiagramPainterTest {
     void aConflictIsARedBand() {
         BufferedImage image = draw(samples(12, Value.ZERO, Value.ZERO, Value.ZERO, Value.ONE.withConflict()));
         assertThat(colorAt(image, newest(), center(3))).isEqualTo(scheme.wireConflict());
-        assertThat(colorAt(image, newest(), center(3) - TimeDiagramPainter.SWING + 0.5)).isEqualTo(scheme.wireConflict());
+        assertThat(colorAt(image, newest(), center(3) - TimeDiagramPainter.SWING + 0.5))
+                .isEqualTo(scheme.wireConflict());
     }
 
     @Test
@@ -127,7 +128,8 @@ class TimeDiagramPainterTest {
         BufferedImage image = draw(VisibleState.NONE);
         for (int channel = 0; channel < type.pinCount(); channel++) {
             int written = 0;
-            for (double x = TimeDiagramPainter.plotLeft(); x < TimeDiagramPainter.plotLeft() + TimeDiagramPainter.NAME_COLUMN; x += 0.25) {
+            for (double x = TimeDiagramPainter.plotLeft(); x < TimeDiagramPainter.plotLeft()
+                    + TimeDiagramPainter.NAME_COLUMN; x += 0.25) {
                 for (double y = center(channel) - 2; y < center(channel) + 2; y += 0.25) {
                     if (!colorAt(image, x, y).equals(SCREEN)) {
                         written++;

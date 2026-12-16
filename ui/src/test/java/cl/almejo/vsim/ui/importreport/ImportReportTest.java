@@ -138,7 +138,8 @@ class ImportReportTest {
         assertThat(place.text()).contains("1200").contains("80");
         ImportReport.KindGroup invalid = report.circuits().get(0).kinds().get(1);
         assertThat(invalid.entries().get(0).places()).isEmpty();
-        assertThat(invalid.entries().get(0).explanation()).isEqualTo(Messages.format(LogisimNotes.DRAWING_TOO_BIG, "3"));
+        assertThat(invalid.entries().get(0).explanation())
+                .isEqualTo(Messages.format(LogisimNotes.DRAWING_TOO_BIG, "3"));
     }
 
     @Test
@@ -173,7 +174,8 @@ class ImportReportTest {
     @Test
     void theTextIsTranslated() {
         Messages.initialize(Locale.ENGLISH);
-        ImportReport report = report(ImportNote.about(ImportNote.Kind.APPROXIMATED, "", LogisimNotes.NO_DELAY, "Pin", "2"));
+        ImportReport report = report(ImportNote.about(ImportNote.Kind.APPROXIMATED, "", LogisimNotes.NO_DELAY, "Pin",
+                "2"));
 
         assertThat(report.circuits().get(0).title()).isEqualTo("Whole project");
         assertThat(report.circuits().get(0).kinds().get(0).title()).isEqualTo("Approximated (1)");

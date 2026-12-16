@@ -36,8 +36,8 @@ public final class ComponentPlacement {
      * the pointer is on {@code raw}: the magnet's answer for its box (the ghost of {@link PlaceComponentTool}, a
      * palette drop).
      */
-    public static SnappedPlacement snapped(ToolContext context, ComponentType type, Map<String, Object> presetParameters,
-                                           GridPoint raw, Orientation orientation) {
+    public static SnappedPlacement snapped(ToolContext context, ComponentType type,
+            Map<String, Object> presetParameters, GridPoint raw, Orientation orientation) {
         Component atOrigin = newPart(context, type, PREVIEW_ID, GridPoint.ORIGIN, orientation, presetParameters);
         return SnappedPlacement.ofBox(context, Optional.of(type.bounds(atOrigin)), context.openDocument().registry(),
                 raw);

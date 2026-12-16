@@ -38,7 +38,8 @@ class MultiBitLedPainterTest {
      */
     private static final int LENS_TOLERANCE = 6;
     private static final Comparator<Color> SAME_LENS = (first, second) ->
-            Math.max(Math.abs(first.getRed() - second.getRed()), Math.max(Math.abs(first.getGreen() - second.getGreen()),
+            Math.max(Math.abs(first.getRed() - second.getRed()),
+            Math.max(Math.abs(first.getGreen() - second.getGreen()),
                     Math.abs(first.getBlue() - second.getBlue()))) <= LENS_TOLERANCE ? 0 : 1;
 
     private final PainterRegistry painters = PainterRegistry.standard();
@@ -81,9 +82,11 @@ class MultiBitLedPainterTest {
                     new VisibleState.LedState(Value.of(4, 0b1010)), ColorScheme.LIGHT);
 
             assertThat(lens(image, 4, 3)).as(color).usingComparator(SAME_LENS).isEqualTo(LedPainter.colorFor(color));
-            assertThat(lens(image, 4, 2)).as(color).usingComparator(SAME_LENS).isEqualTo(LedPainter.unlitColorFor(color));
+            assertThat(lens(image, 4, 2)).as(color).usingComparator(SAME_LENS)
+                    .isEqualTo(LedPainter.unlitColorFor(color));
             assertThat(lens(image, 4, 1)).as(color).usingComparator(SAME_LENS).isEqualTo(LedPainter.colorFor(color));
-            assertThat(lens(image, 4, 0)).as(color).usingComparator(SAME_LENS).isEqualTo(LedPainter.unlitColorFor(color));
+            assertThat(lens(image, 4, 0)).as(color).usingComparator(SAME_LENS)
+                    .isEqualTo(LedPainter.unlitColorFor(color));
         }
     }
 
@@ -93,7 +96,8 @@ class MultiBitLedPainterTest {
         BufferedImage zImage = draw(Map.of("width", 4), new VisibleState.LedState(withZ), ColorScheme.LIGHT);
 
         assertThat(lens(zImage, 4, 3)).usingComparator(SAME_LENS).isEqualTo(LedPainter.colorFor("red"));
-        assertThat(lens(zImage, 4, 1)).as("the bit in Z").usingComparator(SAME_LENS).isEqualTo(LedPainter.unlitColorFor("red"));
+        assertThat(lens(zImage, 4, 1)).as("the bit in Z").usingComparator(SAME_LENS)
+                .isEqualTo(LedPainter.unlitColorFor("red"));
         assertThat(lens(zImage, 4, 0)).usingComparator(SAME_LENS).isEqualTo(LedPainter.colorFor("red"));
 
         BufferedImage conflictImage = draw(Map.of("width", 4),
@@ -151,7 +155,8 @@ class MultiBitLedPainterTest {
         BufferedImage narrow = draw(Map.of("width", 6), new VisibleState.LedState(Value.of(1, 1)), ColorScheme.LIGHT);
         assertThat(lens(narrow, 6, 5)).usingComparator(SAME_LENS).isEqualTo(LedPainter.unlitColorFor("red"));
 
-        BufferedImage wide = draw(Map.of("width", 2), new VisibleState.LedState(Value.of(6, 0b111111)), ColorScheme.LIGHT);
+        BufferedImage wide = draw(Map.of("width", 2), new VisibleState.LedState(Value.of(6, 0b111111)),
+                ColorScheme.LIGHT);
         assertThat(lens(wide, 2, 1)).usingComparator(SAME_LENS).isEqualTo(LedPainter.colorFor("red"));
     }
 }

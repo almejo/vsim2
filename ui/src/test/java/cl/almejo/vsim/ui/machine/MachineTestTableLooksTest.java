@@ -118,9 +118,11 @@ class MachineTestTableLooksTest {
         int verdict = model.rows().size() - 1;
         assertThat(near(cells, model.cell(verdict, 3), MachineTestCellPainter.passText(scheme)))
                 .as("a ✓ in the chosen green").isTrue();
-        assertThat(near(cells, model.cell(verdict, 5), MachineTestCellPainter.failText(scheme))).as("a ✗ in the error red").isTrue();
+        assertThat(near(cells, model.cell(verdict, 5), MachineTestCellPainter.failText(scheme)))
+                .as("a ✗ in the error red").isTrue();
         int expected = verdict - 1;
-        assertThat(near(cells, model.cell(expected, 1), MachineTestCellPainter.quiet(scheme))).as("«·» in grey").isTrue();
+        assertThat(near(cells, model.cell(expected, 1), MachineTestCellPainter.quiet(scheme))).as("«·» in grey")
+                .isTrue();
         assertThat(near(cells, model.cell(expected, 1), scheme.wireConflict())).as("never a red x").isFalse();
     }
 

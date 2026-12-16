@@ -151,7 +151,8 @@ class ApplicationExtensionsTest {
                     "Memoria desde archivo…", "Circuito de Logisim (.circ) (beta)…", "Verilog (beta)…");
             assertThat(view.shortcutActions().get("file.importTruthTable"))
                     .isSameAs(importMenu.getItem(1).getAction());
-            assertThat(texts(view.menu(MenuId.EDIT))).containsSubsequence("Deshacer", "Rehacer", "Cortar", "Copiar", "Pegar",
+            assertThat(texts(view.menu(MenuId.EDIT)))
+                    .containsSubsequence("Deshacer", "Rehacer", "Cortar", "Copiar", "Pegar",
                     "Copiar captura", "Crear componente desde selección…", "Actualizar componente…");
         } finally {
             view.dispose();
@@ -197,8 +198,8 @@ class ApplicationExtensionsTest {
             assertThat(view.shortcutActions()).containsKeys("view.cycleGrid", "view.snap", "view.snapToParts",
                     "view.snapToGuides", "view.snapToGridLines", "view.showGuides", "view.addHorizontalGuide",
                     "view.addVerticalGuide", "view.clearGuides", "view.showSheets", "view.busValues",
-                    "view.highlightNet", "view.minimap", "view.magnifier", "view.lens", "view.aiPresent", "view.presentationMode",
-                    "view.showUsedShortcuts");
+                    "view.highlightNet", "view.minimap", "view.magnifier", "view.lens", "view.aiPresent",
+                    "view.presentationMode", "view.showUsedShortcuts");
             assertThat(view.shortcutActions().get("view.snap").getValue(Action.ACCELERATOR_KEY)).isEqualTo(
                     KeyStroke.getKeyStroke(KeyEvent.VK_M, ShortcutCatalog.menuMask() | InputEvent.SHIFT_DOWN_MASK));
             assertThat(view.bottomDock().content()).isPresent();
@@ -239,9 +240,11 @@ class ApplicationExtensionsTest {
     void theSimulationMenuHasRestartTheFixedStepAndTheStepByStepItemsInOrder() {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
-            assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
+            assertThat(texts(view.menu(MenuId.SIMULATION)))
+                    .containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
                     "Avanzar 10 t", "Tamaño del avance…", "Avanzar al próximo evento",
-                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Guardar historia para volver atrás",
+                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
+                    "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
                     "---", "Pausar al detectar cortocircuito");
             assertThat(view.shortcutActions().get("simulation.advance").getValue(Action.ACCELERATOR_KEY))
@@ -260,8 +263,8 @@ class ApplicationExtensionsTest {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         try {
             assertThat(texts(view.menu(MenuId.LOGIC))).containsExactly("Tabla de verdad…", "---",
-                    "Circuito desde tabla de verdad…", "Circuito desde expresiones…", "---", "Practicar Karnaugh…", "---",
-                    "Probar la máquina…", "Convertir a circuito…",
+                    "Circuito desde tabla de verdad…", "Circuito desde expresiones…", "---", "Practicar Karnaugh…",
+                    "---", "Probar la máquina…", "Convertir a circuito…",
                     "¿Qué máquina es?");
             assertThat(view.shortcutActions()).containsKeys("simulation.truthTable", "tools.circuitFromTruthTable",
                     "tools.karnaughPractice", "tools.circuitFromExpressions", "tools.testMachine",
@@ -321,7 +324,8 @@ class ApplicationExtensionsTest {
                     "Siguiente problema", "Problema anterior", "---",
                     "Enmarcar selección", "---",
                     "Crear componente desde selección…", "Actualizar componente…", "Duplicar como otra máquina",
-                    "---", "Ordenar circuito", "Ordenar circuito con opciones…", "Los cables siguen al mover", "Dibujar cables");
+                    "---", "Ordenar circuito", "Ordenar circuito con opciones…", "Los cables siguen al mover",
+                    "Dibujar cables");
         } finally {
             view.dispose();
         }
@@ -435,7 +439,8 @@ class ApplicationExtensionsTest {
         try {
             List<java.awt.Component> bar = Arrays.stream(view.toolBar().getComponents())
                     .filter(child -> !"toolbarOverflow".equals(child.getName())
-                            && !(child instanceof javax.swing.JLabel label && label.getIcon() == null)).toList(); // the » button and the step status label are no controls of their own
+                            && !(child instanceof javax.swing.JLabel label && label.getIcon() == null))
+                            .toList(); // the » button and the step status label are no controls of their own
             AbstractButton save = buttonOn(view, view.actions().save());
             AbstractButton undo = buttonOn(view, view.actions().undo());
             java.awt.Component capture = bar.stream()

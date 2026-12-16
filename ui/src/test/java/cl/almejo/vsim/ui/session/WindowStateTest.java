@@ -76,8 +76,10 @@ class WindowStateTest {
         WindowState state = WindowState.of(new Rectangle(10, 20, 300, 200), true, VIEW);
         assertThat(state).isEqualTo(new WindowState(10, 20, 300, 200, true, VIEW));
         assertThat(state.bounds()).isEqualTo(new Rectangle(10, 20, 300, 200));
-        assertThatThrownBy(() -> new WindowState(0, 0, 0, 200, false, VIEW)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new WindowState(0, 0, 300, -1, false, VIEW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new WindowState(0, 0, 0, 200, false, VIEW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new WindowState(0, 0, 300, -1, false, VIEW))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new WindowState(0, 0, 300, 200, false, null)).isInstanceOf(NullPointerException.class);
     }
 }

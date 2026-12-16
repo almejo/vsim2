@@ -76,7 +76,8 @@ class MemoryLinksScenarioTest {
     private static final ElementId INNER_RAM = new ElementId("c1");
     private static final ElementId SMALL_RAM = new ElementId("c10");
     private static final String OVER_LINK_TEXT = ": usa su propio contenido, no el archivo enlazado";
-    private static final String FOR_NOTHING_TEXT = "guarda contenido propio de una memoria que ya no está en el componente";
+    private static final String FOR_NOTHING_TEXT =
+            "guarda contenido propio de una memoria que ya no está en el componente";
     private static final MemoryContents OWN_CONTENTS = MemoryContents.decode("@0 AA BB CC DD");
 
     @TempDir
@@ -385,7 +386,8 @@ class MemoryLinksScenarioTest {
 
     private Value inverterOutput() {
         String net = circuit.netlist().netForPin(new PinRef(inverter.id(), pinIndex(
-                circuit.registry().require(StandardComponentTypes.BUFFER), inverter, "out"))).orElseThrow().id().value();
+                circuit.registry().require(StandardComponentTypes.BUFFER), inverter, "out"))).orElseThrow().id()
+                .value();
         return circuit.latestSnapshot().netValue(net);
     }
 

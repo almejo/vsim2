@@ -16,8 +16,8 @@ public final class LogisimExportTexts {
     static final String PART_WITH_LABEL = "logisimExport.partWithLabel";
 
     /** Every key of this class, for the bundle check. */
-    public static final List<String> MESSAGE_KEYS = List.of(ACTION, MENU_ITEM, CHOOSE_FILTER, REPORT_TITLE, REPORT_SUMMARY,
-            PROBLEM_TITLE, PROBLEM_UNWRITABLE, PART_WITH_LABEL);
+    public static final List<String> MESSAGE_KEYS = List.of(ACTION, MENU_ITEM, CHOOSE_FILTER, REPORT_TITLE,
+            REPORT_SUMMARY, PROBLEM_TITLE, PROBLEM_UNWRITABLE, PART_WITH_LABEL);
 
     private LogisimExportTexts() {
     }

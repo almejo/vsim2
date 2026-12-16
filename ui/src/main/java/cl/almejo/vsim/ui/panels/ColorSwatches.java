@@ -219,7 +219,8 @@ public final class ColorSwatches<T> extends JPanel {
         @Override
         public Dimension minimumLayoutSize(Container parent) {
             Dimension swatch = swatchSize(parent);
-            int lines = parent.getWidth() <= 0 ? 1 : linesFor(parent.getComponentCount(), swatch.width, parent.getWidth());
+            int lines = parent.getWidth() <= 0 ? 1
+                    : linesFor(parent.getComponentCount(), swatch.width, parent.getWidth());
             return new Dimension(swatch.width, heightOf(Math.max(lines, 1), swatch.height));
         }
 

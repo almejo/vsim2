@@ -155,7 +155,8 @@ class CircuitRendererTest {
         document.add(wire);
         Netlist netlist = new NetlistCompiler(registry).compile(document);
         String netId = netlist.netForWire(wire.id()).orElseThrow().id().value();
-        BufferedImage image = render(snapshot(document.revision(), Map.of(netId, Value.ONE), List.of()), netlist, document.revision());
+        BufferedImage image = render(snapshot(document.revision(), Map.of(netId, Value.ONE), List.of()), netlist,
+                document.revision());
         assertThat(new Color(image.getRGB(24, 8))).isEqualTo(SCHEME.wireOne());
     }
 
@@ -198,8 +199,10 @@ class CircuitRendererTest {
 
     private static int inkInside(BufferedImage image, Rectangle2D area) {
         int count = 0;
-        for (int x = Math.max(0, (int) Math.floor(area.getMinX())); x < Math.min(image.getWidth(), Math.ceil(area.getMaxX())); x++) {
-            for (int y = Math.max(0, (int) Math.floor(area.getMinY())); y < Math.min(image.getHeight(), Math.ceil(area.getMaxY())); y++) {
+        for (int x = Math.max(0, (int) Math.floor(area.getMinX())); x
+                < Math.min(image.getWidth(), Math.ceil(area.getMaxX())); x++) {
+            for (int y = Math.max(0, (int) Math.floor(area.getMinY())); y
+                    < Math.min(image.getHeight(), Math.ceil(area.getMaxY())); y++) {
                 if (image.getRGB(x, y) != SCHEME.background().getRGB()) {
                     count++;
                 }
@@ -632,7 +635,8 @@ assertThat(pinCenter(image, joiner, 3)).isEqualTo(SCHEME.background());
         ComponentType type = registry.typeOf(splitter);
         for (int pinIndex = 0; pinIndex < type.pinCount(); pinIndex++) {
             GridPoint pin = type.pinLocation(splitter, pinIndex);
-            document.add(new Wire(document.newWireId(), pin, new GridPoint(pin.x() + (pinIndex == 0 ? -2 : 2), pin.y())));
+            document.add(new Wire(document.newWireId(), pin,
+                    new GridPoint(pin.x() + (pinIndex == 0 ? -2 : 2), pin.y())));
         }
 
         BufferedImage image = renderCompiled();

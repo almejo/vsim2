@@ -59,7 +59,8 @@ class FrameGesturesTest {
     }
 
     private Component gate(int x, int y) {
-        return place(context.openDocument(), StandardComponentTypes.BUFFER, x, y, Map.of(StandardComponentTypes.NEGATE, true));
+        return place(context.openDocument(), StandardComponentTypes.BUFFER, x, y,
+                Map.of(StandardComponentTypes.NEGATE, true));
     }
 
     private Frame current(Frame frame) {
@@ -559,7 +560,8 @@ class FrameGesturesTest {
         Component inside = gate(16, 4);
         SelectionMoves.detached().nudge(context.openDocument(), Set.of(inside.id()), 1, 0);
         assertThat(current(inside)).isEqualTo(inside);
-        assertThat(context.openDocument().history().undoDescription()).isNotEqualTo(java.util.Optional.of("command.move"));
+        assertThat(context.openDocument().history().undoDescription())
+                .isNotEqualTo(java.util.Optional.of("command.move"));
         SelectionMoves.detached().nudge(context.openDocument(), Set.of(inside.id()), -5, 0);
         assertThat(current(inside).position()).isEqualTo(new GridPoint(11, 4));
     }
@@ -621,8 +623,10 @@ class FrameGesturesTest {
             for (int index = 0; index < 2; index++) {
                 TestToolContext each = contexts.get(index);
                 SelectTool eachTool = tools.get(index);
-                place(each.openDocument(), StandardComponentTypes.BUFFER, 4, 4, Map.of(StandardComponentTypes.NEGATE, true));
-                place(each.openDocument(), StandardComponentTypes.BUFFER, 20, 4, Map.of(StandardComponentTypes.NEGATE, true));
+                place(each.openDocument(), StandardComponentTypes.BUFFER, 4, 4,
+                        Map.of(StandardComponentTypes.NEGATE, true));
+                place(each.openDocument(), StandardComponentTypes.BUFFER, 20, 4,
+                        Map.of(StandardComponentTypes.NEGATE, true));
                 each.click(eachTool, 6, 6);
                 each.drag(eachTool, 6, 6, 9, 8);
                 each.drag(eachTool, 1, 1, 30, 30);

@@ -194,7 +194,8 @@ class PalettePanelTest {
         assertThat(only).isEqualTo(PalettePanel.TopSection.NO_RESULTS);
         palette.searchField().setText("");
         assertThat(((javax.swing.tree.DefaultMutableTreeNode) PalettePanelAccess.tree(palette).getModel().getChild(
-                PalettePanelAccess.tree(palette).getModel().getRoot(), 0)).getUserObject()).isNotEqualTo(PalettePanel.TopSection.NO_RESULTS);
+                PalettePanelAccess.tree(palette).getModel().getRoot(), 0)).getUserObject())
+                .isNotEqualTo(PalettePanel.TopSection.NO_RESULTS);
     }
 
     @Test

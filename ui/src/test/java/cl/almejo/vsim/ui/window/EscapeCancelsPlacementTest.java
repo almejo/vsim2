@@ -82,7 +82,8 @@ class EscapeCancelsPlacementTest {
 
     @Test
     void escapeWithTheFocusOutsideTheCanvasCancelsAFloatingPaste() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().select(gate.id());
         view.selectionActions().duplicate().actionPerformed(
                 new ActionEvent(new Object(), ActionEvent.ACTION_PERFORMED, ""));
@@ -107,7 +108,8 @@ class EscapeCancelsPlacementTest {
 
     @Test
     void withTheSelectToolEscapeInThePaletteOnlyGoesBackToTheCanvas() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true));
         view.canvas().selection().select(gate.id());
 
         // Esc in a tree of the left column gives the canvas the focus (round C); the selection stays

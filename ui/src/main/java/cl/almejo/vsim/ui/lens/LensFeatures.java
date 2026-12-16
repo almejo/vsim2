@@ -319,7 +319,8 @@ public final class LensFeatures {
     private boolean isTheBoundStroke(KeyEvent event) {
         return keyBindings.strokeFor(SHORTCUT)
                 .filter(stroke -> KeyCodes.matches(stroke.getKeyCode(), event)
-                        && (stroke.getModifiers() & KEYBOARD_MODIFIERS) == (event.getModifiersEx() & KEYBOARD_MODIFIERS))
+                        && (stroke.getModifiers() & KEYBOARD_MODIFIERS)
+                        == (event.getModifiersEx() & KEYBOARD_MODIFIERS))
                 .isPresent();
     }
 

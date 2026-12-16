@@ -49,7 +49,8 @@ public final class ExportPdfFeatures extends FileExportFeatures {
         if (!available()) {
             return;
         }
-        PdfExportDialog dialog = new PdfExportDialog(capture(view(), clock, sheetAnchors), () -> capture(view(), clock, sheetAnchors),
+        PdfExportDialog dialog = new PdfExportDialog(capture(view(), clock, sheetAnchors),
+                () -> capture(view(), clock, sheetAnchors),
                 view().services().preferences(), startDirectory(), suggestedName(view().openDocument()),
                 collaborators);
         presenter.present(view(), dialog);

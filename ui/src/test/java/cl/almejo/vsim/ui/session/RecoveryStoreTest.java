@@ -160,11 +160,13 @@ class RecoveryStoreTest {
     void startUpCleaningDeletesOldCopiesAndEmptyAbandonedFoldersButNeverALiveOne() throws IOException {
         Instant now = Instant.now();
         RecoveryStore old = store();
-        old.write(UUID.randomUUID(), "{}", new RecoveryMetadata(Optional.empty(), "viejo", now.minus(Duration.ofDays(31))));
+        old.write(UUID.randomUUID(), "{}",
+                new RecoveryMetadata(Optional.empty(), "viejo", now.minus(Duration.ofDays(31))));
         old.abandon();
         Files.setLastModifiedTime(old.sessionFolder().resolve("lock"), FileTime.from(now.minus(Duration.ofHours(2))));
         RecoveryStore recent = store();
-        recent.write(UUID.randomUUID(), "{}", new RecoveryMetadata(Optional.empty(), "nuevo", now.minus(Duration.ofDays(29))));
+        recent.write(UUID.randomUUID(), "{}",
+                new RecoveryMetadata(Optional.empty(), "nuevo", now.minus(Duration.ofDays(29))));
         recent.abandon();
         RecoveryStore live = store();
         UUID liveDocument = UUID.randomUUID();

@@ -132,7 +132,8 @@ public final class ProblemsController {
                 () -> Animations.enabled(view.services().preferences()));
         this.pulse = new ShortCircuitPulse(() -> view.canvas().highlights(), repaintPanes, System::nanoTime,
                 () -> Animations.enabled(view.services().preferences()));
-        this.connectivityOverlay = new ConnectivityOverlay(openDocument, () -> view.canvas().scheme(), this::linkedFileProblems);
+        this.connectivityOverlay = new ConnectivityOverlay(openDocument, () -> view.canvas().scheme(),
+                this::linkedFileProblems);
         this.navigator = new ProblemNavigator(view::canvas, blink, this::showElsewhere);
         this.panel = new ProblemsPanel(this::describe, navigator::navigateTo, this::quickActionsOf);
 

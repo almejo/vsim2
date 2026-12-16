@@ -71,7 +71,8 @@ class PreferencesDialogTest {
         assertThat(pane.getMessage()).isInstanceOf(javax.swing.JScrollPane.class);
         javax.swing.JScrollPane scroll = (javax.swing.JScrollPane) pane.getMessage();
         assertThat(javax.swing.SwingUtilities.isDescendingFrom(panel, scroll.getViewport())).isTrue();
-        scroll.setSize(900, 150); // less than the widest page, and far less tall than any, as at 200 % on a 1366 x 768 screen
+        scroll.setSize(900,
+                150); // less than the widest page, and far less tall than any, as at 200 % on a 1366 x 768 screen
         scroll.doLayout();
         assertThat(scroll.getVerticalScrollBar().isVisible()).isTrue();
         scroll.getViewport().doLayout();

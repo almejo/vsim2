@@ -116,8 +116,8 @@ public final class MachineMode {
             barTest.setEnabled(!mode.isTesting());
         });
         view.putClientProperty(MachineMode.class, mode);
-        List<Runnable> undos = List.of(hideBarActions, offerFind, offerLens, offerPicture, showProbes, removeMinimap, editing::uninstall,
-                stopFeedingThePanes,
+        List<Runnable> undos = List.of(hideBarActions, offerFind, offerLens, offerPicture, showProbes, removeMinimap,
+                editing::uninstall, stopFeedingThePanes,
                 enableCircuitActions, showPalette, showDiagram, canvas::dispose);
         return () -> mode.uninstall(undos);
     }

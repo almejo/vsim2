@@ -101,7 +101,9 @@ class CanvasNoticeTest {
     @Test
     void aTextWiderThanTheAreaBreaksIntoLinesInsideIt() {
         canvasArea.setSize(300, 600);
-        String text = "«contador» volvió como estaba guardado (hoy, 14:32). Los cambios sin guardar se perdieron al cerrarlo.";
+        String text =
+                "«contador» volvió como estaba guardado (hoy, 14:32). Los cambios sin guardar se perdieron al "
+                + "cerrarlo.";
         CanvasNotice.show(canvasArea, "Hello", CanvasNotice.Position.TOP, Duration.ofSeconds(2), ticker,
                 ticker::now, false);
         int oneLine = notice().getHeight();

@@ -30,6 +30,7 @@ import java.awt.event.ActionListener;
 import java.awt.event.FocusListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.Objects;
@@ -260,7 +261,8 @@ public final class ZoomControl extends JPanel {
         }
         // null while the look and feel swaps the editor on a theme change: the new one comes in a second event
         ComboBoxEditor comboEditor = field.getEditor();
-        editor = comboEditor != null && comboEditor.getEditorComponent() instanceof JTextField textField ? textField : null;
+        editor = comboEditor != null && comboEditor.getEditorComponent() instanceof JTextField textField ? textField
+                : null;
         if (editor == null) {
             return;
         }
@@ -280,6 +282,11 @@ public final class ZoomControl extends JPanel {
         return String.valueOf(description != null ? description : action.getValue(Action.NAME));
     }
 
+    private static boolean changesTheTooltip(PropertyChangeEvent event) {
+        return Action.SHORT_DESCRIPTION.equals(event.getPropertyName())
+                || Action.NAME.equals(event.getPropertyName());
+    }
+
     private JButton iconButton(Action action, String iconName) {
         JButton button = smallButton(action);
         button.setIcon(Icons.get(iconName, ICON_SIZE));
@@ -287,7 +294,7 @@ public final class ZoomControl extends JPanel {
         button.setToolTipText(tooltipOf(action));
         // the action's tooltip changes (its key, why it is off): the button shows the current one
         action.addPropertyChangeListener(event -> {
-            if (Action.SHORT_DESCRIPTION.equals(event.getPropertyName()) || Action.NAME.equals(event.getPropertyName())) {
+            if (changesTheTooltip(event)) {
                 button.setToolTipText(tooltipOf(action));
             }
         });

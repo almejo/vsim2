@@ -190,7 +190,8 @@ public final class SwingLibraryDialogs implements LibraryDialogs {
                 return true;
             }
         } catch (IOException | UnsupportedOperationException | SecurityException
-                 | IllegalArgumentException exception) { // HeadlessException is unsupported; a missing folder is illegal
+                 | IllegalArgumentException exception) {
+            // HeadlessException is unsupported; a missing folder is illegal
             LOGGER.warn("Could not show {} in its folder", file, exception);
         }
         return false;

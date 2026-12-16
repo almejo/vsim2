@@ -120,7 +120,8 @@ public final class ShapeEditorPanel extends JPanel {
     private final MessageLines messages = new MessageLines();
     private List<Line> shownLines = List.of();
     private final PinTable pins = new PinTable();
-    private Supplier<Component> focusOwner = () -> KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+    private Supplier<Component> focusOwner = () -> KeyboardFocusManager.getCurrentKeyboardFocusManager()
+            .getFocusOwner();
     private int canvasFocusRequests;
     private final JSpinner width;
     private final JSpinner height;
@@ -150,7 +151,8 @@ public final class ShapeEditorPanel extends JPanel {
         this.request = request;
         this.preferences = preferences;
         this.scheme = scheme;
-        this.textColors = NoteColorSwatches.of(NoteStyle.Role.TEXT, List.of(NoteColor.values()), NoteColor.NONE, scheme);
+        this.textColors = NoteColorSwatches.of(NoteStyle.Role.TEXT, List.of(NoteColor.values()), NoteColor.NONE,
+                scheme);
         this.textBorders = NoteColorSwatches.of(NoteStyle.Role.BORDER, List.of(NoteColor.values()), NoteColor.NONE,
                 scheme);
         this.figureFills = NoteColorSwatches.of(NoteStyle.Role.BACKGROUND, SymbolPath.FILL_CHOICES, NoteColor.NONE,
@@ -714,7 +716,8 @@ public final class ShapeEditorPanel extends JPanel {
             return false;
         }
         return request.definition().pinout().stream().allMatch(pin -> draft.appearance().pins().stream().anyMatch(
-                placement -> placement.source().equals(pin.source()) && placement.offset().equals(pin.spec().position())));
+                placement -> placement.source().equals(pin.source())
+                && placement.offset().equals(pin.spec().position())));
     }
 
     private boolean locked(ShapeEditScope candidate) {

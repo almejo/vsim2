@@ -474,7 +474,9 @@ class PresentationScenariosTest {
         assertThat(onEditor(() -> circuit.history().canUndo())).isFalse();
 
         // The user places a part of their own while the ghost waits.
-        onEditor(() -> UiTestSupport.place(circuit, StandardComponentTypes.AND, 40, 40, Map.of(StandardComponentTypes.NEGATE, true)));
+        onEditor(() ->
+                UiTestSupport.place(circuit, StandardComponentTypes.AND, 40, 40,
+                Map.of(StandardComponentTypes.NEGATE, true)));
 
         assertThat(call("vsim_await_step", Map.of("taskId", task))).containsEntry("status", "STALE");
         assertThat(onEditor(() -> circuit.document().components())).as("the old ghost was never applied")
@@ -528,11 +530,13 @@ class PresentationScenariosTest {
         assertThat(names).containsExactlyInAnyOrder("guia", "armar", "exponer", "explicar", "revisar", "probar",
                 "componente", "exportar");
         for (String name : names) {
-            McpSchema.GetPromptResult empty = client.getPrompt(McpSchema.GetPromptRequest.builder(name).arguments(Map.of()).build());
+            McpSchema.GetPromptResult empty = client.getPrompt(McpSchema.GetPromptRequest.builder(name)
+                    .arguments(Map.of()).build());
             assertThat(empty.messages()).as("%s with nothing typed after it", name).singleElement()
                     .satisfies(message -> assertThat(message.role()).isEqualTo(McpSchema.Role.USER));
         }
-        McpSchema.ReadResourceResult help = client.readResource(McpSchema.ReadResourceRequest.builder("vsim://ayuda").build());
+        McpSchema.ReadResourceResult help = client.readResource(McpSchema.ReadResourceRequest.builder("vsim://ayuda")
+                .build());
         String helpText = ((McpSchema.TextResourceContents) help.contents().getFirst()).text();
         names.forEach(name -> assertThat(helpText).contains("/mcp__vsim__" + name));
 

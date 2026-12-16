@@ -235,8 +235,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         selectionActions.showNoticesWith(this::showNotice);
         this.palette = new PalettePanel(openDocument.registry(), services.painters(), services.appearance(),
                 this::choosePaletteEntry);
-        this.leftColumn = new LeftColumn(palette, services.preferences(), services.appearance()::interfaceZoom, viewFocus,
-                () -> viewFocus.request(focusTarget()));
+        this.leftColumn = new LeftColumn(palette, services.preferences(), services.appearance()::interfaceZoom,
+                viewFocus, () -> viewFocus.request(focusTarget()));
         createInspectorToggles();
         this.menuBar = actions.createMenuBar();
         indexMenus();
@@ -316,7 +316,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         forEachPane(pane -> pane.addDrawingListener(actions::refresh)); // Deshacer drops a corner while a wire is drawn
         forEachPane(pane -> pane.addDrawingListener(selectionActions::refresh)); // so do Cortar, Copiar and Duplicar
         forEachPane(pane -> pane.addDrawingListener(selectionActions::refreshPaste)); // and Pegar
-        forEachPane(pane -> pane.addDrawingListener(() -> releaseKeyboardWhileDrawing(pane))); // its keys are the path's
+        forEachPane(pane ->
+                pane.addDrawingListener(() -> releaseKeyboardWhileDrawing(pane))); // its keys are the path's
         bindZoomKeys();
         bindEscapeToTheTool();
         palette.setFocusAfterMouseChoice(() -> canvas().requestFocusInWindow());

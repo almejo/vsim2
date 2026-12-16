@@ -142,7 +142,8 @@ class EditorAutomationHostToolsTest {
     void theLayoutCheckMeasuresTextsWithTheEditorsFont() throws Exception {
         OpenDocument document = document("Prueba");
         onEditor(() -> {
-            cl.almejo.vsim.ui.UiTestSupport.place(document, StandardComponentTypes.AND, 0, 0, Map.of(StandardComponentTypes.NEGATE, true));
+            cl.almejo.vsim.ui.UiTestSupport.place(document, StandardComponentTypes.AND, 0, 0,
+                    Map.of(StandardComponentTypes.NEGATE, true));
             document.execute(new AddElementsCommand(List.of(new TextLabel(document.document().newLabelId(),
                     new GridPoint(1, 1), "Prueba: una nota encima de la compuerta"))));
             return null;
@@ -195,7 +196,9 @@ class EditorAutomationHostToolsTest {
     @Test
     void anExportThroughTheHostGoesToTheWindowsExportFolder() throws Exception {
         OpenDocument document = document("Contador");
-        onEditor(() -> cl.almejo.vsim.ui.UiTestSupport.place(document, StandardComponentTypes.AND, 0, 0, Map.of(StandardComponentTypes.NEGATE, true)));
+        onEditor(() ->
+                cl.almejo.vsim.ui.UiTestSupport.place(document, StandardComponentTypes.AND, 0, 0,
+                Map.of(StandardComponentTypes.NEGATE, true)));
         EditorView view = view(document);
         view.services().preferences().setExportDirectory(exportFolder);
 

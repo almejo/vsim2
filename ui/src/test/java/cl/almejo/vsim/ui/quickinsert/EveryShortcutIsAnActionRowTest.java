@@ -43,7 +43,8 @@ class EveryShortcutIsAnActionRowTest {
 
     private static Map<String, String> exceptions() {
         Map<String, String> reasons = new HashMap<>();
-        reasons.put("edit.quickInsert", "it opens the palette itself, on «Componentes»; from «Acciones» Tab goes there");
+        reasons.put("edit.quickInsert",
+                "it opens the palette itself, on «Componentes»; from «Acciones» Tab goes there");
         String nudge = "an arrow-key nudge of the selection: a row for each of the eight would only be noise, and"
                 + " the palette gives the focus back to the canvas, so the keys are the way to use them";
         for (String direction : List.of("Left", "Right", "Up", "Down")) {
@@ -63,7 +64,8 @@ class EveryShortcutIsAnActionRowTest {
         preferences.setLibraryDirectory(Optional.of(directory.resolve("library")));
         LibraryService service = new LibraryService(preferences, new ComponentLibrary(), registry, Runnable::run);
         EditorServices services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
-                preferences, new ComponentLibrary(), Application.editorExtensions(service, SwingLibraryDialogs.INSTANCE));
+                preferences, new ComponentLibrary(),
+                Application.editorExtensions(service, SwingLibraryDialogs.INSTANCE));
         OpenDocument document = OpenDocument.createEmpty(registry);
         EditorView view = new EditorView(document, services, NO_WINDOW);
         try {

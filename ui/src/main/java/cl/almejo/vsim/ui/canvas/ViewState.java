@@ -8,7 +8,8 @@ public record ViewState(double zoom, double centerX, double centerY) {
 
     public ViewState {
         if (!Double.isFinite(zoom) || zoom <= 0 || !Double.isFinite(centerX) || !Double.isFinite(centerY)) {
-            throw new IllegalArgumentException("Not a view state: zoom " + zoom + ", center " + centerX + ", " + centerY);
+            throw new IllegalArgumentException("Not a view state: zoom " + zoom + ", center " + centerX + ", "
+                    + centerY);
         }
     }
 }

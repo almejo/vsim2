@@ -184,7 +184,8 @@ class StickyNotesExtensionTest {
         view.inlineEditor().confirm();
         assertThat(current(free)).isEqualTo(free);
 
-        StickyNote checklist = note(new StickyChecklist(List.of(new StickyItem("a", true), new StickyItem("b", false))));
+        StickyNote checklist = note(new StickyChecklist(List.of(new StickyItem("a", true),
+                new StickyItem("b", false))));
         view.editLabel(checklist);
         view.inlineEditor().area().setText(" \n  ");
         view.inlineEditor().confirm();

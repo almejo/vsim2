@@ -213,7 +213,8 @@ public final class EdgeArrowsHandle implements EdgeHandle {
             return Messages.format("minimap.arrow.problemsOnly", group.problemCount(), direction);
         }
         if (group.hasProblem()) {
-            return Messages.format("minimap.arrow.partsAndProblems", group.partCount(), direction, group.problemCount());
+            return Messages.format("minimap.arrow.partsAndProblems", group.partCount(), direction,
+                    group.problemCount());
         }
         return Messages.format("minimap.arrow.parts", group.partCount(), direction);
     }

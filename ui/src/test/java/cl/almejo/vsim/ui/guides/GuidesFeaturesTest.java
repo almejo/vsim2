@@ -256,7 +256,8 @@ class GuidesFeaturesTest {
 
     @Test
     void aPressBesideAPinOnAGuideStartsAWireAndLeavesTheGuide() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 20, 10, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 20, 10,
+                Map.of(StandardComponentTypes.NEGATE, true));
         GridPoint input = openDocument.registry().typeOf(gate).pinLocation(gate, 0);
         Guide onThePin = new Guide(Orientation.VERTICAL, input.x());
         setGuides(onThePin);
@@ -316,7 +317,8 @@ class GuidesFeaturesTest {
 
     @Test
     void aShiftOrCtrlPressOnAGuideStartsABandAndLeavesTheGuide() {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 30, 20, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 30, 20,
+                Map.of(StandardComponentTypes.NEGATE, true));
         setGuides(HORIZONTAL_10);
         for (int modifiers : new int[] {InputEvent.SHIFT_DOWN_MASK, InputEvent.CTRL_DOWN_MASK}) {
             view.canvas().selection().clear();

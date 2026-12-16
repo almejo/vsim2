@@ -76,7 +76,8 @@ class MemoryMapBlockCountersTest {
         MemoryMapRequest request = request();
         panel.ingest(frame(request, 1, List.of(), 1), true);
 
-        panel.ingest(frame(request, 5, List.of(new MemoryEvent(3 * request.wordsPerCell() + 1, MemoryAccess.READ, 2)), 2), true);
+        panel.ingest(frame(request, 5, List.of(new MemoryEvent(3 * request.wordsPerCell() + 1, MemoryAccess.READ, 2)),
+                2), true);
 
         assertThat(panel.litIntensity(3)).isGreaterThan(0);
         assertThat(panel.litIntensity(4)).isZero();

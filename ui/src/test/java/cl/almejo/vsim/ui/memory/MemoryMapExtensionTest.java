@@ -55,7 +55,8 @@ class MemoryMapExtensionTest {
             int snapshotListenersPlainDisposed = plainView.canvas().snapshotListenerCount();
             int documentListenersPlainDisposed = openDocument.changeListenerCount();
 
-            EditorView view = new EditorView(openDocument, plain.withExtensions(List.of(new MemoryMapExtension(mapView -> new MemoryMapActions() { }))),
+            EditorView view = new EditorView(openDocument,
+                    plain.withExtensions(List.of(new MemoryMapExtension(mapView -> new MemoryMapActions() { }))),
                     NO_WINDOW);
             try {
                 view.inspector().showTab(InspectorPanel.MEMORY_MAP);

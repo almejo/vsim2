@@ -211,7 +211,8 @@ public final class SelectionActions {
             notices.accept(Messages.text("machine.paste.notInACircuit"));
             return;
         }
-        CircuitFragment notes = new CircuitFragment(List.of(), List.of(), NoteTransfer.toTextLabels(piece.get().texts()),
+        CircuitFragment notes = new CircuitFragment(List.of(), List.of(),
+                NoteTransfer.toTextLabels(piece.get().texts()),
                 List.of(), List.of(), NoteTransfer.toStickyNotes(piece.get().notes()));
         if (!piece.get().states().isEmpty()) {
             notices.accept(Messages.text("machine.paste.onlyNotesInCircuit"));

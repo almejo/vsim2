@@ -61,7 +61,8 @@ public final class ShortcutEchoExtension implements EditorExtension {
     /** The real thing: Swing timers, the system clock, the real focus owner and event, this platform's notation. */
     public ShortcutEchoExtension() {
         this(new Seams(() -> FrameTicker.swing(FRAME_MILLISECONDS), System::currentTimeMillis, Animations::enabled,
-                KeyDispatchers.focusManager(), () -> KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner(),
+                KeyDispatchers.focusManager(),
+                () -> KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner(),
                 EventQueue::getCurrentEvent, KeyNames.MAC_NOTATION));
     }
 

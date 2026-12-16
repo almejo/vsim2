@@ -391,7 +391,8 @@ public final class KeyboardPainter implements ComponentPainter {
             double pinY = pin.position().y() * UNIT;
             boolean available = pin.name().equals("AV");
             graphics.setColor(available ? (hasData ? scheme.wireOne() : scheme.wireZero()) : scheme.componentStroke());
-            graphics.fill(new Ellipse2D.Double(pinX - PainterSupport.PIN_DOT_RADIUS, pinY - PainterSupport.PIN_DOT_RADIUS,
+            graphics.fill(new Ellipse2D.Double(pinX - PainterSupport.PIN_DOT_RADIUS,
+                    pinY - PainterSupport.PIN_DOT_RADIUS,
                     2 * PainterSupport.PIN_DOT_RADIUS, 2 * PainterSupport.PIN_DOT_RADIUS));
             Color nameColor = PainterSupport.withAlpha(scheme.text(), PIN_NAME_ALPHA);
             if (pinX >= width) {

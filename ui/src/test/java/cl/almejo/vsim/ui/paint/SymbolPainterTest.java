@@ -299,7 +299,8 @@ class SymbolPainterTest {
         int[] ink = textInk("HHHHHHHHHHHHHHHHHHHH", TextSize.MEDIUM, SIZE);
 
         assertThat(ink[0]).as("starts left of the figure").isLessThan(OFFSET);
-        assertThat(ink[2]).as("ends right of the figure").isGreaterThan(OFFSET + SIZE.width() * GridPoint.PIXELS_PER_UNIT);
+        assertThat(ink[2]).as("ends right of the figure")
+                .isGreaterThan(OFFSET + SIZE.width() * GridPoint.PIXELS_PER_UNIT);
     }
 
     @Test

@@ -72,7 +72,8 @@ final class MemoryInspectorRows implements PropertiesPanel.ComponentRows {
         String link = MemoryLinkPaths.linkOf(component);
         boolean linked = !link.isBlank();
         String where = linked
-                ? Messages.format("memory.inspector.linked", MemoryLinkPaths.displayPath(link, view.openDocument().path()))
+                ? Messages.format("memory.inspector.linked",
+                MemoryLinkPaths.displayPath(link, view.openDocument().path()))
                 : ownPieceName(component.id()).map(piece -> Messages.format("memory.inspector.ownPiece", piece))
                 .orElseGet(() -> Messages.text("memory.inspector.inCircuit"));
         // A long place («Enlazado: …», a wider system font) shortens with «…» instead of widening the panel; the

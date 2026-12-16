@@ -18,8 +18,8 @@ import java.util.Optional;
  * {@code componentStroke}. {@code memoryRead} and {@code memoryWrite} colour the activity of a RAM or ROM (its light,
  * the row of the content window and the badge) for a read and for a write.
  */
-public record ColorScheme(Color background, Color grid, Color gridLine, Color wireZero, Color wireOne, Color wireHighImpedance,
-                          Color wireConflict, Color wireUnknown, Color componentStroke, Color componentFill,
+public record ColorScheme(Color background, Color grid, Color gridLine, Color wireZero, Color wireOne,
+        Color wireHighImpedance, Color wireConflict, Color wireUnknown, Color componentStroke, Color componentFill,
                           Color componentShade, Color shadow, Color text, Color selection, Color preview,
                           Color displayBackground, Color segmentOn, Color segmentOff,
                           Color diagramBackground, Color diagramGrid, Color diagramTrace, Color pad,

@@ -64,7 +64,8 @@ class SelectToolHoverTest {
 
     @Test
     void hoveringASingleBitPinKeepsTheCircleOnly() {
-        place(context.openDocument(), StandardComponentTypes.BUFFER, 10, 8, Map.of(StandardComponentTypes.NEGATE, true));
+        place(context.openDocument(), StandardComponentTypes.BUFFER, 10, 8,
+                Map.of(StandardComponentTypes.NEGATE, true));
         tool.mouseMoved(context, TestToolContext.at(10, 10));
         assertThat(tool.hoverPin()).isEqualTo(new GridPoint(10, 10));
         BufferedImage image = hoverImage();
@@ -74,7 +75,8 @@ class SelectToolHoverTest {
     }
 
     private void startAPathFromThePin() {
-        place(context.openDocument(), StandardComponentTypes.BUFFER, 10, 8, Map.of(StandardComponentTypes.NEGATE, true));
+        place(context.openDocument(), StandardComponentTypes.BUFFER, 10, 8,
+                Map.of(StandardComponentTypes.NEGATE, true));
         tool.mouseMoved(context, TestToolContext.at(10, 10));
         tool.mousePressed(context, TestToolContext.at(10, 10));
         tool.mouseReleased(context, TestToolContext.at(10, 10));

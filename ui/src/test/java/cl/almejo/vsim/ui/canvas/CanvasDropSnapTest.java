@@ -73,7 +73,8 @@ class CanvasDropSnapTest {
 
     private static String gateFragment() {
         try (OpenDocument source = OpenDocument.createEmpty(StandardComponentTypes.registry())) {
-            Component gate = place(source, StandardComponentTypes.BUFFER, 3, 3, Map.of(StandardComponentTypes.NEGATE, true));
+            Component gate = place(source, StandardComponentTypes.BUFFER, 3, 3,
+                    Map.of(StandardComponentTypes.NEGATE, true));
             return new FragmentFormat(source.registry())
                     .write(CircuitFragment.of(source.document(), List.of(gate.id()), source.registry()));
         }
@@ -112,7 +113,8 @@ class CanvasDropSnapTest {
 
     @Test
     void aDragOutBroughtBackSnapsInThePreviewAndInTheMove() throws Exception {
-        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 20, 10, Map.of(StandardComponentTypes.NEGATE, true));
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 20, 10,
+                Map.of(StandardComponentTypes.NEGATE, true));
         canvas.getMouseListeners()[0].mousePressed(
                 mouse(MouseEvent.MOUSE_PRESSED, 176, 96, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1));
         canvas.getMouseMotionListeners()[0].mouseDragged(

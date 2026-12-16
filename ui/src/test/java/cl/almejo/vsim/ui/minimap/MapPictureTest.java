@@ -254,8 +254,8 @@ class MapPictureTest {
         BufferedImage frame = blank();
 
         Graphics2D graphics = frame.createGraphics();
-        picture.paintProblems(graphics, layout, List.of(new MapProblem(new Bounds(5_000, 3_000, 1, 1), "Entrada sin conectar")),
-                COLOURS);
+        picture.paintProblems(graphics, layout,
+                List.of(new MapProblem(new Bounds(5_000, 3_000, 1, 1), "Entrada sin conectar")), COLOURS);
         graphics.dispose();
 
         assertThat(countLike(frame, COLOURS.problem())).isGreaterThanOrEqualTo(5 * 3);

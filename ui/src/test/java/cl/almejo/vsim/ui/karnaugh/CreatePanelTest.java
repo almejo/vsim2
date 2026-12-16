@@ -68,7 +68,8 @@ class CreatePanelTest {
                     .satisfies(frame -> assertThat(frame.title()).isEqualTo("BCD"));
             assertThat(TableCircuits.check(model.spec(), created.fragment(), StandardComponentTypes.registry())
                     .passed()).isTrue();
-            assertThat(created.notice()).as("in the new window's status bar").isEqualTo("✓ El circuito cumple la tabla.");
+            assertThat(created.notice()).as("in the new window's status bar")
+                    .isEqualTo("✓ El circuito cumple la tabla.");
         });
         assertThat(controls().resultText()).isEqualTo("✓ El circuito cumple la tabla.");
         assertThat(target.floating).isEmpty();
@@ -132,7 +133,8 @@ class CreatePanelTest {
                     .containsExactly("A", "B", "C", "D", "P", "M");
         });
         assertThat(controls().resultText()).isEqualTo(
-                "✓ El circuito cumple la tabla. El componente «BCD» irá a «Componentes de este circuito» cuando lo sueltes.");
+                "✓ El circuito cumple la tabla. El componente «BCD» irá a «Componentes de este circuito» cuando lo "
+                + "sueltes.");
         assertThat(target.notices).singleElement().asString().endsWith("Haz clic en el circuito para dejarlo.");
         assertThat(closed).isEqualTo(1);
     }

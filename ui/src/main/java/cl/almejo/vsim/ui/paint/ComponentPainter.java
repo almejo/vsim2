@@ -9,5 +9,6 @@ import java.util.Map;
 /** Draws one kind of component in local document coordinates (origin = component origin, 8 px per grid unit). */
 @FunctionalInterface
 public interface ComponentPainter {
-    void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state, ColorScheme scheme);
+    void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
+            ColorScheme scheme);
 }

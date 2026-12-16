@@ -226,7 +226,8 @@ class MachinePieceRowsTest {
         while (!worker.isEmpty() || !editor.isEmpty()) {
             (worker.isEmpty() ? editor : worker).poll().run();
         }
-        assertThat(latest.labels.get(Messages.text("machine.tests.row")).getText()).isEqualTo("2 pruebas: 1 pasa ✓, 1 falla ✗");
+        assertThat(latest.labels.get(Messages.text("machine.tests.row")).getText())
+                .isEqualTo("2 pruebas: 1 pasa ✓, 1 falla ✗");
     }
 
     @Test

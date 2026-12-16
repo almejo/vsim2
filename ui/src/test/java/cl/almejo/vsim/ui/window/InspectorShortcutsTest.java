@@ -105,7 +105,8 @@ class InspectorShortcutsTest {
                 assertThat(action.getValue(Action.ACCELERATOR_KEY)).isEqualTo(
                         javax.swing.KeyStroke.getKeyStroke(digits[index], InputEvent.ALT_DOWN_MASK));
             }
-            assertThat(((InspectorStrip) view.inspector().strip()).tooltip(InspectorPanel.PROPERTIES)).contains("Alt+3");
+            assertThat(((InspectorStrip) view.inspector().strip()).tooltip(InspectorPanel.PROPERTIES))
+                    .contains("Alt+3");
         } finally {
             uninstall.run();
         }

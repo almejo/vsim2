@@ -66,13 +66,14 @@ class StepExtensionTest {
             assertThat(texts(view.menu(MenuId.SIMULATION))).containsExactly("Iniciar", "Pausar",
                     "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
                     "Avanzar 10 t", "Tamaño del avance…", "Avanzar al próximo evento",
-                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Guardar historia para volver atrás",
+                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
+                    "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
                     "---", "Pausar al detectar cortocircuito");
             int fixedStep = toolBarTexts(view.toolBar()).indexOf("Avanzar 10 t");
             assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 10)).containsExactly(
-                    "Reproducir hacia atrás", "Pausar", "Iniciar", "Reiniciar", "Avanzar 10 t", "arrow", "---", "Guardar historia para volver atrás",
-                    "Retroceder un ciclo de reloj",
+                    "Reproducir hacia atrás", "Pausar", "Iniciar", "Reiniciar", "Avanzar 10 t", "arrow", "---",
+                    "Guardar historia para volver atrás", "Retroceder un ciclo de reloj",
                     "Retroceder al flanco anterior", "Retroceder al evento anterior", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj");
             assertThat(view.shortcutActions()).containsKeys("simulation.stepSize",
@@ -94,7 +95,9 @@ class StepExtensionTest {
 
         second.dispose();
         assertThat(openDocument.historySwitchListenerCount()).isEqualTo(1);
-        assertThat(texts(second.menu(MenuId.SIMULATION))).startsWith("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar", "Avanzar 10 t")
+        assertThat(texts(second.menu(MenuId.SIMULATION)))
+                .startsWith("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
+                "Avanzar 10 t")
                 .doesNotContain("Tamaño del avance…", "Avanzar al próximo evento",
                         "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
                         "Guardar historia para volver atrás", "Retroceder al evento anterior");

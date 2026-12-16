@@ -270,9 +270,11 @@ class TerminalResizeGesturesTest {
         Point2D grip = grip();
 
         tool.mousePressed(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 1, false));
-        tool.mouseReleased(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 1, false));
+        tool.mouseReleased(context,
+                TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 1, false));
         tool.mousePressed(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 2, false));
-        tool.mouseReleased(context, TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 2, false));
+        tool.mouseReleased(context,
+                TestToolContext.event(grip.getX(), grip.getY(), CanvasMouseEvent.PRIMARY, 2, false));
 
         assertThat(columns()).isEqualTo(80);
         assertThat(rows()).isEqualTo(24);

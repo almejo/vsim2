@@ -50,8 +50,8 @@ public final class KarnaughExtension implements EditorExtension {
      */
     public KarnaughExtension(LibraryService service, Supplier<Path> startDirectory, Consumer<Path> chosen) {
         this(KarnaughWizard.Opener.dialog(), TableImportPanel.Opener.dialog(), ExpressionsPanel.Opener.dialog(),
-                TableSources.system(startDirectory, chosen), KarnaughCost.GENERATOR, view -> new ViewCreationTarget(view, service),
-                Background.application());
+                TableSources.system(startDirectory, chosen), KarnaughCost.GENERATOR,
+                view -> new ViewCreationTarget(view, service), Background.application());
     }
 
     /**
@@ -82,7 +82,8 @@ public final class KarnaughExtension implements EditorExtension {
         Action practiceAction = Actions.of(Messages.text("action.karnaughPractice"),
                 () -> opener.open(view, new KarnaughWizard(new KarnaughModel(), cost, target, background,
                         KarnaughWizard.Mode.PRACTICE, animations)));
-        Runnable practiceRemover = MenuSlots.install(view, MenuSlot.KARNAUGH_PRACTICE, practiceAction, PRACTICE_SHORTCUT_ID);
+        Runnable practiceRemover = MenuSlots.install(view, MenuSlot.KARNAUGH_PRACTICE, practiceAction,
+                PRACTICE_SHORTCUT_ID);
         // The truth-table window's «Abrir en el asistente de Karnaugh» opens a wizard on its table.
         view.setTableWizard(spec -> {
             KarnaughModel model = new KarnaughModel();

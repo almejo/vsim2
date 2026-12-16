@@ -174,7 +174,8 @@ class CircuitTreeModelTest {
         add(SubcircuitTypes.typeIdOf("maquina-abc123"), 0, 0, "");
         CircuitTreeNode root = CircuitTreeModel.build("x", document, registry);
 
-        List<CircuitTreeModel.Match> matches = CircuitTreeModel.search(root, new SearchQuery("cuent", false, false).compile());
+        List<CircuitTreeModel.Match> matches = CircuitTreeModel.search(root,
+                new SearchQuery("cuent", false, false).compile());
 
         assertThat(matches).hasSize(1);
         assertThat(matches.getFirst().node().path()).isEqualTo("c1#s1");

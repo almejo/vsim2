@@ -404,7 +404,8 @@ class MachineConvertEntriesTest {
                 Runnable::run); OpenDocument document = MachineFixtures.circuitWithGeneratedMachines(1)) {
             EditorServices services = new EditorServices(PainterRegistry.standard(),
                     new Appearance(ColorScheme.LIGHT), preferences, library, List.of(new TemplatesExtension(service,
-                    new QuietLibraryDialogs()), new MachineModeExtension((snapshot, instancePath) -> Optional.empty())));
+                    new QuietLibraryDialogs()),
+                    new MachineModeExtension((snapshot, instancePath) -> Optional.empty())));
             EditorView view = new EditorView(document, services, NO_WINDOW);
             try {
                 entriesOf(view);

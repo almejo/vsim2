@@ -126,8 +126,8 @@ final class MachineZoomBar extends JPanel {
             Dimension size = super.getPreferredSize();
             int widest = getFontMetrics(getFont()).stringWidth(Messages.format("zoom.percent", WIDEST_PERCENT));
             Insets insets = getInsets();
-            return new Dimension(Math.max(size.width, widest + insets.left + insets.right + UIScale.scale(PERCENT_PADDING)),
-                    size.height);
+            return new Dimension(Math.max(size.width,
+                    widest + insets.left + insets.right + UIScale.scale(PERCENT_PADDING)), size.height);
         }
     }
 }

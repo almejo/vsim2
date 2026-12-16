@@ -91,7 +91,8 @@ public final class TruthTableRunner {
                 }
             });
             if (throwable instanceof Error error) {
-                throw error; // reported to the window first; the worker thread's handler sees it, like the simulation thread
+                // reported to the window first; the worker thread's handler sees it, like the simulation thread
+                throw error;
             }
             return;
         }

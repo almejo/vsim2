@@ -156,7 +156,8 @@ class OverflowToolBarLayoutTest {
         build(8);
         layOutAt(120);
         int[] pressed = {0};
-        JButton firstHidden = (JButton) layout.hidden().stream().filter(JButton.class::isInstance).findFirst().orElseThrow();
+        JButton firstHidden = (JButton) layout.hidden().stream().filter(JButton.class::isInstance).findFirst()
+                .orElseThrow();
         firstHidden.addActionListener(event -> pressed[0]++);
         JMenuItem item = (JMenuItem) layout.overflowMenu().getComponent(0);
         item.doClick(0);

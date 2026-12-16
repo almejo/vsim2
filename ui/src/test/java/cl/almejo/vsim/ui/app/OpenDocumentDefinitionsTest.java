@@ -34,7 +34,8 @@ class OpenDocumentDefinitionsTest {
     void eachDocumentResolvesOnlyItsOwnDefinitions() {
         ComponentTypeRegistry base = StandardComponentTypes.registry();
         String typeId = SubcircuitTypes.typeIdOf(ExampleDefinitions.INVERTER);
-        try (OpenDocument first = OpenDocument.createEmpty(base); OpenDocument second = OpenDocument.createEmpty(base)) {
+        try (OpenDocument first = OpenDocument.createEmpty(base); OpenDocument second =
+                OpenDocument.createEmpty(base)) {
             first.execute(new PutDefinitionsCommand(List.of(ExampleDefinitions.inverter())));
             assertThat(first.registry().find(typeId)).isPresent();
             assertThat(second.registry().find(typeId)).isEmpty();
@@ -71,7 +72,8 @@ class OpenDocumentDefinitionsTest {
             assertThat(reopened.document().definitions()).containsExactly(ExampleDefinitions.inverter());
             assertThat(reopened.registry().find(SubcircuitTypes.typeIdOf(ExampleDefinitions.INVERTER))).isPresent();
             Component led = reopened.document().components().stream()
-                    .filter(component -> component.typeId().equals(StandardComponentTypes.LED)).findFirst().orElseThrow();
+                    .filter(component -> component.typeId().equals(StandardComponentTypes.LED)).findFirst()
+                    .orElseThrow();
             waitUntil(() -> reopened.latestSnapshot().componentState(led.id().value())
                     .equals(new VisibleState.LedState(Value.ZERO)));
         }

@@ -543,7 +543,8 @@ class LensFeaturesTest {
                 .isBetween(160 - factor * (160 - plainCentre) - 1.5, 160 - factor * (160 - plainCentre) + 1.5);
         double plainWidth = inkWidth(plain, 240, 40, 260);
         double lensWidth = inkWidth(magnified, 240, 75, 245);
-        assertThat(lensWidth / plainWidth).as("%s px against %s px", lensWidth, plainWidth).isBetween(factor * 0.87, factor * 1.13);
+        assertThat(lensWidth / plainWidth).as("%s px against %s px", lensWidth, plainWidth)
+                .isBetween(factor * 0.87, factor * 1.13);
         assertThat(differencesOutsideTheLens(plain, magnified, new Point2D.Double(200, 160))).isZero();
     }
 

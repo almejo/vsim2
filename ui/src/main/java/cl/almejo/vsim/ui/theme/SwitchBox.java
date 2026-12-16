@@ -82,7 +82,9 @@ public final class SwitchBox extends JCheckBox {
             }
             int knobSize = trackHeight - 2 * knobMargin;
             int knobX = on ? trackWidth - knobMargin - knobSize : knobMargin;
-            local.setColor(Color.WHITE); // reads on the accent and on the off track (ReadableColors.switchOffTrack: 3:1 or more, light or dark theme)
+            // reads on the accent and on the off track (ReadableColors.switchOffTrack: 3:1 or more,
+            // light or dark theme)
+            local.setColor(Color.WHITE);
             local.fillOval(knobX, top + knobMargin, knobSize, knobSize);
             local.setFont(getFont());
             FontMetrics metrics = local.getFontMetrics();
