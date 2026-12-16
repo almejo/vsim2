@@ -120,6 +120,7 @@ Una línea por función; el detalle está en [docs/funciones.md](docs/funciones.
 ### Formas de onda
 
 - [Formas de onda](docs/funciones/formas-de-onda.md#formas-de-onda): un analizador lógico con canales por red, cursor, zoom y seguimiento; se abre y se cierra con Ver ▸ Paneles ▸ Formas de onda o con su botón en la barra de herramientas, justo después del selector de velocidad.
+- [Arrastrar el momento actual](docs/funciones/formas-de-onda.md#arrastrar-el-momento-actual): la línea roja de «ahora» de las formas de onda se toma por su manija y se arrastra por la historia guardada, hacia atrás o hacia adelante, y el circuito muestra cada instante; clic derecho en las ondas lleva la simulación a un instante. Necesita la historia del circuito prendida.
 
 ### Tabla de verdad, Karnaugh y expresiones
 
