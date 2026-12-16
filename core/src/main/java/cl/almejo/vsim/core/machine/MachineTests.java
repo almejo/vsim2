@@ -139,11 +139,7 @@ public final class MachineTests {
 
     /** The first of {@code p1}, {@code p2}… not in {@code takenIds} (a file's test without an id). */
     public static String freeId(Set<String> takenIds) {
-        int number = 1;
-        while (takenIds.contains(ID_PREFIX + number)) {
-            number++;
-        }
-        return ID_PREFIX + number;
+        return MachineIds.free(ID_PREFIX, 1, takenIds);
     }
 
     /**
