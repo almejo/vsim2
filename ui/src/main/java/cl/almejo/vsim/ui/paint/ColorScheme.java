@@ -261,6 +261,15 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
     }
 
     /**
+     * The thin lines that bound the saved history in the waveforms (its oldest instant, the newest one simulated) and
+     * what is written about them: near white or near black, whichever reads on the diagram background, so they are
+     * not taken for the edge of a signal, which has the trace's colour.
+     */
+    public Color waveEdge() {
+        return readableTextOn(diagramBackground);
+    }
+
+    /**
      * The band of a machine's state in the waves, in the shade that suits the waves' own background (Claro draws its
      * waves on a dark screen, so its bands take the dark shades).
      */

@@ -15,6 +15,7 @@ import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
@@ -171,9 +172,9 @@ class NowHandlePaintingTest {
         BufferedImage plain = plot(axis, usable(300), scheme, 300, trace(0));
 
         assertThat(differences(hatched, plain, 0, 198)).as("veiled and hatched before the edge").isPositive();
-        assertThat(count(hatched, scheme.diagramTrace(), 199, 200, 45, 60)).as("the thin line at the edge")
+        assertThat(count(hatched, scheme.waveEdge(), 199, 200, 45, 60)).as("the thin line at the edge")
                 .isPositive();
-        assertThat(count(plain, scheme.diagramTrace(), 199, 200, 45, 60)).isZero();
+        assertThat(count(plain, scheme.waveEdge(), 199, 200, 45, 60)).isZero();
         assertThat(differences(hatched, plain, 202, WIDTH - 1)).as("nothing after the edge").isZero();
     }
 
@@ -197,9 +198,9 @@ class NowHandlePaintingTest {
         WaveMarks withFuture = new WaveMarks(100, true, false, OptionalLong.empty(), OptionalLong.of(300), false);
         WaveMarks noFuture = new WaveMarks(300, true, false, OptionalLong.empty(), OptionalLong.of(300), false);
 
-        assertThat(count(plot(axis, withFuture, scheme, 300, trace(0)), scheme.diagramTrace(), 299, 300, 45, 60))
+        assertThat(count(plot(axis, withFuture, scheme, 300, trace(0)), scheme.waveEdge(), 299, 300, 45, 60))
                 .isPositive();
-        assertThat(count(plot(axis, noFuture, scheme, 300, trace(0)), scheme.diagramTrace(), 299, 300, 45, 60))
+        assertThat(count(plot(axis, noFuture, scheme, 300, trace(0)), scheme.waveEdge(), 299, 300, 45, 60))
                 .isZero();
     }
 
@@ -216,5 +217,64 @@ class NowHandlePaintingTest {
 
         assertThat(new Color(image.getRGB(84, 36))).as("16 px from the middle: inside").isEqualTo(scheme.waveNow());
         assertThat(new Color(image.getRGB(66, 36))).as("beyond the 32 px of width").isEqualTo(scheme.diagramBackground());
+    }
+
+    @Test
+    void theThinLinesAreNeutralAndReadableInEverySchemeSoTheyAreNotTakenForASignal() {
+        for (String schemeId : ColorSchemes.ids()) {
+            ColorScheme scheme = ColorSchemes.byId(schemeId).orElseThrow();
+            Color edge = scheme.waveEdge();
+            int spread = Math.max(edge.getRed(), Math.max(edge.getGreen(), edge.getBlue()))
+                    - Math.min(edge.getRed(), Math.min(edge.getGreen(), edge.getBlue()));
+            assertThat(spread).as(schemeId + ": a grey").isLessThan(40);
+            assertThat(ReadableColors.contrast(edge, scheme.diagramBackground())).as(schemeId)
+                    .isGreaterThanOrEqualTo(ReadableColors.MINIMUM_TEXT_CONTRAST);
+        }
+    }
+
+    /** A plot of {@code plotHeight} with the two rows and a history that starts at 200, and what is under the rows. */
+    private static BufferedImage withFoot(int plotHeight, OptionalLong historyFrom) {
+        BufferedImage image = new BufferedImage(WIDTH, plotHeight, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        ColorScheme scheme = ColorScheme.LIGHT;
+        graphics.setColor(scheme.diagramBackground());
+        graphics.fillRect(0, 0, WIDTH, plotHeight);
+        WaveMarks marks = new WaveMarks(300, true, false, historyFrom, OptionalLong.empty(), false);
+        WaveformSnapshot snapshot = new WaveformSnapshot(1, 300, Map.of("a", trace(0)));
+        WaveFoot.paintNoHistoryLabel(graphics, scheme,
+                WaveformPainter.withoutHistory(snapshot, List.of("a"), marks, axis(), WIDTH),
+                new Rectangle(0, ROWS_HEIGHT, WIDTH, plotHeight - ROWS_HEIGHT));
+        graphics.dispose();
+        return image;
+    }
+
+    @Test
+    void sinHistoriaIsWrittenUnderTheRowsNeverOverThem() {
+        Color text = ColorScheme.LIGHT.waveEdge();
+        BufferedImage image = withFoot(ROWS_HEIGHT + 40, OptionalLong.of(200));
+
+        assertThat(count(image, text, 0, WIDTH - 1, ROWS_HEIGHT, ROWS_HEIGHT + 39)).isPositive();
+        assertThat(count(image, text, 0, WIDTH - 1, 0, ROWS_HEIGHT - 1)).as("over the rows").isZero();
+        assertThat(count(image, text, 201, WIDTH - 1, 0, ROWS_HEIGHT + 39)).as("after the edge").isZero();
+    }
+
+    @Test
+    void withNoRoomUnderTheRowsOrNothingHatchedSinHistoriaIsLeftOut() {
+        Color text = ColorScheme.LIGHT.waveEdge();
+
+        assertThat(count(withFoot(ROWS_HEIGHT + 6, OptionalLong.of(200)), text, 0, WIDTH - 1, 0, ROWS_HEIGHT + 5))
+                .as("no room").isZero();
+        assertThat(count(withFoot(ROWS_HEIGHT + 40, OptionalLong.empty()), text, 0, WIDTH - 1, 0, ROWS_HEIGHT + 39))
+                .as("the whole history").isZero();
+    }
+
+    @Test
+    void theRowsOfThePlotAreNeverCoveredByTheLabel() {
+        ColorScheme scheme = ColorScheme.LIGHT;
+        TimeAxis axis = axis();
+        WaveMarks withHistory = new WaveMarks(300, true, false, OptionalLong.of(200), OptionalLong.empty(), false);
+
+        assertThat(count(plot(axis, withHistory, scheme, 300, trace(0)), scheme.waveEdge(), 0, 198, 0,
+                ROWS_HEIGHT - 1)).isZero();
     }
 }

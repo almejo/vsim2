@@ -353,7 +353,6 @@ public final class WaveformPanel extends JPanel {
         return cachedValueNames;
     }
 
-    /** Channel id to the colours its values have, for the rows that have them (a machine's state row). */
     /**
      * What the painters need besides the snapshot: usable while the history is on, its oldest instant, the newest
      * simulated one; «lit» and «dragging» stay off until the handle takes the mouse.
@@ -367,6 +366,12 @@ public final class WaveformPanel extends JPanel {
                 OptionalLong.of(displayed.headTime()), false);
     }
 
+    /** The part of the plot whose waves are older than the saved history. */
+    Optional<WaveformPainter.WithoutHistory> withoutHistory() {
+        return WaveformPainter.withoutHistory(displayed, channelIds(), marks(), axis, axis.width());
+    }
+
+    /** Channel id to the colours its values have, for the rows that have them (a machine's state row). */
     Map<String, LongFunction<Optional<StateColor>>> valueColors() {
         rows();
         return cachedValueColors;
@@ -535,9 +540,16 @@ public final class WaveformPanel extends JPanel {
 
     /**
      * As {@link #hoverText(double)}; over a named row (a machine's state) the name of its value there comes first, in
-     * full, «AMARILLO · t = 12», since a narrow band shows it shortened.
+     * full, «AMARILLO · t = 12», since a narrow band shows it shortened. Where the history does not reach, «sin
+     * historia» goes before all that: its label under the rows needs a room there may not be.
      */
     String hoverText(double x, int y) {
+        String text = valueAndTimeText(x, y);
+        return withoutHistory().filter(part -> part.contains(x)).isPresent()
+                ? Messages.format("waveform.valueHover", Messages.text("waveform.noHistory"), text) : text;
+    }
+
+    private String valueAndTimeText(double x, int y) {
         String time = hoverText(x);
         Optional<String> channelId = probeAt(y);
         LongFunction<String> names = channelId.map(valueNames()::get).orElse(null);

@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.document.ProbeTarget;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.ChannelTrace;
 import cl.almejo.vsim.core.waveform.Trace;
@@ -41,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.perform;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.UiTestSupport.texts;
@@ -660,5 +662,24 @@ class WaveformPanelTest {
         }
         assertThat(outlinePixels).isPositive();
         assertThat(new Color(image.getRGB(middle, ruler.getHeight() - 1))).isNotEqualTo(panel.scheme().diagramBackground());
+    }
+
+    @Test
+    void theTooltipOverWhatTheHistoryDoesNotReachSaysSo() {
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 8, Map.of("time-up", 3, "time-down", 2));
+        openDocument.pause();
+        List<String> ids = chain();
+        openDocument.step(1_000);
+        openDocument.setHistory(true, HistoryLimits.of(64L * 1024 * 1024)); // it starts here, after the first waves
+        openDocument.step(1_000);
+        long end = awaitSimulation(openDocument).time();
+        waitUntil(() -> openDocument.latestWaveforms().time() == end);
+        panel.axis().setWidth(400);
+        panel.axis().fit(end - 2_000, end);
+        panel.display(openDocument.latestWaveforms());
+
+        assertThat(ids).isNotEmpty();
+        assertThat(panel.hoverText(panel.axis().xOf(end - 1_500), 5)).startsWith("sin historia · t = ");
+        assertThat(panel.hoverText(panel.axis().xOf(end - 500), 5)).startsWith("t = ");
     }
 }

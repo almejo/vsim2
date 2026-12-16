@@ -6,7 +6,6 @@ import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
 import cl.almejo.vsim.ui.canvas.BusValueText;
-import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 
 import javax.swing.UIManager;
@@ -56,7 +55,7 @@ public final class WaveformPainter {
     private static final int BAND_ALPHA = 72;
     /** The veil and the hatch over what was recorded before the history's oldest instant. */
     private static final int VEIL_ALPHA = 176;
-    private static final int HISTORY_HATCH_ALPHA = 70;
+    private static final int HISTORY_HATCH_ALPHA = 46;
     private static final int HISTORY_HATCH_SPACING = 9;
     private static final BasicStroke HIGH_IMPEDANCE = new BasicStroke(1f, BasicStroke.CAP_BUTT,
             BasicStroke.JOIN_MITER, 10f, new float[]{3f, 3f}, 0f);
@@ -155,7 +154,8 @@ public final class WaveformPainter {
             }
         }
         paintDimmedFuture(graphics, marks.now(), snapshot.headTime(), axis, width, height, scheme);
-        paintNoHistory(graphics, snapshot, channelIds, marks, axis, width, height, scheme);
+        withoutHistory(snapshot, channelIds, marks, axis, width)
+                .ifPresent(part -> paintNoHistory(graphics, part, height, scheme));
         paintNewest(graphics, marks, axis, width, height, scheme);
         paintNow(graphics, marks, axis, width, height, scheme);
         OptionalLong cursor = axis.cursor();
@@ -181,9 +181,7 @@ public final class WaveformPainter {
         if (left >= width) {
             return;
         }
-        Color background = scheme.diagramBackground();
-        graphics.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(),
-                FUTURE_VEIL_ALPHA));
+        graphics.setColor(translucent(scheme.diagramBackground(), FUTURE_VEIL_ALPHA));
         graphics.fill(new Rectangle2D.Double(left, 0, width - left, height));
     }
 
@@ -202,7 +200,7 @@ public final class WaveformPainter {
         Color color = marks.usable() ? scheme.waveNow() : scheme.waveNowOff();
         if (marks.lit() || marks.dragging()) {
             double band = scaled(BAND_WIDTH);
-            graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), BAND_ALPHA));
+            graphics.setColor(translucent(color, BAND_ALPHA));
             graphics.fill(new Rectangle2D.Double(left + scaled(NOW_WIDTH) / 2.0 - band / 2, 0, band, height));
         }
         graphics.setColor(color);
@@ -225,73 +223,62 @@ public final class WaveformPainter {
         }
         double x = Math.floor(axis.xOf(marks.newest().getAsLong()));
         if (x >= 0 && x < width) {
-            graphics.setColor(scheme.diagramTrace());
+            graphics.setColor(scheme.waveEdge());
             graphics.fill(new Rectangle2D.Double(x, 0, Math.max(1, scaled(1)), height));
         }
     }
 
+    /** The part of the plot, from {@code left} to {@code right}, whose waves are older than the saved history. */
+    record WithoutHistory(double left, double right, boolean edgeVisible) {
+
+        boolean contains(double x) {
+            return x >= left && x < right;
+        }
+    }
+
     /**
-     * What was recorded before the oldest instant the history keeps (where there are waves) is veiled and hatched,
-     * with a thin line at the edge and «sin historia» where it fits.
+     * Where what was recorded before the oldest instant the history keeps is in the plot; empty where there are no
+     * waves before it, or with them out of sight.
      */
-    private static void paintNoHistory(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds,
-                                       WaveMarks marks, TimeAxis axis, int width, int height, ColorScheme scheme) {
+    static Optional<WithoutHistory> withoutHistory(WaveformSnapshot snapshot, List<String> channelIds,
+                                                   WaveMarks marks, TimeAxis axis, int width) {
         if (marks.historyFrom().isEmpty()) {
-            return;
+            return Optional.empty();
         }
         long oldest = marks.historyFrom().getAsLong();
         OptionalLong firstWave = channelIds.stream().map(snapshot::trace).flatMap(Optional::stream)
                 .map(Trace::firstTime).flatMapToLong(OptionalLong::stream).min();
         if (firstWave.isEmpty() || firstWave.getAsLong() >= oldest) {
-            return;
+            return Optional.empty();
         }
         double edge = Math.floor(axis.xOf(oldest));
-        double from = Math.max(0, Math.floor(axis.xOf(firstWave.getAsLong())));
-        double to = Math.min(edge, width);
-        if (to <= from) {
-            return;
-        }
+        double left = Math.max(0, Math.floor(axis.xOf(firstWave.getAsLong())));
+        double right = Math.min(edge, width);
+        return right <= left ? Optional.empty() : Optional.of(new WithoutHistory(left, right, edge < width));
+    }
+
+    /** {@link #withoutHistory} is veiled and hatched, with a thin line at the edge; {@link WaveFoot} names it. */
+    private static void paintNoHistory(Graphics2D graphics, WithoutHistory part, int height, ColorScheme scheme) {
         Shape clip = graphics.getClip();
-        graphics.clip(new Rectangle2D.Double(from, 0, to - from, height));
-        Color background = scheme.diagramBackground();
-        graphics.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(), VEIL_ALPHA));
-        graphics.fill(new Rectangle2D.Double(from, 0, to - from, height));
-        Color trace = scheme.diagramTrace();
-        graphics.setColor(new Color(trace.getRed(), trace.getGreen(), trace.getBlue(), HISTORY_HATCH_ALPHA));
+        Rectangle2D area = new Rectangle2D.Double(part.left(), 0, part.right() - part.left(), height);
+        graphics.clip(area);
+        graphics.setColor(translucent(scheme.diagramBackground(), VEIL_ALPHA));
+        graphics.fill(area);
+        graphics.setColor(translucent(scheme.waveEdge(), HISTORY_HATCH_ALPHA));
         graphics.setStroke(LINE);
         double spacing = scaled(HISTORY_HATCH_SPACING);
-        for (double x = Math.floor((from - height) / spacing) * spacing; x < to; x += spacing) {
+        for (double x = Math.floor((part.left() - height) / spacing) * spacing; x < part.right(); x += spacing) {
             graphics.draw(new Line2D.Double(x, height, x + height, 0));
         }
         graphics.setClip(clip);
-        if (edge >= 0 && edge < width) {
-            graphics.setColor(trace);
-            graphics.fill(new Rectangle2D.Double(edge, 0, Math.max(1, scaled(1)), height));
-            paintNoHistoryLabel(graphics, from, edge, height, scheme);
+        if (part.edgeVisible()) {
+            graphics.setColor(scheme.waveEdge());
+            graphics.fill(new Rectangle2D.Double(part.right(), 0, Math.max(1, scaled(1)), height));
         }
     }
 
-    /** «sin historia» at the foot of the hatched part, against the background, when it fits there. */
-    private static void paintNoHistoryLabel(Graphics2D graphics, double from, double edge, int height,
-                                            ColorScheme scheme) {
-        Font font = UIManager.getFont("Label.font");
-        if (font == null) {
-            return;
-        }
-        graphics.setFont(font.deriveFont(busTextSize()));
-        FontMetrics metrics = graphics.getFontMetrics();
-        String label = Messages.text("waveform.noHistory");
-        int padding = scaled(4);
-        int room = metrics.stringWidth(label) + 2 * padding;
-        if (edge - from < room + padding) {
-            return;
-        }
-        double left = edge - room - padding;
-        double top = height - metrics.getHeight() - padding;
-        graphics.setColor(scheme.diagramBackground());
-        graphics.fill(new Rectangle2D.Double(left, top, room, metrics.getHeight() + padding));
-        graphics.setColor(scheme.diagramTrace());
-        graphics.drawString(label, (float) (left + padding), (float) (top + metrics.getAscent()));
+    private static Color translucent(Color color, int alpha) {
+        return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
     /** Where the line of «now» starts: inside the plot when now is its right edge; past {@code width} out of sight. */

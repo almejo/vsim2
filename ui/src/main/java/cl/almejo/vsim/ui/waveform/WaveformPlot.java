@@ -102,6 +102,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
             graphics2D.fillRect(0, 0, getWidth(), getHeight());
             WaveformPainter.paint(graphics2D, panel.displayed(), panel.channelIds(), axis, getWidth(),
                     panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors(), panel.marks());
+            WaveFoot.paintNoHistoryLabel(graphics2D, panel.scheme(), panel.withoutHistory(), foot());
             if (showsEmptyHint()) {
                 paintEmptyHint(graphics2D);
             }
@@ -111,6 +112,12 @@ final class WaveformPlot extends JComponent implements Scrollable {
         } finally {
             graphics2D.dispose();
         }
+    }
+
+    /** The strip under the rows; without height while they fill the plot. */
+    private Rectangle foot() {
+        int rowsHeight = panel.channelIds().size() * WaveformPainter.rowHeight();
+        return new Rectangle(0, rowsHeight, getWidth(), Math.max(0, getHeight() - rowsHeight));
     }
 
     /**
