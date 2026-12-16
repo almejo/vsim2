@@ -243,7 +243,8 @@ public final class WireFollow {
     }
 
     private static boolean touches(List<NewContact> contacts, List<Wire> pieces) {
-        return contacts.stream().anyMatch(contact -> pieces.stream().anyMatch(piece -> piece.contains(contact.point())));
+        return contacts.stream()
+                .anyMatch(contact -> pieces.stream().anyMatch(piece -> piece.contains(contact.point())));
     }
 
     private Draft build(Set<ElementId> flipped) {

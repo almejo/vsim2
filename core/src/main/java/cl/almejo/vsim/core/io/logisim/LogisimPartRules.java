@@ -359,7 +359,8 @@ final class LogisimPartRules {
                 draft.approximated(LogisimNotes.ONE_HOT_XOR, String.valueOf(inputs));
             }
         } else if (negatedInputs.size() == inputs) {
-            type = operation.equals(StandardComponentTypes.AND) ? StandardComponentTypes.OR : StandardComponentTypes.AND;
+            type = operation.equals(StandardComponentTypes.AND) ? StandardComponentTypes.OR
+                    : StandardComponentTypes.AND;
             negate = !negate;
         } else if (!negatedInputs.isEmpty()) {
             draft.extras(extras -> extras.withNotInFront(negatedInputs))

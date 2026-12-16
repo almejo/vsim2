@@ -324,7 +324,8 @@ public final class BitGroups {
     /** The bit {@code text} names, -1 when it is not a number of at most {@link #MAXIMUM_DIGITS} digits. */
     private static int bitNumber(String text) {
         String digits = text.strip();
-        if (digits.isEmpty() || digits.length() > MAXIMUM_DIGITS || !digits.chars().allMatch(character -> character >= '0' && character <= '9')) {
+        if (digits.isEmpty() || digits.length() > MAXIMUM_DIGITS
+                || !digits.chars().allMatch(character -> character >= '0' && character <= '9')) {
             return -1;
         }
         return Integer.parseInt(digits);

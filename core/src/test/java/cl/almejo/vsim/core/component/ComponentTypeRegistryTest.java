@@ -36,7 +36,8 @@ class ComponentTypeRegistryTest {
         assertThat(registry.find("subcircuit:adder")).containsSame(dynamic);
         assertThat(registry.require("subcircuit:adder")).isSameAs(dynamic);
         assertThat(registry.all()).extracting(ComponentType::id).containsExactly("and");
-        assertThatThrownBy(() -> registry.require("subcircuit:other")).isInstanceOf(UnknownComponentTypeException.class);
+        assertThatThrownBy(() -> registry.require("subcircuit:other"))
+                .isInstanceOf(UnknownComponentTypeException.class);
     }
 
     @Test

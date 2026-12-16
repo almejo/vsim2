@@ -118,7 +118,8 @@ public final class DefinitionBuilder {
     }
 
     /** Top-left of the selection's bounds: where the replacing instance goes. */
-    public static GridPoint origin(CircuitDocument document, Collection<ElementId> ids, ComponentTypeRegistry registry) {
+    public static GridPoint origin(CircuitDocument document, Collection<ElementId> ids,
+            ComponentTypeRegistry registry) {
         Set<ElementId> wanted = withoutStickyNotes(document, ids);
         List<DocumentElement> selected = document.elements().stream()
                 .filter(element -> wanted.contains(element.id()))

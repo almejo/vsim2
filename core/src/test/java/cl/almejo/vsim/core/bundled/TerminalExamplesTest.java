@@ -18,7 +18,8 @@ class TerminalExamplesTest {
 
     private static String screen(ExampleSimulation simulation) {
         Component terminal = simulation.component("Terminal", StandardComponentTypes.TERMINAL);
-        return simulation.engine().terminal(terminal.id().value()).orElseThrow().screen().frame().text().stripTrailing();
+        return simulation.engine().terminal(terminal.id().value()).orElseThrow().screen().frame().text()
+                .stripTrailing();
     }
 
     private static ExampleSimulation started() {

@@ -94,7 +94,8 @@ class VerilogLayoutTest {
                 .mapToInt(component -> bounds(registry, component).x()).min().orElseThrow();
         for (Component part : parts) {
             if (!part.typeId().equals(StandardComponentTypes.OUTPUT_PIN)) {
-                assertThat(bounds(registry, part).maximumX()).as("%s left of the outputs", part).isLessThan(leftmostOutput);
+                assertThat(bounds(registry, part).maximumX()).as("%s left of the outputs", part)
+                        .isLessThan(leftmostOutput);
             }
         }
     }

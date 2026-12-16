@@ -133,7 +133,8 @@ class MachineChannelsTest {
 
         int statePin = type.pinIndexOf(StateMachineTypes.STATE_PIN_NAME).orElseThrow();
         assertThat(driven).containsKey(statePin);
-        assertThat(driven.get(statePin).width()).isEqualTo(StateMachineTypes.stateWidth(MachineExamples.twoOnesDetector()));
+        assertThat(driven.get(statePin).width())
+                .isEqualTo(StateMachineTypes.stateWidth(MachineExamples.twoOnesDetector()));
     }
 
     @Test

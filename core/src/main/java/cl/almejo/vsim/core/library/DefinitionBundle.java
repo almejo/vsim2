@@ -25,7 +25,8 @@ public record DefinitionBundle(ComponentDefinition root, List<ComponentDefinitio
                 ? Optional.of(root) : Optional.ofNullable(byId.get(id)));
     }
 
-    public static DefinitionBundle of(ComponentDefinition root, Function<String, Optional<ComponentDefinition>> lookup) {
+    public static DefinitionBundle of(ComponentDefinition root,
+            Function<String, Optional<ComponentDefinition>> lookup) {
         List<ComponentDefinition> closure = DefinitionGraph.closure(List.of(root.id()),
                 id -> id.equals(root.id()) ? Optional.of(root) : lookup.apply(id));
         return new DefinitionBundle(root, closure.subList(0, closure.size() - 1));

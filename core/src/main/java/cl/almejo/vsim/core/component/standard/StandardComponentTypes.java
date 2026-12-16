@@ -216,7 +216,8 @@ public final class StandardComponentTypes {
                 List.of(PinSpec.output("out", 2, 2)),
                 List.of(ParameterSpec.integer("time-up", 1000, 1, 1_000_000_000),
                         ParameterSpec.integer("time-down", 1000, 1, 1_000_000_000)),
-                parameters -> new ClockBehavior((Integer) parameters.get("time-up"), (Integer) parameters.get("time-down"))));
+                parameters ->
+                new ClockBehavior((Integer) parameters.get("time-up"), (Integer) parameters.get("time-down"))));
         registry.register(ComponentType.parameterized(SWITCH, ComponentCategory.INPUT_OUTPUT,
                 List.of(ParameterSpec.integer(WIDTH, 1, MultiBitLayout.MINIMUM_WIDTH, MultiBitLayout.MAXIMUM_WIDTH),
                         MultiBitLayout.sideParameter(MultiBitLayout.RIGHT),
@@ -224,7 +225,8 @@ public final class StandardComponentTypes {
                         ParameterSpec.choice(SIGNEDNESS, SIGNEDNESS_UNSIGNED,
                                 List.of(SIGNEDNESS_UNSIGNED, SIGNEDNESS_SIGNED)).asDisplayOnly(),
                         ParameterSpec.text(VALUE, "1", SwitchBehavior::normalizeValue).asLiveValue()),
-                parameters -> switchShape((Integer) parameters.get(WIDTH), (String) parameters.get(MultiBitLayout.SIDE)),
+                parameters ->
+                switchShape((Integer) parameters.get(WIDTH), (String) parameters.get(MultiBitLayout.SIDE)),
                 StandardComponentTypes::checkSwitch,
                 parameters -> new SwitchBehavior(SwitchBehavior.parseNumber((String) parameters.get(VALUE),
                         (Integer) parameters.get(WIDTH)))));

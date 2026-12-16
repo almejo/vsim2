@@ -168,7 +168,8 @@ class FlipFlopsTest {
         for (String typeId : SequentialTypes.FLIP_FLOPS) {
             ComponentType type = registry.require(typeId);
             assertThat(type.category()).as(typeId).isEqualTo(ComponentCategory.SEQUENTIAL);
-            assertThat(type.size()).as(typeId).isEqualTo(registry.require(StandardComponentTypes.FLIP_FLOP_DATA).size());
+            assertThat(type.size()).as(typeId)
+                    .isEqualTo(registry.require(StandardComponentTypes.FLIP_FLOP_DATA).size());
         }
         for (String typeId : List.of(SequentialTypes.FLIP_FLOP_JK, SequentialTypes.FLIP_FLOP_T,
                 SequentialTypes.FLIP_FLOP_SR)) {

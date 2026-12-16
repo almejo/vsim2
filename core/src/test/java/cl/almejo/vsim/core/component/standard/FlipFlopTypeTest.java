@@ -52,7 +52,8 @@ class FlipFlopTypeTest {
      * Q after one falling edge with {@code bits} on the data pins, Q being {@code before} first; empty when Q and Q̅
      * are no code (equal, or undefined).
      */
-    private static Optional<Boolean> simulated(ComponentType component, FlipFlopType type, boolean before, List<Boolean> bits) {
+    private static Optional<Boolean> simulated(ComponentType component, FlipFlopType type, boolean before,
+            List<Boolean> bits) {
         int clock = pinNamed(component, SequentialTypes.CLOCK_PIN);
         GateHarness harness = new GateHarness(type.typeId()).advance(2);
         if (before) {

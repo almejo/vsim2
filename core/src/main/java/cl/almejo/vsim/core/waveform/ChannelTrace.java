@@ -134,7 +134,8 @@ public final class ChannelTrace {
         if (published == null) {
             List<Chunk> chunks = new ArrayList<>(fullChunks);
             if (tailSize > 0) {
-                chunks.add(new Chunk(Arrays.copyOf(tailTimes, tailSize), Arrays.copyOf(tailValues, tailSize), tailSize));
+                chunks.add(new Chunk(Arrays.copyOf(tailTimes, tailSize), Arrays.copyOf(tailValues, tailSize),
+                        tailSize));
             }
             published = new Trace(width, chunks, truncated);
         }

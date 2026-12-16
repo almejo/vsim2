@@ -142,7 +142,8 @@ class HistoryMeasurementTest {
             engine.advance(chunk);
             chunks++;
             if (subject.typeInto() != null && chunks % 25 == 0) {
-                engine.apply(new SimulationInput.TypeBytes(subject.typeInto(), new byte[] {(byte) ('a' + chunks % 26)}));
+                engine.apply(new SimulationInput.TypeBytes(subject.typeInto(),
+                        new byte[] {(byte) ('a' + chunks % 26)}));
             }
         }
         return System.nanoTime() - start;
@@ -176,7 +177,8 @@ class HistoryMeasurementTest {
                 new Subject("hola-terminal (typing)", () -> bundled("hola-terminal"), 2_000_000, keyboardId()),
                 new Subject("big (" + BIG_STAGES + " stages)", () -> bigCircuit(BIG_STAGES), 1_000_000, null));
         System.out.println("## Per circuit (median of " + REPETITIONS + " runs; heap = retained by the history)\n");
-        System.out.println("| circuit | parts/pins/nets | EVENTS_PER_PHOTO | events | photos≈ | est. B/step | heap B/step |"
+        System.out.println(
+                "| circuit | parts/pins/nets | EVENTS_PER_PHOTO | events | photos≈ | est. B/step | heap B/step |"
                 + " steps in 64 MB (est.) | steps in 64 MB (heap) | photo ms | rewind EVENT ms (med/max) |"
                 + " rewind CYCLE ms (med/max) | forward off ms | forward on ms | slowdown |");
         System.out.println("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
@@ -221,13 +223,16 @@ class HistoryMeasurementTest {
             List<Long> cycleRewinds = new ArrayList<>();
             sampleRewinds(measured, subject, eventsPerPhoto, eventRewinds, cycleRewinds);
             long photoNanos = photoTime(subject, eventsPerPhoto);
-            System.out.println("| " + subject.name() + " | " + shapeText + " | " + eventsPerPhoto + " | " + eventsReached
-                    + " | " + photos + " | " + String.format("%.2f (%d steps, %.2f B/event)", estimatedPerStep, summary.steps(),
+            System.out.println("| " + subject.name() + " | " + shapeText + " | " + eventsPerPhoto + " | "
+                    + eventsReached
+                    + " | " + photos + " | "
+                    + String.format("%.2f (%d steps, %.2f B/event)", estimatedPerStep, summary.steps(),
                     (double) summary.bytes() / Math.max(1, summary.head().orElseThrow().eventsRun()
                             - summary.oldest().orElseThrow().eventsRun())) + " | "
                     + String.format("%.2f", heapPerStep) + " | "
                     + (estimatedPerStep == 0 ? "-" : (long) (SIXTY_FOUR_MEGABYTES / estimatedPerStep)) + " | "
-                    + (heapPerStep == 0 ? "-" : (long) (SIXTY_FOUR_MEGABYTES / heapPerStep)) + " | " + millis(photoNanos) + " | "
+                    + (heapPerStep == 0 ? "-" : (long) (SIXTY_FOUR_MEGABYTES / heapPerStep)) + " | "
+                    + millis(photoNanos) + " | "
                     + millis(median(eventRewinds)) + "/" + millis(Collections.max(eventRewinds)) + " | "
                     + millis(median(cycleRewinds)) + "/" + millis(Collections.max(cycleRewinds)) + " | "
                     + millis(offMedian) + " | " + millis(onMedian) + " | "
@@ -241,7 +246,8 @@ class HistoryMeasurementTest {
      */
     @Test
     void measureTheRewindTimeByPhotoInterval() {
-        System.out.println("| circuit | events per photo | rewind EVENT ms (med/max) | rewind CYCLE ms (med/max) | load |");
+        System.out.println(
+                "| circuit | events per photo | rewind EVENT ms (med/max) | rewind CYCLE ms (med/max) | load |");
         System.out.println("|---|---|---|---|---|");
         for (Subject subject : List.of(new Subject("counter-4-bits", () -> bundled("counter-4-bits"), 1_000_000, null),
                 new Subject("big (" + BIG_STAGES + " stages)", () -> bigCircuit(BIG_STAGES), 1_000_000, null))) {
@@ -334,7 +340,9 @@ class HistoryMeasurementTest {
     /** What the per-pin and per-net snapshots weigh in one state of each circuit, against the whole state. */
     @Test
     void measureTheWeightOfPinAndNetSnapshots() {
-        System.out.println("\n## Pin and net snapshots in one state (estimated bytes; unchanged ones are shared between photos)\n");
+        System.out.println(
+                "\n## Pin and net snapshots in one state (estimated bytes; unchanged ones are shared between "
+                + "photos)\n");
         System.out.println("| circuit | whole state | pins | nets | pins+nets share |");
         System.out.println("|---|---|---|---|---|");
         for (Supplier<SimulationEngine> supplier : List.<Supplier<SimulationEngine>>of(() -> bundled("ram-fill"),
@@ -402,7 +410,8 @@ class HistoryMeasurementTest {
     }
 
     /** What one timed run gave. */
-    private record Outcome(long nanos, long cpuNanos, long events, HistorySummary summary, long heapBytes, SimulationEngine engine) {
+    private record Outcome(long nanos, long cpuNanos, long events, HistorySummary summary, long heapBytes,
+            SimulationEngine engine) {
     }
 
     private static SimulationEngine engineOf(CircuitDocument document) {
@@ -510,10 +519,12 @@ class HistoryMeasurementTest {
                 outcomes.get(index).add(outcome);
                 loads.get(index).add(before + ">" + Files.readString(Path.of("/proc/loadavg")).split(" ")[0]);
                 System.out.println("  run " + (repetition + 1) + " " + settings.get(index).name() + ": "
-                        + millis(outcome.nanos()) + " ms wall, " + millis(outcome.cpuNanos()) + " ms cpu, " + outcome.events() + " events, load " + loads.get(index)
+                        + millis(outcome.nanos()) + " ms wall, " + millis(outcome.cpuNanos()) + " ms cpu, "
+                        + outcome.events() + " events, load " + loads.get(index)
                         .get(repetition));
                 if (repetition < repetitions - 1) {
-                    outcomes.get(index).set(repetition, new Outcome(outcome.nanos(), outcome.cpuNanos(), outcome.events(),
+                    outcomes.get(index)
+                            .set(repetition, new Outcome(outcome.nanos(), outcome.cpuNanos(), outcome.events(),
                             outcome.summary(), outcome.heapBytes(), null));
                 }
             }
@@ -546,7 +557,9 @@ class HistoryMeasurementTest {
         long events = outcomes.get(0).get(0).events();
         System.out.println("\n## Circuit file: " + cycles + " clock cycles = " + cycles * period + " time units, "
                 + events + " events with the history off (median of " + outcomes.get(0).size() + " runs)\n");
-        System.out.println("| configuration | wall ms | events/s (wall) | wall slowdown | cpu ms | cpu slowdown | history bytes | B/event | steps kept |"
+        System.out.println(
+                "| configuration | wall ms | events/s (wall) | wall slowdown | cpu ms | cpu slowdown | history bytes | "
+                + "B/event | steps kept |"
                 + " heap bytes | photo ms med/max | rewind EVENT ms med/max | rewind CYCLE ms med/max |");
         System.out.println("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         long offMedian = median(outcomes.get(0).stream().map(Outcome::nanos).toList());
@@ -574,7 +587,8 @@ class HistoryMeasurementTest {
                     + String.format("%.0f", eventsPerSecond) + " | "
                     + String.format("%.2fx", (double) nanos / offMedian) + " | " + millis(cpuNanos) + " | "
                     + String.format("%.2fx", (double) cpuNanos / offCpuMedian) + " | " + summary.bytes() + " | "
-                    + String.format("%.1f", (double) summary.bytes() / Math.max(1, summary.head().orElseThrow().eventsRun()
+                    + String.format("%.1f",
+                    (double) summary.bytes() / Math.max(1, summary.head().orElseThrow().eventsRun()
                             - summary.oldest().orElseThrow().eventsRun())) + " | "
                     + summary.steps() + " | " + last.heapBytes() + " | " + millis(median(photoTimes)) + "/"
                     + millis(Collections.max(photoTimes)) + " | " + millis(median(eventRewinds)) + "/"
@@ -616,7 +630,8 @@ class HistoryMeasurementTest {
         String textOff = terminalText(off, terminalId);
         System.out.println("- terminal text, history off:\n```\n" + textOff + "\n```");
         System.out.println("- terminal text equal off/on: " + textOff.equals(terminalText(on, terminalId))
-                + "; events equal: " + (off.eventsRun() == on.eventsRun()) + " (" + off.eventsRun() + "); net values equal: "
+                + "; events equal: " + (off.eventsRun() == on.eventsRun()) + " (" + off.eventsRun()
+                + "); net values equal: "
                 + off.snapshot().netValues().equals(on.snapshot().netValues()));
         long reached = on.now();
         long eventsReached = on.eventsRun();
@@ -626,7 +641,8 @@ class HistoryMeasurementTest {
                 rewound++;
             }
         }
-        System.out.println("- rewound " + rewound + " clock cycles: time " + on.now() + " (from " + reached + "), events "
+        System.out.println("- rewound " + rewound + " clock cycles: time " + on.now() + " (from " + reached
+                + "), events "
                 + on.eventsRun() + " (from " + eventsReached + ")");
         System.out.println("- terminal text after the rewind:\n```\n" + terminalText(on, terminalId) + "\n```");
         on.runUntil(reached);

@@ -48,7 +48,8 @@ class ConnectivityCheckerTest {
     private static List<String> examples() {
         List<String> examples = new ArrayList<>();
         BundledExamples.ids().forEach(id -> examples.add("bundled/" + id));
-        ExampleCircuits.builders().keySet().stream().sorted().forEach(name -> examples.add("fixtures/m3/" + name + ".vsim"));
+        ExampleCircuits.builders().keySet().stream().sorted()
+                .forEach(name -> examples.add("fixtures/m3/" + name + ".vsim"));
         return examples;
     }
 

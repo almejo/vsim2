@@ -43,7 +43,8 @@ class StandardComponentTypesTest {
         assertThat(registry.all()).extracting(ComponentType::id).contains(
                 "and", "or", "xor", "buffer", "flip-flop-data", "flip-flop-jk", "flip-flop-t", "flip-flop-sr",
                 "tri-state", "clock",
-                "switch", "constant", "led", "led-matrix", "seven-segments-display", "seven-segments-display-double", "time-diagram", "bus-splitter", "bus-joiner",
+                "switch", "constant", "led", "led-matrix", "seven-segments-display", "seven-segments-display-double",
+                "time-diagram", "bus-splitter", "bus-joiner",
                 "adder", "alu", "comparator", "mux", "decoder", "register", "counter", "tunnel-in", "tunnel-out", "ram",
                 "rom", "bit-extender", "bit-selector", "breakpoint");
     }
@@ -100,7 +101,8 @@ class StandardComponentTypesTest {
         assertThat(and4.advance(2).output(4)).isEqualTo(Value.ONE);
         assertThat(and4.set(2, Value.ZERO).advance(2).output(4)).isEqualTo(Value.ZERO);
 
-        GateHarness or3 = new GateHarness("or", GateParameters.inputs(3)).set(0, Value.ZERO).set(1, Value.ZERO).set(2, Value.ONE);
+        GateHarness or3 = new GateHarness("or", GateParameters.inputs(3)).set(0, Value.ZERO).set(1, Value.ZERO)
+                .set(2, Value.ONE);
         assertThat(or3.advance(2).output(3)).isEqualTo(Value.ONE);
     }
 
@@ -115,7 +117,8 @@ class StandardComponentTypesTest {
     @ParameterizedTest
     @CsvSource({"0,1", "1,0", "Z,Z"})
     void notGate(String input, String expected) {
-        assertThat(new GateHarness("buffer", GateParameters.NEGATED).set(0, parse(input)).advance(2).output(1)).isEqualTo(parse(expected));
+        assertThat(new GateHarness("buffer", GateParameters.NEGATED).set(0, parse(input)).advance(2).output(1))
+                .isEqualTo(parse(expected));
     }
 
     @Test
@@ -143,8 +146,8 @@ class StandardComponentTypesTest {
         engine.update(new FlatCircuit(
                 List.of(new FlatComponent("clock", registry.require(StandardComponentTypes.CLOCK),
                                 Map.of("time-up", 5, "time-down", 5)),
-                        new FlatComponent("flipFlop", registry.require(StandardComponentTypes.FLIP_FLOP_DATA), Map.of()),
-                        new FlatComponent("inverter", registry.require(StandardComponentTypes.BUFFER),
+                        new FlatComponent("flipFlop", registry.require(StandardComponentTypes.FLIP_FLOP_DATA),
+                        Map.of()), new FlatComponent("inverter", registry.require(StandardComponentTypes.BUFFER),
                                 GateParameters.NEGATED)),
                 List.of(new FlatNet("clock", List.of(new FlatPinRef("clock", 0), new FlatPinRef("flipFlop", 2)), 1,
                                 false),

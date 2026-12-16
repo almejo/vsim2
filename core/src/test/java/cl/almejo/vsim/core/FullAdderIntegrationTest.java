@@ -52,14 +52,16 @@ class FullAdderIntegrationTest {
     }
 
     private Component labeled(String label) {
-        return document.components().stream().filter(component -> component.label().equals(label)).findFirst().orElseThrow();
+        return document.components().stream().filter(component -> component.label().equals(label)).findFirst()
+                .orElseThrow();
     }
 
     @Test
     void oneGateExampleComputesXor() throws Exception {
         load("one-gate.json");
         engine.advance(10);
-        Component xor = document.components().stream().filter(component -> component.typeId().equals("xor")).findFirst().orElseThrow();
+        Component xor = document.components().stream().filter(component -> component.typeId().equals("xor")).findFirst()
+                .orElseThrow();
         assertThat(output(xor, 2)).isEqualTo(Value.ONE);
         assertThat(engine.snapshot().problems()).filteredOn(problem -> !(problem instanceof ConnectivityProblem))
                 .isEmpty();

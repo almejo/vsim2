@@ -323,7 +323,8 @@ class ConnectivityChecksTest {
         PasteCommand paste = new PasteCommand(plan.body(), plan.offset());
         paste.apply(repair);
         Component gate = repair.components().stream()
-                .filter(component -> component.typeId().equals(StandardComponentTypes.BUFFER)).findFirst().orElseThrow();
+                .filter(component -> component.typeId().equals(StandardComponentTypes.BUFFER)).findFirst()
+                .orElseThrow();
         repair.replace(gate.translate(-1, 0));
         DefinitionBundle fixed = DefinitionBuilder.fromSelection(repair, paste.pastedIds(), "inverter", "Inverter",
                 DefinitionBuilder.defaultPinOrder(repair, paste.pastedIds()), repairRegistry);

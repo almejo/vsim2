@@ -302,7 +302,8 @@ public final class ConvertedSelection {
                     } else {
                         for (int bit = 0; bit < busPin; bit++) {
                             if (isConnected(part, bit)) {
-                                addOutput(part, bit, slots.get(bit), label.isEmpty() ? "" : label + BIT_SEPARATOR + bit);
+                                addOutput(part, bit, slots.get(bit), label.isEmpty() ? ""
+                                        : label + BIT_SEPARATOR + bit);
                             }
                         }
                     }

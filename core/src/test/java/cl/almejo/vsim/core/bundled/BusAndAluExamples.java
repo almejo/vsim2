@@ -295,7 +295,8 @@ public final class BusAndAluExamples {
         builder.text(2, 0, "ALU de 4 bits");
         builder.text(60, 74, "resultado");
         builder.text(2, 97, "selector (S1 S0): 00 suma, 01 AND, 10 OR, 11 XOR");
-        builder.text(2, 100, "Prueba: elige A, B y la operación con S1 S0: el display muestra el resultado y las banderas");
+        builder.text(2, 100,
+                "Prueba: elige A, B y la operación con S1 S0: el display muestra el resultado y las banderas");
         builder.text(2, 102, "dicen si es cero, si su bit 3 está en 1 (negativo) y si la suma se pasó de F (acarreo)");
         return builder;
     }

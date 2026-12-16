@@ -49,7 +49,8 @@ class AppearanceFilesTest {
                 ComponentAppearance.of(original).pins());
         document.replace(instance.withAppearance(Optional.of(override)));
         String json = format.write(document);
-        assertThat(new ObjectMapper().readTree(json).path("formatVersion").asInt()).isEqualTo(CircuitFormat.FORMAT_VERSION);
+        assertThat(new ObjectMapper().readTree(json).path("formatVersion").asInt())
+                .isEqualTo(CircuitFormat.FORMAT_VERSION);
         CircuitDocument loaded = format.read(json);
         assertThat(loaded.definitions()).containsExactly(definition);
         assertThat(loaded.components()).isEqualTo(document.components());
@@ -83,7 +84,8 @@ class AppearanceFilesTest {
     void appearanceSurvivesClipboardNormalizationAndPastingWithANewInstanceId() throws Exception {
         CircuitDocument document = document(original);
         Component instance = document.components().getFirst().withAppearance(Optional.of(
-                new ComponentAppearance(original.size(), Optional.of(drawing()), ComponentAppearance.of(original).pins())));
+                new ComponentAppearance(original.size(), Optional.of(drawing()),
+                ComponentAppearance.of(original).pins())));
         document.replace(instance);
         CircuitFragment fragment = new CircuitFragment(document.components(), List.of(), List.of(), List.of(original));
         FragmentFormat fragments = new FragmentFormat(registry);

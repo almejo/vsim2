@@ -67,8 +67,8 @@ class FileHeaderTest {
         return Stream.of(
                 arguments("{\"format\":\"vsim2\",\"formatVersion\":8,\"kind\":\"circuit\"}",
                         CircuitFormatException.Reason.NEWER_FORMAT, "8"),
-                arguments("{\"formatVersion\":9,\"kind\":\"circuit\"}", CircuitFormatException.Reason.NEWER_FORMAT, "9"),
-                arguments("{\"name\":\"package.json\",\"version\":\"1.0\"}",
+                arguments("{\"formatVersion\":9,\"kind\":\"circuit\"}", CircuitFormatException.Reason.NEWER_FORMAT,
+                "9"), arguments("{\"name\":\"package.json\",\"version\":\"1.0\"}",
                         CircuitFormatException.Reason.NOT_VSIM_FILE, null),
                 arguments("[1, 2]", CircuitFormatException.Reason.NOT_VSIM_FILE, null),
                 arguments("{\"format\":\"other\",\"formatVersion\":2,\"kind\":\"circuit\"}",
@@ -98,7 +98,8 @@ class FileHeaderTest {
 
     @Test
     void vsimOneFilesStillGoThroughTheImporter(@TempDir Path directory) throws Exception {
-        Path file = Files.writeString(directory.resolve("viejo.json"), "{\"gates\":[{\"type\":\"not\",\"position\":{\"x\":0,\"y\":0},"
+        Path file = Files.writeString(directory.resolve("viejo.json"),
+                "{\"gates\":[{\"type\":\"not\",\"position\":{\"x\":0,\"y\":0},"
                 + "\"parameters\":{\"delay\":1}}],\"connections\":[]}");
         assertThat(reader.open(file).importedFromVsim1()).isTrue();
     }

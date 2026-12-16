@@ -417,7 +417,8 @@ final class InferenceCircuit {
     private static List<String> claimLabels(List<String> labels, Set<String> taken) {
         List<String> names = new ArrayList<>();
         for (String label : labels) {
-            boolean usable = ExpressionParser.isName(label) && !MachineLimits.isReserved(label) && !taken.contains(label);
+            boolean usable = ExpressionParser.isName(label) && !MachineLimits.isReserved(label)
+                    && !taken.contains(label);
             if (usable) {
                 taken.add(label);
             }

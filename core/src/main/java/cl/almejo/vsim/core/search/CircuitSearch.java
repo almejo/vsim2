@@ -73,7 +73,8 @@ public final class CircuitSearch {
         void visit(DocumentElement element) {
             switch (element) {
                 case Component component -> {
-                    componentHit(component).ifPresent(hit -> hits.add(new SearchHit(component.id(), List.of(), List.of(),
+                    componentHit(component)
+                            .ifPresent(hit -> hits.add(new SearchHit(component.id(), List.of(), List.of(),
                             hit.field(), hit.text())));
                     visitInside(component, component, List.of(), List.of(), 0);
                 }
@@ -84,7 +85,8 @@ public final class CircuitSearch {
                 }
                 case Frame frame -> {
                     if (query.matches(frame.title())) {
-                        hits.add(new SearchHit(frame.id(), List.of(), List.of(), SearchHit.Field.FRAME_TITLE, frame.title()));
+                        hits.add(new SearchHit(frame.id(), List.of(), List.of(), SearchHit.Field.FRAME_TITLE,
+                                frame.title()));
                     }
                 }
                 case StickyNote note -> {
@@ -116,7 +118,8 @@ public final class CircuitSearch {
                 partIds.add(part.id());
                 List<String> partPath = new ArrayList<>(path);
                 partPath.add(part.label().isBlank() ? typeName(part) : part.label());
-                componentHit(part).ifPresent(hit -> hits.add(new SearchHit(topLevel.id(), partIds, partPath, hit.field(),
+                componentHit(part)
+                        .ifPresent(hit -> hits.add(new SearchHit(topLevel.id(), partIds, partPath, hit.field(),
                         hit.text())));
                 visitInside(topLevel, part, partIds, partPath, depth + 1);
             }

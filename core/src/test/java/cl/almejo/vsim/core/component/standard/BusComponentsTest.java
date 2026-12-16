@@ -51,7 +51,8 @@ class BusComponentsTest {
 
     @Test
     void theJoinerPacksItsBitsLeastSignificantFirstAndKeepsZ() {
-        GateHarness harness = new GateHarness(StandardComponentTypes.BUS_JOINER, Map.of(StandardComponentTypes.WIDTH, 4))
+        GateHarness harness = new GateHarness(StandardComponentTypes.BUS_JOINER,
+                Map.of(StandardComponentTypes.WIDTH, 4))
                 .set(1, Value.ONE).set(2, Value.ZERO).set(3, Value.ONE).advance(5);
         assertThat(harness.output(0)).isEqualTo(new Value(4, 0b0101, 0b1000, false));
     }

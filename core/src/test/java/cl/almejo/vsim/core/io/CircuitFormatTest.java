@@ -36,7 +36,8 @@ class CircuitFormatTest {
         document.add(new TextLabel(document.newLabelId(), new GridPoint(2, 9), "nota"));
 
         String json = format.write(document);
-        assertThat(json).contains("\"formatVersion\" : " + CircuitFormat.FORMAT_VERSION).contains("\"kind\" : \"circuit\"");
+        assertThat(json).contains("\"formatVersion\" : " + CircuitFormat.FORMAT_VERSION)
+                .contains("\"kind\" : \"circuit\"");
 
         CircuitDocument loaded = format.read(json);
         assertThat(loaded.name()).isEqualTo("sumador");
@@ -77,23 +78,33 @@ class CircuitFormatTest {
         return Stream.of(
                 arguments("{", CircuitFormatException.Reason.INVALID_JSON),
                 arguments("{\"formatVersion\":8,\"kind\":\"circuit\"}", CircuitFormatException.Reason.NEWER_FORMAT),
-                arguments("{\"formatVersion\":\"2\",\"kind\":\"circuit\"}", CircuitFormatException.Reason.UNSUPPORTED_VERSION),
-                arguments("{\"formatVersion\":2.5,\"kind\":\"circuit\"}", CircuitFormatException.Reason.UNSUPPORTED_VERSION),
+                arguments("{\"formatVersion\":\"2\",\"kind\":\"circuit\"}",
+                CircuitFormatException.Reason.UNSUPPORTED_VERSION),
+                arguments("{\"formatVersion\":2.5,\"kind\":\"circuit\"}",
+                CircuitFormatException.Reason.UNSUPPORTED_VERSION),
                 arguments("{\"kind\":\"circuit\"}", CircuitFormatException.Reason.NOT_VSIM_FILE),
-                arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"and2\",\"x\":0,\"y\":0,\"rotation\":4}]}",
-                        CircuitFormatException.Reason.INVALID_ELEMENT),
-                arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"and2\",\"x\":0,\"y\":0,\"rotation\":-1}]}",
-                        CircuitFormatException.Reason.INVALID_ELEMENT),
-                arguments("{\"formatVersion\":2,\"kind\":\"component\"}", CircuitFormatException.Reason.INVALID_ELEMENT),
-                arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"foo\",\"x\":0,\"y\":0}]}",
-                        CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE),
-                arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"and2\",\"x\":0,\"y\":0,\"parameters\":{\"delay\":0}}]}",
-                        CircuitFormatException.Reason.INVALID_ELEMENT),
-                arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"wires\":[{\"id\":\"w1\",\"x1\":0,\"y1\":0,\"x2\":3,\"y2\":3}]}",
-                        CircuitFormatException.Reason.INVALID_ELEMENT),
-                arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"labels\":[{\"id\":\"l1\",\"x\":0,\"y\":0},{\"id\":\"l1\",\"x\":1,\"y\":1}]}",
-                        CircuitFormatException.Reason.INVALID_ELEMENT),
-                arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"type\":\"and2\",\"x\":0,\"y\":0}]}",
+                arguments(
+                "{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"and2\",\"x\":0,"
+                + "\"y\":0,\"rotation\":4}]}", CircuitFormatException.Reason.INVALID_ELEMENT),
+                arguments(
+                "{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"and2\",\"x\":0,"
+                + "\"y\":0,\"rotation\":-1}]}", CircuitFormatException.Reason.INVALID_ELEMENT),
+                arguments("{\"formatVersion\":2,\"kind\":\"component\"}",
+                CircuitFormatException.Reason.INVALID_ELEMENT),
+                arguments(
+                "{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"foo\",\"x\":0,"
+                + "\"y\":0}]}", CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE),
+                arguments(
+                "{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"id\":\"c1\",\"type\":\"and2\",\"x\":0,"
+                + "\"y\":0,\"parameters\":{\"delay\":0}}]}", CircuitFormatException.Reason.INVALID_ELEMENT),
+                arguments(
+                "{\"formatVersion\":2,\"kind\":\"circuit\",\"wires\":[{\"id\":\"w1\",\"x1\":0,\"y1\":0,\"x2\":3,\"y2\":"
+                + "3}]}", CircuitFormatException.Reason.INVALID_ELEMENT),
+                arguments(
+                "{\"formatVersion\":2,\"kind\":\"circuit\",\"labels\":[{\"id\":\"l1\",\"x\":0,\"y\":0},{\"id\":\"l1\","
+                + "\"x\":1,\"y\":1}]}", CircuitFormatException.Reason.INVALID_ELEMENT),
+                arguments(
+                "{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[{\"type\":\"and2\",\"x\":0,\"y\":0}]}",
                         CircuitFormatException.Reason.INVALID_ELEMENT),
                 arguments("{\"formatVersion\":2,\"kind\":\"circuit\",\"components\":[null]}",
                         CircuitFormatException.Reason.INVALID_ELEMENT),

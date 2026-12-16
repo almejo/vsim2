@@ -49,7 +49,8 @@ class PlaybackMeasurementTest {
                 new Subject("big (1500 stages)", () -> HistoryMeasurementTest.bigCircuit(1_500)));
         System.out.println("## Play hacia atrás, a photo every " + HistoryLimits.DEFAULT_EVENTS_PER_PHOTO
                 + " events\n");
-        System.out.println("| circuit | speed | ◀ to first frame ms | longest block ms | p99 block ms | blocks > 30 ms |"
+        System.out.println(
+                "| circuit | speed | ◀ to first frame ms | longest block ms | p99 block ms | blocks > 30 ms |"
                 + " longest wait between frames ms | frames/s | «Pausar» ms | most held KB | played t |");
         System.out.println("|---|---|---|---|---|---|---|---|---|---|---|");
         for (Subject subject : subjects) {

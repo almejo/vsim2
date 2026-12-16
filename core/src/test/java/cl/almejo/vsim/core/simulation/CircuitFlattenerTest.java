@@ -92,7 +92,8 @@ class CircuitFlattenerTest {
         document.putDefinition(ExampleDefinitions.doubleInverter());
         switchThroughInstanceToLed(ExampleDefinitions.DOUBLE_INVERTER);
 
-        FlatCircuit flat = new CircuitFlattener(registry).flatten(document, new NetlistCompiler(registry).compile(document));
+        FlatCircuit flat = new CircuitFlattener(registry)
+                .flatten(document, new NetlistCompiler(registry).compile(document));
 
         assertThat(flat.components()).extracting(FlatComponent::id).contains("c2/c2/c2", "c2/c3/c2");
         assertThat(simulate(flat).componentState("c3")).isEqualTo(new VisibleState.LedState(Value.ONE));

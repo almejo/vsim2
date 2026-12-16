@@ -57,8 +57,11 @@ public final class BreakpointExamples {
         builder.link(counter, 5, differsFromZero, 0);
 
         builder.text(2, 0, "Punto de parada");
-        builder.text(2, 28, "Prueba: pon a correr la simulación: se detiene sola cuando la cuenta llega a 9 y la barra de estado dice por qué.");
-        builder.text(2, 30, "Vuelve a correr: se detiene la próxima vez que la cuenta vuelve a ser 9 (no mientras siga siendo 9).");
+        builder.text(2, 28,
+                "Prueba: pon a correr la simulación: se detiene sola cuando la cuenta llega a 9 y la barra de estado "
+                + "dice por qué.");
+        builder.text(2, 30,
+                "Vuelve a correr: se detiene la próxima vez que la cuenta vuelve a ser 9 (no mientras siga siendo 9).");
         builder.text(2, 32, "Enciende «Activo» en el punto «distinto de 0»: se detiene apenas la cuenta sale de 0.");
         return builder;
     }

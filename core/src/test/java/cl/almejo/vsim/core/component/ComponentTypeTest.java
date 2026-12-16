@@ -73,7 +73,8 @@ class ComponentTypeTest {
 
     @Test
     void pinLocationAppliesPositionAndRotation() {
-        Component component = new Component(new ElementId("c1"), buffer.id(), new GridPoint(10, 10), Rotation.R0, Map.of(), "");
+        Component component = new Component(new ElementId("c1"), buffer.id(), new GridPoint(10, 10), Rotation.R0,
+                Map.of(), "");
         assertThat(buffer.pinLocation(component, 1)).isEqualTo(new GridPoint(12, 11));
         Component rotated = component.withRotation(Rotation.R90);
         assertThat(buffer.pinLocation(rotated, 1)).isEqualTo(new GridPoint(9, 12));
@@ -101,7 +102,8 @@ class ComponentTypeTest {
         assertThatThrownBy(() -> registry.register(buffer)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> registry.require("nope"))
                 .isInstanceOf(UnknownComponentTypeException.class)
-                .satisfies(exception -> assertThat(((UnknownComponentTypeException) exception).typeId()).isEqualTo("nope"));
+                .satisfies(exception -> assertThat(((UnknownComponentTypeException) exception).typeId())
+                .isEqualTo("nope"));
         assertThat(registry.find("nope")).isEmpty();
         assertThat(registry.all()).extracting(ComponentType::id)
                 .containsExactly(TestComponentTypes.SOURCE, TestComponentTypes.BUFFER,

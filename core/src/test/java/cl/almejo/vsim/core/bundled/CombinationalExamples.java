@@ -204,7 +204,8 @@ public final class CombinationalExamples {
         builder.text(11, 69, "A");
         builder.text(19, 69, "B");
         builder.text(50, 69, "A + B");
-        builder.text(2, 73, "Prueba: elige A y B con los interruptores: los displays muestran A, B y A + B en hexadecimal;");
+        builder.text(2, 73,
+                "Prueba: elige A y B con los interruptores: los displays muestran A, B y A + B en hexadecimal;");
         builder.text(2, 75, "Cout se enciende cuando la suma pasa de F.");
         return builder;
     }
@@ -415,7 +416,8 @@ public final class CombinationalExamples {
         builder.text(30, 27, "productos parciales");
         builder.text(42, 46, "semisumador");
         builder.text(66, 77, "A × B");
-        builder.text(2, 80, "Prueba: A = A1A0 y B = B1B0 valen de 0 a 3: los LED P y el display muestran A × B (3 × 3 = 9)");
+        builder.text(2, 80,
+                "Prueba: A = A1A0 y B = B1B0 valen de 0 a 3: los LED P y el display muestran A × B (3 × 3 = 9)");
         return builder;
     }
 }

@@ -27,7 +27,10 @@ class CircuitReaderTest {
 
     @Test
     void readsVersionOne() throws Exception {
-        assertThat(reader.read("{\"gates\":[{\"type\":\"not\",\"position\":{\"x\":0,\"y\":0},\"parameters\":{\"delay\":1}}],\"connections\":[]}")
+        assertThat(
+                reader.read(
+                "{\"gates\":[{\"type\":\"not\",\"position\":{\"x\":0,\"y\":0},\"parameters\":{\"delay\":1}}],"
+                + "\"connections\":[]}")
                 .components()).hasSize(1);
     }
 

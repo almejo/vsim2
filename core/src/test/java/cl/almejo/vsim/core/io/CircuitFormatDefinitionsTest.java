@@ -48,7 +48,8 @@ class CircuitFormatDefinitionsTest {
         assertThat(definitions.get(1).path("id").asText()).isEqualTo("double-inverter");
 
         CircuitDocument loaded = format.read(json);
-        assertThat(loaded.definitions()).containsExactly(ExampleDefinitions.inverter(), ExampleDefinitions.doubleInverter());
+        assertThat(loaded.definitions())
+                .containsExactly(ExampleDefinitions.inverter(), ExampleDefinitions.doubleInverter());
         assertThat(loaded.components()).isEqualTo(documentWithADoubleInverter().components());
     }
 

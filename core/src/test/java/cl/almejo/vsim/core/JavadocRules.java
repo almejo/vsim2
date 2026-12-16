@@ -88,7 +88,8 @@ final class JavadocRules {
                 }
                 case METHOD, CONSTRUCTOR -> {
                     // Overloads link to each other on purpose: only the same parameter list is the member itself.
-                    if (matcher.group(2) != null && parameterTypes(matcher.group(2)).equals(declaration.parameterTypes())) {
+                    if (matcher.group(2) != null
+                            && parameterTypes(matcher.group(2)).equals(declaration.parameterTypes())) {
                         return "#" + declaration.name() + "(...)";
                     }
                     // «#name» without parentheses is the method itself unless a field or an overload shares the name.
@@ -317,7 +318,8 @@ final class JavadocRules {
                 continue;
             }
             String[] parts = trimmed.split("\\s+");
-            String type = withNames && parts.length > 1 ? String.join("", java.util.Arrays.copyOf(parts, parts.length - 1))
+            String type = withNames && parts.length > 1
+                    ? String.join("", java.util.Arrays.copyOf(parts, parts.length - 1))
                     : String.join("", parts);
             types.add(type.substring(type.lastIndexOf('.') + 1));
         }

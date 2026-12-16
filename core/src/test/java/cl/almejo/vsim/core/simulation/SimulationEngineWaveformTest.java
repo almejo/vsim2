@@ -195,7 +195,8 @@ class SimulationEngineWaveformTest {
         Netlist templatedNetlist = new NetlistCompiler(standard).compile(templated);
         String ledNet = templatedNetlist.netForPin(new PinRef(ledId, 0)).orElseThrow().id().value();
         FlatCircuit flat = new CircuitFlattener(standard).flatten(templated, templatedNetlist);
-        assertThat(flat.nets()).extracting(FlatNet::aliases).anySatisfy(aliases -> assertThat(aliases).contains(ledNet));
+        assertThat(flat.nets()).extracting(FlatNet::aliases)
+                .anySatisfy(aliases -> assertThat(aliases).contains(ledNet));
 
         SimulationEngine standardEngine = new SimulationEngine();
         standardEngine.update(flat);

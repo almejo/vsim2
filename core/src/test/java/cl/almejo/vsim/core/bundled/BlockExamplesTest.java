@@ -45,7 +45,8 @@ class BlockExamplesTest {
         ExampleSimulation borrow = aluWith(1, 2, 0b001);
         assertThat(borrow.outputPin("Y")).isEqualTo(Value.of(8, 255));
         assertThat(flags(borrow)).isEqualTo("Z=0 N=1 C=1 V=0");
-        assertThat(aluWith(0b1100_0011, 0b1010_0101, 0b100).outputPin("Y")).as("XOR").isEqualTo(Value.of(8, 0b0110_0110));
+        assertThat(aluWith(0b1100_0011, 0b1010_0101, 0b100).outputPin("Y")).as("XOR")
+                .isEqualTo(Value.of(8, 0b0110_0110));
     }
 
     @Test

@@ -164,7 +164,8 @@ class PasteCommandTest {
         CircuitDocument target = new CircuitDocument();
         target.putDefinition(differentPinout);
         Component instance = new Component(new ElementId("c1"),
-                SubcircuitTypes.typeIdOf(ExampleDefinitions.DOUBLE_INVERTER), GridPoint.ORIGIN, Rotation.R0, Map.of(), "");
+                SubcircuitTypes.typeIdOf(ExampleDefinitions.DOUBLE_INVERTER), GridPoint.ORIGIN, Rotation.R0, Map.of(),
+                "");
         CircuitFragment fragment = new CircuitFragment(List.of(instance), List.of(), List.of(),
                 List.of(ExampleDefinitions.doubleInverter(), original));
 

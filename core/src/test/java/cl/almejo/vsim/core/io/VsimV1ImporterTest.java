@@ -37,8 +37,10 @@ class VsimV1ImporterTest {
         assertThat(document.components()).extracting(Component::typeId).containsExactly("switch", "switch", "xor");
         Component firstSwitch = document.components().getFirst();
         assertThat(firstSwitch.position()).isEqualTo(new GridPoint(19, 28));
-        assertThat(firstSwitch.parameters()).isEqualTo(Map.of("value", "1", "width", 1, "side", "right", "signedness", "unsigned"));
-        assertThat(document.components().get(1).parameters()).isEqualTo(Map.of("value", "0", "width", 1, "side", "right", "signedness", "unsigned"));
+        assertThat(firstSwitch.parameters())
+                .isEqualTo(Map.of("value", "1", "width", 1, "side", "right", "signedness", "unsigned"));
+        assertThat(document.components().get(1).parameters())
+                .isEqualTo(Map.of("value", "0", "width", 1, "side", "right", "signedness", "unsigned"));
         assertThat(document.wires()).hasSize(4);
     }
 
@@ -106,7 +108,8 @@ class VsimV1ImporterTest {
 
     @Test
     void unknownGateTypeFails() {
-        assertThatThrownBy(() -> importJson("{\"gates\":[{\"type\":\"foo\",\"position\":{\"x\":0,\"y\":0}}],\"connections\":[]}"))
+        assertThatThrownBy(() ->
+                importJson("{\"gates\":[{\"type\":\"foo\",\"position\":{\"x\":0,\"y\":0}}],\"connections\":[]}"))
                 .isInstanceOf(CircuitFormatException.class)
                 .satisfies(exception -> assertThat(((CircuitFormatException) exception).reason())
                         .isEqualTo(CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE));
@@ -149,7 +152,9 @@ class VsimV1ImporterTest {
 
     @Test
     void outOfRangeParameterFails() {
-        assertInvalid("{\"gates\":[{\"type\":\"not\",\"position\":{\"x\":0,\"y\":0},\"parameters\":{\"delay\":0}}],\"connections\":[]}");
+        assertInvalid(
+                "{\"gates\":[{\"type\":\"not\",\"position\":{\"x\":0,\"y\":0},\"parameters\":{\"delay\":0}}],"
+                + "\"connections\":[]}");
     }
 
     @Test

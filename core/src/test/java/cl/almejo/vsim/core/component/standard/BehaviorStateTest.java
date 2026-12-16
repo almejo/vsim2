@@ -57,7 +57,9 @@ class BehaviorStateTest {
 
     @Test
     void flipFlopsRestoreTheirOutputsAndTheirLastClock() {
-        for (String typeId : List.of(StandardComponentTypes.FLIP_FLOP_DATA, SequentialTypes.FLIP_FLOP_JK, SequentialTypes.FLIP_FLOP_T, SequentialTypes.FLIP_FLOP_SR)) {
+        for (String typeId
+                : List.of(StandardComponentTypes.FLIP_FLOP_DATA, SequentialTypes.FLIP_FLOP_JK,
+                SequentialTypes.FLIP_FLOP_T, SequentialTypes.FLIP_FLOP_SR)) {
             assertSavesAndRestores(typeId, Map.of());
         }
     }

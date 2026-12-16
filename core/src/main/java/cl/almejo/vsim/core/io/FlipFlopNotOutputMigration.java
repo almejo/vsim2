@@ -41,7 +41,8 @@ public final class FlipFlopNotOutputMigration {
             if (component instanceof ObjectNode entry
                     && StandardComponentTypes.FLIP_FLOP_DATA.equals(entry.path("type").asText(""))) {
                 JsonNode parameters = entry.path(PARAMETERS);
-                ObjectNode writable = parameters instanceof ObjectNode existing ? existing : entry.putObject(PARAMETERS);
+                ObjectNode writable = parameters instanceof ObjectNode existing ? existing
+                        : entry.putObject(PARAMETERS);
                 writable.put(StandardComponentTypes.SHOW_INVERTED, false);
             }
         }

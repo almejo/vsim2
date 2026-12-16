@@ -169,7 +169,8 @@ public final class ExampleCircuits {
         builder.route(new GridPoint(10, 3), new GridPoint(10, 11));
         builder.route(new GridPoint(6, 11), new GridPoint(10, 11));
         builder.route(new GridPoint(10, 7), new GridPoint(14, 7));
-        Component firstLed = builder.placeByPin(LED, new GridPoint(14, 7), 0, Rotation.R90, Map.of("color", "red"), "Corto 1");
+        Component firstLed = builder.placeByPin(LED, new GridPoint(14, 7), 0, Rotation.R90, Map.of("color", "red"),
+                "Corto 1");
         builder.link(highSwitch, 0, lowSwitch, 0);
         builder.link(highSwitch, 0, firstLed, 0);
 
@@ -180,7 +181,8 @@ public final class ExampleCircuits {
         builder.route(new GridPoint(8, 27), new GridPoint(24, 27));
         builder.route(new GridPoint(16, 21), new GridPoint(20, 21));
         builder.route(new GridPoint(20, 21), new GridPoint(20, 27));
-        Component secondLed = builder.placeByPin(LED, new GridPoint(24, 27), 0, Rotation.R90, Map.of("color", "red"), "Corto 2");
+        Component secondLed = builder.placeByPin(LED, new GridPoint(24, 27), 0, Rotation.R90, Map.of("color", "red"),
+                "Corto 2");
         builder.link(loneSwitch, 0, inverter, 0);
         builder.link(loneSwitch, 0, inverter, 1);
         builder.link(loneSwitch, 0, secondLed, 0);
@@ -237,7 +239,8 @@ public final class ExampleCircuits {
      * A clock driving {@code gateCount} inverters in a row at height {@code y}; every net between two stages has a tap
      * (a point on its wire at {@link Chain#tapX}) and, if {@code withLeds}, an LED hanging below it.
      */
-    private static Chain buildChain(CircuitBuilder builder, int y, int gateCount, int halfPeriod, int gateDelay, boolean withLeds) {
+    private static Chain buildChain(CircuitBuilder builder, int y, int gateCount, int halfPeriod, int gateDelay,
+            boolean withLeds) {
         Component clock = builder.placeByPin(CLOCK, new GridPoint(6, y), 0, Rotation.R0,
                 Map.of("time-up", halfPeriod, "time-down", halfPeriod), "Reloj");
         List<Component> gates = new ArrayList<>();

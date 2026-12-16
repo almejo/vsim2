@@ -92,7 +92,8 @@ class CircuitFormatProbesTest {
         assertThat(plain.format()).isEqualTo("hex");
         assertThat(format.read("""
                 {"formatVersion":2,"kind":"circuit","components":[{"id":"c1","type":"switch","x":0,"y":0}],
-                 "probes":[{"id":"p1","component":"c1","pin":0},{"id":"p2","component":"c1","pin":0,"format":"nonsense"}]}
+                 "probes":[{"id":"p1","component":"c1","pin":0},{"id":"p2","component":"c1","pin":0,\
+                "format":"nonsense"}]}
                 """).probes()).extracting(Probe::format).containsExactly("hex", "hex");
     }
 
@@ -120,7 +121,8 @@ class CircuitFormatProbesTest {
 
         String json = format.write(document);
 
-        assertThat(json).contains("\"formatVersion\" : " + CircuitFormat.FORMAT_VERSION).contains("\"name\" : \"reloj\"")
+        assertThat(json).contains("\"formatVersion\" : " + CircuitFormat.FORMAT_VERSION)
+                .contains("\"name\" : \"reloj\"")
                 .doesNotContain("\"name\" : \"\"").doesNotContain("\"name\" : null");
         assertThat(format.read(json).probes()).containsExactlyElementsOf(document.probes());
     }
@@ -143,13 +145,15 @@ class CircuitFormatProbesTest {
                 arguments("[{\"wire\":\"w1\"}]", "probes[0]: missing id"),
                 arguments("[{\"id\":\"p1\",\"name\":\"x\"}]", "probes[0]: a probe needs"),
                 arguments("[{\"id\":\"p1\",\"component\":\"c1\"}]", "probes[0]: a probe needs"),
-                arguments("[{\"id\":\"p1\",\"component\":\"c1\",\"pin\":0,\"wire\":\"w1\"}]", "probes[0]: a probe needs"),
+                arguments("[{\"id\":\"p1\",\"component\":\"c1\",\"pin\":0,\"wire\":\"w1\"}]",
+                "probes[0]: a probe needs"),
                 arguments("[{\"id\":\"p1\",\"component\":\"c1\",\"pin\":-1}]", "probes[0]: negative pin -1"),
                 arguments("[{\"id\":\"p1\",\"wire\":\"w1\"},{\"id\":\"p1\",\"wire\":\"w2\"}]",
                         "probes[1]: duplicate id p1"),
                 arguments("[{\"id\":\"p1\",\"wire\":\"a/b\"}]", "probes[0]: element id must not contain"),
                 arguments("[{\"id\":\"machine:c1:state\",\"wire\":\"w1\"}]",
-                        "probes[0]: id machine:c1:state starts with machine:, which only a machine's own channels use"));
+                        "probes[0]: id machine:c1:state starts with machine:, which only a machine's own channels "
+                        + "use"));
     }
 
     @ParameterizedTest

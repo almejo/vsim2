@@ -97,7 +97,8 @@ public final class CircuitBuilder {
         GridPoint wanted = new GridPoint(-direction.x(), -direction.y());
         Rotation facing = null;
         for (Rotation candidate : ALL_ROTATIONS) {
-            if (candidate.apply(localOutward(registry.require(typeId).specializedFor(parameters), typeId, 0)).equals(wanted)) {
+            if (candidate.apply(localOutward(registry.require(typeId).specializedFor(parameters), typeId, 0))
+                    .equals(wanted)) {
                 facing = candidate;
             }
         }

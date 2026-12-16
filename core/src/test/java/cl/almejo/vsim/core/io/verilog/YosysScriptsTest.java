@@ -45,7 +45,8 @@ class YosysScriptsTest {
     @Test
     void fileNamesAreQuotedAndSeparatedBySpaces() {
         assertThat(YosysScripts.modules(List.of("mi archivo.v", "otro.v"))).isEqualTo(
-                "read_verilog -sv \"mi archivo.v\" \"otro.v\"; proc; write_json out.json; hierarchy -auto-top; write_json top.json");
+                "read_verilog -sv \"mi archivo.v\" \"otro.v\"; proc; write_json out.json; hierarchy -auto-top; "
+                + "write_json top.json");
     }
 
     @Test
@@ -67,7 +68,8 @@ class YosysScriptsTest {
         assertThat(YosysScripts.modules(List.of("a.sv"), YosysScripts.Reader.CLASSIC)).isEqualTo(
                 "read_verilog -sv \"a.sv\"; proc; write_json out.json; hierarchy -auto-top; write_json top.json");
         assertThat(YosysScripts.circuit(VerilogLevel.BLOCKS, List.of("B.SV", "c.v"), "top",
-                YosysScripts.Reader.CLASSIC)).startsWith("read_verilog -sv \"B.SV\" \"c.v\"; hierarchy -check -top top;");
+                YosysScripts.Reader.CLASSIC))
+                .startsWith("read_verilog -sv \"B.SV\" \"c.v\"; hierarchy -check -top top;");
     }
 
     @Test

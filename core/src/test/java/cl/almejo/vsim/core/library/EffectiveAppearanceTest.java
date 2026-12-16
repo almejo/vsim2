@@ -81,7 +81,8 @@ class EffectiveAppearanceTest {
         copiedRegistry.addResolver(SubcircuitTypes.resolverFor(copy));
 
         assertThat(copiedRegistry.typeOf(instance).pins()).isEqualTo(registry.typeOf(instance).pins());
-        assertThat(copiedRegistry.typeOf(instance).bounds(instance)).isEqualTo(registry.typeOf(instance).bounds(instance));
+        assertThat(copiedRegistry.typeOf(instance).bounds(instance))
+                .isEqualTo(registry.typeOf(instance).bounds(instance));
     }
 
     private Component instance(ElementId id, Rotation rotation) {

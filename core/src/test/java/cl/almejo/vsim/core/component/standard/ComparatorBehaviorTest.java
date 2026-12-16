@@ -36,7 +36,8 @@ class ComparatorBehaviorTest {
         assertThat(comparator.parameters().get(1).kind()).isEqualTo(ParameterKind.CHOICE);
         assertThat(comparator.parameters().get(1).defaultValue()).isEqualTo(StandardComponentTypes.SIGNEDNESS_UNSIGNED);
         assertThat(comparator.parameters().get(1).choices())
-                .isEqualTo(List.of(StandardComponentTypes.SIGNEDNESS_UNSIGNED, StandardComponentTypes.SIGNEDNESS_SIGNED));
+                .isEqualTo(List.of(StandardComponentTypes.SIGNEDNESS_UNSIGNED,
+                StandardComponentTypes.SIGNEDNESS_SIGNED));
         assertThat(comparator.pins()).extracting(PinSpec::name).containsExactly("A", "B", "A<B", "A=B", "A>B");
         assertThat(comparator.pins()).extracting(PinSpec::direction).containsExactly(PinDirection.INPUT,
                 PinDirection.INPUT, PinDirection.OUTPUT, PinDirection.OUTPUT, PinDirection.OUTPUT);
@@ -54,7 +55,8 @@ class ComparatorBehaviorTest {
 
     @Test
     void comparesEveryFourBitPairUnsignedAndSigned() {
-        for (String signedness : List.of(StandardComponentTypes.SIGNEDNESS_UNSIGNED, StandardComponentTypes.SIGNEDNESS_SIGNED)) {
+        for (String signedness
+                : List.of(StandardComponentTypes.SIGNEDNESS_UNSIGNED, StandardComponentTypes.SIGNEDNESS_SIGNED)) {
             BlockHarness harness = new BlockHarness(StandardComponentTypes.COMPARATOR, parameters(4, signedness))
                     .settle();
             boolean signed = signedness.equals(StandardComponentTypes.SIGNEDNESS_SIGNED);

@@ -159,7 +159,8 @@ class RemoveWireSegmentCommandTest {
 
     @Test
     void missingWireIsRejected() {
-        RemoveWireSegmentCommand command = new RemoveWireSegmentCommand(new ElementId("w99"), GridPoint.ORIGIN, registry);
+        RemoveWireSegmentCommand command = new RemoveWireSegmentCommand(new ElementId("w99"), GridPoint.ORIGIN,
+                registry);
         assertThatThrownBy(() -> command.apply(document)).isInstanceOf(IllegalArgumentException.class);
     }
 

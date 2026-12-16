@@ -19,7 +19,8 @@ class YosysLogTest {
     @Test
     void anErrorWithoutAPlaceHasNeither() {
         assertThat(YosysLog.errors("ERROR: Design elaboration failed; see full log for details")).containsExactly(
-                new YosysMessage(Optional.empty(), OptionalInt.empty(), "Design elaboration failed; see full log for details"));
+                new YosysMessage(Optional.empty(), OptionalInt.empty(),
+                "Design elaboration failed; see full log for details"));
     }
 
     @Test

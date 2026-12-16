@@ -9,7 +9,8 @@ import java.nio.file.Path;
 
 /**
  * Writes {@link PartsShowcase} («Todas las piezas», not a bundled example) as a file to open by hand. Run
- * {@code VSIM_WRITE_PARTS_SHOWCASE=/absolute/folder ./gradlew :core:test --tests '*PartsShowcaseFileTest.writeTheShowcase'}
+ * {@code VSIM_WRITE_PARTS_SHOWCASE=/absolute/folder ./gradlew :core:test
+ * --tests '*PartsShowcaseFileTest.writeTheShowcase'}
  * (from the repository root) to write {@value #FILE_NAME} there with the document writer; without the variable nothing
  * is written.
  */

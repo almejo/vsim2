@@ -35,7 +35,8 @@ class CommandsTest {
     @BeforeEach
     void createDocument() {
         document = new CircuitDocument();
-        gate = new Component(document.newComponentId(), "and", new GridPoint(2, 2), Rotation.R0, Map.of("delay", 1), "U1");
+        gate = new Component(document.newComponentId(), "and", new GridPoint(2, 2), Rotation.R0, Map.of("delay", 1),
+                "U1");
         wire = new Wire(document.newWireId(), new GridPoint(0, 0), new GridPoint(4, 0));
         label = new TextLabel(document.newLabelId(), new GridPoint(9, 9), "nota");
         document.add(gate);

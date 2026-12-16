@@ -91,6 +91,7 @@ class DisassemblyTest {
 
         assertThat(plan.blocked()).isFalse();
         assertThat(plan.bridges()).extracting(Wire::start, Wire::end).containsExactly(
-                tuple(new GridPoint(10, 12), new GridPoint(12, 12)), tuple(new GridPoint(14, 12), new GridPoint(16, 12)));
+                tuple(new GridPoint(10, 12), new GridPoint(12, 12)),
+                tuple(new GridPoint(14, 12), new GridPoint(16, 12)));
     }
 }

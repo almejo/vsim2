@@ -121,10 +121,18 @@ public final class TerminalExamples {
         builder.link(writeEnable, 2, terminal, 2);
 
         builder.text(2, 0, "Hola, terminal");
-        builder.text(2, 56, "Prueba: la ROM «Mensaje» guarda «Hola, terminal» y el contador la recorre con el reloj: la Terminal lo escribe");
-        builder.text(2, 58, "una vez y el contador se detiene en la palabra 32, cuando su bit más alto («listo») se enciende y cambia la «Fuente».");
-        builder.text(2, 60, "Con la simulación corriendo, haz clic en el Teclado y escribe: cada letra sale por D, AV habilita la escritura (WE)");
-        builder.text(2, 62, "y la Terminal la muestra. Doble clic en su pantalla abre una ventana con el monitor de bytes y la salida esperada.");
+        builder.text(2, 56,
+                "Prueba: la ROM «Mensaje» guarda «Hola, terminal» y el contador la recorre con el reloj: la Terminal "
+                + "lo escribe");
+        builder.text(2, 58,
+                "una vez y el contador se detiene en la palabra 32, cuando su bit más alto («listo») se enciende y "
+                + "cambia la «Fuente».");
+        builder.text(2, 60,
+                "Con la simulación corriendo, haz clic en el Teclado y escribe: cada letra sale por D, AV habilita la "
+                + "escritura (WE)");
+        builder.text(2, 62,
+                "y la Terminal la muestra. Doble clic en su pantalla abre una ventana con el monitor de bytes y la "
+                + "salida esperada.");
         return builder;
     }
 }

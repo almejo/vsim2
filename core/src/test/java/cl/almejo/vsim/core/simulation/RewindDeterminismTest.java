@@ -244,7 +244,8 @@ class RewindDeterminismTest {
             switch (kind) {
                 case 4, 5 -> engine.advance(1 + random.nextInt(MAXIMUM_ADVANCE));
                 case 6 -> engine.advanceToNextEvent();
-                case 7 -> engine.advanceToNextClockEdge(random.nextBoolean() ? ClockEdgeMode.ANY : ClockEdgeMode.FALLING);
+                case 7 ->
+                        engine.advanceToNextClockEdge(random.nextBoolean() ? ClockEdgeMode.ANY : ClockEdgeMode.FALLING);
                 default -> engine.runWithEventBudget(1 + random.nextInt(MAXIMUM_BUDGET),
                         () -> engine.advance(MAXIMUM_ADVANCE));
             }

@@ -148,7 +148,8 @@ public final class RotateElementsCommand implements Command {
                             turn);
             case Component component -> component
                     .withPosition(around(component.position(), pivot, turn))
-                    .withRotation(clockwise ? component.rotation().clockwise() : component.rotation().counterClockwise());
+                    .withRotation(clockwise ? component.rotation().clockwise()
+                    : component.rotation().counterClockwise());
             case Wire wire -> wire.withEndpoints(around(wire.start(), pivot, turn), around(wire.end(), pivot, turn));
             case TextLabel label -> label.placed(label.id(), around(label.position(), pivot, turn));
             case Frame frame -> rotatedFrame(frame, pivot, turn);

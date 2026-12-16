@@ -12,7 +12,8 @@ class MutableMemoryContentsFillTest {
 
     @Test
     void fillingASixteenMegaMemoryWithZeroIsInstantAndLeavesItEmpty() {
-        MutableMemoryContents contents = new MutableMemoryContents(MemoryContents.empty().with(5, 9).with(SIXTEEN_MEGA - 1, 3));
+        MutableMemoryContents contents = new MutableMemoryContents(MemoryContents.empty().with(5, 9)
+                .with(SIXTEEN_MEGA - 1, 3));
 
         long start = System.nanoTime();
         contents.fill(0, SIXTEEN_MEGA - 1, 0);

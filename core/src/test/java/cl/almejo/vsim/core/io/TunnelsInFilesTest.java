@@ -35,7 +35,8 @@ class TunnelsInFilesTest {
     @Test
     void aTunnelWithoutParametersInTheFileGetsTheDefaults() throws CircuitFormatException {
         circuit.entrance("CLK", new GridPoint(0, 0));
-        String json = format.write(circuit.document()).replaceAll("\"parameters\"\\s*:\\s*\\{[^}]*}", "\"parameters\" : { }");
+        String json = format.write(circuit.document())
+                .replaceAll("\"parameters\"\\s*:\\s*\\{[^}]*}", "\"parameters\" : { }");
 
         CircuitDocument loaded = format.read(json);
 

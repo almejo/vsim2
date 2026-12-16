@@ -58,7 +58,8 @@ public final class CircuitReader {
         try {
             root = mapper.readTree(content);
         } catch (JsonProcessingException exception) {
-            throw new CircuitFormatException(CircuitFormatException.Reason.INVALID_JSON, exception.getOriginalMessage(), exception);
+            throw new CircuitFormatException(CircuitFormatException.Reason.INVALID_JSON, exception.getOriginalMessage(),
+                    exception);
         }
         if (root == null || root.isMissingNode()) {
             throw new CircuitFormatException(CircuitFormatException.Reason.EMPTY_FILE, "empty content");

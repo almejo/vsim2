@@ -30,7 +30,8 @@ class SimulationThreadSetInputsTest {
     /** Switches "a" (net "na", read by NOT "gate" whose output is "out") and "b" (net "nb"); both start at 1. */
     private FlatCircuit circuit() {
         return new FlatCircuit(List.of(component("a", StandardComponentTypes.SWITCH),
-                component("b", StandardComponentTypes.SWITCH), component("gate", StandardComponentTypes.BUFFER, Map.of(StandardComponentTypes.NEGATE, true))),
+                component("b", StandardComponentTypes.SWITCH),
+                component("gate", StandardComponentTypes.BUFFER, Map.of(StandardComponentTypes.NEGATE, true))),
                 List.of(new FlatNet("na", List.of(new FlatPinRef("a", 0), new FlatPinRef("gate", 0)), 1, false),
                         new FlatNet("nb", List.of(new FlatPinRef("b", 0)), 1, false),
                         new FlatNet("out", List.of(new FlatPinRef("gate", 1)), 1, false)));
@@ -53,7 +54,8 @@ class SimulationThreadSetInputsTest {
         assertThat(snapshot.componentState("a")).isEqualTo(new VisibleState.SwitchState(Value.ZERO));
         thread.step(10);
         thread.tick();
-        assertThat(thread.latestSnapshot().netValue("out")).as("the gate follows as after a click").isEqualTo(Value.ONE);
+        assertThat(thread.latestSnapshot().netValue("out")).as("the gate follows as after a click")
+                .isEqualTo(Value.ONE);
     }
 
     @Test

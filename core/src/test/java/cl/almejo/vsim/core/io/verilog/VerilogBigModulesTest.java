@@ -119,7 +119,8 @@ class VerilogBigModulesTest {
     void theGateLevelTunnelsAreNamedAfterSignalsNotGates() {
         List<String> names = forcedTunnels().result().document().components().stream()
                 .filter(component -> Tunnels.isTunnel(component.typeId())).map(Tunnels::nameOf).distinct().toList();
-        assertThat(names).isNotEmpty().noneMatch(name -> name.matches("(and|or|xor|not|nand|nor|xnor|mux|buffer)\\w*_\\d+"));
+        assertThat(names).isNotEmpty()
+                .noneMatch(name -> name.matches("(and|or|xor|not|nand|nor|xnor|mux|buffer)\\w*_\\d+"));
         assertThat(names).allMatch(name -> name.matches("[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+(:[0-9]+)?])?(·[0-9]+)?"));
     }
 

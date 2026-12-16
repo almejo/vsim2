@@ -34,7 +34,8 @@ class TriStateBusTest {
                         net("firstEn", "first", 2, "firstEnable"),
                         net("secondIn", "second", 0, "secondInput"),
                         net("secondEn", "second", 2, "secondEnable"),
-                        new FlatNet("bus", List.of(new FlatPinRef("first", 1), new FlatPinRef("second", 1)), 1, false))));
+                        new FlatNet("bus", List.of(new FlatPinRef("first", 1), new FlatPinRef("second", 1)), 1,
+                        false))));
     }
 
     private static FlatNet net(String id, String component, int pin, String sourceId) {

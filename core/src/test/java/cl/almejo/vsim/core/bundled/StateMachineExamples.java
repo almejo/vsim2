@@ -62,10 +62,12 @@ public final class StateMachineExamples {
                 Rotation.R0, Map.of(), "");
         // pinout: RST 0, CLK 1, R 2, A 3, V 4
         Component reset = builder.placeByPin(SWITCH, new GridPoint(18, 8), 0, Rotation.R0, OFF, "Reiniciar");
-        builder.route(new GridPoint(18, 8), new GridPoint(24, 8), new GridPoint(24, 12), new GridPoint(MACHINE_LEFT, 12));
+        builder.route(new GridPoint(18, 8), new GridPoint(24, 8), new GridPoint(24, 12),
+                new GridPoint(MACHINE_LEFT, 12));
         builder.link(reset, 0, machine, 0);
         Component clock = builder.placeByPin(CLOCK, new GridPoint(18, 20), 0, Rotation.R0, SLOW_CLOCK, "Reloj");
-        builder.route(new GridPoint(18, 20), new GridPoint(26, 20), new GridPoint(26, 14), new GridPoint(MACHINE_LEFT, 14));
+        builder.route(new GridPoint(18, 20), new GridPoint(26, 20), new GridPoint(26, 14),
+                new GridPoint(MACHINE_LEFT, 14));
         builder.link(clock, 0, machine, 1);
 
         Component red = builder.placeByPin(LED, new GridPoint(54, 8), 0, Rotation.R0, Map.of("color", "red"), "Rojo");
@@ -85,9 +87,11 @@ public final class StateMachineExamples {
         builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 28), 58, 18,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
-                        1. Mira las luces: cada bajada del reloj cambia de estado (rojo, verde, amarillo). Es una máquina de Moore: la luz depende solo del estado.
+                        1. Mira las luces: cada bajada del reloj cambia de estado (rojo, verde, amarillo). Es una \
+                        máquina de Moore: la luz depende solo del estado.
                         2. Un clic en «Reiniciar» la manda a rojo y ahí se queda mientras esté encendido.
-                        3. Doble clic en la máquina para ver su diagrama; con «Probar…» arriba ves su prueba, con todo ✓."""),
+                        3. Doble clic en la máquina para ver su diagrama; con «Probar…» arriba ves su prueba, con todo \
+                        ✓."""),
                 false));
         return builder;
     }
@@ -129,13 +133,15 @@ public final class StateMachineExamples {
                 Rotation.R0, Map.of(), "");
         // pinout: x 0, RST 1, CLK 2, Z 3
         Component data = builder.placeByPin(SWITCH, new GridPoint(18, 6), 0, Rotation.R0, OFF, "x");
-        builder.route(new GridPoint(18, 6), new GridPoint(24, 6), new GridPoint(24, 12), new GridPoint(MACHINE_LEFT, 12));
+        builder.route(new GridPoint(18, 6), new GridPoint(24, 6), new GridPoint(24, 12),
+                new GridPoint(MACHINE_LEFT, 12));
         builder.link(data, 0, machine, 0);
         Component reset = builder.placeByPin(SWITCH, new GridPoint(18, 14), 0, Rotation.R0, OFF, "Reiniciar");
         builder.route(new GridPoint(18, 14), new GridPoint(MACHINE_LEFT, 14));
         builder.link(reset, 0, machine, 1);
         Component clock = builder.placeByPin(CLOCK, new GridPoint(18, 22), 0, Rotation.R0, SLOW_CLOCK, "Reloj");
-        builder.route(new GridPoint(18, 22), new GridPoint(26, 22), new GridPoint(26, 16), new GridPoint(MACHINE_LEFT, 16));
+        builder.route(new GridPoint(18, 22), new GridPoint(26, 22), new GridPoint(26, 16),
+                new GridPoint(MACHINE_LEFT, 16));
         builder.link(clock, 0, machine, 2);
 
         Component detected = builder.placeByPin(LED, new GridPoint(54, 12), 0, Rotation.R0, Map.of("color", "green"),
@@ -144,14 +150,17 @@ public final class StateMachineExamples {
         builder.link(machine, 3, detected, 0);
 
         builder.text(2, 0, "Detector de secuencia");
-        builder.text(2, 27, "Prueba: pon x en 1, 0, 1 en tres bajadas seguidas del reloj: Z se enciende con el último 1");
+        builder.text(2, 27,
+                "Prueba: pon x en 1, 0, 1 en tres bajadas seguidas del reloj: Z se enciende con el último 1");
         builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 30), 66, 19,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
                         1. Cambia x entre una bajada del reloj y la siguiente: la máquina mira x justo en la bajada.
-                        2. Z se enciende con el 1 que completa 1-0-1, antes de la bajada: es una máquina de Mealy, la salida está en la flecha.
+                        2. Z se enciende con el 1 que completa 1-0-1, antes de la bajada: es una máquina de Mealy, la \
+                        salida está en la flecha.
                         3. Prueba 1 0 1 0 1: las secuencias se pueden traslapar y Z se enciende dos veces.
-                        4. Doble clic en la máquina para ver su diagrama; con «Probar…» arriba ves sus pruebas, todas ✓."""),
+                        4. Doble clic en la máquina para ver su diagrama; con «Probar…» arriba ves sus pruebas, todas \
+                        ✓."""),
                 false));
         return builder;
     }
@@ -210,7 +219,8 @@ public final class StateMachineExamples {
                             names[pin])
                     : builder.placeByPin(SWITCH, new GridPoint(8, sourceRows[pin]), 0, Rotation.R0, OFF, names[pin]);
             Component entrance = builder.placeByPin(StandardComponentTypes.TUNNEL_ENTRANCE,
-                    new GridPoint(12, sourceRows[pin]), 0, Rotation.R0, Map.of("name", tunnelNames[pin], "color", pin), "");
+                    new GridPoint(12, sourceRows[pin]), 0, Rotation.R0, Map.of("name", tunnelNames[pin], "color", pin),
+                    "");
             builder.route(new GridPoint(8, sourceRows[pin]), new GridPoint(12, sourceRows[pin]));
             builder.link(source, 0, entrance, 0);
             for (Component target : List.of(moore, circuit)) {
@@ -232,13 +242,16 @@ public final class StateMachineExamples {
         builder.link(circuit, 3, circuitZ, 0);
 
         builder.text(2, 0, "Detector 11");
-        builder.text(2, 40, "Prueba: pon x en 1 dos bajadas seguidas del reloj: Z y «Z del circuito» se encienden juntas");
+        builder.text(2, 40,
+                "Prueba: pon x en 1 dos bajadas seguidas del reloj: Z y «Z del circuito» se encienden juntas");
         builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 43), 66, 17,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
-                        1. Arriba está la máquina de Moore; abajo, el circuito de flip-flops y compuertas que sale de «Lógica ▸ Convertir a circuito…» (Gray, flip-flops D).
+                        1. Arriba está la máquina de Moore; abajo, el circuito de flip-flops y compuertas que sale de \
+                        «Lógica ▸ Convertir a circuito…» (Gray, flip-flops D).
                         2. Cambia x y mira el reloj: las dos luces Z se encienden y se apagan juntas, siempre.
-                        3. Doble clic en la máquina, «Probar…» y la prueba «Compara con el circuito»: corre el circuito al lado de la máquina y todas las columnas coinciden."""),
+                        3. Doble clic en la máquina, «Probar…» y la prueba «Compara con el circuito»: corre el \
+                        circuito al lado de la máquina y todas las columnas coinciden."""),
                 false));
         return builder;
     }
@@ -270,7 +283,8 @@ public final class StateMachineExamples {
         MachineTest test = MachineTest.empty(id, name, inputs.length);
         for (int column = 0; column < inputs.length; column++) {
             test = MachineTests.withInput(test, column, "x", inputs[column] == 1);
-            test = MachineTests.withExpected(test, column, "Z", expectedZ[column] == 1 ? LogicValue.ONE : LogicValue.ZERO);
+            test = MachineTests.withExpected(test, column, "Z", expectedZ[column] == 1 ? LogicValue.ONE
+                    : LogicValue.ZERO);
         }
         return test;
     }

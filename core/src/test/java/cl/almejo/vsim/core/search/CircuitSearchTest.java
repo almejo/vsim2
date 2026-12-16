@@ -111,7 +111,8 @@ class CircuitSearchTest {
     void findsTypeNamesThroughTheGivenDisplayName() {
         Component gate = place(registry, document, StandardComponentTypes.AND, 0, 0, "");
 
-        assertThat(find("and")).containsExactly(new SearchHit(gate.id(), List.of(), List.of(), SearchHit.Field.TYPE, "And"));
+        assertThat(find("and"))
+                .containsExactly(new SearchHit(gate.id(), List.of(), List.of(), SearchHit.Field.TYPE, "And"));
     }
 
     @Test

@@ -126,7 +126,8 @@ public final class ConnectivityChecks {
                     checkPins(level, component, type, prefix, pinPositions);
                 }
                 // A state machine runs natively from its diagram: its body is only its pins, nothing to check.
-                SubcircuitTypes.definitionOf(type).filter(definition -> !definition.isMachine()).ifPresent(definition -> {
+                SubcircuitTypes.definitionOf(type).filter(definition -> !definition.isMachine())
+                        .ifPresent(definition -> {
                     Level body = bodies.computeIfAbsent(definition, this::compileBody);
                     checkInterface(body, definition, component, type, prefix);
                     visit(body, prefix + component.id().value() + InstancePath.SEPARATOR, depth + 1);

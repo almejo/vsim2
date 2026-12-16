@@ -59,8 +59,10 @@ public final class MemoryExamples {
         builder.text(28, 6, "dirección");
         builder.text(52, 8, "palabra");
         builder.text(2, 40, "Prueba: con cada bajada del reloj el contador pasa a la dirección siguiente y el display");
-        builder.text(2, 42, "muestra la palabra de la ROM: Fibonacci en hexadecimal (00 01 01 02 03 05 08 0D 15 22 …).");
-        builder.text(2, 44, "Doble clic en la ROM para cambiar el programa; en «Mapa de memoria» se ve qué dirección se lee");
+        builder.text(2, 42,
+                "muestra la palabra de la ROM: Fibonacci en hexadecimal (00 01 01 02 03 05 08 0D 15 22 …).");
+        builder.text(2, 44,
+                "Doble clic en la ROM para cambiar el programa; en «Mapa de memoria» se ve qué dirección se lee");
         return builder;
     }
 
@@ -116,10 +118,14 @@ public final class MemoryExamples {
         builder.text(2, 0, "RAM que se llena");
         builder.text(30, 6, "dirección");
         builder.text(38, 22, "dato");
-        builder.text(2, 44, "Prueba: la RAM escribe con cada bajada del reloj (WE = 1) la palabra de la dirección que marca");
-        builder.text(2, 46, "el contador; cada vez que la dirección da la vuelta, «Pasada» sube uno. Así la pasada 0 escribe 00");
-        builder.text(2, 48, "en las 16 palabras, la 1 escribe 01 y así hasta FF, y luego vuelve a 00. En «Mapa de memoria» se ve");
-        builder.text(2, 50, "cómo se va llenando. El display muestra Q: la palabra que se está leyendo (azul), su valor de antes");
+        builder.text(2, 44,
+                "Prueba: la RAM escribe con cada bajada del reloj (WE = 1) la palabra de la dirección que marca");
+        builder.text(2, 46,
+                "el contador; cada vez que la dirección da la vuelta, «Pasada» sube uno. Así la pasada 0 escribe 00");
+        builder.text(2, 48,
+                "en las 16 palabras, la 1 escribe 01 y así hasta FF, y luego vuelve a 00. En «Mapa de memoria» se ve");
+        builder.text(2, 50,
+                "cómo se va llenando. El display muestra Q: la palabra que se está leyendo (azul), su valor de antes");
         builder.text(2, 52, "de que la escriba la próxima bajada del reloj (naranja).");
         return builder;
     }

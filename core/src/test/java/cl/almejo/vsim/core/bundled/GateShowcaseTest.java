@@ -18,7 +18,8 @@ class GateShowcaseTest {
 
     /**
      * Writes the showcase circuit to the file named by the environment variable, from the repository root:
-     * {@code VSIM_WRITE_SHOWCASE=/absolute/path/file.vsim ./gradlew :core:test --tests '*GateShowcaseTest.writeTheShowcase'}.
+     * {@code VSIM_WRITE_SHOWCASE=/absolute/path/file.vsim ./gradlew :core:test
+     * --tests '*GateShowcaseTest.writeTheShowcase'}.
      */
     @Test
     @EnabledIfEnvironmentVariable(named = GateShowcase.TARGET_VARIABLE, matches = ".+")

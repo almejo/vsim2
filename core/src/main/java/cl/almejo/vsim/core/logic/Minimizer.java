@@ -155,7 +155,8 @@ public final class Minimizer {
         CoverSearch(List<Term> primes, List<Integer> rows) {
             this.primes = primes;
             int rowCount = rows.size();
-            Comparator<Integer> branchOrder = Comparator.<Integer>comparingInt(index -> primes.get(index).literalCount())
+            Comparator<Integer> branchOrder = Comparator.<Integer>comparingInt(index -> primes.get(index)
+                    .literalCount())
                     .thenComparingInt(index -> index);
             primesOfRow = new int[rowCount][];
             List<List<Integer>> rowsByPrime = new ArrayList<>();

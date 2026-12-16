@@ -36,7 +36,8 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.XOR;
 /**
  * A big showcase circuit of the parameterized gates (AND, OR, XOR, Buffer with «Entradas», «Ancho» and «Negar
  * salida»), for the user to open and look at; it is not a bundled example and nothing in the product reads it. Run
- * {@code VSIM_WRITE_SHOWCASE=/absolute/path/file.vsim ./gradlew :core:test --tests '*GateShowcaseTest.writeTheShowcase'}
+ * {@code VSIM_WRITE_SHOWCASE=/absolute/path/file.vsim ./gradlew :core:test
+ * --tests '*GateShowcaseTest.writeTheShowcase'}
  * (from the repository root) to write it with the document writer; without the variable nothing is written.
  *
  * <p>Layout: every group sits in a labelled frame with a short note under its title. Inputs fan out from a column of
@@ -124,7 +125,8 @@ public final class GateShowcase {
 
     private void buildAll() {
         builder.text(2, 0, "Compuertas con 1 bit y con buses");
-        builder.text(2, 2, "Todas las compuertas de VSim con sus parámetros «Entradas», «Ancho (bits)» y «Negar salida».");
+        builder.text(2, 2,
+                "Todas las compuertas de VSim con sus parámetros «Entradas», «Ancho (bits)» y «Negar salida».");
         int top = 5;
         int afterOneBit = oneBitGates(top);
         int afterBufferAndNot = bufferAndNot(afterOneBit + 3);
@@ -156,7 +158,8 @@ public final class GateShowcase {
         }
         int height = rowTop - top;
         frame(plainLeft, top, frameWidth, height, "AND, OR y XOR de 1 bit", FrameTint.BLUE);
-        builder.text(plainLeft + 2, top + 3, "De 2 a 8 entradas: un interruptor por entrada (A, B, C…) y un LED en la salida");
+        builder.text(plainLeft + 2, top + 3,
+                "De 2 a 8 entradas: un interruptor por entrada (A, B, C…) y un LED en la salida");
         frame(negatedLeft, top, frameWidth, height, "NAND, NOR y XNOR de 1 bit", FrameTint.PURPLE);
         builder.text(negatedLeft + 2, top + 3, "Las mismas con «Negar salida»: la burbuja invierte la salida");
         return top + height;
@@ -190,7 +193,8 @@ public final class GateShowcase {
                 for (int column = 0; column < 2; column++) {
                     boolean negated = column == 1;
                     String name = negated ? family.negatedName() : family.plainName();
-                    fourBottom = busCell(family.typeId(), negated, 4, inputs, fourBitLeft + 16 + 12 + fourBitPitch * column,
+                    fourBottom = busCell(family.typeId(), negated, 4, inputs,
+                            fourBitLeft + 16 + 12 + fourBitPitch * column,
                             rowTop, name, "bus:" + name.toLowerCase() + ":4:" + inputs);
                     eightBottom = busCell(family.typeId(), negated, 8, inputs,
                             eightBitLeft + 16 + 12 + eightBitPitch * column, rowTop, name,
@@ -212,9 +216,11 @@ public final class GateShowcase {
         int bottom = Math.max(joinersBottom, rowTop);
         int height = bottom - top;
         frame(fourBitLeft, top, fourBitWidth, height, "Compuertas de bus de 4 bits", FrameTint.YELLOW);
-        builder.text(fourBitLeft + 2, top + 3, "Entradas de constantes en binario (A, B, C); la salida se abre con un separador de bus");
+        builder.text(fourBitLeft + 2, top + 3,
+                "Entradas de constantes en binario (A, B, C); la salida se abre con un separador de bus");
         frame(eightBitLeft, top, eightBitWidth, height, "Compuertas de bus de 8 bits", FrameTint.RED);
-        builder.text(eightBitLeft + 2, top + 3, "Lo mismo con 8 bits; los LED van del bit 7 (izquierda) al bit 0 (derecha)");
+        builder.text(eightBitLeft + 2, top + 3,
+                "Lo mismo con 8 bits; los LED van del bit 7 (izquierda) al bit 0 (derecha)");
         return top + height;
     }
 
@@ -227,7 +233,9 @@ public final class GateShowcase {
             rowTop = mixedCell(left + 16, rowTop, values[index], index);
         }
         frame(left, top, 120, rowTop - top, "Mezcla: constante de bus, separador y NAND de 8 entradas", FrameTint.GRAY);
-        builder.text(left + 2, top + 3, "El separador abre el byte en 8 cables; el AND de 8 entradas está negado: se apaga solo si todos son 1");
+        builder.text(left + 2, top + 3,
+                "El separador abre el byte en 8 cables; el AND de 8 entradas está negado: se apaga solo si todos son "
+                + "1");
     }
 
     // ----------------------------------------------------------------------------------------------- the cells
@@ -294,7 +302,8 @@ public final class GateShowcase {
         fanIn(sources, targets);
         GridPoint output = builder.pin(gate, inputs);
         int bottom = splitIntoLeds(gate, inputs, width, new GridPoint(output.x() + width + 4, output.y() + 2), key);
-        return Math.max(bottom, gateTop + Math.max(2 * outputRow, firstSourceRow + SOURCE_SPACING * (inputs - 1) + 1) + 3);
+        return Math.max(bottom,
+                gateTop + Math.max(2 * outputRow, firstSourceRow + SOURCE_SPACING * (inputs - 1) + 1) + 3);
     }
 
     /** An AND of 4 bits whose two inputs are made of four switches each, joined by bus joiners. */
@@ -309,8 +318,8 @@ public final class GateShowcase {
         String[] names = {"A", "B"};
         boolean[][] switches = {{false, false, true, true}, {false, true, false, true}};
         for (int joinerIndex = 0; joinerIndex < 2; joinerIndex++) {
-            Component joiner = placeByPin(BUS_JOINER, Map.of(WIDTH, 4), new GridPoint(joinerLeft + 2, joinerRows[joinerIndex]), 0,
-                    Rotation.R0, names[joinerIndex]);
+            Component joiner = placeByPin(BUS_JOINER, Map.of(WIDTH, 4),
+                    new GridPoint(joinerLeft + 2, joinerRows[joinerIndex]), 0, Rotation.R0, names[joinerIndex]);
             List<Pin> sources = new ArrayList<>();
             List<Pin> targets = new ArrayList<>();
             for (int bit = 0; bit < 4; bit++) {

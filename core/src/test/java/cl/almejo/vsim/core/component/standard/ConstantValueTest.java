@@ -288,8 +288,8 @@ class ConstantValueTest {
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {"0o17|0o17|15", "0O777|0o777|511", "0o0|0o0|0", "'A'|'A'|65", "' '|' '|32",
-            "'''|'''|39"})
+    @CsvSource(delimiter = '|', quoteCharacter = '"',
+            value = {"0o17|0o17|15", "0O777|0o777|511", "0o0|0o0|0", "'A'|'A'|65", "' '|' '|32", "'''|'''|39"})
     void octalAndCharacterTextsParseAndNormalize(String text, String normalized, long value) {
         assertThat(ConstantValue.isValidText(text)).isTrue();
         assertThat(ConstantValue.normalize(text)).isEqualTo(normalized);
@@ -309,7 +309,8 @@ class ConstantValueTest {
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {"octal|0o17", "ascii|'A'", "ascii|LF", "ascii|0xE9", "decimal|42",
+    @CsvSource(delimiter = '|', quoteCharacter = '"',
+            value = {"octal|0o17", "ascii|'A'", "ascii|LF", "ascii|0xE9", "decimal|42",
             "signed|-5", "hex|0x2A", "binary|0b101"})
     void everyFormatsEditableTextReadsBackAsTheSameBits(String format, String typed) {
         long bits = ConstantValue.bitsOf(typed, 8, format, 0).orElseThrow();

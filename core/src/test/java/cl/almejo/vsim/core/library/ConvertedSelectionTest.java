@@ -167,7 +167,8 @@ class ConvertedSelectionTest {
                 Map.of(order.inputs().get(0), "Entrada", order.outputs().get(0), "Salida"), registry);
 
         assertThat(bundle.root().pinout()).extracting(pin -> pin.spec().name()).containsExactly("Entrada", "Salida");
-        assertThat(bundle.root().body().components()).filteredOn(component -> InterfacePins.isInterface(component.typeId()))
+        assertThat(bundle.root().body().components())
+                .filteredOn(component -> InterfacePins.isInterface(component.typeId()))
                 .extracting(Component::label).containsExactlyInAnyOrder("Entrada", "Salida");
         assertThat(converted.pinNames()).containsValues("Cin", "S");
         assertThat(elementsOf(document)).isEqualTo(before);

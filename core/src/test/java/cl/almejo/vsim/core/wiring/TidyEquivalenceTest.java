@@ -95,10 +95,12 @@ class TidyEquivalenceTest {
             examples.add(new Example("bundled/" + id, () -> BundledExamples.open(id, REGISTRY)));
         }
         List<String> files = new ArrayList<>();
-        ExampleCircuits.builders().keySet().stream().sorted().forEach(name -> files.add("fixtures/m3/" + name + ".vsim"));
+        ExampleCircuits.builders().keySet().stream().sorted()
+                .forEach(name -> files.add("fixtures/m3/" + name + ".vsim"));
         files.addAll(OTHER_COMMITTED_FILES);
         for (String file : files) {
-            examples.add(new Example(file, () -> new CircuitReader(REGISTRY).read(Path.of("src/test/resources", file))));
+            examples.add(new Example(file,
+                    () -> new CircuitReader(REGISTRY).read(Path.of("src/test/resources", file))));
         }
         return examples;
     }

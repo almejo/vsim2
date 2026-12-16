@@ -79,7 +79,8 @@ class DisplayOnlyParameterTest {
         return new FlatCircuit(List.of(
                 component("k", StandardComponentTypes.CONSTANT,
                         Map.of("width", 8, "value", "0x2A", ConstantValue.FORMAT, format)),
-                component("out", InterfacePins.OUTPUT_PIN, Map.of(InterfacePins.WIDTH, 8, ConstantValue.FORMAT, format))),
+                component("out", InterfacePins.OUTPUT_PIN,
+                Map.of(InterfacePins.WIDTH, 8, ConstantValue.FORMAT, format))),
                 List.of(new FlatNet("n", List.of(new FlatPinRef("k", 0), new FlatPinRef("out", 0)), 8, false)));
     }
 

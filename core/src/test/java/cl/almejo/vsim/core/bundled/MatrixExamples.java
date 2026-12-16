@@ -173,8 +173,11 @@ public final class MatrixExamples {
             builder.link(rowSwitch, 0, matrix, row);
         }
         builder.text(2, 0, "Matriz LED");
-        builder.text(2, 62, "Prueba: cada interruptor es una fila de la matriz y cada bit, un LED (el bit más a la izquierda es el LED");
-        builder.text(2, 64, "de la izquierda). Haz clic en un bit de un interruptor: el LED de esa fila se enciende o se apaga.");
+        builder.text(2, 62,
+                "Prueba: cada interruptor es una fila de la matriz y cada bit, un LED (el bit más a la izquierda es el "
+                + "LED");
+        builder.text(2, 64,
+                "de la izquierda). Haz clic en un bit de un interruptor: el LED de esa fila se enciende o se apaga.");
         return builder;
     }
 
@@ -212,9 +215,15 @@ public final class MatrixExamples {
         builder.route(new GridPoint(66, 18), new GridPoint(68, 18), new GridPoint(68, 14), new GridPoint(70, 14));
         builder.link(enable, 0, matrix, 2);
         builder.text(2, 0, "Marquesina");
-        builder.text(2, 30, "Prueba: el contador de 9 bits cuenta con el reloj. Sus 3 bits de abajo son la fila que barre la matriz («Fila») y");
-        builder.text(2, 32, "los 6 de arriba, la columna del texto desde donde se dibuja. La ROM «Texto» da para cada fila y cada columna de");
-        builder.text(2, 34, "partida los 32 LED que se ven: «HOLA VSIM 2» pasa por la matriz como en un letrero. Cambia el contenido de la ROM");
+        builder.text(2, 30,
+                "Prueba: el contador de 9 bits cuenta con el reloj. Sus 3 bits de abajo son la fila que barre la "
+                + "matriz («Fila») y");
+        builder.text(2, 32,
+                "los 6 de arriba, la columna del texto desde donde se dibuja. La ROM «Texto» da para cada fila y cada "
+                + "columna de");
+        builder.text(2, 34,
+                "partida los 32 LED que se ven: «HOLA VSIM 2» pasa por la matriz como en un letrero. Cambia el "
+                + "contenido de la ROM");
         builder.text(2, 36, "para cambiar el texto, o el tiempo del reloj para cambiar la velocidad.");
         return builder;
     }

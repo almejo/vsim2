@@ -43,7 +43,8 @@ class VerilogLayoutNumbersTest {
     @EnabledIfEnvironmentVariable(named = "VSIM_VERILOG_NUMBERS", matches = ".+")
     void writeTheNumbers() throws Exception {
         StringBuilder table = new StringBuilder(
-                "| fixture | level | parts | tunnel names | tunnel parts | crossings | area | ratio | ms | wire length |\n"
+                "| fixture | level | parts | tunnel names | tunnel parts | crossings | area | ratio | ms | wire length "
+                + "|\n"
                         + "|---|---|---|---|---|---|---|---|---|---|\n");
         String only = System.getenv().getOrDefault("VSIM_VERILOG_NUMBERS_ONLY", "");
         Optional<Path> from = Optional.ofNullable(System.getenv("VSIM_VERILOG_NUMBERS_FROM")).map(Path::of);

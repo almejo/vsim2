@@ -434,7 +434,8 @@ public final class CircuitFormat {
         try {
             return read(root);
         } catch (IllegalArgumentException exception) {
-            throw new CircuitFormatException(CircuitFormatException.Reason.INVALID_JSON, exception.getMessage(), exception);
+            throw new CircuitFormatException(CircuitFormatException.Reason.INVALID_JSON, exception.getMessage(),
+                    exception);
         }
     }
 
@@ -501,7 +502,8 @@ public final class CircuitFormat {
         try {
             return mapper.readTree(json);
         } catch (JsonProcessingException exception) {
-            throw new CircuitFormatException(CircuitFormatException.Reason.INVALID_JSON, exception.getMessage(), exception);
+            throw new CircuitFormatException(CircuitFormatException.Reason.INVALID_JSON, exception.getMessage(),
+                    exception);
         }
     }
 

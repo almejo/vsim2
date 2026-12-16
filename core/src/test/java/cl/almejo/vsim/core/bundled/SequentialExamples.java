@@ -137,7 +137,8 @@ public final class SequentialExamples {
         }
         builder.text(2, 0, "Contador de 4 bits");
         builder.text(84, 46, "cuenta");
-        builder.text(2, 52, "Prueba: cada bajada del reloj suma 1: Q0 cambia en cada bajada, Q1 cuando Q0 baja, y así;");
+        builder.text(2, 52,
+                "Prueba: cada bajada del reloj suma 1: Q0 cambia en cada bajada, Q1 cuando Q0 baja, y así;");
         builder.text(2, 54, "el display muestra la cuenta en hexadecimal (0 … F y vuelve a 0)");
         return builder;
     }
@@ -173,7 +174,8 @@ public final class SequentialExamples {
         builder.text(2, 0, "Contador Johnson");
         builder.text(24, 3, "¬Q3 vuelve a D0");
         builder.text(2, 26, "Prueba: mira los LED: se llenan de unos de izquierda a derecha y luego de ceros;");
-        builder.text(2, 28, "son 8 estados distintos con 4 flip-flops (0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001)");
+        builder.text(2, 28,
+                "son 8 estados distintos con 4 flip-flops (0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001)");
         return builder;
     }
 }

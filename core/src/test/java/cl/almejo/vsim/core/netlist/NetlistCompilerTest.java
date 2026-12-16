@@ -162,7 +162,8 @@ class NetlistCompilerTest {
     void mixedWidthsAreFlagged() {
         ElementId narrow = buffer(0, 0);
         ElementId wide = document.newComponentId();
-        document.add(new Component(wide, TestComponentTypes.WIDE_PROBE, new GridPoint(2, 1), Rotation.R0, Map.of(), ""));
+        document.add(new Component(wide, TestComponentTypes.WIDE_PROBE, new GridPoint(2, 1), Rotation.R0, Map.of(),
+                ""));
         Netlist netlist = compiler.compile(document);
         Net net = netOf(narrow, 1, netlist);
         assertThat(net.widthMismatch()).isTrue();

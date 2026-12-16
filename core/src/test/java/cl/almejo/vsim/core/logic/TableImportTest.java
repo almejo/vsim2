@@ -114,7 +114,8 @@ class TableImportTest {
         entries.put("xl/workbook.xml", WORKBOOK);
         entries.put("xl/_rels/workbook.xml.rels", RELATIONSHIPS);
         entries.put("xl/sharedStrings.xml", sharedStrings);
-        entries.put("xl/worksheets/sheet1.xml", "<worksheet><sheetData><row r=\"1\"><c><v>9</v></c></row></sheetData></worksheet>");
+        entries.put("xl/worksheets/sheet1.xml",
+                "<worksheet><sheetData><row r=\"1\"><c><v>9</v></c></row></sheetData></worksheet>");
         entries.put("xl/worksheets/tabla.xml", sheet);
 
         ImportedGrid grid = TableImport.readXlsx(new ByteArrayInputStream(zip(entries)));
@@ -144,7 +145,8 @@ class TableImportTest {
 
     @Test
     void somethingThatIsNotAnXlsxIsAClearProblem() {
-        assertThatThrownBy(() -> TableImport.readXlsx(new ByteArrayInputStream("A,B\n".getBytes(StandardCharsets.UTF_8))))
+        assertThatThrownBy(() ->
+                TableImport.readXlsx(new ByteArrayInputStream("A,B\n".getBytes(StandardCharsets.UTF_8))))
                 .isInstanceOfSatisfying(TableImportException.class, exception ->
                         assertThat(exception.problem().messageKey()).isEqualTo(ImportProblem.NOT_A_SPREADSHEET));
     }
@@ -194,7 +196,8 @@ class TableImportTest {
         entries.put("docProps/core.xml", "<coreProperties/>");
         entries.put("xl/styles.xml", "<styleSheet/>");
         entries.put("xl/worksheets/sheet1.xml",
-                "<worksheet><sheetData><row r=\"1\"><c t=\"inlineStr\"><is><t>A</t></is></c></row></sheetData></worksheet>");
+                "<worksheet><sheetData><row r=\"1\"><c "
+                + "t=\"inlineStr\"><is><t>A</t></is></c></row></sheetData></worksheet>");
 
         assertThat(TableImport.readXlsx(new ByteArrayInputStream(zip(entries))).header()).containsExactly("A");
     }

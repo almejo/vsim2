@@ -54,8 +54,8 @@ public record TerminalWindowFrame(TerminalRequest request, long owner, TerminalF
         TerminalScreen screen = terminal.screen();
         return new TerminalWindowFrame(request, terminal.owner(), screen.frame(),
                 screen.history(request.historyLines()),
-                screen.byteLog().since(bytesSince), screen.byteLog().lastSequence(), screen.byteLog().epoch(), screen.transcript(), time,
-                terminal.glyphs());
+                screen.byteLog().since(bytesSince), screen.byteLog().lastSequence(), screen.byteLog().epoch(),
+                screen.transcript(), time, terminal.glyphs());
     }
 
     /** Fresh copies of the history rows, oldest first; prefer {@link #historyCell} when drawing. */

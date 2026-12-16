@@ -13,7 +13,8 @@ class DefinitionNamesTest {
     void blankNamesAndNamesTakenIgnoringCaseAndSpacesAreProblems() {
         assertThat(DefinitionNames.problem(null, List.of())).contains(DefinitionNames.NameProblem.EMPTY);
         assertThat(DefinitionNames.problem(" \t", List.of())).contains(DefinitionNames.NameProblem.EMPTY);
-        assertThat(DefinitionNames.problem("  sumador ", List.of("Sumador"))).contains(DefinitionNames.NameProblem.TAKEN);
+        assertThat(DefinitionNames.problem("  sumador ", List.of("Sumador")))
+                .contains(DefinitionNames.NameProblem.TAKEN);
         assertThat(DefinitionNames.problem("Sumador 2", List.of("Sumador"))).isEmpty();
         assertThat(DefinitionNames.same(" A ", "a")).isTrue();
         assertThat(DefinitionNames.same("A", "B")).isFalse();

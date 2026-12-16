@@ -23,7 +23,8 @@ public record YosysCell(String name, String type, Map<String, String> parameters
     /** A parameter as an unsigned number: {@code "0000…0100"} is 4. */
     public long parameterNumber(String parameterName) {
         String bits = parameterBits(parameterName);
-        if (bits.isEmpty() || bits.length() > LONGEST_NUMBER_BITS || !bits.chars().allMatch(digit -> digit == '0' || digit == '1')) {
+        if (bits.isEmpty() || bits.length() > LONGEST_NUMBER_BITS
+                || !bits.chars().allMatch(digit -> digit == '0' || digit == '1')) {
             throw new IllegalArgumentException("Parameter " + parameterName + " of " + name + " is not a number: "
                     + bits);
         }

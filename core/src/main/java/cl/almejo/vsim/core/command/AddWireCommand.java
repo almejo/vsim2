@@ -65,7 +65,8 @@ public final class AddWireCommand implements Command {
     }
 
     private boolean keepsJunctions(Wire candidate, Wire existing, List<Wire> toAbsorb, List<Wire> existingWires) {
-        List<GridPoint> endpoints = new ArrayList<>(List.of(wire.start(), wire.end(), existing.start(), existing.end()));
+        List<GridPoint> endpoints = new ArrayList<>(List.of(wire.start(), wire.end(), existing.start(),
+                existing.end()));
         toAbsorb.forEach(absorbedWire -> endpoints.addAll(List.of(absorbedWire.start(), absorbedWire.end())));
         for (GridPoint endpoint : endpoints) {
             boolean interior = candidate.contains(endpoint)

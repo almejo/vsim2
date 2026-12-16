@@ -118,7 +118,8 @@ class MatrixExamplesTest {
         for (int row = 0; row < ROWS; row++) {
             int offset = row <= 3 ? 5 : 4;
             assertThat(shown(simulation).get(row)).as("row %d", row)
-                    .isEqualTo(Value.of(MatrixExamples.WINDOW_COLUMNS, MatrixExamples.windowWord(picture[row], offset)));
+                    .isEqualTo(Value.of(MatrixExamples.WINDOW_COLUMNS,
+                    MatrixExamples.windowWord(picture[row], offset)));
         }
     }
 

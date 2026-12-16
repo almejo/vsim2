@@ -111,7 +111,8 @@ public final class EditInsideCommand implements WrapsCommand, LoosensPins {
         if (!definition.isMachine()) {
             return;
         }
-        if (bodyCommand instanceof EditMachineCommand machineEdit && machineEdit.definitionId().equals(definition.id())) {
+        if (bodyCommand instanceof EditMachineCommand machineEdit
+                && machineEdit.definitionId().equals(definition.id())) {
             return;
         }
         throw new InsideEditRefusedException(MACHINE_REFUSAL, List.of());
@@ -140,7 +141,8 @@ public final class EditInsideCommand implements WrapsCommand, LoosensPins {
      */
     private void requireOtherDefinitionsUnchanged(List<ComponentDefinition> definitionsBefore) {
         for (ComponentDefinition before : definitionsBefore) {
-            if (workingCopy.definition(before.id()).filter(after -> after == before || after.equals(before)).isEmpty()) {
+            if (workingCopy.definition(before.id()).filter(after -> after == before || after.equals(before))
+                    .isEmpty()) {
                 throw new InsideEditRefusedException("inside.otherDefinitionChanged", List.of(before.name()));
             }
         }

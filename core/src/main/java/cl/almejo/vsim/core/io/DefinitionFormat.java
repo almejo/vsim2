@@ -29,7 +29,8 @@ public final class DefinitionFormat {
                          List<CircuitFormat.LabelEntry> labels,
                          @JsonInclude(JsonInclude.Include.NON_EMPTY) List<CircuitFormat.FrameEntry> frames,
                          @JsonInclude(JsonInclude.Include.NON_EMPTY) List<CircuitFormat.StickyNoteEntry> stickyNotes,
-                         @JsonInclude(JsonInclude.Include.NON_EMPTY) List<DefinitionEntries.DefinitionEntry> definitions,
+                         @JsonInclude(
+                         JsonInclude.Include.NON_EMPTY) List<DefinitionEntries.DefinitionEntry> definitions,
                          @JsonInclude(JsonInclude.Include.NON_NULL) Long revision,
                          @JsonInclude(JsonInclude.Include.NON_NULL) AppearanceEntries.DrawingEntry appearance,
                          @JsonInclude(JsonInclude.Include.NON_NULL) MachineEntries.MachineEntry machine) {

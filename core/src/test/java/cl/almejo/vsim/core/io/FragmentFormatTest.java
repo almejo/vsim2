@@ -40,7 +40,8 @@ class FragmentFormatTest {
     @Test
     void roundTripKeepsEveryElement() throws CircuitFormatException {
         String json = format.write(sample());
-        assertThat(json).contains("\"formatVersion\":" + CircuitFormat.FORMAT_VERSION).contains("\"kind\":\"fragment\"");
+        assertThat(json).contains("\"formatVersion\":" + CircuitFormat.FORMAT_VERSION)
+                .contains("\"kind\":\"fragment\"");
         assertThat(format.read(json)).isEqualTo(sample());
     }
 

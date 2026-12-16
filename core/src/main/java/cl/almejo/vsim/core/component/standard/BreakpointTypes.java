@@ -43,8 +43,8 @@ public final class BreakpointTypes {
 
     static void register(ComponentTypeRegistry registry) {
         registry.register(ComponentType.parameterized(BREAKPOINT, ComponentCategory.DEBUG,
-                List.of(ParameterSpec.integer(StandardComponentTypes.WIDTH, DEFAULT_WIDTH, MINIMUM_WIDTH, MAXIMUM_WIDTH),
-                        ParameterSpec.choice(CONDITION, EQUALS, List.of(EQUALS, DIFFERS)),
+                List.of(ParameterSpec.integer(StandardComponentTypes.WIDTH, DEFAULT_WIDTH, MINIMUM_WIDTH,
+                MAXIMUM_WIDTH), ParameterSpec.choice(CONDITION, EQUALS, List.of(EQUALS, DIFFERS)),
                         ParameterSpec.text(StandardComponentTypes.VALUE, "0", ConstantValue::normalize),
                         ParameterSpec.bool(ACTIVE, true)),
                 parameters -> new ComponentShape(SIZE, List.of(PinSpec.input("in", 0, PIN_ROW,

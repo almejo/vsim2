@@ -32,8 +32,8 @@ class BundledExamplesTest {
                 "johnson-counter", "bus-8-bits", "alu-4-bits", "mini-alu", "accumulator", "rom-program",
                 "ram-fill", "hola-terminal", "punto-de-parada", "value-formats",
                 "led-matrix", "marquee", "semaforo", "detector-de-secuencia", "detector-11", "porton", "cerradura");
-        assertThat(BundledExamples.stateMachineIds()).containsExactly("semaforo", "detector-de-secuencia", "detector-11", "porton",
-                "cerradura")
+        assertThat(BundledExamples.stateMachineIds())
+                .containsExactly("semaforo", "detector-de-secuencia", "detector-11", "porton", "cerradura")
                 .isSubsetOf(BundledExamples.ids());
         assertThat(BundledExamples.all()).first().isEqualTo(new BundledExample("full-adder",
                 "/cl/almejo/vsim/core/bundled/examples/full-adder.vsim"));
@@ -47,7 +47,8 @@ class BundledExamplesTest {
         for (String id : BundledExamples.ids()) {
             Map<String, Integer> colors = Tunnels.colorsByName(BundledExamples.open(id, registry));
             if (colors.size() <= Tunnels.COLOR_COUNT) {
-                assertThat(colors.values()).as("colours of the tunnels of «%s»: %s", id, colors).doesNotHaveDuplicates();
+                assertThat(colors.values()).as("colours of the tunnels of «%s»: %s", id, colors)
+                        .doesNotHaveDuplicates();
             } else {
                 assertThat(colors.values()).as("«%s» uses the whole palette", id)
                         .containsAll(List.of(0, 1, 2, 3, 4, 5, 6, 7));

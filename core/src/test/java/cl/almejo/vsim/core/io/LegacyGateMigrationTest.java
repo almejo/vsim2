@@ -221,7 +221,8 @@ class LegacyGateMigrationTest {
                                  "parameters": {"delay": 7}}],
                  "wires": [], "labels": [],
                  "probes": [{"id": "p1", "component": "c1", "pin": %d}]}
-                """.formatted(version, typeId, typeId.equals("not") ? 1 : Integer.parseInt(typeId.replaceAll("\\D", "")));
+                """.formatted(version, typeId, typeId.equals("not") ? 1
+                        : Integer.parseInt(typeId.replaceAll("\\D", "")));
     }
 
     private static String inverterDefinition() {

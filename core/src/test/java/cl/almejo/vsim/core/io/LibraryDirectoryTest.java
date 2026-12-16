@@ -51,7 +51,8 @@ class LibraryDirectoryTest {
         String inverterJson = Files.readString(directory.resolve("inverter.vsimcomponent.json"));
         Files.writeString(directory.resolve("a-copy.vsimcomponent.json"), inverterJson);
         Files.writeString(directory.resolve("broken.vsimcomponent.json"), "{ not json");
-        ObjectNode nested = (ObjectNode) new ObjectMapper().readTree(new DefinitionFormat(registry).write(doubleInverter));
+        ObjectNode nested = (ObjectNode) new ObjectMapper()
+                .readTree(new DefinitionFormat(registry).write(doubleInverter));
         nested.remove("definitions");
         Files.writeString(directory.resolve("nested.vsimcomponent.json"), nested.toString());
         Files.createDirectory(directory.resolve("folder.vsimcomponent.json"));

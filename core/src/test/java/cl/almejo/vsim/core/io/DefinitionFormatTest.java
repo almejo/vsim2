@@ -44,7 +44,8 @@ class DefinitionFormatTest {
         assertReason("", CircuitFormatException.Reason.EMPTY_FILE);
         assertReason("  \n", CircuitFormatException.Reason.EMPTY_FILE);
         assertReason("[1, 2]", CircuitFormatException.Reason.NOT_VSIM_FILE);
-        assertReason(mutated(inverter, root -> root.put("kind", "circuit")), CircuitFormatException.Reason.INVALID_ELEMENT);
+        assertReason(mutated(inverter, root -> root.put("kind", "circuit")),
+                CircuitFormatException.Reason.INVALID_ELEMENT);
         assertReason(mutated(inverter, root -> root.put("formatVersion", CircuitFormat.FORMAT_VERSION + 1)),
                 CircuitFormatException.Reason.NEWER_FORMAT);
         assertReason(mutated(format.write(doubleBundle), root -> root.remove("definitions")),
@@ -53,7 +54,8 @@ class DefinitionFormatTest {
                 CircuitFormatException.Reason.INVALID_ELEMENT);
         assertReason(mutated(inverter, root -> ((ObjectNode) root.path("components").get(1))
                 .put("type", "subcircuit:inverter")), CircuitFormatException.Reason.INVALID_ELEMENT);
-        assertReason(mutated(inverter, root -> root.put("id", "Not A Slug")), CircuitFormatException.Reason.INVALID_ELEMENT);
+        assertReason(mutated(inverter, root -> root.put("id", "Not A Slug")),
+                CircuitFormatException.Reason.INVALID_ELEMENT);
         assertReason(mutated(inverter, root -> root.put("name", " ")), CircuitFormatException.Reason.INVALID_ELEMENT);
         assertThatThrownBy(() -> format.read(null)).isInstanceOf(CircuitFormatException.class);
         // A component without pins is valid since «Crear componente» can make one (after a warning).

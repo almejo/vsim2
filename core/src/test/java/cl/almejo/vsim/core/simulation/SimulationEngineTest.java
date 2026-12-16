@@ -266,8 +266,10 @@ class SimulationEngineTest {
         long revision = engine.revision();
 
         List<FlatCircuit> invalid = List.of(
-                new FlatCircuit(good.components(), List.of(new FlatNet("bad", List.of(new FlatPinRef("missing", 0)), 1, false))),
-                new FlatCircuit(good.components(), List.of(new FlatNet("bad", List.of(new FlatPinRef(source.value(), 5)), 1, false))),
+                new FlatCircuit(good.components(),
+                List.of(new FlatNet("bad", List.of(new FlatPinRef("missing", 0)), 1, false))),
+                new FlatCircuit(good.components(),
+                List.of(new FlatNet("bad", List.of(new FlatPinRef(source.value(), 5)), 1, false))),
                 new FlatCircuit(List.of(sourceComponent, sourceComponent), List.of()));
         for (FlatCircuit circuit : invalid) {
             assertThatThrownBy(() -> engine.update(circuit)).isInstanceOf(IllegalArgumentException.class);

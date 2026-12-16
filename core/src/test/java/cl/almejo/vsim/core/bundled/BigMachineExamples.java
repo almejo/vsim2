@@ -61,13 +61,17 @@ public final class BigMachineExamples {
         led(builder, machine, 6, "Baja", "red", 30, 48);
 
         builder.text(2, 0, "Portón");
-        builder.text(2, 37, "Prueba: pulsa «Orden» (pon la tecla en 1 y bájala) y mira el motor con cada bajada del reloj");
+        builder.text(2, 37,
+                "Prueba: pulsa «Orden» (pon la tecla en 1 y bájala) y mira el motor con cada bajada del reloj");
         builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 40), 66, 19,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
-                        1. Pon «Orden» en 1 hasta una bajada del reloj: el portón empieza a subir («Sube»). Con «Tope» en 1 llega arriba y se detiene.
-                        2. Otra «Orden» lo baja («Baja»), pero con «Auto» en 1 (algo bajo el portón) no empieza a bajar: «Orden Auto'» es «Orden y no Auto».
-                        3. Doble clic en la máquina; con «Lógica ▸ Convertir a circuito…» son 5 variables (2 bits de estado y 3 entradas): cada mapa de Karnaugh se dibuja en dos mitades.
+                        1. Pon «Orden» en 1 hasta una bajada del reloj: el portón empieza a subir («Sube»). Con «Tope» \
+                        en 1 llega arriba y se detiene.
+                        2. Otra «Orden» lo baja («Baja»), pero con «Auto» en 1 (algo bajo el portón) no empieza a \
+                        bajar: «Orden Auto'» es «Orden y no Auto».
+                        3. Doble clic en la máquina; con «Lógica ▸ Convertir a circuito…» son 5 variables (2 bits de \
+                        estado y 3 entradas): cada mapa de Karnaugh se dibuja en dos mitades.
                         4. Con «Probar…» arriba ves sus dos pruebas, todas ✓."""),
                 false));
         return builder;
@@ -94,13 +98,15 @@ public final class BigMachineExamples {
         List<String> inputs = List.of("Orden", "Auto", "Tope");
         // each column: the inputs that are 1 and what the motor shows (the state before that column's edge)
         MachineTest cycle = columns("p1", "Abrir y cerrar", inputs, List.of("Sube", "Baja"), new String[][]{
-                {"Orden"}, {}, {"Tope"}, {}, {"Orden"}, {"Tope"}, {}}, new int[][]{{0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {0, 1}, {0, 0}});
+                {"Orden"}, {}, {"Tope"}, {}, {"Orden"}, {"Tope"}, {}},
+                        new int[][]{{0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {0, 1}, {0, 0}});
         MachineTest safety = columns("p2", "Un auto impide cerrar", inputs, List.of("Sube", "Baja"),
                 new String[][]{{"Orden"}, {"Tope"}, {"Orden", "Auto"}, {"Orden"}, {}},
                 new int[][]{{0, 0}, {1, 0}, {0, 0}, {0, 0}, {0, 1}});
         MachineNote note = new MachineNote("n1", new DiagramPoint(260, 260), 330, 90, StickyColor.YELLOW,
                 "Moore: «Sube» y «Baja» dependen del estado. "
-                        + "«Orden Auto'» quiere decir «Orden y no Auto»: con algo bajo el portón (Auto en 1) la orden de bajar no hace nada.");
+                        + "«Orden Auto'» quiere decir «Orden y no Auto»: con algo bajo el portón (Auto en 1) la orden "
+                        + "de bajar no hace nada.");
         return new StateMachine(states, transitions, Optional.of("cerrado"), inputs, List.of("Sube", "Baja"), false,
                 false, StateMachine.EDGE_FALLING, List.of(cycle, safety)).withNotes(List.of(note));
     }
@@ -120,9 +126,12 @@ public final class BigMachineExamples {
         builder.document().add(new StickyNote(builder.document().newStickyNoteId(), new GridPoint(2, 40), 66, 22,
                 StickyColor.YELLOW, new StickyText("""
                         Qué probar
-                        1. Pon un botón en 1 (A, B, C) y déjalo hasta la siguiente bajada del reloj: la máquina avanza si es el que toca; si no (otro botón, dos a la vez o ninguno), vuelve a empezar.
+                        1. Pon un botón en 1 (A, B, C) y déjalo hasta la siguiente bajada del reloj: la máquina avanza \
+                        si es el que toca; si no (otro botón, dos a la vez o ninguno), vuelve a empezar.
                         2. Con A, B, C, A seguidos se enciende «Abre»; con «C» se cierra de nuevo.
-                        3. Doble clic en la máquina; con «Lógica ▸ Convertir a circuito…» son 6 variables (3 bits de estado y 3 entradas): sin mapas, solo las ecuaciones explicadas. Con «Un flip-flop por estado» son 8.
+                        3. Doble clic en la máquina; con «Lógica ▸ Convertir a circuito…» son 6 variables (3 bits de \
+                        estado y 3 entradas): sin mapas, solo las ecuaciones explicadas. Con «Un flip-flop por estado» \
+                        son 8.
                         4. Con «Probar…» arriba ves sus dos pruebas, todas ✓."""),
                 false));
         return builder;
