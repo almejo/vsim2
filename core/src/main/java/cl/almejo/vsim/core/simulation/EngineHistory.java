@@ -43,6 +43,8 @@ final class EngineHistory implements Scheduler.Watcher {
     private final SimulationEngine engine;
     private final Scheduler scheduler;
     private final SimulationHistory history;
+    /** The states kept while going from one time to another ({@link #goToTime}), until they are released. */
+    private final KeptStates kept = new KeptStates(this);
     private int eventsPerPhoto;
     /** The newest position reached, while the engine is behind it after a rewind; null when it is at the head. */
     private StepMark head;
@@ -71,6 +73,7 @@ final class EngineHistory implements Scheduler.Watcher {
 
     void setLimitBytes(long limitBytes) {
         history.setLimitBytes(limitBytes);
+        forgetStatesOfDroppedPhotos();
     }
 
     /** Another photo interval, from the next photo on: nothing kept is dropped or taken again. */
@@ -87,6 +90,7 @@ final class EngineHistory implements Scheduler.Watcher {
      */
     void startAgain() {
         dropTheFuture();
+        kept.clear();
         history.start(engine.saveState(), new StepMark(position(), history.nextInputSequence(), scheduler.timesRun()));
         scheduler.watch(this, nextMark());
     }
@@ -173,12 +177,20 @@ final class EngineHistory implements Scheduler.Watcher {
         }
     }
 
+    /**
+     * After the last event and before the newest time ({@link #goToTime}) nothing that happened is lost, only time in
+     * which nothing did: nobody is told.
+     */
     private void discardTheFuture() {
+        boolean somethingLost = cursor().compareTo(head) < 0;
         history.discardAfter(cursor());
         history.releaseHold();
+        kept.clear();
         head = null;
         engine.discardRecordedFuture();
-        engine.noteFutureDiscarded();
+        if (somethingLost) {
+            engine.noteFutureDiscarded();
+        }
     }
 
     // ---- the watcher
@@ -191,14 +203,25 @@ final class EngineHistory implements Scheduler.Watcher {
         }
         if (head != null && replaySequence >= history.nextInputSequence()
                 && scheduler.eventsRun() >= head.eventsRun()) {
-            head = null;
-            history.releaseHold();
-            engine.recorder().clearHorizon();
+            arriveAtTheHead();
         }
         if (head == null && applyingInputs == 0 && scheduler.eventsRun() >= photoMark() && scheduler.quiet()) {
             history.record(engine.saveState(), cursor());
+            forgetStatesOfDroppedPhotos();
         }
         return nextMark();
+    }
+
+    /** The engine is at the newest position again: nothing is left to repeat, what comes next is new and recorded. */
+    private void arriveAtTheHead() {
+        head = null;
+        history.releaseHold();
+        forgetStatesOfDroppedPhotos();
+        engine.recorder().clearHorizon();
+    }
+
+    private void forgetStatesOfDroppedPhotos() {
+        kept.forgetBefore(history.oldestMark());
     }
 
     /**
@@ -264,6 +287,11 @@ final class EngineHistory implements Scheduler.Watcher {
         return new Position(scheduler.eventsRun(), scheduler.now());
     }
 
+    /** Where a re-simulation stands now. */
+    private StepMark rebuiltMark() {
+        return new StepMark(position(), replaySequence, scheduler.timesRun());
+    }
+
     private StepMark cursor() {
         return new StepMark(position(), inputsApplied(), scheduler.timesRun());
     }
@@ -289,8 +317,9 @@ final class EngineHistory implements Scheduler.Watcher {
         }
         Map<String, Value> before = engine.netValuesById();
         Place start = here();
-        Target target = silently(start, () -> rebuildAtTarget(kind, count, cursor, clocks));
-        settleAt(target.mark(), start);
+        Target target = silently(start, () -> findTarget(kind, count, cursor, clocks))
+                .orElseGet(() -> new Target(0, history.oldestMark(), Optional.empty()));
+        landOn(target.mark(), photo(target.photo()), start);
         StepResult step = new StepResult(cursor.position().time(), scheduler.now(),
                 changedNets(before, engine.netValuesById()), scheduler.nextEventTime(), target.edge());
         return Optional.of(new RewindResult(cursor.position(), target.mark().position(), step));
@@ -304,16 +333,6 @@ final class EngineHistory implements Scheduler.Watcher {
     /** The newest position reached: the head after a rewind, else where the engine is. */
     private StepMark newest() {
         return head != null ? head : cursor();
-    }
-
-    /**
-     * Rebuilds the engine {@code count} targets of {@code kind} before {@code cursor}, the oldest position if fewer.
-     */
-    private Target rebuildAtTarget(RewindKind kind, int count, StepMark cursor, List<PinState> clocks) {
-        Target target = findTarget(kind, count, cursor, clocks)
-                .orElse(new Target(0, history.oldestMark(), Optional.empty()));
-        rebuild(target.mark(), photo(target.photo()));
-        return target;
     }
 
     /** Where the engine is, whole, to put it back there if what re-simulates from here fails. */
@@ -351,11 +370,15 @@ final class EngineHistory implements Scheduler.Watcher {
         });
     }
 
-    /** Leaves the rebuilt engine at {@code mark}: behind the newest one, with no trace of the way there. */
+    /** Leaves the rebuilt engine at {@code mark}, the newest position or behind it, with no trace of the way there. */
     private void settleAt(StepMark mark, Place start) {
         replaySequence = mark.inputSequence();
-        head = start.newest();
-        history.holdBack(mark);
+        if (mark.equals(start.newest())) {
+            arriveAtTheHead();
+        } else {
+            head = start.newest();
+            history.holdBack(mark);
+        }
         engine.takePauseRequest();
         engine.forgetRecentAccesses();
         scheduler.restoreEventLimit(start.eventLimit());
@@ -475,7 +498,7 @@ final class EngineHistory implements Scheduler.Watcher {
 
         /** Tells where the engine stands; false when that is already at the end. */
         private boolean tellStepEnd() {
-            StepMark mark = new StepMark(position(), replaySequence, scheduler.timesRun());
+            StepMark mark = rebuiltMark();
             if (mark.compareTo(end) >= 0) {
                 return false;
             }
@@ -499,7 +522,7 @@ final class EngineHistory implements Scheduler.Watcher {
     }
 
     /** Photo {@code index} of the history as a whole state (0 is the oldest). */
-    private Checkpoint photo(int index) {
+    Checkpoint photo(int index) {
         return new Checkpoint(history.photoMark(index), history.photoState(index));
     }
 
@@ -553,9 +576,71 @@ final class EngineHistory implements Scheduler.Watcher {
         return changed;
     }
 
+    // ---- going to a time
+
+    /**
+     * Goes to {@code time}, limited to the oldest and the newest saved ones: the engine ends as it was once everything
+     * that happened by then had (every event and input of that time too), now at that time even between two events. At
+     * the newest time it is at the newest position itself, with no future.
+     *
+     * @return where it ended
+     */
+    Position goToTime(long time) {
+        Place start = here();
+        long newestTime = start.newest().position().time();
+        long target = Math.min(newestTime, Math.max(history.oldestMark().position().time(), time));
+        Checkpoint from = kept.startFor(target, start);
+        if (target == newestTime) {
+            landOn(start.newest(), from, start);
+        } else {
+            Checkpoint last = silently(start, () -> lastBy(target, from, start.newest()));
+            landOn(last.mark(), last, start);
+            scheduler.moveTimeTo(target);
+        }
+        return position();
+    }
+
+    /** Re-simulates from {@code from} all that happened by {@code time}, before {@code newest}: where it ends. */
+    private Checkpoint lastBy(long time, Checkpoint from, StepMark newest) {
+        restore(from, newest);
+        boolean moving = true;
+        while (moving) {
+            moving = nextMoveTime() <= time && stepTowards(newest);
+        }
+        return checkpoint(rebuiltMark());
+    }
+
+    /** The time of what {@link #stepTowards} does next: the input due at this event count, else the next event. */
+    private long nextMoveTime() {
+        return inputToReplay().filter(input -> input.eventsRun() == scheduler.eventsRun()).map(LoggedInput::time)
+                .orElseGet(() -> scheduler.nextEventTime().orElse(Long.MAX_VALUE));
+    }
+
+    KeptStates keptStates() {
+        return kept;
+    }
+
+    /** The index of the newest photo taken at or before {@code time}; the oldest one (0) when all are later. */
+    int newestPhotoAt(long time) {
+        int index = history.photoCount() - 1;
+        while (index > 0 && history.photoMark(index).position().time() > time) {
+            index--;
+        }
+        return index;
+    }
+
+    StepMark photoMark(int index) {
+        return history.photoMark(index);
+    }
+
+    /** Where what follows photo {@code photo} ends: at the next one, or at the newest position {@code start} knew. */
+    StepMark endOfSpan(int photo, Place start) {
+        return photo + 1 < history.photoCount() ? history.photoMark(photo + 1) : start.newest();
+    }
+
     // ---- playing backward
 
-    /** An engine state to re-simulate from: a photo of the history, or one kept between two while playing backward. */
+    /** An engine state to re-simulate from: a photo of the history, or one kept between two of them. */
     record Checkpoint(StepMark mark, EngineState state, long estimatedBytes) {
 
         Checkpoint(StepMark mark, EngineState state) {
@@ -593,7 +678,7 @@ final class EngineHistory implements Scheduler.Watcher {
     /**
      * Restores {@code from} to re-simulate up to {@code end} (excluded) with {@link #resume}, silently (no pause,
      * nothing recorded), telling {@code atStepEnd} every end of a time after it. A failure, here or there, puts the
-     * engine back at {@code start}; until {@link #goTo} or {@link #putBack} nothing else may use the engine.
+     * engine back at {@code start}; until {@link #landOn} or {@link #putBack} nothing else may use the engine.
      */
     Walk walkFrom(Checkpoint from, StepMark end, Place start, Consumer<StepMark> atStepEnd) {
         return silently(start, () -> {
@@ -609,7 +694,7 @@ final class EngineHistory implements Scheduler.Watcher {
 
     /**
      * What {@code reading} answers with the engine exactly at {@code mark}, re-simulated from {@code from} as in
-     * {@link #goTo}; then the engine is put back where it was, in the middle of a walk or not, as if nobody had read
+     * {@link #landOn}; then the engine is put back where it was, in the middle of a walk or not, as if nobody had read
      * it.
      */
     <T> T readAt(StepMark mark, Checkpoint from, Place start, Supplier<T> reading) {
@@ -641,15 +726,27 @@ final class EngineHistory implements Scheduler.Watcher {
         if (mark.equals(start.cursor())) {
             putBack(start);
         } else if (!mark.equals(cursor())) {
-            goTo(mark, photo(history.newestPhotoBefore(justAfter(mark))), start);
+            landOn(mark, photo(history.newestPhotoBefore(justAfter(mark))), start);
         }
     }
 
     /**
-     * Puts the engine exactly at {@code mark}, an instant a walk told, re-simulating from {@code from}, a state at or
-     * before it: behind the newest position {@code start} knew, as after a rewind there.
+     * The one landing of every way of moving in the saved history: puts the engine exactly at {@code mark}, a position
+     * it was at between the oldest and the newest ones, backward or forward from where it is. Silent: no pause asked,
+     * nothing recorded twice, nothing published; it may be called after a scan that left the engine anywhere.
+     * <ul>
+     * <li>Behind the newest position, going forward repeats the future and an input discards it, as after a rewind.
+     * <li>At the newest position itself ({@code start.newest()}) it ends as if the engine had gone forward to it: no
+     * future, the recording goes on. A mark with the same events and inputs but an earlier time is behind it, by that
+     * time only.
+     * <li>The engine's time is the mark's; nothing holds it there, the caller may move it on up to the next event.
+     * <li>A failure on the way puts the engine back at {@code start}.
+     * </ul>
+     *
+     * @param from  a state at or before {@code mark} in the same history, to re-simulate from
+     * @param start where the engine was before anything moved it ({@link #here()}, taken before a scan)
      */
-    void goTo(StepMark mark, Checkpoint from, Place start) {
+    void landOn(StepMark mark, Checkpoint from, Place start) {
         silently(start, () -> rebuild(mark, from));
         settleAt(mark, start);
     }

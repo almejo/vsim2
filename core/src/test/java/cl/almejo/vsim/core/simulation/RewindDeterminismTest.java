@@ -4,12 +4,14 @@ import cl.almejo.vsim.core.bundled.BundledCircuits;
 import cl.almejo.vsim.core.bundled.ExampleSimulation;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.simulation.history.EngineState;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.Position;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,7 @@ class RewindDeterminismTest {
     private static final int MAXIMUM_ADVANCE = 1_500;
     private static final int MAXIMUM_BUDGET = 25;
     private static final int PROBES = 6;
+    private static final int TRAVELS = 200;
 
     static Stream<String> examples() {
         return BundledCircuits.builders().keySet().stream();
@@ -47,6 +50,16 @@ class RewindDeterminismTest {
         for (int seed = 0; seed < SEEDS; seed++) {
             new Script(example, new Random(example.hashCode() * 31L + seed)).run();
         }
+    }
+
+    /**
+     * Going to a time of the saved history («arrastrar las ondas»): from anywhere, backward and forward, in any order,
+     * the engine ends in the state the straight run had there.
+     */
+    @ParameterizedTest
+    @MethodSource("examples")
+    void everyTimeGoneToHasTheStateOfTheStraightRun(String example) {
+        new Script(example, new Random(example.hashCode())).travel(TRAVELS);
     }
 
     /** One step of the run the history-on engine actually lives through (its future after discards). */
@@ -115,6 +128,18 @@ class RewindDeterminismTest {
             }
         }
 
+        /** The state once all that happened up to {@code time} had: the last one known by then, at that time. */
+        EngineState stateAt(long time) {
+            Point last = states.keySet().stream().filter(point -> point.position().time() <= time)
+                    .max(Comparator.comparing(Point::position).thenComparing(Point::inputs)).orElseThrow();
+            EngineState here = engine.saveState();
+            engine.restoreState(states.get(last).getLast());
+            engine.scheduler().moveTimeTo(time);
+            EngineState there = engine.saveState();
+            engine.restoreState(here);
+            return there;
+        }
+
         private void keep() {
             states.computeIfAbsent(new Point(new Position(engine.eventsRun(), engine.now()), inputs),
                     point -> new ArrayList<>()).add(engine.saveState());
@@ -152,9 +177,11 @@ class RewindDeterminismTest {
 
         void run() {
             for (int operation = 0; operation < OPERATIONS; operation++) {
-                int kind = random.nextInt(10);
+                int kind = random.nextInt(12);
                 if (kind < 2) {
                     rewind();
+                } else if (kind >= 10) {
+                    goToSomeTime();
                 } else if (kind < 4) {
                     input();
                 } else {
@@ -165,6 +192,48 @@ class RewindDeterminismTest {
                 forward(4);
             }
             assertSame(straight.engine.saveState(), example + " at the end");
+        }
+
+        /** A run forward with inputs, then {@code times} random times of it. */
+        void travel(int times) {
+            for (int operation = 0; operation < OPERATIONS; operation++) {
+                if (random.nextInt(3) == 0) {
+                    input();
+                } else {
+                    forward(4 + random.nextInt(6));
+                }
+            }
+            for (int time = 0; time < times; time++) {
+                goToSomeTime();
+            }
+            goTo(Long.MAX_VALUE);
+            assertThat(hasFuture()).as("%s at the newest time", example).isFalse();
+            assertThat(engine.waveforms().headTime()).as("%s at the newest time", example).isEqualTo(engine.now());
+        }
+
+        /** A random time, sometimes a little outside the saved ones. */
+        private void goToSomeTime() {
+            HistorySummary saved = engine.historySummary();
+            long oldest = saved.oldest().orElseThrow().time();
+            long newest = Math.max(oldest, saved.head().orElseThrow().time());
+            goTo(oldest - 2 + random.nextLong(newest - oldest + 5));
+        }
+
+        private void goTo(long time) {
+            HistorySummary saved = engine.historySummary();
+            long expected = Math.min(Math.max(time, saved.oldest().orElseThrow().time()),
+                    saved.head().orElseThrow().time());
+
+            assertThat(engine.goToTime(time)).contains(new Position(engine.eventsRun(), engine.now()));
+
+            assertThat(engine.now()).as(example).isEqualTo(expected);
+            assertSame(straight.stateAt(expected), "%s at time %d".formatted(example, expected));
+            if (!hasFuture()) {
+                // after the last event and before the newest time: from here on the run lives from this time
+                RunTo end = new RunTo(engine.eventsRun(), engine.now());
+                timeline.add(end);
+                straight.follow(end);
+            }
         }
 
         private boolean hasFuture() {

@@ -182,7 +182,7 @@ final class ReversePlayback {
         if (piece == null || mark.equals(startPlace.cursor())) {
             history.putBack(startPlace);
         } else {
-            history.goTo(mark, piece.from(), startPlace);
+            history.landOn(mark, piece.from(), startPlace);
         }
     }
 
