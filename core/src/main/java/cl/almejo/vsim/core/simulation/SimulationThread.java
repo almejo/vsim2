@@ -506,10 +506,14 @@ public final class SimulationThread implements AutoCloseable {
         }
 
         @Override
-        public void show(SimulationSnapshot snapshot, WaveformSnapshot waveforms) {
+        public void show(SimulationSnapshot snapshot) {
             latestNextEventTime = OptionalLong.empty();
             latestPendingComponents = Set.of();
             latestSnapshot = snapshot;
+        }
+
+        @Override
+        public void showWaveforms(WaveformSnapshot waveforms) {
             latestWaveforms = waveforms;
         }
 

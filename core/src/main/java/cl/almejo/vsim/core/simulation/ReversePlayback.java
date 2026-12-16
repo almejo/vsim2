@@ -97,6 +97,14 @@ final class ReversePlayback {
         return piece == null ? start.time() : piece.frame(index).time();
     }
 
+    /**
+     * The simulated time reached going back at its speed, at or after {@link #shownTime()}: between two instants nothing
+     * changes, so the simulation looked at this time as it does at the instant shown.
+     */
+    long reachedTime() {
+        return Math.max(shownTime(), (long) Math.floor(playbackTime));
+    }
+
     long moves() {
         return moves;
     }
@@ -108,7 +116,7 @@ final class ReversePlayback {
     Move moveBackBy(double units) {
         playbackTime -= units;
         while (shownTime() > playbackTime) {
-            Move move = stepBack();
+            Move move = showTheOneBefore();
             if (move != Move.DONE) {
                 playbackTime = shownTime();
                 return move;
@@ -117,8 +125,14 @@ final class ReversePlayback {
         return Move.DONE;
     }
 
-    /** Shows the instant just before the one shown (at «Máxima», one per tick). */
+    /** Shows the instant just before the one shown (at «Máxima», one per tick); another speed goes on from there. */
     Move stepBack() {
+        Move move = showTheOneBefore();
+        playbackTime = shownTime();
+        return move;
+    }
+
+    private Move showTheOneBefore() {
         if (piece != null && index > 0) {
             showBefore(piece.frame(index));
             index--;

@@ -58,6 +58,8 @@ final class PlaybackSession {
     /** The playback's moves last published; -1 when its first instant is still to be published. */
     private long movesPublished = -1;
     private long lastPublishNanos;
+    /** The «now» of the waveforms last published; -1 when the playback has still to publish them. */
+    private long waveformsTimePublished = -1;
     /** The instant shown was built without what some window asks now. */
     private boolean askedWindowsMissing;
     /** True when a window asked since the last time: what it asks is shown in this same tick. */
@@ -85,7 +87,10 @@ final class PlaybackSession {
         void settle(StepResult wholePlayback);
 
         /** Publishes an instant of the playback. */
-        void show(SimulationSnapshot snapshot, WaveformSnapshot waveforms);
+        void show(SimulationSnapshot snapshot);
+
+        /** Publishes the waveforms of the playback. */
+        void showWaveforms(WaveformSnapshot waveforms);
 
         /** The snapshot published last. */
         SimulationSnapshot lastShown();
@@ -141,6 +146,7 @@ final class PlaybackSession {
         number = numberAsked;
         ended = null;
         movesPublished = -1;
+        waveformsTimePublished = -1;
         askedWindowsMissing = false;
         askedWindowsDue = false;
         SimulationSnapshot shown = engine.snapshot();
@@ -268,13 +274,24 @@ final class PlaybackSession {
     /** Publishes what the playback shows now, and what the windows opened meanwhile ask of it. */
     void publish(long now) {
         publishInstant(now);
+        publishWaveforms();
         showAskedWindows(now);
     }
 
     /**
-     * Publishes the instant shown: at most every {@link #PUBLISH_INTERVAL_NANOS}, and only when it moved; the
-     * waveforms as recorded, their «now» at that instant (what follows it is the dimmed future).
+     * The waveforms as recorded, their «now» at the time reached (what follows it is the dimmed future): it goes back
+     * evenly between two instants too, as it goes forward while running.
      */
+    private void publishWaveforms() {
+        long reached = playback.reachedTime();
+        if (reached != waveformsTimePublished) {
+            waveformsTimePublished = reached;
+            host.showWaveforms(new WaveformSnapshot(waveformsAtStart.version(), reached, waveformsAtStart.headTime(),
+                    waveformsAtStart.traces()));
+        }
+    }
+
+    /** Publishes the instant shown: at most every {@link #PUBLISH_INTERVAL_NANOS}, and only when it moved. */
     private void publishInstant(long now) {
         boolean due = movesPublished < 0 || now - lastPublishNanos >= PUBLISH_INTERVAL_NANOS;
         if (!due || playback.moves() == movesPublished) {
@@ -282,8 +299,7 @@ final class PlaybackSession {
         }
         SimulationSnapshot shown = playback.snapshot();
         latestInstant = new PlaybackInstant(number, playback.shownMark(), shown, playback.liveValues(), true);
-        host.show(shown, new WaveformSnapshot(waveformsAtStart.version(), playback.shownTime(),
-                waveformsAtStart.headTime(), waveformsAtStart.traces()));
+        host.show(shown);
         showWindows(playback.windows());
         askedWindowsMissing = playback.moves() > 0 && !answersTheWindows(playback.windows());
         movesPublished = playback.moves();

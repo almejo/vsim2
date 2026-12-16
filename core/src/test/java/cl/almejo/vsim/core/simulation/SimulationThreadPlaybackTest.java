@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * «Play hacia atrás» through the simulation thread: the simulation shown backwards at the chosen speed within the
@@ -102,8 +103,39 @@ class SimulationThreadPlaybackTest {
 
         long shown = thread.latestSnapshot().time();
         assertThat(shown).isLessThanOrEqualTo(start - 5).isGreaterThanOrEqualTo(start - 8);
-        assertThat(thread.latestWaveforms().time()).as("the waveforms' «now» goes back").isEqualTo(shown);
+        assertThat(thread.latestWaveforms().time()).as("the waveforms' «now» goes back").isEqualTo(start - 5);
         assertThat(thread.latestWaveforms().headTime()).as("the future stays drawn, dimmed").isEqualTo(start);
+    }
+
+    @Test
+    void theWaveformsGoBackEvenlyAlsoBetweenTwoInstants() {
+        pausedWithHistoryAndEvents(HistoryLimits.DEFAULT_EVENTS_PER_PHOTO, 20);
+        long start = thread.latestSnapshot().time();
+        thread.setSpeed(0.05); // one unit every 20 ms: the instants are two or three apart
+        thread.playBackward();
+        thread.tick();
+
+        for (int unit = 1; unit <= 12; unit++) {
+            tickAfter(20);
+            assertThat(thread.latestWaveforms().time()).isCloseTo(start - unit, within(1L));
+            assertThat(thread.latestSnapshot().time()).isLessThanOrEqualTo(thread.latestWaveforms().time());
+        }
+    }
+
+    @Test
+    void aSpeedChosenAfterMaximumGoesOnFromTheInstantShown() {
+        pausedWithHistoryAndEvents(HistoryLimits.DEFAULT_EVENTS_PER_PHOTO, 40);
+        thread.setSpeed(Double.POSITIVE_INFINITY);
+        thread.playBackward();
+        for (int instant = 0; instant < 10; instant++) {
+            tickAfter(20);
+        }
+        long reached = thread.latestSnapshot().time();
+
+        thread.setSpeed(0.25);
+        tickAfter(20); // 5 units back
+
+        assertThat(thread.latestSnapshot().time()).isLessThanOrEqualTo(reached - 5);
     }
 
     @Test
