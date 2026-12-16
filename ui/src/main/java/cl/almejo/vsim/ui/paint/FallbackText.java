@@ -63,7 +63,9 @@ public final class FallbackText {
         return attributed;
     }
 
-    /** Draws {@code text} in {@code graphics}' font at the baseline ({@code x}, {@code y}), borrowing missing glyphs. */
+    /**
+     * Draws {@code text} in {@code graphics}' font at the baseline ({@code x}, {@code y}), borrowing missing glyphs.
+     */
     public static void draw(Graphics2D graphics, String text, float x, float y) {
         Font font = graphics.getFont();
         if (!needed(font, text)) {

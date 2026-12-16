@@ -162,8 +162,9 @@ final class SheetOverlay implements CanvasOverlay {
             clip.subtract(new Area(new Rectangle(occupied.x, occupied.y, occupied.width + 1, occupied.height + 1)));
             outside.clip(clip);
             outside.setColor(latticeColor(scheme));
-            // each line starts a whole dash period before the pane's edge, counted from the sheets' own corner: the dashes
-            // scroll with the circuit and keep the phase of the sheets' borders, instead of crawling with the pane
+            // each line starts a whole dash period before the pane's edge, counted from the sheets' own corner: the
+            // dashes scroll with the circuit and keep the phase of the sheets' borders, instead of crawling with the
+            // pane
             int fromY = dashStart(occupied.y);
             int fromX = dashStart(occupied.x);
             for (int x : drawing.latticeColumns()) {
@@ -194,7 +195,9 @@ final class SheetOverlay implements CanvasOverlay {
                 Math.round(sheet.getAlpha() * LATTICE_OPACITY));
     }
 
-    /** Whether the lattice outside the sheets is sparse enough on screen to draw (see {@link #MINIMUM_LATTICE_STEP}). */
+    /**
+     * Whether the lattice outside the sheets is sparse enough on screen to draw (see {@link #MINIMUM_LATTICE_STEP}).
+     */
     static boolean latticeIsReadable(double columnStepPixels, double rowStepPixels) {
         return columnStepPixels >= MINIMUM_LATTICE_STEP && rowStepPixels >= MINIMUM_LATTICE_STEP;
     }

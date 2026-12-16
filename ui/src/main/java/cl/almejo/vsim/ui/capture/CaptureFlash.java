@@ -17,8 +17,8 @@ import java.util.function.LongSupplier;
 
 /**
  * The short white flash over what a capture copied: a translucent white veil in the window's layered pane, over the
- * copied area, that fades out (with animations off it stays whole and goes at once) and takes itself away. Never part of a capture (the copy is painted before it is
- * shown). Mouse events go through it.
+ * copied area, that fades out (with animations off it stays whole and goes at once) and takes itself away. Never part
+ * of a capture (the copy is painted before it is shown). Mouse events go through it.
  */
 final class CaptureFlash extends JComponent {
 

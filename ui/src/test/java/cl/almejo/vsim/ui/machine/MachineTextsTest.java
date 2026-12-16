@@ -66,9 +66,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Offset.offset;
 
 /**
- * Free texts on a machine's diagram, as the circuit's «Texto»: the palette's «Texto» (or the toolbar's) and a click open
- * the editor, a confirmed text is added, selected, one undo step; it moves, is selected with the rest, deleted, copied
- * (also to and from a circuit), styled in Propiedades, and saved with the machine.
+ * Free texts on a machine's diagram, as the circuit's «Texto»: the palette's «Texto» (or the toolbar's) and a click
+ * open the editor, a confirmed text is added, selected, one undo step; it moves, is selected with the rest, deleted,
+ * copied (also to and from a circuit), styled in Propiedades, and saved with the machine.
  */
 class MachineTextsTest {
 

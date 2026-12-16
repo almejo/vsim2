@@ -13,8 +13,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * thread only.
  *
  * <p>Every log has an {@link #epoch()}, a number no other log of the run has: a «Reiniciar» builds a new log (numbering
- * from 1 again, another epoch) while a rebuilt part {@linkplain #copy() copies} it (same epoch, numbering goes on), so a
- * reader tells one from the other by the epoch, never by guessing from the numbers. A log put back by «volver atrás»
+ * from 1 again, another epoch) while a rebuilt part {@linkplain #copy() copies} it (same epoch, numbering goes on), so
+ * a reader tells one from the other by the epoch, never by guessing from the numbers. A log put back by «volver atrás»
  * ({@link #restoredFrom}) is another epoch too: its numbers go back.
  *
  * <p>The times and values are kept as sparse copy-on-write words addressed by sequence number, a page of 256 entries

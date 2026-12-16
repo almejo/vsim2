@@ -31,9 +31,9 @@ public final class BlockExamples {
     }
 
     /**
-     * Mini ALU, 8 bits. The ALU block (6 x 10: A (0,2), B (0,8), OP (3,10) at the bottom, Y Z N C V at (6, 3..7)) sits in a
-     * locked frame «ALU»; A and B (hex) and OP (binary) come in from the left, and the five outputs leave to the right,
-     * fanned out in nested L shapes (the lower an output, the nearer its turn) so no two wires cross.
+     * Mini ALU, 8 bits. The ALU block (6 x 10: A (0,2), B (0,8), OP (3,10) at the bottom, Y Z N C V at (6, 3..7)) sits
+     * in a locked frame «ALU»; A and B (hex) and OP (binary) come in from the left, and the five outputs leave to the
+     * right, fanned out in nested L shapes (the lower an output, the nearer its turn) so no two wires cross.
      */
     static CircuitBuilder miniAlu() {
         CircuitBuilder builder = new CircuitBuilder("Mini ALU");
@@ -67,8 +67,8 @@ public final class BlockExamples {
             builder.link(alu, 4 + flag, flagPin, 0);
         }
 
-        // Locked, like the frames of «ALU de 4 bits» (a gate example, still 4 bits): it holds only the block, and its title band (rows 5 to 7) has
-        // no wire; the wires cross its sides.
+        // Locked, like the frames of «ALU de 4 bits» (a gate example, still 4 bits): it holds only the block, and its
+        // title band (rows 5 to 7) has no wire; the wires cross its sides.
         frame(builder, 24, 5, 15, 18, "ALU", FrameTint.BLUE);
 
         builder.text(2, 0, "Mini ALU");

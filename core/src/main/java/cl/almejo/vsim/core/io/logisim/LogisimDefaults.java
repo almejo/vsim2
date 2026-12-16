@@ -11,8 +11,8 @@ import java.util.Set;
 
 /**
  * The attributes a Logisim dialect gives a placed component that the file leaves out. Logisim only writes the
- * attributes that differ from the part's default (it leaves out the ones equal to the default), so a reader must fill the
- * rest the way Logisim's own reader does (with the part's defaults): a component
+ * attributes that differ from the part's default (it leaves out the ones equal to the default), so a reader must fill
+ * the rest the way Logisim's own reader does (with the part's defaults): a component
  * starts from its factory's fresh attributes, never from the {@code <lib><tool>} attributes of the file, which only
  * shape the next placement in Logisim's toolbar.
  *

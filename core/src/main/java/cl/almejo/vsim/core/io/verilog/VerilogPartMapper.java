@@ -106,7 +106,9 @@ final class VerilogPartMapper {
                 .mapToInt(bit -> ((YosysBit.Net) bit).number()).max().orElse(0);
     }
 
-    /** Adds the part of a selector whose words are {@code width} bits wide and that has {@code selectBits} select bits. */
+    /**
+     * Adds the part of a selector whose words are {@code width} bits wide and that has {@code selectBits} select bits.
+     */
     @FunctionalInterface
     private interface SelectorPart {
         void add(int width, int selectBits);

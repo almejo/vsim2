@@ -63,7 +63,9 @@ class ShortcutEchoFeaturesTest {
         buildView();
     }
 
-    /** Whether the view registers the lens's action under its catalog id before the shortcuts bind (as LensFeatures). */
+    /**
+     * Whether the view registers the lens's action under its catalog id before the shortcuts bind (as LensFeatures).
+     */
     private boolean withTheLens;
 
     private void buildAgain() {

@@ -30,9 +30,9 @@ import java.util.Set;
  * this session's shape changes left loose, the new pins an inside edit put elsewhere, the pieces an update of the
  * library would break, the linked memory files that cannot be used, the pieces' own memory contents that do not
  * apply and the problems of the state machines: of each machine's model ({@link MachineChecks}, also for a machine no
- * piece places) and of each running copy, under its path. The editor's list and the AI's read are both made here, so they never disagree (fix round D, the user: a
- * problem is never hidden, not from the AI either). The component library's own load problems are not the circuit's
- * and are listed apart.
+ * piece places) and of each running copy, under its path. The editor's list and the AI's read are both made here, so
+ * they never disagree (fix round D, the user: a problem is never hidden, not from the AI either). The component
+ * library's own load problems are not the circuit's and are listed apart.
  */
 public final class ListedProblems {
 
@@ -41,10 +41,11 @@ public final class ListedProblems {
 
     /**
      * What the rows are made of. {@code simulated}: the problems of the snapshot shown (its connectivity problems are
-     * replaced by {@code connectivity}, the editor's, which are up to date without a simulation tick and hold what inside
-     * edits could not carry); {@code loosenedPins} and {@code keptOldShapes}: this session's, while their edit is applied;
-     * {@code outdatedPieces} and {@code linkedFiles}: what the editor's checks of the library and of the files reported;
-     * {@code componentStates}: the snapshot's, where the running machine copies say what they read in Z.
+     * replaced by {@code connectivity}, the editor's, which are up to date without a simulation tick and hold what
+     * inside edits could not carry); {@code loosenedPins} and {@code keptOldShapes}: this session's, while their edit
+     * is applied; {@code outdatedPieces} and {@code linkedFiles}: what the editor's checks of the library and of the
+     * files reported; {@code componentStates}: the snapshot's, where the running machine copies say what they read in
+     * Z.
      */
     public record Sources(List<Problem> simulated, List<ConnectivityProblem> connectivity, Set<PinRef> loosenedPins,
                           List<KeptOldShape> keptOldShapes, List<ConnectivityProblem> outdatedPieces,

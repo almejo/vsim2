@@ -31,8 +31,8 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.XOR;
 
 /**
  * Small circuits for trying the M3 features by hand. Run {@link #main} to (re)write the files in
- * {@code core/src/test/resources/fixtures/m3}; {@code ExampleCircuitsTest} checks that the committed files match these builders.
- * Open one with {@code ./gradlew :ui:run --args="../core/src/test/resources/fixtures/m3/labels.vsim"}.
+ * {@code core/src/test/resources/fixtures/m3}; {@code ExampleCircuitsTest} checks that the committed files match these
+ * builders. Open one with {@code ./gradlew :ui:run --args="../core/src/test/resources/fixtures/m3/labels.vsim"}.
  */
 public final class ExampleCircuits {
 

@@ -20,8 +20,8 @@ import java.util.Optional;
 
 /**
  * What a gesture's tool sees while the pointer is over another pane of the window, or what that pane paints the
- * gesture with (split views: a gesture crosses the panes). The {@code owner} pane was pressed and keeps the gesture: its
- * tool, the cursor, tool changes and dialogs. The {@code over} pane lends what depends on where the pointer is: the
+ * gesture with (split views: a gesture crosses the panes). The {@code owner} pane was pressed and keeps the gesture:
+ * its tool, the cursor, tool changes and dialogs. The {@code over} pane lends what depends on where the pointer is: the
  * viewport (zoom, pan), the snapper, the hit tester and the painting. Document and selection are the window's, shared.
  */
 final class CrossPaneContext implements ToolContext {

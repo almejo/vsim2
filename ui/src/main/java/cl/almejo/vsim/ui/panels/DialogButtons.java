@@ -54,7 +54,9 @@ public final class DialogButtons {
         return row;
     }
 
-    /** Makes {@code action} the default button of {@code root} and Escape, anywhere in the window, press {@code cancel}. */
+    /**
+     * Makes {@code action} the default button of {@code root} and Escape, anywhere in the window, press {@code cancel}.
+     */
     public static void install(JRootPane root, JButton action, JButton cancel) {
         root.setDefaultButton(action);
         root.registerKeyboardAction(event -> cancel.doClick(0), StandardKeys.ESCAPE,
@@ -146,7 +148,8 @@ public final class DialogButtons {
 
     /**
      * The scrolled view: it takes the viewport's width (and height) as long as the content can shrink to it, and only
-     * when the viewport is smaller than the content's minimum size does it keep the content's preferred size and scroll.
+     * when the viewport is smaller than the content's minimum size does it keep the content's preferred size and
+     * scroll.
      */
     private static final class FollowingView extends JPanel implements Scrollable {
 

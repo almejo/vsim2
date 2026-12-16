@@ -102,7 +102,10 @@ class SheetsInTheDialogTest {
         return (probe.window().getWidth() - probe.overlapPoints()) / (GridPoint.PIXELS_PER_UNIT * probe.scale());
     }
 
-    /** A circuit about 1.8 sheets wide at 100 %: two columns by themselves, three when the lattice starts half a sheet earlier. */
+    /**
+     * A circuit about 1.8 sheets wide at 100 %: two columns by themselves, three when the lattice starts half a sheet
+     * earlier.
+     */
     private void placeAboutTwoSheetsWide(PrintOptions options, double marginPoints) {
         int width = (int) Math.round(stepInGridUnits(options, marginPoints) * 1.6);
         UiTestSupport.place(openDocument, StandardComponentTypes.SWITCH, 10, 10, Map.of());

@@ -28,8 +28,8 @@ import java.util.Set;
  * Places a component where the user clicks, then returns to the default tool (Shift keeps placing). Ajustar
  * (alignment-guides spec §3.4): the ghost is snapped to the circuit's parts, guides and grid lines and shows its
  * alignment lines; a press places it where the magnet takes the press point (the ghost's place when the pointer has
- * not moved), and the rotate shortcuts or {@link #refreshSnap} redo the ghost from the last raw point. A dot marks each point where
- * the ghost would touch a net of the circuit ({@link ContactDots}), before the lines.
+ * not moved), and the rotate shortcuts or {@link #refreshSnap} redo the ghost from the last raw point. A dot marks each
+ * point where the ghost would touch a net of the circuit ({@link ContactDots}), before the lines.
  */
 public final class PlaceComponentTool extends PlacingTool {
 

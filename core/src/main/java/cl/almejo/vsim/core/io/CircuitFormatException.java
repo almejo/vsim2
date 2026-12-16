@@ -53,7 +53,9 @@ public class CircuitFormatException extends Exception {
         this.savedWith = savedWith;
     }
 
-    /** A {@code NEWER_FORMAT} failure: {@code formatVersion} is the file's, {@code savedWith} the app version (or null). */
+    /**
+     * A {@code NEWER_FORMAT} failure: {@code formatVersion} is the file's, {@code savedWith} the app version (or null).
+     */
     static CircuitFormatException newer(String formatVersion, String savedWith) {
         return new CircuitFormatException(Reason.NEWER_FORMAT, formatVersion, null, null, savedWith);
     }

@@ -95,7 +95,10 @@ class AiPicturesTest {
             document.close();
         }
     }
-    /** The canvas is painted by {@code printAll} (so it is «printing», spec assumption 7) and the screen chrome stays out. */
+    /**
+     * The canvas is painted by {@code printAll} (so it is «printing», spec assumption 7) and the screen chrome stays
+     * out.
+     */
     @Test
     void theOnScreenPictureIsPaintedForPrintAndLeavesOutTheHandlesNotShownInCaptures() throws Exception {
         OpenDocument document = OpenDocument.createEmpty(StandardComponentTypes.registry());

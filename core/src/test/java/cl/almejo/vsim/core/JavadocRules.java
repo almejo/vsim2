@@ -8,10 +8,10 @@ import java.util.regex.Pattern;
 
 /**
  * Finds Javadoc comments that document nothing (javac 21 has no {@code dangling-doc-comments} lint) and Javadoc that
- * links to the very member it documents. A small tokenizer plus a classification of what follows a {@code /** *}{@code /}
- * comment: after annotations and modifiers it must be a type, field, method, constructor, enum constant or package
- * declaration. It is a heuristic for the shapes this code base writes, tested in {@code JavadocRulesTest}; it never
- * has to parse a whole file.
+ * links to the very member it documents. A small tokenizer plus a classification of what follows a
+ * {@code /** *}{@code /} comment: after annotations and modifiers it must be a type, field, method, constructor, enum
+ * constant or package declaration. It is a heuristic for the shapes this code base writes, tested in
+ * {@code JavadocRulesTest}; it never has to parse a whole file.
  */
 final class JavadocRules {
 

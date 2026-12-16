@@ -28,9 +28,10 @@ import java.util.OptionalInt;
  * conditions; the visible state tells the ones the conditions read that were so at the last edge, and a clock in Z or
  * in conflict, for Problemas ({@link MachineChecks#runtime}). The outputs are the current state's Moore outputs plus
  * the Mealy outputs of the arrow today's inputs select, driven {@link #OUTPUT_DELAY} after a change. A machine without
- * states or without an initial state holds no state, drives 0 and shows nothing. Starts in the initial state, so «Reiniciar», which recreates the behaviour, brings it back.
- * The type also has the hidden state pin ({@link StateMachineTypes}): the current state's code, driven
- * {@link #OUTPUT_DELAY} after it changes (start, edge, {@code RST}, a rebuild that kept the state), or Z with no state.
+ * states or without an initial state holds no state, drives 0 and shows nothing. Starts in the initial state, so
+ * «Reiniciar», which recreates the behaviour, brings it back. The type also has the hidden state pin
+ * ({@link StateMachineTypes}): the current state's code, driven {@link #OUTPUT_DELAY} after it changes (start, edge,
+ * {@code RST}, a rebuild that kept the state), or Z with no state.
  */
 final class StateMachineBehavior implements Behavior {
 

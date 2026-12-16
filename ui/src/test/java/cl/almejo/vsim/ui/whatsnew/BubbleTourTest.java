@@ -140,8 +140,8 @@ class BubbleTourTest {
     }
 
     /**
-     * Hiding a component off the EDT queues a revalidation that the EDT lays out on its own time, while this thread reads
-     * the toolbar's buttons: wait for it before asking the tour about the targets.
+     * Hiding a component off the EDT queues a revalidation that the EDT lays out on its own time, while this thread
+     * reads the toolbar's buttons: wait for it before asking the tour about the targets.
      */
     private static void settle() throws Exception {
         UiTestSupport.onEditor(() -> null);
@@ -373,7 +373,8 @@ class BubbleTourTest {
 
     @Test
     void inATinyWindowTheBubbleIsCentredWithoutArrowAndInside() {
-        // the toolbar buttons do not fit 320 px, so their steps are skipped and the first shown is a menu one: no room below it
+        // the toolbar buttons do not fit 320 px, so their steps are skipped and the first shown is a menu one: no room
+        // below it
         sized(320, 240);
         BubbleTour tour = start();
 

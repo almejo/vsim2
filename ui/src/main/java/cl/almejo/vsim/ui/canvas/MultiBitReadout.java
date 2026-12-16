@@ -13,8 +13,9 @@ import java.util.OptionalInt;
 
 /**
  * What hovering a multi-bit Switch or LED says: the value in binary, hex and decimal («0b1010_0110 = 0xA6 = 166»; the
- * LED also gives the signed one, «(con signo: -90)», and a Switch only the decimal its «Números» chose), and «bit 3» when the pointer is over one bit. A value with a Z or a conflict has no
- * number to give, so it is written bit by bit like a bus tooltip.
+ * LED also gives the signed one, «(con signo: -90)», and a Switch only the decimal its «Números» chose), and «bit 3»
+ * when the pointer is over one bit. A value with a Z or a conflict has no number to give, so it is written bit by bit
+ * like a bus tooltip.
  */
 public final class MultiBitReadout {
 

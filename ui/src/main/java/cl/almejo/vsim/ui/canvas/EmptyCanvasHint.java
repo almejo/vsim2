@@ -17,8 +17,8 @@ import java.util.Optional;
 /**
  * The soft welcome text of a canvas with nothing in it. It is screen chrome, not part of the document: the canvas
  * paints it in screen pixels after everything else, so it never reaches an export or a printout, cannot be selected
- * and takes no clicks or drops. Its colour is the canvas scheme's text over the scheme's background, toned down only as far as it keeps a readable
- * contrast; its size follows the label font. Both are worked out each time it is painted.
+ * and takes no clicks or drops. Its colour is the canvas scheme's text over the scheme's background, toned down only as
+ * far as it keeps a readable contrast; its size follows the label font. Both are worked out each time it is painted.
  */
 final class EmptyCanvasHint {
 

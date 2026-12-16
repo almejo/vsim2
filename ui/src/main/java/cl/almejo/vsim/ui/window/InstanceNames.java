@@ -99,8 +99,8 @@ public final class InstanceNames {
     }
 
     /**
-     * The {@linkplain #route route} of {@code hierarchicalId} in one line, «CPU 1 › Memoria chica»; the id itself when a
-     * level cannot be found.
+     * The {@linkplain #route route} of {@code hierarchicalId} in one line, «CPU 1 › Memoria chica»; the id itself when
+     * a level cannot be found.
      */
     public static String routeText(String hierarchicalId, CircuitDocument document) {
         List<String> route = route(hierarchicalId, document);

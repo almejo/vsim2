@@ -727,7 +727,8 @@ class PropertiesPanelTest {
         openDocument.execute(new AddWireCommand(new Wire(openDocument.document().newWireId(), new GridPoint(4, 2),
                 new GridPoint(4, 6))));
         int narrow = 240;
-        // on the EDT: the Q̅ texts lay out through Swing's shared FlowView strategy, which a concurrent EDT layout breaks
+        // on the EDT: the Q̅ texts lay out through Swing's shared FlowView strategy, which a concurrent EDT layout
+        // breaks
         int[] widthWithoutError = new int[1];
         int[] widthWithError = new int[1];
         java.awt.Rectangle[] errorBounds = new java.awt.Rectangle[1];

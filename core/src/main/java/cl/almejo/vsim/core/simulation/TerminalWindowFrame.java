@@ -16,8 +16,8 @@ import java.util.Objects;
  * screen ({@link cl.almejo.vsim.core.component.VisibleState.TerminalState#owner()}: another one means a rebuilt part
  * or a «Reiniciar»), the screen, the history rows asked for (oldest first), the received bytes not acknowledged yet
  * (oldest first; see {@link SimulationThread#acknowledgeTerminalBytes}), the number of the last byte received (it
- * goes back to 0 after «Reiniciar»), the epoch of the byte log ({@link ByteLog#epoch()}: another one means «Reiniciar», the
- * same one a rebuilt part, whose numbering goes on), the
+ * goes back to 0 after «Reiniciar»), the epoch of the byte log ({@link ByteLog#epoch()}: another one means «Reiniciar»,
+ * the same one a rebuilt part, whose numbering goes on), the
  * transcript, the simulation time and the glyphs read from its character ROM (empty without one). Immutable: the
  * history rows are the screen's own, shared and never written (a row never changes once it scrolled off; see
  * {@code TerminalScreen.history}), and {@link #history()} gives copies (read single cells with {@link #historyCell},

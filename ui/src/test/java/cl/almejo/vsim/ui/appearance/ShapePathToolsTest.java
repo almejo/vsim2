@@ -28,8 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Multilínea (K, open) and Polígono (P, always closed): a click per node, double-click / Enter / Esc finish, a click
  * on the first node closes, Ctrl+Z while drawing takes back the last node; «Cerrar / Abrir figura» converts a chosen
- * figure. The box is 6 × 4 units at zoom 1 with its corner at (70, 70), so a screen point (70 + 8u, 70 + 8v) is the grid
- * point (u, v) and the drawing point (8u, 8v) in eighths.
+ * figure. The box is 6 × 4 units at zoom 1 with its corner at (70, 70), so a screen point (70 + 8u, 70 + 8v) is the
+ * grid point (u, v) and the drawing point (8u, 8v) in eighths.
  */
 class ShapePathToolsTest {
 

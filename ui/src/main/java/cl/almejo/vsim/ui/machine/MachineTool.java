@@ -61,9 +61,9 @@ import java.util.function.Consumer;
  * corner resizes it, a double click edits its text. Notes lie under the states and arrows, so those are hit
  * first. As on a circuit's note, its ✕ asks and deletes it, its «–» folds it into a small paper, and a click on a
  * folded note unfolds it (a drag moves it folded); each is one undo step.</li>
- * <li>free texts (like the circuit's «Texto»): the palette's «Texto» (or the toolbar's) opens an editor with a click and
- * adds the text when it is confirmed; a click selects a text, a drag moves it with the rest of the selection, a double
- * click (or F2) edits it. Texts lie under the states and arrows, over the notes.</li>
+ * <li>free texts (like the circuit's «Texto»): the palette's «Texto» (or the toolbar's) opens an editor with a click
+ * and adds the text when it is confirmed; a click selects a text, a drag moves it with the rest of the selection, a
+ * double click (or F2) edits it. Texts lie under the states and arrows, over the notes.</li>
  * </ul>
  * Each edit goes through {@link MachineCanvas#edit}: one undo step of the circuit that belongs to the machine's tab.
  * The same edits are in the Editar menu ({@link #newStateAction()}, {@link #newTransitionAction()},

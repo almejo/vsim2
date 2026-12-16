@@ -18,7 +18,9 @@ import static cl.almejo.vsim.ui.UiTestSupport.addWire;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** When Propiedades refuses a change because a pin would join the wrong wire, its control goes back to the part's value. */
+/**
+ * When Propiedades refuses a change because a pin would join the wrong wire, its control goes back to the part's value.
+ */
 class PropertiesPanelRefusalTest {
 
     private final OpenDocument openDocument = OpenDocument.createEmpty(StandardComponentTypes.registry());

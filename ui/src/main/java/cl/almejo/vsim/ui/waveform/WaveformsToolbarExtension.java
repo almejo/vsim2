@@ -11,8 +11,9 @@ import javax.swing.JToggleButton;
 /**
  * The toolbar toggle «Formas de onda» (agreed 2026-11-08): on the same action as Ver ▸ Formas de onda (shortcut id
  * {@code waveforms.toggle}, no default key), so it is pressed while the dock shows, also in presentation mode, where
- * it hides a pinned panel as the item does. Sits right after the speed selector, in the simulation group, and is installed before {@code ActionIcons}, which makes it an icon with its name as tooltip. Nothing without the
- * waveform feature.
+ * it hides a pinned panel as the item does. Sits right after the speed selector, in the simulation group, and is
+ * installed before {@code ActionIcons}, which makes it an icon with its name as tooltip. Nothing without the waveform
+ * feature.
  */
 public final class WaveformsToolbarExtension implements EditorExtension {
 

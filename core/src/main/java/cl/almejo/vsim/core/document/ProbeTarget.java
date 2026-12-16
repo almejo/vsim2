@@ -8,7 +8,9 @@ import java.util.Objects;
  */
 public sealed interface ProbeTarget {
 
-    /** Pin {@code pinIndex} of component {@code componentId}; pins survive edits, so probes anchor here when they can. */
+    /**
+     * Pin {@code pinIndex} of component {@code componentId}; pins survive edits, so probes anchor here when they can.
+     */
     record PinTarget(ElementId componentId, int pinIndex) implements ProbeTarget {
         public PinTarget {
             Objects.requireNonNull(componentId, "componentId");

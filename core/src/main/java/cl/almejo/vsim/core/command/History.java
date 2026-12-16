@@ -28,7 +28,9 @@ public final class History {
     private final Deque<Command> redoStack = new ArrayDeque<>();
     private final List<HistoryListener> listeners = new CopyOnWriteArrayList<>();
     private Command savedTop;
-    /** The command the last {@link #execute} left on top; null after an undo, a redo or a clear, so a run never resumes. */
+    /**
+     * The command the last {@link #execute} left on top; null after an undo, a redo or a clear, so a run never resumes.
+     */
     private Command lastExecuted;
     /** The command the last notification applied, reverted or merged; null after a save, a clear or markUnsaved. */
     private Command lastChange;
@@ -82,8 +84,8 @@ public final class History {
 
     /**
      * Replaces {@code top} by {@code replacement}; false, with the document as it was, when that throws. When the
-     * replacement {@link Command#changesNothing() changes nothing} (a run that came back to where it started), the top is
-     * reverted and popped and nothing is pushed: the run leaves no undo step, and the modified flag is what it was
+     * replacement {@link Command#changesNothing() changes nothing} (a run that came back to where it started), the top
+     * is reverted and popped and nothing is pushed: the run leaves no undo step, and the modified flag is what it was
      * before the run.
      */
     private boolean executeMerged(Command top, Command replacement) {

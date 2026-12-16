@@ -463,7 +463,9 @@ final class ShapeCanvas extends JPanel {
         repaint();
     }
 
-    /** Enter: the text being typed is done; a multiline or polygon being drawn is finished (or dropped if too short). */
+    /**
+     * Enter: the text being typed is done; a multiline or polygon being drawn is finished (or dropped if too short).
+     */
     void finishOperation() {
         if (textEditor.isOpen()) {
             textEditor.confirmOrCancel();

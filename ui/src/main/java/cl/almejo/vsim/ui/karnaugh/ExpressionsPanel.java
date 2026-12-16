@@ -327,7 +327,9 @@ public final class ExpressionsPanel extends JPanel {
         onClose.run();
     }
 
-    /** The wizard opened from «Ver en Karnaugh…» created the circuit: the work is done, so this closes without asking. */
+    /**
+     * The wizard opened from «Ver en Karnaugh…» created the circuit: the work is done, so this closes without asking.
+     */
     void closeAfterCreating() {
         previewRequest++;
         onClose.run();

@@ -73,9 +73,10 @@ class WireTidyPerformanceTest {
     }
 
     /**
-     * Rows of 21 buffers, each output but the last wired to the next buffer's input (20 wired cells per row). {@code PIECES_AND_STUBS}: the wire is cut in
-     * three collinear pieces and has a loose T stub. {@code DETOURS}: the wire makes a U below the row, is cut once
-     * more and has a loose T stub. {@code NONE}: one straight wire with a closed loop hanging from it (nothing to do).
+     * Rows of 21 buffers, each output but the last wired to the next buffer's input (20 wired cells per row).
+     * {@code PIECES_AND_STUBS}: the wire is cut in three collinear pieces and has a loose T stub. {@code DETOURS}: the
+     * wire makes a U below the row, is cut once more and has a loose T stub. {@code NONE}: one straight wire with a
+     * closed loop hanging from it (nothing to do).
      */
     private static CircuitDocument circuit(int rows, Mess mess) {
         CircuitDocument document = new CircuitDocument();

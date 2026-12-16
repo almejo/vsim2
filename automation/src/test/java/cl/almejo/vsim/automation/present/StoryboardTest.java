@@ -46,7 +46,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** «Presentar»'s storyboard (IA.2 Task 2, spec §6; Review Focus 3): stage frames, origins, «Dejar solo el resultado». */
+/**
+ * «Presentar»'s storyboard (IA.2 Task 2, spec §6; Review Focus 3): stage frames, origins, «Dejar solo el resultado».
+ */
 class StoryboardTest {
 
     private static final DocumentId DOCUMENT = new DocumentId("circuit-1");

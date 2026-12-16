@@ -138,7 +138,9 @@ final class MachineInferenceEntry {
         return Messages.format(obstacle.kind().key(), arguments.toArray());
     }
 
-    /** A user component's or a machine's name (the reading names a machine piece by its native type), else the type's. */
+    /**
+     * A user component's or a machine's name (the reading names a machine piece by its native type), else the type's.
+     */
     private static String partName(String typeId, CircuitDocument document) {
         return SubcircuitTypes.definitionIdOf(typeId).or(() -> machineDefinitionId(typeId))
                 .flatMap(document::definition).map(ComponentDefinition::name)

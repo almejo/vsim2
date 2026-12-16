@@ -627,7 +627,8 @@ public final class PdfExportDialog extends JPanel {
 
     /**
      * Whether the options that decide the sheets (paper, orientation, scale, header and footer, sheet guides, sticky
-     * notes, skipping empty sheets, margin) are the remembered ones the canvas lays out with; the note «las hojas que ves» is honest only then.
+     * notes, skipping empty sheets, margin) are the remembered ones the canvas lays out with; the note «las hojas que
+     * ves» is honest only then.
      */
     private boolean sameSheetsAsTheCanvas(PrintOptions options) {
         PrintOptions remembered = preferences.printOptions(input.circuitName());

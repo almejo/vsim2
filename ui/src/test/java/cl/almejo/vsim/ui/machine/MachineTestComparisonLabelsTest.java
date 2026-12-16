@@ -25,7 +25,9 @@ class MachineTestComparisonLabelsTest {
     private final String outputId = machine.outputs().getFirst().id();
     private final String inputId = machine.inputs().getFirst().id();
 
-    /** A test of {@code columns} columns with x = 1 everywhere, expecting {@code wrong} columns to give the other value. */
+    /**
+     * A test of {@code columns} columns with x = 1 everywhere, expecting {@code wrong} columns to give the other value.
+     */
     private StateMachine withTest(int columns, Set<Integer> wrong) {
         MachineTest test = MachineTest.empty("p1", "Prueba 1", columns);
         for (int column = 0; column < columns; column++) {

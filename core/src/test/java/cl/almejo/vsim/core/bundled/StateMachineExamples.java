@@ -181,11 +181,11 @@ public final class StateMachineExamples {
     }
 
     /**
-     * Detector 11: the mockup's Moore machine (S0 initial, S1 after a 1, S2 after two 1s in a row with Z = 1) and, below
-     * it, the circuit the Gray / D conversion of «Convertir a circuito» builds from it. One switch x, a reset switch and a
-     * slow clock feed both through tunnels; Z and «Z del circuito» go to two LEDs that always agree, and the machine's
-     * saved test runs the circuit beside it («Comparar con»). Machine piece at (30, 10), the converted one at
-     * (30, 26): inputs on the left, Z on the right, pins every 2 units from the top.
+     * Detector 11: the mockup's Moore machine (S0 initial, S1 after a 1, S2 after two 1s in a row with Z = 1) and,
+     * below it, the circuit the Gray / D conversion of «Convertir a circuito» builds from it. One switch x, a reset
+     * switch and a slow clock feed both through tunnels; Z and «Z del circuito» go to two LEDs that always agree, and
+     * the machine's saved test runs the circuit beside it («Comparar con»). Machine piece at (30, 10), the converted
+     * one at (30, 26): inputs on the left, Z on the right, pins every 2 units from the top.
      */
     static CircuitBuilder detector11() {
         CircuitBuilder builder = new CircuitBuilder("Detector 11");

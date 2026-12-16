@@ -51,8 +51,9 @@ public record ComponentTypeView(String typeId, String category, String spanishNa
 
     /**
      * One pin of the specialised instance: {@code index} is its place among the part's pins (what a pin named only
-     * by index means; a {@code PinReference}'s index is instead which pin of that name), {@code direction} INPUT, OUTPUT or BIDIRECTIONAL, {@code width} in bits, 0 when it takes the width of
-     * what it is joined to ({@code adaptiveWidth}, a tunnel's pin).
+     * by index means; a {@code PinReference}'s index is instead which pin of that name), {@code direction} INPUT,
+     * OUTPUT or BIDIRECTIONAL, {@code width} in bits, 0 when it takes the width of what it is joined to
+     * ({@code adaptiveWidth}, a tunnel's pin).
      */
     public record PinSpecView(int index, String name, String direction, int width, boolean adaptiveWidth,
                               GridPoint position) {

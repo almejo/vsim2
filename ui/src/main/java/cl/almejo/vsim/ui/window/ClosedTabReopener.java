@@ -219,7 +219,8 @@ public final class ClosedTabReopener {
 
     /**
      * Where the window was, looking where its active tab looked: the bounds keep the view of the tab active when it
-     * closed, which may be a group that did not come back, and placing the window must not overwrite the tab's own view.
+     * closed, which may be a group that did not come back, and placing the window must not overwrite the tab's own
+     * view.
      */
     private static WindowState withActiveTabView(WindowState bounds, ClosedGroup active) {
         List<ClosedTabState> tabs = active.tabs();

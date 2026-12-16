@@ -636,8 +636,8 @@ public final class EditorView extends JPanel implements CanvasHost {
     }
 
     /**
-     * Set by the appearance extension: opens «Cambiar forma…» of a piece of this view, as its context menu does, for the
-     * panels that offer it too (the circuit tree). The runnable takes it back.
+     * Set by the appearance extension: opens «Cambiar forma…» of a piece of this view, as its context menu does, for
+     * the panels that offer it too (the circuit tree). The runnable takes it back.
      */
     public Runnable setInstanceShapeEditor(Consumer<ElementId> editor) {
         instanceShapeEditor = Optional.of(editor);
@@ -655,7 +655,9 @@ public final class EditorView extends JPanel implements CanvasHost {
         return windowCommands;
     }
 
-    /** Opens the Karnaugh wizard on a table, when the Karnaugh extension is installed (the truth-table window uses it). */
+    /**
+     * Opens the Karnaugh wizard on a table, when the Karnaugh extension is installed (the truth-table window uses it).
+     */
     public Optional<Consumer<TruthTableSpec>> tableWizard() {
         return Optional.ofNullable(tableWizard);
     }
@@ -1210,8 +1212,8 @@ public final class EditorView extends JPanel implements CanvasHost {
     }
 
     /**
-     * Adds a toggle button for an extension's tool right after the Selección button; it shows as pressed while a tool of
-     * {@code toolType} is active. Returns what takes the button back.
+     * Adds a toggle button for an extension's tool right after the Selección button; it shows as pressed while a tool
+     * of {@code toolType} is active. Returns what takes the button back.
      */
     public Runnable addToolButton(Action action, Class<? extends Tool> toolType) {
         return editorToolBar.addToolButton(action, toolType);

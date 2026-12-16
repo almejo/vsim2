@@ -34,7 +34,9 @@ public final class Viewport {
         return clampZoom(zoom * Math.pow(ZOOM_STEP, -rotation));
     }
 
-    /** Runs {@code listener} after every pan or zoom (M6.5: the inline editor follows the text). Returns its removal. */
+    /**
+     * Runs {@code listener} after every pan or zoom (M6.5: the inline editor follows the text). Returns its removal.
+     */
     public Runnable addChangeListener(Runnable listener) {
         changeListeners.add(listener);
         return () -> changeListeners.remove(listener);
@@ -105,7 +107,10 @@ public final class Viewport {
         changed();
     }
 
-    /** Shows grid point ({@code centerX}, {@code centerY}) in the middle of a screen of the given size, at the clamped zoom. */
+    /**
+     * Shows grid point ({@code centerX}, {@code centerY}) in the middle of a screen of the given size, at the clamped
+     * zoom.
+     */
     public void showAt(double requestedZoom, double centerX, double centerY, int screenWidth, int screenHeight) {
         zoom = clampZoom(requestedZoom);
         originX = screenWidth / 2.0 - centerX * pixelsPerUnit();

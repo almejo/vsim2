@@ -30,8 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Where every problem of the imported real Logisim file of {@link LogisimSampleTest} comes from (manual, skipped
  * without {@code -Dvsim.logisim.sample}): each circuit keeps Logisim's nets, and every
  * problem left is one the Logisim file has itself — a circuit's pin that reaches nothing inside, a tunnel its name has
- * alone; none is the importer's (every tunnel comes without direction, so a name two places drive is no problem). Inside a component the canvas rule holds (a loose pin of an
- * inner part is no problem), so there are no others. Prints the problems by origin.
+ * alone; none is the importer's (every tunnel comes without direction, so a name two places drive is no problem).
+ * Inside a component the canvas rule holds (a loose pin of an inner part is no problem), so there are no others. Prints
+ * the problems by origin.
  */
 class LogisimProblemsSampleTest {
 

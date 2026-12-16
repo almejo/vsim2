@@ -14,8 +14,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * What is selected in a machine's diagram: states, arrows, notes and free texts by their model ids. The diagram, its gestures and
- * the right panel share one per tab; the listeners hear every real change. EDT only.
+ * What is selected in a machine's diagram: states, arrows, notes and free texts by their model ids. The diagram, its
+ * gestures and the right panel share one per tab; the listeners hear every real change. EDT only.
  */
 public final class MachineSelection {
 

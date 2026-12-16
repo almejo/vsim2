@@ -8,8 +8,8 @@ import java.util.Set;
 /**
  * A waveform channel: what it watches, the name its row shows and how a bus value is written: {@link #FORMAT_HEX}, or
  * one of the other «Mostrar como» formats ({@link #FORMAT_ASCII} for bytes as characters, binary, octal, decimal,
- * signed, float and {@link #fixedFormat fixed point}). Probes are top-level only, are not document elements (never copied
- * in fragments, never part of definitions) and change only through {@code SetProbesCommand}.
+ * signed, float and {@link #fixedFormat fixed point}). Probes are top-level only, are not document elements (never
+ * copied in fragments, never part of definitions) and change only through {@code SetProbesCommand}.
  */
 public record Probe(String id, ProbeTarget target, String name, String format) {
 

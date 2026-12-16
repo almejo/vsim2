@@ -133,8 +133,8 @@ class CircuitCanvasTest {
     }
 
     /**
-     * An event of extra mouse button {@code button} (4, 5…). A headless toolkit refuses to build one directly (it has no
-     * mouse to ask how many buttons there are), so the event is built as button 1 and reports {@code button}.
+     * An event of extra mouse button {@code button} (4, 5…). A headless toolkit refuses to build one directly (it has
+     * no mouse to ask how many buttons there are), so the event is built as button 1 and reports {@code button}.
      */
     private MouseEvent sideways(int id, int button) {
         return new MouseEvent(canvas, id, 0, 0, 10, 10, 1, false, MouseEvent.BUTTON1) {

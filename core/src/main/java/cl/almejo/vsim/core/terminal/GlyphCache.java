@@ -65,7 +65,9 @@ public final class GlyphCache {
         return (int) (bitmaps[codePoint] >>> (Byte.SIZE * row)) & ROW_MASK;
     }
 
-    /** Whether the pixel at {@code row}, {@code column} (0 = the leftmost, bit 7) of {@code codePoint}'s glyph is on. */
+    /**
+     * Whether the pixel at {@code row}, {@code column} (0 = the leftmost, bit 7) of {@code codePoint}'s glyph is on.
+     */
     public boolean pixel(int codePoint, int row, int column) {
         return (row(codePoint, row) >>> (LEFTMOST_BIT - column) & 1) == 1;
     }

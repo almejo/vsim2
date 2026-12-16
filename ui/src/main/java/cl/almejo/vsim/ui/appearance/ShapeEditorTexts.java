@@ -51,7 +51,9 @@ final class ShapeEditorTexts {
         return Messages.format("shape.scope.pieces", request.affectedInstances());
     }
 
-    /** The status next to «Aceptar»: what blocks it, else how many warnings, else whether there is anything to accept. */
+    /**
+     * The status next to «Aceptar»: what blocks it, else how many warnings, else whether there is anything to accept.
+     */
     static String status(List<DraftProblem> problems, boolean changed) {
         Optional<DraftProblem> blocking = problems.stream().filter(DraftProblem::blocksAccept).findFirst();
         if (blocking.isPresent()) {

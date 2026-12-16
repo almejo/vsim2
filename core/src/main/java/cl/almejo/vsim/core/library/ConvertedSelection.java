@@ -38,8 +38,8 @@ import java.util.Set;
  * <ul>
  *     <li>a switch, a constant or a clock: an input pin as wide as it, with its label;</li>
  *     <li>an LED: an output pin; a 7-segment display: one output pin per connected one-bit input ({@code <label> bit
- *     k}), or a single bus output pin named after it when its bus input is connected; a time diagram: one output pin per
- *     connected channel ({@code <label> in<k>}). A net that already has an output pin, or one from an earlier part,
+ *     k}), or a single bus output pin named after it when its bus input is connected; a time diagram: one output pin
+ *     per connected channel ({@code <label> in<k>}). A net that already has an output pin, or one from an earlier part,
  *     gets no other.</li>
  * </ul>
  * The other parts stay inside: an unchecked switch as a constant of its current value (a switch at Z stays a switch
@@ -423,7 +423,10 @@ public final class ConvertedSelection {
             return allOnes ? "1" : "0";
         }
 
-        /** A multi-bit Switch's value as a number text: the live one (decimal), else the saved one in its own base (Z is 0). */
+        /**
+         * A multi-bit Switch's value as a number text: the live one (decimal), else the saved one in its own base (Z is
+         * 0).
+         */
         private String numberText(Component part, Value currentValue) {
             if (currentValue != null) {
                 return currentValue.isFullyDefined() ? String.valueOf(currentValue.bits()) : "0";

@@ -180,8 +180,8 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
     }
 
     /**
-     * The fill behind a note in {@code style}: as {@link #noteBackground(NoteColor)}, but deep under white text and pale
-     * under black text whatever the board, so the text chosen reads on it.
+     * The fill behind a note in {@code style}: as {@link #noteBackground(NoteColor)}, but deep under white text and
+     * pale under black text whatever the board, so the text chosen reads on it.
      */
     public Optional<Color> noteBackground(NoteStyle style) {
         return NotePalette.background(style, background);
@@ -307,7 +307,9 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
         return stickyTextIsDark(fill) ? STICKY_DARK_TEXT : STICKY_LIGHT_TEXT;
     }
 
-    /** The folded corner of a sticky note: its paper in a darker shade when its text is dark, a lighter one otherwise. */
+    /**
+     * The folded corner of a sticky note: its paper in a darker shade when its text is dark, a lighter one otherwise.
+     */
     public Color stickyFold(StickyColor color) {
         Color paper = stickyPaper(color);
         return mixWith(paper, stickyTextIsDark(paper) ? Color.BLACK : Color.WHITE, STICKY_FOLD_SHARE);

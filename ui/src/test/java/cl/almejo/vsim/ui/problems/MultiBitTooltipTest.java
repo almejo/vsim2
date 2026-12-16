@@ -27,7 +27,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Hovering a multi-bit Switch: its value in binary, hex and decimal and the bit under the pointer. */
 class MultiBitTooltipTest {
 
-    /** The pixel over bit 3 of a 4-bit switch at the origin (cell x 4..16, y 5..19, bit 0 at x 40..52 at 8 pixels per unit). */
+    /**
+     * The pixel over bit 3 of a 4-bit switch at the origin (cell x 4..16, y 5..19, bit 0 at x 40..52 at 8 pixels per
+     * unit).
+     */
     private static final int BIT_THREE_X = 10;
     private static final int BIT_THREE_Y = 12;
     private static final int BIT_ZERO_X = 46;

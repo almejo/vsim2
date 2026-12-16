@@ -51,7 +51,9 @@ final class AiStatusIndicator extends JLabel {
         });
     }
 
-    /** The state's sentence with the address (once: «Escuchando en 127.0.0.1:47017» says it already), then the click. */
+    /**
+     * The state's sentence with the address (once: «Escuchando en 127.0.0.1:47017» says it already), then the click.
+     */
     private String tooltip(AiServerState state) {
         String port = Integer.toString(service.port().orElse(service.effectivePort())); // never «47.017»
         String sentence = switch (state) {

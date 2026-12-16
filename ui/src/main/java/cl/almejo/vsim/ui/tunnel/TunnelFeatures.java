@@ -37,9 +37,9 @@ import java.util.stream.Stream;
 /**
  * What a view adds for wire tunnels (spec §7): hovering a tunnel lights every tunnel of its name (an outline in its
  * colour) and the status bar counts them («CLK: 1 entrada, 3 salidas»); the context menu of a tunnel offers its name
- * («Nombre…»), «Ir a la entrada» (on a salida) and «Siguiente salida» (cycling), which travel there; a tunnel without direction has
- * neither but «Siguiente túnel», which cycles through every tunnel of the name. A name with tunnels without direction
- * counts them apart in the hint. {@link #dispose}
+ * («Nombre…»), «Ir a la entrada» (on a salida) and «Siguiente salida» (cycling), which travel there; a tunnel without
+ * direction has neither but «Siguiente túnel», which cycles through every tunnel of the name. A name with tunnels
+ * without direction counts them apart in the hint. {@link #dispose}
  * takes back the listeners, the overlay and the menu items.
  */
 public final class TunnelFeatures {

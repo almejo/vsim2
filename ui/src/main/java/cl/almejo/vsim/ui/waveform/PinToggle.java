@@ -7,8 +7,8 @@ import javax.swing.JToggleButton;
 
 /**
  * The pin of a bottom panel in presentation mode: a tilted outline pushpin, and an upright red one while it is pressed
- * (the panel is pinned: docked, the canvas shorter). Icon only; the tooltip says what a press does. Shown only while the
- * mode is on. The waveform panel has one, and so has whatever else the dock shows instead of it (a machine's test
+ * (the panel is pinned: docked, the canvas shorter). Icon only; the tooltip says what a press does. Shown only while
+ * the mode is on. The waveform panel has one, and so has whatever else the dock shows instead of it (a machine's test
  * table): all of them are the same pin, remembered for every view ({@link WaveformFeatures#addPin}).
  */
 public final class PinToggle extends JToggleButton {

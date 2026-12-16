@@ -19,8 +19,9 @@ import java.util.Set;
 /**
  * Removes elements; undo puts each one back at its original paint and file position. The waveform probes follow in the
  * same step ({@link ProbeResolver#afterRemoval}): a probe on a deleted part or wire moves to what survives of its net
- * and is still connected, or goes when nothing is; undo puts the probe list back exactly. {@code registry} resolves the document's components
- * (to compile the nets before the deletion and tell drivers); it is used only when a probe watches a removed element.
+ * and is still connected, or goes when nothing is; undo puts the probe list back exactly. {@code registry} resolves the
+ * document's components (to compile the nets before the deletion and tell drivers); it is used only when a probe
+ * watches a removed element.
  */
 public final class RemoveElementsCommand implements Command {
 
@@ -36,7 +37,9 @@ public final class RemoveElementsCommand implements Command {
     /** The probes before the last apply when it changed them, else null. */
     private List<Probe> probesBefore;
 
-    /** A moved channel with an empty name keeps it ({@link ProbeNaming#NONE}): for what no channel watches, and tests. */
+    /**
+     * A moved channel with an empty name keeps it ({@link ProbeNaming#NONE}): for what no channel watches, and tests.
+     */
     public RemoveElementsCommand(Collection<ElementId> ids, ComponentTypeRegistry registry) {
         this(ids, registry, ProbeNaming.NONE);
     }

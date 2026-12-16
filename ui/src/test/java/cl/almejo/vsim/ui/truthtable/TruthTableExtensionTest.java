@@ -391,7 +391,9 @@ class TruthTableExtensionTest {
 
     private static final String CANCELLED_NOTICE = "Cálculo cancelado: usa «Recalcular» para empezar de nuevo";
 
-    /** A feature whose worker runs only when the test takes work from {@code work}, and whose delays are in {@code due}. */
+    /**
+     * A feature whose worker runs only when the test takes work from {@code work}, and whose delays are in {@code due}.
+     */
     private TruthTableFeatures manualFeatures(EditorView bare, List<Runnable> work, List<Runnable> due) {
         return new TruthTableFeatures(bare, (view, title, controls) -> {
             FakeDisplay display = new FakeDisplay(title, controls);

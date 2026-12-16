@@ -41,9 +41,9 @@ import java.util.concurrent.TimeUnit;
  * VSim's splash screen: an undecorated window centred on the screen under the pointer (the JVM's own splash centres
  * on the whole desktop, between two monitors). The image is {@code docs/logo/splash.html}; the version and the
  * «Cargando…» line are painted here so they follow the build and the language. The picture is composed before the
- * window shows (the first text drawn loads the fonts, which takes about a second), so it never opens empty. It stays at least
- * {@link #MINIMUM_TIME} on screen ({@link #awaitMinimumTime()} holds the first window back) and closes itself when
- * another window opens.
+ * window shows (the first text drawn loads the fonts, which takes about a second), so it never opens empty. It stays at
+ * least {@link #MINIMUM_TIME} on screen ({@link #awaitMinimumTime()} holds the first window back) and closes itself
+ * when another window opens.
  */
 final class StartupSplash {
 

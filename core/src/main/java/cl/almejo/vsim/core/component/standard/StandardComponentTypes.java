@@ -300,8 +300,9 @@ public final class StandardComponentTypes {
     }
 
     /**
-     * The block parts (adder to counter, M7): N-bit parts with «Ancho (bits)» ({@link BlockSignals#WIDTH}) and «Retardo»; data in on the
-     * left, results out on the right, control on the top and bottom edges. Their size never depends on the width.
+     * The block parts (adder to counter, M7): N-bit parts with «Ancho (bits)» ({@link BlockSignals#WIDTH}) and
+     * «Retardo»; data in on the left, results out on the right, control on the top and bottom edges. Their size never
+     * depends on the width.
      */
     private static void registerBlocks(ComponentTypeRegistry registry) {
         registry.register(ComponentType.parameterized(ADDER, ComponentCategory.ARITHMETIC,
@@ -585,7 +586,9 @@ public final class StandardComponentTypes {
         }
     }
 
-    /** NAND, NOR, XNOR, NOT and the controlled inverter: the parts with «Negar salida» on, offered as their own entries. */
+    /**
+     * NAND, NOR, XNOR, NOT and the controlled inverter: the parts with «Negar salida» on, offered as their own entries.
+     */
     public static List<ComponentPreset> presets() {
         return PRESETS;
     }
@@ -597,8 +600,9 @@ public final class StandardComponentTypes {
 
     /**
      * The id that names a part of {@code typeId} with {@code parameters} (the message key {@code component.<id>}):
-     * {@code nand}, {@code nor}, {@code xnor}, {@code not} or {@code inverter-controlled} for a gate, Buffer or tri-state buffer with «Negar salida» on,
-     * {@code tunnel-undirected} for a tunnel «Sin dirección», the type id otherwise.
+     * {@code nand}, {@code nor}, {@code xnor}, {@code not} or {@code inverter-controlled} for a gate, Buffer or
+     * tri-state buffer with «Negar salida» on, {@code tunnel-undirected} for a tunnel «Sin dirección», the type id
+     * otherwise.
      */
     public static String nameId(String typeId, Map<String, Object> parameters) {
         if (Tunnels.isTunnel(typeId) && Tunnels.UNDIRECTED.equals(parameters.get(Tunnels.DIRECTION))) {
@@ -701,7 +705,9 @@ public final class StandardComponentTypes {
         return Math.max(1, Math.ceilDiv(longest + 1, GROUP_LABEL_CHARACTERS_PER_UNIT));
     }
 
-    /** Whether parts of {@code typeId} group their bus bits into pins: the «Separador de bus» and the «Unión de bus». */
+    /**
+     * Whether parts of {@code typeId} group their bus bits into pins: the «Separador de bus» and the «Unión de bus».
+     */
     public static boolean hasBitGroups(String typeId) {
         return BUS_SPLITTER.equals(typeId) || BUS_JOINER.equals(typeId);
     }
@@ -726,8 +732,8 @@ public final class StandardComponentTypes {
 
     /**
      * {@code raw} with its groups in the text they are stored as for its width: {@code ""} for one bit per pin, so
-     * {@code 0|1|2|3} on a 4-bit bus is stored like a part that never had groups. Groups with a problem are left for the
-     * parameter check to report.
+     * {@code 0|1|2|3} on a 4-bit bus is stored like a part that never had groups. Groups with a problem are left for
+     * the parameter check to report.
      */
     public static Map<String, Object> withCanonicalGroups(Map<String, Object> raw) {
         OptionalInt width = busWidthOf(raw);

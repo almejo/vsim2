@@ -12,7 +12,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** A {@link ContentPicture} in {@code scheme}'s colours as a {@link PaintedImage}: what the exports and sheets paint. */
+/**
+ * A {@link ContentPicture} in {@code scheme}'s colours as a {@link PaintedImage}: what the exports and sheets paint.
+ */
 public final class ContentImage implements PaintedImage {
 
     private final ContentPicture picture;

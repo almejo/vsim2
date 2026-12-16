@@ -6,8 +6,8 @@ import java.awt.Font;
  * Fonts derived smaller than the interface's own (headings, notes, keycaps) never go under {@value #MINIMUM_SIZE} px
  * while the interface size is under 100 % (75 %), so that they still read. Only then and only when they would: from
  * 100 % up nothing changes (not even with a small system font), and a base font that is itself under the floor is never
- * made bigger than it is. The theme manager tells the installed size ({@link #useInterfaceZoom}) before the look and feel
- * updates the components.
+ * made bigger than it is. The theme manager tells the installed size ({@link #useInterfaceZoom}) before the look and
+ * feel updates the components.
  */
 public final class FontFloor {
 

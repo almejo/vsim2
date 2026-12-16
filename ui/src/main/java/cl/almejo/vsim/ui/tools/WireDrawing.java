@@ -34,7 +34,9 @@ import java.util.List;
  */
 public final class WireDrawing {
 
-    /** Grid units the pointer goes from the press before it counts as a drag (shared by {@link ContinuousWireGesture}). */
+    /**
+     * Grid units the pointer goes from the press before it counts as a drag (shared by {@link ContinuousWireGesture}).
+     */
     static final double MOVEMENT_THRESHOLD = 0.5;
     private static final BasicStroke BUS_PREVIEW = new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
     private static final float PREVIEW_ALPHA = 0.5f;
@@ -54,7 +56,10 @@ public final class WireDrawing {
         this(start, pressPosition, 1);
     }
 
-    /** {@code startWidth} is the width of the pin the wire starts from (1 from anything else): above 1 it previews as a bus. */
+    /**
+     * {@code startWidth} is the width of the pin the wire starts from (1 from anything else): above 1 it previews as a
+     * bus.
+     */
     public WireDrawing(GridPoint start, Point2D pressPosition, int startWidth) {
         this(new PointResolution(start, PointResolution.Reason.GRID), pressPosition, startWidth);
     }

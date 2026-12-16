@@ -403,7 +403,9 @@ public final class KarnaughModel {
         return colorIndex(minimization(), output, term);
     }
 
-    /** {@link #colorIndex(int, int)} over {@code minimization} (step 4 colours the {@link #effectiveMinimization()}). */
+    /**
+     * {@link #colorIndex(int, int)} over {@code minimization} (step 4 colours the {@link #effectiveMinimization()}).
+     */
     int colorIndex(Minimization minimization, int output, int term) {
         if (!options.shareTerms()) {
             return term;

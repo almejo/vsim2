@@ -37,7 +37,8 @@ class ShapePinsAndTextBlocksTest {
 
         BufferedImage image = paint(canvas);
 
-        // a node is 4 px in radius and a pin dot 6; the pin's dot reaches 4 px from its centre (it was 3 px in radius before), in the pad colour
+        // a node is 4 px in radius and a pin dot 6; the pin's dot reaches 4 px from its centre (it was 3 px in radius
+        // before), in the pad colour
         assertThat(image.getRGB(pin.x + 4, pin.y)).isEqualTo(ColorSchemes.LIGHT.pad().getRGB());
         assertThat(image.getRGB(pin.x + 8, pin.y)).isNotEqualTo(ColorSchemes.LIGHT.pad().getRGB());
     }

@@ -166,8 +166,8 @@ public final class ProbeActions {
     }
 
     /**
-     * Removes every channel of {@code probeIds} in one undo step, whose undo restores the very same probes (ids, targets,
-     * names, formats), so the recorder gives their history back. Ids that are not channels are skipped.
+     * Removes every channel of {@code probeIds} in one undo step, whose undo restores the very same probes (ids,
+     * targets, names, formats), so the recorder gives their history back. Ids that are not channels are skipped.
      */
     public void remove(Collection<String> probeIds) {
         Set<String> removed = new HashSet<>(probeIds);
@@ -262,7 +262,8 @@ public final class ProbeActions {
 
     /**
      * The format a new channel starts with: the D pin of a Terminal (unless its {@code waveform-format} is not
-     * {@code chars}) or of a Teclado (always) carries bytes, so it shows characters; else the part's own format; else hex.
+     * {@code chars}) or of a Teclado (always) carries bytes, so it shows characters; else the part's own format; else
+     * hex.
      */
     private String formatOf(ProbeTarget target, CircuitDocument document) {
         if (!(target instanceof ProbeTarget.PinTarget pin)) {

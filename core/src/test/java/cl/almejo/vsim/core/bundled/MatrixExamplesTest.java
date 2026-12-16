@@ -11,7 +11,10 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** «Matriz LED» (a heart from eight switches) and «Marquesina» (a scrolling text from a ROM) are wired, explained and work. */
+/**
+ * «Matriz LED» (a heart from eight switches) and «Marquesina» (a scrolling text from a ROM) are wired, explained and
+ * work.
+ */
 class MatrixExamplesTest {
 
     /** The clock of the marquee: 50 up, 50 down. */

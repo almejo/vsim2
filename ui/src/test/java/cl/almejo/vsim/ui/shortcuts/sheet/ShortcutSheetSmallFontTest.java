@@ -18,7 +18,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** At a small interface size (75 %) the sheet's headings, rows and keys never go under 9 px; at 100 % nothing changes. */
+/**
+ * At a small interface size (75 %) the sheet's headings, rows and keys never go under 9 px; at 100 % nothing changes.
+ */
 class ShortcutSheetSmallFontTest {
 
     private Font labelFont;

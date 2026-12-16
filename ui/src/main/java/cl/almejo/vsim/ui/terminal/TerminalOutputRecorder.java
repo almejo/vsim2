@@ -38,13 +38,13 @@ import java.util.function.Supplier;
  *
  * <p>A file is touched only when the user wants it in this session: a recording is <em>armed</em> once its file was
  * chosen with «Elegir archivo…» ({@link #approve}) or, for a file a saved circuit names, once the user confirmed it
- * (asked once per file in each run of the app, the answer kept in memory; «no» leaves it unarmed). Opening a circuit never creates or
- * truncates anything. Arming starts the file over (truncated) with every byte the log still keeps, and so does
- * «Reiniciar» of an armed recording. A «volver atrás» puts the file back to what the Terminal held at that instant
- * (the discarded future leaves it; earlier output the byte log no longer holds stays). Two Terminals, of this circuit or of another open one, never record to the same
- * file: the second one is told and stays unarmed. A file that cannot be written is told once per file, and bytes the
- * byte log dropped before they could be saved once per recording, through {@code problems} (called on the writer's
- * thread or on the EDT).
+ * (asked once per file in each run of the app, the answer kept in memory; «no» leaves it unarmed). Opening a circuit
+ * never creates or truncates anything. Arming starts the file over (truncated) with every byte the log still keeps, and
+ * so does «Reiniciar» of an armed recording. A «volver atrás» puts the file back to what the Terminal held at that
+ * instant (the discarded future leaves it; earlier output the byte log no longer holds stays). Two Terminals, of this
+ * circuit or of another open one, never record to the same file: the second one is told and stays unarmed. A file that
+ * cannot be written is told once per file, and bytes the byte log dropped before they could be saved once per
+ * recording, through {@code problems} (called on the writer's thread or on the EDT).
  */
 public final class TerminalOutputRecorder {
 

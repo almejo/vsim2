@@ -23,7 +23,9 @@ class LibraryWatcherTest {
 
     private final AtomicInteger settled = new AtomicInteger();
 
-    /** File events take up to ~10 s on platforms whose WatchService polls (macOS), so wait longer than UiTestSupport. */
+    /**
+     * File events take up to ~10 s on platforms whose WatchService polls (macOS), so wait longer than UiTestSupport.
+     */
     static void eventually(BooleanSupplier condition) throws InterruptedException {
         eventually(condition, Duration.ofNanos(FILE_EVENT_TIMEOUT_NANOS));
     }

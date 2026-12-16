@@ -210,7 +210,9 @@ final class ShapeCanvasPainter {
                 BAND_WIDTH, canvas.marchingAnts.phase());
     }
 
-    /** Notches on the box edge, and while a pin is dragged its free and occupied points; the colours are the scheme's. */
+    /**
+     * Notches on the box edge, and while a pin is dragged its free and occupied points; the colours are the scheme's.
+     */
     private void paintGuides(Graphics2D surface, ColorScheme scheme, GridSize size) {
         Graphics2D guide = (Graphics2D) surface.create();
         try {

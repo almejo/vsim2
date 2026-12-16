@@ -14,10 +14,10 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * Ver ▸ Mostrar ▸ «Minimapa»: a check box (shortcut id {@code view.minimap}, no default key, on by default) that mirrors
- * {@link AppPreferences#showMinimap()}, the one switch for the edge arrows and the map. On every pane of the window
- * (split views included, through {@link EditorView#forEachPane}) a {@link CanvasMinimap} puts its handles while the
- * switch is on; turning it off, closing a pane or uninstalling takes them all back.
+ * Ver ▸ Mostrar ▸ «Minimapa»: a check box (shortcut id {@code view.minimap}, no default key, on by default) that
+ * mirrors {@link AppPreferences#showMinimap()}, the one switch for the edge arrows and the map. On every pane of the
+ * window (split views included, through {@link EditorView#forEachPane}) a {@link CanvasMinimap} puts its handles while
+ * the switch is on; turning it off, closing a pane or uninstalling takes them all back.
  */
 public final class MinimapExtension implements EditorExtension {
 

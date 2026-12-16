@@ -20,10 +20,10 @@ import java.util.prefs.Preferences;
  * keyed by the place: the file's absolute path in any spelling ({@link FileNames#normalized}) and, for a component
  * tab, the definition whose body it shows (spec §10.6); newest first, at most {@link #CAPACITY} places. Kept in the app
  * preferences under {@link AppPreferences#splitLayoutsNode()}, never in the circuit file: {@code splitLayouts/<n>}
- * holds {@code path}, {@code definition} (absent for the main circuit), {@code horizontal} and {@code vertical} (absent when that
- * divider is not there) and {@code zoom.<k>}, {@code centerX.<k>}, {@code centerY.<k>} for pane {@code k} in reading
- * order. A malformed or out-of-range entry is ignored silently; a storage failure is logged, never thrown. Stateless:
- * every call reads the preferences, so all windows see the same entries. EDT only.
+ * holds {@code path}, {@code definition} (absent for the main circuit), {@code horizontal} and {@code vertical} (absent
+ * when that divider is not there) and {@code zoom.<k>}, {@code centerX.<k>}, {@code centerY.<k>} for pane {@code k} in
+ * reading order. A malformed or out-of-range entry is ignored silently; a storage failure is logged, never thrown.
+ * Stateless: every call reads the preferences, so all windows see the same entries. EDT only.
  */
 public final class SplitLayoutStore {
 

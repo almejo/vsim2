@@ -130,8 +130,9 @@ public final class ReplaceDefinitionCommand implements Command, LoosensPins {
      * pieces are ({@link PieceUpdatePlanner}, never refusing), on a copy of its body. A piece drawn as its definition
      * follows through the definition alone; a body whose pieces or wires had to change (a piece with its own shape, a
      * new pin put elsewhere, wires that follow a moved pin) is written back as a new revision of that definition with
-     * the same outside and its element ids unchanged (the pieces' own memory contents stay keyed by the same paths). Placed or left over, every containing body follows, so no
-     * copy keeps the old pins. Nothing changes when the pins and the size are the same (an edit of the logic only).
+     * the same outside and its element ids unchanged (the pieces' own memory contents stay keyed by the same paths).
+     * Placed or left over, every containing body follows, so no copy keeps the old pins. Nothing changes when the pins
+     * and the size are the same (an edit of the logic only).
      */
     private static void rewriteContainingBodies(CircuitDocument document, ComponentTypeRegistry registry,
                                                 DefinitionBundle bundle, ComponentDefinition before,

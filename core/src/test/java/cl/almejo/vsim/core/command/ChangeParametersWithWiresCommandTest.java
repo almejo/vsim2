@@ -151,9 +151,9 @@ class ChangeParametersWithWiresCommandTest {
     }
 
     /**
-     * A three-input AND at (20, 10) going down to two inputs: in1 moves from (20, 12) to (20, 14), where the removed in2
-     * was wired. in2's wire stays where it was (now on in1, as before wires followed) and in1's wire stays too: following
-     * it there would join the drivers of in1 and in2.
+     * A three-input AND at (20, 10) going down to two inputs: in1 moves from (20, 12) to (20, 14), where the removed
+     * in2 was wired. in2's wire stays where it was (now on in1, as before wires followed) and in1's wire stays too:
+     * following it there would join the drivers of in1 and in2.
      */
     @Test
     void fewerGateInputsLeaveTheWireOfARemovedInputAndNeverJoinTwoDrivers() {

@@ -82,8 +82,8 @@ final class MachineInlineEditor {
 
     /**
      * Opens the text of the note {@code noteId} for editing over its paper, wrapping at the paper's width, as a circuit
-     * note's: Mayús+Enter adds a line, Enter (or a click elsewhere) puts it as one edit, Esc leaves it as it was, and so do blanks only.
-     * A folded note is not edited, as a circuit's is not.
+     * note's: Mayús+Enter adds a line, Enter (or a click elsewhere) puts it as one edit, Esc leaves it as it was, and
+     * so do blanks only. A folded note is not edited, as a circuit's is not.
      */
     void editNote(String noteId) {
         Optional<MachineNote> note = canvas.machine().flatMap(found -> found.notes().stream()

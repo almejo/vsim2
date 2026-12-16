@@ -132,7 +132,9 @@ public final class SplitButton extends JComponent {
         return forToggle(preferenceId, menuTitle, modes, preferences, toggle, null);
     }
 
-    /** Like {@link #forToggle(String, String, List, AppPreferences, Action)}, with {@code defaultModeId} the default. */
+    /**
+     * Like {@link #forToggle(String, String, List, AppPreferences, Action)}, with {@code defaultModeId} the default.
+     */
     public static SplitButton forToggle(String preferenceId, String menuTitle, List<SplitButtonMode> modes,
                                         AppPreferences preferences, Action toggle, String defaultModeId) {
         Objects.requireNonNull(toggle, "toggle");

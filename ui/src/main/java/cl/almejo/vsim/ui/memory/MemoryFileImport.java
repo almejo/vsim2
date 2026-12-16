@@ -52,7 +52,9 @@ public final class MemoryFileImport {
         this.prompts = prompts;
     }
 
-    /** What takes the memory files opened in or dropped on {@code view} (see {@link EditorView#setMemoryFileImporter}). */
+    /**
+     * What takes the memory files opened in or dropped on {@code view} (see {@link EditorView#setMemoryFileImporter}).
+     */
     EditorView.PositionedFileImporter importerFor(EditorView view) {
         return new EditorView.PositionedFileImporter() {
             @Override

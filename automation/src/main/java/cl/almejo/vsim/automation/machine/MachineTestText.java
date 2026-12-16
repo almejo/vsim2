@@ -81,7 +81,9 @@ public final class MachineTestText {
         return byName;
     }
 
-    /** What {@code test} expects of each output pin of {@code machine}, by name; pins it expects nothing of left out. */
+    /**
+     * What {@code test} expects of each output pin of {@code machine}, by name; pins it expects nothing of left out.
+     */
     public static Map<String, String> expected(StateMachine machine, MachineTest test) {
         Map<String, String> byName = new LinkedHashMap<>();
         for (MachinePin pin : machine.outputs()) {

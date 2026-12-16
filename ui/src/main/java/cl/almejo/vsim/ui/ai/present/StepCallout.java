@@ -418,7 +418,9 @@ final class StepCallout {
                 height + 2 * INSIDE_PADDING));
     }
 
-    /** {@code text} broken at spaces into lines at most {@link #MAXIMUM_TEXT_WIDTH} wide (a longer word stays whole). */
+    /**
+     * {@code text} broken at spaces into lines at most {@link #MAXIMUM_TEXT_WIDTH} wide (a longer word stays whole).
+     */
     private static List<String> wrap(String text, FontMetrics metrics) {
         return WordWrap.lines(text.strip().split("\\s+"), metrics, MAXIMUM_TEXT_WIDTH);
     }

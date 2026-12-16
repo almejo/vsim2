@@ -472,9 +472,9 @@ public final class MemoryPainter implements ComponentPainter {
     }
 
     /**
-     * The RD and WR lights side by side from {@code left} (RD alone on a ROM): each a small pill, filled in its colour with its letters
-     * while lit, only outlined with quiet letters while idle (so the student knows where to look), both dimmed while
-     * the memory is not selected.
+     * The RD and WR lights side by side from {@code left} (RD alone on a ROM): each a small pill, filled in its colour
+     * with its letters while lit, only outlined with quiet letters while idle (so the student knows where to look),
+     * both dimmed while the memory is not selected.
      */
     private static void paintLights(Graphics2D graphics, double left, double centerY, Activity activity,
                                     ColorScheme scheme) {

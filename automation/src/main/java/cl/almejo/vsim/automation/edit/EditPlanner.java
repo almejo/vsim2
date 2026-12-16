@@ -517,9 +517,9 @@ final class EditPlanner {
     }
 
     /**
-     * A pin that appears (Q̅ shown) over a wire or a pin would short silently, and a bus part's pin that lands on a wire
-     * of its own width would take another signal with no warning ({@link PinJoinCheck}, the editor's rule): the AI is
-     * told to move the wire.
+     * A pin that appears (Q̅ shown) over a wire or a pin would short silently, and a bus part's pin that lands on a
+     * wire of its own width would take another signal with no warning ({@link PinJoinCheck}, the editor's rule): the AI
+     * is told to move the wire.
      */
     private void requireNoWrongJoin(Component component, Map<String, Object> rawParameters) {
         Optional<PinJoinCheck.PinJoin> join = PinJoinCheck.find(candidate, registry, component.id(), rawParameters);
@@ -1170,7 +1170,10 @@ final class EditPlanner {
 
     // --- user components ---
 
-    /** «Crear componente desde selección» with every test part turned into pins, as the dialog proposes, but the {@code keepInside} ones. */
+    /**
+     * «Crear componente desde selección» with every test part turned into pins, as the dialog proposes, but the
+     * {@code keepInside} ones.
+     */
     private void createComponent(CreateComponent operation) {
         String name = requireFreeName(operation.name());
         String alias = newAlias(operation.alias());

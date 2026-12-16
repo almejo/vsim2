@@ -49,7 +49,9 @@ public final class PageLayout {
         this.problem = problem;
     }
 
-    /** Lays {@code gridArea} (grid units, any origin, zero width or height allowed) out on sheets of {@code geometry}. */
+    /**
+     * Lays {@code gridArea} (grid units, any origin, zero width or height allowed) out on sheets of {@code geometry}.
+     */
     public static PageLayout of(Rectangle2D gridArea, PageGeometry geometry, ScaleMode mode) {
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(mode, "mode");

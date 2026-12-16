@@ -174,7 +174,10 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     private String gesturePhraseTold = "";
     /** A preference the phrase names (the invert key, «Los cables siguen») changed mid-gesture. */
     private final Runnable preferenceListener = this::publishGesturePhrase;
-    /** The canvas lost the keyboard focus (another window, a dialog): the phrase's keys do not act here until it is back. */
+    /**
+     * The canvas lost the keyboard focus (another window, a dialog): the phrase's keys do not act here until it is
+     * back.
+     */
     private boolean keyboardFocusLost;
     private Tool tool = defaultTool;
     private GridStyle gridStyle = GridStyle.DOTS;
@@ -554,7 +557,9 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         return otherDrawingPane().orElse(this);
     }
 
-    /** True while a tool of this window draws between clicks (in this pane or another): Deshacer drops its last step. */
+    /**
+     * True while a tool of this window draws between clicks (in this pane or another): Deshacer drops its last step.
+     */
     public boolean drawsBetweenClicks() {
         return drawingPane().isPresent();
     }
@@ -569,9 +574,9 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     }
 
     /**
-     * Deshacer while a tool of this window draws between clicks: that tool drops its last step (a continuous wire's last
-     * corner, or the path when only its start is left) instead of the history undoing an earlier change; true when it
-     * did, false when nothing is drawn (the history undoes as usual).
+     * Deshacer while a tool of this window draws between clicks: that tool drops its last step (a continuous wire's
+     * last corner, or the path when only its start is left) instead of the history undoing an earlier change; true when
+     * it did, false when nothing is drawn (the history undoes as usual).
      */
     public boolean dropLastToolStep() {
         Optional<CircuitCanvas> drawer = drawingPane();
@@ -642,7 +647,9 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         return panes.stream().filter(pane -> pane != this && pane.sharesGesture()).toList();
     }
 
-    /** The other pane of the window under {@code point} (this canvas's coordinates), when the tool's gesture crosses. */
+    /**
+     * The other pane of the window under {@code point} (this canvas's coordinates), when the tool's gesture crosses.
+     */
     private Optional<CircuitCanvas> otherPaneUnder(Point point) {
         if (!gestureUnderWay || !tool.crossesPanes() || contains(point)) {
             return Optional.empty();
@@ -1381,7 +1388,9 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         return problemPulseTimer.isRunning();
     }
 
-    /** The phase the glow under problem wires is painted at: the pulse's, or steady at its brightest with no animations. */
+    /**
+     * The phase the glow under problem wires is painted at: the pulse's, or steady at its brightest with no animations.
+     */
     double problemGlowPhase() {
         return animations.getAsBoolean() ? problemPulse.phase() : ProblemPulse.HIGH_PHASE;
     }
@@ -1774,8 +1783,8 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     }
 
     /**
-     * The AWT cursor of {@code cursor} (AWT keeps one instance of each predefined cursor; the selection and zoom cursors
-     * are drawn once, lazily). Public so a machine's diagram shows the very same cursors.
+     * The AWT cursor of {@code cursor} (AWT keeps one instance of each predefined cursor; the selection and zoom
+     * cursors are drawn once, lazily). Public so a machine's diagram shows the very same cursors.
      */
     public static Cursor awtCursor(CanvasCursor cursor) {
         return switch (cursor) {

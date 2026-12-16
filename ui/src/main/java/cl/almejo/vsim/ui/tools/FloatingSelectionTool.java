@@ -35,8 +35,8 @@ import java.util.Set;
  * one {@link PasteCommand}. It follows the mouse (its origin at the pointer) until the first primary press. If that
  * first press is released without dragging, the fragment is committed right there (one click drops a paste). If it is
  * dragged, the fragment moves with the drag and stays floating; afterwards a press outside it commits and a press on
- * it grabs and drags it. Enter commits; Esc, Delete and Backspace cancel; the user's rotate shortcuts turn it. Leaving the tool any other way (pasting again, choosing another
- * tool) commits it.
+ * it grabs and drags it. Enter commits; Esc, Delete and Backspace cancel; the user's rotate shortcuts turn it. Leaving
+ * the tool any other way (pasting again, choosing another tool) commits it.
  *
  * <p>Ajustar (alignment-guides spec §3.4): where the pointer puts the fragment is snapped to the circuit's parts,
  * guides and grid lines (with the fragment's own types for its bounds) when the tool starts and on every move, and its

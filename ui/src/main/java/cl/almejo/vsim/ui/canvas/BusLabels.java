@@ -22,7 +22,9 @@ public final class BusLabels {
 
     private static final double UNIT = GridPoint.PIXELS_PER_UNIT;
 
-    /** {@code text} for {@code net}, anchored at document pixel ({@code x}, {@code y}) of a horizontal or vertical wire. */
+    /**
+     * {@code text} for {@code net}, anchored at document pixel ({@code x}, {@code y}) of a horizontal or vertical wire.
+     */
     public record BusLabel(NetId net, String text, double x, double y, boolean vertical) {
     }
 
@@ -37,7 +39,9 @@ public final class BusLabels {
         return of(state, anchors(state.document(), state.netlist()));
     }
 
-    /** The labels of {@code state}'s snapshot at {@code anchors} (from {@link #anchors} for its document and netlist). */
+    /**
+     * The labels of {@code state}'s snapshot at {@code anchors} (from {@link #anchors} for its document and netlist).
+     */
     public static List<BusLabel> of(RenderState state, List<Anchor> anchors) {
         if (state.snapshot().token() != state.netlistToken()) {
             return List.of();

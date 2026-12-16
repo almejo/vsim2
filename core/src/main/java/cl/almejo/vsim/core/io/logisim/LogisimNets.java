@@ -19,8 +19,9 @@ import java.util.Set;
 /**
  * Finds the nets of a Logisim circuit and what VSim needs from them (gap analysis §2.2):
  * <ul>
- *   <li>Wires join where they share an end, and ends join whatever is at their point, as Logisim does. An end lying in the middle of a wire does not join it: Logisim's editor
- *   splits a wire where another one meets it, so its files never rely on that.</li>
+ *   <li>Wires join where they share an end, and ends join whatever is at their point, as Logisim does. An end lying in
+ *   the middle of a wire does not join it: Logisim's editor splits a wire where another one meets it, so its files
+ *   never rely on that.</li>
  *   <li>Tunnels with the same label join (a blank label joins nothing).</li>
  *   <li>Bit by bit, a part's outputs drive their net, splitters and tunnels only pass bits on. A splitter whose bus
  *   is driven from outside splits, one whose ends are driven joins; driven from both sides it joins, noted. Tunnels

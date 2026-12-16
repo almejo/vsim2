@@ -303,7 +303,8 @@ class ColorSwatchesTest {
             for (int pass = 0; pass < 4; pass++) {
                 host.doLayout();
                 swatches.doLayout();
-                // without a peer nothing is ever valid, so the invalidate() of the swatches reaches no parent: do its job
+                // without a peer nothing is ever valid, so the invalidate() of the swatches reaches no parent: do its
+                // job
                 ((MigLayout) host.getLayout()).invalidateLayout(host);
             }
             return host;
@@ -338,7 +339,9 @@ class ColorSwatchesTest {
             assertThat(swatches.swatch(4).isSelected()).isTrue();
         }
 
-        /** Review M-1: laid out at no width, the lines must be the ones the preferred size counts, or it never settles. */
+        /**
+         * Review M-1: laid out at no width, the lines must be the ones the preferred size counts, or it never settles.
+         */
         @Test
         void withNoWidthYetTheLinesAreTheOnesThePreferredSizeCountsSoNoNewLayoutIsAsked() {
             ColorSwatches<String> swatches = eightSwatches();

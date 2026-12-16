@@ -119,7 +119,9 @@ public final class Storyboard implements PresentationService.StageBoundary {
         }
     }
 
-    /** The running task is about to end: in «Presentar» its stages without a frame get theirs. Off the editor thread. */
+    /**
+     * The running task is about to end: in «Presentar» its stages without a frame get theirs. Off the editor thread.
+     */
     public void taskEnding(String taskId) {
         Optional<AiTask> found = edits.task(taskId);
         if (found.isEmpty() || found.get().state() != AiTask.State.RUNNING) {

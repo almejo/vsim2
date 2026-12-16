@@ -36,7 +36,9 @@ import java.util.concurrent.TimeoutException;
 final class ToolRunner {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ToolRunner.class);
-    /** How long each tool call took in VSim, by name only (never arguments): off unless {@code -Dvsim.ai.timing=INFO}. */
+    /**
+     * How long each tool call took in VSim, by name only (never arguments): off unless {@code -Dvsim.ai.timing=INFO}.
+     */
     private static final Logger TIMING = LoggerFactory.getLogger("cl.almejo.vsim.mcp.timing");
 
     /** The tools whose description shows its first example (fewer tokens: the others are plain enough). */

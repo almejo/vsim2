@@ -31,9 +31,10 @@ import java.util.concurrent.Executor;
 
 /**
  * «Circuito de Logisim (.circ) (beta)…» of one editor view: its item in Archivo ▸ Exportar after the other exports
- * (off for an empty document) and its shortcut registration ({@code file.exportLogisim}, no default stroke). It asks for the file,
- * converts a copy of the circuit and writes it off the event thread ({@link LogisimExporter}, {@link LogisimWriter}),
- * then lists what Logisim could not take in the import's report, each part by its name. The document is not touched.
+ * (off for an empty document) and its shortcut registration ({@code file.exportLogisim}, no default stroke). It asks
+ * for the file, converts a copy of the circuit and writes it off the event thread ({@link LogisimExporter},
+ * {@link LogisimWriter}), then lists what Logisim could not take in the import's report, each part by its name. The
+ * document is not touched.
  */
 final class LogisimExportFeatures extends FileExportFeatures {
 

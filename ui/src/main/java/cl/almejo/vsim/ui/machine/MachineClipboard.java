@@ -22,11 +22,11 @@ import java.util.function.Consumer;
 /**
  * Cortar, Copiar, Pegar, Duplicar and Seleccionar todo on a machine's diagram (hand test of hito 2: the window's own
  * actions and keys, routed here in a machine's tab): the selected states travel with the arrows between them, and the
- * selected notes and free texts with them (or alone, hito 3), as {@link MachineFragmentFormat} text on the app's clipboard, so they
- * paste into this machine or another one; a paste or a duplicate is one {@code EditMachineCommand}
- * ({@link MachineCanvas#edit}) and leaves what it added selected. Of a circuit's copied selection only the notes and the free texts are
- * pasted here ({@link NoteTransfer}); the rest is left out with a reason on the status line, as a machine's states
- * are in a circuit.
+ * selected notes and free texts with them (or alone, hito 3), as {@link MachineFragmentFormat} text on the app's
+ * clipboard, so they paste into this machine or another one; a paste or a duplicate is one {@code EditMachineCommand}
+ * ({@link MachineCanvas#edit}) and leaves what it added selected. Of a circuit's copied selection only the notes and
+ * the free texts are pasted here ({@link NoteTransfer}); the rest is left out with a reason on the status line, as a
+ * machine's states are in a circuit.
  */
 final class MachineClipboard implements ContentClipboard {
 

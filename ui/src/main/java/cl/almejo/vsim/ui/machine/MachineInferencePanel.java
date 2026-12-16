@@ -28,9 +28,10 @@ import java.util.function.Supplier;
 /**
  * What the «¿Qué máquina es?» dialog shows (spec §1, hito 6): the inferred diagram with the unreachable states dashed,
  * the names of the inputs and outputs to change, the states to name (each with the flip-flop values it stands for),
- * the states named S0, S1…, «Mostrar estados inalcanzables» (off: the states the reset never reaches are left out of the
- * diagram, the names and the machine created), the «Reemplazar la selección por la pieza» box (off), and «Crear la máquina» / «Cancelar». A name
- * that cannot be used says why and keeps «Crear la máquina» off; everything is the {@link MachineInferenceModel}'s.
+ * the states named S0, S1…, «Mostrar estados inalcanzables» (off: the states the reset never reaches are left out of
+ * the diagram, the names and the machine created), the «Reemplazar la selección por la pieza» box (off), and «Crear la
+ * máquina» / «Cancelar». A name that cannot be used says why and keeps «Crear la máquina» off; everything is the
+ * {@link MachineInferenceModel}'s.
  */
 final class MachineInferencePanel extends JPanel {
 

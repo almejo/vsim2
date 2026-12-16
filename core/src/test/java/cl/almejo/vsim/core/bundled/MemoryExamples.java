@@ -89,7 +89,8 @@ public final class MemoryExamples {
         builder.link(clock, 0, pass, 4);
         builder.route(new GridPoint(40, 40), new GridPoint(57, 40), new GridPoint(57, 20));
         builder.link(clock, 0, ram, 4);
-        // The address counter's Q to A, and its carry (the address wraps) to the pass counter's EN, round its left side.
+        // The address counter's Q to A, and its carry (the address wraps) to the pass counter's EN, round its left
+        // side.
         builder.route(new GridPoint(26, 12), new GridPoint(48, 12));
         builder.link(address, 5, ram, 0);
         builder.route(new GridPoint(26, 15), new GridPoint(28, 15), new GridPoint(28, 36), new GridPoint(36, 36),

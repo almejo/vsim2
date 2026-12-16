@@ -64,7 +64,9 @@ public final class WidthsFollowConnectionCommand implements WrapsCommand {
         return placing(connection, placedIds, registry, KnownNetlist.NONE);
     }
 
-    /** {@link #placing(Command, Set, ComponentTypeRegistry)} reading the circuit before it from {@code knownNetlist}. */
+    /**
+     * {@link #placing(Command, Set, ComponentTypeRegistry)} reading the circuit before it from {@code knownNetlist}.
+     */
     public static WidthsFollowConnectionCommand placing(Command connection, Set<ElementId> placedIds,
                                                         ComponentTypeRegistry registry, KnownNetlist knownNetlist) {
         if (placedIds.isEmpty()) {

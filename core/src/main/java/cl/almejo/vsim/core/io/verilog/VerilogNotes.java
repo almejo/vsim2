@@ -70,8 +70,8 @@ public final class VerilogNotes {
     }
 
     /**
-     * A note of {@code module} about the source place {@code source} (Yosys's {@code src} attribute, see {@link YosysSource}, shown
-     * as {@code buses.v:10}); about the module as a whole when there is none.
+     * A note of {@code module} about the source place {@code source} (Yosys's {@code src} attribute, see
+     * {@link YosysSource}, shown as {@code buses.v:10}); about the module as a whole when there is none.
      */
     static ImportNote note(ImportNote.Kind kind, String module, Optional<String> source, String messageKey,
                            String... arguments) {

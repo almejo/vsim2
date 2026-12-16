@@ -13,8 +13,8 @@ import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 
 /**
  * The AI's view of the Problemas rows about connections and pieces ({@link ConnectivityProblem}): a terminal with
- * nothing inside, this session's loose pins, pins placed elsewhere and wires of removed pins, the pieces a library update
- * would break, and the pieces' own memory contents that do not apply. Messages in English, as the other kinds.
+ * nothing inside, this session's loose pins, pins placed elsewhere and wires of removed pins, the pieces a library
+ * update would break, and the pieces' own memory contents that do not apply. Messages in English, as the other kinds.
  */
 final class ConnectivityProblemViews {
 

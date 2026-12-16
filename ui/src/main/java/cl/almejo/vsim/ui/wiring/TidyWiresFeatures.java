@@ -273,9 +273,9 @@ public final class TidyWiresFeatures {
     }
 
     /**
-     * The dialog: while it is open the circuit is watched, so the ghost never shows a plan of an older circuit. «Ordenar»
-     * applies the plan the ghost showed when the circuit, the scope and the options are still those it was computed
-     * for; otherwise it computes again.
+     * The dialog: while it is open the circuit is watched, so the ghost never shows a plan of an older circuit.
+     * «Ordenar» applies the plan the ghost showed when the circuit, the scope and the options are still those it was
+     * computed for; otherwise it computes again.
      */
     void tidyWithDialog() {
         if (disposed) {

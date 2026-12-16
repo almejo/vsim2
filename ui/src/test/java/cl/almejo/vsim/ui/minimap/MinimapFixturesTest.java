@@ -37,7 +37,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The minimap's sample circuits (layout and size samples, not working circuits: nothing here checks what they
  * compute). The committed files must be what {@link MinimapFixtures} builds; rewrite them after changing a builder,
- * from the repository root: {@code VSIM_WRITE_MINIMAP=1 ./gradlew :ui:test --tests '*MinimapFixturesTest.writeTheFiles'}.
+ * from the repository root:
+ * {@code VSIM_WRITE_MINIMAP=1 ./gradlew :ui:test --tests '*MinimapFixturesTest.writeTheFiles'}.
  */
 class MinimapFixturesTest {
 

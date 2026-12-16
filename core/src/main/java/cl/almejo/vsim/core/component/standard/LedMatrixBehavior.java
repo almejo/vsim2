@@ -103,7 +103,9 @@ final class LedMatrixBehavior implements Behavior {
         return (int) rowNumber.bits();
     }
 
-    /** The data on the selected row since {@link #heldSince} becomes the longest held when it is (the latest on a tie). */
+    /**
+     * The data on the selected row since {@link #heldSince} becomes the longest held when it is (the latest on a tie).
+     */
     private void rememberHeld(long now) {
         long held = now - heldSince;
         if (held >= longestHeld) {

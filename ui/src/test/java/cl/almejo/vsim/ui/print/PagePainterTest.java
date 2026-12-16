@@ -185,7 +185,9 @@ class PagePainterTest {
         return pixelsDarkerThan(image, region, 240);
     }
 
-    /** Dark pixels (text, marks, a black wire) inside {@code region}: the light grey rules of the bands do not count. */
+    /**
+     * Dark pixels (text, marks, a black wire) inside {@code region}: the light grey rules of the bands do not count.
+     */
     private static int text(BufferedImage image, Rectangle2D region) {
         return pixelsDarkerThan(image, region, 128);
     }

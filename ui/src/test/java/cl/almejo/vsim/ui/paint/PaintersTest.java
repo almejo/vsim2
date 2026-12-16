@@ -95,8 +95,8 @@ class PaintersTest {
     }
 
     /**
-     * A full history for the time diagram: {@link TimeDiagramPainter#capacity} samples plus a few, four channels, with 0/1
-     * transitions on all of them, one stretch of Z and one conflict sample, so the gallery shows the real look.
+     * A full history for the time diagram: {@link TimeDiagramPainter#capacity} samples plus a few, four channels, with
+     * 0/1 transitions on all of them, one stretch of Z and one conflict sample, so the gallery shows the real look.
      */
     private static VisibleState fullTimeDiagramHistory(ComponentType type) {
         int count = TimeDiagramPainter.capacity(type) + 4;

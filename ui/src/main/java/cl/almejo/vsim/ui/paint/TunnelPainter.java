@@ -18,11 +18,12 @@ import java.util.Map;
 /**
  * «Túnel (entrada)» and «Túnel (salida)» (spec §3, sketch v5): a rounded tag with a border in the tunnel's colour,
  * the pin outside it, a wire stub from the pin into the centre of the hole, the arrow next to the hole (pointing at it
- * for an entrada, away for a salida; two back-to-back triangles for a tunnel «Sin dirección») and the name, upright when the tag is horizontal and sideways when vertical. The
- * geometry is {@link TunnelShape}'s. On the canvas the colour of a salida is its entrada's and the stub is drawn like
- * its wire ({@link Look}); without a circuit (palette icon) the painter uses the tunnel's own colour parameter (palette
- * colour 0 for a salida) and a plain stub. A ghost being placed or pasted gets its colour from the tool that knows the
- * target circuit ({@code CircuitRenderer.paintGhost} with the tunnel colours).
+ * for an entrada, away for a salida; two back-to-back triangles for a tunnel «Sin dirección») and the name, upright
+ * when the tag is horizontal and sideways when vertical. The geometry is {@link TunnelShape}'s. On the canvas the
+ * colour of a salida is its entrada's and the stub is drawn like its wire ({@link Look}); without a circuit (palette
+ * icon) the painter uses the tunnel's own colour parameter (palette colour 0 for a salida) and a plain stub. A ghost
+ * being placed or pasted gets its colour from the tool that knows the target circuit
+ * ({@code CircuitRenderer.paintGhost} with the tunnel colours).
  */
 public final class TunnelPainter implements ComponentPainter {
 
@@ -36,8 +37,8 @@ public final class TunnelPainter implements ComponentPainter {
     private static final float TEXT_SIZE = 10f;
 
     /**
-     * How one tunnel is drawn: {@code color} its tag, arrow and name ({@link ColorScheme#tunnelColor}), {@code wire} the
-     * stub (its net's state colour), {@code bus} true when its net is wider than one bit.
+     * How one tunnel is drawn: {@code color} its tag, arrow and name ({@link ColorScheme#tunnelColor}), {@code wire}
+     * the stub (its net's state colour), {@code bus} true when its net is wider than one bit.
      */
     public record Look(Color color, Color wire, boolean bus) {
     }

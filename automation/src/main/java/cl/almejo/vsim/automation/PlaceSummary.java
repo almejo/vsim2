@@ -21,7 +21,9 @@ public record PlaceSummary(String definition, String name, List<PlaceUse> uses, 
         uses = List.copyOf(uses);
     }
 
-    /** One use: the simulation {@code path} to pass as {@code context}, and the ids of the instances it goes through. */
+    /**
+     * One use: the simulation {@code path} to pass as {@code context}, and the ids of the instances it goes through.
+     */
     public record PlaceUse(String path, List<String> references) {
 
         public PlaceUse {

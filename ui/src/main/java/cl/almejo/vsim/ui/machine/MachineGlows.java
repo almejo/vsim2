@@ -10,8 +10,8 @@ import java.util.Optional;
 
 /**
  * Which states and arrows of a machine's diagram glow for its problems (the mockup's «Los problemas, a la vista»): red
- * for an error, amber for a warning, an error winning when both apply. A problem about arrows makes its arrows glow (two
- * arrows true at once, a bad condition); one about a state makes the state glow (never reached, stays for some
+ * for an error, amber for a warning, an error winning when both apply. A problem about arrows makes its arrows glow
+ * (two arrows true at once, a bad condition); one about a state makes the state glow (never reached, stays for some
  * input). A problem about neither (no initial state, an unused input) only shows in the lists. Never colour only: the
  * tooltip and the lists say it in words ({@link #findingsOfState}, {@link #findingsOfTransition}).
  */

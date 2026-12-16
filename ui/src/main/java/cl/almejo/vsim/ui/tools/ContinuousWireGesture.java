@@ -19,8 +19,8 @@ import java.util.Optional;
  * {@link WireDrawing#MOVEMENT_THRESHOLD} is a click at the press; a longer drag fixes a corner at the release. The
  * whole path is one undo step ({@link ContinuousWirePath}).
  *
- * <p>Ajustar (alignment-guides spec §4.4) as {@link WireDrawing}: the start is resolved once, each corner when fixed and
- * the pointer's end while it moves.
+ * <p>Ajustar (alignment-guides spec §4.4) as {@link WireDrawing}: the start is resolved once, each corner when fixed
+ * and the pointer's end while it moves.
  */
 final class ContinuousWireGesture {
 

@@ -25,8 +25,8 @@ import java.util.Optional;
  * A circuit window without its frame (a frame cannot be built headless): the real {@link WindowTabs} in a root pane of
  * 1200 × 800, and the application's bookkeeping of which window holds which document ({@link DocumentWindows}).
  * {@link #showUntitled} takes the same step as {@code Application.openUntitled} ({@link DocumentWindows#openUntitled}):
- * the new tab, then the untouched documents of the window it replaces. When the window is left without tabs it records it
- * ({@link #emptied}): in the application the window closes, and with the last one VSim quits.
+ * the new tab, then the untouched documents of the window it replaces. When the window is left without tabs it records
+ * it ({@link #emptied}): in the application the window closes, and with the last one VSim quits.
  */
 final class HeadlessWindow implements WindowTabs.Host, WindowCommands {
 

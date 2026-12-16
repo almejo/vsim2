@@ -22,9 +22,9 @@ import java.util.prefs.Preferences;
 /**
  * The shortcut of every catalog action: its default unless the user changed it. Overrides live in
  * {@link AppPreferences#shortcutsNode()} (catalog id → {@link #format}, {@code ""} = none); a value that
- * does not parse, is reserved or is a plain key on a menu action ({@link #isAllowedFor}) is ignored and logged once. One stroke belongs to one action at most: {@link #assign}
- * and {@link #reset} take it away from whichever action had it. Every write ends with
- * {@link AppPreferences#shortcutsChanged()}, so every window re-applies. EDT only.
+ * does not parse, is reserved or is a plain key on a menu action ({@link #isAllowedFor}) is ignored and logged once.
+ * One stroke belongs to one action at most: {@link #assign} and {@link #reset} take it away from whichever action had
+ * it. Every write ends with {@link AppPreferences#shortcutsChanged()}, so every window re-applies. EDT only.
  */
 public final class KeyBindings {
 

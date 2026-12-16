@@ -21,8 +21,9 @@ import java.util.function.Supplier;
 /**
  * The group rows of a «Separador de bus» or «Unión de bus» in the «Propiedades» tab (spec §2.3), under «Ancho
  * (bits)»: «Bits por pin» (empty with «Personalizado» when the pins are not equal, «(el último de 1)» next to it when
- * the last pin is smaller; a number typed there gives equal pins, one undo step), «Configuración avanzada…» (the «Grupos» window) and the {@link GroupsSummary summary}. The raw
- * {@code groups} text is a hidden parameter, so the generic rows never show it.
+ * the last pin is smaller; a number typed there gives equal pins, one undo step), «Configuración avanzada…» (the
+ * «Grupos» window) and the {@link GroupsSummary summary}. The raw {@code groups} text is a hidden parameter, so the
+ * generic rows never show it.
  */
 final class GroupsRows implements PropertiesPanel.ComponentRows {
 

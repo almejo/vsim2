@@ -34,9 +34,9 @@ import static cl.almejo.vsim.core.io.CircuitFormatException.invalid;
 /**
  * The JSON shape of a «Máquina de estados» (format 7, the {@code machine} of a definition entry): states with their
  * place, Moore outputs and colour, arrows with their condition as typed and their Mealy outputs, the initial state,
- * the pins in order, the bus flags, the edge, the saved tests, the diagram's notes and its free texts. Empty lists and the defaults
- * of the flags are not written. An output's value is 0 or 1. A pin whose id is its name is written as the name alone
- * (as hitos 1–2 wrote every pin), a renamed one as {@code {"id": "x", "name": "a"}}.
+ * the pins in order, the bus flags, the edge, the saved tests, the diagram's notes and its free texts. Empty lists and
+ * the defaults of the flags are not written. An output's value is 0 or 1. A pin whose id is its name is written as the
+ * name alone (as hitos 1–2 wrote every pin), a renamed one as {@code {"id": "x", "name": "a"}}.
  */
 final class MachineEntries {
 
@@ -96,7 +96,8 @@ final class MachineEntries {
 
     /**
      * A free text of the diagram: its place, its lines and, only when the text is not plain, its colours by
-     * {@link NoteColor} name (a circuit note's {@link CircuitFormat.StyleEntry}). A file without {@code texts} has none.
+     * {@link NoteColor} name (a circuit note's {@link CircuitFormat.StyleEntry}). A file without {@code texts} has
+     * none.
      */
     record TextEntry(String id, double x, double y, String text,
                      @JsonInclude(JsonInclude.Include.NON_NULL) CircuitFormat.StyleEntry style) {
@@ -243,7 +244,9 @@ final class MachineEntries {
         }
     }
 
-    /** The sticky colour named {@code name}; none or an unknown one reads as yellow, as a circuit's sticky note does. */
+    /**
+     * The sticky colour named {@code name}; none or an unknown one reads as yellow, as a circuit's sticky note does.
+     */
     private static StickyColor noteColor(String name) {
         if (name == null) {
             return StickyColor.YELLOW;

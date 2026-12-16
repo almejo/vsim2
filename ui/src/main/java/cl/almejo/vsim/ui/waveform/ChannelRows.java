@@ -34,7 +34,10 @@ public final class ChannelRows {
                 .toList();
     }
 
-    /** {@code 1}, {@code 0}, {@code Z} or {@code X} for one bit; {@code 0x…} (or {@code X}) for a bus; nothing outside the recording. */
+    /**
+     * {@code 1}, {@code 0}, {@code Z} or {@code X} for one bit; {@code 0x…} (or {@code X}) for a bus; nothing outside
+     * the recording.
+     */
     static String valueText(Optional<Value> value) {
         return valueText(value, Probe.FORMAT_HEX);
     }
@@ -55,7 +58,9 @@ public final class ChannelRows {
         return present.isFullyDefined() ? names.apply(present.bits()) : NO_NAME;
     }
 
-    /** As {@link #valueText(Optional)}, a bus in the probe's {@code format} ({@link BusValueText#of(Value, String)}). */
+    /**
+     * As {@link #valueText(Optional)}, a bus in the probe's {@code format} ({@link BusValueText#of(Value, String)}).
+     */
     static String valueText(Optional<Value> value, String format) {
         if (value.isEmpty()) {
             return "";

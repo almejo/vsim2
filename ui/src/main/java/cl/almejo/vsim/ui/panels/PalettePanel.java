@@ -108,7 +108,10 @@ public final class PalettePanel extends JPanel {
             ComponentCategory.DEBUG);
     static final int ICON_SIZE = 24;
 
-    /** The sections above the categories, «Favoritos» and «Recientes», and the empty hint row of «Favoritos» and the «no results» row of a search that finds nothing. */
+    /**
+     * The sections above the categories, «Favoritos» and «Recientes», and the empty hint row of «Favoritos» and the «no
+     * results» row of a search that finds nothing.
+     */
     enum TopSection { FAVORITES, EMPTY, RECENT, NO_RESULTS }
 
     private final ComponentTypeRegistry registry;

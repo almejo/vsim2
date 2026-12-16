@@ -38,9 +38,9 @@ import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
  * The pins come from the type as the parameters shape it ({@link ComponentType#specializedFor}), so the painter works
  * for any width and for blocks that grow with their inputs. A pin is on the left edge when x = 0, on the right when
  * x = the type's width, else on the top when y = 0 and on the bottom when y = the type's height; a pin elsewhere gets
- * no lead and no name. Texts are drawn only through {@link PainterSupport}, upright in every rotation; colours come from
- * the scheme at paint time. With {@link VisibleState#NONE} (the palette icon) the live text function decides what to
- * show, usually nothing or the block's state at power on.
+ * no lead and no name. Texts are drawn only through {@link PainterSupport}, upright in every rotation; colours come
+ * from the scheme at paint time. With {@link VisibleState#NONE} (the palette icon) the live text function decides what
+ * to show, usually nothing or the block's state at power on.
  */
 public final class BlockPainter implements ComponentPainter {
 

@@ -16,8 +16,9 @@ import java.util.TreeMap;
 
 /**
  * The compact rows of the multi-bit Switch and LED: one cell per bit ({@link #BIT_PITCH} pixels apart), most
- * significant bit on the left, a small gap every four bits and rows of eight from nine bits on (the first row on top). The Switch and the LED use the same
- * function, so the same width gives the same box and their bits line up when one is placed under the other.
+ * significant bit on the left, a small gap every four bits and rows of eight from nine bits on (the first row on top).
+ * The Switch and the LED use the same function, so the same width gives the same box and their bits line up when one is
+ * placed under the other.
  *
  * <p>The <em>body</em> is the box of the rows; the component also has a short lead from the middle of one side to its
  * one bus pin ({@code side}: {@code right}, {@code bottom}, {@code left} or {@code top}), so the shape of the
@@ -106,8 +107,9 @@ public final class MultiBitLayout {
 
     /**
      * The parameters of a Switch or LED as a file keeps them: «width» when it is 1, «signedness» when it is
-     * «Sin signo» and «side» when it is the default are left out, so the one-bit parts written before the multi-bit ones existed keep their bytes (reading
-     * fills the defaults back in). Any other type's parameters come back unchanged.
+     * «Sin signo» and «side» when it is the default are left out, so the one-bit parts written before the multi-bit
+     * ones existed keep their bytes (reading fills the defaults back in). Any other type's parameters come back
+     * unchanged.
      */
     public static Map<String, Object> withoutDefaults(String typeId, Map<String, Object> parameters) {
         Optional<String> defaultSide = defaultSideOf(typeId);

@@ -29,10 +29,10 @@ import java.util.OptionalInt;
 
 /**
  * The block under a multi-bit Switch's «Valor» that says how VSim reads the number, one reading under the other
- * (binary, hex and decimal, the decimal signed with «Números: Con signo»), or why it cannot («No cabe en 8 bits»). It is
- * updated on every keystroke and whenever the width changes, and it is never wider than the «Valor» field: a binary too
- * long for it wraps in lines of fewer groups of 4 bits (a 32-bit one in two lines of 16). With one bit (the 1/0/Z list)
- * or a width a switch cannot have there is no block. The colours are asked at every paint.
+ * (binary, hex and decimal, the decimal signed with «Números: Con signo»), or why it cannot («No cabe en 8 bits»). It
+ * is updated on every keystroke and whenever the width changes, and it is never wider than the «Valor» field: a binary
+ * too long for it wraps in lines of fewer groups of 4 bits (a 32-bit one in two lines of 16). With one bit (the 1/0/Z
+ * list) or a width a switch cannot have there is no block. The colours are asked at every paint.
  */
 final class SwitchValueReading {
 

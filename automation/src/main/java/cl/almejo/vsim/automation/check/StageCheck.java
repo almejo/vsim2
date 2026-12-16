@@ -89,7 +89,9 @@ public final class StageCheck {
         }
     }
 
-    /** One expected row: input and output values by column name or element id ({@code 0b1010}, {@code 0x3F}, {@code 5}). */
+    /**
+     * One expected row: input and output values by column name or element id ({@code 0b1010}, {@code 0x3F}, {@code 5}).
+     */
     public record ExpectedRow(Map<String, String> inputs, Map<String, String> outputs) {
         public ExpectedRow {
             inputs = Map.copyOf(inputs);

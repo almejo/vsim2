@@ -58,7 +58,9 @@ public final class FileDialogs {
         return Optional.of(Arrays.stream(chooser.getSelectedFiles()).map(java.io.File::toPath).toList());
     }
 
-    /** The circuit save dialog where {@code accept} decides about the chosen file (refusing it, asking to replace it). */
+    /**
+     * The circuit save dialog where {@code accept} decides about the chosen file (refusing it, asking to replace it).
+     */
     public static Optional<Path> chooseSave(java.awt.Component parent, Path directory, String suggestedName,
                                             Predicate<Path> accept) {
         return chooseSave(parent, directory, suggestedName,

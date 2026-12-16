@@ -46,7 +46,8 @@ public final class BreakpointExamples {
 
         builder.route(new GridPoint(6, 22), new GridPoint(24, 22), new GridPoint(24, 17));
         builder.link(clock, 0, counter, 4);
-        // The branches leave at x = 28, clear of the «distinto de 0 (apagado)» label also in a wider font (DejaVu Sans).
+        // The branches leave at x = 28, clear of the «distinto de 0 (apagado)» label also in a wider font (DejaVu
+        // Sans).
         builder.route(new GridPoint(26, 12), new GridPoint(28, 12));
         builder.route(new GridPoint(28, 12), new GridPoint(34, 12));
         builder.route(new GridPoint(28, 12), new GridPoint(28, 6), new GridPoint(34, 6));

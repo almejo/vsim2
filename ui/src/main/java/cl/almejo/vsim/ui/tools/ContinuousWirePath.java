@@ -59,7 +59,10 @@ final class ContinuousWirePath {
     /** The side of the elbow Espacio chose for the segment being drawn; null while it follows the pointer. */
     private Boolean elbowChoice;
 
-    /** {@code startWidth} is the width of the pin the path starts from (1 from anything else): above 1 it previews as a bus. */
+    /**
+     * {@code startWidth} is the width of the pin the path starts from (1 from anything else): above 1 it previews as a
+     * bus.
+     */
     ContinuousWirePath(PointResolution start, int startWidth) {
         this.start = start.point();
         this.startGuides = start.guides();

@@ -161,7 +161,9 @@ public final class ChannelTrace {
         return true;
     }
 
-    /** Same-time collapse: the last event takes {@code value}, or goes away when that brings back the value before it. */
+    /**
+     * Same-time collapse: the last event takes {@code value}, or goes away when that brings back the value before it.
+     */
     private boolean replaceLast(Value value) {
         int last = tailSize - 1;
         if (Objects.equals(tailValues[last], value)) {

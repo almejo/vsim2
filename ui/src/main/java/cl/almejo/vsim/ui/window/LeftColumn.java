@@ -40,9 +40,9 @@ import java.util.function.IntSupplier;
  * The left column of an editor view (spec §5.3): the palette alone, or a panel above it (the circuit tree) as an
  * accordion. Each panel has a header («Circuito», «Paleta») whose click folds the panel to its header; the other panel
  * takes the space. Alt+1 / Alt+2 (catalog entries {@code view.circuitTree}, {@code view.palette}, rebindable, and Ver ▸
- * «Árbol del circuito» / «Paleta») work like the tool windows of an IDE: a folded panel opens and its tree gets the focus;
- * an open one gets the focus; an open one that has it folds and gives the focus back to the canvas. With both open they
- * share a vertical split whose divider, when the user drags it, is remembered at 100 % of the interface size
+ * «Árbol del circuito» / «Paleta») work like the tool windows of an IDE: a folded panel opens and its tree gets the
+ * focus; an open one gets the focus; an open one that has it folds and gives the focus back to the canvas. With both
+ * open they share a vertical split whose divider, when the user drags it, is remembered at 100 % of the interface size
  * ({@code ui.circuitTree.split}). The folded state belongs to the window ({@code WindowTabs} keeps the tabs of a window
  * in step and saves it in the session); here it is only shown and told to the fold listeners. EDT only.
  */
@@ -113,9 +113,9 @@ public final class LeftColumn extends JPanel {
     }
 
     /**
-     * Alt+1 / Alt+2: a folded panel opens with its tree focused; an open one without the focus gets it; an open one with
-     * the focus inside folds and the canvas gets the focus. The Ver item stays checked while the panel is open (a click
-     * on a checked item toggles it before this runs).
+     * Alt+1 / Alt+2: a folded panel opens with its tree focused; an open one without the focus gets it; an open one
+     * with the focus inside folds and the canvas gets the focus. The Ver item stays checked while the panel is open (a
+     * click on a checked item toggles it before this runs).
      */
     private void showOrHide(Section section) {
         if (isFolded(section)) {

@@ -35,7 +35,10 @@ public final class MemoryTypes {
     public static final String DATA = "data";
     public static final String DATA_SEPARATE = "separate";
     public static final String DATA_SHARED = "shared";
-    /** «Escritura» (RAM only): on the clock's edge («Flanco», {@link #WRITE_CLOCK}) or while WE = 1 ({@link #WRITE_LEVEL}). */
+    /**
+     * «Escritura» (RAM only): on the clock's edge («Flanco», {@link #WRITE_CLOCK}) or while WE = 1
+     * ({@link #WRITE_LEVEL}).
+     */
     public static final String WRITE = "write";
     public static final String WRITE_CLOCK = "clock";
     public static final String WRITE_LEVEL = "level";
@@ -69,7 +72,9 @@ public final class MemoryTypes {
             MemoryTypes::canonicalContents).asHidden();
     private static final ParameterSpec LINK_PARAMETER = ParameterSpec.text(LINK, "").asHidden().asDisplayOnly();
 
-    /** The canonical text of the last few contents seen, so resolving a part's parameters (on every paint) stays cheap. */
+    /**
+     * The canonical text of the last few contents seen, so resolving a part's parameters (on every paint) stays cheap.
+     */
     private static final int CANONICAL_CACHE_SIZE = 32;
     /** Longer texts (about 64 KB) go to a single slot: a few of them would hold megabytes for good. */
     private static final int CACHEABLE_LENGTH = 64 * 1024;

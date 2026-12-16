@@ -11,8 +11,8 @@ import java.util.Objects;
  * One picture of a memory for the «Mapa de memoria» (spec §6), answering a {@link MemoryMapRequest}: per cell, how
  * many times its words were read and written since the memory started simulating and the current value of its first
  * word ({@code wordsPerCounter} words share one count above 64K words: a cell narrower than that shows its block's
- * counts); plus the accesses since the previous frame ({@code recent}, oldest first) and the simulation time. Immutable:
- * the arrays are copies, and the accessors of the arrays return copies too (read single cells with
+ * counts); plus the accesses since the previous frame ({@code recent}, oldest first) and the simulation time.
+ * Immutable: the arrays are copies, and the accessors of the arrays return copies too (read single cells with
  * {@link #readsAt}, {@link #writesAt}, {@link #valueAt}, which allocate nothing).
  */
 public record MemoryMapFrame(MemoryMapRequest request, long[] reads, long[] writes, long[] values,

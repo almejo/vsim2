@@ -11,6 +11,8 @@ public interface RunningServer {
     /** The address it listens on: always loopback. */
     InetAddress address();
 
-    /** Stops serving and frees the port; requests in flight get a few seconds to finish. Calling it again is a no-op. */
+    /**
+     * Stops serving and frees the port; requests in flight get a few seconds to finish. Calling it again is a no-op.
+     */
     void stop();
 }

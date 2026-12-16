@@ -13,7 +13,8 @@ import java.util.function.Supplier;
 
 /**
  * Paints the grid: monospaced cells, the address and ASCII columns dimmed, and the cell of the last read (blue) or
- * write (orange) tinted. Every colour is read from the look and feel and the colour scheme when the cell is painted, never kept.
+ * write (orange) tinted. Every colour is read from the look and feel and the colour scheme when the cell is painted,
+ * never kept.
  */
 final class MemoryCellRenderer extends DefaultTableCellRenderer {
 

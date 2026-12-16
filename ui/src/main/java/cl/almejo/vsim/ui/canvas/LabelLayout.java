@@ -101,7 +101,10 @@ public final class LabelLayout {
                 Math.max(UNIT, measured.width()));
     }
 
-    /** A component's label: above the body for R0/R180, left of it for R90/R270; empty for a blank label and for a memory (its name is drawn in its own title bar). */
+    /**
+     * A component's label: above the body for R0/R180, left of it for R90/R270; empty for a blank label and for a
+     * memory (its name is drawn in its own title bar).
+     */
     public static Optional<PlacedText> componentLabel(ComponentType type, Component component) {
         if (component.label().isBlank() || MemoryTypes.kindOf(type.id()).isPresent()) {
             return Optional.empty();

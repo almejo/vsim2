@@ -56,7 +56,9 @@ public final class SetLabelCommand implements Command {
         };
     }
 
-    /** A free-text note takes the text as is; a checklist takes one item per line, keeping the ticks of unchanged lines. */
+    /**
+     * A free-text note takes the text as is; a checklist takes one item per line, keeping the ticks of unchanged lines.
+     */
     private static StickyContent stickyContent(StickyNote note, String newText) {
         return switch (note.content()) {
             case StickyText ignored -> new StickyText(newText);

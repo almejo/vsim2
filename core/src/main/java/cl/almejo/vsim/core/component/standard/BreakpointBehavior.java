@@ -10,11 +10,12 @@ import java.util.Map;
 import java.util.OptionalLong;
 
 /**
- * «Punto de parada»: asks the simulation to pause ({@link BehaviorContext#requestPause}) each time its input changes to a
- * value that meets the condition: «igual a 9» stops each time the input arrives at 9, «distinto de 0» at every new value
- * other than 0 (a counter stops at 1, 2, 3…; the user's hand test, 2026-11-07). The same value read again is no change. An input with a Z bit or a conflict never satisfies it, not even
- * «distinto de»: the student reads «not driven» as «nothing to compare». A rebuilt behaviour (a parameter edit) starts
- * from what its input reads at that moment, so changing «Valor» while the input holds it does not stop at once.
+ * «Punto de parada»: asks the simulation to pause ({@link BehaviorContext#requestPause}) each time its input changes to
+ * a value that meets the condition: «igual a 9» stops each time the input arrives at 9, «distinto de 0» at every new
+ * value other than 0 (a counter stops at 1, 2, 3…; the user's hand test, 2026-11-07). The same value read again is no
+ * change. An input with a Z bit or a conflict never satisfies it, not even «distinto de»: the student reads «not
+ * driven» as «nothing to compare». A rebuilt behaviour (a parameter edit) starts from what its input reads at that
+ * moment, so changing «Valor» while the input holds it does not stop at once.
  */
 final class BreakpointBehavior implements Behavior {
 

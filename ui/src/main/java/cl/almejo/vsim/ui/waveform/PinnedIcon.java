@@ -10,8 +10,8 @@ import java.awt.Graphics;
 
 /**
  * The pressed pin of the waveform toolbar: {@code waveform-pinned.svg}, an upright filled pushpin, painted in the
- * theme's red ({@code Actions.Red}, FlatLaf's red for light and dark themes) so a pinned panel stands out. The colour is
- * read at every paint, never kept (the theme changes live).
+ * theme's red ({@code Actions.Red}, FlatLaf's red for light and dark themes) so a pinned panel stands out. The colour
+ * is read at every paint, never kept (the theme changes live).
  */
 final class PinnedIcon implements Icon {
 

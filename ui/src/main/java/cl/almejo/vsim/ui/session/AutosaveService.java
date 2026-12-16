@@ -120,7 +120,9 @@ public final class AutosaveService {
         this.timer = new Timer(INTERVAL_MILLISECONDS, event -> tick());
     }
 
-    /** The application's service: the system clock and one daemon writer thread. The timer starts with {@link #start()}. */
+    /**
+     * The application's service: the system clock and one daemon writer thread. The timer starts with {@link #start()}.
+     */
     public static AutosaveService create(RecoveryStore store, RecoveryDrafts drafts) {
         ExecutorService writer = DaemonThreads.single("vsim-autosave");
         return new AutosaveService(store, Clock.systemDefaultZone(), writer, drafts);

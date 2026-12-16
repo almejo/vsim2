@@ -147,7 +147,9 @@ public final class ProbeResolver {
         return net.map(found -> found.pins().size() + found.wires().size() >= 2).orElse(false);
     }
 
-    /** A pin of {@code net} that {@code eligible} accepts: a driver first, else the first by document then pin order. */
+    /**
+     * A pin of {@code net} that {@code eligible} accepts: a driver first, else the first by document then pin order.
+     */
     private static Optional<ProbeTarget> chosenPin(Net net, Predicate<PinRef> eligible, CircuitDocument document,
                                                    ComponentTypeRegistry registry) {
         List<PinRef> pins = net.pinsInOrderOf(document).stream().filter(eligible).toList();

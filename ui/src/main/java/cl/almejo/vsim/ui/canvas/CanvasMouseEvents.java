@@ -21,7 +21,9 @@ public final class CanvasMouseEvents {
         return of(viewport, event, event.getX(), event.getY());
     }
 
-    /** {@code event}'s buttons and keys with the pointer at ({@code x}, {@code y}) of the canvas of {@code viewport}. */
+    /**
+     * {@code event}'s buttons and keys with the pointer at ({@code x}, {@code y}) of the canvas of {@code viewport}.
+     */
     public static CanvasMouseEvent of(Viewport viewport, MouseEvent event, int x, int y) {
         int button = SwingUtilities.isRightMouseButton(event) ? CanvasMouseEvent.SECONDARY
                 : SwingUtilities.isMiddleMouseButton(event) ? CanvasMouseEvent.MIDDLE

@@ -46,8 +46,9 @@ import static cl.almejo.vsim.ui.canvas.CanvasDragSupport.handlerOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The agreed drag semantics on full editor views, headless: two views of one document (Ventana ▸ Nueva vista) and a view of a second document. Swing's DnD is replaced by handing the dragged transferable to the
- * target's transfer handler, as a drop would.
+ * The agreed drag semantics on full editor views, headless: two views of one document (Ventana ▸ Nueva vista) and a
+ * view of a second document. Swing's DnD is replaced by handing the dragged transferable to the target's transfer
+ * handler, as a drop would.
  */
 class DragBetweenViewsTest {
 
@@ -273,7 +274,8 @@ class DragBetweenViewsTest {
 
     @Test
     void aNewViewKeepsTheZoomOfItsSourceAndDragsBetweenThemStillMoveOrCopy() {
-        // the source is zoomed and panned; the placement (what Application.newWindow applies) carries that to the new view
+        // the source is zoomed and panned; the placement (what Application.newWindow applies) carries that to the new
+        // view
         firstView.canvas().applyViewState(new ViewState(3.0, 12, 9));
         ViewState shown = firstView.canvas().viewState();
         assertThat(firstOtherView.canvas().viewState()).isNotEqualTo(shown);

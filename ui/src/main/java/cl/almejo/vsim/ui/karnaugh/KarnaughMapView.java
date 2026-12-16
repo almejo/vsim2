@@ -43,11 +43,11 @@ import java.util.function.BooleanSupplier;
  * selection, Ctrl+click on a corner adds the four corners, Supr deletes the selected group. From the keyboard the
  * arrows move a cell cursor, Shift+arrows stretch a rectangle from it (wrapping too), Enter adds it (only while the
  * keyboard is in use, else Enter is the wizard's «Siguiente») and Escape drops it, or else lets the selected group go
- * (with neither, Escape reaches the window). The selected group, the rectangle being drawn and the keyboard cursor are outlined with marching ants (along
- * their closed sides), which move only while something is outlined and the map shows. The cells the form still needs
- * get a dotted ring, the hinted cell a stronger one and the hinted group a dashed outline. A map the student gave up
- * on ({@link PracticeModel#givenUp}) keeps their groups drawn but is read-only: no gestures, keys or selection.
- * Colours are read from the theme at paint time.
+ * (with neither, Escape reaches the window). The selected group, the rectangle being drawn and the keyboard cursor are
+ * outlined with marching ants (along their closed sides), which move only while something is outlined and the map
+ * shows. The cells the form still needs get a dotted ring, the hinted cell a stronger one and the hinted group a dashed
+ * outline. A map the student gave up on ({@link PracticeModel#givenUp}) keeps their groups drawn but is read-only: no
+ * gestures, keys or selection. Colours are read from the theme at paint time.
  */
 final class KarnaughMapView extends JComponent {
 

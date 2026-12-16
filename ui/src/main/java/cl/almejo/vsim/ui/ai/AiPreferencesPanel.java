@@ -19,10 +19,11 @@ import java.util.function.Consumer;
 
 /**
  * Preferencias ▸ «IA» (spec §2, §9.1): at the top the AI panel's state line with «Encender» / «Apagar» and
- * «Reiniciar» ({@link AiStateHeader}, when the application's server is given), then «Iniciar con VSim», the port with «Usar el por defecto», «Generar un secreto
- * nuevo», «Copiar configuración para Claude Code» and the data note. Every change is stored at once; a running server
- * follows a new port or secret by itself ({@link AiServerService}). With a port given on the command line for this
- * session it says so and the remembered port waits, disabled, until the next run.
+ * «Reiniciar» ({@link AiStateHeader}, when the application's server is given), then «Iniciar con VSim», the port with
+ * «Usar el por defecto», «Generar un secreto nuevo», «Copiar configuración para Claude Code» and the data note. Every
+ * change is stored at once; a running server follows a new port or secret by itself ({@link AiServerService}). With a
+ * port given on the command line for this session it says so and the remembered port waits, disabled, until the next
+ * run.
  */
 public final class AiPreferencesPanel extends JPanel {
 

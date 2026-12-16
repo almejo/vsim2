@@ -19,10 +19,10 @@ import java.util.Set;
 
 /**
  * A RAM or a ROM while simulating (memory spec §2). Reading is combinational: Q (or a shared D) shows the word at A
- * {@code delay} after A changes. A RAM writes D at A on the clock's edge (falling unless «Flanco» says rising), A, D, WE and CS sampled at the edge,
- * or, writing «sin reloj», all the time WE = 1. Only with CS = 1 (unconnected counts as 1) and WE = 1 (unconnected
- * counts as 0); a conflict on either, or an address with a Z bit, writes nothing and reads all Z; an undefined D
- * stores an undefined word, which reads back all Z.
+ * {@code delay} after A changes. A RAM writes D at A on the clock's edge (falling unless «Flanco» says rising), A, D,
+ * WE and CS sampled at the edge, or, writing «sin reloj», all the time WE = 1. Only with CS = 1 (unconnected counts as
+ * 1) and WE = 1 (unconnected counts as 0); a conflict on either, or an address with a Z bit, writes nothing and reads
+ * all Z; an undefined D stores an undefined word, which reads back all Z.
  *
  * <p>With «un solo bus D» the memory drives D only while CS = 1 and WE = 0, and lets go of it at once (no delay)
  * otherwise, cancelling a read still on its way, so a student's driver can take the bus to write.

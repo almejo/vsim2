@@ -38,8 +38,8 @@ import java.util.Optional;
  * One showing of the tip of the day's card over a view (mockup v11): in the bottom-right corner of the canvas area,
  * above the circuit but never blocking it. ‹ › walk the tips (each one shown counts as seen), × and Esc (while the
  * card has the focus) close it, and so do entering presentation mode and the view going away; editing the circuit,
- * pressing on it or the focus moving never close it. It never takes the focus; closing gives the canvas back the focus when
- * the card had it. It fades and slides in with «Animaciones» on. EDT only.
+ * pressing on it or the focus moving never close it. It never takes the focus; closing gives the canvas back the focus
+ * when the card had it. It fades and slides in with «Animaciones» on. EDT only.
  */
 final class TipShowing {
 

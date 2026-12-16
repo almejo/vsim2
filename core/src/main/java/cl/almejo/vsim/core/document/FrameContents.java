@@ -53,8 +53,8 @@ public final class FrameContents {
 
     /**
      * The innermost frame enclosing each component and frame that lies completely inside at least one frame (the
-     * component tree nests rows by it). The innermost frame is the enclosing one with the smallest area (components of an unknown type have
-     * no parent); identical
+     * component tree nests rows by it). The innermost frame is the enclosing one with the smallest area (components of
+     * an unknown type have no parent); identical
      * frames nest by document order (the later one inside the earlier one), so no frame is its own parent and there
      * are no cycles. Components first, then frames, each in document order.
      */

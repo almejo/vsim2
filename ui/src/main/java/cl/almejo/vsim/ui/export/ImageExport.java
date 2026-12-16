@@ -19,7 +19,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Iterator;
 
-/** Writes a {@link PaintedImage} (a circuit, or the diagram of a machine) as a PNG (any scale) or an SVG (always 1x, text as vector shapes). */
+/**
+ * Writes a {@link PaintedImage} (a circuit, or the diagram of a machine) as a PNG (any scale) or an SVG (always 1x,
+ * text as vector shapes).
+ */
 public final class ImageExport {
 
     /**

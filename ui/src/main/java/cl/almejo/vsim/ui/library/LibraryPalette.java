@@ -38,8 +38,8 @@ import java.util.stream.Collectors;
 
 /**
  * Keeps one view's palette in step with the library (every window) and with its document's own definitions, starts
- * placing a user component when it is chosen, and runs the palette's context menu (spec §5.6; file drops go through {@link EditorView#dropFiles}).
- * Listeners run on the EDT; {@link #dispose()} removes them.
+ * placing a user component when it is chosen, and runs the palette's context menu (spec §5.6; file drops go through
+ * {@link EditorView#dropFiles}). Listeners run on the EDT; {@link #dispose()} removes them.
  */
 public final class LibraryPalette {
 

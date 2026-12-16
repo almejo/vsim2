@@ -184,7 +184,8 @@ class SplitViewsFeaturesTest {
         assertThat(openDocument.history().canUndo()).isFalse();
     }
 
-    // --- grips ---------------------------------------------------------------------------------------------------------
+    // --- grips
+    // ---------------------------------------------------------------------------------------------------------
 
     @Test
     void theGripsSitAtTheTopOfTheRightEdgeAndTheRightEndOfTheBottomEdge() {
@@ -332,7 +333,8 @@ class SplitViewsFeaturesTest {
         assertThat(grips(view.canvas())).hasSize(2);
     }
 
-    // --- menu ----------------------------------------------------------------------------------------------------------
+    // --- menu
+    // ----------------------------------------------------------------------------------------------------------
 
     private JMenu splitMenu() {
         return (JMenu) view.menu(MenuId.WINDOW).getMenuComponent(12);

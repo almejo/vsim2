@@ -161,7 +161,9 @@ public final class SelectionActions {
                         ? "machine.paste.notInACircuit" : "reason.nothingCopied"));
     }
 
-    /** The clipboard's text when it may be a fragment: JSON; any other text is not parsed (this runs on every focus). */
+    /**
+     * The clipboard's text when it may be a fragment: JSON; any other text is not parsed (this runs on every focus).
+     */
     private Optional<String> clipboardJson() {
         return clipboard.read().filter(text -> text.stripLeading().startsWith("{"));
     }

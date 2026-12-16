@@ -455,7 +455,9 @@ class KeyboardCaptureTest {
         assertThat(receivedAfterTheSimulation()).isEqualTo(bytesOf("@@\\"));
     }
 
-    /** Keys handled by a {@link CapturedKeys} of {@code platform} on the typist, with {@code bound} as the shortcuts. */
+    /**
+     * Keys handled by a {@link CapturedKeys} of {@code platform} on the typist, with {@code bound} as the shortcuts.
+     */
     private CapturedKeys keysOf(CapturedKeys.Platform platform, KeyStroke bound) {
         KeyboardCapture standalone = new KeyboardCapture(openDocument.document());
         standalone.capture(typist.id().value());

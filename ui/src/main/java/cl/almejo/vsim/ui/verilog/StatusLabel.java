@@ -6,7 +6,10 @@ import cl.almejo.vsim.ui.theme.ThemeColors;
 import javax.swing.JLabel;
 import java.awt.Color;
 
-/** A line of text whose colour says how things stand; the colour is asked each time it paints, so a theme change recolours it. */
+/**
+ * A line of text whose colour says how things stand; the colour is asked each time it paints, so a theme change
+ * recolours it.
+ */
 final class StatusLabel extends JLabel {
 
     /** How the line reads. */

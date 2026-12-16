@@ -20,7 +20,9 @@ public record InferenceObstacle(Kind kind, List<String> arguments) {
         NO_FLIP_FLOP("machine.infer.noFlipFlop"),
         /** {0} flip-flops, more than the {1} the walk goes through. */
         TOO_MANY_FLIP_FLOPS("machine.infer.tooManyFlipFlops"),
-        /** A part that keeps a state of its own and is not a flip-flop (a register, a RAM, a machine): {0} its type id. */
+        /**
+         * A part that keeps a state of its own and is not a flip-flop (a register, a RAM, a machine): {0} its type id.
+         */
         UNSUPPORTED_PART("machine.infer.unsupportedPart"),
         /** The flip-flops' clock pins are connected to nothing that ticks. */
         NO_CLOCK("machine.infer.noClock"),

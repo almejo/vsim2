@@ -15,8 +15,8 @@ import java.util.Map;
 
 /**
  * The «Matriz LED» part: a grid of one-bit LEDs that draws letters, figures and games. It has two ways in, chosen by
- * «Entrada»: «Por filas» (one input per row, a bit per column) and «Barrido» (a row number, the data for that row and an
- * enable; each row keeps what it last got, like a scanned display). See {@link LedMatrixBehavior}.
+ * «Entrada»: «Por filas» (one input per row, a bit per column) and «Barrido» (a row number, the data for that row and
+ * an enable; each row keeps what it last got, like a scanned display). See {@link LedMatrixBehavior}.
  *
  * <p>Pins sit on the left edge, one grid unit apart from the top, so the LEDs of a row line up with its pin: in
  * «Por filas» {@code F0}… at {@code y = 1…rows}; in «Barrido» {@code Fila}, {@code Datos} and {@code Hab.} at

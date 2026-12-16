@@ -14,8 +14,9 @@ import java.awt.event.MouseListener;
  * Split between the canvas and the {@link InspectorPanel}. The panel opens at its remembered width
  * ({@link InspectorState#width()}) measured from the right edge, and keeps that width when the window is resized (the
  * canvas takes the difference). Only dragging the divider with the mouse changes the remembered width (a width the
- * split had to cap so that the canvas keeps its minimum is not the user's); a double click on it closes the panel. No one-touch arrows: the panel opens and closes from its strip. Closed, the panel is hidden and the divider
- * too, so the canvas takes the whole split.
+ * split had to cap so that the canvas keeps its minimum is not the user's); a double click on it closes the panel. No
+ * one-touch arrows: the panel opens and closes from its strip. Closed, the panel is hidden and the divider too, so the
+ * canvas takes the whole split.
  */
 final class InspectorSplit extends JSplitPane {
 

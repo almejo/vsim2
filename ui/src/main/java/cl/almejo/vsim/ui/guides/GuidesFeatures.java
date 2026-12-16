@@ -160,8 +160,8 @@ public final class GuidesFeatures {
     }
 
     /**
-     * Empty canvas: «Agregar guía … aquí»; on a guide line: «Quitar guía». Nothing while the guides are hidden. The menu
-     * opens on the pane that was right-clicked, which the press made the active one.
+     * Empty canvas: «Agregar guía … aquí»; on a guide line: «Quitar guía». Nothing while the guides are hidden. The
+     * menu opens on the pane that was right-clicked, which the press made the active one.
      */
     private final class GuideMenuContributor implements ContextMenuContributor {
         @Override

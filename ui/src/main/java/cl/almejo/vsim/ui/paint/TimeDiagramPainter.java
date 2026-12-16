@@ -18,9 +18,10 @@ import java.util.Map;
 import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
 
 /**
- * A small scope screen that draws its own traces: one per input, its name overlaid at the left, the newest sample at the right
- * edge, one sample per pixel and a faint grid line every {@link #GRID_EVERY} samples. Z is a dashed middle line and a
- * conflict a red band. Sampling is periodic ({@code sample-interval}), so pulses shorter than the interval never show.
+ * A small scope screen that draws its own traces: one per input, its name overlaid at the left, the newest sample at
+ * the right edge, one sample per pixel and a faint grid line every {@link #GRID_EVERY} samples. Z is a dashed middle
+ * line and a conflict a red band. Sampling is periodic ({@code sample-interval}), so pulses shorter than the interval
+ * never show.
  */
 public final class TimeDiagramPainter implements ComponentPainter {
 

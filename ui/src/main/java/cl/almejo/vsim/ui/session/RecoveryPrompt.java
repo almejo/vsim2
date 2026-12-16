@@ -10,7 +10,9 @@ import javax.swing.JPanel;
 import java.awt.Component;
 import java.util.List;
 
-/** The recovery dialog shown at start (spec §4.1) over a {@link RecoveryChoices}; closing it means «Decidir después». */
+/**
+ * The recovery dialog shown at start (spec §4.1) over a {@link RecoveryChoices}; closing it means «Decidir después».
+ */
 public final class RecoveryPrompt {
 
     private static final int RECOVER_OPTION = 0;

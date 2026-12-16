@@ -101,7 +101,9 @@ final class MachineEdits {
         return withNewTransition(machine, fromId, toId, Optional.empty());
     }
 
-    /** {@link #withNewTransition(StateMachine, String, String)}; a loop is drawn on {@code loopSide} when it is given. */
+    /**
+     * {@link #withNewTransition(StateMachine, String, String)}; a loop is drawn on {@code loopSide} when it is given.
+     */
     static StateMachine withNewTransition(StateMachine machine, String fromId, String toId,
                                           Optional<LoopSide> loopSide) {
         String id = firstFree(TRANSITION_ID_PREFIX, 1, candidate -> machine.transition(candidate).isPresent());
@@ -300,7 +302,9 @@ final class MachineEdits {
         return pieceOf(machine, stateIds, noteIds, Set.of());
     }
 
-    /** {@link #pieceOf(StateMachine, Set, Set)} with the free texts {@code textIds} too (a piece may hold texts alone). */
+    /**
+     * {@link #pieceOf(StateMachine, Set, Set)} with the free texts {@code textIds} too (a piece may hold texts alone).
+     */
     static Optional<StateMachine> pieceOf(StateMachine machine, Set<String> stateIds, Set<String> noteIds,
                                           Set<String> textIds) {
         List<MachineState> states = machine.states().stream().filter(state -> stateIds.contains(state.id())).toList();

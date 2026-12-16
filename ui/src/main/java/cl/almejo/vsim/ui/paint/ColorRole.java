@@ -4,8 +4,8 @@ import java.awt.Color;
 import java.util.function.Function;
 
 /**
- * The twenty-four colours of a {@link ColorScheme}, in the record's order (M6.8 custom schemes): {@link #key()} names the
- * colour in the stored scheme and in the message {@code scheme.role.<key>}.
+ * The twenty-four colours of a {@link ColorScheme}, in the record's order (M6.8 custom schemes): {@link #key()} names
+ * the colour in the stored scheme and in the message {@code scheme.role.<key>}.
  */
 public enum ColorRole {
     BACKGROUND("background", ColorScheme::background),

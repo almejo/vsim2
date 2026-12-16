@@ -23,9 +23,9 @@ import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * How an instance is named (spec §5.3): its label, else its type name, numbered in document order when several unlabeled
- * pieces of one type share a place; a route names each step the same way. Unlabeled pieces of one user component or
- * machine are its copies, «Inversor · copia 2», so they do not read as a component named «Inversor 2».
+ * How an instance is named (spec §5.3): its label, else its type name, numbered in document order when several
+ * unlabeled pieces of one type share a place; a route names each step the same way. Unlabeled pieces of one user
+ * component or machine are its copies, «Inversor · copia 2», so they do not read as a component named «Inversor 2».
  */
 class InstanceNamesTest {
 

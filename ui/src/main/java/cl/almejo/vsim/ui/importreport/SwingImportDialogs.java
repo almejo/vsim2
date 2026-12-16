@@ -22,7 +22,10 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
 
-/** The real dialogs: the file problem as everywhere else, a report that sizes to its content, scrolls and resizes, a small progress window. */
+/**
+ * The real dialogs: the file problem as everywhere else, a report that sizes to its content, scrolls and resizes, a
+ * small progress window.
+ */
 public final class SwingImportDialogs implements ImportDialogs {
 
     private static final Dimension MINIMUM_REPORT_SIZE = new Dimension(360, 160);

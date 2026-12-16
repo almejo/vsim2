@@ -17,8 +17,8 @@ import java.util.function.Predicate;
  * tab's), its tabs in the strip's order, which one was active (out of range: the first) and the documents whose
  * groups were folded, and the panels of its left column folded to their header ({@code foldedPanels}: names such as
  * {@code circuit} or {@code palette}, spec §5.3; none means both open) and its right panel ({@code inspector}: open,
- * section and width; empty in a session written before it, which opens as {@link InspectorState#initial()}). Files are compared in any spelling
- * ({@link FileNames#normalized}).
+ * section and width; empty in a session written before it, which opens as {@link InspectorState#initial()}). Files are
+ * compared in any spelling ({@link FileNames#normalized}).
  */
 public record WindowSession(WindowState bounds, List<TabState> tabs, int activeTab, List<Path> foldedDocuments,
                             Set<String> foldedPanels, Optional<InspectorState> inspector) {

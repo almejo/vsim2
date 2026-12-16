@@ -333,7 +333,8 @@ public final class TemplateActions {
 
     /**
      * {@code bundle} from the library with the circuit's own tests on its machine: tests live only in the circuit
-     * file, so following the library keeps them, fitted to the library's pins ({@link MachineDefinitions#keepingTests}).
+     * file, so following the library keeps them, fitted to the library's pins
+     * ({@link MachineDefinitions#keepingTests}).
      */
     private static DefinitionBundle withTheCircuitsTests(CircuitDocument document, DefinitionBundle bundle) {
         return document.definition(bundle.root().id())

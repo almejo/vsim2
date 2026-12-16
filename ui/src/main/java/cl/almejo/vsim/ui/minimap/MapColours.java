@@ -47,7 +47,8 @@ public record MapColours(Color background, Color frameFill, Color frameOutline, 
 
     /**
      * {@code colour} at {@code alpha} already mixed into the opaque {@code board}: the picture draws only opaque
-     * colours, because Java2D blends every translucent line through a slow path (3 000 wires took 15 ms instead of under 3).
+     * colours, because Java2D blends every translucent line through a slow path (3 000 wires took 15 ms instead of
+     * under 3).
      */
     static Color fainter(Color colour, int alpha, Color board) {
         return ReadableColors.over(PainterSupport.withAlpha(colour, alpha), board);

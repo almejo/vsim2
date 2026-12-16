@@ -27,7 +27,10 @@ class FormatMigrationTest {
         assertThat(Files.readString(file)).isEqualTo(migrated);
     }
 
-    /** Explicitly selected tracked files only: VSIM_MIGRATE_FILES=1 ./gradlew :core:test --tests '*FormatMigrationTest.resaveTrackedFiles'. */
+    /**
+     * Explicitly selected tracked files only: VSIM_MIGRATE_FILES=1 ./gradlew :core:test --tests
+     * '*FormatMigrationTest.resaveTrackedFiles'.
+     */
     @Test
     @EnabledIfEnvironmentVariable(named = "VSIM_MIGRATE_FILES", matches = "1")
     void resaveTrackedFiles() throws Exception {

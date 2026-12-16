@@ -5,7 +5,10 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
-/** What a recovery copy remembers besides the circuit: the file it belongs to (if any), its name and when it was written. */
+/**
+ * What a recovery copy remembers besides the circuit: the file it belongs to (if any), its name and when it was
+ * written.
+ */
 public record RecoveryMetadata(Optional<Path> originalPath, String displayName, Instant savedAt) {
 
     public RecoveryMetadata {

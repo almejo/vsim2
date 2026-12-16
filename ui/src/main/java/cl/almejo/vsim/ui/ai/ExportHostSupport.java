@@ -64,9 +64,9 @@ import java.util.stream.Collectors;
  * {@link PrintInput}, {@link PagePainter}, {@link PdfExport}) and with the same options. The file goes only into
  * the folder VSim remembers for that export (an image: the image export's folder; a PDF: the PDF's; each falls back
  * on the other, and with neither on {@code VSim} in the user's Documents folder), under a new name: never over an
- * existing file ({@code -2}, {@code -3}… instead). The picture is taken on the EDT, as the menus do; the file is written on
- * {@code writer}. The circuit's windows then say «La IA guardó …» in their status line, with «Abrir carpeta» where
- * the desktop can show a folder. Nothing here asks the user anything or shows a dialog.
+ * existing file ({@code -2}, {@code -3}… instead). The picture is taken on the EDT, as the menus do; the file is
+ * written on {@code writer}. The circuit's windows then say «La IA guardó …» in their status line, with «Abrir carpeta»
+ * where the desktop can show a folder. Nothing here asks the user anything or shows a dialog.
  */
 final class ExportHostSupport {
 

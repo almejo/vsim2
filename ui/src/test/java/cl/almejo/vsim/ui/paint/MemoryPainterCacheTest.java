@@ -12,7 +12,9 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The painter keeps the decoded contents of the last few memories, so a circuit with several never decodes per frame. */
+/**
+ * The painter keeps the decoded contents of the last few memories, so a circuit with several never decodes per frame.
+ */
 class MemoryPainterCacheTest {
 
     @Test

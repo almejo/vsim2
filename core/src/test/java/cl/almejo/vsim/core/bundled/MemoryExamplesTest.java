@@ -69,8 +69,9 @@ class MemoryExamplesTest {
 
     @Test
     void aFrameAfterTheWriteReportsBothTheWriteAndTheReadOfTheNextAddressThatFollowedIt() {
-        // The edge at 19000 (second pass) writes 1 at address 2; the address counter moves to 3 a few units later and the RAM reads it, all
-        // before a frame at 19100. The last access is that read, but the state tells the write and the read apart.
+        // The edge at 19000 (second pass) writes 1 at address 2; the address counter moves to 3 a few units later and
+        // the RAM reads it, all before a frame at 19100. The last access is that read, but the state tells the write
+        // and the read apart.
         ExampleSimulation simulation = new ExampleSimulation(MemoryExamples.ramFill(), Map.of());
         Component ram = simulation.component("Datos", StandardComponentTypes.RAM);
         simulation.runUntil(18100);

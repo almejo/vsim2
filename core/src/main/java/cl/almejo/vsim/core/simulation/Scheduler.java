@@ -170,8 +170,8 @@ final class Scheduler {
     }
 
     /**
-     * Runs every event with time &lt;= {@code until} (including ones scheduled meanwhile), then sets now = until. With a
-     * budget set ({@link #limitEvents}) it throws {@link EventBudgetExceededException} instead of going over it,
+     * Runs every event with time &lt;= {@code until} (including ones scheduled meanwhile), then sets now = until. With
+     * a budget set ({@link #limitEvents}) it throws {@link EventBudgetExceededException} instead of going over it,
      * leaving now at the time of the last event it ran.
      */
     void runUntil(long until) {

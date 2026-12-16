@@ -112,7 +112,8 @@ public final class CircuitGenerator {
     /**
      * {@link #costAsWritten(TruthTableSpec, List, boolean)} for lines over {@code inputNames}, however many (a machine
      * with one flip-flop per state has more inputs than a truth table can, «Convertir a circuito»), in {@code gates}:
-     * with «Solo NAND» or «Solo NOR» the lines are rebuilt in those gates ({@link LogicNetwork#ofExpressions(List, List, boolean, GeneratorOptions.GateStyle)}).
+     * with «Solo NAND» or «Solo NOR» the lines are rebuilt in those gates
+     * ({@link LogicNetwork#ofExpressions(List, List, boolean, GeneratorOptions.GateStyle)}).
      *
      * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
      */

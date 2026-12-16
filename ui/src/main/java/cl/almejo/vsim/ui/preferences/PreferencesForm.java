@@ -734,7 +734,10 @@ public final class PreferencesForm {
         return combo.getItemAt(combo.getSelectedIndex()).value();
     }
 
-    /** A muted line; the page shows and hides every component of a row while it filters, this one stays hidden if not applicable. */
+    /**
+     * A muted line; the page shows and hides every component of a row while it filters, this one stays hidden if not
+     * applicable.
+     */
     private static final class SchemeNote extends JLabel {
         private boolean applicable;
 

@@ -31,9 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The step ghost paints through {@link GhostChangePainter}: the same pixels as the shared painter given what the step
- * removes or moves (as it is in the circuit: a moved part leaves its place) and what it adds or moves. Both renders are made in the same run, so the platform's
- * antialiasing and fonts never matter; a render without any overlay must differ, so an overlay that paints nothing
- * cannot pass.
+ * removes or moves (as it is in the circuit: a moved part leaves its place) and what it adds or moves. Both renders are
+ * made in the same run, so the platform's antialiasing and fonts never matter; a render without any overlay must
+ * differ, so an overlay that paints nothing cannot pass.
  */
 class StepGhostPaintsTheSameTest {
 

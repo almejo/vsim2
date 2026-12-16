@@ -121,7 +121,8 @@ final class ShortcutSheetPanel extends JPanel {
 
     /**
      * When the card does not fit the circuit area (a 1366×768 screen, 125 % scaling) only the groups scroll, with the
-     * wheel or the bar; the gesture strip and the foot stay in view. It never takes the keyboard: a key closes the sheet.
+     * wheel or the bar; the gesture strip and the foot stay in view. It never takes the keyboard: a key closes the
+     * sheet.
      */
     private void prepareScroll() {
         groupsScroll.setBorder(null);
@@ -159,8 +160,8 @@ final class ShortcutSheetPanel extends JPanel {
     }
 
     /**
-     * Shows {@code shown}: Archivo and Editar stacked on the left, the short groups (Ver, Ventana, Simulación, Ayuda) on
-     * the right ({@link #leftColumnCount}).
+     * Shows {@code shown}: Archivo and Editar stacked on the left, the short groups (Ver, Ventana, Simulación, Ayuda)
+     * on the right ({@link #leftColumnCount}).
      */
     void setColumns(List<SheetSelection.Column> shown) {
         columns = List.copyOf(shown);
@@ -270,7 +271,9 @@ final class ShortcutSheetPanel extends JPanel {
         return gesturePhrase.isEmpty() ? "" : gesture.getText();
     }
 
-    /** The card's width with both columns' longest entries whole and the gap between the columns at its preferred size. */
+    /**
+     * The card's width with both columns' longest entries whole and the gap between the columns at its preferred size.
+     */
     int neededCardWidth() {
         // the scroll bar's room too: a short window scrolls the groups and its bar takes from the viewport
         return groupsScroll.getPreferredSize().width + groupsScroll.getVerticalScrollBar().getPreferredSize().width

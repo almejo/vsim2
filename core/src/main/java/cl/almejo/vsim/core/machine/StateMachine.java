@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
 /**
  * The inside of a «Máquina de estados» user component: its states and arrows, the initial state, its input and
  * output pins in pin order (a pin stays after its name is no longer used: «sin usar»), whether they show as a bus,
- * the clock edge it reacts to, its saved tests, the notes stuck on its diagram and the free texts written on it. Immutable; ids are stable and
- * never shown (a pin's id survives a rename, so the wires on it stay).
+ * the clock edge it reacts to, its saved tests, the notes stuck on its diagram and the free texts written on it.
+ * Immutable; ids are stable and never shown (a pin's id survives a rename, so the wires on it stay).
  * Design: docs/interno/superpowers/specs/2026-11-14-maquinas-de-estado-design.md §2.1.
  */
 public record StateMachine(List<MachineState> states, List<MachineTransition> transitions,

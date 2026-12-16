@@ -8,9 +8,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every test of {@link MachineNotesTest} again, with the diagram read and edited through a machine source installed in front
- * of the circuit's (plan 2026-11-14, hito 4 task 3): the gestures never go around {@code MachineCanvas.machine()} and
- * {@code MachineCanvas.edit}, so the test mode's draft can take their place.
+ * Every test of {@link MachineNotesTest} again, with the diagram read and edited through a machine source installed in
+ * front of the circuit's (plan 2026-11-14, hito 4 task 3): the gestures never go around {@code MachineCanvas.machine()}
+ * and {@code MachineCanvas.edit}, so the test mode's draft can take their place.
  */
 class MachineNotesThroughSourceTest extends MachineNotesTest {
 

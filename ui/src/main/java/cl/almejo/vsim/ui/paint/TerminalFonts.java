@@ -14,8 +14,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The bundled terminal fonts (IBM Plex Mono and VT323, SIL OFL 1.1; see {@code fonts/OFL-*.txt}), loaded once and lazily
- * with {@link Font#createFont}. When a font cannot be loaded the logical monospaced font stands in (logged once).
+ * The bundled terminal fonts (IBM Plex Mono and VT323, SIL OFL 1.1; see {@code fonts/OFL-*.txt}), loaded once and
+ * lazily with {@link Font#createFont}. When a font cannot be loaded the logical monospaced font stands in (logged
+ * once).
  */
 public final class TerminalFonts {
 

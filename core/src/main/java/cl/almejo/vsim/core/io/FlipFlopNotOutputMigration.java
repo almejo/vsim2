@@ -21,8 +21,9 @@ public final class FlipFlopNotOutputMigration {
     }
 
     /**
-     * Turns «Mostrar Q̅» off, in place, on every D flip-flop of {@code fileRoot} and of every definition it carries, when
-     * its {@code formatVersion} is older than 5; a newer file is left alone. Running it twice changes nothing more.
+     * Turns «Mostrar Q̅» off, in place, on every D flip-flop of {@code fileRoot} and of every definition it carries,
+     * when its {@code formatVersion} is older than 5; a newer file is left alone. Running it twice changes nothing
+     * more.
      */
     public static void migrate(ObjectNode fileRoot) {
         JsonNode version = fileRoot.path(FileHeader.FORMAT_VERSION_KEY);

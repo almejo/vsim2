@@ -28,7 +28,9 @@ class TunnelPainterTest {
         return image;
     }
 
-    /** Whether the two pixels beside the middle of the arrow's slot, 2.5 px above the middle line, are the tag's colour. */
+    /**
+     * Whether the two pixels beside the middle of the arrow's slot, 2.5 px above the middle line, are the tag's colour.
+     */
     private static boolean markIsWide(BufferedImage image, TunnelShape shape, ColorScheme scheme) {
         double middleX = (shape.arrowTip().getX() + shape.arrowBack().getX()) / 2;
         int column = (int) Math.floor(middleX);

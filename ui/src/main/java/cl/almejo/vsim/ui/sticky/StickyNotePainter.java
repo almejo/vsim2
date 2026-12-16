@@ -26,7 +26,8 @@ import java.awt.geom.Rectangle2D;
  * Paints a sticky note as a piece of paper stuck on the circuit: a soft shadow below and to the right, the paper with
  * its bottom-right corner folded (a darker triangle), its text or checklist, and on the screen the ✕ at the top-right
  * corner and the fold button «–» at the top-left one. Works in document coordinates (8 px per grid unit) and reads
- * every colour from the scheme it is given, so nothing is cached. In black and white the paper is white with a black outline and black text.
+ * every colour from the scheme it is given, so nothing is cached. In black and white the paper is white with a black
+ * outline and black text.
  */
 public final class StickyNotePainter {
 

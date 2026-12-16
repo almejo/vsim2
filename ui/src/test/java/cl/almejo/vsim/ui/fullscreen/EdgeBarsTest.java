@@ -229,7 +229,9 @@ class EdgeBarsTest {
         assertThat(bars.isShown(EdgeBars.Edge.TOP)).isFalse();
     }
 
-    /** Only a text field keeps a bar open (the user saw the left column stay open with the «Circuito» header focused). */
+    /**
+     * Only a text field keeps a bar open (the user saw the left column stay open with the «Circuito» header focused).
+     */
     @Test
     void aTreeOrAHeaderWithTheFocusDoesNotKeepTheBarOpen() {
         JTree tree = new JTree();

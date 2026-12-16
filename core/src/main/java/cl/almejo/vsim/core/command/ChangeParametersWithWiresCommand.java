@@ -30,12 +30,13 @@ import java.util.function.Supplier;
  *
  * <p>A pin follows the pin with the same name in the new pinout (the n-th pin of a name follows the n-th), the way
  * probes follow ({@link ChangeParametersCommand}): a gate's {@code out} is the last pin, so its index changes with the
- * inputs. The wires are planned with {@link WireFollow#plan(CircuitDocument, ComponentTypeRegistry, PinMoves, Supplier)}
- * against the document as it is before the change. A pin the change removes moves no wire: its wires stay where they
- * were, as before wires followed edits. A pin that would land where a removed pin was keeps its wires where they are
- * too, so a gate going from three inputs to two never joins the drivers of {@code in1} and {@code in2}. A wire that
- * follows its pin is routed off the places of the pins the change adds, so it leaves no corner on a new pin (a
- * splitter whose {@code b0} moves down while a new {@code b4-7} takes its row).
+ * inputs. The wires are planned with
+ * {@link WireFollow#plan(CircuitDocument, ComponentTypeRegistry, PinMoves, Supplier)} against the document as it is
+ * before the change. A pin the change removes moves no wire: its wires stay where they were, as before wires followed
+ * edits. A pin that would land where a removed pin was keeps its wires where they are too, so a gate going from three
+ * inputs to two never joins the drivers of {@code in1} and {@code in2}. A wire that follows its pin is routed off the
+ * places of the pins the change adds, so it leaves no corner on a new pin (a splitter whose {@code b0} moves down while
+ * a new {@code b4-7} takes its row).
  */
 public final class ChangeParametersWithWiresCommand implements Command {
 

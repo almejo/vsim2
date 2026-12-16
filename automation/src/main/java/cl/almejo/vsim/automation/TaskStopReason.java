@@ -4,6 +4,8 @@ package cl.almejo.vsim.automation;
 public enum TaskStopReason {
     /** «Detener» (or the panel's Apagar / Reiniciar): the user stopped it. */
     USER,
-    /** A step waited for «Siguiente» and the AI asked nothing about it for {@code SILENCE_LIMIT}: the client is gone. */
+    /**
+     * A step waited for «Siguiente» and the AI asked nothing about it for {@code SILENCE_LIMIT}: the client is gone.
+     */
     AI_SILENT
 }

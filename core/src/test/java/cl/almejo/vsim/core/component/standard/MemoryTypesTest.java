@@ -246,7 +246,9 @@ class MemoryTypesTest {
         assertThat(engine.snapshot().netValue("q-second")).as("untouched").isEqualTo(Value.of(8, 0x5A));
     }
 
-    /** Sets A = 3, D = {@code value}, WE = 1 and lets it settle (the clock is left alone: «sin reloj» RAMs have none). */
+    /**
+     * Sets A = 3, D = {@code value}, WE = 1 and lets it settle (the clock is left alone: «sin reloj» RAMs have none).
+     */
     private void prepareWriteAtThree(long value) {
         engine.setInput("A", Value.of(4, 3));
         engine.setInput("D", Value.of(8, value));

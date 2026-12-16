@@ -28,7 +28,10 @@ public final class WireCrossings {
     private WireCrossings() {
     }
 
-    /** The crossings of {@code document}, ordered by point (x, then y), then by wire ids; one per point and vertical wire. */
+    /**
+     * The crossings of {@code document}, ordered by point (x, then y), then by wire ids; one per point and vertical
+     * wire.
+     */
     public static List<Crossing> of(CircuitDocument document, ComponentTypeRegistry registry) {
         Set<GridPoint> pointsOfInterest = new HashSet<>();
         List<Wire> horizontals = new ArrayList<>();

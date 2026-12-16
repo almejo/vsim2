@@ -32,7 +32,8 @@ import java.util.function.Supplier;
  * every {@link #refresh()} to follow its state (the default button). Everything is disabled while busy. After a
  * successful creation (the check passed and the component, if any, was saved) the dialog closes without asking, and
  * the outcome goes to the status bar of the window that got the circuit (with the drop hint after an «Insertar»);
- * when something failed the dialog stays open showing it. Closing the dialog while busy {@linkplain #cancel() cancels} the creation.
+ * when something failed the dialog stays open showing it. Closing the dialog while busy {@linkplain #cancel() cancels}
+ * the creation.
  */
 final class CreationControls extends JPanel {
 

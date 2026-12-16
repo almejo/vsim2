@@ -15,7 +15,10 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The right column of the sheet (Ver, Simular, Ayuda: the short groups) keeps the width of its longest entry; the left one gives way. */
+/**
+ * The right column of the sheet (Ver, Simular, Ayuda: the short groups) keeps the width of its longest entry; the left
+ * one gives way.
+ */
 class ShortcutSheetColumnsTest {
 
     private javax.swing.LookAndFeel previous;

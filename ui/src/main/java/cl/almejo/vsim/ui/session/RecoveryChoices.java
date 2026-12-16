@@ -18,9 +18,10 @@ import java.util.function.Function;
 
 /**
  * The model behind the recovery dialog (spec §4.1): one row with a check box per copy left by a run that did not
- * close properly. Readable copies start checked (of several copies of one original, only the newest); an unreadable one starts unchecked and only «Descartar» applies to
- * it. «Recuperar» opens the checked readable copies, «Descartar» deletes the checked copies, «Decidir después» keeps
- * them all; whatever a decision does not take stays for the next start.
+ * close properly. Readable copies start checked (of several copies of one original, only the newest); an unreadable one
+ * starts unchecked and only «Descartar» applies to it. «Recuperar» opens the checked readable copies, «Descartar»
+ * deletes the checked copies, «Decidir después» keeps them all; whatever a decision does not take stays for the next
+ * start.
  *
  * @param <C> the copy type ({@link RecoveryCopy} in the application, plain values in tests)
  */

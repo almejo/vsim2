@@ -60,10 +60,10 @@ class InsideEditTimingTest {
     }
 
     /**
-     * The nested rewrite (spec §6.2 c): an input pin part added inside «muldiv», which lives inside another component of
-     * the LRV32IM, so the body that contains it is planned again. Two more pieces of the outermost component are placed
-     * first, so the pin reaches three places. Each run is undone before the next; the time is the edit's own (from the
-     * command to the next snapshot of the circuit). Printed, and held to the same budget.
+     * The nested rewrite (spec §6.2 c): an input pin part added inside «muldiv», which lives inside another component
+     * of the LRV32IM, so the body that contains it is planned again. Two more pieces of the outermost component are
+     * placed first, so the pin reaches three places. Each run is undone before the next; the time is the edit's own
+     * (from the command to the next snapshot of the circuit). Printed, and held to the same budget.
      */
     @Test
     void anInterfaceEditInsideANestedComponentReachesANewSnapshotWithinTheBudget() throws Exception {

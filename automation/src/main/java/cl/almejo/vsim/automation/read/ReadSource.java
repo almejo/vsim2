@@ -26,11 +26,11 @@ import java.util.function.Function;
  * revision it was compiled from); {@code snapshot} is the latest published simulation, which may lag behind.
  * {@code library} is the user's component library («Mis componentes»), whose components the AI may also place;
  * {@code textMeasure} says where the editor draws texts (for the layout checks); {@code circuitFile} is where the
- * circuit is saved, empty when it is not (what the links of its memories are relative to). {@code pieceMemory} gives the
- * contents a piece of a component stores for one of its memories, by the memory's id, when the source is that piece's
- * body (spec §6.6b, §12); empty for the circuit itself. {@code problemSources} is what the editor makes the rows of
- * its Problemas list from ({@link ListedProblems}), so the AI reads every row the user sees; {@code libraryProblems}
- * are the component library's load problems, which that list shows under every circuit.
+ * circuit is saved, empty when it is not (what the links of its memories are relative to). {@code pieceMemory} gives
+ * the contents a piece of a component stores for one of its memories, by the memory's id, when the source is that
+ * piece's body (spec §6.6b, §12); empty for the circuit itself. {@code problemSources} is what the editor makes the
+ * rows of its Problemas list from ({@link ListedProblems}), so the AI reads every row the user sees;
+ * {@code libraryProblems} are the component library's load problems, which that list shows under every circuit.
  */
 public record ReadSource(DocumentId id, DocumentVersion version, String name, CircuitDocument document,
                          ComponentTypeRegistry registry, Netlist netlist, long netlistToken,

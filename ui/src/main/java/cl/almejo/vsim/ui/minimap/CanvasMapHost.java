@@ -19,8 +19,8 @@ import java.util.function.Function;
 
 /**
  * The {@link MapHost} of a circuit pane: its viewport and size, its own {@link ElementBoxes} of its document, the
- * problems of the latest simulation snapshot that have a place in the circuit ({@link ProblemLocator}), and its animated
- * {@code travelTo}. The problems are worked out again only when they or the circuit's structure change
+ * problems of the latest simulation snapshot that have a place in the circuit ({@link ProblemLocator}), and its
+ * animated {@code travelTo}. The problems are worked out again only when they or the circuit's structure change
  * ({@link LocatedProblems}), so a repaint while simulating costs a comparison. EDT only.
  */
 final class CanvasMapHost implements MapHost {

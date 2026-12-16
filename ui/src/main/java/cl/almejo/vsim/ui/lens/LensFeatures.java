@@ -175,7 +175,10 @@ public final class LensFeatures {
         return Double.parseDouble(mode.id());
     }
 
-    /** What another view's ▾ chose shows here too, Preferencias' shape and size reshape the lens, and a rebinding of the key shows in the tooltip. */
+    /**
+     * What another view's ▾ chose shows here too, Preferencias' shape and size reshape the lens, and a rebinding of the
+     * key shows in the tooltip.
+     */
     private void followPreferences() {
         preferences.splitButtonMode(ZOOM_PREFERENCE)
                 .filter(chosen -> zoomModes().stream().anyMatch(mode -> mode.id().equals(chosen)))

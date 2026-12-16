@@ -44,10 +44,10 @@ import java.util.function.Consumer;
  * <p>
  * A pinned card claims Esc ({@link CircuitCanvas#addEscapeClaim(BooleanSupplier, Runnable)}: the canvas closes it
  * before its tool sees the key, and presentation mode leaves it the key) and closes with it, with ✕ or with a press
- * on the pane outside it. Any card closes when the user is taken away from the view (its tab is hidden). The summary is built from the netlist and the latest
- * snapshot on demand and kept until the document, the netlist or what the snapshot says of the net changes (the card
- * follows the live value); when the wire the net was found by is deleted the net stays lit on another of its wires,
- * and it goes out, with the card, only when none is left.
+ * on the pane outside it. Any card closes when the user is taken away from the view (its tab is hidden). The summary is
+ * built from the netlist and the latest snapshot on demand and kept until the document, the netlist or what the
+ * snapshot says of the net changes (the card follows the live value); when the wire the net was found by is deleted the
+ * net stays lit on another of its wires, and it goes out, with the card, only when none is left.
  */
 final class PaneNetCard {
 

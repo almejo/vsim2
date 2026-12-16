@@ -221,7 +221,9 @@ public sealed interface EditOperation {
         }
     }
 
-    /** Places an instance of the circuit's user component {@code definition}: its name, its id or {@code new:<alias>}. */
+    /**
+     * Places an instance of the circuit's user component {@code definition}: its name, its id or {@code new:<alias>}.
+     */
     record PlaceInstance(Optional<String> alias, String definition, int x, int y, Rotation rotation,
                          boolean mirrored) implements EditOperation {
         public PlaceInstance {

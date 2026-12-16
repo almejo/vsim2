@@ -38,9 +38,9 @@ import java.util.function.Supplier;
  * The snapper of one canvas (alignment-guides spec §3): reads «Ajustar» and «Ajustar a ▸» from the preferences on
  * every call, turns the zoom into the magnet's reach and asks {@link Snapping#solve}. A moving box aligns with the
  * components and frames on screen (not the excluded ones), with the guides when they are shown and attract, and with
- * the grid lines (every {@link AppPreferences#gridLineSpacing()} units) when asked; moved wires only with guides and grid lines.
- * The part lines are worked out once and kept until the document's revision, the exclusions or the visible area
- * change, so a drag does not measure every part on every mouse move.
+ * the grid lines (every {@link AppPreferences#gridLineSpacing()} units) when asked; moved wires only with guides and
+ * grid lines. The part lines are worked out once and kept until the document's revision, the exclusions or the visible
+ * area change, so a drag does not measure every part on every mouse move.
  */
 public final class DefaultSnapper implements Snapper {
 

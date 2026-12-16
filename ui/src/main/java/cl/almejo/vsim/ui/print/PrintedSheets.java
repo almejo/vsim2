@@ -18,8 +18,8 @@ import java.util.OptionalInt;
  * reaches into the sheet's whole window, the overlap strips included: an element in a strip counts for both sheets,
  * and an element only touching a border does not count for the sheet beyond it. Nothing is skipped on a single
  * sheet, when every sheet would be empty (then the layout goes out as always), or above a million sheets (which
- * never go out anyway). The refusal above {@link PdfExport#REFUSE_ABOVE_PAGES} counts the sheets that go out. Sheets keep their numbers: a skipped sheet
- * leaves a gap, «Hoja 5 de 6» stays «Hoja 5 de 6». Immutable.
+ * never go out anyway). The refusal above {@link PdfExport#REFUSE_ABOVE_PAGES} counts the sheets that go out. Sheets
+ * keep their numbers: a skipped sheet leaves a gap, «Hoja 5 de 6» stays «Hoja 5 de 6». Immutable.
  */
 public final class PrintedSheets {
 

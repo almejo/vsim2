@@ -11,8 +11,8 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 
 /**
- * Plays tones with {@code javax.sound.sampled} on its own daemon thread (never the EDT). The line is opened lazily; with
- * no audio device it does nothing. Tones that arrive while the queue is full are dropped. Never built in tests.
+ * Plays tones with {@code javax.sound.sampled} on its own daemon thread (never the EDT). The line is opened lazily;
+ * with no audio device it does nothing. Tones that arrive while the queue is full are dropped. Never built in tests.
  */
 public final class JavaSoundSink implements SoundSink {
 

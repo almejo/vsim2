@@ -38,7 +38,9 @@ import java.util.Set;
 import static cl.almejo.vsim.ui.UiTestSupport.texts;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The «Mirar adentro» toggle, its shortcut, the instance menu item and the outline of the hovered instance (spec §8.2). */
+/**
+ * The «Mirar adentro» toggle, its shortcut, the instance menu item and the outline of the hovered instance (spec §8.2).
+ */
 class MagnifierFeaturesTest {
 
     private static final String NAME = "Mirar adentro";

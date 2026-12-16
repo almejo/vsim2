@@ -14,7 +14,9 @@ import cl.almejo.vsim.core.io.CircuitFragment;
 import java.util.List;
 import java.util.Map;
 
-/** Small valid definitions for tests, the painter gallery and demos. All are 4 x 4 boxes with pins a (0,2) and y (4,2). */
+/**
+ * Small valid definitions for tests, the painter gallery and demos. All are 4 x 4 boxes with pins a (0,2) and y (4,2).
+ */
 public final class ExampleDefinitions {
 
     public static final String INVERTER = "inverter";

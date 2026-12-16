@@ -76,9 +76,9 @@ class HistoryMeasurementTest {
     }
 
     /**
-     * A big circuit: a ring of {@code stages} flip-flops whose D is the XOR of two earlier Qs (a pseudo-random ring that
-     * never settles), an AND gate per stage hanging on two Qs, and a 256 x 8 RAM written on every clock cycle by an
-     * address counter and a pass counter. About 3 x {@code stages} gates and flip-flops.
+     * A big circuit: a ring of {@code stages} flip-flops whose D is the XOR of two earlier Qs (a pseudo-random ring
+     * that never settles), an AND gate per stage hanging on two Qs, and a 256 x 8 RAM written on every clock cycle by
+     * an address counter and a pass counter. About 3 x {@code stages} gates and flip-flops.
      */
     static SimulationEngine bigCircuit(int stages) {
         List<FlatComponent> components = new ArrayList<>();

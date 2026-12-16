@@ -39,7 +39,9 @@ record VerilogPart(String typeId, Map<String, Object> parameters, Map<String, Li
         return Collections.unmodifiableMap(ordered);
     }
 
-    /** This part with every bit replaced as {@code resolve} says (a bit a left-out buffer copied becomes the copied). */
+    /**
+     * This part with every bit replaced as {@code resolve} says (a bit a left-out buffer copied becomes the copied).
+     */
     VerilogPart withBitsResolved(UnaryOperator<YosysBit> resolve) {
         Map<String, List<YosysBit>> resolved = new LinkedHashMap<>();
         pinBits.forEach((pin, bits) -> resolved.put(pin, bits.stream().map(resolve).toList()));

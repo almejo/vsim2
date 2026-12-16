@@ -54,7 +54,9 @@ class MachineFormatFrozenTest {
     private final CircuitFormat format = new CircuitFormat(registry);
     private final DefinitionFormat libraryFormat = new DefinitionFormat(registry);
 
-    /** The detector with every feature of a machine: Moore and Mealy outputs, loops, buses, edge, notes, texts, tests. */
+    /**
+     * The detector with every feature of a machine: Moore and Mealy outputs, loops, buses, edge, notes, texts, tests.
+     */
     static StateMachine everyFeature() {
         StateMachine detector = MachineExamples.twoOnesDetector();
         List<MachineTransition> arrows = new ArrayList<>(detector.transitions());
@@ -100,7 +102,9 @@ class MachineFormatFrozenTest {
         }
     }
 
-    /** The text without its {@code savedWith} line: the app's version changes with every release, the format does not. */
+    /**
+     * The text without its {@code savedWith} line: the app's version changes with every release, the format does not.
+     */
     private static String withoutVersion(String text) {
         return text.replaceAll("\"savedWith\" : \"[^\"]*\",?", "");
     }

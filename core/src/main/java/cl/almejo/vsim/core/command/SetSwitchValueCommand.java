@@ -13,8 +13,9 @@ import java.util.Optional;
 /**
  * Sets the «Valor» of a Switch the user clicked while simulating (decided 2026-10-28, so Propiedades, the file and the
  * simulation agree). The simulation already got the click as an input event; the edit only records it, as a change of
- * live values only ({@link CircuitDocument#changeLiveValues}): the netlist stays and the engine hands the running switch
- * its new value without building it again. The AI's tests (vsim_set_inputs) stay simulation only and never use it.
+ * live values only ({@link CircuitDocument#changeLiveValues}): the netlist stays and the engine hands the running
+ * switch its new value without building it again. The AI's tests (vsim_set_inputs) stay simulation only and never use
+ * it.
  *
  * <p>A run of {@linkplain #click clicks} on the same switch, one right after the other, merges into one undo step, as a
  * run of arrow-key moves of the same selection does; any other command, an undo, a save or a click on another switch

@@ -118,8 +118,8 @@ public final class StateMachineTypes {
 
     /**
      * The part of {@code machine} its behaviour runs on: states with their names and outputs, arrows, the initial
-     * state, the pins, the bus flags and the edge; without the states' places and colours, the notes, the free texts or the tests,
-     * which only the editor reads. A state's name stays: the running copy shows it (the face, the probe).
+     * state, the pins, the bus flags and the edge; without the states' places and colours, the notes, the free texts or
+     * the tests, which only the editor reads. A state's name stays: the running copy shows it (the face, the probe).
      */
     static StateMachine behaviourOf(StateMachine machine) {
         return machine.withStates(machine.states().stream()

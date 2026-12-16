@@ -16,7 +16,8 @@ import java.util.Map;
 /**
  * The box Logisim 2.7 draws for a circuit without {@code <appear>}, as the shapes it would save for it: a notch at the
  * middle of the top edge, the box, one port per pin and the anchor. It is the one source of that box for both the
- * symbol the importer draws ({@link LogisimAppearanceConverter}) and where an instance's ends are ({@link LogisimEnds}).
+ * symbol the importer draws ({@link LogisimAppearanceConverter}) and where an instance's ends are
+ * ({@link LogisimEnds}).
  *
  * <p>What it reproduces, as {@code ends-fixture.ends} (the «plain» circuit) and the files Logisim saves show it:
  * <ul>

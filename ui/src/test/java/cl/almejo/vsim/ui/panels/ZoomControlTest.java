@@ -245,7 +245,10 @@ class ZoomControlTest {
         assertThat(pane.calls).containsExactly("travel 3.0", "focus");
     }
 
-    /** The user's check of the fix round: after using the field, a click on the slider or a button gives the keyboard back. */
+    /**
+     * The user's check of the fix round: after using the field, a click on the slider or a button gives the keyboard
+     * back.
+     */
     @Test
     void aClickOnTheSliderOrAButtonGivesTheKeyboardBackToThePane() {
         for (javax.swing.JComponent clickable : List.of(control.slider(), control.zoomOutButton(),

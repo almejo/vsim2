@@ -50,9 +50,10 @@ import java.util.function.Predicate;
  * </ul>
  * «Hasta fin de etapa» paces the rest of the current stage like «De corrido»; «De corrido» waits at the next stage
  * only when the stage's check found a functional failure. A step that waits for «Siguiente» while the AI asks nothing
- * about its task for {@link #SILENCE_LIMIT} stops the task (the client is gone, IA.3). {@link #awaitStep} answers within {@link #MAXIMUM_STEP_WAIT}; every wait ends
- * when the user stops the task, the task ends, the window closes, the AI is turned off or «Presentar» is left.
- * Listeners hear the plan and each step through {@code events}, never on the caller's stack.
+ * about its task for {@link #SILENCE_LIMIT} stops the task (the client is gone, IA.3). {@link #awaitStep} answers
+ * within {@link #MAXIMUM_STEP_WAIT}; every wait ends when the user stops the task, the task ends, the window closes,
+ * the AI is turned off or «Presentar» is left. Listeners hear the plan and each step through {@code events}, never on
+ * the caller's stack.
  */
 public final class PresentationService {
 

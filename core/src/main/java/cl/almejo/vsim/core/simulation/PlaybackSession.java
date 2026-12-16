@@ -48,7 +48,9 @@ final class PlaybackSession {
     private final AtomicLong asked = new AtomicLong();
     /** The number of the playback going on, or of the last one. */
     private long number;
-    /** The playback that stopped by itself with nothing asked since: it may still be asked to stop where it was seen. */
+    /**
+     * The playback that stopped by itself with nothing asked since: it may still be asked to stop where it was seen.
+     */
     private Ended ended;
     private volatile PlaybackInstant latestInstant;
     /** Told on the simulation thread that {@link #latestInstant} is new. */

@@ -228,9 +228,9 @@ public final class PainterSupport {
     }
 
     /**
-     * Draws {@code glyphs}, already placed and coloured, with its origin at ({@code left}, {@code baseline}) and upright
-     * on screen whatever the rotation: turned about ({@code centerX}, {@code centerY}). A Terminal draws a run of
-     * cells with one call (a turned Terminal draws one cell per call, turned about the cell's centre).
+     * Draws {@code glyphs}, already placed and coloured, with its origin at ({@code left}, {@code baseline}) and
+     * upright on screen whatever the rotation: turned about ({@code centerX}, {@code centerY}). A Terminal draws a run
+     * of cells with one call (a turned Terminal draws one cell per call, turned about the cell's centre).
      */
     static void uprightGlyphs(Graphics2D graphics, GlyphVector glyphs, float left, float baseline, double centerX,
                               double centerY) {

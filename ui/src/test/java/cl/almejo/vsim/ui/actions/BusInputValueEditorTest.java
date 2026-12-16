@@ -128,7 +128,9 @@ class BusInputValueEditorTest {
         assertThat(stateOf(input)).isEqualTo(new VisibleState.SwitchState(Value.of(4, 9)));
     }
 
-    /** M8 (M7 fix round): the value box is drawn over a wire passing under it, so a double click there edits the value. */
+    /**
+     * M8 (M7 fix round): the value box is drawn over a wire passing under it, so a double click there edits the value.
+     */
     @Test
     void aDoubleClickOnTheValueBoxOverAWireEditsTheValue() {
         Component input = inputWithOutput(Map.of("width", 8));

@@ -31,7 +31,10 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The committed files in core/src/test/resources/fixtures/m3 must be what {@link ExampleCircuits} builds, and must behave as intended. */
+/**
+ * The committed files in core/src/test/resources/fixtures/m3 must be what {@link ExampleCircuits} builds, and must
+ * behave as intended.
+ */
 class ExampleCircuitsTest {
 
     private static final Path EXAMPLES_DIRECTORY = Path.of("src/test/resources/fixtures/m3");

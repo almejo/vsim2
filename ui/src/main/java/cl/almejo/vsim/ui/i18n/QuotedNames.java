@@ -3,7 +3,9 @@ package cl.almejo.vsim.ui.i18n;
 import java.util.Collection;
 import java.util.stream.Collectors;
 
-/** Names the user gave (states, pins, outputs) between quotes, «Falla» or “Falla”, so a sentence shows they are names. */
+/**
+ * Names the user gave (states, pins, outputs) between quotes, «Falla» or “Falla”, so a sentence shows they are names.
+ */
 public final class QuotedNames {
 
     private static final String SEPARATOR = ", ";

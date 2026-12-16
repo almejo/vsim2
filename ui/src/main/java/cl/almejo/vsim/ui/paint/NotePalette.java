@@ -89,7 +89,10 @@ final class NotePalette {
         return distance(otherWay, board) >= MINIMUM_BACKGROUND_DISTANCE ? otherWay : moved;
     }
 
-    /** {@code tint} moved towards {@code away} in steps until it stands {@link #MINIMUM_BACKGROUND_DISTANCE} from the board. */
+    /**
+     * {@code tint} moved towards {@code away} in steps until it stands {@link #MINIMUM_BACKGROUND_DISTANCE} from the
+     * board.
+     */
     private static Color movedApart(Color board, Color tint, Color away) {
         Color moved = tint;
         for (int step = 1; distance(moved, board) < MINIMUM_BACKGROUND_DISTANCE && step <= STEPS; step++) {

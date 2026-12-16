@@ -63,7 +63,10 @@ class TemplateNamesTest {
         }
     }
 
-    /** The case that failed on screen: the bold real font is wider than the core's estimate (ALU with Op[2] below, F dragged off the edge, the template laid out for a short placeholder name). */
+    /**
+     * The case that failed on screen: the bold real font is wider than the core's estimate (ALU with Op[2] below, F
+     * dragged off the edge, the template laid out for a short placeholder name).
+     */
     @Test
     void theRenderedNameOfTheAluStaysOffEveryPinNameAndInsideItsBody() {
         for (int zoom : new int[]{1, 6}) {

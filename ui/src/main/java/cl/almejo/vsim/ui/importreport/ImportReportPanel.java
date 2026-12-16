@@ -42,7 +42,9 @@ public final class ImportReportPanel extends JPanel {
     private static final int SLACK = 16;
     /** The deepest indent a row has in the content (a place under its explanation), with some air. */
     private static final int INDENT = 36;
-    /** The gap {@code BorderLayout(0, 8)} leaves between the summary and the report, and the border a short report has. */
+    /**
+     * The gap {@code BorderLayout(0, 8)} leaves between the summary and the report, and the border a short report has.
+     */
     private static final int SUMMARY_GAP = 8;
     private static final int SHORT_REPORT_EDGE = 2;
 

@@ -191,7 +191,9 @@ public final class StepFrame<S extends Enum<S>> {
         return new Dimension(UIScale.scale(DIALOG_WIDTH), UIScale.scale(DIALOG_HEIGHT));
     }
 
-    /** Sizes {@code dialog} like every assistant ({@link #dialogSize}, cut to the screen) and centres it on its parent. */
+    /**
+     * Sizes {@code dialog} like every assistant ({@link #dialogSize}, cut to the screen) and centres it on its parent.
+     */
     public static void place(JDialog dialog, Component parent) {
         dialog.setSize(dialogSize());
         DialogButtons.fitToScreen(dialog);

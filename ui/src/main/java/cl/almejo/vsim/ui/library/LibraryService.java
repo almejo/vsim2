@@ -206,7 +206,9 @@ public final class LibraryService implements AutoCloseable {
         }
     }
 
-    /** The deleted directory of {@code source} exists and is watched again; the reload that follows fills the library. */
+    /**
+     * The deleted directory of {@code source} exists and is watched again; the reload that follows fills the library.
+     */
     private synchronized void watcherBack(LibraryDirectory source) {
         if (started && source == directory) {
             watchProblem = Optional.empty();

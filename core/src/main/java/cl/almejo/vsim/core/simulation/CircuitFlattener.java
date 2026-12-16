@@ -38,10 +38,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * Turns a document and its netlist into a {@link FlatCircuit}. Sub-circuit instances are expanded recursively: child
  * {@code c2} of instance {@code c5} becomes {@code c5/c2} ({@link InstancePath}), the instance itself disappears, and
  * each instance pin joins the outer net with the net of the matching interface pin inside. Interface pins inside an
- * instance become passive probes as wide as they are ({@link #interfaceProbe}), so their value stays visible under their own id. Merged nets keep
- * the id closest to the top level; the others become {@link FlatNet#aliases()}. Tunnels are left out (the netlist
- * already joined them by name); their problems, found per body, go in {@link FlatCircuit#tunnelProblems()}. A
- * memory inside a piece starts with the piece's own contents when it keeps some ({@link PieceMemories}).
+ * instance become passive probes as wide as they are ({@link #interfaceProbe}), so their value stays visible under
+ * their own id. Merged nets keep the id closest to the top level; the others become {@link FlatNet#aliases()}. Tunnels
+ * are left out (the netlist already joined them by name); their problems, found per body, go in
+ * {@link FlatCircuit#tunnelProblems()}. A memory inside a piece starts with the piece's own contents when it keeps some
+ * ({@link PieceMemories}).
  */
 public final class CircuitFlattener {
 

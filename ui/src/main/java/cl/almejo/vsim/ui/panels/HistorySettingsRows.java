@@ -60,7 +60,9 @@ final class HistorySettingsRows {
         addRow(panel, "properties.history.eventsPerPhoto", eventsPerPhoto);
     }
 
-    /** The unit is in the label, so a row is one line even in a narrow panel; the label explains itself like its box. */
+    /**
+     * The unit is in the label, so a row is one line even in a narrow panel; the label explains itself like its box.
+     */
     private static void addRow(Container panel, String labelKey, JSpinner spinner) {
         JLabel label = new JLabel(Messages.text(labelKey));
         label.setLabelFor(spinner);

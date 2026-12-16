@@ -92,8 +92,8 @@ public final class ConfigureDialog {
     }
 
     /**
-     * The dialog's option pane with its two buttons made here, so the dialog holds its «Aceptar» (the one Enter presses)
-     * without looking for it; each button sets the pane's value as the pane's own OK and Cancel would.
+     * The dialog's option pane with its two buttons made here, so the dialog holds its «Aceptar» (the one Enter
+     * presses) without looking for it; each button sets the pane's value as the pane's own OK and Cancel would.
      */
     record OptionPane(JOptionPane pane, JButton ok) {
 
@@ -115,9 +115,9 @@ public final class ConfigureDialog {
     /**
      * Enter in a one-line field of the form presses {@code ok} at once, even right after typing: a number field would
      * otherwise take the first Enter to commit its own text (OK reads the typed text anyway). The rest of the editors
-     * (switches, closed lists, the buttons themselves) leave Enter to the dialog's default button; a multi-line text keeps
-     * Enter for its new lines. A key listener, not a key binding: it runs before the number field's own Enter binding.
-     * ({@code java.awt.Component} is written whole: {@code Component} here is the document's part.)
+     * (switches, closed lists, the buttons themselves) leave Enter to the dialog's default button; a multi-line text
+     * keeps Enter for its new lines. A key listener, not a key binding: it runs before the number field's own Enter
+     * binding. ({@code java.awt.Component} is written whole: {@code Component} here is the document's part.)
      */
     static void enterPresses(JButton ok, Container form) {
         for (java.awt.Component child : form.getComponents()) {

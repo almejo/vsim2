@@ -25,7 +25,9 @@ import static cl.almejo.vsim.core.io.verilog.VerilogImporterTest.set;
 import static cl.almejo.vsim.core.io.verilog.VerilogImporterTest.simulation;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Yosys's {@code $fsm} cells become real VSim state machines inside the imported circuit, and behave like the source. */
+/**
+ * Yosys's {@code $fsm} cells become real VSim state machines inside the imported circuit, and behave like the source.
+ */
 class VerilogMachinesImportTest {
 
     private static final List<Integer> SEQUENCE = List.of(1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1);

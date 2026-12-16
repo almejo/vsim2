@@ -90,8 +90,8 @@ public final class FragmentFormat {
     }
 
     /**
-     * Only the sticky notes and free texts of the fragment {@code json} (what a machine's diagram takes of a circuit's copied
-     * selection); empty for any other text or a broken fragment. Needs no registry: the parts are not read.
+     * Only the sticky notes and free texts of the fragment {@code json} (what a machine's diagram takes of a circuit's
+     * copied selection); empty for any other text or a broken fragment. Needs no registry: the parts are not read.
      */
     public static java.util.Optional<Notes> notesOf(String json) {
         try {

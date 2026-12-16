@@ -18,8 +18,8 @@ import java.util.ResourceBundle;
  * palette tooltip and the AI show it. A built-in part's text is a base paragraph keyed by its name id
  * ({@code description.component.and}, {@code description.component.nand} for an AND with «Negar salida»), followed by
  * one paragraph for each parameter value that has its own ({@code description.component.ram.write.level}; a boolean's
- * value is {@code true}/{@code false}, a text parameter's is {@link #TEXT_SET} when it is not blank). A user component's
- * text is its definition's description.
+ * value is {@code true}/{@code false}, a text parameter's is {@link #TEXT_SET} when it is not blank). A user
+ * component's text is its definition's description.
  */
 public final class Descriptions {
 

@@ -22,8 +22,8 @@ import java.util.stream.IntStream;
  * bands, a mirror, which the painters would read as a turned part: they get it through {@link SheetGraphics}, which
  * answers like the PDF's graphics, so the paper shows the PDF's sheet. A printer may ask for the same page several
  * times (banding): painting is idempotent, and the progress counts the highest page asked so far among those the job
- * prints (a page range of the printer dialog leaves the others out). «Cancelar» is checked each time a page is asked: the job is cancelled and a
- * {@link PrinterAbortException} ends it.
+ * prints (a page range of the printer dialog leaves the others out). «Cancelar» is checked each time a page is asked:
+ * the job is cancelled and a {@link PrinterAbortException} ends it.
  */
 final class PrintPageable implements Pageable, Printable {
 

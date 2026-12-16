@@ -666,9 +666,9 @@ public final class LogisimEnds {
 
     /**
      * A subcircuit instance's ends: one per {@code circ-port} of the circuit's {@code <appear>} (or of the box Logisim
-     * draws for a circuit without one, {@link LogisimDefaultAppearance}), relative to its anchor, turned from the anchor's
-     * facing to the instance's, in Logisim's order (by x, then y). Each is named by its pin's location in the circuit;
-     * a circuit's input pin is an input of the instance.
+     * draws for a circuit without one, {@link LogisimDefaultAppearance}), relative to its anchor, turned from the
+     * anchor's facing to the instance's, in Logisim's order (by x, then y). Each is named by its pin's location in the
+     * circuit; a circuit's input pin is an input of the instance.
      */
     private static final class SubcircuitEnds {
 

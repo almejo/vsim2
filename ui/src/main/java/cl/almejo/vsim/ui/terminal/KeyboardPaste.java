@@ -22,7 +22,9 @@ final class KeyboardPaste {
     private KeyboardPaste() {
     }
 
-    /** Types {@code text} into the Teclado {@code componentId}; {@code notices} is told on the EDT if it did not fit. */
+    /**
+     * Types {@code text} into the Teclado {@code componentId}; {@code notices} is told on the EDT if it did not fit.
+     */
     static void paste(OpenDocument openDocument, String componentId, String text, Consumer<String> notices) {
         int total = KeyEncoding.characterCount(text);
         if (total == 0) {

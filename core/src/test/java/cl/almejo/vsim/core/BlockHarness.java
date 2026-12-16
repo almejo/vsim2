@@ -23,8 +23,8 @@ import java.util.Set;
 
 /**
  * Simulates one standard block ("dut") of any width: every input pin (except the ones left unconnected) is driven by
- * an input pin of its width ("source&lt;pin&gt;", all zeros at the start) plus a rival one ("rival&lt;pin&gt;", all Z) that
- * only drives to make a conflict. Each dut pin has its own net "net&lt;pin&gt;". Values are set at once through
+ * an input pin of its width ("source&lt;pin&gt;", all zeros at the start) plus a rival one ("rival&lt;pin&gt;", all Z)
+ * that only drives to make a conflict. Each dut pin has its own net "net&lt;pin&gt;". Values are set at once through
  * {@link SimulationEngine#setInput}; the block reacts after its delay, so call {@link #settle} or {@link #advance}.
  */
 public final class BlockHarness {

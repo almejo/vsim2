@@ -25,9 +25,9 @@ import java.util.Optional;
  * The new contacts of a gesture (spec §3.7): a dot of radius 4.5 logical pixels in {@code scheme.wireConflict()},
  * ringed 1.5 px with {@code scheme.background()}, on each point where the move would join two nets that are not
  * joined today; next to the dot, with no need to bring the pointer there, the moving pin's name and «→ other» when it
- * meets a named pin of another part (on at most the four labelled dots nearest the pointer). Sizes are logical pixels whatever the zoom (the document transform is taken off) and every colour
- * is read at paint time. The tools paint it in their overlay after the move preview and before the alignment lines;
- * tool overlays never reach image export or paper.
+ * meets a named pin of another part (on at most the four labelled dots nearest the pointer). Sizes are logical pixels
+ * whatever the zoom (the document transform is taken off) and every colour is read at paint time. The tools paint it in
+ * their overlay after the move preview and before the alignment lines; tool overlays never reach image export or paper.
  */
 public final class ContactDots {
 

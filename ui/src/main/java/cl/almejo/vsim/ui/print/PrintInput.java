@@ -279,7 +279,9 @@ public final class PrintInput {
         return netlist;
     }
 
-    /** {@code document().structureRevision()} when the netlist belongs to the copied circuit, something else otherwise. */
+    /**
+     * {@code document().structureRevision()} when the netlist belongs to the copied circuit, something else otherwise.
+     */
     public long netlistToken() {
         return netlistToken;
     }

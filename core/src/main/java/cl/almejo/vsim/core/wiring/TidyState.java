@@ -170,9 +170,10 @@ final class TidyState {
 
     /**
      * Replaces {@code removed} by {@code added} when every removed wire is in scope and the circuit stays
-     * equivalent (checked here only while {@link #run} replays a pass change by change). The added wires take the place of the first removed one; an added wire may reuse the id of a
-     * removed wire. {@code droppedTo} maps the id of a removed wire that no added wire reuses to the wire that now
-     * covers it (probes on it are retargeted). Returns whether the change was accepted.
+     * equivalent (checked here only while {@link #run} replays a pass change by change). The added wires take the place
+     * of the first removed one; an added wire may reuse the id of a removed wire. {@code droppedTo} maps the id of a
+     * removed wire that no added wire reuses to the wire that now covers it (probes on it are retargeted). Returns
+     * whether the change was accepted.
      */
     boolean tryChange(List<Wire> removed, List<Wire> added, Map<ElementId, ElementId> droppedTo) {
         checkCancelled();

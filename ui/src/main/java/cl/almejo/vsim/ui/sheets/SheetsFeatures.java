@@ -150,8 +150,8 @@ public final class SheetsFeatures {
 
     /**
      * The sheets as the panes draw them now; empty while hidden or when the circuit has nothing to lay out. Laid out
-     * once per change and read by every pane. Laying them out tiled while none is held takes the anchor; laying them out
-     * on one sheet drops it.
+     * once per change and read by every pane. Laying them out tiled while none is held takes the anchor; laying them
+     * out on one sheet drops it.
      */
     Optional<SheetPicture> picture() {
         if (stale) {

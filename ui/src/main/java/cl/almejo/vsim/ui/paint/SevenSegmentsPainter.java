@@ -31,7 +31,9 @@ public final class SevenSegmentsPainter implements ComponentPainter {
     static final double SEGMENT_THICKNESS = 3;
     static final double SEGMENT_GAP = 0.6;
     private static final double MODULE_TOP = 6;
-    /** The module ends this far above the bottom edge, where the bus input's lead comes in (as far as the top leads). */
+    /**
+     * The module ends this far above the bottom edge, where the bus input's lead comes in (as far as the top leads).
+     */
     private static final double MODULE_BOTTOM_INSET = 6;
     private static final double MODULE_LEFT = 1;
     private static final BasicStroke BUS_STROKE = new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);

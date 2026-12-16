@@ -135,7 +135,9 @@ final class SimulationHostSupport {
     private record ReportWithHistory(RequestReport report, HistorySummary history) {
     }
 
-    /** On the EDT: the report of the simulation request is in (or failed); completes {@code result} with its receipt. */
+    /**
+     * On the EDT: the report of the simulation request is in (or failed); completes {@code result} with its receipt.
+     */
     private void completeReceipt(CompletableFuture<SimulationReceipt> result, Pending pending,
                                  ReportWithHistory combined, Throwable failure) {
         if (failure != null) {

@@ -569,7 +569,8 @@ public final class MemoryMapPanel extends JPanel {
                 : Messages.format("memory.map.cellSize.many", wordsPerCell));
     }
 
-    // --- For tests ----------------------------------------------------------------------------------------------------
+    // --- For tests
+    // ----------------------------------------------------------------------------------------------------
 
     Optional<ElementId> followed() {
         return Optional.ofNullable(followed);
@@ -603,7 +604,8 @@ public final class MemoryMapPanel extends JPanel {
         return grid;
     }
 
-    // --- Colours, read at paint time ------------------------------------------------------------------------------------
+    // --- Colours, read at paint time
+    // ------------------------------------------------------------------------------------
 
     static Color accessColor(ColorScheme scheme, MemoryAccess access) {
         return access == MemoryAccess.WRITE ? scheme.memoryWrite() : scheme.memoryRead();
@@ -642,7 +644,8 @@ public final class MemoryMapPanel extends JPanel {
         }
     }
 
-    // --- The grid -------------------------------------------------------------------------------------------------------
+    // --- The grid
+    // -------------------------------------------------------------------------------------------------------
 
     /** The cells: square-ish, as big as the room allows. */
     final class MapGrid extends JComponent {

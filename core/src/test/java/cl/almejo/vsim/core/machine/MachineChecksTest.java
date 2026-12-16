@@ -261,7 +261,10 @@ class MachineChecksTest {
                 .isEmpty();
     }
 
-    /** 64 states and 16 inputs; each state has two arrows over every input that hold together only when every input is 1. */
+    /**
+     * 64 states and 16 inputs; each state has two arrows over every input that hold together only when every input is
+     * 1.
+     */
     private static StateMachine biggestMachine() {
         List<String> inputs = new ArrayList<>();
         for (int index = 0; index < MachineLimits.MAXIMUM_INPUTS; index++) {

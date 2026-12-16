@@ -284,8 +284,8 @@ public final class TabStrip extends JComponent implements Accessible {
     }
 
     /**
-     * Where the strip reads the AI's mark of each tab (fix round D, item 5n); none until set. Call {@link #marksChanged}
-     * whenever what it answers changes.
+     * Where the strip reads the AI's mark of each tab (fix round D, item 5n); none until set. Call
+     * {@link #marksChanged} whenever what it answers changes.
      */
     public void setMarks(Function<TabStripModel.Tab, Optional<TabMark>> marks) {
         this.marks = Objects.requireNonNull(marks, "marks");

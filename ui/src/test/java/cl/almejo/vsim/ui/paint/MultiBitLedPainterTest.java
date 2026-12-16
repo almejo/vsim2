@@ -33,8 +33,8 @@ class MultiBitLedPainterTest {
             "cyan");
 
     /**
-     * Anti-aliasing and the glint leave a few levels of difference inside a small filled circle, so lens colours match within a few levels;
-     * lit and unlit lenses are tens of levels apart.
+     * Anti-aliasing and the glint leave a few levels of difference inside a small filled circle, so lens colours match
+     * within a few levels; lit and unlit lenses are tens of levels apart.
      */
     private static final int LENS_TOLERANCE = 6;
     private static final Comparator<Color> SAME_LENS = (first, second) ->

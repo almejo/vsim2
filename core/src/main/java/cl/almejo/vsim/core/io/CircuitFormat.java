@@ -69,17 +69,17 @@ public final class CircuitFormat {
      * 4: parameterized gates ({@link LegacyGateMigration}); 5: the thin register ({@link RegisterShapeMigration}) and
      * the D flip-flop's Q̅, off on old parts ({@link FlipFlopNotOutputMigration}); 6: a piece's own memory contents
      * ({@code memoryContents}, optional: older files read unchanged, and an older VSim refuses a newer file instead of
-     * dropping them); 7: a definition's optional {@code machine}, a «Máquina de estados» whose body is generated from it
-     * (an older VSim refuses the file instead of showing the machine as an empty component), and a probe on a machine
-     * piece's state ({@code "watch": "state"}); added to 7 before its release (hito 3 of the machines, optional): a
-     * machine pin written as {@code {"id", "name"}} once renamed (a plain name otherwise), a state's {@code color} and
-     * the diagram's {@code notes}; and (hito 4) a machine test's {@code id}, {@code columns} and its {@code inputs} and
-     * {@code expected} values, one string per pin id ({@link MachineTestEntries}; an entry with only {@code name}, the
-     * earlier placeholder, reads as one empty column). Added to 7 after its release (optional, no bump, the user's
-     * decision of 2026-12-02): a part's {@code "mirrored": true}, written only for a mirrored part; an older VSim
-     * ignores it and opens that part unmirrored; and the circuit's own history settings, {@code "historyOverride":
-     * {"megabytes", "eventsPerPhoto"}}, written only when the circuit has them (an older VSim ignores them and follows
-     * its preferences; invalid values are clamped or ignored on read, never a failed load).
+     * dropping them); 7: a definition's optional {@code machine}, a «Máquina de estados» whose body is generated from
+     * it (an older VSim refuses the file instead of showing the machine as an empty component), and a probe on a
+     * machine piece's state ({@code "watch": "state"}); added to 7 before its release (hito 3 of the machines,
+     * optional): a machine pin written as {@code {"id", "name"}} once renamed (a plain name otherwise), a state's
+     * {@code color} and the diagram's {@code notes}; and (hito 4) a machine test's {@code id}, {@code columns} and its
+     * {@code inputs} and {@code expected} values, one string per pin id ({@link MachineTestEntries}; an entry with only
+     * {@code name}, the earlier placeholder, reads as one empty column). Added to 7 after its release (optional, no
+     * bump, the user's decision of 2026-12-02): a part's {@code "mirrored": true}, written only for a mirrored part; an
+     * older VSim ignores it and opens that part unmirrored; and the circuit's own history settings, {@code
+     * "historyOverride": {"megabytes", "eventsPerPhoto"}}, written only when the circuit has them (an older VSim
+     * ignores them and follows its preferences; invalid values are clamped or ignored on read, never a failed load).
      * <p>
      * Format 7 is frozen as of release 0.9 ({@code MachineFormatFrozenTest} and its files in
      * {@code machine-format-7}). Later milestones may only add optional fields: a field that is absent means what it
@@ -207,8 +207,9 @@ public final class CircuitFormat {
     /**
      * The parameters a file keeps, sorted. M7: an input or output pin's «Mostrar como» is left out while it is
      * «Automático», and a Switch or LED's one-bit width and default side too ({@link MultiBitLayout#withoutDefaults}),
-     * a bus splitter or joiner's empty groups (one bit per pin) and a RAM's «Flanco» while it is «Bajada» and a register's «Disparo» while it is «Flanco de bajada» and a tunnel's «Dirección» while it is «Con dirección», so parts
-     * written before them keep their bytes (reading fills them back in).
+     * a bus splitter or joiner's empty groups (one bit per pin) and a RAM's «Flanco» while it is «Bajada» and a
+     * register's «Disparo» while it is «Flanco de bajada» and a tunnel's «Dirección» while it is «Con dirección», so
+     * parts written before them keep their bytes (reading fills them back in).
      */
     private static Map<String, Object> writtenParameters(Component component) {
         Map<String, Object> written = new TreeMap<>(
@@ -323,7 +324,8 @@ public final class CircuitFormat {
 
     /**
      * The settings a file stores, its numbers clamped to Preferencias' bounds; anything that is not an entry with two
-     * numbers (missing, text, null, a list) means no override: the circuit follows the preferences, the load never fails.
+     * numbers (missing, text, null, a list) means no override: the circuit follows the preferences, the load never
+     * fails.
      */
     private static Optional<HistoryOverride> historyOverride(Object entry) {
         if (entry instanceof Map<?, ?> map && map.get("megabytes") instanceof Number megabytes
@@ -335,7 +337,9 @@ public final class CircuitFormat {
 
     private static final String MAXIMUM_SPEED = "max";
 
-    /** A number of units per millisecond, or «max»; null (no key) at the default speed so such files keep their bytes. */
+    /**
+     * A number of units per millisecond, or «max»; null (no key) at the default speed so such files keep their bytes.
+     */
     private static Object speedEntry(double speed) {
         if (speed == SimulationSpeeds.DEFAULT) {
             return null;

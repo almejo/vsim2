@@ -134,7 +134,10 @@ interface VerilogAsks {
         return dialog;
     }
 
-    /** A modal dialog with {@code content}, the action button {@code actionText} and «Cancelar»; whether the action was taken. */
+    /**
+     * A modal dialog with {@code content}, the action button {@code actionText} and «Cancelar»; whether the action was
+     * taken.
+     */
     private static boolean ask(Component parent, String title, JComponent content, String actionText) {
         JDialog dialog = fixedDialog(parent, title);
         JButton action = new JButton(actionText);

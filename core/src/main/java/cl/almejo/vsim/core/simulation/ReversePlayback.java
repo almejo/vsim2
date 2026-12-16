@@ -98,8 +98,8 @@ final class ReversePlayback {
     }
 
     /**
-     * The simulated time reached going back at its speed, at or after {@link #shownTime()}: between two instants nothing
-     * changes, so the simulation looked at this time as it does at the instant shown.
+     * The simulated time reached going back at its speed, at or after {@link #shownTime()}: between two instants
+     * nothing changes, so the simulation looked at this time as it does at the instant shown.
      */
     long reachedTime() {
         return Math.max(shownTime(), (long) Math.floor(playbackTime));

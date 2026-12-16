@@ -65,8 +65,9 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Everyday tool: select (Shift/Ctrl+click toggles, drag in empty space for a rubber band), move the selection by dragging any selected element, draw
- * wires from a pin or an unselected wire, toggle switches, context menu, double click to configure.
+ * Everyday tool: select (Shift/Ctrl+click toggles, drag in empty space for a rubber band), move the selection by
+ * dragging any selected element, draw wires from a pin or an unselected wire, toggle switches, context menu, double
+ * click to configure.
  *
  * <p>Wires (the 2026-11-09 change: there is no Cable tool), as Editar ▸ «Dibujar cables» says
  * ({@link AppPreferences#wireMode()}, read when a wire starts): in {@link WireMode#CONTINUOUS} a click on any pin
@@ -254,8 +255,8 @@ public final class SelectTool implements Tool {
     }
 
     /**
-     * The second press of a double click whose first click ended a path on a pin or a wire: it neither starts a new path
-     * nor configures, enters or selects what is there.
+     * The second press of a double click whose first click ended a path on a pin or a wire: it neither starts a new
+     * path nor configures, enters or selects what is there.
      */
     private boolean secondPressAfterAnEndedPath(CanvasMouseEvent event) {
         boolean endedByTheLastClick = pathEndedByTheLastClick;
@@ -1339,8 +1340,8 @@ public final class SelectTool implements Tool {
     }
 
     /**
-     * True when no gesture is under way: no press, wire (a drag in pieces or a continuous path), rubber band or delegate
-     * (a frame resize, a label drag).
+     * True when no gesture is under way: no press, wire (a drag in pieces or a continuous path), rubber band or
+     * delegate (a frame resize, a label drag).
      */
     public boolean isIdle() {
         return pressPoint == null && wire == null && bandStart == null && activeDelegate == null

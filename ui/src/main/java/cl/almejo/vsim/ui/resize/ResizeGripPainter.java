@@ -21,10 +21,10 @@ import java.awt.geom.RoundRectangle2D;
 
 /**
  * Draws the «↔» (on a corner «⤡») tab of a selected resizable part and, while it is dragged, the tag above it
- * (Teclado mockup v4, {@code paintKeyboard}): the tab in the part's fill with a border and a double arrow in the selection colour, filled
- * with the selection colour while dragged; the tag on the part's fill with a border in the selection colour and a soft
- * shadow, upright whatever the part's rotation. Only the canvas overlay calls it, so exports, printing, the palette
- * and ghosts never show it. Colours are read from the scheme at each paint.
+ * (Teclado mockup v4, {@code paintKeyboard}): the tab in the part's fill with a border and a double arrow in the
+ * selection colour, filled with the selection colour while dragged; the tag on the part's fill with a border in the
+ * selection colour and a soft shadow, upright whatever the part's rotation. Only the canvas overlay calls it, so
+ * exports, printing, the palette and ghosts never show it. Colours are read from the scheme at each paint.
  */
 final class ResizeGripPainter {
 

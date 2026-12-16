@@ -250,7 +250,9 @@ class MachineClipboardTest {
         assertThat(otherMode.selection().stateIds()).hasSize(2);
     }
 
-    /** Sixteen outputs is the most a machine has (review of the hand fixes, M5): a paste that needs one more says so. */
+    /**
+     * Sixteen outputs is the most a machine has (review of the hand fixes, M5): a paste that needs one more says so.
+     */
     @Test
     void aPasteThatNeedsMoreThanSixteenOutputsIsRefusedWithTheReason() {
         select("s1", "s2"); // S2 sets Z

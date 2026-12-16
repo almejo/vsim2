@@ -2,7 +2,8 @@ package cl.almejo.vsim.ui.app;
 
 /**
  * When the session ends (M6-B, Assumption 22): it is saved once, by Salir before the windows close or else by the
- * last window while it is still listed — but only once the start has finished — and autosave shuts down once, after the last window is gone.
+ * last window while it is still listed — but only once the start has finished — and autosave shuts down once, after the
+ * last window is gone.
  */
 final class SessionEnding {
 

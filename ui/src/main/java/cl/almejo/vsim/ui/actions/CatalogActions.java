@@ -11,7 +11,9 @@ final class CatalogActions {
     private CatalogActions() {
     }
 
-    /** The action named by the bundle key {@code nameKey}, with the default key of the catalog entry {@code shortcutId}. */
+    /**
+     * The action named by the bundle key {@code nameKey}, with the default key of the catalog entry {@code shortcutId}.
+     */
     static Action withKey(String nameKey, String shortcutId, Runnable behavior) {
         return Actions.of(Messages.text(nameKey), ShortcutCatalog.defaultStroke(shortcutId), behavior);
     }

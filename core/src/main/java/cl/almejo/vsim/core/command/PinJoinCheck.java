@@ -28,9 +28,9 @@ import java.util.Set;
  * document, wires following as {@link ChangeParametersWithWiresCommand} makes them: a pin, new or moved, whose net
  * gains a pin of its own width (or a tunnel, which takes any width) is refused. Its signal would reach the wrong reader
  * with no warning: grouping {@code 0-3|4|5|6|7} on a splitter whose one-bit wires each go to a reader puts {@code b4}
- * on bit 2's wire. A pin that only meets pins of another width is allowed, since the netlist shows that touch as a width
- * mismatch (spec §2.1): {@code b0-3} landing on bit 0's wire, or a narrower {@code b4-5} on the wire its {@code b4-7}
- * left. Every other part keeps {@link NewPinTouch}'s rule: a new pin on any wire or pin is refused.
+ * on bit 2's wire. A pin that only meets pins of another width is allowed, since the netlist shows that touch as a
+ * width mismatch (spec §2.1): {@code b0-3} landing on bit 0's wire, or a narrower {@code b4-5} on the wire its
+ * {@code b4-7} left. Every other part keeps {@link NewPinTouch}'s rule: a new pin on any wire or pin is refused.
  */
 public final class PinJoinCheck {
 

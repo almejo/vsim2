@@ -535,8 +535,8 @@ public final class WindowTabs extends JPanel {
     }
 
     /**
-     * Brings a place of {@code document}'s group to the front: its main tab when {@code definitionId} is empty (the most
-     * recently active one; the group is added, and unfolded, when needed), else the component tab entered as
+     * Brings a place of {@code document}'s group to the front: its main tab when {@code definitionId} is empty (the
+     * most recently active one; the group is added, and unfolded, when needed), else the component tab entered as
      * {@link #enter} does.
      */
     public EditorView showPlace(OpenDocument document, Optional<String> definitionId, Optional<String> contextPath) {
@@ -574,10 +574,10 @@ public final class WindowTabs extends JPanel {
     }
 
     /**
-     * Shows part {@code part} of {@code document} where it is: the place {@link #showPlace} brings to the front, with the
-     * part selected and brought into view. F8 and the Problemas list (spec §6.7), «Ver la pieza» of the place bar and of
-     * the circuit tree (spec §5) all come here. Returns the tab's view. Nothing is selected when the tab shown before
-     * kept the front (a draft's «Seguir probando»): the part would be selected in a hidden tab.
+     * Shows part {@code part} of {@code document} where it is: the place {@link #showPlace} brings to the front, with
+     * the part selected and brought into view. F8 and the Problemas list (spec §6.7), «Ver la pieza» of the place bar
+     * and of the circuit tree (spec §5) all come here. Returns the tab's view. Nothing is selected when the tab shown
+     * before kept the front (a draft's «Seguir probando»): the part would be selected in a hidden tab.
      */
     public EditorView goToPart(OpenDocument document, Optional<String> definitionId, Optional<String> contextPath,
                                ElementId part) {
@@ -1016,7 +1016,9 @@ public final class WindowTabs extends JPanel {
         }
     }
 
-    /** A tab's right panel opened, closed, switched section or was given another width: the window's other tabs follow. */
+    /**
+     * A tab's right panel opened, closed, switched section or was given another width: the window's other tabs follow.
+     */
     private void inspectorChanged(EditorView view) {
         if (!spreadingInspector) {
             useInspectorState(view.inspector().state());
@@ -1304,7 +1306,9 @@ public final class WindowTabs extends JPanel {
         return view;
     }
 
-    /** What {@link #restoreGroup} brought back: the tab it activated and the component tabs whose definition is gone. */
+    /**
+     * What {@link #restoreGroup} brought back: the tab it activated and the component tabs whose definition is gone.
+     */
     public record RestoredGroup(EditorView active, List<ClosedTabState> skipped) {
         public RestoredGroup {
             skipped = List.copyOf(skipped);

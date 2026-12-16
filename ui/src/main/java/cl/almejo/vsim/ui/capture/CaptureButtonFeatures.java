@@ -37,9 +37,9 @@ import java.util.function.Supplier;
  * The screenshot of one editor view: a split button at the end of the toolbar whose main part copies a PNG picture of
  * the VSim window or of the visible circuit (the mode chosen in its ▾ and remembered) to the clipboard, and Editar ▸
  * «Copiar captura» ({@code edit.copyCapture}, right after «Duplicar») that copies with that same mode. Each copy
- * flashes white over what was copied (with animations off it stays whole and goes, without fading) and tells what happened in a notice at the bottom of
- * the circuit area. The picture is painted on the EDT by {@link WindowCapture} and handed to the clipboard without
- * touching the disk. {@link #dispose()} takes it all back.
+ * flashes white over what was copied (with animations off it stays whole and goes, without fading) and tells what
+ * happened in a notice at the bottom of the circuit area. The picture is painted on the EDT by {@link WindowCapture}
+ * and handed to the clipboard without touching the disk. {@link #dispose()} takes it all back.
  */
 final class CaptureButtonFeatures {
 

@@ -25,9 +25,10 @@ import java.util.stream.Stream;
 
 /**
  * The boxes the minimap and the edge arrows need from one document: parts, frames, notes and free texts as items and
- * wires as lines, from {@link ElementBounds} (a free text from {@link DrawnBounds}). Built again only when the document or its structure revision changes
- * (switch clicks and other live values do not), so a repaint never walks the elements. One per pane, as
- * {@code CrossingCache} is one per renderer: nothing static keeps a closed document alive. EDT only.
+ * wires as lines, from {@link ElementBounds} (a free text from {@link DrawnBounds}). Built again only when the document
+ * or its structure revision changes (switch clicks and other live values do not), so a repaint never walks the
+ * elements. One per pane, as {@code CrossingCache} is one per renderer: nothing static keeps a closed document alive.
+ * EDT only.
  */
 public final class ElementBoxes extends RebuiltMapContent {
 

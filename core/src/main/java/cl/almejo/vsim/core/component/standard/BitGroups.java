@@ -43,8 +43,8 @@ public final class BitGroups {
     private static final String RANGE_DASH = "-";
     private static final String PIN_NAME_PREFIX = "b";
     /**
-     * A bit number has at most two digits (bits 0..31, so 99 is reported as out of range); longer numbers are unreadable
-     * text, which also keeps a range such as {@code 0-999999999} from building a huge set of bits.
+     * A bit number has at most two digits (bits 0..31, so 99 is reported as out of range); longer numbers are
+     * unreadable text, which also keeps a range such as {@code 0-999999999} from building a huge set of bits.
      */
     private static final int MAXIMUM_DIGITS = 2;
 
@@ -166,9 +166,9 @@ public final class BitGroups {
     }
 
     /**
-     * The bits of the last pin of {@linkplain #uniformSize() equal pins} when it carries fewer than the others, the rest
-     * of a width that is not a multiple of «Bits por pin» ({@code 0-6|7}: 1); 0 when every pin is equal or the groups
-     * are custom. Propiedades says it, so «2 pines de 7 bits» does not hide the 1-bit pin.
+     * The bits of the last pin of {@linkplain #uniformSize() equal pins} when it carries fewer than the others, the
+     * rest of a width that is not a multiple of «Bits por pin» ({@code 0-6|7}: 1); 0 when every pin is equal or the
+     * groups are custom. Propiedades says it, so «2 pines de 7 bits» does not hide the 1-bit pin.
      */
     public int lastPinRemainder() {
         int size = uniformSize();

@@ -188,7 +188,10 @@ public final class PainterRegistry {
         painters.put(typeId, painter);
     }
 
-    /** The painter registered for {@code typeId}; {@link SubcircuitPainter} for any {@code subcircuit:} id; a box otherwise. */
+    /**
+     * The painter registered for {@code typeId}; {@link SubcircuitPainter} for any {@code subcircuit:} id; a box
+     * otherwise.
+     */
     public ComponentPainter painterFor(String typeId) {
         ComponentPainter painter = painters.get(typeId);
         if (painter != null) {

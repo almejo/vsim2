@@ -47,7 +47,9 @@ class CircuitFlattenerTest {
         return component;
     }
 
-    /** Switch c1 (out at 4,1) → instance c2 of {@code definitionId} at (4,-1) (a at 4,1; y at 8,1) → LED c3 (in at 8,1). */
+    /**
+     * Switch c1 (out at 4,1) → instance c2 of {@code definitionId} at (4,-1) (a at 4,1; y at 8,1) → LED c3 (in at 8,1).
+     */
     private void switchThroughInstanceToLed(String definitionId) {
         add(StandardComponentTypes.SWITCH, "c1", 0, 0);
         add(SubcircuitTypes.typeIdOf(definitionId), "c2", 4, -1);
@@ -212,7 +214,9 @@ class CircuitFlattenerTest {
         return component;
     }
 
-    /** 8-bit input-pin c1 (pin 2,1, value 1) → byte-buffer c2 at (2,-1) (a 2,1; y 6,1) → 8-bit output-pin c3 at (6,0). */
+    /**
+     * 8-bit input-pin c1 (pin 2,1, value 1) → byte-buffer c2 at (2,-1) (a 2,1; y 6,1) → 8-bit output-pin c3 at (6,0).
+     */
     @Test
     void aBusPassesThroughAWideTemplate() {
         document.putDefinition(ExampleDefinitions.byteBuffer());

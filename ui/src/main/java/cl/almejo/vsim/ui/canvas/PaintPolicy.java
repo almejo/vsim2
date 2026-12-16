@@ -59,8 +59,9 @@ public record PaintPolicy(boolean alwaysShowFrameTitles, boolean paintFrameButto
     }
 
     /**
-     * Paper: titles always, no buttons, no sticky notes, nothing moving, and a minimum stroke of {@link #PAPER_MINIMUM_STROKE_POINTS} at 100 % (one
-     * document pixel is one point); a page painted at another scale uses {@link #atPageScale}.
+     * Paper: titles always, no buttons, no sticky notes, nothing moving, and a minimum stroke of
+     * {@link #PAPER_MINIMUM_STROKE_POINTS} at 100 % (one document pixel is one point); a page painted at another scale
+     * uses {@link #atPageScale}.
      */
     public static PaintPolicy print(boolean monochrome) {
         return new PaintPolicy(true, false, monochrome, PAPER_MINIMUM_STROKE_POINTS, false, false, true, false);

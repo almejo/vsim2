@@ -48,7 +48,9 @@ final class MachineViewFixture implements AutoCloseable {
         this(directory, adapt, NO_WINDOW);
     }
 
-    /** As above, the tab living in a window that is {@code window} (a test gives it the tabs it brings to the front). */
+    /**
+     * As above, the tab living in a window that is {@code window} (a test gives it the tabs it brings to the front).
+     */
     MachineViewFixture(Path directory, UnaryOperator<List<EditorExtension>> adapt, WindowCommands window) {
         Messages.initialize(Messages.SPANISH);
         ComponentTypeRegistry registry = StandardComponentTypes.registry();

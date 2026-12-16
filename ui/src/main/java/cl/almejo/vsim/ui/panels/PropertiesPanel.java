@@ -493,8 +493,8 @@ public final class PropertiesPanel extends VerticalScrollPanel {
     }
 
     /**
-     * A scroll pane inside the form (a multi-line text) whose own bar is hidden hands the mouse wheel to the pane around
-     * this panel: Swing stops at the first scroll pane under the pointer even when it has nothing to scroll.
+     * A scroll pane inside the form (a multi-line text) whose own bar is hidden hands the mouse wheel to the pane
+     * around this panel: Swing stops at the first scroll pane under the pointer even when it has nothing to scroll.
      */
     private void handWheelUp(Container container) {
         for (java.awt.Component child : container.getComponents()) {

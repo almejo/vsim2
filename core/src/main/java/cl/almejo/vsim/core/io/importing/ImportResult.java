@@ -18,7 +18,9 @@ public record ImportResult(CircuitDocument document, List<ImportNote> notes) {
         notes = List.copyOf(notes);
     }
 
-    /** This result with {@code extra} notes added, all in order of kind again (the sort keeps equal kinds as they were). */
+    /**
+     * This result with {@code extra} notes added, all in order of kind again (the sort keeps equal kinds as they were).
+     */
     public ImportResult withNotes(List<ImportNote> extra) {
         if (extra.isEmpty()) {
             return this;

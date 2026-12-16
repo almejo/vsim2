@@ -191,7 +191,9 @@ public final class Application {
     // API when a window's mode changes or a circuit closes.
     private final AutomationApi automationApi;
     private final PresentationModeWatcher presentationWatcher;
-    /** IA.2: «Presentar» in every window; the AI asks for it through {@link PresentationExtension#aiAskedForPresenting}. */
+    /**
+     * IA.2: «Presentar» in every window; the AI asks for it through {@link PresentationExtension#aiAskedForPresenting}.
+     */
     private final PresentationExtension presentation;
     /** Each window reads the preferences through its own layer: the AI's temporary settings (spec §7). */
     private final Map<CircuitWindow, AppPreferences> windowPreferences = new WeakHashMap<>();
@@ -313,10 +315,11 @@ public final class Application {
 
     /**
      * The extensions of every editor view, in install order. Package-private so a test can install them all.
-     * {@code folder} is the one of «Abrir», shared with the table import's file chooser. {@code ai} is the AI's panel and status line over the application's server,
-     * {@code presentation} its «Presentar» toggle and floating panel, {@code print} «Imprimir…» over the system's
-     * printers or none, {@code sheetAnchors} where the shown print sheets of each document are anchored,
-     * {@code startHold} what keeps the start's popups back while its recovery question is open.
+     * {@code folder} is the one of «Abrir», shared with the table import's file chooser. {@code ai} is the AI's panel
+     * and status line over the application's server, {@code presentation} its «Presentar» toggle and floating panel,
+     * {@code print} «Imprimir…» over the system's printers or none, {@code sheetAnchors} where the shown print sheets
+     * of each document are anchored, {@code startHold} what keeps the start's popups back while its recovery question
+     * is open.
      */
     // A flat list whose order is what it says (each extension finds the menus and buttons of the earlier ones): in
     // pieces that order would be lost.
@@ -328,7 +331,8 @@ public final class Application {
                                                   StartupHold startHold) {
         List<EditorExtension> editorExtensions = new ArrayList<>();
         // M6: waveforms before ActionIcons, recents after PreferencesFeature, shortcuts last. M6.1: the steps and
-        // the truth table before ActionIcons, the examples after RecentFilesFeature (its submenu goes after «Recientes»).
+        // the truth table before ActionIcons, the examples after RecentFilesFeature (its submenu goes after
+        // «Recientes»).
         editorExtensions.add(new CircuitTreeExtension()); // the circuit tree above the palette
         editorExtensions.add(new TemplatesExtension(libraryService, libraryDialogs));
         editorExtensions.add(new AppearanceExtension(libraryService, libraryDialogs));
@@ -374,7 +378,8 @@ public final class Application {
         editorExtensions.add(new RecentComponentsExtension()); // one list for every window: created once here
         editorExtensions.add(new QuickInsertExtension()); // its Insert key before the shortcuts extension
         editorExtensions.add(new ShortcutSheetExtension()); // «?»: its Ayuda item after «Buscar una acción…»
-        // «Qué hay de nuevo»: its Ayuda item after «Atajos de teclado»; one per application (the first window's bubbles)
+        // «Qué hay de nuevo»: its Ayuda item after «Atajos de teclado»; one per application (the first window's
+        // bubbles)
         WhatsNewExtension whatsNew = new WhatsNewExtension(ai.server(), startHold);
         editorExtensions.add(whatsNew);
         // «Consejo del día»: its Ayuda item after «Qué hay de nuevo»; asks the same startup notices (the bubbles win)
@@ -436,7 +441,9 @@ public final class Application {
         scan.start();
     }
 
-    /** On the scan thread: looks for recovery copies and runs {@code beforeWindows}, then hands the start to the EDT. */
+    /**
+     * On the scan thread: looks for recovery copies and runs {@code beforeWindows}, then hands the start to the EDT.
+     */
     private void scanThenFinishStart(List<Path> files, Runnable beforeWindows) {
         Optional<RecoveryChoices<RecoveryCopy>> choices = Optional.empty();
         try {
@@ -467,8 +474,9 @@ public final class Application {
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         List<RecoveryCopy> reopened = new ArrayList<>();
         // With a question to ask, an empty window of VSim opens first so the question sits over it (a parentless
-        // dialog hangs on Swing's hidden frame: no taskbar entry, unreachable in GNOME); it goes once other things open.
-        // The start's popups (bubbles, tip) wait for the question and the documents, then show over the final window.
+        // dialog hangs on Swing's hidden frame: no taskbar entry, unreachable in GNOME); it goes once other things
+        // open. The start's popups (bubbles, tip) wait for the question and the documents, then show over the final
+        // window.
         choices.ifPresent(offered -> startHold.hold());
         Optional<StandIn> standIn = choices.flatMap(offered -> openStandIn());
         // The first document that needs a window of its own takes the stand-in's place; null once it did.
@@ -623,8 +631,8 @@ public final class Application {
     }
 
     /**
-     * «Nueva vista en otra ventana»: a new window with a new main tab of the active tab's document and, when the active tab
-     * is a machine or a component, a tab of that too, 30 px down-right of its source, same zoom and center.
+     * «Nueva vista en otra ventana»: a new window with a new main tab of the active tab's document and, when the active
+     * tab is a machine or a component, a tab of that too, 30 px down-right of its source, same zoom and center.
      */
     public CircuitWindow newWindow(CircuitWindow source) {
         NewViewPlacement placement = NewViewPlacement.after(source.getLocation(), source.viewState());
@@ -1194,8 +1202,8 @@ public final class Application {
         }
 
         /**
-         * {@code vsim_open_place} (spec §12): the place's tab comes to the front in the window the AI works in, which is
-         * given the circuit's group first when no window holds it (as Abrir would).
+         * {@code vsim_open_place} (spec §12): the place's tab comes to the front in the window the AI works in, which
+         * is given the circuit's group first when no window holds it (as Abrir would).
          */
         @Override
         public void openPlace(OpenDocument document, Optional<String> definitionId, Optional<String> contextPath) {
@@ -1210,7 +1218,9 @@ public final class Application {
             return aiWindowOf(document).map(windowPreferences::get).orElse(preferences);
         }
 
-        /** The window the AI works in for the circuit (spec §4.6): the one whose active tab shows it, else the first. */
+        /**
+         * The window the AI works in for the circuit (spec §4.6): the one whose active tab shows it, else the first.
+         */
         private Optional<CircuitWindow> aiWindowOf(OpenDocument document) {
             List<CircuitWindow> holders = windows.windowsOf(document);
             return holders.stream().filter(window -> window.activeDocument() == document).findFirst()

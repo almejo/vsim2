@@ -89,7 +89,8 @@ public final class TermText {
 
     /**
      * The right side of {@link #expression(String, Minimization.Form, List, List, boolean)} in the notation of
-     * «Circuito desde expresiones» ({@code A·B + A'C}): what a machine's arrow condition reads back as the same function.
+     * «Circuito desde expresiones» ({@code A·B + A'C}): what a machine's arrow condition reads back as the same
+     * function.
      */
     public static String typedRightSide(Minimization.Form form, List<Term> terms, List<String> inputNames) {
         return rightSide(form, terms, inputNames, true);

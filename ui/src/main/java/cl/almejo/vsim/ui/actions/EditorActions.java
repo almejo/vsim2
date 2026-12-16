@@ -104,9 +104,10 @@ public final class EditorActions {
     private Object usualRedoDescription;
 
     /**
-     * The actions of one window: {@code activePane} (its active pane) is resolved each time an action runs (zoom, centre,
-     * the Configure dialog's owner, the nudges' tool check), {@code selection} is the window's one selection and the
-     * tool actions go through {@code toolChoice} to every pane. The window feeds {@link #refreshSimulationButtons}.
+     * The actions of one window: {@code activePane} (its active pane) is resolved each time an action runs (zoom,
+     * centre, the Configure dialog's owner, the nudges' tool check), {@code selection} is the window's one selection
+     * and the tool actions go through {@code toolChoice} to every pane. The window feeds
+     * {@link #refreshSimulationButtons}.
      */
     public EditorActions(OpenDocument openDocument, Supplier<CircuitCanvas> activePane, Selection selection,
                          ToolChoice toolChoice, WindowCommands window, AboutPresenter aboutPresenter) {
@@ -333,7 +334,9 @@ public final class EditorActions {
         deleteListeners.add(listener);
         return () -> deleteListeners.remove(listener);
     }
-    /** The arrow-key moves of the selection by their catalog id ({@code edit.moveLeft}, {@code edit.moveLeftFar}, …). */
+    /**
+     * The arrow-key moves of the selection by their catalog id ({@code edit.moveLeft}, {@code edit.moveLeftFar}, …).
+     */
     public Map<String, Action> moveActions() { return moveActions; }
     public Action rotateClockwise() { return rotateClockwise; }
     public Action rotateCounterClockwise() { return rotateCounterClockwise; }
@@ -349,7 +352,9 @@ public final class EditorActions {
     public Action zoomReset() { return view.zoomReset(); }
     /** «Ver todo el circuito»: the active pane zooms until the whole circuit fills it; an empty circuit stays put. */
     public Action zoomToFit() { return view.zoomToFit(); }
-    /** «Zoom a la selección»: the active pane zooms until the selection fills it; enabled while something is selected. */
+    /**
+     * «Zoom a la selección»: the active pane zooms until the selection fills it; enabled while something is selected.
+     */
     public Action zoomToSelection() { return view.zoomToSelection(); }
     public Action centerView() { return view.centerView(); }
     public Action start() { return simulation.start(); }
@@ -550,8 +555,8 @@ public final class EditorActions {
     }
 
     /**
-     * Deshacer (Ctrl+Z, the button, the menu): while a tool of the window draws between clicks it drops that tool's last
-     * step (a continuous wire's last corner) and never undoes an earlier change; otherwise the history's step.
+     * Deshacer (Ctrl+Z, the button, the menu): while a tool of the window draws between clicks it drops that tool's
+     * last step (a continuous wire's last corner) and never undoes an earlier change; otherwise the history's step.
      */
     private void undoStep() {
         CircuitCanvas pane = activePane.get();
@@ -793,8 +798,8 @@ public final class EditorActions {
 
     /**
      * Moves the selection as a drag of the select tool would (same expanded ids; the wires follow by the follow mode,
-     * M6.7), except that a run of these moves is one undo step. Nothing happens while the select tool is not the active tool or is in the middle
-     * of a gesture (a drag, a wire, a rubber band).
+     * M6.7), except that a run of these moves is one undo step. Nothing happens while the select tool is not the active
+     * tool or is in the middle of a gesture (a drag, a wire, a rubber band).
      */
     private void nudgeSelection(int deltaX, int deltaY) {
         CircuitCanvas pane = activePane.get();

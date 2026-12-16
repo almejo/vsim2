@@ -224,8 +224,9 @@ public final class ColorSchemes {
      * «Chipmunk»: diglog's 4-bit colour table ({@code log.c}) and default roles: dark gray screen, cyan gates, red gate
      * pins (the only scheme besides «Placa» whose pins are not its outline colour), dark-yellow labels, a white cursor;
      * diglog draws every wire green whatever its value (the value shows only inside switches and LEDs: red on, black
-     * off), so a resting circuit looks like diglog: 0 is its green wire, 1 the red of a lit LED ({@code ONLED}), Z a dim
-     * green. diglog draws no grid and has no conflict or unknown colour: the grid is barely there, the rest is ours.
+     * off), so a resting circuit looks like diglog: 0 is its green wire, 1 the red of a lit LED ({@code ONLED}), Z a
+     * dim green. diglog draws no grid and has no conflict or unknown colour: the grid is barely there, the rest is
+     * ours.
      */
     public static final ColorScheme CHIPMUNK = new ColorScheme(
             new Color(0x444444),          // background      (gray, 4/15)

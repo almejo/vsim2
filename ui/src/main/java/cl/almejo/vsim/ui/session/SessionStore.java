@@ -20,11 +20,12 @@ import java.util.stream.Collectors;
  * {@link AppPreferences#sessionNode()}: {@code session/<n>} is a window, with its bounds ({@code x y width height
  * maximized}), {@code active} (the index of its active tab), {@code folded<k>} (the files whose groups were folded)
  * {@code foldedPanels} (the left column's folded panels, {@code circuit,palette}; absent: both open) and
- * {@code inspectorOpen inspectorTab inspectorWidth} (the right panel; absent: the initial one) as plain keys, and a child {@code tab<k>} per tab with {@code path}, {@code definition} and {@code name} (a
- * component tab's), {@code context} (the instance it showed) and {@code zoom centerX centerY}. A session written
- * before tabs ({@code session/<n>} holding a file's {@code path}, {@code session/<n>/<m>} the state of each of its
- * windows) still loads, as one window with one main tab per state. Broken entries are skipped; storage failures are
- * logged, never thrown. EDT only.
+ * {@code inspectorOpen inspectorTab inspectorWidth} (the right panel; absent: the initial one) as plain keys, and a
+ * child {@code tab<k>} per tab with {@code path}, {@code definition} and {@code name} (a component tab's),
+ * {@code context} (the instance it showed) and {@code zoom centerX centerY}. A session written before tabs
+ * ({@code session/<n>} holding a file's {@code path}, {@code session/<n>/<m>} the state of each of its windows) still
+ * loads, as one window with one main tab per state. Broken entries are skipped; storage failures are logged, never
+ * thrown. EDT only.
  */
 public final class SessionStore {
 

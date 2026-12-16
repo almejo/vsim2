@@ -122,7 +122,8 @@ public final class VsimV1Importer {
             }
             case StandardComponentTypes.FLIP_FLOP_DATA -> {
                 copyInteger(parameters, "delay", result);
-                // VSim 1's D flip-flop had no Q̅; a Q wire running down would short with it (see FlipFlopNotOutputMigration).
+                // VSim 1's D flip-flop had no Q̅; a Q wire running down would short with it (see
+                // FlipFlopNotOutputMigration).
                 result.put(StandardComponentTypes.SHOW_INVERTED, false);
             }
             default -> copyInteger(parameters, "delay", result);

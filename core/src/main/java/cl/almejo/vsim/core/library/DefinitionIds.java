@@ -41,7 +41,9 @@ public final class DefinitionIds {
         return candidate;
     }
 
-    /** The longest prefix of {@code slug} within {@code length}, ending at a dash boundary unless a word is too long. */
+    /**
+     * The longest prefix of {@code slug} within {@code length}, ending at a dash boundary unless a word is too long.
+     */
     private static String cut(String slug, int length) {
         if (slug.length() <= length) {
             return slug;

@@ -28,9 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 
 /**
- * A continuous wire drawn from Selección in a real editor view (it starts at a pin at grid (5, 5)): changing the tool cancels it with «Cable cancelado», the window losing the
- * focus keeps it, and Deshacer (Ctrl+Z, the button, the menu: one action) drops its last corner while it lasts, never
- * an earlier step.
+ * A continuous wire drawn from Selección in a real editor view (it starts at a pin at grid (5, 5)): changing the tool
+ * cancels it with «Cable cancelado», the window losing the focus keeps it, and Deshacer (Ctrl+Z, the button, the menu:
+ * one action) drops its last corner while it lasts, never an earlier step.
  */
 class ContinuousWireInterruptionsTest {
 

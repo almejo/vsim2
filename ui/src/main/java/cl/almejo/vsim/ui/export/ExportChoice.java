@@ -3,7 +3,10 @@ package cl.almejo.vsim.ui.export;
 import java.nio.file.Path;
 import java.util.Locale;
 
-/** What the user chose in the export dialog: the file, its format, the PNG scale, the background and whether the sticky notes go in. */
+/**
+ * What the user chose in the export dialog: the file, its format, the PNG scale, the background and whether the sticky
+ * notes go in.
+ */
 public record ExportChoice(Path path, Format format, int scale, boolean printBackground,
                            boolean includeStickyNotes) {
 

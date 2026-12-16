@@ -29,8 +29,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Archivo ▸ Importar ▸ «Circuito de Logisim (.circ) (beta)…»: asks for a file, reads and converts it off the event thread
- * ({@link ImportJob}, with a progress dialog only when it is slow) and opens the result as a new unsaved
+ * Archivo ▸ Importar ▸ «Circuito de Logisim (.circ) (beta)…»: asks for a file, reads and converts it off the event
+ * thread ({@link ImportJob}, with a progress dialog only when it is slow) and opens the result as a new unsaved
  * document named after the file. When the import left notes, the report lists them after the document opens; a file
  * that is not a Logisim project gets a dialog with its own reason.
  */

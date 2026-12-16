@@ -30,7 +30,9 @@ import java.text.AttributedCharacterIterator;
  */
 final class SheetGraphics extends ForwardingGraphics {
 
-    /** JFreePDF's text measuring context ({@code PDFGraphics2D}): no transform, no anti-aliasing, fractional metrics. */
+    /**
+     * JFreePDF's text measuring context ({@code PDFGraphics2D}): no transform, no anti-aliasing, fractional metrics.
+     */
     private static final FontRenderContext PDF_FONT_RENDER_CONTEXT = new FontRenderContext(null, false, true);
     /** Where fonts are measured, as JFreePDF does: the graphics of a small image with no hints. */
     private static final BufferedImage MEASURING_IMAGE = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);

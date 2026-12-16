@@ -138,7 +138,9 @@ final class WizardColors {
         return softEdge(highlight());
     }
 
-    /** The soft background of good news («✓ El circuito hace lo mismo que la máquina»): {@link #success()} as a tint. */
+    /**
+     * The soft background of good news («✓ El circuito hace lo mismo que la máquina»): {@link #success()} as a tint.
+     */
     static Color successTint() {
         return softTint(success());
     }

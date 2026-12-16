@@ -11,8 +11,8 @@ import java.util.function.IntFunction;
 /**
  * The states of a machine that nobody could tell apart from outside: for every input they give the same outputs and
  * lead to states that cannot be told apart either (the classic partition refinement, on the behaviour the
- * {@link MachineEvaluator} gives, so two arrows written {@code ""} and {@code x'} that mean the same count as the same).
- * Moore ⇄ Mealy merges them after the outputs move to the arrows ({@link MachineKindChange#toMealy}).
+ * {@link MachineEvaluator} gives, so two arrows written {@code ""} and {@code x'} that mean the same count as the
+ * same). Moore ⇄ Mealy merges them after the outputs move to the arrows ({@link MachineKindChange#toMealy}).
  */
 final class EquivalentStates {
 

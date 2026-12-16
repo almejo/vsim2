@@ -31,8 +31,9 @@ import java.util.function.Supplier;
 /**
  * The «Pantalla» tab: the screen of the latest frame with a vertical scrollbar over its history (spec §9). The text
  * grows with the window (rows × columns stay); the scrollbar follows the newest line unless the user scrolled up. A
- * written cell of the screen (not of the history above it) has the tooltip of the canvas ({@link TerminalCellToolTip}). A bell's «Destello» inverts the screen
- * for {@value #FLASH_MILLISECONDS} ms. The cells are drawn by a {@link TerminalScreenRenderer}. EDT only.
+ * written cell of the screen (not of the history above it) has the tooltip of the canvas ({@link TerminalCellToolTip}).
+ * A bell's «Destello» inverts the screen for {@value #FLASH_MILLISECONDS} ms. The cells are drawn by a
+ * {@link TerminalScreenRenderer}. EDT only.
  */
 final class TerminalScreenPanel extends JPanel {
 

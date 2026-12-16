@@ -21,7 +21,10 @@ public final class CanvasTextBoxes implements TextBoxes {
 
     private final ComponentTypeRegistry registry;
 
-    /** {@code registry} resolves a component's type (its label sits relative to the body); null only in tests of free texts. */
+    /**
+     * {@code registry} resolves a component's type (its label sits relative to the body); null only in tests of free
+     * texts.
+     */
     public CanvasTextBoxes(ComponentTypeRegistry registry) {
         this.registry = registry;
     }

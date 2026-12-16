@@ -184,9 +184,9 @@ public final class TruthTableEvaluator {
     }
 
     /**
-     * How long a row of {@code circuit} may take to settle: {@value #SETTLE_TIME_LIMIT} units, or {@value #DELAY_FACTOR}
-     * times the largest {@code delay} parameter of its components when that is more (ruling P2: a legal gate of delay
-     * 200 000 must not read as oscillating).
+     * How long a row of {@code circuit} may take to settle: {@value #SETTLE_TIME_LIMIT} units, or
+     * {@value #DELAY_FACTOR} times the largest {@code delay} parameter of its components when that is more (ruling P2:
+     * a legal gate of delay 200 000 must not read as oscillating).
      */
     static long settleTimeLimit(FlatCircuit circuit) {
         long slowest = circuit.components().stream()

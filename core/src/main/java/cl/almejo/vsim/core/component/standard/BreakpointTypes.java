@@ -26,7 +26,9 @@ public final class BreakpointTypes {
     public static final String DIFFERS = "differs";
     public static final String ACTIVE = "active";
 
-    /** The pause notice keys; the arguments are the value read, and for {@code differs} also the value it differs from. */
+    /**
+     * The pause notice keys; the arguments are the value read, and for {@code differs} also the value it differs from.
+     */
     public static final String STOPPED_EQUALS_MESSAGE = "breakpoint.stopped.equals";
     public static final String STOPPED_DIFFERS_MESSAGE = "breakpoint.stopped.differs";
 

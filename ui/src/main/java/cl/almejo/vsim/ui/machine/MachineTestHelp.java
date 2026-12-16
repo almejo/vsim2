@@ -13,9 +13,9 @@ import javax.swing.SwingUtilities;
 import java.util.Objects;
 
 /**
- * The help bubble of a machine's test mode (hito 4, fix round 2): the first time the user tests a machine, a bubble over
- * the test table says what it is for: write the inputs of each edge and what you EXPECT to come out; the ✓ / ✗ row says
- * whether the machine does it; fix the diagram, not what you expected, until everything is ✓; it is a draft until
+ * The help bubble of a machine's test mode (hito 4, fix round 2): the first time the user tests a machine, a bubble
+ * over the test table says what it is for: write the inputs of each edge and what you EXPECT to come out; the ✓ / ✗ row
+ * says whether the machine does it; fix the diagram, not what you expected, until everything is ✓; it is a draft until
  * «Aplicar». It is the same bubble as «Qué hay de nuevo» ({@link FeatureBubble}), shown once (it counts as seen when
  * the user ends it, {@code AppPreferences.machineTestHelpSeen}) and shown again by Ayuda ▸ «Ayuda del modo prueba»
  * ({@link #installMenuItem}) while the machine is being tested. One per machine tab. EDT only.

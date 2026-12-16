@@ -37,7 +37,8 @@ class TabStripTest {
 
     @BeforeEach
     void create() throws Exception {
-        // the strip reads its colours from the look and feel: pin a light one, whatever an earlier test of this JVM left
+        // the strip reads its colours from the look and feel: pin a light one, whatever an earlier test of this JVM
+        // left
         previousLookAndFeel = UIManager.getLookAndFeel();
         UIManager.setLookAndFeel(FlatLafInstaller.lookAndFeel("linux", false));
         Messages.initialize(Messages.SPANISH);

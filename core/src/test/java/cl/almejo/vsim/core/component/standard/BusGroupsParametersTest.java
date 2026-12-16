@@ -8,7 +8,9 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.GROU
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** A bus part's groups when its «Ancho» changes, and the text they are stored as: the same for Propiedades and the AI. */
+/**
+ * A bus part's groups when its «Ancho» changes, and the text they are stored as: the same for Propiedades and the AI.
+ */
 class BusGroupsParametersTest {
 
     private static Map<String, Object> bus(Object width, String groups) {

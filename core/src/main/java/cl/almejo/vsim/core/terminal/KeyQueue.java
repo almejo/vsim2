@@ -111,7 +111,9 @@ public final class KeyQueue {
         version++;
     }
 
-    /** Moves the cursor or deletes the byte after it, as Logisim's Keyboard does with its keys, or empties the queue. */
+    /**
+     * Moves the cursor or deletes the byte after it, as Logisim's Keyboard does with its keys, or empties the queue.
+     */
     public void edit(TypingEdit edit) {
         Objects.requireNonNull(edit, "edit");
         int cursorBefore = cursor;

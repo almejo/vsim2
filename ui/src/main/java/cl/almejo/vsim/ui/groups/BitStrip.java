@@ -28,9 +28,10 @@ import java.util.stream.Collectors;
 
 /**
  * The bit strip of the «Grupos» window (spec §2.3): one cell per bus bit, bit 31 on the left, in its pin's colour
- * (no fill, a dashed outline and a dimmed number when unused, outlined in the error colour when it is in two pins). A click on a cell, or Space on the cell
- * chosen with the arrow keys, moves the bit to the selected pin or takes it out ({@link GroupsDraft#toggleBit}); the
- * tooltip says where the bit goes. Colours are read from the scheme and the theme at every paint.
+ * (no fill, a dashed outline and a dimmed number when unused, outlined in the error colour when it is in two pins). A
+ * click on a cell, or Space on the cell chosen with the arrow keys, moves the bit to the selected pin or takes it out
+ * ({@link GroupsDraft#toggleBit}); the tooltip says where the bit goes. Colours are read from the scheme and the theme
+ * at every paint.
  */
 final class BitStrip extends JComponent {
 

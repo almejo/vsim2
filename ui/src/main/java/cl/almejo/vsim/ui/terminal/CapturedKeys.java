@@ -51,7 +51,10 @@ public final class CapturedKeys {
     /** What the window binds, asked so that a captured key never takes an application shortcut away. */
     public interface Shortcuts {
 
-        /** Whether {@code stroke} runs something of the window (a menu accelerator or a key binding) from {@code focused}. */
+        /**
+         * Whether {@code stroke} runs something of the window (a menu accelerator or a key binding) from
+         * {@code focused}.
+         */
         boolean isBound(KeyStroke stroke, java.awt.Component focused);
 
         /** Whether {@code stroke} is the window's paste shortcut (Ctrl+V by default). */
@@ -204,8 +207,8 @@ public final class CapturedKeys {
     }
 
     /**
-     * Enter, Retroceso, Tab, an arrow, Inicio, Fin, Supr or an F key: its bytes, or else its edit of the queue. An F key
-     * that sends nothing is left to the application (F5 still starts the simulation).
+     * Enter, Retroceso, Tab, an arrow, Inicio, Fin, Supr or an F key: its bytes, or else its edit of the queue. An F
+     * key that sends nothing is left to the application (F5 still starts the simulation).
      */
     private boolean pressSpecial(String target, SpecialKey key) {
         Optional<byte[]> bytes = encodingOf(target).encode(key);

@@ -44,7 +44,9 @@ public record MachineTransition(String id, String fromId, String toId, String co
         return new MachineTransition(id, fromId, toId, condition, newOutputs, loopSide);
     }
 
-    /** The same arrow with its loop drawn on {@code side} (empty: the placement of old files); no meaning off a loop. */
+    /**
+     * The same arrow with its loop drawn on {@code side} (empty: the placement of old files); no meaning off a loop.
+     */
     public MachineTransition withLoopSide(Optional<LoopSide> side) {
         return new MachineTransition(id, fromId, toId, condition, outputs, side);
     }

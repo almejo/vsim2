@@ -321,8 +321,8 @@ public final class CircuitDocument {
 
     /**
      * Adds or replaces a definition; its instances, and the instances of definitions that nest it, are reported as
-     * changed. A definition that would make the hierarchy recursive throws IllegalArgumentException and changes nothing.
-     * Use it through commands only.
+     * changed. A definition that would make the hierarchy recursive throws IllegalArgumentException and changes
+     * nothing. Use it through commands only.
      */
     public Optional<ComponentDefinition> putDefinition(ComponentDefinition definition) {
         DefinitionGraph.knownClosure(List.of(definition.id()),
@@ -551,7 +551,9 @@ public final class CircuitDocument {
         notifyUnlessBatching();
     }
 
-    /** Called by every record method: notes a change to the structure outside {@link #changeLiveValues}, then notifies. */
+    /**
+     * Called by every record method: notes a change to the structure outside {@link #changeLiveValues}, then notifies.
+     */
     private void notifyUnlessBatching() {
         if (liveValueDepth == 0) {
             pendingStructuralChange = true;

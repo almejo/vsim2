@@ -6,10 +6,10 @@ import cl.almejo.vsim.core.document.TextLabel;
 import java.util.Objects;
 
 /**
- * A free text on a machine's diagram, as a circuit's {@link TextLabel}: its top-left corner at {@code position} (diagram
- * units, pixels at 100 %), its text (one or more lines) and its {@link NoteStyle} ({@link NoteStyle#PLAIN} unless the
- * user gave it colours). Only a reminder for the reader: it takes no part in the simulation and never shows on the
- * piece's face.
+ * A free text on a machine's diagram, as a circuit's {@link TextLabel}: its top-left corner at {@code position}
+ * (diagram units, pixels at 100 %), its text (one or more lines) and its {@link NoteStyle} ({@link NoteStyle#PLAIN}
+ * unless the user gave it colours). Only a reminder for the reader: it takes no part in the simulation and never shows
+ * on the piece's face.
  */
 public record MachineText(String id, DiagramPoint position, String text, NoteStyle style) {
 

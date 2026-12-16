@@ -590,8 +590,8 @@ public final class MemoryEditorDialog {
 
     /**
      * «Volcar»: writes the words the simulation holds now (the initial ones when it has none) with a header. Refuses
-     * any file a memory of the document is linked to: VSim never writes those. The words come through a queued request; the file is written off the
-     * EDT and the future completes when it is done (or the user was told why not).
+     * any file a memory of the document is linked to: VSim never writes those. The words come through a queued request;
+     * the file is written off the EDT and the future completes when it is done (or the user was told why not).
      */
     CompletableFuture<Void> dumpTo(MemoryEditorPrompts.SaveChoice choice) {
         Path target = MemoryFileIo.withExtension(choice.path(), choice.format());

@@ -45,7 +45,9 @@ public final class LinkedMemoryWatcher {
 
     private final OpenDocument document;
     private final Map<ElementId, Fingerprint> seen = new HashMap<>();
-    /** A file that changed since it was read, waiting for a second poll that finds it the same (a save in two writes). */
+    /**
+     * A file that changed since it was read, waiting for a second poll that finds it the same (a save in two writes).
+     */
     private final Map<ElementId, Fingerprint> settling = new HashMap<>();
     private final Map<ElementId, LinkedFileProblem> problems = new HashMap<>();
     private final Listeners<Runnable> listeners = new Listeners<>();
@@ -88,7 +90,9 @@ public final class LinkedMemoryWatcher {
         return texts;
     }
 
-    /** The same problems as parts' problems, for the Problems panel and the canvas marks; document order is not kept. */
+    /**
+     * The same problems as parts' problems, for the Problems panel and the canvas marks; document order is not kept.
+     */
     public List<LinkedFileProblem> linkedFileProblems() {
         return new ArrayList<>(problems.values());
     }

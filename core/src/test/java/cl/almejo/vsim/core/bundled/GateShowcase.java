@@ -376,7 +376,9 @@ public final class GateShowcase {
         return outputRow - Math.floorDiv(SOURCE_SPACING * (inputs - 1), 2);
     }
 
-    /** The row of a gate's top when its cell starts at {@code top}: room above for the switches' and the gate's labels. */
+    /**
+     * The row of a gate's top when its cell starts at {@code top}: room above for the switches' and the gate's labels.
+     */
     private static int gateTopFor(String typeId, int inputs, int top) {
         return top - Math.min(-2, firstSourceRow(outputRow(typeId, inputs), inputs) - 3);
     }

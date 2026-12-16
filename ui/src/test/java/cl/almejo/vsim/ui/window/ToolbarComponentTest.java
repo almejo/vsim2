@@ -58,8 +58,8 @@ class ToolbarComponentTest {
     }
 
     /**
-     * V1: at a narrow width the real toolbar stays one row; what does not fit leaves the bar (it is not drawn) and is in
-     * the «»» popup, in the bar's order.
+     * V1: at a narrow width the real toolbar stays one row; what does not fit leaves the bar (it is not drawn) and is
+     * in the «»» popup, in the bar's order.
      */
     @Test
     void theRealToolbarKeepsOneRowAndTheHiddenControlsAreInTheOverflowPopupInOrder() {

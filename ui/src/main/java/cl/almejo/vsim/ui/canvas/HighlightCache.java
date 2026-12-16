@@ -94,7 +94,9 @@ public final class HighlightCache {
         return busPoints;
     }
 
-    /** Where each bus of {@code state} writes its value ({@link BusLabels}); the anchors once per revision and netlist. */
+    /**
+     * Where each bus of {@code state} writes its value ({@link BusLabels}); the anchors once per revision and netlist.
+     */
     public List<BusLabels.BusLabel> busLabels(RenderState state) {
         CircuitDocument document = state.document();
         Netlist netlist = state.netlist();

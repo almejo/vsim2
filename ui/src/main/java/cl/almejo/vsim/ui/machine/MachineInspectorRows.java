@@ -61,17 +61,19 @@ import java.util.function.UnaryOperator;
 /**
  * The right panel's «Propiedades» in a machine's tab (spec 2026-11-14 §1 «The machine tab», the mockup's panel): for
  * a selected state its name, its Moore outputs written {@code Z=1, Y=0} and «Estado inicial»; for an arrow where it
- * goes and its condition, with what is wrong in it; with nothing selected, the machine's own rows in order (Máquina, Entradas, Salidas, Pruebas, Problemas). A text applies on Enter or when the focus leaves it, each change one undo step; a wrong name or outputs text
- * only shows what is wrong, while a wrong condition is kept as written and says what is wrong (spec «a bad condition is
- * kept as text»). An arrow also has its Mealy outputs, and the machine's own rows say whether it is Moore, Mealy or
- * both. A change of the machine rebuilds the rows only when what they show changed (another element, another kind of
- * rows); otherwise it updates, in place, the fields that have no focus and no typing waiting for Enter, so what the
- * user is typing is never lost and the focus stays in the field after Enter. With nothing selected the machine's
- * rows also hold its pin list, «Como un bus» and «Flanco» ({@link MachinePinRows}); they refresh in place too.
- * A selected note shows its colour and «Editar texto». A state has a «Color» row of swatches («sin color» and the
- * eight colours, hito 3), which with several items selected colours all their states at once, in one undo step.
- * Under the rows, the problems of what is selected (what makes it glow), or with nothing selected the machine's
- * problems, each one with a «Ver» that shows it on the diagram; they follow every change and the running copy.
+ * goes and its condition, with what is wrong in it; with nothing selected, the machine's own rows in order (Máquina,
+ * Entradas, Salidas, Pruebas, Problemas). A text applies on Enter or when the focus leaves it, each change one undo
+ * step; a wrong name or outputs text only shows what is wrong, while a wrong condition is kept as written and says what
+ * is wrong (spec «a bad condition is kept as text»). An arrow also has its Mealy outputs, and the machine's own rows
+ * say whether it is Moore, Mealy or both. A change of the machine rebuilds the rows only when what they show changed
+ * (another element, another kind of rows); otherwise it updates, in place, the fields that have no focus and no typing
+ * waiting for Enter, so what the user is typing is never lost and the focus stays in the field after Enter. With
+ * nothing selected the machine's rows also hold its pin list, «Como un bus» and «Flanco» ({@link MachinePinRows}); they
+ * refresh in place too. A selected note shows its colour and «Editar texto». A state has a «Color» row of swatches
+ * («sin color» and the eight colours, hito 3), which with several items selected colours all their states at once, in
+ * one undo step. Under the rows, the problems of what is selected (what makes it glow), or with nothing selected the
+ * machine's problems, each one with a «Ver» that shows it on the diagram; they follow every change and the running
+ * copy.
  */
 final class MachineInspectorRows extends VerticalScrollPanel {
 

@@ -14,8 +14,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * One open circuit while the AI's edit runs on the editor thread ({@link cl.almejo.vsim.automation.EditHost#onCircuit}).
- * Only valid during that call: never keep it, never use it from another thread.
+ * One open circuit while the AI's edit runs on the editor thread
+ * ({@link cl.almejo.vsim.automation.EditHost#onCircuit}). Only valid during that call: never keep it, never use it from
+ * another thread.
  */
 public interface EditableCircuit {
 

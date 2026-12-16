@@ -92,8 +92,9 @@ final class YosysProbe {
     }
 
     /**
-     * Asks for the status and tells {@code listener}, on the event thread, what the status is now ({@link Status.Searching} when it is not known
-     * yet) and again when the check ends. A command checked before answers at once, with no second call.
+     * Asks for the status and tells {@code listener}, on the event thread, what the status is now
+     * ({@link Status.Searching} when it is not known yet) and again when the check ends. A command checked before
+     * answers at once, with no second call.
      */
     void requestStatus(AppPreferences preferences, Consumer<Status> listener) {
         String key = preferences.yosysCommand().orElse("");

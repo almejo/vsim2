@@ -23,7 +23,9 @@ import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
  */
 public final class ConstantPainter implements ComponentPainter {
 
-    /** Size of the value text; the shape's box is wide enough for the longest text of a width and format at this size. */
+    /**
+     * Size of the value text; the shape's box is wide enough for the longest text of a width and format at this size.
+     */
     static final float TEXT_SIZE = 9f;
     /** Length of the lead between the box and the pin, in pixels. */
     static final double LEAD = 5;

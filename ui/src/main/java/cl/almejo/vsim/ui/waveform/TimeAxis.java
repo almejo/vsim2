@@ -64,7 +64,9 @@ public final class TimeAxis {
         return cursor;
     }
 
-    /** The plot is {@code newWidth} pixels wide; the first positive width shows the last {@link #INITIAL_SPAN} units. */
+    /**
+     * The plot is {@code newWidth} pixels wide; the first positive width shows the last {@link #INITIAL_SPAN} units.
+     */
     public void setWidth(int newWidth) {
         width = Math.max(0, newWidth);
         if (!scaleChosen && width > 0) {
@@ -104,8 +106,9 @@ public final class TimeAxis {
     }
 
     /**
-     * Where the line of now, last at {@code previous}, is on its way to {@code placeX}: with the view still while that brings it closer, and
-     * where it was, the view moving instead, while it would take it away. Out of sight it goes to its place at once.
+     * Where the line of now, last at {@code previous}, is on its way to {@code placeX}: with the view still while that
+     * brings it closer, and where it was, the view moving instead, while it would take it away. Out of sight it goes to
+     * its place at once.
      */
     private double walkedX(long previous, long now, double placeX) {
         double previousX = xOf(previous);
@@ -231,7 +234,10 @@ public final class TimeAxis {
         return Messages.format("waveform.time", format(time));
     }
 
-    /** Where a click at {@code x} puts the cursor: the nearest of {@code edgeTimes} within {@link #SNAP_PIXELS}, else the time under x. */
+    /**
+     * Where a click at {@code x} puts the cursor: the nearest of {@code edgeTimes} within {@link #SNAP_PIXELS}, else
+     * the time under x.
+     */
     public long snap(double x, Collection<Long> edgeTimes) {
         long result = Math.round(timeAt(x));
         double nearest = Double.POSITIVE_INFINITY;

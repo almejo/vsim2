@@ -582,7 +582,10 @@ final class TipCircuits {
         return builder.document;
     }
 
-    /** «Editar el texto en el lugar»: a switch and an LED labelled {@code label}, for «Probarlo» to rename it (the picture is a capture). */
+    /**
+     * «Editar el texto en el lugar»: a switch and an LED labelled {@code label}, for «Probarlo» to rename it (the
+     * picture is a capture).
+     */
     private static CircuitDocument editInPlace(String label) {
         Builder builder = new Builder("Editar el texto en el lugar");
         builder.switchAt(2, 3, "A", true);
@@ -620,8 +623,8 @@ final class TipCircuits {
 
     /**
      * «Pasa tu máquina a flip-flops y compuertas», after: {@link #stateMachine} with the machine's part replaced by
-     * the component «Convertir a circuito…» builds from it (Gray code, D flip-flops): the same pins, in the same places,
-     * so every wire stays.
+     * the component «Convertir a circuito…» builds from it (Gray code, D flip-flops): the same pins, in the same
+     * places, so every wire stays.
      */
     private static CircuitDocument stateMachineConverted() {
         return stateMachineCircuit(true);

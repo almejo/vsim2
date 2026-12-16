@@ -153,7 +153,8 @@ public final class ShortcutCatalog {
         // Ver ▸ Presentar
         window(entries, "view.aiPresent", "action.aiPresent", MenuId.VIEW, null);
         window(entries, "view.showUsedShortcuts", "action.showUsedShortcuts", MenuId.VIEW, null);
-        // Herramientas: the editor's tools (their ids keep the «view.» prefix of 0.8, so saved key bindings still apply)
+        // Herramientas: the editor's tools (their ids keep the «view.» prefix of 0.8, so saved key bindings still
+        // apply)
         window(entries, "view.selectTool", "action.toolSelect", MenuId.TOOLS, null);
         window(entries, "view.frameTool", "action.toolFrame", MenuId.TOOLS, null);
         window(entries, "view.stickyNoteTool", "action.toolStickyNote", MenuId.TOOLS, null);

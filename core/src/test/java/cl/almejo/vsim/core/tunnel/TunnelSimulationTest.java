@@ -55,7 +55,9 @@ class TunnelSimulationTest {
         return circuit.place(StandardComponentTypes.SWITCH, x, y, Map.of("value", value));
     }
 
-    /** Switch (out at x+4, y+1) → instance of the tunnel buffer (a at x+4, y+1; y at x+8, y+1) → LED (in at x+8, y+1). */
+    /**
+     * Switch (out at x+4, y+1) → instance of the tunnel buffer (a at x+4, y+1; y at x+8, y+1) → LED (in at x+8, y+1).
+     */
     private Component switchThroughBufferToLed(int x, int y, String value) {
         switchAt(x, y, value);
         circuit.place(SubcircuitTypes.typeIdOf(TUNNEL_BUFFER), x + 4, y - 1, Map.of());

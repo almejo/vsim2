@@ -147,7 +147,9 @@ class EveryViewFeatureInEveryPaneTest {
         service.close();
     }
 
-    /** Each extension of part B and whether it paints or listens in the panes (else it must simply leave them alone). */
+    /**
+     * Each extension of part B and whether it paints or listens in the panes (else it must simply leave them alone).
+     */
     static Stream<Arguments> extensions() {
         return Stream.of(
                 Arguments.of("Buscar", (Function<LibraryService, EditorExtension>) libraryService ->

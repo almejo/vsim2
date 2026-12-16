@@ -357,7 +357,9 @@ public final class AutomationApi {
         return () -> listeners.remove(listener);
     }
 
-    /** {@code listener} hears every task as «Presentar» shows it (spec §5) until the returned runnable takes it back. */
+    /**
+     * {@code listener} hears every task as «Presentar» shows it (spec §5) until the returned runnable takes it back.
+     */
     public Runnable addPresentationListener(PresentationListener listener) {
         Objects.requireNonNull(listener, "listener");
         presentationListeners.add(listener);
@@ -373,8 +375,8 @@ public final class AutomationApi {
      * after the pause) or {@code PROPOSED} («Paso a paso»: shown as a ghost, then {@link #awaitStep}); {@code receipt}
      * says {@code applied} false for a proposed step. All or nothing, as one undo step (spec §10; see
      * {@link EditService#edit(EditRequest)}). With a line the AI says about what comes and why ({@link #say}): shown
-     * only once VSim accepted the edit (with its ghost, or before the step's pause in «De corrido»), never for a refused
-     * one or a retry. A call that only validates says nothing. See {@link PresentationService#edit(EditRequest,
+     * only once VSim accepted the edit (with its ghost, or before the step's pause in «De corrido»), never for a
+     * refused one or a retry. A call that only validates says nothing. See {@link PresentationService#edit(EditRequest,
      * Optional)}.
      */
     public PresentedEdit editStep(EditRequest request, Optional<String> narration) {
@@ -424,7 +426,9 @@ public final class AutomationApi {
         return presentation.awaitStep(taskId, wait);
     }
 
-    /** «Siguiente ▸»: writes the task's proposed step as it was shown, or discards it as stale. Off the editor thread. */
+    /**
+     * «Siguiente ▸»: writes the task's proposed step as it was shown, or discards it as stale. Off the editor thread.
+     */
     public void nextStep(String taskId) {
         presentation.next(taskId);
     }
@@ -620,7 +624,9 @@ public final class AutomationApi {
         return edits.endTask(taskId, keepLayoutGuides);
     }
 
-    /** «Detener»: stops the task; its applied edits stay, its proposed step is dropped and its next ones are refused. */
+    /**
+     * «Detener»: stops the task; its applied edits stay, its proposed step is dropped and its next ones are refused.
+     */
     public void stopTask(String taskId) {
         presentation.stop(taskId);
         questions.withdrawTask(taskId);

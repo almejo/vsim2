@@ -330,8 +330,8 @@ public final class ParameterForm extends JPanel {
     }
 
     /**
-     * Review M-2: with «Números: Sin signo» a Switch's negative decimal «Valor» is read as its bits (on 8 bits, {@code -1}
-     * is {@code 255}), so going back to «Sin signo» keeps the value instead of refusing it.
+     * Review M-2: with «Números: Sin signo» a Switch's negative decimal «Valor» is read as its bits (on 8 bits,
+     * {@code -1} is {@code 255}), so going back to «Sin signo» keeps the value instead of refusing it.
      */
     private void readNegativeValueAsUnsigned(Map<String, Object> values) {
         if (!type.id().equals(StandardComponentTypes.SWITCH)
@@ -599,7 +599,10 @@ public final class ParameterForm extends JPanel {
         return labels.get(parameterName).isVisible() && cells.get(parameterName).isVisible();
     }
 
-    /** Current editor contents (hidden parameters keep their value); invalid spinner text is returned as the typed string so validation can report it. */
+    /**
+     * Current editor contents (hidden parameters keep their value); invalid spinner text is returned as the typed
+     * string so validation can report it.
+     */
     public Map<String, Object> rawValues() {
         Map<String, Object> values = new LinkedHashMap<>();
         for (ParameterSpec parameter : type.parameters()) {
@@ -624,8 +627,9 @@ public final class ParameterForm extends JPanel {
     }
 
     /**
-     * What is wrong with the current contents, if anything: a parameter that cannot be read, or a problem the type's own
-     * check finds across parameters (a constant that does not fit its width). The editor at fault is marked as an error.
+     * What is wrong with the current contents, if anything: a parameter that cannot be read, or a problem the type's
+     * own check finds across parameters (a constant that does not fit its width). The editor at fault is marked as an
+     * error.
      */
     public Optional<String> validationError() {
         editors.values().forEach(editor -> editor.putClientProperty(OUTLINE_PROPERTY, null));
@@ -660,7 +664,9 @@ public final class ParameterForm extends JPanel {
         return value != null && parameter.normalizeIfValid(value).isPresent();
     }
 
-    /** Rewrites each text editor with its normalized text ({@code 0x00ff} becomes {@code 0xFF}); unreadable text stays. */
+    /**
+     * Rewrites each text editor with its normalized text ({@code 0x00ff} becomes {@code 0xFF}); unreadable text stays.
+     */
     public void showNormalizedText() {
         for (ParameterSpec parameter : type.parameters()) {
             JComponent editor = editors.get(parameter.name());

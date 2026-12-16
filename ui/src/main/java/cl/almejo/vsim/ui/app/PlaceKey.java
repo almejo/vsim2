@@ -8,9 +8,9 @@ import java.util.Optional;
 /**
  * Which part a feature that outlives one tab means (spec §10.7): the part {@code component} of the circuit
  * {@code document}, on the circuit itself ({@code definitionId} empty) or inside the definition {@code definitionId}
- * with the values of the instance at {@code contextPath} (empty: «Sin valores»). The same id on the circuit and inside a
- * component, or inside two pieces of one component, are different parts; two tabs showing the same piece mean the same
- * part. The document is compared by identity (an {@link OpenDocument} is one open circuit).
+ * with the values of the instance at {@code contextPath} (empty: «Sin valores»). The same id on the circuit and inside
+ * a component, or inside two pieces of one component, are different parts; two tabs showing the same piece mean the
+ * same part. The document is compared by identity (an {@link OpenDocument} is one open circuit).
  */
 public record PlaceKey(OpenDocument document, Optional<String> definitionId, Optional<String> contextPath,
                        ElementId component) {

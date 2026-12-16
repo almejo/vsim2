@@ -67,7 +67,9 @@ class WaveformPainterTest {
         return image;
     }
 
-    /** The row {@code p1} of {@code snapshot} as a plain waveform: a usable handle at its time, no edges, no pointer. */
+    /**
+     * The row {@code p1} of {@code snapshot} as a plain waveform: a usable handle at its time, no edges, no pointer.
+     */
     private static void paintPlain(Graphics2D graphics, WaveformSnapshot snapshot, TimeAxis axis, ColorScheme colors,
                                    Map<String, String> formats, Map<String, LongFunction<String>> valueNames,
                                    Map<String, LongFunction<java.util.Optional<StateColor>>> valueColors) {

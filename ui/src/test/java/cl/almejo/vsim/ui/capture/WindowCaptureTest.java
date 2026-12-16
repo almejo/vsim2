@@ -134,7 +134,9 @@ class WindowCaptureTest {
         assertThat(image.getHeight()).isEqualTo(2 * panes.getHeight());
     }
 
-    /** Both window captures paint the canvas «for print» (spec assumption 7): chrome not shown in captures stays out. */
+    /**
+     * Both window captures paint the canvas «for print» (spec assumption 7): chrome not shown in captures stays out.
+     */
     @Test
     void theWindowCapturesLeaveOutTheHandlesNotShownInCaptures() throws Exception {
         CircuitCanvas canvas = view.canvasPanes().panes().getFirst();

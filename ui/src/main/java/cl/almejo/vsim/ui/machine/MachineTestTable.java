@@ -39,8 +39,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * The tests of a machine in «Modo prueba» (hito 4, task 5), where the wave strip goes: a tab per test (✓ or ✗ in its
- * title and an «×» that deletes it; double click renames it, its menu duplicates or deletes it; a «+» tab after the last
- * one adds a test, as in a browser), a summary line, and a grid shaped like the wave strip
+ * title and an «×» that deletes it; double click renames it, its menu duplicates or deletes it; a «+» tab after the
+ * last one adds a test, as in a browser), a summary line, and a grid shaped like the wave strip
  * ({@link MachineTestTableGrid}): the inputs you give, the state, each output with what you expected of it, and ✓ or
  * ✗, edge by edge; a «+» after its last column adds a column.
  * <p>

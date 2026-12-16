@@ -306,7 +306,9 @@ public final class AppPreferences {
         }
     }
 
-    /** The accessibility lens's shape (Preferencias, Accesibilidad, Lupa): a circle by default, or a rounded rectangle. */
+    /**
+     * The accessibility lens's shape (Preferencias, Accesibilidad, Lupa): a circle by default, or a rounded rectangle.
+     */
     public enum LensShape {
         ROUND, RECTANGLE;
 
@@ -876,8 +878,8 @@ public final class AppPreferences {
     // --- M6.2 tidy wires ---
 
     /**
-     * The options of Editar ▸ Ordenar circuito: separating, aligning and straightening on, stubs and merges on, detours off until the
-     * user turns them on.
+     * The options of Editar ▸ Ordenar circuito: separating, aligning and straightening on, stubs and merges on, detours
+     * off until the user turns them on.
      */
     public CircuitTidyOptions tidyOptions() {
         return new CircuitTidyOptions(flag(TIDY_SEPARATE_OVERLAPS, true),
@@ -1037,7 +1039,9 @@ public final class AppPreferences {
 
     // --- Buscar en el circuito: match options ---
 
-    /** «Aa» of the find bar and the component tree's filter: match upper and lower case (and accents). Off by default. */
+    /**
+     * «Aa» of the find bar and the component tree's filter: match upper and lower case (and accents). Off by default.
+     */
     public boolean findMatchCase() {
         return node.getBoolean(FIND_MATCH_CASE, false);
     }
@@ -1063,7 +1067,9 @@ public final class AppPreferences {
 
     // --- Circuito desde expresiones ---
 
-    /** «Simplificar» of «Circuito desde expresiones»: minimize the outputs, not build them as written. On by default. */
+    /**
+     * «Simplificar» of «Circuito desde expresiones»: minimize the outputs, not build them as written. On by default.
+     */
     public boolean simplifyExpressions() {
         return node.getBoolean(SIMPLIFY_EXPRESSIONS, true);
     }

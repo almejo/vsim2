@@ -140,9 +140,9 @@ public final class OpenDocument implements AutoCloseable {
     /** The pins each applied command left unconnected and that are still loose ({@link #loosenedPins()}). */
     private final Map<Command, Set<PinRef>> loosenedByCommand = new LinkedHashMap<>();
     /**
-     * The value each switch was given (a click, an undo or redo of one, a value typed or tried in the circuit) until the
-     * simulation publishes it: a click before that toggles from here, not from a snapshot that does not have the value
-     * yet. Cleared from the simulation thread.
+     * The value each switch was given (a click, an undo or redo of one, a value typed or tried in the circuit) until
+     * the simulation publishes it: a click before that toggles from here, not from a snapshot that does not have the
+     * value yet. Cleared from the simulation thread.
      */
     private final Map<ElementId, Value> unpublishedValues = new ConcurrentHashMap<>();
     /** The push buttons pressed and not yet let go (simulation ids), by any pane, window or place of this document. */
@@ -293,8 +293,8 @@ public final class OpenDocument implements AutoCloseable {
     /**
      * Opens the body of {@code definitionId} as a place of this document, showing the values of the instance at
      * {@code contextPath} (empty: «Sin valores»; a path that is not one of its instances falls back to the first one,
-     * else «Sin valores», as when an instance goes). Places of one definition share one working copy, made when the first
-     * opens and dropped when the last {@linkplain #close() closes}. On a body place it opens from its document.
+     * else «Sin valores», as when an instance goes). Places of one definition share one working copy, made when the
+     * first opens and dropped when the last {@linkplain #close() closes}. On a body place it opens from its document.
      *
      * @throws IllegalArgumentException when the document has no such definition
      */
@@ -392,10 +392,10 @@ public final class OpenDocument implements AutoCloseable {
 
     /**
      * What applied inside edits could not carry into the bodies that contain their definition (spec §6.2 c), under
-     * every place each of those bodies is used: a pin left unconnected ({@link ConnectivityProblem.Cause#LOOSENED_BY_SHAPE_CHANGE})
-     * or a new pin put elsewhere ({@link ConnectivityProblem.Cause#PIN_PLACED_ELSEWHERE}), with the piece's path
-     * ({@code c31/c3}) and the pin's position in that body. A body place has its document's. Part of
-     * {@link #connectivityProblems()}.
+     * every place each of those bodies is used: a pin left unconnected
+     * ({@link ConnectivityProblem.Cause#LOOSENED_BY_SHAPE_CHANGE}) or a new pin put elsewhere
+     * ({@link ConnectivityProblem.Cause#PIN_PLACED_ELSEWHERE}), with the piece's path ({@code c31/c3}) and the pin's
+     * position in that body. A body place has its document's. Part of {@link #connectivityProblems()}.
      */
     public List<ConnectivityProblem> insideProblems() {
         if (body != null) {
@@ -1359,8 +1359,8 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /**
-     * Chooses the simulation speed: one undo step of the circuit (a body tab's choice goes to its parent circuit), saved
-     * with the file. The same speed again does nothing.
+     * Chooses the simulation speed: one undo step of the circuit (a body tab's choice goes to its parent circuit),
+     * saved with the file. The same speed again does nothing.
      */
     public void setSpeed(double unitsPerMillisecond) {
         if (body != null) {
@@ -1856,7 +1856,9 @@ public final class OpenDocument implements AutoCloseable {
         return simulation.latestStep();
     }
 
-    /** The next pending event time as of the latest snapshot (empty: the circuit is stable); read after the snapshot. */
+    /**
+     * The next pending event time as of the latest snapshot (empty: the circuit is stable); read after the snapshot.
+     */
     public OptionalLong latestNextEventTime() {
         return simulation.latestNextEventTime();
     }
@@ -1971,8 +1973,9 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /**
-     * Writes format v2 atomically (temporary file + move); on failure, a read-only target included, nothing changes. A document that could not be
-     * reopened (an instance whose definition is missing) fails with an IOException before anything is written.
+     * Writes format v2 atomically (temporary file + move); on failure, a read-only target included, nothing changes. A
+     * document that could not be reopened (an instance whose definition is missing) fails with an IOException before
+     * anything is written.
      */
     public void save(Path target) throws IOException {
         if (body != null) {

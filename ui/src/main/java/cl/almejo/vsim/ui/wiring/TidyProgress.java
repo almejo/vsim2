@@ -14,7 +14,9 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
 
-/** The small window of a tidy that takes long: «Ordenando circuito…», a bar, the stage with its count and «Cancelar». */
+/**
+ * The small window of a tidy that takes long: «Ordenando circuito…», a bar, the stage with its count and «Cancelar».
+ */
 public interface TidyProgress {
 
     /** Shows the stage being computed and how far it is ({@code total} 0 when unknown). */

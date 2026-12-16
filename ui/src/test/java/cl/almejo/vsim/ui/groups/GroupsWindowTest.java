@@ -536,7 +536,9 @@ class GroupsWindowTest {
         assertThat(preview.getParent().getParent().getPreferredSize().height).isLessThanOrEqualTo(170);
     }
 
-    /** Fix round 4: the dialog follows its content when the pins change, taller with more of them, shorter with less. */
+    /**
+     * Fix round 4: the dialog follows its content when the pins change, taller with more of them, shorter with less.
+     */
     @Test
     void theDialogsHeightFollowsThePins() {
         GroupsWindow window = windowFor(splitter(8, "0-3|4-7"));

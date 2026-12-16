@@ -44,10 +44,10 @@ import java.util.function.Supplier;
 /**
  * Archivo ▸ Importar ▸ «Verilog…»: opens the import window ({@link VerilogImportPanel}), and then either runs Yosys
  * on the chosen {@code .v} / {@code .sv} files or reads a JSON the user made with Yosys. Yosys runs off the event
- * thread ({@link ImportJob}): first a quick pass that finds the modules (the user is asked only when more than one could
- * be the main one), then the pass that makes the circuit; a JSON is read the same way. The drawing is made off the
- * event thread too, and opens as a new unsaved document named after the module. Notes (and Yosys's warnings) go to the
- * shared import report; errors in the Verilog are listed with their lines and nothing is imported.
+ * thread ({@link ImportJob}): first a quick pass that finds the modules (the user is asked only when more than one
+ * could be the main one), then the pass that makes the circuit; a JSON is read the same way. The drawing is made off
+ * the event thread too, and opens as a new unsaved document named after the module. Notes (and Yosys's warnings) go to
+ * the shared import report; errors in the Verilog are listed with their lines and nothing is imported.
  */
 public final class VerilogImportExtension implements EditorExtension {
 
@@ -143,7 +143,9 @@ public final class VerilogImportExtension implements EditorExtension {
                 request -> begin(request, view), close));
     }
 
-    /** What the window asks of the outside: the choosers (remembering the folder), the command editor, the clipboard. */
+    /**
+     * What the window asks of the outside: the choosers (remembering the folder), the command editor, the clipboard.
+     */
     private VerilogImportPanel.Actions windowActions(AppPreferences preferences) {
         return new VerilogImportPanel.Actions() {
             @Override

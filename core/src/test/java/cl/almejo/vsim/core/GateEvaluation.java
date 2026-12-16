@@ -18,7 +18,9 @@ public final class GateEvaluation {
     private GateEvaluation() {
     }
 
-    /** What {@code type} (specialized for {@code parameters}) drives on its last pin with {@code inputs} on the others. */
+    /**
+     * What {@code type} (specialized for {@code parameters}) drives on its last pin with {@code inputs} on the others.
+     */
     public static Value output(ComponentType type, Map<String, Object> parameters, List<Value> inputs) {
         ComponentType specialized = type.specializedFor(parameters);
         Behavior behavior = specialized.createBehavior(parameters);

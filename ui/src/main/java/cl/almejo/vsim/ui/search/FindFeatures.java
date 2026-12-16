@@ -59,8 +59,8 @@ import java.util.function.Supplier;
 public final class FindFeatures {
 
     /**
-     * Client property of a component with a filter field of its own: a {@link Runnable} that focuses it. Ctrl+F with the
-     * focus inside that component runs it instead of opening the bar.
+     * Client property of a component with a filter field of its own: a {@link Runnable} that focuses it. Ctrl+F with
+     * the focus inside that component runs it instead of opening the bar.
      */
     public static final String FILTER_FOCUS_PROPERTY = "vsim.find.focusFilter";
 
@@ -114,7 +114,9 @@ public final class FindFeatures {
                 JComponent::requestFocusInWindow);
     }
 
-    /** {@code focusOwner} tells where the keyboard focus is; {@code focuser} gives it to a component (tests fake both). */
+    /**
+     * {@code focusOwner} tells where the keyboard focus is; {@code focuser} gives it to a component (tests fake both).
+     */
     FindFeatures(EditorView view, Supplier<java.awt.Component> focusOwner, Consumer<JComponent> focuser) {
         this.view = view;
         this.openDocument = view.openDocument();

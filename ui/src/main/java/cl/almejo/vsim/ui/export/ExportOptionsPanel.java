@@ -15,7 +15,10 @@ import java.awt.Component;
 import java.nio.file.Path;
 import java.util.Optional;
 
-/** The accessory of the export dialog: the PNG scale (off while SVG is chosen), the white background and the sticky notes. */
+/**
+ * The accessory of the export dialog: the PNG scale (off while SVG is chosen), the white background and the sticky
+ * notes.
+ */
 public final class ExportOptionsPanel extends JPanel {
 
     private static final Integer[] SCALES = {1, 2, 4};

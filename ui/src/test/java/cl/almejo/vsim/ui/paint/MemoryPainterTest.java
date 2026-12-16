@@ -86,7 +86,9 @@ class MemoryPainterTest {
         return count;
     }
 
-    /** Pixels within {@code tolerance} of {@code color} on every channel (a thin dashed line is never fully covered). */
+    /**
+     * Pixels within {@code tolerance} of {@code color} on every channel (a thin dashed line is never fully covered).
+     */
     private static int countPixelsNear(BufferedImage image, Color color, int tolerance) {
         int count = 0;
         for (int x = 0; x < image.getWidth(); x++) {

@@ -25,8 +25,8 @@ public final class ImportMenu {
     }
 
     /**
-     * Adds {@code item} at the end of the «Importar» submenu of {@code file}. A missing submenu is made first in the group it
-     * shares with «Exportar» ({@link ImportExportGroup}), after the saving items.
+     * Adds {@code item} at the end of the «Importar» submenu of {@code file}. A missing submenu is made first in the
+     * group it shares with «Exportar» ({@link ImportExportGroup}), after the saving items.
      *
      * @return what takes the item back; it also removes the submenu and its separator once the submenu is empty
      */

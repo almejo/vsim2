@@ -83,7 +83,9 @@ public interface EdgeHandle {
         return false;
     }
 
-    /** The pointer left the handle (to the canvas or off it): forget what {@link #hoverMoved} noted. Nothing by default. */
+    /**
+     * The pointer left the handle (to the canvas or off it): forget what {@link #hoverMoved} noted. Nothing by default.
+     */
     default void hoverEnded() {
     }
 

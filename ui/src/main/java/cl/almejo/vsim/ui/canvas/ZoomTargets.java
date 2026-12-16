@@ -55,7 +55,9 @@ public final class ZoomTargets {
         return new ViewState(Viewport.clampZoom(zoom), current.centerX(), current.centerY());
     }
 
-    /** The scale that makes {@code size} fill {@code room}; infinite when either has no size (it constrains nothing). */
+    /**
+     * The scale that makes {@code size} fill {@code room}; infinite when either has no size (it constrains nothing).
+     */
     private static double zoomToFit(double size, double room) {
         if (size <= 0 || room <= 0) {
             return Double.POSITIVE_INFINITY;

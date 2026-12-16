@@ -15,7 +15,9 @@ public final class DefinitionGraph {
     private DefinitionGraph() {
     }
 
-    /** The definitions {@code rootIds} need, roots included; an unknown id or a cycle throws IllegalArgumentException. */
+    /**
+     * The definitions {@code rootIds} need, roots included; an unknown id or a cycle throws IllegalArgumentException.
+     */
     public static List<ComponentDefinition> closure(Collection<String> rootIds,
                                                     Function<String, Optional<ComponentDefinition>> lookup) {
         return walk(rootIds, lookup, false);

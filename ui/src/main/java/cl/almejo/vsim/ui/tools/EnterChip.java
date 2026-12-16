@@ -70,7 +70,9 @@ final class EnterChip {
         return true;
     }
 
-    /** True when the chip is shown and {@code gridPosition} is on it: a press there enters, so the pointer is a hand. */
+    /**
+     * True when the chip is shown and {@code gridPosition} is on it: a press there enters, so the pointer is a hand.
+     */
     boolean isUnder(ToolContext context, Point2D gridPosition) {
         return current(context).filter(shown -> contains(context, shown, gridPosition)).isPresent();
     }
@@ -128,8 +130,8 @@ final class EnterChip {
     }
 
     /**
-     * True when {@code gridPosition} is in the convex hull of the instance's extent and its chip: the chip reaches only a
-     * few pixels into the extent's corner, so a pointer heading for it in a straight line from the drawn shape leaves
+     * True when {@code gridPosition} is in the convex hull of the instance's extent and its chip: the chip reaches only
+     * a few pixels into the extent's corner, so a pointer heading for it in a straight line from the drawn shape leaves
      * the extent beside the chip; inside the hull every such line stays.
      */
     private static boolean insideReach(ToolContext context, Component instance, Point2D gridPosition) {
@@ -158,7 +160,9 @@ final class EnterChip {
         return true;
     }
 
-    /** True when every corner is on or to the left of the line from {@code first} to {@code second}, and not all on it. */
+    /**
+     * True when every corner is on or to the left of the line from {@code first} to {@code second}, and not all on it.
+     */
     private static boolean isHullEdge(double[][] corners, int first, int second) {
         boolean someOff = false;
         for (double[] corner : corners) {

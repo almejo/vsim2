@@ -51,7 +51,8 @@ class SevenSegmentsBusInputTest {
 
     /**
      * A display of {@code width} bits. {@code bits[k]} is the value of a source on bit pin k ({@code null}: nothing
-     * connected); {@code busBits} likewise feeds a joiner whose bus goes to the display's bus pin ({@code null}: no bus).
+     * connected); {@code busBits} likewise feeds a joiner whose bus goes to the display's bus pin ({@code null}: no
+     * bus).
      */
     private SimulationSnapshot simulate(int width, String[] bits, String[] busBits) {
         List<FlatComponent> components = new ArrayList<>();

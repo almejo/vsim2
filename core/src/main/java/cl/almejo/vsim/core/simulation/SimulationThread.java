@@ -1390,7 +1390,9 @@ public final class SimulationThread implements AutoCloseable {
         }
     }
 
-    /** A logged click repeated going forward after a rewind gives its «Valor» back to the document, as a rewind does. */
+    /**
+     * A logged click repeated going forward after a rewind gives its «Valor» back to the document, as a rewind does.
+     */
     private void tellLiveValuesReplayed() {
         Map<String, Map<String, Object>> values = engine.takeLiveValuesReplayed();
         if (!values.isEmpty()) {

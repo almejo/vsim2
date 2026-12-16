@@ -9,8 +9,8 @@ import java.util.Locale;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * How a machine's arrows tell how to write their conditions (hand test of hito 2, round 2: the English «after a slash go the
- * arrow's outputs» read badly): short and natural in both languages, with the slash notation's example.
+ * How a machine's arrows tell how to write their conditions (hand test of hito 2, round 2: the English «after a slash
+ * go the arrow's outputs» read badly): short and natural in both languages, with the slash notation's example.
  */
 class MachineHintTextTest {
 

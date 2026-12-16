@@ -39,7 +39,9 @@ final class MachineTextPainting {
         return new TextLabel(new ElementId(text.id()), GridPoint.ORIGIN, text.text(), text.style());
     }
 
-    /** The box {@code text} takes (its lines, and its padding when it has a background or a border), in diagram units. */
+    /**
+     * The box {@code text} takes (its lines, and its padding when it has a background or a border), in diagram units.
+     */
     static Rectangle2D box(MachineText text) {
         Rectangle2D box = LabelLayout.noteBox(asLabel(text));
         return new Rectangle2D.Double(box.getX() + text.position().x(), box.getY() + text.position().y(),

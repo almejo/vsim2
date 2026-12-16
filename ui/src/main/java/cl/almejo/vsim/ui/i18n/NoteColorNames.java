@@ -10,8 +10,8 @@ public final class NoteColorNames {
     }
 
     /**
-     * The visible name of {@code color} as {@code role}: {@code NONE} is «Automático» for the text (the scheme's colour)
-     * and «Ninguno» for the background and the border.
+     * The visible name of {@code color} as {@code role}: {@code NONE} is «Automático» for the text (the scheme's
+     * colour) and «Ninguno» for the background and the border.
      */
     public static String of(NoteStyle.Role role, NoteColor color) {
         return Messages.text(switch (color) {

@@ -14,8 +14,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Flip-flops with the real CLR and PRE pins (their «clearAndPreset» parameter) wired to an input: the machine's RST goes
- * to its first state, the all-zero code, only when every flip-flop is cleared by it and none is preset.
+ * Flip-flops with the real CLR and PRE pins (their «clearAndPreset» parameter) wired to an input: the machine's RST
+ * goes to its first state, the all-zero code, only when every flip-flop is cleared by it and none is preset.
  */
 class InferenceResetPinsTest {
 

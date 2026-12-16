@@ -81,7 +81,9 @@ public final class StatusBar extends JPanel {
     private final List<JComponent> activities = new ArrayList<>();
     /** What extensions always show (the AI's state), in the stable zone at the right end. */
     private final List<JComponent> indicators = new ArrayList<>();
-    /** What extensions show of the simulation's state (history meter, step text), right after the time and the speed. */
+    /**
+     * What extensions show of the simulation's state (history meter, step text), right after the time and the speed.
+     */
     private final JPanel simulationIndicators = new JPanel(
             new MigLayout("insets 0, gap " + SIMULATION_INDICATOR_GAP, "", "[grow, center]"));
     /** The zoom control, at the very end (after the indicators); null until the window gives it. */
@@ -192,9 +194,9 @@ public final class StatusBar extends JPanel {
 
     /**
      * Says why a part paused the simulation ({@code latest}, read after the snapshot shown last): while it stays
-     * paused, «Simulación detenida en t = 120: «consola» recibió «=120»». Once a snapshot shows the simulation past that
-     * time, running or stepped, the pause is over and is not said again, not even when the user pauses later; a newer
-     * pause is.
+     * paused, «Simulación detenida en t = 120: «consola» recibió «=120»». Once a snapshot shows the simulation past
+     * that time, running or stepped, the pause is over and is not said again, not even when the user pauses later; a
+     * newer pause is.
      */
     public void showPauseNotice(Optional<PauseNotice> latest) {
         if (latest.isEmpty()) {
@@ -291,7 +293,9 @@ public final class StatusBar extends JPanel {
         onShortCircuitsClicked(action, () -> "");
     }
 
-    /** As {@link #onShortCircuitsClicked(Runnable)}; the tooltip ends with {@code key} (read when the pointer enters). */
+    /**
+     * As {@link #onShortCircuitsClicked(Runnable)}; the tooltip ends with {@code key} (read when the pointer enters).
+     */
     public void onShortCircuitsClicked(Runnable action, Supplier<String> key) {
         clickKey = key;
         shortCircuits.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -597,7 +601,9 @@ public final class StatusBar extends JPanel {
         }
     }
 
-    /** Takes the lasting notice of {@code owner} away (its state is over) without running its button; nothing when none. */
+    /**
+     * Takes the lasting notice of {@code owner} away (its state is over) without running its button; nothing when none.
+     */
     public void hideLastingNotice(Object owner) {
         LastingNotice notice = lastingNotices.remove(owner);
         if (notice != null) {

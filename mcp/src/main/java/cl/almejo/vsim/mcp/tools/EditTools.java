@@ -355,7 +355,9 @@ final class EditTools {
 
     // --- the tool ---
 
-    /** The presets a PlacePart typeId may be, from the registry: what each places and sets (explicit parameters win). */
+    /**
+     * The presets a PlacePart typeId may be, from the registry: what each places and sets (explicit parameters win).
+     */
     static String presetsHint() {
         StringBuilder hint = new StringBuilder("PlacePart typeId also takes these presets (your parameters override "
                 + "theirs): ");

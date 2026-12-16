@@ -14,7 +14,10 @@ import java.util.function.Function;
  */
 final class CannotSaveNotices {
 
-    /** The owner key of this notice in a status bar: the recovery-write notice has its own, and they never hide each other. */
+    /**
+     * The owner key of this notice in a status bar: the recovery-write notice has its own, and they never hide each
+     * other.
+     */
     static final String OWNER = "cannotSave";
 
     private final Function<OpenDocument, List<StatusBar>> statusBarsOf;

@@ -293,7 +293,8 @@ class ColorSchemesTest {
 
     @Test
     void theStateFillsAreTheShadesChosenWithTheUser() {
-        // the swatch sheets of hito 3 (2026-11-17): orange became pink and the dark yellow was lightened, then darkened (2026-11-16) so the dark gold warning ring shows on it
+        // the swatch sheets of hito 3 (2026-11-17): orange became pink and the dark yellow was lightened, then darkened
+        // (2026-11-16) so the dark gold warning ring shows on it
         Map<StateColor, Integer> light = Map.of(StateColor.RED, 0xF4B6B6, StateColor.PINK, 0xF7B5DD,
                 StateColor.YELLOW, 0xF7EAA0, StateColor.GREEN, 0xB7E1B5, StateColor.TURQUOISE, 0xA8E0DC,
                 StateColor.BLUE, 0xB3D1F2, StateColor.VIOLET, 0xD2BFEA, StateColor.GREY, 0xD5D5D5);

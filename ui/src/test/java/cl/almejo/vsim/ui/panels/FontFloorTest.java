@@ -7,7 +7,9 @@ import java.awt.Font;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Fonts derived smaller keep 9 px or more only while the interface size is under 100 %; from 100 % up nothing changes. */
+/**
+ * Fonts derived smaller keep 9 px or more only while the interface size is under 100 %; from 100 % up nothing changes.
+ */
 class FontFloorTest {
 
     private static final Font TEN_PIXELS = new Font(Font.SANS_SERIF, Font.PLAIN, 10);

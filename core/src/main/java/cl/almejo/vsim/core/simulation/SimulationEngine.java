@@ -254,9 +254,9 @@ public final class SimulationEngine {
      * «Reiniciar» (M6.1-B): simulates {@code circuit} from scratch at time 0 — every component new (flip-flops at
      * Q = 0, clocks from their start), no event left from before, the waveforms cleared and started again at t = 0 —
      * except that every switch and input pin keeps the value it has now ({@link Behavior#setValue}); a push button
-     * starts released. The channels are bound as in {@link #update(FlatCircuit, Map)}. A circuit rejected by validation throws IllegalArgumentException
-     * and leaves the engine untouched; a failure while initializing the components leaves it reset (time 0, switches
-     * not restored).
+     * starts released. The channels are bound as in {@link #update(FlatCircuit, Map)}. A circuit rejected by validation
+     * throws IllegalArgumentException and leaves the engine untouched; a failure while initializing the components
+     * leaves it reset (time 0, switches not restored).
      */
     public void restart(FlatCircuit circuit, Map<String, String> channels) {
         validate(circuit);
@@ -791,10 +791,10 @@ public final class SimulationEngine {
 
     /**
      * Hands components the new {@linkplain cl.almejo.vsim.core.component.ParameterSpec#liveValue() live values} of
-     * their raw parameters {@code parametersById} (a Switch's «Valor» set by a click, its undo or redo) without building
-     * anything again: the circuit, its nets and its token stay, a switch drives the new value now unless it drives it
-     * already (the click reached the engine first) and the zero-delay effects apply now. An id that is gone, or whose
-     * parameters differ in more than live values, is skipped (only {@link #update} can apply those).
+     * their raw parameters {@code parametersById} (a Switch's «Valor» set by a click, its undo or redo) without
+     * building anything again: the circuit, its nets and its token stay, a switch drives the new value now unless it
+     * drives it already (the click reached the engine first) and the zero-delay effects apply now. An id that is gone,
+     * or whose parameters differ in more than live values, is skipped (only {@link #update} can apply those).
      *
      * @return whether some component shows another state after it (false: every value was driven already)
      */

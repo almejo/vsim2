@@ -46,7 +46,9 @@ final class LibraryFollower {
         replace(after, before);
     }
 
-    /** Saves {@code replacement} when the library still holds {@code expected}; nothing when it has no such component. */
+    /**
+     * Saves {@code replacement} when the library still holds {@code expected}; nothing when it has no such component.
+     */
     private void replace(Optional<DefinitionBundle> expected, Optional<DefinitionBundle> replacement) {
         if (expected.isEmpty() || replacement.isEmpty()) {
             return;

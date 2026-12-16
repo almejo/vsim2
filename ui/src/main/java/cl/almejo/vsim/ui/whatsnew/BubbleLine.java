@@ -142,7 +142,10 @@ sealed interface BubbleLine {
             return Optional.empty();
         }
 
-        /** The name of the command-palette entry of {@code action} with the id {@code entryId} («Preferencias ▸ General»). */
+        /**
+         * The name of the command-palette entry of {@code action} with the id {@code entryId} («Preferencias ▸
+         * General»).
+         */
         static Optional<String> paletteEntryName(Action action, String entryId) {
             if (!(action.getValue(Actions.PALETTE_ENTRIES) instanceof List<?> entries)) {
                 return Optional.empty();

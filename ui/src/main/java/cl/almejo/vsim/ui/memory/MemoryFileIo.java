@@ -41,7 +41,9 @@ public final class MemoryFileIo {
     private MemoryFileIo() {
     }
 
-    /** Reads {@code file} (UTF-8, any line ends, optional BOM) with the format that recognizes it, VSim's by default. */
+    /**
+     * Reads {@code file} (UTF-8, any line ends, optional BOM) with the format that recognizes it, VSim's by default.
+     */
     public static MemoryFile read(Path file) throws Unreadable {
         String text;
         try {

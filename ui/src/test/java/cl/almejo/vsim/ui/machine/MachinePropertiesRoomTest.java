@@ -65,7 +65,9 @@ class MachinePropertiesRoomTest {
         Messages.initialize(Messages.SPANISH);
     }
 
-    /** Two inputs and an output used, an input and an output in no arrow: «en 2 flechas», «en ninguna flecha», «Quitar». */
+    /**
+     * Two inputs and an output used, an input and an output in no arrow: «en 2 flechas», «en ninguna flecha», «Quitar».
+     */
     private static StateMachine detector() {
         List<MachineState> states = List.of(
                 new MachineState("a", "INICIO", new DiagramPoint(0, 0), List.of()),

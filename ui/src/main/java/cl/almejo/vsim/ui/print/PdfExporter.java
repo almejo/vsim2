@@ -7,9 +7,9 @@ import java.util.concurrent.CompletableFuture;
 public interface PdfExporter {
 
     /**
-     * Writes every page of {@code pages} to {@code target}; an earlier file there is replaced only on success. The future
-     * completes exceptionally with the cause on failure, and with a {@link java.util.concurrent.CancellationException}
-     * when {@code progress} asked to stop.
+     * Writes every page of {@code pages} to {@code target}; an earlier file there is replaced only on success. The
+     * future completes exceptionally with the cause on failure, and with a
+     * {@link java.util.concurrent.CancellationException} when {@code progress} asked to stop.
      */
     CompletableFuture<Void> export(PagePainter pages, Path target, ProgressListener progress);
 

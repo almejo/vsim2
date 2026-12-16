@@ -62,7 +62,8 @@ public final class ConnectivityChecks {
 
     /**
      * The problems the editor shows: one per outer terminal whose interface element is unconnected inside, at any
-     * depth, and one per wire end left at a user component's edge where no pin is; a fresh immutable list. Definitions are compiled once and reported separately per instance.
+     * depth, and one per wire end left at a user component's edge where no pin is; a fresh immutable list. Definitions
+     * are compiled once and reported separately per instance.
      */
     public static List<ConnectivityProblem> problems(CircuitDocument document, ComponentTypeRegistry registry) {
         return check(document, registry, false);

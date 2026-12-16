@@ -94,7 +94,8 @@ final class FakeCircuitHost extends FakeAutomationHost {
             this.registry = BASE_REGISTRY.copy();
             this.registry.addResolver(SubcircuitTypes.resolverFor(document));
             this.history = new History(document);
-            // Like OpenDocument.contentVersion(): every edit, undo and redo moves it, a save or a switch click does not.
+            // Like OpenDocument.contentVersion(): every edit, undo and redo moves it, a save or a switch click does
+            // not.
             history.addListener(changed -> {
                 Command top = changed.undoCommand().orElse(null);
                 if (top != lastTop) {

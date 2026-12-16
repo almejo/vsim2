@@ -1048,8 +1048,9 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
     }
 
     /**
-     * After the user panned or zoomed: the diagram is brought back if it left the view ({@link PanLimits#toKeepInSight}:
-     * a quarter of the view of it stays, or all of a small one), yet room beside it to draw new states is left.
+     * After the user panned or zoomed: the diagram is brought back if it left the view
+     * ({@link PanLimits#toKeepInSight}: a quarter of the view of it stays, or all of a small one), yet room beside it
+     * to draw new states is left.
      */
     private void keepDiagramInSight() {
         if (getWidth() > 0 && getHeight() > 0) {

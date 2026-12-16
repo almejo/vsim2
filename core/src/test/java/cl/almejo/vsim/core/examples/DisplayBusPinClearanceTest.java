@@ -30,8 +30,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The 7-segment displays' bus input was added to existing types (M7 follow-up): a pin joins any wire or pin on its point,
- * so a circuit saved before could change meaning. No bundled example and no test fixture saved before it
+ * The 7-segment displays' bus input was added to existing types (M7 follow-up): a pin joins any wire or pin on its
+ * point, so a circuit saved before could change meaning. No bundled example and no test fixture saved before it
  * (the new curated circuits in examples/ use that pin on purpose) may have anything on that new pin, in its own body
  * or in the body of any component it defines.
  */

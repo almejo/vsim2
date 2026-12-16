@@ -110,8 +110,9 @@ public final class MovePreview {
 
     /**
      * The parts and frames {@code ids} names (the rest, wires above all, are not translated: nobody outlines them),
-     * where moving them by the delta would put them (read-only: the document is not touched); none for a zero delta, as the preview shows nothing then. For the canvas overlays that follow a drag,
-     * such as the sheets' cut outline ({@link cl.almejo.vsim.ui.tools.Tool#movingElements}).
+     * where moving them by the delta would put them (read-only: the document is not touched); none for a zero delta, as
+     * the preview shows nothing then. For the canvas overlays that follow a drag, such as the sheets' cut outline
+     * ({@link cl.almejo.vsim.ui.tools.Tool#movingElements}).
      */
     public static List<DocumentElement> movedElements(ToolContext context, Set<ElementId> ids, int deltaX,
                                                       int deltaY) {
@@ -127,7 +128,9 @@ public final class MovePreview {
         return List.copyOf(moved);
     }
 
-    /** The wires the plan for that delta stretches, moves whole or removes (drawn by the preview, not by the canvas). */
+    /**
+     * The wires the plan for that delta stretches, moves whole or removes (drawn by the preview, not by the canvas).
+     */
     public Set<ElementId> hiddenWires(ToolContext context, Set<ElementId> ids, int deltaX, int deltaY) {
         if (deltaX == 0 && deltaY == 0) {
             return Set.of();

@@ -8,8 +8,8 @@ import cl.almejo.vsim.core.value.BitState;
 import cl.almejo.vsim.core.value.Value;
 
 /**
- * Shows an N-bit value: the bus input (pin N) when any of its bits is not Z, else the N one-bit inputs combined (pin 0 =
- * least significant bit). A bus with some Z bits is shown as it is, Z bits included.
+ * Shows an N-bit value: the bus input (pin N) when any of its bits is not Z, else the N one-bit inputs combined (pin 0
+ * = least significant bit). A bus with some Z bits is shown as it is, Z bits included.
  */
 final class SevenSegmentsDisplayBehavior implements Behavior {
 
