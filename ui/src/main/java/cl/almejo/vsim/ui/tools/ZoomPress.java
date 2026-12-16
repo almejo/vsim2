@@ -57,35 +57,38 @@ public final class ZoomPress {
         this.pointer = pointer;
     }
 
-    /**
-     * A press of {@code button} ({@link CanvasMouseEvent#PRIMARY} or {@link CanvasMouseEvent#SECONDARY}, the same
-     * numbers as {@link java.awt.event.MouseEvent}'s buttons 1 and 3) at {@code at}.
-     */
-    public static ZoomPress start(Point2D at, int button, boolean shiftDown, boolean altDown, Dimension pane) {
-        Point2D pressed = new Point2D.Double(at.getX(), at.getY());
-        return new ZoomPress(pressed, button, button == CanvasMouseEvent.SECONDARY || shiftDown || altDown,
-                clamped(pressed, pane));
+    /** Whether a press of {@code button} with these modifiers zooms out: Shift, Alt or the secondary button do. */
+    public static boolean zoomsOut(int button, boolean shiftDown, boolean altDown) {
+        return button == CanvasMouseEvent.SECONDARY || shiftDown || altDown;
     }
 
-    /** The pointer moved to {@code at}; true when this move made the press a drag. */
-    public boolean drag(Point2D at, Dimension pane) {
+    /**
+     * A press of {@code button} ({@link CanvasMouseEvent#PRIMARY} or {@link CanvasMouseEvent#SECONDARY}, the same
+     * numbers as {@link java.awt.event.MouseEvent}'s buttons 1 and 3) at {@code at}; {@code zoomsOut} is what
+     * {@link #zoomsOut} says for it.
+     */
+    public static ZoomPress start(Point2D at, int button, boolean zoomsOut, Dimension pane) {
+        Point2D pressed = new Point2D.Double(at.getX(), at.getY());
+        return new ZoomPress(pressed, button, zoomsOut, clamped(pressed, pane));
+    }
+
+    /** The pointer moved to {@code at}. */
+    public void drag(Point2D at, Dimension pane) {
         pointer = clamped(at, pane);
-        if (!movedAway && (Math.abs(at.getX() - pressPoint.getX()) >= DRAG_THRESHOLD
-                || Math.abs(at.getY() - pressPoint.getY()) >= DRAG_THRESHOLD)) {
+        if (Math.abs(at.getX() - pressPoint.getX()) >= DRAG_THRESHOLD
+                || Math.abs(at.getY() - pressPoint.getY()) >= DRAG_THRESHOLD) {
             movedAway = true;
-            return true;
         }
-        return false;
     }
 
     /** Whether the press frames a rectangle once it moves (only the primary button does). */
-    public boolean primary() {
+    public boolean isPrimary() {
         return button == CanvasMouseEvent.PRIMARY;
     }
 
     /** The rectangle being dragged, clamped to the pane; empty before the threshold and for the secondary button. */
     public Optional<Rectangle2D> band() {
-        if (!movedAway || !primary()) {
+        if (!movedAway || !isPrimary()) {
             return Optional.empty();
         }
         return Optional.of(new Rectangle2D.Double(Math.min(pressPoint.getX(), pointer.getX()),

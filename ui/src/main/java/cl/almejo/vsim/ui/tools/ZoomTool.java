@@ -36,8 +36,8 @@ public final class ZoomTool implements Tool {
         if (event.button() == CanvasMouseEvent.MIDDLE) {
             return;
         }
-        press = Optional.of(ZoomPress.start(event.screenPosition(), event.button(), event.shiftDown(),
-                event.altDown(), context.viewSize()));
+        press = Optional.of(ZoomPress.start(event.screenPosition(), event.button(),
+                ZoomPress.zoomsOut(event.button(), event.shiftDown(), event.altDown()), context.viewSize()));
     }
 
     @Override
@@ -45,10 +45,9 @@ public final class ZoomTool implements Tool {
         if (press.isEmpty()) {
             return;
         }
-        if (press.get().drag(event.screenPosition(), context.viewSize()) && press.get().primary()) {
-            show(context, CanvasCursor.CROSSHAIR);
-        }
+        press.get().drag(event.screenPosition(), context.viewSize());
         if (band() != null) {
+            show(context, CanvasCursor.CROSSHAIR);
             context.repaint();
         }
     }

@@ -34,8 +34,8 @@ final class MachineZoomGesture {
         if (SwingUtilities.isMiddleMouseButton(event)) {
             return;
         }
-        press = Optional.of(ZoomPress.start(event.getPoint(), event.getButton(), event.isShiftDown(),
-                event.isAltDown(), canvas.getSize()));
+        press = Optional.of(ZoomPress.start(event.getPoint(), event.getButton(),
+                ZoomPress.zoomsOut(event.getButton(), event.isShiftDown(), event.isAltDown()), canvas.getSize()));
     }
 
     void dragged(MouseEvent event) {

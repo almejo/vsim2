@@ -20,7 +20,8 @@ class ZoomPressTest {
     private final Viewport viewport = new Viewport();
 
     private static ZoomPress press(int button, boolean shiftDown, boolean altDown) {
-        return ZoomPress.start(new Point2D.Double(100, 100), button, shiftDown, altDown, PANE);
+        return ZoomPress.start(new Point2D.Double(100, 100), button, ZoomPress.zoomsOut(button, shiftDown, altDown),
+                PANE);
     }
 
     @Test
@@ -48,9 +49,9 @@ class ZoomPressTest {
     void aPrimaryDragPastTheThresholdFramesARegionClampedToThePane() {
         ZoomPress press = press(CanvasMouseEvent.PRIMARY, false, false);
 
-        assertThat(press.drag(new Point2D.Double(103, 103), PANE)).as("not yet past 5 px").isFalse();
+        press.drag(new Point2D.Double(103, 103), PANE);
         assertThat(press.band()).isEmpty();
-        assertThat(press.drag(new Point2D.Double(900, 400), PANE)).as("now a rectangle").isTrue();
+        press.drag(new Point2D.Double(900, 400), PANE);
 
         assertThat(press.band()).contains(new Rectangle2D.Double(100, 100, 700, 300));
         assertThat(press.release(viewport, PANE)).hasValueSatisfying(release ->
