@@ -8,6 +8,8 @@ import cl.almejo.vsim.core.component.standard.WiringTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.Probe;
+import cl.almejo.vsim.core.document.ProbeTarget;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Frame;
@@ -96,6 +98,7 @@ final class TipCircuits {
         builders.put("restart.vsim", TipCircuits::restart);
         builders.put("breakpoint.vsim", TipCircuits::breakpoint);
         builders.put("rewind.vsim", TipCircuits::rewind);
+        builders.put("drag-now.vsim", TipCircuits::dragNow);
         builders.put("short-circuit.vsim", TipCircuits::shortCircuit);
         builders.put("truth-table.vsim", TipCircuits::truthTable);
         builders.put("circuit-from-expressions.vsim", TipCircuits::circuitFromExpressions);
@@ -787,6 +790,21 @@ final class TipCircuits {
         builder.counterAt(10, 3);
         builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(10, 14), 0, NO_PARAMETERS, "");
         builder.wire(10, 14, 20, 14, 20, 10);
+        return builder.document;
+    }
+
+    /** «Arrastra la línea roja»: the same clock and counter, with their waves already in the panel to drag over. */
+    private static CircuitDocument dragNow() {
+        Builder builder = new Builder("Arrastra la línea roja");
+        builder.counterAt(10, 3);
+        Component clock = builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(10, 14), 0, NO_PARAMETERS, "");
+        builder.wire(10, 14, 20, 14, 20, 10);
+        Component counter = builder.document.components().stream()
+                .filter(candidate -> candidate.typeId().equals(StandardComponentTypes.COUNTER)).findFirst()
+                .orElseThrow();
+        builder.document.setProbes(List.of(
+                new Probe("p1", new ProbeTarget.PinTarget(clock.id(), 0), "reloj"),
+                new Probe("p2", new ProbeTarget.PinTarget(counter.id(), 5), "cuenta")));
         return builder.document;
     }
 

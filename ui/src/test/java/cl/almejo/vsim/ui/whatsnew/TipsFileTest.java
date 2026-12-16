@@ -206,6 +206,25 @@ class TipsFileTest {
     }
 
     @Test
+    void draggingTheRedLineHasACircuitTipRightAfterRewindingThatNamesTheHistoryKey() {
+        List<Tip> tips = TipsFile.load();
+        Tip tip = tips.stream().filter(candidate -> candidate.id().equals("dragNow")).findFirst().orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("drag-now.vsim");
+        assertThat(tips.indexOf(tip)).isEqualTo(
+                tips.indexOf(tips.stream().filter(candidate -> candidate.id().equals("rewind")).findFirst()
+                        .orElseThrow()) + 1);
+        for (Locale locale : List.of(Locale.forLanguageTag("es"), Locale.ENGLISH)) {
+            assertThat(Messages.bundle(locale).getString("tip.dragNow.text")).contains("{simulation.keepHistory}");
+        }
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.dragNow.title"))
+                .isEqualTo("Arrastra la línea roja de las ondas");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.dragNow.title"))
+                .isEqualTo("Drag the red line of the waveforms");
+    }
+
+    @Test
     void tipIdsAreUnique() {
         assertThatThrownBy(() -> TipsFile.parse(List.of(
                 "a | image | t | x | one.png | - | -",
