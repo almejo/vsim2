@@ -88,6 +88,11 @@ final class ShapeCanvasPainter {
 
     /** Everything under the callouts, in the box's local pixels, then the callouts on top in screen pixels. */
     void paint(Graphics graphics) {
+        paintBoxPixels(graphics);
+        paintCalloutPixels(graphics);
+    }
+
+    private void paintBoxPixels(Graphics graphics) {
         Graphics2D surface = (Graphics2D) graphics.create();
         try {
             ColorScheme scheme = canvas.colors.get();
@@ -113,24 +118,32 @@ final class ShapeCanvasPainter {
             surface.setColor(scheme.selection());
             paintCoincidences(surface, scheme);
             paintOffEdgePins(surface);
-            if (canvas.tool == ShapeTool.NODES || canvas.isNodeTool()) {
-                paintNodes(surface);
-            }
-            if (canvas.tool == ShapeTool.CURVE) {
-                paintCurveTool(surface, scheme);
-            }
-            if (canvas.nodeAction() == ShapeTool.ADD_NODE) {
-                paintInsertion(surface);
-            } else if (canvas.nodeAction() == ShapeTool.REMOVE_NODE) {
-                paintRemoval(surface, scheme);
-            }
-            if (canvas.bandShown()) {
-                paintBand(surface, scheme);
-            }
-            paintPathInProgress(surface, scheme);
+            paintToolMarks(surface, scheme);
         } finally {
             surface.dispose();
         }
+    }
+
+    /** What the active tool shows over the figures: nodes, the curve tool's marks, the band, the path being drawn. */
+    private void paintToolMarks(Graphics2D surface, ColorScheme scheme) {
+        if (canvas.tool == ShapeTool.NODES || canvas.isNodeTool()) {
+            paintNodes(surface);
+        }
+        if (canvas.tool == ShapeTool.CURVE) {
+            paintCurveTool(surface, scheme);
+        }
+        if (canvas.nodeAction() == ShapeTool.ADD_NODE) {
+            paintInsertion(surface);
+        } else if (canvas.nodeAction() == ShapeTool.REMOVE_NODE) {
+            paintRemoval(surface, scheme);
+        }
+        if (canvas.bandShown()) {
+            paintBand(surface, scheme);
+        }
+        paintPathInProgress(surface, scheme);
+    }
+
+    private void paintCalloutPixels(Graphics graphics) {
         Graphics2D overlay = (Graphics2D) graphics.create();
         try {
             overlay.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

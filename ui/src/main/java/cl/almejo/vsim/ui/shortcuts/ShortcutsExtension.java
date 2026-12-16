@@ -68,9 +68,16 @@ public final class ShortcutsExtension implements EditorExtension {
     }
 
     private static Map<String, Action> builtInActions(EditorView view) {
+        Map<String, Action> map = new LinkedHashMap<>();
+        putFileAndEditActions(map, view);
+        putViewActions(map, view);
+        putSimulationAndWindowActions(map, view.actions());
+        return map;
+    }
+
+    private static void putFileAndEditActions(Map<String, Action> map, EditorView view) {
         EditorActions actions = view.actions();
         SelectionActions selection = view.selectionActions();
-        Map<String, Action> map = new LinkedHashMap<>();
         map.put("file.new", actions.newDocument());
         map.put("file.open", actions.open());
         map.put("file.save", actions.save());
@@ -91,6 +98,10 @@ public final class ShortcutsExtension implements EditorExtension {
         map.put("edit.selectAll", selection.selectAll());
         map.put("edit.label", view.labelFeatures().actions().editLabel());
         map.putAll(actions.moveActions());
+    }
+
+    private static void putViewActions(Map<String, Action> map, EditorView view) {
+        EditorActions actions = view.actions();
         map.put("view.circuitTree", view.leftColumn().toggleAction(LeftColumn.Section.CIRCUIT));
         map.put("view.palette", view.leftColumn().toggleAction(LeftColumn.Section.PALETTE));
         map.put("view.properties", view.inspectorToggleAction(InspectorPanel.PROPERTIES));
@@ -109,6 +120,9 @@ public final class ShortcutsExtension implements EditorExtension {
         map.put("view.centerView", actions.centerView());
         map.put("view.nextProblem", view.problems().nextProblem());
         map.put("view.previousProblem", view.problems().previousProblem());
+    }
+
+    private static void putSimulationAndWindowActions(Map<String, Action> map, EditorActions actions) {
         map.put("simulation.start", actions.start());
         map.put("simulation.pause", actions.pause());
         map.put("simulation.startOrPause", actions.startOrPause());
@@ -126,7 +140,6 @@ public final class ShortcutsExtension implements EditorExtension {
         map.put("window.closeComponents", actions.closeComponents());
         map.put("window.reopenClosedTab", actions.reopenClosedTab());
         map.put("window.closeWindow", actions.closeWindow());
-        return map;
     }
 
     /**

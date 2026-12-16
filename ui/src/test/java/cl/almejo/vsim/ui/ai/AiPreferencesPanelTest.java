@@ -153,7 +153,7 @@ class AiPreferencesPanelTest {
         preferences.setAiPort(freePort());
         AiServerService service = new AiServerService(preferences, new AutomationApi(new NoDocuments()),
                 new FakeAiTasks(), Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(),
-                Runnable::run, Clock.systemUTC());
+                new AiServerService.ServerRuntime(Runnable::run, Clock.systemUTC()));
         AiPreferencesPanel panel = new AiPreferencesPanel(preferences, service, copied::add);
         try {
             AiStateHeader header = panel.header().orElseThrow();

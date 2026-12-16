@@ -106,6 +106,19 @@ final class AiStatusFeatures {
                 () -> Animations.enabled(view.services().preferences()));
 
         closeButton.setToolTipText(Messages.text("ai.status.close"));
+        this.thinking = new ThinkingWatch(nanoClock, this::quiet, this::refreshThinking);
+        wireButtons();
+        buildStrip();
+        this.removeStrip = view.statusBar().addActivity(strip);
+
+        this.removeOverlay = EveryPane.addOverlay(view, glow);
+        this.removeServiceListener = service.addListener(new ServiceEvents());
+        this.pendingProposals = proposals.pending().size();
+        this.removeProposalsListener = proposals.addListener(this::followProposals);
+        view.services().preferences().addListener(preferencesListener);
+    }
+
+    private void wireButtons() {
         stopButton.addActionListener(event -> {
             if (shown != null) {
                 service.stopTask(shown.taskId());
@@ -114,12 +127,14 @@ final class AiStatusFeatures {
         undoButton.addActionListener(event -> undo());
         showButton.addActionListener(event -> changedBounds().ifPresent(bounds -> view.canvas().travelTo(bounds)));
         closeButton.addActionListener(event -> hide());
-        this.thinking = new ThinkingWatch(nanoClock, this::quiet, this::refreshThinking);
         answerButton.addActionListener(event -> {
             if (answerButton.isShowing()) {
                 answerPopup.show(answerButton, 0, -answerPopup.getPreferredSize().height);
             }
         });
+    }
+
+    private void buildStrip() {
         thinkingLabel.setVisible(false);
         questionLabel.setVisible(false);
         answerButton.setVisible(false);
@@ -133,80 +148,76 @@ final class AiStatusFeatures {
         strip.add(closeButton, "hidemode 3");
         strip.setOpaque(false);
         strip.setVisible(false);
-        this.removeStrip = view.statusBar().addActivity(strip);
+    }
 
-        this.removeOverlay = EveryPane.addOverlay(view, glow);
-        this.removeServiceListener = service.addListener(new AiServerService.Listener() {
-            @Override
-            public void taskStarted(TaskInfo task) {
-                if (isThisCircuit(task)) {
-                    // a wire being drawn would land on what the AI changes: it goes, as a tool change would
-                    view.interruptGestures().ifPresent(view.statusBar()::showNotice);
-                    show(task, Phase.RUNNING);
-                }
+    /** What the server says about the AI's tasks, shown in the strip when it is about this circuit. */
+    private final class ServiceEvents implements AiServerService.Listener {
+        @Override
+        public void taskStarted(TaskInfo task) {
+            if (isThisCircuit(task)) {
+                // a wire being drawn would land on what the AI changes: it goes, as a tool change would
+                view.interruptGestures().ifPresent(view.statusBar()::showNotice);
+                show(task, Phase.RUNNING);
             }
+        }
 
-            @Override
-            public void taskEnded(TaskInfo task, Set<String> changedElementIds) {
-                if (isThisCircuit(task)) {
-                    lastChanged = changedElementIds.stream().map(ElementId::new).collect(Collectors.toSet());
-                    finished(task, Phase.ENDED);
-                    glow.show(lastChanged);
-                    showWhatChanged();
-                }
+        @Override
+        public void taskEnded(TaskInfo task, Set<String> changedElementIds) {
+            if (isThisCircuit(task)) {
+                lastChanged = changedElementIds.stream().map(ElementId::new).collect(Collectors.toSet());
+                finished(task, Phase.ENDED);
+                glow.show(lastChanged);
+                showWhatChanged();
             }
+        }
 
-            @Override
-            public void taskStopped(TaskInfo task, TaskStopReason reason) {
-                if (isThisCircuit(task)) {
-                    lastChanged = Set.of();
-                    finished(task, reason == TaskStopReason.AI_SILENT ? Phase.SILENT : Phase.STOPPED);
-                }
+        @Override
+        public void taskStopped(TaskInfo task, TaskStopReason reason) {
+            if (isThisCircuit(task)) {
+                lastChanged = Set.of();
+                finished(task, reason == TaskStopReason.AI_SILENT ? Phase.SILENT : Phase.STOPPED);
             }
+        }
 
-            @Override
-            public void narrated(Narration narration) {
-                if (shown != null && shown.taskId().equals(narration.taskId())) {
-                    thinking.heard();
-                    said(narration.text());
-                }
-            }
-
-            @Override
-            public void requestServed() {
+        @Override
+        public void narrated(Narration narration) {
+            if (shown != null && shown.taskId().equals(narration.taskId())) {
                 thinking.heard();
+                said(narration.text());
             }
+        }
 
-            @Override
-            public void questionAsked(Question question) {
-                if (shown != null && shown.taskId().equals(question.taskId()) && running) {
-                    thinking.heard();
-                    asked(question);
-                }
-            }
+        @Override
+        public void requestServed() {
+            thinking.heard();
+        }
 
-            @Override
-            public void questionClosed(String taskId, String questionId, boolean answered) {
-                if (openQuestion != null && openQuestion.questionId().equals(questionId)) {
-                    thinking.heard();
-                    asked(null);
-                }
+        @Override
+        public void questionAsked(Question question) {
+            if (shown != null && shown.taskId().equals(question.taskId()) && running) {
+                thinking.heard();
+                asked(question);
             }
+        }
 
-            @Override
-            public void questionUnattended(String taskId, String questionId, Duration silentFor) {
-                if (openQuestion != null && openQuestion.questionId().equals(questionId)) {
-                    questionSilence = silentFor;
-                    if (questionCard != null) {
-                        questionCard.unattendedFor(silentFor);
-                    }
-                    showStatusText();
-                }
+        @Override
+        public void questionClosed(String taskId, String questionId, boolean answered) {
+            if (openQuestion != null && openQuestion.questionId().equals(questionId)) {
+                thinking.heard();
+                asked(null);
             }
-        });
-        this.pendingProposals = proposals.pending().size();
-        this.removeProposalsListener = proposals.addListener(this::followProposals);
-        view.services().preferences().addListener(preferencesListener);
+        }
+
+        @Override
+        public void questionUnattended(String taskId, String questionId, Duration silentFor) {
+            if (openQuestion != null && openQuestion.questionId().equals(questionId)) {
+                questionSilence = silentFor;
+                if (questionCard != null) {
+                    questionCard.unattendedFor(silentFor);
+                }
+                showStatusText();
+            }
+        }
     }
 
     private boolean isThisCircuit(TaskInfo task) {

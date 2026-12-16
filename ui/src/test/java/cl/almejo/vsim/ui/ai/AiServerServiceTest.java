@@ -77,7 +77,8 @@ class AiServerServiceTest {
                     public void accept() {
                         gate.add("accept");
                     }
-                }, SessionPort.none(), serverThread, Clock.systemDefaultZone());
+                }, SessionPort.none(),
+                new AiServerService.ServerRuntime(serverThread, Clock.systemDefaultZone()));
         preferences.setAiPort(freePort());
         try {
             restarting.activate();
@@ -131,7 +132,8 @@ class AiServerServiceTest {
                         }
                         gate.add("accept");
                     }
-                }, SessionPort.none(), serverThread, Clock.systemDefaultZone());
+                }, SessionPort.none(),
+                new AiServerService.ServerRuntime(serverThread, Clock.systemDefaultZone()));
         preferences.setAiPort(freePort());
         try {
             overtaken[0].activate();

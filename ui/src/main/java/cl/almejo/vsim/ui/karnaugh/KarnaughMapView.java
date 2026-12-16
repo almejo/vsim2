@@ -103,47 +103,10 @@ final class KarnaughMapView extends JComponent {
         this.output = output;
         this.showGroups = showGroups;
         this.animations = animations;
-        MouseAdapter mouse = new MouseAdapter() {
-            @Override
-            public void mouseMoved(MouseEvent event) {
-                pointAt(event.getPoint());
-            }
-
-            @Override
-            public void mouseExited(MouseEvent event) {
-                hover.setRow(-1);
-            }
-
-            @Override
-            public void mousePressed(MouseEvent event) {
-                if (editable()) {
-                    practicePress(event.getPoint(), (event.getModifiersEx() & InputEvent.CTRL_DOWN_MASK) != 0);
-                } else if (!practising()) {
-                    clickAt(event.getPoint());
-                }
-            }
-
-            @Override
-            public void mouseDragged(MouseEvent event) {
-                practiceDrag(event.getPoint());
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent event) {
-                practiceRelease(event.getPoint());
-            }
-        };
+        MouseAdapter mouse = new MapMouse();
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
-        addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusLost(FocusEvent event) {
-                keyboardActive = false;
-                stretch = null;
-                updateAnimation();
-                repaint();
-            }
-        });
+        addFocusListener(new MapFocus());
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
                 updateAnimation();
@@ -152,6 +115,49 @@ final class KarnaughMapView extends JComponent {
         keyboard.bindKeys();
         setOpaque(false);
         setFocusable(false);
+    }
+
+    /** Hover, press, drag and release go to the practice or the click of the map. */
+    private final class MapMouse extends MouseAdapter {
+        @Override
+        public void mouseMoved(MouseEvent event) {
+            pointAt(event.getPoint());
+        }
+
+        @Override
+        public void mouseExited(MouseEvent event) {
+            hover.setRow(-1);
+        }
+
+        @Override
+        public void mousePressed(MouseEvent event) {
+            if (editable()) {
+                practicePress(event.getPoint(), (event.getModifiersEx() & InputEvent.CTRL_DOWN_MASK) != 0);
+            } else if (!practising()) {
+                clickAt(event.getPoint());
+            }
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent event) {
+            practiceDrag(event.getPoint());
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent event) {
+            practiceRelease(event.getPoint());
+        }
+    }
+
+    /** A map that loses the focus stops showing the keyboard's cursor. */
+    private final class MapFocus extends FocusAdapter {
+        @Override
+        public void focusLost(FocusEvent event) {
+            keyboardActive = false;
+            stretch = null;
+            updateAnimation();
+            repaint();
+        }
     }
 
     int output() {

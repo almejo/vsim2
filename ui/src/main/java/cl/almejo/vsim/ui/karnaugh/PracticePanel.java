@@ -206,24 +206,9 @@ final class PracticePanel extends JPanel {
 
         int required = requiredCount(spec, output, form);
         int uncovered = result.uncoveredRows().size();
-        if (required == 0) {
-            counter.setText(Messages.text(sumOfProducts ? "karnaugh.practice.nothing.sop"
-                    : "karnaugh.practice.nothing.pos"));
-        } else if (uncovered == 0) {
-            counter.setText(Messages.text(sumOfProducts ? "karnaugh.practice.done.sop" : "karnaugh.practice.done.pos"));
-        } else {
-            counter.setText(Messages.format(sumOfProducts ? "karnaugh.practice.remaining.sop"
-                    : "karnaugh.practice.remaining.pos", uncovered));
-        }
+        counter.setText(counterText(sumOfProducts, required, uncovered));
 
-        // After the second press (the group shows) another press does nothing until the groups change.
-        hintButton.setEnabled(!givenUp && uncovered > 0 && practice.hintGroup().isEmpty());
-        String hintLine = practice.hintGroup().isPresent() ? Messages.text("karnaugh.practice.hint.group")
-                : practice.hintRow().isPresent() ? Messages.text("karnaugh.practice.hint.cell") : "";
-        hint.setText(hintLine);
-        hint.setVisible(!hintLine.isEmpty());
-        int used = practice.hintsUsed(output, form);
-        hintsUsed.setText(used == 0 ? "" : Messages.format("karnaugh.practice.hintsUsed", used));
+        refreshHints(practice, output, form, givenUp, uncovered);
 
         boolean anyRed = verdicts.stream().anyMatch(verdict -> verdict.verdict().isInvalid());
         reviewButton.setEnabled(!givenUp && !groups.isEmpty() && !anyRed);
@@ -238,6 +223,29 @@ final class PracticePanel extends JPanel {
         showReview(spec, output, result, givenUp);
         revalidate();
         repaint();
+    }
+
+    private static String counterText(boolean sumOfProducts, int required, int uncovered) {
+        if (required == 0) {
+            return Messages.text(sumOfProducts ? "karnaugh.practice.nothing.sop" : "karnaugh.practice.nothing.pos");
+        }
+        if (uncovered == 0) {
+            return Messages.text(sumOfProducts ? "karnaugh.practice.done.sop" : "karnaugh.practice.done.pos");
+        }
+        return Messages.format(sumOfProducts ? "karnaugh.practice.remaining.sop"
+                : "karnaugh.practice.remaining.pos", uncovered);
+    }
+
+    /** The hint button, the line it shows and how many hints were used. */
+    private void refreshHints(PracticeModel practice, int output, Form form, boolean givenUp, int uncovered) {
+        // After the second press (the group shows) another press does nothing until the groups change.
+        hintButton.setEnabled(!givenUp && uncovered > 0 && practice.hintGroup().isEmpty());
+        String hintLine = practice.hintGroup().isPresent() ? Messages.text("karnaugh.practice.hint.group")
+                : practice.hintRow().isPresent() ? Messages.text("karnaugh.practice.hint.cell") : "";
+        hint.setText(hintLine);
+        hint.setVisible(!hintLine.isEmpty());
+        int used = practice.hintsUsed(output, form);
+        hintsUsed.setText(used == 0 ? "" : Messages.format("karnaugh.practice.hintsUsed", used));
     }
 
     private static boolean hasDontCare(TruthTableSpec spec, int output) {

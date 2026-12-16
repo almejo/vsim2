@@ -136,22 +136,10 @@ public final class ProblemsController {
         this.navigator = new ProblemNavigator(view::canvas, blink, this::showElsewhere);
         this.panel = new ProblemsPanel(this::describe, navigator::navigateTo, this::quickActionsOf);
 
-        nextProblem = Actions.of(Messages.text("action.nextProblem"), navigator::next);
-        AcceleratorTooltip.install(nextProblem, () -> Messages.text("tooltip.nextProblem"));
-        Actions.disabledBecause(nextProblem, () -> Messages.text("reason.noProblems"));
-        previousProblem = Actions.of(Messages.text("action.previousProblem"), navigator::previous);
-        AcceleratorTooltip.install(previousProblem, () -> Messages.text("tooltip.previousProblem"));
-        Actions.disabledBecause(previousProblem, () -> Messages.text("reason.noProblems"));
-        pauseOnShortCircuit = new AbstractAction(Messages.text("action.pauseOnShortCircuit")) {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                boolean enabled = event.getSource() instanceof AbstractButton button ? button.isSelected()
-                        : !openDocument.pauseOnShortCircuit();
-                openDocument.setPauseOnShortCircuit(enabled);
-                putValue(Action.SELECTED_KEY, enabled);
-            }
-        };
-        pauseOnShortCircuit.putValue(Action.SELECTED_KEY, openDocument.pauseOnShortCircuit());
+        nextProblem = problemStepAction("action.nextProblem", "tooltip.nextProblem", navigator::next);
+        previousProblem = problemStepAction("action.previousProblem", "tooltip.previousProblem",
+                navigator::previous);
+        pauseOnShortCircuit = pauseOnShortCircuitAction();
 
         removeFromPanes = view.forEachPane(this::installOn);
         statusBar.onShortCircuitsClicked(() -> {
@@ -171,21 +159,7 @@ public final class ProblemsController {
         simulationMenu.addSeparator();
         pauseItem = new JCheckBoxMenuItem(pauseOnShortCircuit);
         simulationMenu.add(pauseItem);
-        pauseListener = new MenuListener() {
-            @Override
-            public void menuSelected(MenuEvent event) {
-                // Another window of the same document may have changed the option.
-                pauseOnShortCircuit.putValue(Action.SELECTED_KEY, openDocument.pauseOnShortCircuit());
-            }
-
-            @Override
-            public void menuDeselected(MenuEvent event) {
-            }
-
-            @Override
-            public void menuCanceled(MenuEvent event) {
-            }
-        };
+        pauseListener = pauseMenuListener();
         simulationMenu.addMenuListener(pauseListener);
         this.stopFollowingAnimations = Animations.onChange(view.services().preferences(), this::refreshPulse);
         openDocument.document().addListener(structureListener);
@@ -195,6 +169,46 @@ public final class ProblemsController {
         // pieces that took a new pin elsewhere are known once the inside edit is applied, after its document change
         circuit.history().addListener(historyListener);
         showSnapshot(SimulationSnapshot.EMPTY);
+    }
+
+    /** «Siguiente problema» or «Anterior problema»: off while there is none, with its key in the tooltip. */
+    private Action problemStepAction(String nameKey, String tooltipKey, Runnable step) {
+        Action action = Actions.of(Messages.text(nameKey), step);
+        AcceleratorTooltip.install(action, () -> Messages.text(tooltipKey));
+        Actions.disabledBecause(action, () -> Messages.text("reason.noProblems"));
+        return action;
+    }
+
+    private Action pauseOnShortCircuitAction() {
+        Action action = new AbstractAction(Messages.text("action.pauseOnShortCircuit")) {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                boolean enabled = event.getSource() instanceof AbstractButton button ? button.isSelected()
+                        : !openDocument.pauseOnShortCircuit();
+                openDocument.setPauseOnShortCircuit(enabled);
+                putValue(Action.SELECTED_KEY, enabled);
+            }
+        };
+        action.putValue(Action.SELECTED_KEY, openDocument.pauseOnShortCircuit());
+        return action;
+    }
+
+    private MenuListener pauseMenuListener() {
+        return new MenuListener() {
+                @Override
+                public void menuSelected(MenuEvent event) {
+                    // Another window of the same document may have changed the option.
+                    pauseOnShortCircuit.putValue(Action.SELECTED_KEY, openDocument.pauseOnShortCircuit());
+                }
+
+                @Override
+                public void menuDeselected(MenuEvent event) {
+                }
+
+                @Override
+                public void menuCanceled(MenuEvent event) {
+                }
+        };
     }
 
     /**

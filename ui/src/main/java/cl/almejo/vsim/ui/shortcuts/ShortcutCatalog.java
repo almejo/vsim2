@@ -52,6 +52,8 @@ public final class ShortcutCatalog {
                 : Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
     }
 
+    // One flat list of the default shortcuts, one line per key, in the order of the menus: in pieces it reads worse.
+    @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     private static List<ShortcutEntry> build(int menu) {
         int shift = InputEvent.SHIFT_DOWN_MASK;
         List<ShortcutEntry> entries = new ArrayList<>();

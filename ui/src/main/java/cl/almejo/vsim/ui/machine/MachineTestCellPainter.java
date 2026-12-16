@@ -156,12 +156,7 @@ final class MachineTestCellPainter {
             case GROUP -> {
                 // the names column writes it; the grid only draws its divider (paintLines)
             }
-            case BUS -> {
-                for (int column = 0; column < columns; column++) {
-                    centered(graphics, model.busCellText(index, column), model.cell(index, column), quiet(scheme),
-                            letter, VALUE_SHARE, Font.PLAIN);
-                }
-            }
+            case BUS -> paintBus(graphics, model, scheme, index, letter);
             case INPUT -> {
                 List<Optional<Value>> values = new ArrayList<>();
                 for (int column = 0; column < columns; column++) {
@@ -177,42 +172,62 @@ final class MachineTestCellPainter {
                 paintSteps(graphics, model, values, row, scheme, null, null);
             }
             case STATE -> paintStates(graphics, model, scheme, row);
-            case OUTPUT -> {
-                String pinId = row.pinId().orElseThrow();
-                List<Optional<Value>> values = new ArrayList<>();
-                for (int column = 0; column < columns; column++) {
-                    if (model.mismatch(column, pinId)) {
-                        tint(graphics, model.cell(index, column), fail(scheme));
-                    }
-                    values.add(model.columnResult(column)
-                            .map(result -> Value.of(Boolean.TRUE.equals(result.outputs().get(pinId)))));
-                }
-                if (model.result().stop().isEmpty()) {
-                    paintSteps(graphics, model, values, row, scheme, null, null);
-                }
-            }
+            case OUTPUT -> paintOutput(graphics, model, scheme, index, row);
             case COMPARED -> paintCompared(graphics, model, scheme, index, row, letter);
-            case EXPECTED -> {
-                for (int column = 0; column < columns; column++) {
-                    LogicValue expected = model.expected(column, row.pinId().orElseThrow());
-                    boolean nothing = expected == LogicValue.DONT_CARE;
-                    centered(graphics, symbol(expected), model.cell(index, column),
-                            nothing ? quiet(scheme) : scheme.diagramTrace(), letter,
-                            nothing ? DOT_SHARE : VALUE_SHARE, nothing ? Font.BOLD : Font.PLAIN);
-                }
+            case EXPECTED -> paintExpected(graphics, model, scheme, index, row, letter);
+            case VERDICT -> paintVerdict(graphics, model, scheme, index, letter);
+        }
+    }
+
+    private static void paintBus(Graphics2D graphics, MachineTestTableModel model, ColorScheme scheme, int index,
+                                 Font letter) {
+        for (int column = 0; column < model.columnCount(); column++) {
+            centered(graphics, model.busCellText(index, column), model.cell(index, column), quiet(scheme),
+                    letter, VALUE_SHARE, Font.PLAIN);
+        }
+    }
+
+    private static void paintOutput(Graphics2D graphics, MachineTestTableModel model, ColorScheme scheme, int index,
+                                    MachineTestTableModel.Row row) {
+        int columns = model.columnCount();
+        String pinId = row.pinId().orElseThrow();
+        List<Optional<Value>> values = new ArrayList<>();
+        for (int column = 0; column < columns; column++) {
+            if (model.mismatch(column, pinId)) {
+                tint(graphics, model.cell(index, column), fail(scheme));
             }
-            case VERDICT -> {
-                for (int column = 0; column < columns; column++) {
-                    Optional<MachineTestRun.Verdict> verdict = model.verdict(column);
-                    Rectangle cell = model.cell(index, column);
-                    if (verdict.filter(MachineTestRun.Verdict.PASS::equals).isPresent()) {
-                        tint(graphics, cell, pass(scheme));
-                        centered(graphics, "✓", cell, passText(scheme), letter, VERDICT_SHARE, Font.BOLD);
-                    } else if (verdict.filter(MachineTestRun.Verdict.FAIL::equals).isPresent()) {
-                        tint(graphics, cell, fail(scheme));
-                        centered(graphics, "✗", cell, failText(scheme), letter, VERDICT_SHARE, Font.BOLD);
-                    }
-                }
+            values.add(model.columnResult(column)
+                    .map(result -> Value.of(Boolean.TRUE.equals(result.outputs().get(pinId)))));
+        }
+        if (model.result().stop().isEmpty()) {
+            paintSteps(graphics, model, values, row, scheme, null, null);
+        }
+    }
+
+    private static void paintExpected(Graphics2D graphics, MachineTestTableModel model, ColorScheme scheme,
+                                      int index, MachineTestTableModel.Row row, Font letter) {
+        int columns = model.columnCount();
+        for (int column = 0; column < columns; column++) {
+            LogicValue expected = model.expected(column, row.pinId().orElseThrow());
+            boolean nothing = expected == LogicValue.DONT_CARE;
+            centered(graphics, symbol(expected), model.cell(index, column),
+                    nothing ? quiet(scheme) : scheme.diagramTrace(), letter,
+                    nothing ? DOT_SHARE : VALUE_SHARE, nothing ? Font.BOLD : Font.PLAIN);
+        }
+    }
+
+    private static void paintVerdict(Graphics2D graphics, MachineTestTableModel model, ColorScheme scheme, int index,
+                                     Font letter) {
+        int columns = model.columnCount();
+        for (int column = 0; column < columns; column++) {
+            Optional<MachineTestRun.Verdict> verdict = model.verdict(column);
+            Rectangle cell = model.cell(index, column);
+            if (verdict.filter(MachineTestRun.Verdict.PASS::equals).isPresent()) {
+                tint(graphics, cell, pass(scheme));
+                centered(graphics, "✓", cell, passText(scheme), letter, VERDICT_SHARE, Font.BOLD);
+            } else if (verdict.filter(MachineTestRun.Verdict.FAIL::equals).isPresent()) {
+                tint(graphics, cell, fail(scheme));
+                centered(graphics, "✗", cell, failText(scheme), letter, VERDICT_SHARE, Font.BOLD);
             }
         }
     }

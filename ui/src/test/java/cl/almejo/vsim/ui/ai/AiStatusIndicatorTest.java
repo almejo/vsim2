@@ -30,8 +30,8 @@ class AiStatusIndicatorTest {
     private final AppPreferences saved = AppPreferences.inMemory();
     private final FakeAiTasks tasks = new FakeAiTasks();
     private final AiServerService service = new AiServerService(saved, new AutomationApi(new NoDocuments()), tasks,
-            Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(), Runnable::run,
-            Clock.systemUTC());
+            Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(),
+                new AiServerService.ServerRuntime(Runnable::run, Clock.systemUTC()));
     private final AtomicInteger panelsOpened = new AtomicInteger();
     private AiStatusIndicator indicator;
     private int port;

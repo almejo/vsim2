@@ -145,33 +145,59 @@ public final class ExpressionsPanel extends JPanel {
         this.unchanged = model.contents();
         this.legend = new ExpressionLegend(this::insert);
 
-        // The left side scrolls only up and down: it takes the dialog's width, so the lines fill it and shrink with it.
-        content = new VerticalScrollPanel(new MigLayout("insets 16, fillx, wrap 2", "[][grow, fill]", ""),
-                false);
-        content.add(new JLabel(Messages.text("karnaugh.table.titleLabel")));
-        content.add(title, "growx 0, wmin 200");
-        content.add(linesPanel, "span 2, growx, wmin 0, gaptop 8");
-        content.add(addLine, "span 2, growx 0");
-        content.add(inputs, "span 2, gaptop 8");
-        content.add(tableProblems, "span 2, growx, " + Paragraphs.WRAP + ", hidemode 3");
-
-        content.add(simplify, "span 2, gaptop 12");
-
         optionControls = new OptionControls(model::options, model::setOptions);
-        content.add(new JLabel(GateStyleCombo.labelText()));
-        content.add(optionControls.gateCombo());
-        content.add(new JLabel(Messages.text("karnaugh.expression.form")));
-        content.add(optionControls.formsPanel());
-        content.add(formReason, "span 2, hidemode 3");
-        content.add(optionControls.shareBox(), "span 2");
+        content = contentPanel();
+        legendScroll = createLegendScroll();
+        JPanel legendSide = legendSide();
+        legendSide.add(legendScroll, BorderLayout.CENTER);
+        legend.setOnToggle(this::revalidate);
+
+        buttonBar = buttonBar();
+        contentScroll = new JScrollPane(content);
+        add(contentScroll, BorderLayout.CENTER);
+        add(legendSide, BorderLayout.EAST);
+        add(buttonBar, BorderLayout.SOUTH);
+        controls.addRefreshListener(this::updateDefaultButton);
+
+        wireListeners(preferences);
+        title.setText(model.title());
+        onEdit(title, () -> model.setTitle(title.getText()));
+        model.addListener(this::modelChanged);
+        modelChanged();
+    }
+
+    /** The left side: the title, the lines, the options and the creation controls. */
+    private JPanel contentPanel() {
+        // The left side scrolls only up and down: it takes the dialog's width, so the lines fill it and shrink with it.
+        VerticalScrollPanel leftSide = new VerticalScrollPanel(
+                new MigLayout("insets 16, fillx, wrap 2", "[][grow, fill]", ""), false);
+        leftSide.add(new JLabel(Messages.text("karnaugh.table.titleLabel")));
+        leftSide.add(title, "growx 0, wmin 200");
+        leftSide.add(linesPanel, "span 2, growx, wmin 0, gaptop 8");
+        leftSide.add(addLine, "span 2, growx 0");
+        leftSide.add(inputs, "span 2, gaptop 8");
+        leftSide.add(tableProblems, "span 2, growx, " + Paragraphs.WRAP + ", hidemode 3");
+
+        leftSide.add(simplify, "span 2, gaptop 12");
+
+        leftSide.add(new JLabel(GateStyleCombo.labelText()));
+        leftSide.add(optionControls.gateCombo());
+        leftSide.add(new JLabel(Messages.text("karnaugh.expression.form")));
+        leftSide.add(optionControls.formsPanel());
+        leftSide.add(formReason, "span 2, hidemode 3");
+        leftSide.add(optionControls.shareBox(), "span 2");
         JPanel costRow = new JPanel(new MigLayout("insets 0", "[]8[]"));
         costRow.add(new JLabel(Messages.text("karnaugh.expression.cost")));
         costLine.setFont(costLine.getFont().deriveFont(Font.BOLD));
         costRow.add(costLine);
-        content.add(costRow, "span 2");
-        content.add(controls, "span 2, growx, gaptop 12");
+        leftSide.add(costRow, "span 2");
+        leftSide.add(controls, "span 2, growx, gaptop 12");
+        return leftSide;
+    }
 
-        legendScroll = new JScrollPane(legend) {
+    /** The legend's scroller. */
+    private JScrollPane createLegendScroll() {
+        JScrollPane scroll = new JScrollPane(legend) {
             /**
              * Open, as wide as its rows on one line, but never so wide that the lines get less than
              * {@code LEFT_MINIMUM}; collapsed, only the width of its «Notación» button. Measured each time.
@@ -185,10 +211,14 @@ public final class ExpressionsPanel extends JPanel {
                 return new Dimension(legendWidth(ExpressionsPanel.this.getWidth()), size.height);
             }
         };
-        legendScroll.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        legendScroll.setOpaque(false);
-        legendScroll.getViewport().setOpaque(false);
-        JPanel legendSide = new JPanel(new BorderLayout()) {
+        scroll.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        return scroll;
+    }
+
+    private static JPanel legendSide() {
+        return new JPanel(new BorderLayout()) {
             /** A soft tint and a thin line on its left edge, read from the theme at paint time. */
             @Override
             protected void paintComponent(Graphics graphics) {
@@ -198,20 +228,18 @@ public final class ExpressionsPanel extends JPanel {
                 graphics.fillRect(0, 0, 1, getHeight());
             }
         };
-        legendSide.add(legendScroll, BorderLayout.CENTER);
-        legend.setOnToggle(this::revalidate);
+    }
 
+    private JPanel buttonBar() {
         // «Ver en Karnaugh…» is a way to look at the table, not an option of «Simplificar»: it sits at the bottom left.
-        buttonBar = new JPanel(new MigLayout("insets 6 12 10 12, fillx", "[][grow][][]"));
+        JPanel buttonBar = new JPanel(new MigLayout("insets 6 12 10 12, fillx", "[][grow][][]"));
         buttonBar.add(wizardLink);
         buttonBar.add(controls.createButton(), "skip 1");
         buttonBar.add(close, "gapleft 12");
-        contentScroll = new JScrollPane(content);
-        add(contentScroll, BorderLayout.CENTER);
-        add(legendSide, BorderLayout.EAST);
-        add(buttonBar, BorderLayout.SOUTH);
-        controls.addRefreshListener(this::updateDefaultButton);
+        return buttonBar;
+    }
 
+    private void wireListeners(AppPreferences preferences) {
         addLine.addActionListener(event -> addLine());
         close.addActionListener(event -> requestClose());
         wizardLink.addActionListener(event -> openWizard());
@@ -219,10 +247,6 @@ public final class ExpressionsPanel extends JPanel {
             preferences.setSimplifyExpressions(simplify.isSelected());
             model.setSimplify(simplify.isSelected());
         });
-        title.setText(model.title());
-        onEdit(title, () -> model.setTitle(title.getText()));
-        model.addListener(this::modelChanged);
-        modelChanged();
     }
 
     /** Runs {@code action} when the user edits {@code component}, not while the panel syncs it from the model. */

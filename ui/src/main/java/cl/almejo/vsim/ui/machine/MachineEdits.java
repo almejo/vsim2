@@ -388,6 +388,23 @@ final class MachineEdits {
         }
         double shift = freeShift(machine, added, piece.notes(), piece.texts());
         added.forEach(state -> states.add(state.withPosition(state.position().translated(shift, shift))));
+        Appended<MachineTransition> transitions = appendedTransitions(machine, piece, newIds);
+        Appended<MachineNote> notes = appendedNotes(machine, piece, shift);
+        Appended<MachineText> texts = appendedTexts(machine, piece, shift);
+        StateMachine pasted = machine.withStates(states).withTransitions(transitions.all()).withNotes(notes.all())
+                .withTexts(texts.all());
+        if (machine.states().isEmpty() && !states.isEmpty()) {
+            pasted = pasted.withInitialStateId(Optional.of(states.get(0).id()));
+        }
+        return new Pasted(pasted, stateIds, transitions.addedIds(), notes.addedIds(), texts.addedIds());
+    }
+
+    /** A list with pasted pieces appended to the machine's own, and the ids the pasted ones got. */
+    private record Appended<T>(List<T> all, Set<String> addedIds) {
+    }
+
+    private static Appended<MachineTransition> appendedTransitions(StateMachine machine, StateMachine piece,
+                                                                   Map<String, String> newIds) {
         List<MachineTransition> transitions = new ArrayList<>(machine.transitions());
         Set<String> transitionIds = new LinkedHashSet<>();
         for (MachineTransition copied : piece.transitions()) {
@@ -398,6 +415,10 @@ final class MachineEdits {
                     copied.condition(), copied.outputs(), copied.loopSide()));
             transitionIds.add(id);
         }
+        return new Appended<>(transitions, transitionIds);
+    }
+
+    private static Appended<MachineNote> appendedNotes(StateMachine machine, StateMachine piece, double shift) {
         List<MachineNote> notes = new ArrayList<>(machine.notes());
         Set<String> noteIds = new LinkedHashSet<>();
         for (MachineNote copied : piece.notes()) {
@@ -407,6 +428,10 @@ final class MachineEdits {
             notes.add(copied.placed(id, copied.position().translated(shift, shift)));
             noteIds.add(id);
         }
+        return new Appended<>(notes, noteIds);
+    }
+
+    private static Appended<MachineText> appendedTexts(StateMachine machine, StateMachine piece, double shift) {
         List<MachineText> texts = new ArrayList<>(machine.texts());
         Set<String> textIds = new LinkedHashSet<>();
         for (MachineText copied : piece.texts()) {
@@ -416,12 +441,7 @@ final class MachineEdits {
             texts.add(copied.placed(id, copied.position().translated(shift, shift)));
             textIds.add(id);
         }
-        StateMachine pasted = machine.withStates(states).withTransitions(transitions).withNotes(notes)
-                .withTexts(texts);
-        if (machine.states().isEmpty() && !states.isEmpty()) {
-            pasted = pasted.withInitialStateId(Optional.of(states.get(0).id()));
-        }
-        return new Pasted(pasted, stateIds, transitionIds, noteIds, textIds);
+        return new Appended<>(texts, textIds);
     }
 
     /**

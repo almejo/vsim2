@@ -26,10 +26,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.ConfigureDialog;
 import cl.almejo.vsim.ui.panels.PinJoinRefusal;
 import cl.almejo.vsim.ui.panels.TextRenderers;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
-import cl.almejo.vsim.ui.tools.PanTool;
 import cl.almejo.vsim.ui.tools.SelectTool;
-import cl.almejo.vsim.ui.tools.ZoomTool;
 import cl.almejo.vsim.ui.tunnel.TunnelNames;
 import cl.almejo.vsim.ui.waveform.ProbeNames;
 import cl.almejo.vsim.ui.waveform.TimeAxis;
@@ -72,13 +69,10 @@ public final class EditorActions {
     /** How far «Avanzar N t» goes (M6.1-B: the preference, followed by {@code FixedStepFeatures}). */
     private long stepUnits = AppPreferences.DEFAULT_STEP_UNITS;
 
-    private final Action newDocument;
-    private final Action open;
-    private final Action save;
-    private final Action saveAs;
-    private final Action closeTab;
-    private final Action closeWindow;
-    private final Action exit;
+    private final FileActions files;
+    private final ViewActions view;
+    private final SimulationActions simulation;
+    private final WindowTabActions tabs;
     private final Action undo;
     private StepRunner steps;
     private final Action redo;
@@ -93,34 +87,9 @@ public final class EditorActions {
     private final Action mirrorHorizontal;
     private final Action mirrorVertical;
     private final Action configure;
-    private final Action selectTool;
-    private final Action panTool;
-    private final Action zoomTool;
-    private final Action zoomIn;
-    private final Action zoomOut;
-    private final Action zoomReset;
-    private final Action zoomToFit;
-    private final Action zoomToSelection;
-    private final Action centerView;
-    private final Action start;
-    private final Action pause;
-    private final Action restart;
-    private final Action startOrPause;
-    private final Action playBackward;
     /** Why «Reproducir hacia atrás» is off, as its tooltip says it now. */
     private Optional<String> whyNotPlayBackward = Optional.empty();
-    private final Action step;
-    private final Runnable refreshStepTooltip;
-    private final Action newEmptyTab;
-    private final Action newView;
-    private final Action newWindowWithCircuit;
-    private final Action moveGroup;
     private final WindowCommands window;
-    private final Action foldGroup;
-    private final Action nextTab;
-    private final Action previousTab;
-    private final Action closeComponents;
-    private final Action reopenClosedTab;
     private final Action about;
     private final Action reportProblem;
     /** What the zoom actions act on instead of the active pane (a machine's diagram); empty for a circuit. */
@@ -150,107 +119,32 @@ public final class EditorActions {
                          ToolChoice toolChoice, WindowCommands window, AboutPresenter aboutPresenter,
                          LinkOpener links, Supplier<AboutInformation> information) {
         this.openDocument = openDocument;
-        this.steps = new StepRunner() {
-            @Override
-            public void undo() {
-                openDocument.history().undo();
-            }
-
-            @Override
-            public void redo() {
-                openDocument.history().redo();
-            }
-        };
+        this.steps = historySteps(openDocument);
         this.activePane = activePane;
         this.selection = selection;
-        newDocument = Actions.of(Messages.text("action.new"), ShortcutCatalog.defaultStroke("file.new"), window::newDocument);
-        open = Actions.of(Messages.text("action.open"), ShortcutCatalog.defaultStroke("file.open"), window::open);
-        save = Actions.of(Messages.text("action.save"), ShortcutCatalog.defaultStroke("file.save"), window::save);
-        saveAs = Actions.of(Messages.text("action.saveAs"), ShortcutCatalog.defaultStroke("file.saveAs"),
-                window::saveAs);
-        closeTab = Actions.of(Messages.text("action.closeTab"), ShortcutCatalog.defaultStroke("window.closeTab"), window::closeTab);
-        closeWindow = Actions.of(Messages.text("action.closeWindow"),
-                ShortcutCatalog.defaultStroke("window.closeWindow"), window::closeWindow);
-        exit = Actions.of(Messages.text("action.exit"), ShortcutCatalog.defaultStroke("file.exit"), window::exit);
-        undo = Actions.of(Messages.text("action.undo"), ShortcutCatalog.defaultStroke("edit.undo"), this::undoStep);
-        redo = Actions.of(Messages.text("action.redo"), ShortcutCatalog.defaultStroke("edit.redo"),
-                this::redoStep);
-        delete = Actions.of(Messages.text("action.delete"), null, this::deleteSelection);
-        rotateClockwise = Actions.of(Messages.text("action.rotateClockwise"), null, () -> rotateSelection(true));
-        rotateCounterClockwise = Actions.of(Messages.text("action.rotateCounterClockwise"), null,
-                () -> rotateSelection(false));
-        mirrorHorizontal = Actions.of(Messages.text("action.mirrorHorizontal"), null,
-                () -> mirrorSelection(MirrorElementsCommand.Direction.HORIZONTAL));
-        mirrorVertical = Actions.of(Messages.text("action.mirrorVertical"), null,
-                () -> mirrorSelection(MirrorElementsCommand.Direction.VERTICAL));
-        explainSelectionAction(delete, "tooltip.delete");
-        explainSelectionAction(rotateClockwise, "tooltip.rotateClockwise");
-        explainSelectionAction(rotateCounterClockwise, "tooltip.rotateCounterClockwise");
-        explainMirrorAction(mirrorHorizontal, "tooltip.mirrorHorizontal");
-        explainMirrorAction(mirrorVertical, "tooltip.mirrorVertical");
-        addMoveActions("edit.moveLeft", "action.moveLeft", -1, 0);
-        addMoveActions("edit.moveRight", "action.moveRight", 1, 0);
-        addMoveActions("edit.moveUp", "action.moveUp", 0, -1);
-        addMoveActions("edit.moveDown", "action.moveDown", 0, 1);
-        addFarMoveActions();
-        configure = Actions.of(Messages.text("action.configure"), null,
-                () -> singleConfigurable().ifPresent(this::configure));
-        Actions.disabledBecause(configure, () -> Messages.text(selection.isEmpty() ? "reason.needsSelection"
-                : "reason.configureOne"));
-        selectTool = Actions.of(Messages.text("action.toolSelect"), null, toolChoice::useDefault);
-        panTool = Actions.of(Messages.text("action.toolPan"), null, () -> toolChoice.choose(PanTool::new));
-        zoomTool = Actions.of(Messages.text("action.toolZoom"), null, () -> toolChoice.choose(ZoomTool::new));
-        zoomTool.putValue(Action.SHORT_DESCRIPTION, Messages.text("tooltip.toolZoom"));
-        zoomIn = Actions.of(Messages.text("action.zoomIn"), ShortcutCatalog.defaultStroke("view.zoomIn"),
-                () -> zoom(ContentZoom::zoomIn, CircuitCanvas::zoomIn));
-        zoomOut = Actions.of(Messages.text("action.zoomOut"), ShortcutCatalog.defaultStroke("view.zoomOut"),
-                () -> zoom(ContentZoom::zoomOut, CircuitCanvas::zoomOut));
-        zoomReset = Actions.of(Messages.text("action.zoomReset"), ShortcutCatalog.defaultStroke("view.zoomReset"),
-                () -> zoom(ContentZoom::resetZoom, CircuitCanvas::resetZoom));
-        zoomToFit = Actions.of(Messages.text("action.zoomToFit"), null,
-                () -> zoom(ContentZoom::zoomToFit, pane -> zoomToCircuit()));
-        AcceleratorTooltip.install(zoomToFit, () -> Messages.text("tooltip.zoomToFit"));
-        zoomToSelection = Actions.of(Messages.text("action.zoomToSelection"), null, this::zoomToSelected);
-        AcceleratorTooltip.install(zoomToSelection, () -> Messages.text("tooltip.zoomToSelection"));
-        Actions.disabledBecause(zoomToSelection, () -> Messages.text("reason.needsSelection"));
-        centerView = Actions.of(Messages.text("action.centerView"), null,
-                () -> zoom(ContentZoom::center, CircuitCanvas::centerCircuit));
-        start = Actions.of(Messages.text("action.start"), null, this::startSimulation);
-        pause = Actions.of(Messages.text("action.pause"), null, this::pauseSimulation);
-        startOrPause = Actions.of(Messages.text("action.startOrPause"), ShortcutCatalog.defaultStroke("simulation.startOrPause"),
-                this::startOrPauseSimulation);
-        playBackward = Actions.of(Messages.text("action.playBackward"),
-                ShortcutCatalog.defaultStroke("simulation.playBackward"), this::playSimulationBackward);
-        playBackward.putValue(Action.SHORT_DESCRIPTION, Messages.text("action.playBackward"));
-        restart = Actions.of(Messages.text("action.restart"), ShortcutCatalog.defaultStroke("simulation.restart"), openDocument::restart);
-        step = Actions.of(Messages.text("action.step"), ShortcutCatalog.defaultStroke("simulation.step"),
-                () -> openDocument.step(stepUnits));
-        refreshStepTooltip = AcceleratorTooltip.installWithoutKey(step,
-                () -> Messages.format("tooltip.step", TimeAxis.format(stepUnits)));
-        Actions.disabledBecause(step, () -> StepReasons.ofFixedStep(true).orElseThrow()); // only a run turns it off
-        setStepUnits(stepUnits);
-        newEmptyTab = Actions.of(Messages.text("action.newEmptyTab"), ShortcutCatalog.defaultStroke("window.newEmptyTab"),
-                window::newEmptyTab);
-        newView = Actions.of(Messages.text("action.newWindow"), null, window::newView);
-        newWindowWithCircuit = Actions.of(Messages.text("action.newWindowWithCircuit"),
-                ShortcutCatalog.defaultStroke("window.newWindow"), window::newWindowWithCircuit);
-        moveGroup = Actions.of(Messages.text("action.moveGroup"), null, window::moveGroupToNewWindow);
-        Actions.disabledBecause(moveGroup, () -> Messages.text("reason.oneGroup"));
+        files = FileActions.create(window);
+        tabs = WindowTabActions.create(window);
         this.window = window;
-        foldGroup = Actions.of(Messages.text("action.foldGroup"), null, window::toggleFold);
-        // Ctrl on every platform: ⌘+Tab is the system's application switcher on macOS
-        nextTab = Actions.of(Messages.text("action.nextTab"),
-                ShortcutCatalog.defaultStroke("window.nextTab"), window::nextTab);
-        previousTab = Actions.of(Messages.text("action.previousTab"),
-                ShortcutCatalog.defaultStroke("window.previousTab"),
-                window::previousTab);
-        closeComponents = Actions.of(Messages.text("action.closeComponents"), null, window::closeComponents);
-        reopenClosedTab = Actions.of(Messages.text("action.reopenClosedTab"),
-                ShortcutCatalog.defaultStroke("window.reopenClosedTab"), window::reopenClosedTab);
-        Actions.disabledBecause(reopenClosedTab, () -> Messages.text("reason.noClosedTabs"));
-        reopenClosedTab.setEnabled(window.hasClosedTabs());
-        about = Actions.of(Messages.text("action.about"), null, () -> aboutPresenter.show(activePane.get()));
-        reportProblem = Actions.of(Messages.text("action.reportProblem"), null,
+        undo = CatalogActions.withKey("action.undo", "edit.undo", this::undoStep);
+        redo = CatalogActions.withKey("action.redo", "edit.redo", this::redoStep);
+        delete = explainedSelectionAction("action.delete", "tooltip.delete", this::deleteSelection);
+        rotateClockwise = explainedSelectionAction("action.rotateClockwise", "tooltip.rotateClockwise",
+                () -> rotateSelection(true));
+        rotateCounterClockwise = explainedSelectionAction("action.rotateCounterClockwise",
+                "tooltip.rotateCounterClockwise", () -> rotateSelection(false));
+        mirrorHorizontal = explainedMirrorAction("action.mirrorHorizontal", "tooltip.mirrorHorizontal",
+                MirrorElementsCommand.Direction.HORIZONTAL);
+        mirrorVertical = explainedMirrorAction("action.mirrorVertical", "tooltip.mirrorVertical",
+                MirrorElementsCommand.Direction.VERTICAL);
+        addNudgeActions();
+        configure = configureAction();
+        view = ViewActions.create(toolChoice, this::zoom, this::zoomToCircuit, this::zoomToSelected);
+        simulation = SimulationActions.create(openDocument, new SimulationActions.Behaviors(this::startSimulation,
+                this::pauseSimulation, this::startOrPauseSimulation, this::playSimulationBackward),
+                () -> stepUnits);
+        setStepUnits(stepUnits);
+        about = CatalogActions.plain("action.about", () -> aboutPresenter.show(activePane.get()));
+        reportProblem = CatalogActions.plain("action.reportProblem",
                 () -> links.open(ProblemReportLink.url(information.get(), Messages.locale())));
 
         openDocument.history().addListener(historyListener);
@@ -259,37 +153,37 @@ public final class EditorActions {
         refreshSimulationButtons(true);
     }
 
-    public Action newDocument() { return newDocument; }
-    public Action open() { return open; }
-    public Action save() { return save; }
-    public Action saveAs() { return saveAs; }
-    public Action closeWindow() { return closeWindow; }
-    public Action exit() { return exit; }
+    public Action newDocument() { return files.newDocument(); }
+    public Action open() { return files.open(); }
+    public Action save() { return files.save(); }
+    public Action saveAs() { return files.saveAs(); }
+    public Action closeWindow() { return files.closeWindow(); }
+    public Action exit() { return files.exit(); }
     /** «Nueva ventana con este circuito» (Ctrl+Mayús+N). */
-    public Action newWindowWithCircuit() { return newWindowWithCircuit; }
+    public Action newWindowWithCircuit() { return tabs.newWindowWithCircuit(); }
     /** «Mover el grupo a una ventana nueva». */
-    public Action moveGroup() { return moveGroup; }
+    public Action moveGroup() { return tabs.moveGroup(); }
     /**
      * «Mover el grupo a una ventana nueva» is on only while the window holds another group (I14): asked when Ventana
      * opens and by the window when its groups change.
      */
     public void refreshWindowActions() {
-        moveGroup.setEnabled(window.holdsOtherGroups());
-        reopenClosedTab.setEnabled(window.hasClosedTabs());
+        tabs.moveGroup().setEnabled(window.holdsOtherGroups());
+        tabs.reopenClosedTab().setEnabled(window.hasClosedTabs());
     }
 
     /** «Plegar / desplegar el grupo». */
-    public Action foldGroup() { return foldGroup; }
+    public Action foldGroup() { return tabs.foldGroup(); }
     /** «Pestaña siguiente» (Ctrl+Tab). */
-    public Action nextTab() { return nextTab; }
+    public Action nextTab() { return tabs.nextTab(); }
     /** «Pestaña anterior» (Ctrl+Mayús+Tab). */
-    public Action previousTab() { return previousTab; }
+    public Action previousTab() { return tabs.previousTab(); }
     /** «Cerrar pestaña» (Ctrl+W), in Archivo and in Ventana. */
-    public Action closeTab() { return closeTab; }
+    public Action closeTab() { return tabs.closeTab(); }
     /** «Cerrar los componentes de este circuito». */
-    public Action closeComponents() { return closeComponents; }
+    public Action closeComponents() { return tabs.closeComponents(); }
     /** «Reabrir pestaña cerrada» (Ctrl+Mayús+T), right after «Cerrar los componentes de este circuito». */
-    public Action reopenClosedTab() { return reopenClosedTab; }
+    public Action reopenClosedTab() { return tabs.reopenClosedTab(); }
     /**
      * What Deshacer / Rehacer run: by default the history's step, here; the view gives one that shows the place of a
      * step made in another tab first ({@code UndoInItsPlace}).
@@ -393,17 +287,17 @@ public final class EditorActions {
 
     private void startSimulation() {
         openDocument.resume();
-        markTransport(start);
+        markTransport(simulation.start());
     }
 
     private void pauseSimulation() {
         openDocument.pause();
-        markTransport(pause);
+        markTransport(simulation.pause());
     }
 
     private void playSimulationBackward() {
         openDocument.playBackward();
-        markTransport(playBackward);
+        markTransport(simulation.playBackward());
     }
 
     /**
@@ -411,7 +305,7 @@ public final class EditorActions {
      * the next snapshot confirms it ({@link #refreshSimulationButtons}).
      */
     private void markTransport(Action chosen) {
-        for (Action transport : List.of(playBackward, pause, start)) {
+        for (Action transport : List.of(simulation.playBackward(), simulation.pause(), simulation.start())) {
             transport.putValue(Action.SELECTED_KEY, transport == chosen);
         }
     }
@@ -420,10 +314,10 @@ public final class EditorActions {
     private void refreshPlayBackward(boolean playingBackward) {
         Optional<String> reason = playingBackward ? Optional.empty()
                 : StepReasons.ofPlayBackward(openDocument.latestHistory());
-        playBackward.setEnabled(reason.isEmpty());
+        simulation.playBackward().setEnabled(reason.isEmpty());
         if (!reason.equals(whyNotPlayBackward)) {
             whyNotPlayBackward = reason;
-            Actions.disabledBecause(playBackward, () -> reason.orElse(""));
+            Actions.disabledBecause(simulation.playBackward(), () -> reason.orElse(""));
         }
     }
 
@@ -446,30 +340,30 @@ public final class EditorActions {
     public Action mirrorHorizontal() { return mirrorHorizontal; }
     public Action mirrorVertical() { return mirrorVertical; }
     public Action configure() { return configure; }
-    public Action selectTool() { return selectTool; }
-    public Action panTool() { return panTool; }
+    public Action selectTool() { return view.selectTool(); }
+    public Action panTool() { return view.panTool(); }
     /** «Zoom»: the zoom tool on every pane (a rectangle fills the pane, a click steps in, Alt/Mayús+click out). */
-    public Action zoomTool() { return zoomTool; }
-    public Action zoomIn() { return zoomIn; }
-    public Action zoomOut() { return zoomOut; }
-    public Action zoomReset() { return zoomReset; }
+    public Action zoomTool() { return view.zoomTool(); }
+    public Action zoomIn() { return view.zoomIn(); }
+    public Action zoomOut() { return view.zoomOut(); }
+    public Action zoomReset() { return view.zoomReset(); }
     /** «Ver todo el circuito»: the active pane zooms until the whole circuit fills it; an empty circuit stays put. */
-    public Action zoomToFit() { return zoomToFit; }
+    public Action zoomToFit() { return view.zoomToFit(); }
     /** «Zoom a la selección»: the active pane zooms until the selection fills it; enabled while something is selected. */
-    public Action zoomToSelection() { return zoomToSelection; }
-    public Action centerView() { return centerView; }
-    public Action start() { return start; }
-    public Action pause() { return pause; }
+    public Action zoomToSelection() { return view.zoomToSelection(); }
+    public Action centerView() { return view.centerView(); }
+    public Action start() { return simulation.start(); }
+    public Action pause() { return simulation.pause(); }
     /** «Reiniciar» (M6.1-B): always enabled. */
-    public Action restart() { return restart; }
+    public Action restart() { return simulation.restart(); }
     /** F5 (M6.1-B): pauses a running simulation and starts a paused one, like play/pause on a player. */
-    public Action startOrPause() { return startOrPause; }
+    public Action startOrPause() { return simulation.startOrPause(); }
     /** «Reproducir hacia atrás»: enabled while the circuit's history keeps something earlier, or while it plays. */
-    public Action playBackward() { return playBackward; }
-    public Action step() { return step; }
-    public Action newView() { return newView; }
+    public Action playBackward() { return simulation.playBackward(); }
+    public Action step() { return simulation.step(); }
+    public Action newView() { return tabs.newView(); }
     /** «Nueva pestaña vacía» (Ctrl+T), first in Ventana. */
-    public Action newEmptyTab() { return newEmptyTab; }
+    public Action newEmptyTab() { return tabs.newEmptyTab(); }
     public Action about() { return about; }
 
     public Action reportProblem() { return reportProblem; }
@@ -483,8 +377,8 @@ public final class EditorActions {
             throw new IllegalArgumentException("the step must be at least 1 time unit: " + units);
         }
         stepUnits = units;
-        step.putValue(Action.NAME, Messages.format("action.stepBy", TimeAxis.format(units)));
-        refreshStepTooltip.run();
+        simulation.step().putValue(Action.NAME, Messages.format("action.stepBy", TimeAxis.format(units)));
+        simulation.refreshStepTooltip().run();
     }
 
     public long stepUnits() {
@@ -515,54 +409,14 @@ public final class EditorActions {
 
     public JMenuBar createMenuBar() {
         JMenuBar menuBar = new JMenuBar();
-        JMenu file = tagged(new JMenu(Messages.text("menu.file")), MenuId.FILE);
-        file.add(newDocument);
-        file.add(open);
-        file.add(save);
-        file.add(saveAs);
-        file.addSeparator();
-        file.add(closeTab);
-        file.add(closeWindow);
-        file.add(exit);
-        JMenu edit = tagged(new JMenu(Messages.text("menu.edit")), MenuId.EDIT);
-        edit.add(undo);
-        edit.add(redo);
-        edit.addSeparator();
-        // the order of the context menu (I13): «Etiqueta…» comes right after «Configurar…» (LabelFeatures); the canvas
-        // keys (Supr, R, Mayús+R) shown, never bound: the canvas binding is the one that fires (I1)
-        edit.add(configure);
-        edit.add(TransformMenu.create(this));
-        edit.add(new ShownAcceleratorItem(delete));
+        JMenu file = fileMenu();
+        JMenu edit = editMenu();
         // Ver, Herramientas and Lógica are laid out by their slots (MenuSlot): EditorView and the extensions fill them
         JMenu view = tagged(new JMenu(Messages.text("menu.view")), MenuId.VIEW);
         JMenu tools = tagged(new JMenu(Messages.text("menu.tools")), MenuId.TOOLS);
-        JMenu simulation = tagged(new JMenu(Messages.text("menu.simulation")), MenuId.SIMULATION);
-        simulation.add(start);
-        simulation.add(pause);
-        simulation.add(startOrPause);
-        simulation.add(playBackward).putClientProperty(Actions.SEARCH_TERMS,
-                Messages.text("action.playBackward.searchTerms"));
-        simulation.add(restart);
-        simulation.add(step);
+        JMenu simulation = simulationMenu();
         JMenu logic = tagged(new JMenu(Messages.text("menu.logic")), MenuId.LOGIC);
-        JMenu windowMenu = tagged(new JMenu(Messages.text("menu.window")), MenuId.WINDOW);
-        windowMenu.add(newEmptyTab);
-        // people look for them as a new tab, a new window or a duplicate: the name now says «vista»
-        JMenuItem newViewItem = windowMenu.add(newView);
-        newViewItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.newWindow.searchTerms"));
-        JMenuItem newWindowItem = windowMenu.add(newWindowWithCircuit);
-        newWindowItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.newWindowWithCircuit.searchTerms"));
-        windowMenu.add(moveGroup);
-        windowMenu.add(foldGroup);
-        windowMenu.addSeparator();
-        windowMenu.add(nextTab);
-        windowMenu.add(previousTab);
-        windowMenu.add(closeTab);
-        windowMenu.add(closeComponents);
-        windowMenu.add(reopenClosedTab).putClientProperty(Actions.SEARCH_TERMS, Messages.text("reopen.searchTerms"));
-        windowMenu.addSeparator();
-        // «Dividir ▸» and «Siguiente panel» follow (SplitViewsFeatures)
-        Menus.onOpen(windowMenu, this::refreshWindowActions);
+        JMenu windowMenu = windowMenu();
         JMenu help = tagged(new JMenu(Messages.text("menu.help")), MenuId.HELP);
         help.add(about);
         help.add(reportProblem);
@@ -575,6 +429,67 @@ public final class EditorActions {
         menuBar.add(windowMenu);
         menuBar.add(help);
         return menuBar;
+    }
+
+    private JMenu fileMenu() {
+        JMenu file = tagged(new JMenu(Messages.text("menu.file")), MenuId.FILE);
+        file.add(files.newDocument());
+        file.add(files.open());
+        file.add(files.save());
+        file.add(files.saveAs());
+        file.addSeparator();
+        file.add(tabs.closeTab());
+        file.add(files.closeWindow());
+        file.add(files.exit());
+        return file;
+    }
+
+    private JMenu editMenu() {
+        JMenu edit = tagged(new JMenu(Messages.text("menu.edit")), MenuId.EDIT);
+        edit.add(undo);
+        edit.add(redo);
+        edit.addSeparator();
+        // the order of the context menu (I13): «Etiqueta…» comes right after «Configurar…» (LabelFeatures); the canvas
+        // keys (Supr, R, Mayús+R) shown, never bound: the canvas binding is the one that fires (I1)
+        edit.add(configure);
+        edit.add(TransformMenu.create(this));
+        edit.add(new ShownAcceleratorItem(delete));
+        return edit;
+    }
+
+    private JMenu simulationMenu() {
+        JMenu menu = tagged(new JMenu(Messages.text("menu.simulation")), MenuId.SIMULATION);
+        menu.add(simulation.start());
+        menu.add(simulation.pause());
+        menu.add(simulation.startOrPause());
+        menu.add(simulation.playBackward()).putClientProperty(Actions.SEARCH_TERMS,
+                Messages.text("action.playBackward.searchTerms"));
+        menu.add(simulation.restart());
+        menu.add(simulation.step());
+        return menu;
+    }
+
+    private JMenu windowMenu() {
+        JMenu windowMenu = tagged(new JMenu(Messages.text("menu.window")), MenuId.WINDOW);
+        windowMenu.add(tabs.newEmptyTab());
+        // people look for them as a new tab, a new window or a duplicate: the name now says «vista»
+        JMenuItem newViewItem = windowMenu.add(tabs.newView());
+        newViewItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.newWindow.searchTerms"));
+        JMenuItem newWindowItem = windowMenu.add(tabs.newWindowWithCircuit());
+        newWindowItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.newWindowWithCircuit.searchTerms"));
+        windowMenu.add(tabs.moveGroup());
+        windowMenu.add(tabs.foldGroup());
+        windowMenu.addSeparator();
+        windowMenu.add(tabs.nextTab());
+        windowMenu.add(tabs.previousTab());
+        windowMenu.add(tabs.closeTab());
+        windowMenu.add(tabs.closeComponents());
+        windowMenu.add(tabs.reopenClosedTab()).putClientProperty(Actions.SEARCH_TERMS,
+                Messages.text("reopen.searchTerms"));
+        windowMenu.addSeparator();
+        // «Dividir ▸» and «Siguiente panel» follow (SplitViewsFeatures)
+        Menus.onOpen(windowMenu, this::refreshWindowActions);
+        return windowMenu;
     }
 
     /** Marks {@code menu} with its {@link MenuId} so {@code EditorView.menu(id)} can find it. */
@@ -665,13 +580,13 @@ public final class EditorActions {
         String shown = openDocument.isBody() ? openDocument.definitionName() : openDocument.circuitName();
         String cut = shown.length() <= NEW_VIEW_NAME_LIMIT ? shown
                 : shown.substring(0, NEW_VIEW_NAME_LIMIT - 1).stripTrailing() + "…";
-        newView.putValue(Action.NAME, Messages.format("action.newWindow", cut));
-        newWindowWithCircuit.putValue(Action.NAME, Messages.format("action.newWindowWithCircuit", cut));
+        tabs.newView().putValue(Action.NAME, Messages.format("action.newWindow", cut));
+        tabs.newWindowWithCircuit().putValue(Action.NAME, Messages.format("action.newWindowWithCircuit", cut));
     }
 
     public void refresh() {
         refreshNewViewNames();
-        save.setEnabled(openDocument.canSave());
+        files.save().setEnabled(openDocument.canSave());
         boolean dropsACorner = drawsBetweenClicks();
         stepSource.ifPresentOrElse(source -> refreshSteps(source, dropsACorner),
                 () -> refreshHistorySteps(dropsACorner));
@@ -685,7 +600,7 @@ public final class EditorActions {
         mirrorHorizontal.setEnabled(mirrors);
         mirrorVertical.setEnabled(mirrors);
         moveActions.values().forEach(move -> move.setEnabled(actsOnSelection));
-        zoomToSelection.setEnabled(contentZoom.map(ContentZoom::hasSelection).orElse(!selected.isEmpty()));
+        view.zoomToSelection().setEnabled(contentZoom.map(ContentZoom::hasSelection).orElse(!selected.isEmpty()));
         configure.setEnabled(singleConfigurable().isPresent());
     }
 
@@ -776,13 +691,57 @@ public final class EditorActions {
      */
     public void refreshSimulationButtons(boolean running) {
         boolean playingBackward = openDocument.playingBackward();
-        step.setEnabled(!running);
+        simulation.step().setEnabled(!running);
         refreshPlayBackward(playingBackward);
         if (playingBackward) {
-            markTransport(playBackward);
+            markTransport(simulation.playBackward());
         } else {
-            markTransport(running ? start : pause);
+            markTransport(running ? simulation.start() : simulation.pause());
         }
+    }
+
+    /** Deshacer and Rehacer run the document's history step, until the view gives another runner. */
+    private static StepRunner historySteps(OpenDocument openDocument) {
+        return new StepRunner() {
+            @Override
+            public void undo() {
+                openDocument.history().undo();
+            }
+
+            @Override
+            public void redo() {
+                openDocument.history().redo();
+            }
+        };
+    }
+
+    private Action explainedSelectionAction(String nameKey, String tooltipKey, Runnable behavior) {
+        Action action = Actions.of(Messages.text(nameKey), null, behavior);
+        explainSelectionAction(action, tooltipKey);
+        return action;
+    }
+
+    private Action explainedMirrorAction(String nameKey, String tooltipKey,
+                                         MirrorElementsCommand.Direction direction) {
+        Action action = Actions.of(Messages.text(nameKey), null, () -> mirrorSelection(direction));
+        explainMirrorAction(action, tooltipKey);
+        return action;
+    }
+
+    private Action configureAction() {
+        Action action = Actions.of(Messages.text("action.configure"), null,
+                () -> singleConfigurable().ifPresent(this::configure));
+        Actions.disabledBecause(action, () -> Messages.text(selection.isEmpty() ? "reason.needsSelection"
+                : "reason.configureOne"));
+        return action;
+    }
+
+    private void addNudgeActions() {
+        addMoveActions("edit.moveLeft", "action.moveLeft", -1, 0);
+        addMoveActions("edit.moveRight", "action.moveRight", 1, 0);
+        addMoveActions("edit.moveUp", "action.moveUp", 0, -1);
+        addMoveActions("edit.moveDown", "action.moveDown", 0, 1);
+        addFarMoveActions();
     }
 
     /**

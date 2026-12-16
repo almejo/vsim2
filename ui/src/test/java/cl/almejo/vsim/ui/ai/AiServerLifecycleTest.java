@@ -47,8 +47,8 @@ class AiServerLifecycleTest {
 
     private AiServerService serviceOn(java.util.concurrent.Executor serverThread) {
         AiServerService created = new AiServerService(preferences, new AutomationApi(new NoDocuments()), tasks,
-                Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(), serverThread,
-                Clock.fixed(STARTED, ZoneOffset.UTC));
+                Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(),
+                new AiServerService.ServerRuntime(serverThread, Clock.fixed(STARTED, ZoneOffset.UTC)));
         heard = AiTestSupport.recordStates(created, AiServerState::title);
         return created;
     }
@@ -107,7 +107,7 @@ class AiServerLifecycleTest {
             List<Runnable> editorWork = new java.util.concurrent.CopyOnWriteArrayList<>();
             AiServerService slow = new AiServerService(preferences, new AutomationApi(new NoDocuments()), tasks,
                     editorWork::add, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(),
-                    realServerThread, Clock.systemUTC());
+                new AiServerService.ServerRuntime(realServerThread, Clock.systemUTC()));
 
             long before = System.nanoTime();
             slow.activate();

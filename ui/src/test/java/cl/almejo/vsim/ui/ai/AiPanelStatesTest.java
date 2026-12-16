@@ -44,8 +44,8 @@ class AiPanelStatesTest {
     private final AppPreferences windowPreferences = saved.layered();
     private final FakeAiTasks tasks = new FakeAiTasks();
     private final AiServerService service = new AiServerService(saved, new AutomationApi(new NoDocuments()), tasks,
-            Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(), Runnable::run,
-            Clock.fixed(STARTED, ZoneOffset.UTC));
+            Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(),
+                new AiServerService.ServerRuntime(Runnable::run, Clock.fixed(STARTED, ZoneOffset.UTC)));
     private final PreferenceProposals proposals = new PreferenceProposals(saved);
     private final List<String> copied = new ArrayList<>();
     private AiPanel panel;
@@ -148,8 +148,8 @@ class AiPanelStatesTest {
     void reiniciarWaitsWhileItStarts() {
         List<Runnable> serverWork = new ArrayList<>();
         AiServerService starting = new AiServerService(saved, new AutomationApi(new NoDocuments()), tasks,
-                Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(), serverWork::add,
-                Clock.systemUTC());
+                Runnable::run, Runnable::run, AiServerService.QueuedWork.NONE, SessionPort.none(),
+                new AiServerService.ServerRuntime(serverWork::add, Clock.systemUTC()));
         AiPanel startingPanel = new AiPanel(starting, windowPreferences, proposals, copied::add);
         try {
             startingPanel.toggleButton().doClick();

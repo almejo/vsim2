@@ -84,6 +84,27 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
     /** What a press started. */
     private enum DragKind { MOVE, JOIN, BAND, RESIZE }
 
+    /**
+     * What a press grabbed: the one state, note or text pressed ({@code ""} when it was not one) and the ids that go
+     * with it (the selection a move drags along).
+     */
+    private record Grabbed(String stateId, String noteId, String textId, Set<String> stateIds, Set<String> noteIds,
+                           Set<String> textIds) {
+
+        static final Grabbed NOTHING = only("", "", "");
+
+        /** A press that drags only what it pressed. */
+        static Grabbed only(String stateId, String noteId, String textId) {
+            return new Grabbed(stateId, noteId, textId, Set.of(), Set.of(), Set.of());
+        }
+
+        /** A press that drags what it pressed with the whole selection. */
+        static Grabbed withSelection(String stateId, String noteId, String textId, MachineSelection selection) {
+            return new Grabbed(stateId, noteId, textId, selection.stateIds(), selection.noteIds(),
+                    selection.textIds());
+        }
+    }
+
     /** A press and what it does while the button is down. */
     private static final class Drag {
         private final DragKind kind;
@@ -101,18 +122,17 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
         private DiagramPoint pointer;
         private boolean moved;
 
-        private Drag(DragKind kind, Point2D pressed, DiagramPoint start, String stateId, String noteId,
-                     String textId, Set<String> stateIds, Set<String> noteIds, Set<String> textIds) {
+        private Drag(DragKind kind, Point2D pressed, DiagramPoint start, Grabbed grabbed) {
             this.kind = kind;
             this.pressed = pressed;
             this.start = start;
             this.pointer = start;
-            this.stateId = stateId;
-            this.noteId = noteId;
-            this.textId = textId;
-            this.stateIds = Set.copyOf(stateIds);
-            this.noteIds = Set.copyOf(noteIds);
-            this.textIds = Set.copyOf(textIds);
+            this.stateId = grabbed.stateId();
+            this.noteId = grabbed.noteId();
+            this.textId = grabbed.textId();
+            this.stateIds = Set.copyOf(grabbed.stateIds());
+            this.noteIds = Set.copyOf(grabbed.noteIds());
+            this.textIds = Set.copyOf(grabbed.textIds());
         }
 
         private double deltaX() {
@@ -638,32 +658,15 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             DiagramPoint point = diagramPoint(event);
             Point2D at = asPoint(point);
             MachineDiagramGeometry geometry = MachineDiagramGeometry.of(machine.get());
-            boolean selecting = selectionKeysApply(event.isShiftDown(), event.isControlDown());
-            elementPress = selecting ? SelectionModifiers.elementPress(event.isShiftDown(), event.isControlDown())
-                    : SelectionModifiers.ElementPress.PLAIN;
-            bandMode = SelectionModifiers.bandMode(event.isShiftDown(), event.isControlDown());
-            removeOnRelease = false;
-            aloneOnRelease = false;
-            unfoldOnRelease = false;
-            Optional<String> unfoldedByTheFirstClick = justUnfolded;
-            justUnfolded = Optional.empty();
-            if (event.getClickCount() >= 2 && unfoldedByTheFirstClick.isPresent()
-                    && MachineNotePainting.noteAt(machine.get(), at).map(MachineNote::id)
-                    .equals(unfoldedByTheFirstClick)) {
-                return; // the second press of a double click whose first click unfolded the note
+            boolean selecting = rememberSelectionKeys(event);
+            if (swallowsSecondPressOfUnfold(event, machine.get(), at)) {
+                return;
             }
             if (event.getClickCount() >= 2) {
                 doubleClick(machine.get(), geometry, point);
                 return;
             }
-            if (palette.noteButton().isSelected()) {
-                palette.clearTool();
-                addNote(point);
-                return;
-            }
-            if (palette.textButton().isSelected()) {
-                palette.clearTool();
-                inline.addText(point);
+            if (pressedWithNoteOrTextTool(point)) {
                 return;
             }
             Optional<MachineDiagramGeometry.StateHit> hit = geometry.stateHitAt(at, borderBand(),
@@ -677,24 +680,67 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             }
             if (hit.isPresent() && (palette.transitionButton().isSelected()
                     || !selecting && hit.get().part() == MachineDiagramGeometry.StatePart.BORDER)) {
-                startDrag(DragKind.JOIN, event, point, hit.get().stateId(), "", "", Set.of(), Set.of(), Set.of());
+                startDrag(DragKind.JOIN, event, point, Grabbed.only(hit.get().stateId(), "", ""));
                 return;
             }
             if (hit.isPresent()) {
                 pressState(event, point, hit.get().stateId());
                 return;
             }
-            Optional<String> arrow = canvas.transitionAt(machine.get(), geometry, at);
+            pressOutsideStates(event, machine.get(), geometry, point);
+        }
+
+        /** Takes what the selection keys at the press mean and clears the release flags; true when the keys apply. */
+        private boolean rememberSelectionKeys(MouseEvent event) {
+            boolean selecting = selectionKeysApply(event.isShiftDown(), event.isControlDown());
+            elementPress = selecting ? SelectionModifiers.elementPress(event.isShiftDown(), event.isControlDown())
+                    : SelectionModifiers.ElementPress.PLAIN;
+            bandMode = SelectionModifiers.bandMode(event.isShiftDown(), event.isControlDown());
+            removeOnRelease = false;
+            aloneOnRelease = false;
+            unfoldOnRelease = false;
+            return selecting;
+        }
+
+        /** The second press of a double click whose first click unfolded the note: it does nothing. */
+        private boolean swallowsSecondPressOfUnfold(MouseEvent event, StateMachine machine, Point2D at) {
+            Optional<String> unfoldedByTheFirstClick = justUnfolded;
+            justUnfolded = Optional.empty();
+            return event.getClickCount() >= 2 && unfoldedByTheFirstClick.isPresent()
+                    && MachineNotePainting.noteAt(machine, at).map(MachineNote::id)
+                    .equals(unfoldedByTheFirstClick);
+        }
+
+        /** The palette's «Nota» or «Texto» is chosen: the press adds one there; true when it did. */
+        private boolean pressedWithNoteOrTextTool(DiagramPoint point) {
+            if (palette.noteButton().isSelected()) {
+                palette.clearTool();
+                addNote(point);
+                return true;
+            }
+            if (palette.textButton().isSelected()) {
+                palette.clearTool();
+                inline.addText(point);
+                return true;
+            }
+            return false;
+        }
+
+        /** A press that hit no state: an arrow, a free text, a note, else the start of a rubber band. */
+        private void pressOutsideStates(MouseEvent event, StateMachine machine, MachineDiagramGeometry geometry,
+                                        DiagramPoint point) {
+            Point2D at = asPoint(point);
+            Optional<String> arrow = canvas.transitionAt(machine, geometry, at);
             if (arrow.isPresent()) {
                 pressTransition(arrow.get());
                 return;
             }
-            Optional<MachineText> text = MachineTextPainting.textAt(machine.get(), at);
+            Optional<MachineText> text = MachineTextPainting.textAt(machine, at);
             if (text.isPresent()) {
                 pressText(event, point, text.get());
                 return;
             }
-            Optional<MachineNotePainting.NoteHit> note = MachineNotePainting.partAt(machine.get(), at,
+            Optional<MachineNotePainting.NoteHit> note = MachineNotePainting.partAt(machine, at,
                     canvas.viewport().zoom());
             if (note.isPresent()) {
                 switch (note.get().part()) {
@@ -707,7 +753,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             if (bandMode == SelectionModifiers.BandMode.REPLACE) {
                 selection.clear();
             }
-            startDrag(DragKind.BAND, event, point, "", "", "", Set.of(), Set.of(), Set.of());
+            startDrag(DragKind.BAND, event, point, Grabbed.NOTHING);
             showCursor(SelectionModifiers.bandCursor(bandMode));
         }
 
@@ -800,8 +846,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             } else {
                 selection.selectState(stateId);
             }
-            startDrag(DragKind.MOVE, event, point, stateId, "", "", selection.stateIds(), selection.noteIds(),
-                    selection.textIds());
+            startDrag(DragKind.MOVE, event, point, Grabbed.withSelection(stateId, "", "", selection));
         }
 
         /**
@@ -812,7 +857,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             boolean plain = elementPress == SelectionModifiers.ElementPress.PLAIN;
             if (plain && MachineNotePainting.onResizeCorner(note, asPoint(point), resizeCorner())) {
                 selection.selectNote(note.id());
-                startDrag(DragKind.RESIZE, event, point, "", note.id(), "", Set.of(), Set.of(), Set.of());
+                startDrag(DragKind.RESIZE, event, point, Grabbed.only("", note.id(), ""));
                 return;
             }
             if (elementPress == SelectionModifiers.ElementPress.TOGGLE) {
@@ -827,8 +872,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
                     selection.set(selection.stateIds(), selection.transitionIds(),
                             with(selection.noteIds(), note.id()), selection.textIds());
                 }
-                startDrag(DragKind.MOVE, event, point, "", note.id(), "", selection.stateIds(), selection.noteIds(),
-                        selection.textIds());
+                startDrag(DragKind.MOVE, event, point, Grabbed.withSelection("", note.id(), "", selection));
                 return;
             }
             if (selection.containsNote(note.id())) {
@@ -837,8 +881,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
                 selection.selectNote(note.id());
             }
             unfoldOnRelease = note.folded();
-            startDrag(DragKind.MOVE, event, point, "", note.id(), "", selection.stateIds(), selection.noteIds(),
-                    selection.textIds());
+            startDrag(DragKind.MOVE, event, point, Grabbed.withSelection("", note.id(), "", selection));
         }
 
         /**
@@ -864,8 +907,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
             } else {
                 selection.selectText(textId);
             }
-            startDrag(DragKind.MOVE, event, point, "", "", textId, selection.stateIds(), selection.noteIds(),
-                    selection.textIds());
+            startDrag(DragKind.MOVE, event, point, Grabbed.withSelection("", "", textId, selection));
         }
 
         private int selectedCount() {
@@ -882,10 +924,8 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
                     selection.noteIds(), selection.textIds());
         }
 
-        private void startDrag(DragKind kind, MouseEvent event, DiagramPoint point, String stateId, String noteId,
-                               String textId, Set<String> stateIds, Set<String> noteIds, Set<String> textIds) {
-            drag = Optional.of(new Drag(kind, event.getPoint(), point, stateId, noteId, textId, stateIds, noteIds,
-                    textIds));
+        private void startDrag(DragKind kind, MouseEvent event, DiagramPoint point, Grabbed grabbed) {
+            drag = Optional.of(new Drag(kind, event.getPoint(), point, grabbed));
         }
 
         private void releaseMove(Drag current) {
