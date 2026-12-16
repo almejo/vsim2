@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.machine.ComponentComparison;
 import cl.almejo.vsim.core.machine.BusText;
@@ -522,7 +523,7 @@ final class MachineTestTableModel {
     }
 
     private static int bit(Boolean value) {
-        return Boolean.TRUE.equals(value) ? 1 : 0;
+        return Bit.number(Boolean.TRUE.equals(value));
     }
 
     /** Whether the output {@code pinId} came out other than expected in {@code column}. */

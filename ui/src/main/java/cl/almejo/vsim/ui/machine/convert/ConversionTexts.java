@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.machine.convert;
 
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.logic.ExpressionText;
 import cl.almejo.vsim.core.logic.Minimization;
 import cl.almejo.vsim.core.logic.Term;
@@ -289,7 +290,7 @@ public final class ConversionTexts {
         }
         return check.mismatch().map(mismatch -> Messages.format("machine.convert.check.failed",
                         stateName(machine, mismatch.stateId()), inputs(mismatch.inputs()), mismatch.output(),
-                        mismatch.expected() ? 1 : 0))
+                        Bit.number(mismatch.expected())))
                 .orElseGet(() -> Messages.text("machine.convert.check.error"));
     }
 
@@ -297,7 +298,7 @@ public final class ConversionTexts {
         if (inputs.isEmpty()) {
             return Messages.text("machine.convert.check.noInputs");
         }
-        return inputs.entrySet().stream().map(entry -> entry.getKey() + " = " + (entry.getValue() ? 1 : 0))
+        return inputs.entrySet().stream().map(entry -> entry.getKey() + " = " + Bit.number(entry.getValue()))
                 .collect(Collectors.joining(LIST_SEPARATOR));
     }
 

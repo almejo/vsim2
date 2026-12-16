@@ -5,6 +5,7 @@ import cl.almejo.vsim.automation.AutomationException;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.machine.MachinePin;
 import cl.almejo.vsim.core.machine.MachineTest;
@@ -101,7 +102,7 @@ public final class MachineTestRunner {
                 LogicValue expected = test.columns().get(column).expected(pin.id());
                 if (expected != LogicValue.DONT_CARE && (expected == LogicValue.ONE) != actual) {
                     mismatches.add(new MachineTestRuns.Mismatch(column, pin.name(),
-                            expected == LogicValue.ONE ? 1 : 0, actual ? 1 : 0));
+                            Bit.number(expected == LogicValue.ONE), Bit.number(actual)));
                 }
             }
         }
@@ -110,8 +111,8 @@ public final class MachineTestRunner {
                 boolean actual = result.columns().get(column).outputs().get(pinId);
                 String pinName = machine.outputs().stream().filter(pin -> pin.id().equals(pinId))
                         .map(MachinePin::name).findFirst().orElse(pinId);
-                compared.add(new MachineTestRuns.ComparedDifference(column, pinName, actual ? 1 : 0,
-                        outcome.reading().orElseThrow().value(column, pinId).map(value -> value ? "1" : "0")
+                compared.add(new MachineTestRuns.ComparedDifference(column, pinName, Bit.number(actual),
+                        outcome.reading().orElseThrow().value(column, pinId).map(Bit::text)
                                 .orElse("?")));
             }
         }

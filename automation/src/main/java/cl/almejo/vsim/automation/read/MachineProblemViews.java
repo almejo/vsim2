@@ -1,6 +1,7 @@
 package cl.almejo.vsim.automation.read;
 
 import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.machine.MachineCopies;
 import cl.almejo.vsim.core.machine.MachineFinding;
 import cl.almejo.vsim.core.machine.MachineLimits;
@@ -98,7 +99,7 @@ public final class MachineProblemViews {
 
     private static String values(Map<String, Boolean> witness) {
         List<String> parts = new ArrayList<>();
-        witness.forEach((input, value) -> parts.add(input + " = " + (value ? 1 : 0)));
+        witness.forEach((input, value) -> parts.add(input + " = " + Bit.number(value)));
         return parts.isEmpty() ? "every input" : String.join(", ", parts);
     }
 }

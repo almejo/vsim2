@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionGraph;
 import cl.almejo.vsim.core.library.DefinitionPin;
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.value.BitState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -160,7 +161,7 @@ public final class ComponentComparison {
         drive(run, MachineLimits.CLOCK, idle);
         drive(run, MachineLimits.RESET, 1); // power-on: a circuit with an asynchronous reset starts in S0
         for (TestColumn column : test.columns()) {
-            drive(run, MachineLimits.RESET, column.reset() ? 1 : 0);
+            drive(run, MachineLimits.RESET, Bit.number(column.reset()));
             inputBits(column).forEach((pinName, bits) -> drive(run, pinName, bits));
             drive(run, MachineLimits.CLOCK, idle);
             readings.add(outputs(run));

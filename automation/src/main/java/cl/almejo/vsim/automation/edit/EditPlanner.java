@@ -99,6 +99,7 @@ import cl.almejo.vsim.core.library.DefinitionUpdateSafety;
 import cl.almejo.vsim.core.library.PinBridges;
 import cl.almejo.vsim.core.library.PinOrder;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.logic.TruthTableSpec;
 import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
@@ -1129,7 +1130,7 @@ final class EditPlanner {
         }
         return check.mismatch().map(mismatch -> "VSim checked it and it DIFFERS from the machine (please report it): "
                 + "in state " + mismatch.stateId() + " with " + mismatch.inputs() + " output " + mismatch.output()
-                + " should be " + (mismatch.expected() ? 1 : 0) + " and is " + mismatch.actual()
+                + " should be " + Bit.number(mismatch.expected()) + " and is " + mismatch.actual()
                 + (mismatch.fromPowerOn() ? ", from power-on without RST" : ""))
                 .orElse("VSim could not check it against the machine (please report it)");
     }

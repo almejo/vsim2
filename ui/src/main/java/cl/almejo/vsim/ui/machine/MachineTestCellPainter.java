@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.MachineTestRun;
@@ -227,7 +228,7 @@ final class MachineTestCellPainter {
         for (int column = 0; column < model.columnCount(); column++) {
             Rectangle cell = model.cell(index, column);
             tint(graphics, cell, model.comparedDiffers(column, pinId) ? fail(scheme) : violet);
-            String value = model.compared(column, pinId).map(one -> one ? "1" : "0").orElse("?");
+            String value = model.compared(column, pinId).map(Bit::text).orElse("?");
             centered(graphics, value, cell, model.comparedDiffers(column, pinId) ? failText(scheme)
                     : readableOn(violet, scheme.diagramBackground()), letter, VALUE_SHARE, Font.BOLD);
         }

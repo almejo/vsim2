@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.machine.MachineChecks;
 import cl.almejo.vsim.core.machine.MachineFinding;
 import cl.almejo.vsim.core.machine.MachineState;
@@ -76,7 +77,7 @@ public final class MachineReader {
     /** {@code assignments} as name → 0 or 1. */
     static Map<String, Integer> outputs(List<OutputAssignment> assignments) {
         Map<String, Integer> outputs = new LinkedHashMap<>();
-        assignments.forEach(assignment -> outputs.put(assignment.output(), assignment.value() ? 1 : 0));
+        assignments.forEach(assignment -> outputs.put(assignment.output(), Bit.number(assignment.value())));
         return outputs;
     }
 

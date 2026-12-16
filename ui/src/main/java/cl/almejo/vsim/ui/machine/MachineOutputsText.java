@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.machine;
 
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.machine.MachineLimits;
 import cl.almejo.vsim.core.machine.OutputAssignment;
 
@@ -82,7 +83,7 @@ final class MachineOutputsText {
 
     /** {@code outputs} as the panel shows them: {@code Z=1, Y=0}. */
     static String write(List<OutputAssignment> outputs) {
-        return outputs.stream().map(output -> output.output() + "=" + (output.value() ? 1 : 0))
+        return outputs.stream().map(output -> output.output() + "=" + Bit.number(output.value()))
                 .collect(Collectors.joining(SEPARATOR));
     }
 }

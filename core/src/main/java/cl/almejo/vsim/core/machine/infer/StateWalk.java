@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.machine.infer;
 
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.machine.infer.InferenceCircuit.StateBit;
 import cl.almejo.vsim.core.machine.infer.InferenceObstacle.Kind;
 import cl.almejo.vsim.core.truthtable.BudgetedTruthTable;
@@ -151,7 +152,7 @@ final class StateWalk {
             if (next.isEmpty()) {
                 return refused(InferenceObstacle.of(Kind.FORBIDDEN_SET_AND_RESET, bit.name(), state));
             }
-            nextCode = nextCode << 1 | (next.get() ? 1 : 0);
+            nextCode = nextCode << 1 | Bit.number(next.get());
         }
         List<Boolean> outputs = new ArrayList<>();
         for (String outputName : outputNames) {

@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.io;
 import cl.almejo.vsim.core.document.NoteColor;
 import cl.almejo.vsim.core.document.NoteStyle;
 import cl.almejo.vsim.core.document.StickyColor;
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.machine.DiagramPoint;
 import cl.almejo.vsim.core.machine.MachineNote;
 import cl.almejo.vsim.core.machine.MachinePin;
@@ -166,7 +167,7 @@ final class MachineEntries {
 
     private static List<OutputEntry> outputEntries(List<OutputAssignment> assignments) {
         return assignments.stream()
-                .map(assignment -> new OutputEntry(assignment.output(), assignment.value() ? 1 : 0)).toList();
+                .map(assignment -> new OutputEntry(assignment.output(), Bit.number(assignment.value()))).toList();
     }
 
     /** The machine {@code entry} describes; a missing or malformed part is an invalid file. */

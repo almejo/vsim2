@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.machine.convert;
 
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.logic.Term;
 import cl.almejo.vsim.core.machine.MachineState;
 import cl.almejo.vsim.core.machine.StateMachine;
@@ -39,7 +40,8 @@ public record TermStates(List<String> stateNames, boolean anyState, List<String>
         List<String> inputLiterals = new ArrayList<>();
         for (int variable = 0; variable < variableCount; variable++) {
             if (term.uses(variable, variableCount)) {
-                String literal = variableNames.get(variable) + " = " + (term.valueOf(variable, variableCount) ? 1 : 0);
+                String literal = variableNames.get(variable) + " = "
+                        + Bit.number(term.valueOf(variable, variableCount));
                 (variable < bitCount ? bitLiterals : inputLiterals).add(literal);
             }
         }

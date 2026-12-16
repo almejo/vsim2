@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.problems;
 
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.logic.Bit;
 import cl.almejo.vsim.core.logic.ExpressionProblem;
 import cl.almejo.vsim.core.machine.MachineConditions;
 import cl.almejo.vsim.core.machine.MachineFinding;
@@ -167,7 +168,7 @@ public final class MachineProblemText {
 
     private static Optional<String> valueOf(List<OutputAssignment> assignments, String output) {
         return assignments.stream().filter(assignment -> assignment.output().equals(output)).findFirst()
-                .map(assignment -> assignment.value() ? "1" : "0");
+                .map(assignment -> Bit.text(assignment.value()));
     }
 
     /** A sentence about the finding's first arrow: {0} its condition, {1} and {2} its ends, then {@code more}. */
@@ -200,7 +201,7 @@ public final class MachineProblemText {
     /** «x = 1, y = 0». */
     private static String values(Map<String, Boolean> witness) {
         List<String> parts = new ArrayList<>();
-        witness.forEach((name, value) -> parts.add(Messages.format("problem.machine.value", name, value ? 1 : 0)));
+        witness.forEach((name, value) -> parts.add(Messages.format("problem.machine.value", name, Bit.number(value))));
         return String.join(LIST_SEPARATOR, parts);
     }
 }
