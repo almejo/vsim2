@@ -30,6 +30,9 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
 
 - **Small functions that do one thing**, at one level of abstraction; a method that needs a comment to separate its
   parts is several methods. Prefer early returns over deep nesting.
+  A body has at most **50 lines**, comments and blank lines included: PMD `MethodBodyAtMostFiftyLines` (methods and
+  constructors of `src/main`; the limit is a ceiling, not a goal). Only a flat list that reads worse in pieces
+  (`ShortcutCatalog.build`) keeps its length, with `@SuppressWarnings` and the reason beside it.
 - **Single responsibility**: a class has one reason to change. A panel lays out and wires; the rules live in a model
   or a core class (e.g. `PracticeModel`, `GroupCheck`), so they can be tested without Swing.
 - **Intention-revealing names** (section 2): a reader should not need the body to know what a method returns or does.
@@ -37,6 +40,7 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
 - **Arguments**: up to five are fine; beyond that, or when the same group of arguments travels together through
   several methods, consider a record (`Request`, `GeneratorOptions`). No boolean flag arguments that switch behaviour
   when two methods or an enum say it better.
+  More than **8** fail the build: PMD `AtMostEightParameters` (an `@Override` and the constructors of a record are out).
 - **No side effects hidden in queries**; a method either answers or changes state (command–query separation).
 - **No duplication**: reuse the existing helper (find it before writing one); extract when the same rule appears twice.
   Name the shared piece by what it is in the domain, and where the copies differed on purpose (a colour, an offset, a
@@ -128,7 +132,7 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
   cached in fields (theme and scheme change live). Check light **and** dark themes, including text contrast.
 - Shortcuts are declared in `ShortcutCatalog` (one id, default stroke, scope); actions are mapped by id. New menu items
   or shortcuts update the exact-list tests.
-- **Every key of the ui is declared in `cl.almejo.vsim.ui.shortcuts`, nowhere else builds a `KeyStroke`.** A stroke that
+- **Every key of the ui is declared in `cl.almejo.vsim.ui.shortcuts`; no other package builds a `KeyStroke`.** A stroke that
   is a default of the catalog is read by id (`ShortcutCatalog.defaultStroke(id)`); the keys of one panel or window that
   the user cannot change (waveforms, shape editor, memory editor, machine diagram…) are named constants of `FixedKeys`
   and `MachineKeys`, grouped by panel, and are not catalog entries (they do not appear in Atajos); the Enter, Esc, Tab,

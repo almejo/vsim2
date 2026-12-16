@@ -52,4 +52,40 @@
 
     <!-- conventions.md §5: a lambda that only calls a method is that method's reference (Foo::bar). -->
     <rule ref="category/java/codestyle.xml/LambdaCanBeMethodReference"/>
+
+    <!-- conventions.md §3: a method or constructor body has at most 50 lines, comments and blank lines included (the
+         lines between its braces). A flat list that reads worse in pieces keeps its length with
+         @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines") and the reason beside it. -->
+    <rule name="MethodBodyAtMostFiftyLines"
+          language="java"
+          message="A method body longer than 50 lines: split it by what each part does (conventions.md §3)"
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+        <description>A method or constructor whose body has more than 50 lines between its braces.</description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value><![CDATA[
+(//MethodDeclaration | //ConstructorDeclaration)[Block[@EndLine - @BeginLine > 51]]
+]]></value>
+            </property>
+        </properties>
+    </rule>
+
+    <!-- conventions.md §3: at most 8 parameters. Out: a method with @Override (its signature is decided elsewhere) and the
+         constructors of a record (they give its components, which the rule does not count either). -->
+    <rule name="AtMostEightParameters"
+          language="java"
+          message="More than 8 parameters: group the ones that travel together in a record (conventions.md §3)"
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+        <description>A method or constructor with more than 8 parameters.</description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value><![CDATA[
+//MethodDeclaration[not(ModifierList/Annotation[@SimpleName = "Override"])][count(FormalParameters/FormalParameter) > 8]
+| //ConstructorDeclaration[not(parent::RecordBody)][count(FormalParameters/FormalParameter) > 8]
+]]></value>
+            </property>
+        </properties>
+    </rule>
 </ruleset>
