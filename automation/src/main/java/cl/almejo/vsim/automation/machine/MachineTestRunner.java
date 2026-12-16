@@ -86,19 +86,43 @@ public final class MachineTestRunner {
     }
 
     static MachineTestRuns.Run run(StateMachine machine, MachineTest test,
-                                           MachineTestOutcomes.Outcome outcome, Optional<String> name) {
+                                   MachineTestOutcomes.Outcome outcome, Optional<String> name) {
         MachineTestRun.TestResult result = outcome.result();
-        List<MachineTestRuns.ComparedDifference> compared = new ArrayList<>();
-        List<String> states = new ArrayList<>();
-        Map<String, List<Boolean>> outputs = new LinkedHashMap<>();
-        machine.outputs().forEach(pin -> outputs.put(pin.name(), new ArrayList<>()));
+        return new MachineTestRuns.Run(name, outcome.verdict().name(), statesOf(machine, result),
+                finalStateOf(machine, result), outputTexts(machine, result), mismatchesOf(machine, test, result),
+                result.stop().map(Enum::name), comparedDifferencesOf(machine, outcome));
+    }
+
+    private static List<String> statesOf(StateMachine machine, MachineTestRun.TestResult result) {
+        return result.columns().stream()
+                .map(columnResult -> MachineReader.stateName(machine, columnResult.stateId())).toList();
+    }
+
+    private static Optional<String> finalStateOf(StateMachine machine, MachineTestRun.TestResult result) {
+        return result.columns().isEmpty() ? Optional.empty()
+                : Optional.of(MachineReader.stateName(machine, result.columns().getLast().nextStateId()));
+    }
+
+    /** Per output pin name, the bits it had in each column. */
+    private static Map<String, String> outputTexts(StateMachine machine, MachineTestRun.TestResult result) {
+        Map<String, String> outputText = new LinkedHashMap<>();
+        for (MachinePin pin : machine.outputs()) {
+            List<Boolean> values = new ArrayList<>();
+            for (MachineTestRun.ColumnResult columnResult : result.columns()) {
+                values.add(columnResult.outputs().getOrDefault(pin.id(), false));
+            }
+            outputText.put(pin.name(), MachineTestText.bits(values));
+        }
+        return outputText;
+    }
+
+    private static List<MachineTestRuns.Mismatch> mismatchesOf(StateMachine machine, MachineTest test,
+                                                               MachineTestRun.TestResult result) {
         List<MachineTestRuns.Mismatch> mismatches = new ArrayList<>();
         for (int column = 0; column < result.columns().size(); column++) {
             MachineTestRun.ColumnResult columnResult = result.columns().get(column);
-            states.add(MachineReader.stateName(machine, columnResult.stateId()));
             for (MachinePin pin : machine.outputs()) {
                 boolean actual = columnResult.outputs().getOrDefault(pin.id(), false);
-                outputs.get(pin.name()).add(actual);
                 LogicValue expected = test.columns().get(column).expected(pin.id());
                 if (expected != LogicValue.DONT_CARE && (expected == LogicValue.ONE) != actual) {
                     mismatches.add(new MachineTestRuns.Mismatch(column, pin.name(),
@@ -106,21 +130,26 @@ public final class MachineTestRunner {
                 }
             }
         }
-        for (int column = 0; column < result.columns().size(); column++) {
+        return mismatches;
+    }
+
+    private static List<MachineTestRuns.ComparedDifference> comparedDifferencesOf(
+            StateMachine machine, MachineTestOutcomes.Outcome outcome) {
+        List<MachineTestRuns.ComparedDifference> compared = new ArrayList<>();
+        List<MachineTestRun.ColumnResult> columns = outcome.result().columns();
+        for (int column = 0; column < columns.size(); column++) {
             for (String pinId : outcome.differences(column)) {
-                boolean actual = result.columns().get(column).outputs().get(pinId);
-                String pinName = machine.outputs().stream().filter(pin -> pin.id().equals(pinId))
-                        .map(MachinePin::name).findFirst().orElse(pinId);
-                compared.add(new MachineTestRuns.ComparedDifference(column, pinName, Bit.number(actual),
-                        outcome.reading().orElseThrow().value(column, pinId).map(Bit::text)
-                                .orElse("?")));
+                boolean actual = columns.get(column).outputs().get(pinId);
+                compared.add(new MachineTestRuns.ComparedDifference(column, outputName(machine, pinId),
+                        Bit.number(actual),
+                        outcome.reading().orElseThrow().value(column, pinId).map(Bit::text).orElse("?")));
             }
         }
-        Map<String, String> outputText = new LinkedHashMap<>();
-        outputs.forEach((pinName, values) -> outputText.put(pinName, MachineTestText.bits(values)));
-        Optional<String> finalState = result.columns().isEmpty() ? Optional.empty()
-                : Optional.of(MachineReader.stateName(machine, result.columns().getLast().nextStateId()));
-        return new MachineTestRuns.Run(name, outcome.verdict().name(), states, finalState, outputText, mismatches,
-                result.stop().map(Enum::name), compared);
+        return compared;
+    }
+
+    private static String outputName(StateMachine machine, String pinId) {
+        return machine.outputs().stream().filter(pin -> pin.id().equals(pinId)).map(MachinePin::name).findFirst()
+                .orElse(pinId);
     }
 }
