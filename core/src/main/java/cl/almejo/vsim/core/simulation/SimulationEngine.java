@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalBehavior;
 import cl.almejo.vsim.core.component.standard.TerminalScreenPart;
+import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.simulation.history.EngineState;
 import cl.almejo.vsim.core.simulation.history.HistoryClearReason;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
@@ -354,7 +355,7 @@ public final class SimulationEngine {
         for (ComponentInstance instance : instances.values()) {
             for (PinState pin : instance.pins) {
                 if (pin.net == null) {
-                    RuntimeNet privateNet = new RuntimeNet("p:" + instance.id + "#" + pin.index, pin.spec.width(), false);
+                    RuntimeNet privateNet = new RuntimeNet(Netlist.privateNetId(instance.id, pin.index), pin.spec.width(), false);
                     pin.net = privateNet;
                     privateNet.add(pin);
                     nextNets.put(privateNet.id, privateNet);

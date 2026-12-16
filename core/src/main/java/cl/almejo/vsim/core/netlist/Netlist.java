@@ -33,11 +33,20 @@ public record Netlist(List<Net> nets, Map<NetId, Net> byId, Map<PinRef, Net> byP
 
     /**
      * The id of the simulation net {@code pin} is on: its net's or, for a pin no wire or other pin touches, the
-     * private net the engine gives it ({@code "p:" + component + "#" + pin}).
+     * private net the engine gives it ({@link #privateNetId}).
      */
     public String netIdOf(PinRef pin) {
         return netForPin(pin).map(net -> net.id().value())
-                .orElse("p:" + pin.componentId().value() + "#" + pin.pinIndex());
+                .orElseGet(() -> privateNetId(pin.componentId().value(), pin.pinIndex()));
+    }
+
+    /**
+     * The id of the private net of pin {@code pinIndex} of component {@code componentId}: the net the engine gives a
+     * pin no net lists, and the text a net id is anchored on. Saved nowhere, but tests and tools read it, so its
+     * format ({@code p:<component>#<pin>}) stays.
+     */
+    public static String privateNetId(String componentId, int pinIndex) {
+        return "p:" + componentId + "#" + pinIndex;
     }
 
     public Optional<Net> netForWire(ElementId wireId) {
