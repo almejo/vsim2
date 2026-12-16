@@ -527,13 +527,42 @@ public final class InlineTextEditor {
         if (!isOpen()) {
             return;
         }
-        Rectangle2D area = canvas.documentTransform().createTransformedShape(request.documentArea()).getBounds2D();
+        Font font = scaledFont();
+        Placement placement = placement(font);
+        Rectangle all = placement.all();
+        panel.setBounds(all);
+        editingComponent().setBounds(relative(placement.field(), all));
+        confirmButton.setBounds(relative(placement.confirm(), all));
+        cancelButton.setBounds(relative(placement.cancel(), all));
+        suggestionList.setBounds(relative(placement.suggestions(), all));
+        problemText.setBounds(relative(placement.problem(), all));
+        hintText.setBounds(relative(placement.hint(), all));
+        panel.revalidate();
+        panel.repaint();
+        if (request.multiLine()) {
+            keepTheCaretInSight();
+        }
+    }
+
+    /** Where every part of the editor goes, in the canvas' pixels; {@code all} is the rectangle around them. */
+    private record Placement(Rectangle field, Rectangle confirm, Rectangle cancel, Rectangle suggestions,
+                             Rectangle problem, Rectangle hint, Rectangle all) {
+    }
+
+    /** The text's font at the viewport's zoom, given to the field when it changed. */
+    private Font scaledFont() {
         float size = (float) Math.max(MINIMUM_FONT_SIZE, request.font().getSize2D() * canvas.zoom());
         Font font = request.font().deriveFont(size);
         JTextComponent text = textComponent();
         if (!font.equals(text.getFont())) {
             text.setFont(font);
         }
+        return font;
+    }
+
+    private Placement placement(Font font) {
+        Rectangle2D area = canvas.documentTransform().createTransformedShape(request.documentArea()).getBounds2D();
+        JTextComponent text = textComponent();
         FontMetrics metrics = text.getFontMetrics(font);
         Dimension buttonSize = confirmButton.getPreferredSize();
         int side = Math.max(buttonSize.width, buttonSize.height);
@@ -566,18 +595,8 @@ public final class InlineTextEditor {
             hintBounds.setSize(hintText.getPreferredSize());
             all = all.union(hintBounds);
         }
-        panel.setBounds(all);
-        editingComponent().setBounds(relative(fieldBounds, all));
-        confirmButton.setBounds(relative(confirmBounds, all));
-        cancelButton.setBounds(relative(cancelBounds, all));
-        suggestionList.setBounds(relative(suggestionBounds, all));
-        problemText.setBounds(relative(problemBounds, all));
-        hintText.setBounds(relative(hintBounds, all));
-        panel.revalidate();
-        panel.repaint();
-        if (request.multiLine()) {
-            keepTheCaretInSight();
-        }
+        return new Placement(fieldBounds, confirmBounds, cancelBounds, suggestionBounds, problemBounds, hintBounds,
+                all);
     }
 
     /** What is laid out over the text: the field, or the scroller around the area. */
