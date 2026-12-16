@@ -125,4 +125,26 @@ class InferenceResetPinsTest {
 
         assertThat(result).isInstanceOf(InferenceResult.Inferred.class);
     }
+
+    /**
+     * PRE on an input and CLR from a gate, in the same flip-flop: the CLR is refused, and the PRE is still looked at
+     * and its input still recorded as a reset (so the gate that also reads it is named).
+     */
+    @Test
+    void aClearFromLogicDoesNotStopThePresetOfTheSameFlipFlopFromBeingRead() {
+        InferenceCircuits circuits = new InferenceCircuits();
+        circuits.clock();
+        circuits.switchOn("reset");
+        flipFlop(circuits, "Q0", 0, "D0", "clear", "reset");
+        circuits.gate(StandardComponentTypes.AND, "Q0n", "reset", "D0");
+        circuits.gate(StandardComponentTypes.AND, "Q0", "Q0n", "clear");
+        circuits.led("A", "Q0");
+
+        InferenceResult result = infer(circuits);
+
+        assertThat(result).isInstanceOfSatisfying(InferenceResult.Refused.class, refused -> assertThat(refused
+                .obstacles().stream().map(obstacle -> obstacle.kind().name() + " " + obstacle.arguments()))
+                .containsExactly("ASYNC_PIN_FROM_LOGIC [Q0]", "RESET_NOT_TO_FIRST_STATE [Q0]",
+                        "RESET_ALSO_LOGIC [Q0]"));
+    }
 }
