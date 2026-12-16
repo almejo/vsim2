@@ -49,11 +49,6 @@ public final class MemoryPages implements SparseWords {
         return pages.containsKey(address >>> MemoryContents.PAGE_BITS);
     }
 
-    /** How many pages hold a non-zero word. */
-    public int pageCount() {
-        return pages.size();
-    }
-
     /**
      * The indexes (address / {@link #WORDS_PER_PAGE}) of the pages whose words differ between this photo and
      * {@code other}, ascending: a page only one of them has, or one both have with other words. A page both share by

@@ -120,7 +120,7 @@ public final class TerminalScreen {
         }
 
         static Rows sharing(Collection<TerminalCell[]> source) {
-            return new Rows(Collections.unmodifiableList(new ArrayList<>(source)));
+            return new Rows(List.copyOf(source));
         }
 
         /** Rough bytes of the rows themselves: a reference per cell and per row. */

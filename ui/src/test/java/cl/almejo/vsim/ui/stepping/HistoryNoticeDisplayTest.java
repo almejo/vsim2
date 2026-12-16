@@ -11,8 +11,6 @@ import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.Timer;
 import java.awt.Component;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,11 +21,7 @@ class HistoryNoticeDisplayTest {
     private static final String DISCARDED = "Cambiaste una entrada: se descartó la historia posterior";
 
     private final ManualFrameTicker ticker = new ManualFrameTicker();
-    private final List<Runnable> statusExpirations = new ArrayList<>();
-    private final StatusBar statusBar = new StatusBar(expire -> {
-        statusExpirations.add(expire);
-        return new Timer(Integer.MAX_VALUE, event -> expire.run());
-    });
+    private final StatusBar statusBar = new StatusBar(expire -> new Timer(Integer.MAX_VALUE, event -> expire.run()));
     private final JRootPane root = new JRootPane();
     private final JPanel canvasArea = new JPanel();
     private boolean areaShown = true;

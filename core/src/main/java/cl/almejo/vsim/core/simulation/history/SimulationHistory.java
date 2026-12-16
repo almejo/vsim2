@@ -112,10 +112,9 @@ public final class SimulationHistory {
         return -1;
     }
 
-    /** Logs {@code input} after the ones logged so far and returns its sequence. */
-    public long log(LoggedInput input) {
+    /** Logs {@code input} after the ones logged so far. */
+    public void log(LoggedInput input) {
         inputs.add(Objects.requireNonNull(input, "input"));
-        return nextInputSequence() - 1;
     }
 
     /** The sequence the next logged input gets. */
