@@ -27,8 +27,6 @@ import org.slf4j.LoggerFactory;
 import javax.swing.Action;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
-import javax.swing.KeyStroke;
-import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.util.Arrays;
 import java.util.List;
@@ -79,17 +77,16 @@ public final class SelectionActions {
         this.editorActions = editorActions;
         this.clipboard = clipboard;
         this.format = new FragmentFormat(openDocument.registry());
-        int menuMask = ShortcutCatalog.menuMask();
-        cut = Actions.of(Messages.text("action.cut"), KeyStroke.getKeyStroke(KeyEvent.VK_X, menuMask),
+        cut = Actions.of(Messages.text("action.cut"), ShortcutCatalog.defaultStroke("edit.cut"),
                 () -> content.ifPresentOrElse(this::cutContent, this::cutSelection));
-        copy = Actions.of(Messages.text("action.copy"), KeyStroke.getKeyStroke(KeyEvent.VK_C, menuMask),
+        copy = Actions.of(Messages.text("action.copy"), ShortcutCatalog.defaultStroke("edit.copy"),
                 () -> content.ifPresentOrElse(this::copyContent, this::copySelection));
-        paste = Actions.of(Messages.text("action.paste"), KeyStroke.getKeyStroke(KeyEvent.VK_V, menuMask),
+        paste = Actions.of(Messages.text("action.paste"), ShortcutCatalog.defaultStroke("edit.paste"),
                 () -> content.ifPresentOrElse(ContentClipboard::paste,
                         () -> pasteAt(activePane.get().mouseGridPoint())));
-        duplicate = Actions.of(Messages.text("action.duplicate"), KeyStroke.getKeyStroke(KeyEvent.VK_D, menuMask),
+        duplicate = Actions.of(Messages.text("action.duplicate"), ShortcutCatalog.defaultStroke("edit.duplicate"),
                 () -> content.ifPresentOrElse(ContentClipboard::duplicate, this::duplicateSelection));
-        selectAll = Actions.of(Messages.text("action.selectAll"), KeyStroke.getKeyStroke(KeyEvent.VK_A, menuMask),
+        selectAll = Actions.of(Messages.text("action.selectAll"), ShortcutCatalog.defaultStroke("edit.selectAll"),
                 () -> content.ifPresentOrElse(ContentClipboard::selectAll,
                         () -> selection.selectAll(openDocument.document())));
         for (Action onSelection : List.of(cut, copy, duplicate)) {

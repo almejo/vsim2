@@ -35,6 +35,16 @@ public final class ShortcutCatalog {
         return ENTRIES.stream().filter(entry -> entry.id().equals(id)).findFirst();
     }
 
+    /**
+     * The key {@code id} has by default, for the places that name an action before the user's changes are read.
+     *
+     * @throws IllegalArgumentException when there is no such id or it starts without a key
+     */
+    public static KeyStroke defaultStroke(String id) {
+        return find(id).orElseThrow(() -> new IllegalArgumentException("no shortcut with the id " + id))
+                .defaultStroke().orElseThrow(() -> new IllegalArgumentException("the shortcut " + id + " has no key"));
+    }
+
     /** The platform menu modifier (Ctrl, or ⌘ on macOS); Ctrl when headless. The one place that decides it. */
     public static int menuMask() {
         // Toolkit.getMenuShortcutKeyMaskEx() throws HeadlessException in headless tests.

@@ -7,10 +7,10 @@ import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
+import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 
 import javax.swing.JMenu;
 import javax.swing.KeyStroke;
-import java.awt.event.KeyEvent;
 
 /** Label editing (F2, Edit menu, context menu) and the Properties tab of one editor view. */
 public final class LabelFeatures {
@@ -35,7 +35,7 @@ public final class LabelFeatures {
 
     public static LabelFeatures install(EditorView view) {
         LabelActions actions = new LabelActions(view.openDocument(), view.selection(), view.inlineEditor());
-        KeyStroke editKey = KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0);
+        KeyStroke editKey = ShortcutCatalog.defaultStroke("edit.label");
         Runnable paneBindings = view.forEachPane(pane -> bindEditKey(pane, editKey, actions));
         // right after «Configurar…», as in the context menu (I13); F2 shown, the canvas binding fires it
         JMenu edit = view.menu(MenuId.EDIT);

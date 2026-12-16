@@ -42,9 +42,6 @@ import javax.swing.JComboBox;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
-import javax.swing.KeyStroke;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +68,6 @@ public final class EditorActions {
     /** The active pane, resolved whenever an action runs (the window may be split). */
     private final Supplier<CircuitCanvas> activePane;
     private final Selection selection;
-    private final int menuMask = ShortcutCatalog.menuMask();
     private final HistoryListener historyListener = history -> refresh();
     /** How far «Avanzar N t» goes (M6.1-B: the preference, followed by {@code FixedStepFeatures}). */
     private long stepUnits = AppPreferences.DEFAULT_STEP_UNITS;
@@ -167,17 +163,17 @@ public final class EditorActions {
         };
         this.activePane = activePane;
         this.selection = selection;
-        newDocument = Actions.of(Messages.text("action.new"), shortcut(KeyEvent.VK_N, 0), window::newDocument);
-        open = Actions.of(Messages.text("action.open"), shortcut(KeyEvent.VK_O, 0), window::open);
-        save = Actions.of(Messages.text("action.save"), shortcut(KeyEvent.VK_S, 0), window::save);
-        saveAs = Actions.of(Messages.text("action.saveAs"), shortcut(KeyEvent.VK_S, InputEvent.SHIFT_DOWN_MASK),
+        newDocument = Actions.of(Messages.text("action.new"), ShortcutCatalog.defaultStroke("file.new"), window::newDocument);
+        open = Actions.of(Messages.text("action.open"), ShortcutCatalog.defaultStroke("file.open"), window::open);
+        save = Actions.of(Messages.text("action.save"), ShortcutCatalog.defaultStroke("file.save"), window::save);
+        saveAs = Actions.of(Messages.text("action.saveAs"), ShortcutCatalog.defaultStroke("file.saveAs"),
                 window::saveAs);
-        closeTab = Actions.of(Messages.text("action.closeTab"), shortcut(KeyEvent.VK_W, 0), window::closeTab);
+        closeTab = Actions.of(Messages.text("action.closeTab"), ShortcutCatalog.defaultStroke("window.closeTab"), window::closeTab);
         closeWindow = Actions.of(Messages.text("action.closeWindow"),
-                shortcut(KeyEvent.VK_W, InputEvent.SHIFT_DOWN_MASK), window::closeWindow);
-        exit = Actions.of(Messages.text("action.exit"), shortcut(KeyEvent.VK_Q, 0), window::exit);
-        undo = Actions.of(Messages.text("action.undo"), shortcut(KeyEvent.VK_Z, 0), this::undoStep);
-        redo = Actions.of(Messages.text("action.redo"), shortcut(KeyEvent.VK_Z, InputEvent.SHIFT_DOWN_MASK),
+                ShortcutCatalog.defaultStroke("window.closeWindow"), window::closeWindow);
+        exit = Actions.of(Messages.text("action.exit"), ShortcutCatalog.defaultStroke("file.exit"), window::exit);
+        undo = Actions.of(Messages.text("action.undo"), ShortcutCatalog.defaultStroke("edit.undo"), this::undoStep);
+        redo = Actions.of(Messages.text("action.redo"), ShortcutCatalog.defaultStroke("edit.redo"),
                 this::redoStep);
         delete = Actions.of(Messages.text("action.delete"), null, this::deleteSelection);
         rotateClockwise = Actions.of(Messages.text("action.rotateClockwise"), null, () -> rotateSelection(true));
@@ -205,11 +201,11 @@ public final class EditorActions {
         panTool = Actions.of(Messages.text("action.toolPan"), null, () -> toolChoice.choose(PanTool::new));
         zoomTool = Actions.of(Messages.text("action.toolZoom"), null, () -> toolChoice.choose(ZoomTool::new));
         zoomTool.putValue(Action.SHORT_DESCRIPTION, Messages.text("tooltip.toolZoom"));
-        zoomIn = Actions.of(Messages.text("action.zoomIn"), shortcut(KeyEvent.VK_EQUALS, 0),
+        zoomIn = Actions.of(Messages.text("action.zoomIn"), ShortcutCatalog.defaultStroke("view.zoomIn"),
                 () -> zoom(ContentZoom::zoomIn, CircuitCanvas::zoomIn));
-        zoomOut = Actions.of(Messages.text("action.zoomOut"), shortcut(KeyEvent.VK_MINUS, 0),
+        zoomOut = Actions.of(Messages.text("action.zoomOut"), ShortcutCatalog.defaultStroke("view.zoomOut"),
                 () -> zoom(ContentZoom::zoomOut, CircuitCanvas::zoomOut));
-        zoomReset = Actions.of(Messages.text("action.zoomReset"), shortcut(KeyEvent.VK_0, 0),
+        zoomReset = Actions.of(Messages.text("action.zoomReset"), ShortcutCatalog.defaultStroke("view.zoomReset"),
                 () -> zoom(ContentZoom::resetZoom, CircuitCanvas::resetZoom));
         zoomToFit = Actions.of(Messages.text("action.zoomToFit"), null,
                 () -> zoom(ContentZoom::zoomToFit, pane -> zoomToCircuit()));
@@ -221,36 +217,36 @@ public final class EditorActions {
                 () -> zoom(ContentZoom::center, CircuitCanvas::centerCircuit));
         start = Actions.of(Messages.text("action.start"), null, this::startSimulation);
         pause = Actions.of(Messages.text("action.pause"), null, this::pauseSimulation);
-        startOrPause = Actions.of(Messages.text("action.startOrPause"), KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0),
+        startOrPause = Actions.of(Messages.text("action.startOrPause"), ShortcutCatalog.defaultStroke("simulation.startOrPause"),
                 this::startOrPauseSimulation);
         playBackward = Actions.of(Messages.text("action.playBackward"),
-                KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), this::playSimulationBackward);
+                ShortcutCatalog.defaultStroke("simulation.playBackward"), this::playSimulationBackward);
         playBackward.putValue(Action.SHORT_DESCRIPTION, Messages.text("action.playBackward"));
-        restart = Actions.of(Messages.text("action.restart"), shortcut(KeyEvent.VK_F5, 0), openDocument::restart);
-        step = Actions.of(Messages.text("action.step"), KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0),
+        restart = Actions.of(Messages.text("action.restart"), ShortcutCatalog.defaultStroke("simulation.restart"), openDocument::restart);
+        step = Actions.of(Messages.text("action.step"), ShortcutCatalog.defaultStroke("simulation.step"),
                 () -> openDocument.step(stepUnits));
         refreshStepTooltip = AcceleratorTooltip.installWithoutKey(step,
                 () -> Messages.format("tooltip.step", TimeAxis.format(stepUnits)));
         Actions.disabledBecause(step, () -> StepReasons.ofFixedStep(true).orElseThrow()); // only a run turns it off
         setStepUnits(stepUnits);
-        newEmptyTab = Actions.of(Messages.text("action.newEmptyTab"), shortcut(KeyEvent.VK_T, 0),
+        newEmptyTab = Actions.of(Messages.text("action.newEmptyTab"), ShortcutCatalog.defaultStroke("window.newEmptyTab"),
                 window::newEmptyTab);
         newView = Actions.of(Messages.text("action.newWindow"), null, window::newView);
         newWindowWithCircuit = Actions.of(Messages.text("action.newWindowWithCircuit"),
-                shortcut(KeyEvent.VK_N, InputEvent.SHIFT_DOWN_MASK), window::newWindowWithCircuit);
+                ShortcutCatalog.defaultStroke("window.newWindow"), window::newWindowWithCircuit);
         moveGroup = Actions.of(Messages.text("action.moveGroup"), null, window::moveGroupToNewWindow);
         Actions.disabledBecause(moveGroup, () -> Messages.text("reason.oneGroup"));
         this.window = window;
         foldGroup = Actions.of(Messages.text("action.foldGroup"), null, window::toggleFold);
         // Ctrl on every platform: ⌘+Tab is the system's application switcher on macOS
         nextTab = Actions.of(Messages.text("action.nextTab"),
-                KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK), window::nextTab);
+                ShortcutCatalog.defaultStroke("window.nextTab"), window::nextTab);
         previousTab = Actions.of(Messages.text("action.previousTab"),
-                KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK),
+                ShortcutCatalog.defaultStroke("window.previousTab"),
                 window::previousTab);
         closeComponents = Actions.of(Messages.text("action.closeComponents"), null, window::closeComponents);
         reopenClosedTab = Actions.of(Messages.text("action.reopenClosedTab"),
-                shortcut(KeyEvent.VK_T, InputEvent.SHIFT_DOWN_MASK), window::reopenClosedTab);
+                ShortcutCatalog.defaultStroke("window.reopenClosedTab"), window::reopenClosedTab);
         Actions.disabledBecause(reopenClosedTab, () -> Messages.text("reason.noClosedTabs"));
         reopenClosedTab.setEnabled(window.hasClosedTabs());
         about = Actions.of(Messages.text("action.about"), null, () -> aboutPresenter.show(activePane.get()));
@@ -911,7 +907,4 @@ public final class EditorActions {
                 ? Optional.empty() : Optional.of(component);
     }
 
-    private KeyStroke shortcut(int keyCode, int extraModifiers) {
-        return KeyStroke.getKeyStroke(keyCode, menuMask | extraModifiers);
-    }
 }

@@ -5,6 +5,7 @@ import cl.almejo.vsim.ui.actions.KeyboardFocus;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
+import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.swing.Action;
@@ -23,8 +24,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -79,8 +78,8 @@ public final class LeftColumn extends JPanel {
         this.interfaceZoom = Objects.requireNonNull(interfaceZoom, "interfaceZoom");
         this.focus = Objects.requireNonNull(focus, "focus");
         this.focusCanvas = Objects.requireNonNull(focusCanvas, "focusCanvas");
-        toggles.put(Section.CIRCUIT, toggle(Section.CIRCUIT, "action.circuitTree", KeyEvent.VK_1));
-        toggles.put(Section.PALETTE, toggle(Section.PALETTE, "action.palette", KeyEvent.VK_2));
+        toggles.put(Section.CIRCUIT, toggle(Section.CIRCUIT, "action.circuitTree", "view.circuitTree"));
+        toggles.put(Section.PALETTE, toggle(Section.PALETTE, "action.palette", "view.palette"));
         split.setContinuousLayout(true);
         split.setResizeWeight(0);
         split.setBorder(BorderFactory.createEmptyBorder());
@@ -105,8 +104,8 @@ public final class LeftColumn extends JPanel {
         }
     }
 
-    private Action toggle(Section section, String nameKey, int digit) {
-        Action action = Actions.of(Messages.text(nameKey), KeyStroke.getKeyStroke(digit, InputEvent.ALT_DOWN_MASK),
+    private Action toggle(Section section, String nameKey, String shortcutId) {
+        Action action = Actions.of(Messages.text(nameKey), ShortcutCatalog.defaultStroke(shortcutId),
                 () -> showOrHide(section));
         action.putValue(Action.SELECTED_KEY, true);
         action.setEnabled(false);

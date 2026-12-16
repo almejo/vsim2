@@ -39,6 +39,7 @@ import cl.almejo.vsim.ui.canvas.PartFormats;
 import cl.almejo.vsim.ui.canvas.TopLevelNets;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.StatusBar;
+import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.InspectorPanel;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -57,8 +58,6 @@ import javax.swing.KeyStroke;
 import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 import java.awt.event.ActionEvent;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.util.List;
 import java.util.Objects;
@@ -76,8 +75,8 @@ import java.util.function.Predicate;
  */
 public final class ProblemsController {
 
-    private static final KeyStroke NEXT_KEY = KeyStroke.getKeyStroke(KeyEvent.VK_F8, 0);
-    private static final KeyStroke PREVIOUS_KEY = KeyStroke.getKeyStroke(KeyEvent.VK_F8, InputEvent.SHIFT_DOWN_MASK);
+    private static final KeyStroke NEXT_KEY = ShortcutCatalog.defaultStroke("view.nextProblem");
+    private static final KeyStroke PREVIOUS_KEY = ShortcutCatalog.defaultStroke("view.previousProblem");
 
     private final OpenDocument openDocument;
     /**

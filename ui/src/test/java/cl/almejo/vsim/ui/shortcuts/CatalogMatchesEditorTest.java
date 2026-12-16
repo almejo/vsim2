@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import javax.swing.Action;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -127,5 +129,62 @@ class CatalogMatchesEditorTest {
                 assertThat(canvas.getActionMap().get(name)).as(entry.id()).isSameAs(actions.get(entry.id()));
             }
         }
+    }
+
+    /** The editor's accelerators written out: the editor reads its defaults from the catalog, so this is the proof. */
+    @Test
+    void theAcceleratorsOfTheEditorAreTheseLiteralKeys() {
+        int ctrl = InputEvent.CTRL_DOWN_MASK;
+        int shift = InputEvent.SHIFT_DOWN_MASK;
+        int alt = InputEvent.ALT_DOWN_MASK;
+        Map<String, KeyStroke> expected = new java.util.TreeMap<>(Map.ofEntries(
+                Map.entry("file.new", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl)),
+                Map.entry("file.open", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl)),
+                Map.entry("file.save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl)),
+                Map.entry("file.saveAs", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | shift)),
+                Map.entry("window.closeTab", KeyStroke.getKeyStroke(KeyEvent.VK_W, ctrl)),
+                Map.entry("window.closeWindow", KeyStroke.getKeyStroke(KeyEvent.VK_W, ctrl | shift)),
+                Map.entry("window.newEmptyTab", KeyStroke.getKeyStroke(KeyEvent.VK_T, ctrl)),
+                Map.entry("window.reopenClosedTab", KeyStroke.getKeyStroke(KeyEvent.VK_T, ctrl | shift)),
+                Map.entry("window.newWindow", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl | shift)),
+                Map.entry("window.nextTab", KeyStroke.getKeyStroke(KeyEvent.VK_TAB, ctrl)),
+                Map.entry("window.previousTab", KeyStroke.getKeyStroke(KeyEvent.VK_TAB, ctrl | shift)),
+                Map.entry("file.exit", KeyStroke.getKeyStroke(KeyEvent.VK_Q, ctrl)),
+                Map.entry("edit.undo", KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl)),
+                Map.entry("edit.redo", KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl | shift)),
+                Map.entry("edit.cut", KeyStroke.getKeyStroke(KeyEvent.VK_X, ctrl)),
+                Map.entry("edit.copy", KeyStroke.getKeyStroke(KeyEvent.VK_C, ctrl)),
+                Map.entry("edit.paste", KeyStroke.getKeyStroke(KeyEvent.VK_V, ctrl)),
+                Map.entry("edit.duplicate", KeyStroke.getKeyStroke(KeyEvent.VK_D, ctrl)),
+                Map.entry("edit.selectAll", KeyStroke.getKeyStroke(KeyEvent.VK_A, ctrl)),
+                Map.entry("view.circuitTree", KeyStroke.getKeyStroke(KeyEvent.VK_1, alt)),
+                Map.entry("view.palette", KeyStroke.getKeyStroke(KeyEvent.VK_2, alt)),
+                Map.entry("view.properties", KeyStroke.getKeyStroke(KeyEvent.VK_3, alt)),
+                Map.entry("view.problems", KeyStroke.getKeyStroke(KeyEvent.VK_4, alt)),
+                Map.entry("view.notes", KeyStroke.getKeyStroke(KeyEvent.VK_5, alt)),
+                Map.entry("view.memoryMap", KeyStroke.getKeyStroke(KeyEvent.VK_6, alt)),
+                Map.entry("view.zoomIn", KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, ctrl)),
+                Map.entry("view.zoomOut", KeyStroke.getKeyStroke(KeyEvent.VK_MINUS, ctrl)),
+                Map.entry("view.zoomReset", KeyStroke.getKeyStroke(KeyEvent.VK_0, ctrl)),
+                Map.entry("simulation.startOrPause", KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0)),
+                Map.entry("simulation.playBackward", KeyStroke.getKeyStroke(KeyEvent.VK_F5, shift)),
+                Map.entry("simulation.restart", KeyStroke.getKeyStroke(KeyEvent.VK_F5, ctrl)),
+                Map.entry("simulation.step", KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0))));
+
+        Map<String, Action> actions = windowActions();
+
+        assertThat(actions.keySet()).containsExactlyInAnyOrderElementsOf(expected.keySet());
+        expected.forEach((id, stroke) -> assertThat(actions.get(id).getValue(Action.ACCELERATOR_KEY)).as(id)
+                .isEqualTo(stroke));
+    }
+
+    @Test
+    void theCatalogGivesTheDefaultOfAnIdAndFailsLoudlyOtherwise() {
+        assertThat(ShortcutCatalog.defaultStroke("simulation.step"))
+                .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ShortcutCatalog.defaultStroke("no.such.id"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("no.such.id");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ShortcutCatalog.defaultStroke("file.preferences"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("file.preferences");
     }
 }
