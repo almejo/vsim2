@@ -52,7 +52,7 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
   A field used only in the constructor or in one method is a local variable; no local variable that is only returned;
   no condition that is always true or always false; no unused import. PMD checks (`pmdMain`): `SingularField`,
   `UnusedPrivateField`, `UnusedPrivateMethod`, `UnusedFormalParameter` (private methods only), `VariableCanBeInlined`
-  (a local only returned or thrown) and `UnnecessaryImport`. `UnusedLocalVariable` and `UnusedAssignment` are off (false
+  (a local only returned or thrown) and `UnnecessaryImport`. `SourceRulesTest` checks the unused imports of the tests. `UnusedLocalVariable` and `UnusedAssignment` are off (false
   positives: see the reasons in `config/pmd/vsim-rules.xml`). Non-private unused methods, unused parameters of
   interface methods and always-true conditions are not checked automatically: look for them when you touch the code.
 - **Comments say why, not what** — they complement good names, they do not excuse bad ones (the Javadoc rule of

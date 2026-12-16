@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.karnaugh;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
-import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.logic.DrawnGroup;
 import cl.almejo.vsim.core.logic.GateCost;
 import cl.almejo.vsim.core.logic.KarnaughGroup;

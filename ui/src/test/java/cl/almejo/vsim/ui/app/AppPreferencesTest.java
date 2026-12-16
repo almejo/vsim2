@@ -14,7 +14,6 @@ import cl.almejo.vsim.ui.print.PrintScope;
 import cl.almejo.vsim.ui.print.ScaleMode;
 import org.junit.jupiter.api.Test;
 
-import java.awt.Dimension;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Map;

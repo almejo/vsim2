@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -48,10 +47,23 @@ class SourceRulesTest {
 
     /** Every Java file of the four modules' {@code src/main/java}, in a stable order. */
     static List<JavaSource> mainSources() {
+        return sourcesIn("src/main/java");
+    }
+
+    /** Every source of the tests and the test fixtures. */
+    private static List<JavaSource> testSources() {
+        return Stream.of("src/test/java", "src/testFixtures/java").flatMap(folder -> sourcesIn(folder).stream()).toList();
+    }
+
+    private static List<JavaSource> sourcesIn(String folder) {
         Path root = repositoryRoot();
         List<JavaSource> sources = new ArrayList<>();
         for (String module : MODULES) {
-            try (Stream<Path> paths = Files.walk(root.resolve(module).resolve("src/main/java"))) {
+            Path start = root.resolve(module).resolve(folder);
+            if (!Files.isDirectory(start)) {
+                continue; // not every module has test fixtures
+            }
+            try (Stream<Path> paths = Files.walk(start)) {
                 for (Path path : paths.filter(candidate -> candidate.toString().endsWith(".java")).sorted().toList()) {
                     sources.add(new JavaSource(module, root.relativize(path), Files.readString(path)));
                 }
@@ -85,6 +97,28 @@ class SourceRulesTest {
 
         assertThat(problems).as("conventions.md §5: a /** */ documents a declaration and never links to itself")
                 .isEmpty();
+    }
+
+    /** An import of one name: the name as the source uses it. */
+    private static final Pattern IMPORT = Pattern.compile("(?m)^import (?:static )?[\\w.]+\\.(\\w+);$");
+
+    /** PMD's UnnecessaryImport looks at src/main only. */
+    @Test
+    void theTestsHaveNoUnusedImport() {
+        List<JavaSource> sources = testSources();
+        assertThat(sources.size()).isGreaterThan(300);
+
+        List<String> problems = sources.stream()
+                .flatMap(source -> unusedImports(source.text()).map(name -> source.path() + " never uses " + name))
+                .toList();
+
+        assertThat(problems).as("conventions.md: no dead code, no unused import").isEmpty();
+    }
+
+    private static Stream<String> unusedImports(String text) {
+        String code = IMPORT.matcher(text).replaceAll("");
+        return IMPORT.matcher(text).results().map(match -> match.group(1))
+                .filter(name -> !Pattern.compile("\\b" + name + "\\b").matcher(code).find());
     }
 
     /** A class that is a {@code Behavior} (implements it, or extends a {@code ...Behavior} class). */

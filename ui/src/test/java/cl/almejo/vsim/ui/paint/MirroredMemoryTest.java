@@ -8,7 +8,6 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Orientation;
-import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import org.junit.jupiter.api.Test;
 

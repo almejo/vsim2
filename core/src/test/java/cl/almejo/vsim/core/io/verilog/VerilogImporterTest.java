@@ -4,7 +4,6 @@ import cl.almejo.vsim.core.bundled.ExampleSimulation;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.io.importing.ImportResult;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;

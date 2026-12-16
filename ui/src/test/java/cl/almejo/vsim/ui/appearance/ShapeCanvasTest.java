@@ -25,11 +25,8 @@ import cl.almejo.vsim.ui.theme.ReadableColors;
 import java.awt.Color;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.JComponent;
 import javax.swing.JTextArea;
-import javax.swing.KeyStroke;
 import java.awt.Point;
-import java.awt.event.ActionEvent;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 import java.util.Map;

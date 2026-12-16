@@ -16,7 +16,6 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** A parameter the part's own check refuses reaches the AI as a sentence, never as a bundle key. */
 class ParameterProblemWordsTest {
