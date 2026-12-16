@@ -5,10 +5,10 @@ import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 
 import javax.swing.Action;
 
-/** The two ways the editor's own actions are made: with the catalog's default key, or without one. */
-final class CatalogActions {
+/** Actions made from a bundle key (the name) and a catalog id (the default key), so no file spells that twice. */
+final class NamedActions {
 
-    private CatalogActions() {
+    private NamedActions() {
     }
 
     /**
@@ -16,10 +16,5 @@ final class CatalogActions {
      */
     static Action withKey(String nameKey, String shortcutId, Runnable behavior) {
         return Actions.of(Messages.text(nameKey), ShortcutCatalog.defaultStroke(shortcutId), behavior);
-    }
-
-    /** The action named by the bundle key {@code nameKey}, with no key of its own. */
-    static Action plain(String nameKey, Runnable behavior) {
-        return Actions.of(Messages.text(nameKey), null, behavior);
     }
 }

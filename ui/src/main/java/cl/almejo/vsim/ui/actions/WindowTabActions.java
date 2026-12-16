@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.actions;
 
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.window.WindowCommands;
 
 import javax.swing.Action;
@@ -12,24 +11,19 @@ record WindowTabActions(Action closeTab, Action newEmptyTab, Action newView, Act
                         Action closeComponents, Action reopenClosedTab) {
 
     static WindowTabActions create(WindowCommands window) {
-        Action closeTab = Actions.of(Messages.text("action.closeTab"), ShortcutCatalog.defaultStroke("window.closeTab"),
-                window::closeTab);
-        Action newEmptyTab = Actions.of(Messages.text("action.newEmptyTab"),
-                ShortcutCatalog.defaultStroke("window.newEmptyTab"), window::newEmptyTab);
-        Action newView = Actions.of(Messages.text("action.newWindow"), null, window::newView);
-        Action newWindowWithCircuit = Actions.of(Messages.text("action.newWindowWithCircuit"),
-                ShortcutCatalog.defaultStroke("window.newWindow"), window::newWindowWithCircuit);
-        Action moveGroup = Actions.of(Messages.text("action.moveGroup"), null, window::moveGroupToNewWindow);
+        Action closeTab = NamedActions.withKey("action.closeTab", "window.closeTab", window::closeTab);
+        Action newEmptyTab = NamedActions.withKey("action.newEmptyTab", "window.newEmptyTab", window::newEmptyTab);
+        Action newView = Actions.of(Messages.text("action.newWindow"), window::newView);
+        Action newWindowWithCircuit = NamedActions.withKey("action.newWindowWithCircuit", "window.newWindow",
+                window::newWindowWithCircuit);
+        Action moveGroup = Actions.of(Messages.text("action.moveGroup"), window::moveGroupToNewWindow);
         Actions.disabledBecause(moveGroup, () -> Messages.text("reason.oneGroup"));
-        Action foldGroup = Actions.of(Messages.text("action.foldGroup"), null, window::toggleFold);
-        // Ctrl on every platform: ⌘+Tab is the system's application switcher on macOS
-        Action nextTab = Actions.of(Messages.text("action.nextTab"), ShortcutCatalog.defaultStroke("window.nextTab"),
-                window::nextTab);
-        Action previousTab = Actions.of(Messages.text("action.previousTab"),
-                ShortcutCatalog.defaultStroke("window.previousTab"), window::previousTab);
-        Action closeComponents = Actions.of(Messages.text("action.closeComponents"), null, window::closeComponents);
-        Action reopenClosedTab = Actions.of(Messages.text("action.reopenClosedTab"),
-                ShortcutCatalog.defaultStroke("window.reopenClosedTab"), window::reopenClosedTab);
+        Action foldGroup = Actions.of(Messages.text("action.foldGroup"), window::toggleFold);
+        Action nextTab = NamedActions.withKey("action.nextTab", "window.nextTab", window::nextTab);
+        Action previousTab = NamedActions.withKey("action.previousTab", "window.previousTab", window::previousTab);
+        Action closeComponents = Actions.of(Messages.text("action.closeComponents"), window::closeComponents);
+        Action reopenClosedTab = NamedActions.withKey("action.reopenClosedTab", "window.reopenClosedTab",
+                window::reopenClosedTab);
         Actions.disabledBecause(reopenClosedTab, () -> Messages.text("reason.noClosedTabs"));
         reopenClosedTab.setEnabled(window.hasClosedTabs());
         return new WindowTabActions(closeTab, newEmptyTab, newView, newWindowWithCircuit, moveGroup, foldGroup,

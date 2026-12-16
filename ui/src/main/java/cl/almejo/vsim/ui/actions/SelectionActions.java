@@ -18,7 +18,6 @@ import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.canvas.Selection;
 import cl.almejo.vsim.ui.clipboard.FragmentClipboard;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.tools.FloatingSelectionTool;
 import cl.almejo.vsim.ui.waveform.ProbeNames;
 import org.slf4j.Logger;
@@ -77,16 +76,16 @@ public final class SelectionActions {
         this.editorActions = editorActions;
         this.clipboard = clipboard;
         this.format = new FragmentFormat(openDocument.registry());
-        cut = Actions.of(Messages.text("action.cut"), ShortcutCatalog.defaultStroke("edit.cut"),
+        cut = NamedActions.withKey("action.cut", "edit.cut",
                 () -> content.ifPresentOrElse(this::cutContent, this::cutSelection));
-        copy = Actions.of(Messages.text("action.copy"), ShortcutCatalog.defaultStroke("edit.copy"),
+        copy = NamedActions.withKey("action.copy", "edit.copy",
                 () -> content.ifPresentOrElse(this::copyContent, this::copySelection));
-        paste = Actions.of(Messages.text("action.paste"), ShortcutCatalog.defaultStroke("edit.paste"),
+        paste = NamedActions.withKey("action.paste", "edit.paste",
                 () -> content.ifPresentOrElse(ContentClipboard::paste,
                         () -> pasteAt(activePane.get().mouseGridPoint())));
-        duplicate = Actions.of(Messages.text("action.duplicate"), ShortcutCatalog.defaultStroke("edit.duplicate"),
+        duplicate = NamedActions.withKey("action.duplicate", "edit.duplicate",
                 () -> content.ifPresentOrElse(ContentClipboard::duplicate, this::duplicateSelection));
-        selectAll = Actions.of(Messages.text("action.selectAll"), ShortcutCatalog.defaultStroke("edit.selectAll"),
+        selectAll = NamedActions.withKey("action.selectAll", "edit.selectAll",
                 () -> content.ifPresentOrElse(ContentClipboard::selectAll,
                         () -> selection.selectAll(openDocument.document())));
         for (Action onSelection : List.of(cut, copy, duplicate)) {
@@ -253,7 +252,7 @@ public final class SelectionActions {
         if (target.isEmpty()) {
             Optional<GridPoint> openedAt = Optional.of(new GridPoint(
                     (int) Math.round(gridPosition.getX()), (int) Math.round(gridPosition.getY())));
-            Action pasteHere = Actions.of(Messages.text("action.paste"), null, () -> pasteAt(openedAt));
+            Action pasteHere = Actions.of(Messages.text("action.paste"), () -> pasteAt(openedAt));
             Actions.disabledBecause(pasteHere, this::cannotPasteReason);
             refreshPaste();
             pasteHere.setEnabled(paste.isEnabled());

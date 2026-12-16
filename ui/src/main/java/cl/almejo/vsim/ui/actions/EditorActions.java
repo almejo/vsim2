@@ -126,16 +126,16 @@ public final class EditorActions {
         files = FileActions.create(window);
         tabs = WindowTabActions.create(window);
         this.window = window;
-        undo = CatalogActions.withKey("action.undo", "edit.undo", this::undoStep);
-        redo = CatalogActions.withKey("action.redo", "edit.redo", this::redoStep);
-        delete = explainedSelectionAction("action.delete", "tooltip.delete", this::deleteSelection);
-        rotateClockwise = explainedSelectionAction("action.rotateClockwise", "tooltip.rotateClockwise",
+        undo = NamedActions.withKey("action.undo", "edit.undo", this::undoStep);
+        redo = NamedActions.withKey("action.redo", "edit.redo", this::redoStep);
+        delete = selectionActionWithReason("action.delete", "tooltip.delete", this::deleteSelection);
+        rotateClockwise = selectionActionWithReason("action.rotateClockwise", "tooltip.rotateClockwise",
                 () -> rotateSelection(true));
-        rotateCounterClockwise = explainedSelectionAction("action.rotateCounterClockwise",
+        rotateCounterClockwise = selectionActionWithReason("action.rotateCounterClockwise",
                 "tooltip.rotateCounterClockwise", () -> rotateSelection(false));
-        mirrorHorizontal = explainedMirrorAction("action.mirrorHorizontal", "tooltip.mirrorHorizontal",
+        mirrorHorizontal = mirrorActionWithReason("action.mirrorHorizontal", "tooltip.mirrorHorizontal",
                 MirrorElementsCommand.Direction.HORIZONTAL);
-        mirrorVertical = explainedMirrorAction("action.mirrorVertical", "tooltip.mirrorVertical",
+        mirrorVertical = mirrorActionWithReason("action.mirrorVertical", "tooltip.mirrorVertical",
                 MirrorElementsCommand.Direction.VERTICAL);
         addNudgeActions();
         configure = configureAction();
@@ -144,8 +144,8 @@ public final class EditorActions {
                 this::pauseSimulation, this::startOrPauseSimulation, this::playSimulationBackward),
                 () -> stepUnits);
         setStepUnits(stepUnits);
-        about = CatalogActions.plain("action.about", () -> aboutPresenter.show(activePane.get()));
-        reportProblem = CatalogActions.plain("action.reportProblem",
+        about = Actions.of(Messages.text("action.about"), () -> aboutPresenter.show(activePane.get()));
+        reportProblem = Actions.of(Messages.text("action.reportProblem"),
                 () -> links.open(ProblemReportLink.url(information.get(), Messages.locale())));
 
         openDocument.history().addListener(historyListener);
@@ -417,9 +417,9 @@ public final class EditorActions {
         JMenu file = fileMenu();
         JMenu edit = editMenu();
         // Ver, Herramientas and Lógica are laid out by their slots (MenuSlot): EditorView and the extensions fill them
-        JMenu view = tagged(new JMenu(Messages.text("menu.view")), MenuId.VIEW);
+        JMenu viewMenu = tagged(new JMenu(Messages.text("menu.view")), MenuId.VIEW);
         JMenu tools = tagged(new JMenu(Messages.text("menu.tools")), MenuId.TOOLS);
-        JMenu simulation = simulationMenu();
+        JMenu simulationMenu = simulationMenu();
         JMenu logic = tagged(new JMenu(Messages.text("menu.logic")), MenuId.LOGIC);
         JMenu windowMenu = windowMenu();
         JMenu help = tagged(new JMenu(Messages.text("menu.help")), MenuId.HELP);
@@ -427,9 +427,9 @@ public final class EditorActions {
         help.add(reportProblem);
         menuBar.add(file);
         menuBar.add(edit);
-        menuBar.add(view);
+        menuBar.add(viewMenu);
         menuBar.add(tools);
-        menuBar.add(simulation);
+        menuBar.add(simulationMenu);
         menuBar.add(logic);
         menuBar.add(windowMenu);
         menuBar.add(help);
@@ -720,21 +720,21 @@ public final class EditorActions {
         };
     }
 
-    private Action explainedSelectionAction(String nameKey, String tooltipKey, Runnable behavior) {
-        Action action = Actions.of(Messages.text(nameKey), null, behavior);
+    private Action selectionActionWithReason(String nameKey, String tooltipKey, Runnable behavior) {
+        Action action = Actions.of(Messages.text(nameKey), behavior);
         explainSelectionAction(action, tooltipKey);
         return action;
     }
 
-    private Action explainedMirrorAction(String nameKey, String tooltipKey,
+    private Action mirrorActionWithReason(String nameKey, String tooltipKey,
                                          MirrorElementsCommand.Direction direction) {
-        Action action = Actions.of(Messages.text(nameKey), null, () -> mirrorSelection(direction));
+        Action action = Actions.of(Messages.text(nameKey), () -> mirrorSelection(direction));
         explainMirrorAction(action, tooltipKey);
         return action;
     }
 
     private Action configureAction() {
-        Action action = Actions.of(Messages.text("action.configure"), null,
+        Action action = Actions.of(Messages.text("action.configure"),
                 () -> singleConfigurable().ifPresent(this::configure));
         Actions.disabledBecause(action, () -> Messages.text(selection.isEmpty() ? "reason.needsSelection"
                 : "reason.configureOne"));
@@ -786,7 +786,7 @@ public final class EditorActions {
     }
 
     private void addMoveActions(String id, String nameKey, int unitX, int unitY) {
-        moveActions.put(id, Actions.of(Messages.text(nameKey), null, () -> nudgeSelection(unitX, unitY)));
+        moveActions.put(id, Actions.of(Messages.text(nameKey), () -> nudgeSelection(unitX, unitY)));
     }
 
     private void addFarMoveActions() {

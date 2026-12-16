@@ -14,20 +14,21 @@ import java.util.function.LongSupplier;
 record SimulationActions(Action start, Action pause, Action startOrPause, Action playBackward, Action restart,
                          Action step, Runnable refreshStepTooltip) {
 
-    /** What the editor does for the ones that need its state; {@code stepUnits} is how far «Avanzar N t» goes. */
+    /** What the editor does for the ones that need its state. */
     record Behaviors(Runnable start, Runnable pause, Runnable startOrPause, Runnable playBackward) {
     }
 
+    /** The actions over {@code openDocument}; {@code stepUnits} is how far «Avanzar N t» goes. */
     static SimulationActions create(OpenDocument openDocument, Behaviors behaviors, LongSupplier stepUnits) {
-        Action start = CatalogActions.plain("action.start", behaviors.start());
-        Action pause = CatalogActions.plain("action.pause", behaviors.pause());
-        Action startOrPause = CatalogActions.withKey("action.startOrPause", "simulation.startOrPause",
+        Action start = Actions.of(Messages.text("action.start"), behaviors.start());
+        Action pause = Actions.of(Messages.text("action.pause"), behaviors.pause());
+        Action startOrPause = NamedActions.withKey("action.startOrPause", "simulation.startOrPause",
                 behaviors.startOrPause());
-        Action playBackward = CatalogActions.withKey("action.playBackward", "simulation.playBackward",
+        Action playBackward = NamedActions.withKey("action.playBackward", "simulation.playBackward",
                 behaviors.playBackward());
         playBackward.putValue(Action.SHORT_DESCRIPTION, Messages.text("action.playBackward"));
-        Action restart = CatalogActions.withKey("action.restart", "simulation.restart", openDocument::restart);
-        Action step = CatalogActions.withKey("action.step", "simulation.step",
+        Action restart = NamedActions.withKey("action.restart", "simulation.restart", openDocument::restart);
+        Action step = NamedActions.withKey("action.step", "simulation.step",
                 () -> openDocument.step(stepUnits.getAsLong()));
         Runnable refreshStepTooltip = AcceleratorTooltip.installWithoutKey(step,
                 () -> Messages.format("tooltip.step", TimeAxis.format(stepUnits.getAsLong())));
