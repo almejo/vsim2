@@ -110,10 +110,20 @@ final class SimulationHostSupport {
         long netlistToken = document.netlistToken();
         Started started = start(document, version, request);
         Pending pending = new Pending(request, document, version, netlistToken, started);
-        CompletableFuture<HistorySummary> history = started.withHistory() ? document.requestHistorySummary()
-                : CompletableFuture.completedFuture(null);
-        started.report().thenCombine(history, ReportWithHistory::new).whenComplete((combined, failure) ->
-                editorThread.execute(() -> completeReceipt(result, pending, combined, failure)));
+        started.report().thenComposeAsync(report -> withHistory(pending, report), editorThread)
+                .whenComplete((combined, failure) ->
+                        editorThread.execute(() -> completeReceipt(result, pending, combined, failure)));
+    }
+
+    /**
+     * On the EDT: the report with the history as the request left it. Asked only now, because a step with a budget
+     * runs over several ticks and a question queued behind it is answered before it ends.
+     */
+    private static CompletableFuture<ReportWithHistory> withHistory(Pending pending, RequestReport report) {
+        if (!pending.started().withHistory()) {
+            return CompletableFuture.completedFuture(new ReportWithHistory(report, null));
+        }
+        return pending.document().requestHistorySummary().thenApply(history -> new ReportWithHistory(report, history));
     }
 
     /** What the receipt of a simulation request needs from the moment it started. */

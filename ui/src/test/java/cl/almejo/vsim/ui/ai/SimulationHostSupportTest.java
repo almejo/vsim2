@@ -328,7 +328,8 @@ class SimulationHostSupportTest {
         });
         assertThat(back.outcome()).isEqualTo(SimulationReceipt.Outcome.COMPLETED);
         assertThat(Long.parseLong(back.time())).isLessThan(Long.parseLong(before.time()));
-        assertThat(back.history()).isPresent();
+        assertThat(back.history()).as("the history as the step left it").hasValueSatisfying(history ->
+                assertThat(history.cursorTime()).contains(back.time()));
         assertThat(after.history()).hasValueSatisfying(history ->
                 assertThat(Long.parseLong(history.cursorTime().orElseThrow()))
                         .isLessThanOrEqualTo(Long.parseLong(history.headTime().orElseThrow())));
@@ -551,8 +552,9 @@ class SimulationHostSupportTest {
         api.history(id, Optional.of(true));
         api.pause(id);
         api.step(id, StepKind.DURATION, 3_000, 1_000_000);
-        SwingUtilities.invokeAndWait(counter::playBackward);
+        waitUntil(() -> counter.latestSnapshot().time() >= 3_000); // the step is answered before its instant is published
         long start = counter.latestSnapshot().time();
+        SwingUtilities.invokeAndWait(counter::playBackward);
         waitUntil(() -> counter.playingBackward() && counter.latestSnapshot().time() < start - 20);
         // An instant is published a moment before the document is told of it: once another one shows, it was told of this
         // one, and after the event thread it has followed it. A pause then stops at an instant, not where it began.
