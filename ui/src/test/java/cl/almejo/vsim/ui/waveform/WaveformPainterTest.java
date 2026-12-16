@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -60,10 +61,19 @@ class WaveformPainterTest {
     private BufferedImage draw(Trace trace, long now, TimeAxis axis) {
         BufferedImage image = new BufferedImage(WIDTH, WaveformPainter.rowHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveformPainter.paint(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), List.of("p1"), axis,
-                WIDTH, scheme);
+        paintPlain(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), axis, scheme, Map.of(), Map.of(),
+                Map.of());
         graphics.dispose();
         return image;
+    }
+
+    /** The row {@code p1} of {@code snapshot} as a plain waveform: a usable handle at its time, no edges, no pointer. */
+    private static void paintPlain(Graphics2D graphics, WaveformSnapshot snapshot, TimeAxis axis, ColorScheme colors,
+                                   Map<String, String> formats, Map<String, LongFunction<String>> valueNames,
+                                   Map<String, LongFunction<java.util.Optional<StateColor>>> valueColors) {
+        WaveformPainter.paint(graphics, snapshot, List.of("p1"), axis,
+                new Dimension(WIDTH, WaveformPainter.rowHeight()), colors, formats, valueNames, valueColors,
+                new WaveMarks(snapshot.time(), true, false, java.util.Optional.empty(), false));
     }
 
     private static Color at(BufferedImage image, int x, int y) {
@@ -306,8 +316,8 @@ class WaveformPainterTest {
     private BufferedImage drawRewound(Trace trace, long now, long head, ColorScheme colors) {
         BufferedImage image = new BufferedImage(WIDTH, WaveformPainter.rowHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveformPainter.paint(graphics, new WaveformSnapshot(1, now, head, Map.of("p1", trace)), List.of("p1"),
-                axis(20), WIDTH, colors);
+        paintPlain(graphics, new WaveformSnapshot(1, now, head, Map.of("p1", trace)), axis(20), colors, Map.of(),
+                Map.of(), Map.of());
         graphics.dispose();
         return image;
     }
@@ -345,8 +355,8 @@ class WaveformPainterTest {
                                        LongFunction<java.util.Optional<StateColor>> colours, ColorScheme colors) {
         BufferedImage image = new BufferedImage(WIDTH, WaveformPainter.rowHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveformPainter.paint(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), List.of("p1"), axis,
-                WIDTH, colors, Map.of(), Map.of("p1", names), Map.of("p1", colours));
+        paintPlain(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), axis, colors, Map.of(),
+                Map.of("p1", names), Map.of("p1", colours));
         graphics.dispose();
         return image;
     }
@@ -354,8 +364,8 @@ class WaveformPainterTest {
     private BufferedImage drawNamed(Trace trace, long now, TimeAxis axis, LongFunction<String> names) {
         BufferedImage image = new BufferedImage(WIDTH, WaveformPainter.rowHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveformPainter.paint(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), List.of("p1"), axis,
-                WIDTH, scheme, Map.of(), Map.of("p1", names));
+        paintPlain(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), axis, scheme, Map.of(),
+                Map.of("p1", names), Map.of());
         graphics.dispose();
         return image;
     }
@@ -363,8 +373,8 @@ class WaveformPainterTest {
     private BufferedImage drawFormatted(Trace trace, long now, TimeAxis axis, String format) {
         BufferedImage image = new BufferedImage(WIDTH, WaveformPainter.rowHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveformPainter.paint(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), List.of("p1"), axis,
-                WIDTH, scheme, Map.of("p1", format));
+        paintPlain(graphics, new WaveformSnapshot(1, now, Map.of("p1", trace)), axis, scheme, Map.of("p1", format),
+                Map.of(), Map.of());
         graphics.dispose();
         return image;
     }

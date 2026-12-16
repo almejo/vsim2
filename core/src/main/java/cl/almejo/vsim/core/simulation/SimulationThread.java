@@ -399,10 +399,9 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * {@code listener} hears, on the simulation thread, the raw parameters of the parts whose live values a rewind gave
-     * back (a Switch's «Valor» from before a click), or an input repeated going forward after one, so the document can
-     * follow them; only when some changed. Replaces
-     * the listener set before.
+     * {@code listener} hears, on the simulation thread, the raw parameters of the parts whose live values a rewind or
+     * {@link #goToTime} gave back (a Switch's «Valor» from before a click), or an input repeated going forward after
+     * one, so the document can follow them; only when some changed. Replaces the listener set before.
      */
     public void setRewoundLiveValuesListener(Consumer<Map<String, Map<String, Object>>> listener) {
         rewoundLiveValuesListener = Objects.requireNonNull(listener, "listener");
@@ -416,6 +415,22 @@ public final class SimulationThread implements AutoCloseable {
     public void rewind(RewindKind kind) {
         Objects.requireNonNull(kind, "kind");
         requests.addOrJoin(new QueuedRewind(kind, this::rewindNow), last -> QueuedRewind.joined(last, kind));
+    }
+
+    /**
+     * Goes to {@code time} in the saved history, backward or forward ({@link SimulationEngine#goToTime}), for a drag of
+     * the waveforms: ignored while running, as {@link #rewind}; a playback stops first. Asked again before it is
+     * served, with nothing else asked in between, only the newest time counts; one is served per tick and published in
+     * it. No step is published and {@link #latestStep()} becomes empty; the live values it gives back are told as after
+     * a rewind. Nothing happens with the history off. Any thread.
+     */
+    public void goToTime(long time) {
+        requests.addOrJoin(new QueuedTravel(time, this::goToTimeNow), last -> QueuedTravel.replaced(last, time));
+    }
+
+    /** The drag ended: the states kept to go quickly from one time to another are forgotten. Any thread. */
+    public void releaseKeptStates() {
+        requests.add(new HarmlessToPlayback(engine::releaseKeptStates));
     }
 
     /**
@@ -556,6 +571,19 @@ public final class SimulationThread implements AutoCloseable {
             tellRewoundLiveValues(before);
         }
         return result.map(RewindResult::step);
+    }
+
+    /** On the simulation thread: when paused with the history on, drops a step in progress and goes to {@code time}. */
+    private void goToTimeNow(long time) {
+        if (running || engine.engineHistory().isEmpty()) {
+            return;
+        }
+        stepInProgress = null;
+        pendingUnits = 0;
+        Map<String, Map<String, Object>> before = engine.liveValueParameters();
+        engine.goToTime(time);
+        tellRewoundLiveValues(before);
+        latestStep = null; // what the last step did says nothing of the instant shown
     }
 
     private void tellRewoundLiveValues(Map<String, Map<String, Object>> before) {
@@ -1371,19 +1399,19 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Serves what waits, up to the first rewind: it is shown in this tick and the rest waits for the next one. With F4
-     * held and a rewind slower than the key's repeat there is always another one waiting, and nothing would be shown
-     * until the key is let go.
+     * Serves what waits, up to the first rewind or travel to a time: it is shown in this tick and the rest waits for
+     * the next one. With F4 held, or the waveforms dragged, and a landing slower than the key's repeat or the mouse
+     * there is always another one waiting, and nothing would be shown until the user lets go.
      */
     private void serveRequests() {
-        boolean rewound = false;
-        while (!rewound) {
+        boolean landed = false;
+        while (!landed) {
             Optional<Runnable> request = requests.poll();
             if (request.isEmpty()) {
                 return;
             }
             serve(request.get());
-            rewound = request.get() instanceof QueuedRewind;
+            landed = request.get() instanceof QueuedRewind || request.get() instanceof QueuedTravel;
         }
     }
 

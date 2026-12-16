@@ -76,6 +76,22 @@ class TimeAxisTest {
     }
 
     @Test
+    void whileHeldFollowMovesNothingAndReleasingGoesBackToFollowing() {
+        axis.setWidth(800);
+        axis.follow(10_000, 10_000);
+        double start = axis.startTime();
+
+        axis.hold();
+        assertThat(axis.isFollowing()).as("following does not change").isTrue();
+        axis.follow(12_000, 12_000);
+        assertThat(axis.startTime()).isEqualTo(start);
+
+        axis.release();
+        axis.follow(12_000, 12_000);
+        assertThat(axis.endTime()).isCloseTo(12_000, within(1e-9));
+    }
+
+    @Test
     void whileFollowingZoomKeepsTheRightEdge() {
         axis.setWidth(800);
         axis.follow(10_000, 10_000);
@@ -143,5 +159,19 @@ class TimeAxisTest {
         assertThat(TimeAxis.format(12_345)).isEqualTo("12 345");
         assertThat(TimeAxis.format(1_234_567)).isEqualTo("1 234 567");
         assertThat(TimeAxis.format(-5)).isEqualTo("-5");
+    }
+
+    @Test
+    void whileHeldAZoomKeepsTheTimeUnderThePointerSinceNowIsNotAtTheRightEdge() {
+        TimeAxis axis = new TimeAxis();
+        axis.setWidth(400);
+        axis.follow(10_000, 10_000);
+        axis.hold();
+        double underThePointer = axis.timeAt(100);
+
+        axis.zoomAround(100, 2);
+
+        assertThat(axis.timeAt(100)).isCloseTo(underThePointer, within(1e-6));
+        assertThat(axis.isFollowing()).isTrue();
     }
 }

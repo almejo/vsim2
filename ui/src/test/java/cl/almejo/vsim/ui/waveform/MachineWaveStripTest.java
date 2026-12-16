@@ -26,12 +26,15 @@ import cl.almejo.vsim.core.machine.OutputAssignment;
 import cl.almejo.vsim.core.machine.StateColor;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.core.machine.StateMachineTypes;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.Application;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.library.LibraryService;
 import cl.almejo.vsim.ui.library.SwingLibraryDialogs;
@@ -50,6 +53,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.swing.AbstractButton;
+import javax.swing.SwingUtilities;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -226,11 +232,38 @@ class MachineWaveStripTest {
         assertThat(panel.valueColors().get(state).apply(codeOfS0)).isEmpty();
     }
 
+    private static ComponentDefinition machineWithTheInputsAsABus() {
+        StateMachine detector = MachineFixtures.detector();
+        return MachineDefinitions.regenerated(MachineFixtures.definition(
+                detector.withPinNames(List.of("x", "y"), detector.outputNames()).withBus(true, false)));
+    }
+
+    @Test
+    void withTheInputsAsABusTheStripKeepsTheLaterPartAfterGoingBack() {
+        ComponentDefinition machine = machineWithTheInputsAsABus();
+        document = OpenDocument.createEmpty(registry);
+        document.execute(new PutDefinitionsCommand(List.of(machine)));
+        Component piece = UiTestSupport.place(document, SubcircuitTypes.typeIdOf(machine.id()), 20, 0, Map.of());
+        Component clock = switchOn(piece, machine, MachineLimits.CLOCK);
+        document.pause();
+        document.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        WaveformPanel panel = panelOf(viewOf(placeOf(machine.id(), Optional.of(piece.id().value())), true));
+        document.step(100);
+        document.interact(clock.id());
+        document.step(100);
+        document.rewind(RewindKind.EVENT);
+        document.rewind(RewindKind.EVENT);
+        long time = UiTestSupport.awaitSimulation(document).time();
+        UiTestSupport.waitUntil(() -> document.latestWaveforms().time() == time);
+        panel.timerTick();
+
+        assertThat(document.latestWaveforms().headTime()).isGreaterThan(time);
+        assertThat(panel.displayed().headTime()).isEqualTo(document.latestWaveforms().headTime());
+    }
+
     @Test
     void withTheInputsAsABusTheStripStillShowsOneRowPerNameReadFromItsBit() {
-        StateMachine detector = MachineFixtures.detector();
-        ComponentDefinition machine = MachineDefinitions.regenerated(MachineFixtures.definition(
-                detector.withPinNames(List.of("x", "y"), detector.outputNames()).withBus(true, false)));
+        ComponentDefinition machine = machineWithTheInputsAsABus();
         document = OpenDocument.createEmpty(registry);
         document.execute(new PutDefinitionsCommand(List.of(machine)));
         Component piece = UiTestSupport.place(document, SubcircuitTypes.typeIdOf(machine.id()), 20, 0, Map.of());
@@ -399,5 +432,70 @@ class MachineWaveStripTest {
         assertThat(panel.hasChannels()).isFalse();
         assertThat(panel.title()).isEmpty();
         assertThat(panel.plot().showsEmptyHint()).as("main's hint: how to add a channel").isTrue();
+    }
+
+    /** Records 1 000 units of {@code document} with its history and drags now to 400 in {@code panel}. */
+    private void dragNowTo400(WaveformPanel panel) throws Exception {
+        ManualFrameTicker ticker = new ManualFrameTicker();
+        panel.useDragTicker(ticker, ticker::now);
+        document.pause();
+        document.restart();
+        document.setHistory(true, HistoryLimits.of(64L * 1024 * 1024));
+        document.step(1_000);
+        awaitWaveformsOf(UiTestSupport.awaitSimulation(document).time());
+        SwingUtilities.invokeAndWait(() -> {
+            panel.timerTick();
+            WaveformPlot plot = panel.plot();
+            plot.setSize(500, 100);
+            panel.axis().setWidth(500);
+            panel.axis().fit(0, 1_000);
+            int now = WaveformPainter.nowMiddle(panel.axis(), panel.marks().now(), 500);
+            plot.dispatchEvent(mouse(plot, MouseEvent.MOUSE_PRESSED, now));
+            plot.dispatchEvent(mouse(plot, MouseEvent.MOUSE_DRAGGED, 200));
+            plot.dispatchEvent(mouse(plot, MouseEvent.MOUSE_RELEASED, 200));
+        });
+    }
+
+    private void awaitWaveformsOf(long time) {
+        UiTestSupport.waitUntil(() -> document.latestWaveforms().time() == time);
+    }
+
+    private static MouseEvent mouse(WaveformPlot plot, int id, int x) {
+        return new MouseEvent(plot, id, 0, InputEvent.BUTTON1_DOWN_MASK, x, 5, 1, false, MouseEvent.BUTTON1);
+    }
+
+    private void assertDraggingNowTakesTheCircuitTo400(EditorView view) throws Exception {
+        WaveformPanel panel = panelOf(view);
+        dragNowTo400(panel);
+
+        assertThat(UiTestSupport.awaitSimulation(document).time()).isEqualTo(400);
+        awaitWaveformsOf(400);
+        SwingUtilities.invokeAndWait(panel::timerTick);
+        assertThat(panel.marks().now()).isEqualTo(400);
+        assertThat(panel.displayed().headTime()).isEqualTo(1_000);
+    }
+
+    @Test
+    void draggingNowInAMachinesOwnWavesTakesItsCircuitThere() throws Exception {
+        document = MachineFixtures.circuitWithGeneratedMachines(1);
+        String copy = MachineFixtures.copies(document).get(0);
+        assertDraggingNowTakesTheCircuitTo400(
+                viewOf(placeOf(MachineFixtures.DEFINITION_ID, Optional.of(copy)), true));
+    }
+
+    @Test
+    void draggingNowInTheTabOfAMachineInsideAComponentTakesTheWholeCircuitThere() throws Exception {
+        assertDraggingNowTakesTheCircuitTo400(tabOfAWrappedCopy());
+    }
+
+    @Test
+    void aComponentTabHasNoWavesSoThereIsNothingToDrag() throws Exception {
+        document = MachineFixtures.circuitWithGeneratedMachines(1);
+        String copy = MachineFixtures.copies(document).get(0);
+        WaveformPanel panel = panelOf(viewOf(placeOf(MachineFixtures.DEFINITION_ID, Optional.of(copy)), false));
+        dragNowTo400(panel);
+
+        assertThat(panel.marks().usable()).isFalse();
+        assertThat(UiTestSupport.awaitSimulation(document).time()).isEqualTo(1_000);
     }
 }

@@ -37,6 +37,7 @@ public final class TimeAxis {
     private double startTime;
     private int width;
     private boolean following = true;
+    private boolean held;
     private OptionalLong cursor = OptionalLong.empty();
 
     /** Pixels per simulation unit. */
@@ -89,10 +90,20 @@ public final class TimeAxis {
      * and shrinks with the distance to the head, so nothing jumps when going back starts or ends.
      */
     public void follow(long now, long head) {
-        if (following) {
+        if (following && !held) {
             double visible = width / scale;
             startTime = now - visible + Math.clamp((double) head - now, 0, visible * LATER_SHARE);
         }
+    }
+
+    /** While held (a drag of the line of now), {@link #follow} moves nothing; {@link #isFollowing} does not change. */
+    public void hold() {
+        held = true;
+    }
+
+    /** Lets {@link #follow} move the view again, as before {@link #hold}. */
+    public void release() {
+        held = false;
     }
 
     /** «Seguir» on or off; turning it on takes effect at the next {@link #follow}. */
@@ -102,16 +113,21 @@ public final class TimeAxis {
 
     /** Moves the view {@code pixels} towards later times (negative: earlier) and stops following. */
     public void scrollBy(double pixels) {
-        startTime += pixels / scale;
+        slideBy(pixels);
         following = false;
+    }
+
+    /** Moves the view as {@link #scrollBy}, «Seguir» staying as it is (dragging now past a side of the plot). */
+    void slideBy(double pixels) {
+        startTime += pixels / scale;
     }
 
     /**
      * Multiplies the scale by {@code factor} (clamped), keeping the time under {@code x} in place; while following,
-     * the right edge stays in place instead.
+     * the right edge stays in place instead (not while held: now is not there then).
      */
     public void zoomAround(double x, double factor) {
-        double anchorX = following ? width : x;
+        double anchorX = following && !held ? width : x;
         double anchorTime = timeAt(anchorX);
         scale = clamp(scale * factor);
         scaleChosen = true;

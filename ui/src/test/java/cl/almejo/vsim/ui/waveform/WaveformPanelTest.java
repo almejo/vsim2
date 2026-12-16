@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.document.ProbeTarget;
+import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.ChannelTrace;
 import cl.almejo.vsim.core.waveform.Trace;
@@ -29,11 +30,9 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
-import javax.swing.SwingUtilities;
 import java.awt.Cursor;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -41,6 +40,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.perform;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.UiTestSupport.texts;
@@ -106,18 +107,6 @@ class WaveformPanelTest {
             }
         }
         throw new AssertionError("no item " + text + " in " + texts(menu));
-    }
-
-    /** Runs {@code steps} on the event thread, where the panel's Swing timers fire, so they cannot interleave. */
-    private static void onEventThread(Runnable steps) throws Exception {
-        try {
-            SwingUtilities.invokeAndWait(steps);
-        } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof AssertionError error) {
-                throw error;
-            }
-            throw exception;
-        }
     }
 
     @Test
@@ -650,6 +639,35 @@ class WaveformPanelTest {
 
         int middle = WaveformPainter.nowMiddle(panel.axis(), 10_000, 400);
         assertThat(middle).isLessThan(400);
-        assertThat(new Color(image.getRGB(middle - 1, ruler.getHeight() - 3))).isEqualTo(panel.scheme().waveNow());
+        // the history is off in this panel: the handle is a grey outline, whole inside the plot, its point on the line
+        Color grey = panel.scheme().waveNowOff();
+        int outlinePixels = 0;
+        for (int x = middle - 17; x < 400; x++) {
+            for (int y = ruler.getHeight() - 16; y < ruler.getHeight(); y++) {
+                outlinePixels += new Color(image.getRGB(x, y)).equals(grey) ? 1 : 0;
+            }
+        }
+        assertThat(outlinePixels).isPositive();
+        assertThat(new Color(image.getRGB(middle, ruler.getHeight() - 1)))
+                .isNotEqualTo(panel.scheme().diagramBackground());
+    }
+
+    @Test
+    void theTooltipOverWhatTheHistoryDoesNotReachSaysSo() {
+        place(openDocument, StandardComponentTypes.CLOCK, 0, 8, Map.of("time-up", 3, "time-down", 2));
+        openDocument.pause();
+        List<String> ids = chain();
+        openDocument.step(1_000);
+        openDocument.setHistory(true, HistoryLimits.of(64L * 1024 * 1024)); // it starts here, after the first waves
+        openDocument.step(1_000);
+        long end = awaitSimulation(openDocument).time();
+        waitUntil(() -> openDocument.latestWaveforms().time() == end);
+        panel.axis().setWidth(400);
+        panel.axis().fit(end - 2_000, end);
+        panel.display(openDocument.latestWaveforms());
+
+        assertThat(ids).isNotEmpty();
+        assertThat(panel.hoverText(panel.axis().xOf(end - 1_500), 5)).startsWith("sin historia · t = ");
+        assertThat(panel.hoverText(panel.axis().xOf(end - 500), 5)).startsWith("t = ");
     }
 }

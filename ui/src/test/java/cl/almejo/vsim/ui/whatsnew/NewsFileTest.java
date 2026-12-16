@@ -77,8 +77,10 @@ class NewsFileTest {
                 .contains("whatsNew.minimap.text", "whatsNew.verilog.text", "whatsNew.machineToCircuit.text",
                         "whatsNew.mirror.text");
         assertThat(NewsFiles.load("0.11").orElseThrow().steps()).extracting(NewsStep::textKey)
-                .containsExactly("whatsNew.rewind.text");
+                .containsExactly("whatsNew.rewind.text", "whatsNew.dragNow.text");
         assertThat(NewsFiles.load("0.11").orElseThrow().steps().get(0).targetId()).isEqualTo(NewsTargets.TOOLBAR_REWIND);
+        assertThat(NewsFiles.load("0.11").orElseThrow().steps().get(1).targetId())
+                .isEqualTo(NewsTargets.TOOLBAR_WAVEFORMS);
         assertThat(NewsFiles.forRunning("0.10")).map(NewsFile::version).contains("0.10");
         assertThat(NewsFiles.forRunning("0.1")).isEmpty();
         assertThat(NewsFiles.forRunning("unknown")).isEmpty();

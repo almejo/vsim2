@@ -68,4 +68,12 @@ class StepReasonsTest {
         assertThat(StepReasons.ofPlayBackward(at(0))).contains("Es el paso más antiguo guardado");
         assertThat(StepReasons.ofPlayBackward(at(5))).isEmpty();
     }
+
+    @Test
+    void draggingNowOnlyNeedsAHistoryThatIsOn() {
+        assertThat(StepReasons.ofTravel(HistorySummary.off(LIMIT)))
+                .contains("Activa Simulación ▸ Guardar historia para volver atrás");
+        assertThat(StepReasons.ofTravel(at(0))).as("from the oldest step it goes forward").isEmpty();
+        assertThat(StepReasons.ofTravel(at(5))).isEmpty();
+    }
 }

@@ -90,6 +90,24 @@ class SimulationThreadMemoryMapTest {
     }
 
     @Test
+    void goingToATimeShowsTheMemoryOfThatInstant() {
+        thread.update(circuit("512"));
+        thread.setHistory(true, HistoryLimits.of(64L << 20));
+        thread.setMemoryMapRequest(Optional.of(new MemoryMapRequest("ram", 0, 1, 512)));
+        writeAt(9, 0x100, 0x5A);
+        tickLater();
+        long time = thread.latestSnapshot().time();
+        writeAt(9, 0x100, 0x77);
+        tickLater();
+        assertThat(thread.latestMemoryMap().orElseThrow().valueAt(0x100)).isEqualTo(0x77);
+
+        thread.goToTime(time);
+        tickLater();
+
+        assertThat(thread.latestMemoryMap().orElseThrow().valueAt(0x100)).isEqualTo(0x5A);
+    }
+
+    @Test
     void aFrameCountsTheReadsAndWritesOfEachCellAndHoldsItsFirstWord() {
         readTenTimesAndWriteOnce();
 

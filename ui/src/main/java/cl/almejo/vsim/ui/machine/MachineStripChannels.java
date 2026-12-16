@@ -126,7 +126,7 @@ final class MachineStripChannels implements WaveformChannels {
             addBit(traces, recorded, path, MachineChannels.outputSource(machine, output),
                     MachineChannels.outputChannelId(path, output));
         }
-        return new WaveformSnapshot(recorded.version(), recorded.time(), traces);
+        return new WaveformSnapshot(recorded.version(), recorded.time(), recorded.headTime(), traces);
     }
 
     private static void addBit(Map<String, Trace> traces, WaveformSnapshot recorded, String path,

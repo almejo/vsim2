@@ -19,7 +19,6 @@ import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +26,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
@@ -129,17 +129,6 @@ class OpenDocumentPlaybackTest {
     /** A Teclado's state without its version, which also counts what was re-simulated. */
     private static Object shown(VisibleState state) {
         return state instanceof VisibleState.KeyboardState keys ? keys.queue() : state;
-    }
-
-    private static void onEventThread(Runnable work) {
-        try {
-            SwingUtilities.invokeAndWait(work);
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError(exception);
-        } catch (java.lang.reflect.InvocationTargetException exception) {
-            throw new AssertionError(exception.getCause());
-        }
     }
 
     /** The outcome of {@code action} during a playback, compared with it on a circuit paused at the same instant. */

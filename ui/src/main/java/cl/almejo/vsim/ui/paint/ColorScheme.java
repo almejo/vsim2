@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.machine.StateColor;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import java.awt.Color;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -29,6 +30,13 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
     private static final Color DEFAULT_MEMORY_WRITE = new Color(0xF57C00);
     private static final Color NOW_ON_DARK = new Color(0xD96666);
     private static final Color NOW_ON_LIGHT = new Color(0xA83232);
+    private static final List<Color> OFF_GREYS = List.of(new Color(0x9AA1AB), new Color(0x6B7280),
+            new Color(0xC4C9D1), new Color(0x4B5563));
+    /**
+     * The contrast a grey of {@link #OFF_GREYS} needs against the diagram background: above the 3 of WCAG 2.1's
+     * non-text contrast (graphics), with a margin. The spec of the drag does not give it: a choice of this code.
+     */
+    private static final double OFF_CONTRAST = 3.5;
 
     /**
      * A scheme whose pins are drawn like its outlines ({@code pad = componentStroke}) and whose memory activity has
@@ -237,6 +245,36 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
      */
     public Color waveNow() {
         return ReadableColors.perceivedBrightness(diagramBackground) < 0.5 ? NOW_ON_DARK : NOW_ON_LIGHT;
+    }
+
+    /**
+     * The grey of the handle of «now» (and its line) while it cannot be used, the history being off: the first of a
+     * mid grey, a darker one, a lighter one and a deeper one that reads on the scheme's diagram background, or the
+     * best of them when none does.
+     */
+    public Color waveNowOff() {
+        Color best = OFF_GREYS.getFirst();
+        double bestContrast = 0;
+        for (Color grey : OFF_GREYS) {
+            double contrast = ReadableColors.contrast(grey, diagramBackground);
+            if (contrast >= OFF_CONTRAST) {
+                return grey;
+            }
+            if (contrast > bestContrast) {
+                best = grey;
+                bestContrast = contrast;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * The thin lines that bound the saved history in the waveforms (its oldest instant, the newest one simulated) and
+     * what is written about them: near white or near black, whichever reads on the diagram background, so they are
+     * not taken for the edge of a signal, which has the trace's colour.
+     */
+    public Color waveEdge() {
+        return readableTextOn(diagramBackground);
     }
 
     /**

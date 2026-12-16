@@ -1207,6 +1207,32 @@ public final class SimulationEngine {
         return history == null ? Optional.empty() : history.rewind(kind, count);
     }
 
+    /**
+     * Goes to {@code time} in the saved history, backward or forward («arrastrar las ondas»): the engine ends as it
+     * was once everything that happened by then had, the inputs given at that very time included, and {@link #now()}
+     * is that time even between two events. A time before the oldest saved one or after the newest simulated one stops
+     * there; at the newest no future is left and the run goes on as if it had never gone back. Elsewhere going forward
+     * and new inputs work as after a {@link #rewind}. The states kept to go quickly from one time to another stay
+     * until {@link #releaseKeptStates()} or until the history loses what they are from.
+     *
+     * @return where it ended; empty with the history off, nothing touched
+     */
+    public Optional<Position> goToTime(long time) {
+        return history == null ? Optional.empty() : Optional.of(history.goToTime(time));
+    }
+
+    /** Forgets the states kept by {@link #goToTime}: nobody goes from one time to another any more. */
+    public void releaseKeptStates() {
+        if (history != null) {
+            history.keptStates().clear();
+        }
+    }
+
+    /** For tests and measurements: rough bytes of the states {@link #goToTime} keeps now. */
+    long keptStatesBytes() {
+        return history == null ? 0 : history.keptStates().estimatedBytes();
+    }
+
     /** Why the history was cleared since the last call (an edit, «Reiniciar», a memory edit, switched off), once. */
     public Optional<HistoryClearReason> takeHistoryCleared() {
         Optional<HistoryClearReason> taken = Optional.ofNullable(historyCleared);

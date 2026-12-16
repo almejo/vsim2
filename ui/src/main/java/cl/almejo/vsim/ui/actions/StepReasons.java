@@ -43,8 +43,16 @@ public final class StepReasons {
 
     /** «Reproducir hacia atrás», which a running simulation does not stop: only the past is missing. */
     public static Optional<String> ofPlayBackward(HistorySummary history) {
-        return reasonUnless(history.enabled(), "history.reason.off")
+        return ofTravel(history)
                 .or(() -> reasonUnless(history.canRewind(), "history.reason.oldest"));
+    }
+
+    /**
+     * Dragging the waveforms' now, forward too: only a history that is on. A running simulation is no reason, the drag
+     * pauses it, and neither is being at the oldest step, from where it goes forward.
+     */
+    public static Optional<String> ofTravel(HistorySummary history) {
+        return reasonUnless(history.enabled(), "history.reason.off");
     }
 
     private static Optional<String> whileRunning(boolean running) {

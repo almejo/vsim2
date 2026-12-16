@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.stepping;
 
 import cl.almejo.vsim.ui.app.Teardown;
+import cl.almejo.vsim.ui.panels.HistoryNoticeDisplay;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 
@@ -28,7 +29,7 @@ public final class StepExtension implements EditorExtension {
         teardown.add(fixedStep::dispose);
         StepFeatures steps = new StepFeatures(view, System::nanoTime);
         teardown.add(steps::dispose);
-        HistoryNoticeDisplay historyNotices = HistoryNoticeDisplay.of(view);
+        HistoryNoticeDisplay historyNotices = view.historyNotices();
         teardown.add(historyNotices::dispose);
         RewindFeatures rewinds = new RewindFeatures(view, steps, historyNotices::show);
         teardown.add(rewinds::dispose);

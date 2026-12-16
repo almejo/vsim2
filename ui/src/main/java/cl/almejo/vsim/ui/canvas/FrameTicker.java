@@ -12,6 +12,7 @@ public interface FrameTicker {
     /** Starts calling {@code frame}, replacing the frame of a run already going. */
     void start(Runnable frame);
 
+    /** Stops the frames; none is called after this returns, not even one already due. */
     void stop();
 
     boolean isRunning();

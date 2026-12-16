@@ -94,6 +94,26 @@ class SimulationThreadTerminalTest {
     }
 
     @Test
+    void goingToATimeShowsTheScreenOfThatInstant() {
+        start();
+        thread.setHistory(true, HistoryLimits.of(64L << 20));
+        thread.setTerminalRequest(new TerminalRequest("tty", 10, 0));
+        type("uno");
+        tickLater();
+        long time = thread.latestSnapshot().time();
+        type("\ndos");
+        tickLater();
+
+        thread.goToTime(time);
+        tickLater();
+
+        assertThat(thread.latestTerminalFrame("tty").orElseThrow().frame().text().strip()).isEqualTo("uno");
+        thread.goToTime(Long.MAX_VALUE);
+        tickLater();
+        assertThat(thread.latestTerminalFrame("tty").orElseThrow().frame().text().strip()).isEqualTo("uno\ndos");
+    }
+
+    @Test
     void aFrameHoldsTheScreenTheHistoryTheBytesAndTheTranscript() {
         start();
         type("uno\ndos\ntres");

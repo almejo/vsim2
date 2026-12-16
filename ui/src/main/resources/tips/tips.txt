@@ -64,3 +64,4 @@ state-machine-waveforms | circuit | tip.stateMachineWaveforms.title | tip.stateM
 state-machine-convert | before-after | tip.stateMachineConvert.title | tip.stateMachineConvert.text | state-machine.vsim, state-machine-converted.vsim | - | circuit
 minimap             | circuit      | tip.minimap.title           | tip.minimap.text           | zoom-to-fit.vsim                                  | -                    | -
 rewind              | circuit      | tip.rewind.title            | tip.rewind.text            | rewind.vsim                                       | simulation.rewind    | circuit
+dragNow             | circuit      | tip.dragNow.title           | tip.dragNow.text           | drag-now.vsim                                     | -                    | circuit

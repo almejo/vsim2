@@ -133,4 +133,16 @@ class StepExtensionTest {
         return Stream.of(container.getComponents()).flatMap(child -> child instanceof JLabel label ? Stream.of(label)
                 : child instanceof Container inner ? labelsDeep(inner) : Stream.empty());
     }
+
+    @Test
+    void theNoticesOfTheHistoryHaveOneDisplayPerView() {
+        EditorView view = new EditorView(openDocument, services, NO_WINDOW);
+        EditorView other = new EditorView(openDocument, services, NO_WINDOW);
+        try {
+            assertThat(view.historyNotices()).isSameAs(view.historyNotices()).isNotSameAs(other.historyNotices());
+        } finally {
+            other.dispose();
+            view.dispose();
+        }
+    }
 }
