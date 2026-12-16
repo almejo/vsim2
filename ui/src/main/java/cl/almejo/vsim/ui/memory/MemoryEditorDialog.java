@@ -163,7 +163,26 @@ public final class MemoryEditorDialog {
         this.model = new MemoryGridModel(initialContents, width, words, MemoryRadix.HEX);
         this.name = MemoryNames.displayName(document.document(), component);
 
-        table = new JTable(model) {
+        table = editableTable();
+        ToolTipManager.sharedInstance().registerComponent(table);
+        configureTable();
+
+        linkButton = toolbarButton("memory.link", "memory.link", this::linkFile);
+        externalButton = toolbarButton("memory.external", "memory.external", this::openExternal);
+        buildLinkBar();
+
+        assembleContent();
+        model.addTableModelListener(event -> refreshFindCount());
+
+        liveTimer = new Timer(LIVE_INTERVAL_MILLISECONDS, event -> pollLive());
+        liveTimer.setRepeats(true);
+        refreshLink();
+        updateStatus(Optional.empty());
+    }
+
+    /** The grid: a cell edit goes to {@link #editCell}, and a cell's tooltip says what it holds. */
+    private JTable editableTable() {
+        return new JTable(model) {
             @Override
             public void setValueAt(Object value, int row, int column) {
                 OptionalLong address = model.addressAt(row, column);
@@ -179,11 +198,10 @@ public final class MemoryEditorDialog {
                 return row < 0 || column < 0 ? null : model.cellToolTip(row, convertColumnIndexToModel(column));
             }
         };
-        ToolTipManager.sharedInstance().registerComponent(table);
-        configureTable();
+    }
 
-        linkButton = toolbarButton("memory.link", "memory.link", this::linkFile);
-        externalButton = toolbarButton("memory.external", "memory.external", this::openExternal);
+    /** The bar that says the memory is linked to a file, with its «Abrir» and «Desvincular» buttons. */
+    private void buildLinkBar() {
         JButton unlinkButton = new JButton(Messages.text("memory.unlink"));
         unlinkButton.setName("memory.unlink");
         unlinkButton.addActionListener(event -> unlink());
@@ -200,7 +218,10 @@ public final class MemoryEditorDialog {
         linkBar.add(linkText, BorderLayout.CENTER);
         linkBar.add(barButtons, BorderLayout.EAST);
         linkBar.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+    }
 
+    /** The toolbar, the link bar and the find bar on top; the grid in the middle; the keys that reach them. */
+    private void assembleContent() {
         buildToolbar();
         buildFindBar();
         north.setLayout(new BoxLayout(north, BoxLayout.Y_AXIS));
@@ -219,12 +240,6 @@ public final class MemoryEditorDialog {
                 "memory.find.next", this::findNextOpeningTheBar);
         Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, FixedKeys.MEMORY_FIND_PREVIOUS,
                 "memory.find.previous", this::findPreviousOpeningTheBar);
-        model.addTableModelListener(event -> refreshFindCount());
-
-        liveTimer = new Timer(LIVE_INTERVAL_MILLISECONDS, event -> pollLive());
-        liveTimer.setRepeats(true);
-        refreshLink();
-        updateStatus(Optional.empty());
     }
 
     // Parts

@@ -139,53 +139,11 @@ public final class PreferencesForm {
         this.themeIsDark = themeIsDark;
         this.deleteConfirmer = deleteConfirmer;
 
-        for (AppPreferences.Theme theme : List.of(AppPreferences.Theme.SYSTEM, AppPreferences.Theme.LIGHT,
-                AppPreferences.Theme.DARK)) {
-            themeChoice.addItem(new Choice<>(theme, themeName(theme)));
-        }
-        languageChoice.addItem(new Choice<>(Optional.empty(), Messages.text("preferences.language.system")));
-        LANGUAGES.forEach((tag, nameKey) ->
-                languageChoice.addItem(new Choice<>(Optional.of(tag), Messages.text(nameKey))));
-
-        for (AppPreferences.InvertModifier modifier : AppPreferences.InvertModifier.values()) {
-            invertModifierChoice.addItem(new Choice<>(modifier, InvertModifierNames.of(modifier)));
-        }
-        select(invertModifierChoice, preferences.invertModifier());
-        invertModifierChoice.addActionListener(
-                event -> preferences.setInvertModifier(selected(invertModifierChoice)));
-
-        for (AppPreferences.LensShape shape : AppPreferences.LensShape.values()) {
-            lensShapeChoice.addItem(new Choice<>(shape, lensShapeName(shape)));
-        }
-        for (AppPreferences.LensSize size : AppPreferences.LensSize.values()) {
-            lensSizeChoice.addItem(new Choice<>(size, lensSizeName(size)));
-        }
-        showLens();
-        lensShapeChoice.addActionListener(event -> preferences.setLensShape(selected(lensShapeChoice)));
-        lensSizeChoice.addActionListener(event -> preferences.setLensSize(selected(lensSizeChoice)));
-
-        select(themeChoice, preferences.theme());
-        refreshSchemes();
-        select(languageChoice, preferences.language()
-                .map(tag -> Locale.forLanguageTag(tag).getLanguage())
-                .filter(LANGUAGES::containsKey));
-
-        themeChoice.addActionListener(event -> preferences.setTheme(selected(themeChoice)));
-        schemeChoice.addActionListener(event -> schemeChosen());
-        customizeSchemeButton.addActionListener(event -> customizeScheme());
-        deleteSchemeButton.addActionListener(event -> deleteScheme());
-        languageChoice.addActionListener(event -> preferences.setLanguage(selected(languageChoice)));
-        libraryField.setEditable(false);
-        chooseLibraryButton.addActionListener(event -> chooseLibraryDirectory());
-        restoreLibraryButton.addActionListener(event -> {
-            preferences.setLibraryDirectory(Optional.empty());
-            refreshLibrary();
-        });
-        refreshLibrary();
-        restoreSessionBox.setSelected(preferences.restoreSession());
-        restoreSessionBox.addActionListener(event -> preferences.setRestoreSession(restoreSessionBox.isSelected()));
-        showTipAtStartBox.setSelected(preferences.showTipAtStart());
-        showTipAtStartBox.addActionListener(event -> preferences.setShowTipAtStart(showTipAtStartBox.isSelected()));
+        fillThemeAndLanguage();
+        wireInvertModifier();
+        wireLens();
+        wireThemeSchemeAndLanguage();
+        wireLibraryAndStartup();
         wireAnimations();
         // the find bar's ↷ changes it too, also while this dialog is open
         preferences.addListener(preferenceListener);
@@ -200,6 +158,70 @@ public final class PreferencesForm {
         accessibility = buildAccessibility();
         files = buildFiles();
         simulation = buildSimulation();
+    }
+
+    /** The themes and the languages the combos offer. */
+    private void fillThemeAndLanguage() {
+        for (AppPreferences.Theme theme : List.of(AppPreferences.Theme.SYSTEM, AppPreferences.Theme.LIGHT,
+                AppPreferences.Theme.DARK)) {
+            themeChoice.addItem(new Choice<>(theme, themeName(theme)));
+        }
+        languageChoice.addItem(new Choice<>(Optional.empty(), Messages.text("preferences.language.system")));
+        LANGUAGES.forEach((tag, nameKey) ->
+                languageChoice.addItem(new Choice<>(Optional.of(tag), Messages.text(nameKey))));
+    }
+
+    /** «Tecla para invertir» of the editing preferences. */
+    private void wireInvertModifier() {
+        for (AppPreferences.InvertModifier modifier : AppPreferences.InvertModifier.values()) {
+            invertModifierChoice.addItem(new Choice<>(modifier, InvertModifierNames.of(modifier)));
+        }
+        select(invertModifierChoice, preferences.invertModifier());
+        invertModifierChoice.addActionListener(
+                event -> preferences.setInvertModifier(selected(invertModifierChoice)));
+    }
+
+    /** The lens' shape and size. */
+    private void wireLens() {
+        for (AppPreferences.LensShape shape : AppPreferences.LensShape.values()) {
+            lensShapeChoice.addItem(new Choice<>(shape, lensShapeName(shape)));
+        }
+        for (AppPreferences.LensSize size : AppPreferences.LensSize.values()) {
+            lensSizeChoice.addItem(new Choice<>(size, lensSizeName(size)));
+        }
+        showLens();
+        lensShapeChoice.addActionListener(event -> preferences.setLensShape(selected(lensShapeChoice)));
+        lensSizeChoice.addActionListener(event -> preferences.setLensSize(selected(lensSizeChoice)));
+    }
+
+    /** Theme, scheme and language: what the combos show now and what choosing one does. */
+    private void wireThemeSchemeAndLanguage() {
+        select(themeChoice, preferences.theme());
+        refreshSchemes();
+        select(languageChoice, preferences.language()
+                .map(tag -> Locale.forLanguageTag(tag).getLanguage())
+                .filter(LANGUAGES::containsKey));
+
+        themeChoice.addActionListener(event -> preferences.setTheme(selected(themeChoice)));
+        schemeChoice.addActionListener(event -> schemeChosen());
+        customizeSchemeButton.addActionListener(event -> customizeScheme());
+        deleteSchemeButton.addActionListener(event -> deleteScheme());
+        languageChoice.addActionListener(event -> preferences.setLanguage(selected(languageChoice)));
+    }
+
+    /** The library folder and the startup options. */
+    private void wireLibraryAndStartup() {
+        libraryField.setEditable(false);
+        chooseLibraryButton.addActionListener(event -> chooseLibraryDirectory());
+        restoreLibraryButton.addActionListener(event -> {
+            preferences.setLibraryDirectory(Optional.empty());
+            refreshLibrary();
+        });
+        refreshLibrary();
+        restoreSessionBox.setSelected(preferences.restoreSession());
+        restoreSessionBox.addActionListener(event -> preferences.setRestoreSession(restoreSessionBox.isSelected()));
+        showTipAtStartBox.setSelected(preferences.showTipAtStart());
+        showTipAtStartBox.addActionListener(event -> preferences.setShowTipAtStart(showTipAtStartBox.isSelected()));
     }
 
     /** «General»: Idioma, Al iniciar, Edición. */
