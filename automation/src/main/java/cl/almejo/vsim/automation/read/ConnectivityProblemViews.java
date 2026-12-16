@@ -48,49 +48,12 @@ final class ConnectivityProblemViews {
                         + elementId + " is not connected to anything inside the component; the fault is inside,"
                         + " not in the wire outside");
             }
-            case LOOSENED_BY_SHAPE_CHANGE -> {
-                references.pin(elementId, problem.pinIndex());
-                yield references.view(kind, true, problem.netId(), "Pin " + pinName(source, problem) + " of "
-                        + pieceName(source, elementId) + " was left unconnected on purpose when its component changed"
-                        + " shape («Aplicar y conectar a mano»): connect it again by hand. Listed only during this"
-                        + " session, until it is connected again.");
-            }
-            case PIN_PLACED_ELSEWHERE -> {
-                references.pin(elementId, problem.pinIndex());
-                yield references.view(kind, true, problem.netId(), "Pin " + pinName(source, problem) + " of "
-                        + pieceName(source, elementId) + ", added by an edit inside its component, went to another"
-                        + " spot of the piece's edge because its own spot touched a wire or a pin; the piece keeps its"
-                        + " old shape." + SESSION_ONLY);
-            }
-            case WIRE_OF_REMOVED_PIN -> {
-                references.element(elementId);
-                yield references.view(kind, true, problem.netId(), "A wire end at (" + problem.position().x()
-                        + ", " + problem.position().y() + ") went to pin \"" + removedPinName(problem) + "\" of "
-                        + pieceName(source, elementId) + ", which an edit inside its component removed: the wire"
-                        + " stays, loose. Named so only during this session, while that edit is applied; after"
-                        + " reopening the circuit the same wire is listed as WIRE_AT_PIECE_EDGE.");
-            }
-            case WIRE_AT_PIECE_EDGE -> {
-                references.element(elementId);
-                yield references.view(kind, true, problem.netId(), "A wire end at (" + problem.position().x()
-                        + ", " + problem.position().y() + ") reaches the edge of " + pieceName(source, elementId)
-                        + " where there is no pin, and touches nothing else: it is loose, as a pin removed by an"
-                        + " edit inside the component leaves it. Connect it to a pin or remove it");
-            }
-            case OUTDATED_WOULD_BREAK -> {
-                references.element(elementId);
-                yield references.view(kind, true, problem.netId(), pieceName(source, elementId)
-                        + " uses an older version of " + outdatedName(source, problem) + " than the library's;"
-                        + " updating it would leave inner connections unconnected. Nothing is updated by itself");
-            }
-            case OUTDATED_CANNOT_UPDATE -> {
-                references.element(elementId);
-                yield references.view(kind, true, problem.netId(), pieceName(source, elementId)
-                        + " uses an older version of " + outdatedName(source, problem) + " than the library's, which"
-                        + " cannot be updated because it is used inside " + String.join(", ",
-                        DefinitionUpdateSafety.containingNames(source.document(), outdatedId(problem)))
-                        + ": its pins or size would change. The old copy is kept");
-            }
+            case LOOSENED_BY_SHAPE_CHANGE -> pinView(problem, references, loosenedByShapeChange(source, problem));
+            case PIN_PLACED_ELSEWHERE -> pinView(problem, references, pinPlacedElsewhere(source, problem));
+            case WIRE_OF_REMOVED_PIN -> elementView(problem, references, wireOfRemovedPin(source, problem));
+            case WIRE_AT_PIECE_EDGE -> elementView(problem, references, wireAtPieceEdge(source, problem));
+            case OUTDATED_WOULD_BREAK -> elementView(problem, references, outdatedWouldBreak(source, problem));
+            case OUTDATED_CANNOT_UPDATE -> elementView(problem, references, outdatedCannotUpdate(source, problem));
             case OWN_CONTENTS_OVER_LINK, OWN_CONTENTS_FOR_NOTHING -> ownContents(source, problem, references);
             case UNSUPPORTED_DRAWING -> {
                 boolean unused = elementId.equals(ConnectivityProblem.NO_ELEMENT);
@@ -107,6 +70,62 @@ final class ConnectivityProblemViews {
                         + " that drawing");
             }
         };
+    }
+
+    /** The view of a problem about a pin of {@code problem}'s piece: it points at that pin. */
+    private static ProblemView pinView(ConnectivityProblem problem, ProblemReferences references, String text) {
+        references.pin(problem.elementId(), problem.pinIndex());
+        return references.view(kindOf(problem.cause()), true, problem.netId(), text);
+    }
+
+    /** The view of a problem about {@code problem}'s piece as a whole: it points at the piece. */
+    private static ProblemView elementView(ConnectivityProblem problem, ProblemReferences references,
+                                           String text) {
+        references.element(problem.elementId());
+        return references.view(kindOf(problem.cause()), true, problem.netId(), text);
+    }
+
+    private static String loosenedByShapeChange(ReadSource source, ConnectivityProblem problem) {
+        return "Pin " + pinName(source, problem) + " of "
+                + pieceName(source, problem.elementId()) + " was left unconnected on purpose when its component changed"
+                + " shape («Aplicar y conectar a mano»): connect it again by hand. Listed only during this"
+                + " session, until it is connected again.";
+    }
+
+    private static String pinPlacedElsewhere(ReadSource source, ConnectivityProblem problem) {
+        return "Pin " + pinName(source, problem) + " of "
+                + pieceName(source, problem.elementId()) + ", added by an edit inside its component, went to another"
+                + " spot of the piece's edge because its own spot touched a wire or a pin; the piece keeps its"
+                + " old shape." + SESSION_ONLY;
+    }
+
+    private static String wireOfRemovedPin(ReadSource source, ConnectivityProblem problem) {
+        return "A wire end at (" + problem.position().x()
+                + ", " + problem.position().y() + ") went to pin \"" + removedPinName(problem) + "\" of "
+                + pieceName(source, problem.elementId()) + ", which an edit inside its component removed: the wire"
+                + " stays, loose. Named so only during this session, while that edit is applied; after"
+                + " reopening the circuit the same wire is listed as WIRE_AT_PIECE_EDGE.";
+    }
+
+    private static String wireAtPieceEdge(ReadSource source, ConnectivityProblem problem) {
+        return "A wire end at (" + problem.position().x()
+                + ", " + problem.position().y() + ") reaches the edge of " + pieceName(source, problem.elementId())
+                + " where there is no pin, and touches nothing else: it is loose, as a pin removed by an"
+                + " edit inside the component leaves it. Connect it to a pin or remove it";
+    }
+
+    private static String outdatedWouldBreak(ReadSource source, ConnectivityProblem problem) {
+        return pieceName(source, problem.elementId())
+                + " uses an older version of " + outdatedName(source, problem) + " than the library's;"
+                + " updating it would leave inner connections unconnected. Nothing is updated by itself";
+    }
+
+    private static String outdatedCannotUpdate(ReadSource source, ConnectivityProblem problem) {
+        return pieceName(source, problem.elementId())
+                + " uses an older version of " + outdatedName(source, problem) + " than the library's, which"
+                + " cannot be updated because it is used inside " + String.join(", ",
+                DefinitionUpdateSafety.containingNames(source.document(), outdatedId(problem)))
+                + ": its pins or size would change. The old copy is kept";
     }
 
     /**

@@ -131,6 +131,27 @@ public final class StageChecks {
         }
         TruthTableView table = measurements.truthTable(document, check.elementIds(), check.maximumRows(),
                 check.eventBudget());
+        Comparison comparison = compare(table, check);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("version", table.version().value());
+        details.put("inputs", table.inputs().stream().map(ColumnView::name).toList());
+        details.put("outputs", table.outputs().stream().map(ColumnView::name).toList());
+        details.put("totalRows", table.totalRows());
+        details.put("evaluatedRows", table.rows().size());
+        details.put("expectedRows", check.expected().size());
+        details.put("failedRows", comparison.failed());
+        details.put("rowsNotEvaluated", comparison.missing());
+        details.put("rowsCutShort", comparison.cutShort());
+        details.put("eventsProcessed", table.eventsProcessed());
+        details.put("mismatches", comparison.mismatches());
+        return verdict(check, table, comparison, details);
+    }
+
+    /** How the expected rows fared against the measured table: the ones that differ, were not evaluated or ran out. */
+    private record Comparison(int failed, int missing, int cutShort, List<Map<String, Object>> mismatches) {
+    }
+
+    private Comparison compare(TruthTableView table, Check.TruthTable check) {
         Map<List<String>, RowView> rows = new HashMap<>();
         table.rows().forEach(row -> rows.put(row.inputs(), row));
         List<Map<String, Object>> mismatches = new ArrayList<>();
@@ -161,18 +182,14 @@ public final class StageChecks {
                 }
             }
         }
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("version", table.version().value());
-        details.put("inputs", table.inputs().stream().map(ColumnView::name).toList());
-        details.put("outputs", table.outputs().stream().map(ColumnView::name).toList());
-        details.put("totalRows", table.totalRows());
-        details.put("evaluatedRows", table.rows().size());
-        details.put("expectedRows", check.expected().size());
-        details.put("failedRows", failed);
-        details.put("rowsNotEvaluated", missing);
-        details.put("rowsCutShort", cutShort);
-        details.put("eventsProcessed", table.eventsProcessed());
-        details.put("mismatches", mismatches);
+        return new Comparison(failed, missing, cutShort, mismatches);
+    }
+
+    private CheckResult verdict(Check.TruthTable check, TruthTableView table, Comparison comparison,
+                                Map<String, Object> details) {
+        int failed = comparison.failed();
+        int missing = comparison.missing();
+        int cutShort = comparison.cutShort();
         if (failed > 0) {
             return new CheckResult(check.kind(), Status.FAILED, failed + " of " + check.expected().size()
                     + " expected rows differ from what VSim measured", details);

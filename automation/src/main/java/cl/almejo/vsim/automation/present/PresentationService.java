@@ -226,22 +226,15 @@ public final class PresentationService {
         TaskPresentation presentation;
         synchronized (this) {
             presentation = presentationOf(task);
-            PendingStep pending = presentation.pending;
-            if (pending != null) {
-                if (pending.prepared().request().equals(request)) {
-                    return Decision.retried(pending.answer());
-                }
-                throw stillWaiting(task, pending);
+            Decision retry = retryOfPending(presentation, request, task);
+            if (retry != null) {
+                return retry;
             }
         }
         PresentationSettings settings = host.presentationSettings(request.document());
-        Optional<EditReceipt> earlier = edits.replay(request);
-        if (earlier.isPresent()) {
-            return Decision.retried(new PresentedEdit(earlier.get(),
-                    settings.presenting() ? Optional.of(StepStatus.APPLIED) : Optional.empty()));
-        }
-        if (!settings.presenting()) {
-            return Decision.answered(new PresentedEdit(edits.editOn(circuit, request), Optional.empty()));
+        Optional<Decision> unpresented = decisionWithoutPresenting(circuit, request, settings);
+        if (unpresented.isPresent()) {
+            return unpresented.get();
         }
         int reached;
         synchronized (this) {
@@ -250,17 +243,12 @@ public final class PresentationService {
         stageBoundary.reached(circuit, task, reached);
         PreparedEdit prepared = edits.prepare(circuit, request);
         int stageIndex = reached;
-        int stepIndex;
-        PresentationPace pace;
-        Duration delay;
         // a question waiting for the user holds «De corrido»: the step waits for «Siguiente» meanwhile (IA.3)
         boolean asking = questionWaits.test(task.info().taskId());
-        synchronized (this) {
-            stepIndex = stepIndexOf(task.stages(), stageIndex, step,
-                    presentation.appliedPerStage.getOrDefault(stageIndex, 0));
-            pace = asking ? PresentationPace.STEP_BY_STEP : presentation.paceFor(settings.pace(), stageIndex);
-            delay = presentation.delayBefore(settings.pause(), pacer.now());
-        }
+        Pacing pacing = pacingOf(task, presentation, settings, step, stageIndex, asking);
+        int stepIndex = pacing.stepIndex();
+        PresentationPace pace = pacing.pace();
+        Duration delay = pacing.delay();
         StepPreview preview = previewOf(task, stageIndex, stepIndex, step, prepared);
         if (pace == PresentationPace.STEP_BY_STEP) {
             return Decision.answered(propose(circuit, presentation, prepared, preview));
@@ -279,6 +267,46 @@ public final class PresentationService {
         Duration paced = delay;
         announce(listener -> listener.stepPaced(taskId, paced));
         return new Decision(Optional.empty(), true, presentation, delay, settings.pause(), stageIndex, stepIndex);
+    }
+
+    /** The answer to a request while a step waits for «Siguiente»: its retry, null when none waits; else a refusal. */
+    private Decision retryOfPending(TaskPresentation presentation, EditRequest request, AiTask task) {
+        PendingStep pending = presentation.pending;
+        if (pending == null) {
+            return null;
+        }
+        if (pending.prepared().request().equals(request)) {
+            return Decision.retried(pending.answer());
+        }
+        throw stillWaiting(task, pending);
+    }
+
+    /** A replayed request, or a request of the working mode (not presenting): empty when the step is to be shown. */
+    private Optional<Decision> decisionWithoutPresenting(EditableCircuit circuit, EditRequest request,
+                                                         PresentationSettings settings) {
+        Optional<EditReceipt> earlier = edits.replay(request);
+        if (earlier.isPresent()) {
+            return Optional.of(Decision.retried(new PresentedEdit(earlier.get(),
+                    settings.presenting() ? Optional.of(StepStatus.APPLIED) : Optional.empty())));
+        }
+        if (!settings.presenting()) {
+            return Optional.of(Decision.answered(new PresentedEdit(edits.editOn(circuit, request),
+                    Optional.empty())));
+        }
+        return Optional.empty();
+    }
+
+    /** Where a step falls in its stage, how it is paced and the pause due before it. */
+    private record Pacing(int stepIndex, PresentationPace pace, Duration delay) {
+    }
+
+    private synchronized Pacing pacingOf(AiTask task, TaskPresentation presentation, PresentationSettings settings,
+                                         TaskStep step, int stageIndex, boolean asking) {
+        int stepIndex = stepIndexOf(task.stages(), stageIndex, step,
+                presentation.appliedPerStage.getOrDefault(stageIndex, 0));
+        PresentationPace pace = asking
+                ? PresentationPace.STEP_BY_STEP : presentation.paceFor(settings.pace(), stageIndex);
+        return new Pacing(stepIndex, pace, presentation.delayBefore(settings.pause(), pacer.now()));
     }
 
     /** Refused ({@code NOT_ALLOWED}) while a step of {@code task} waits for «Siguiente». */

@@ -5,7 +5,6 @@ import cl.almejo.vsim.core.command.Command;
 import cl.almejo.vsim.core.command.ReplaceContentCommand;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.ElementBounds;
-import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.geometry.Bounds;
@@ -33,13 +32,13 @@ public final class PreparedEdit {
     private final Optional<Bounds> changedBounds;
     private final Optional<Command> pieceWrite;
 
-    PreparedEdit(EditRequest request, Optional<AiTask> task, DocumentVersion version, EditPlanner.PlannedEdit planned,
-                 ReplaceContentCommand content, EditReceipt.ElementChanges changes, CircuitDocument live,
-                 ComponentTypeRegistry liveRegistry, Optional<Command> pieceWrite) {
+    PreparedEdit(EditRequest request, Optional<AiTask> task, EditPlanner.PlannedEdit planned,
+                 ReplaceContentCommand content, EditReceipt.ElementChanges changes, EditableCircuit circuit,
+                 Optional<Command> pieceWrite) {
         this.pieceWrite = Objects.requireNonNull(pieceWrite, "pieceWrite");
         this.request = Objects.requireNonNull(request, "request");
         this.task = Objects.requireNonNull(task, "task");
-        this.version = Objects.requireNonNull(version, "version");
+        this.version = Objects.requireNonNull(circuit.version(), "version");
         this.planned = Objects.requireNonNull(planned, "planned");
         this.content = Objects.requireNonNull(content, "content");
         this.changes = Objects.requireNonNull(changes, "changes");
@@ -53,9 +52,9 @@ public final class PreparedEdit {
         this.ghostElements = List.copyOf(ghosts);
         List<DocumentElement> removed = new ArrayList<>();
         for (ElementId id : content.removedIds()) {
-            live.element(id).ifPresent(removed::add);
+            circuit.document().element(id).ifPresent(removed::add);
         }
-        this.changedBounds = union(bounds(ghostElements, planned.registry()), bounds(removed, liveRegistry));
+        this.changedBounds = union(bounds(ghostElements, planned.registry()), bounds(removed, circuit.registry()));
     }
 
     public EditRequest request() {
