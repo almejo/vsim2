@@ -36,7 +36,8 @@ public final class VsimServerInstructions {
             - One vsim_edit is one undo step, all or nothing: send a whole stage per call. Send the version you \
             read; STALE_DOCUMENT: the user changed the circuit, read again and adapt, never overwrite their work. \
             Each call has its own operationId; a retry reuses it.
-            - Inside a component: vsim_list_places, then give place to read, edit and run there (none: main circuit). Only \
+            - Inside a component: vsim_list_places, then give place to read, edit and run there (none: main circuit). \
+            Only \
             vsim_open_place changes the user's tab.
             - Name pins by part id and pin name, never by coordinates; parts made in the same call are new:<alias>. \
             After ROUTE_REJECTED retry Connect with via points around the other nets.

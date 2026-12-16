@@ -378,8 +378,8 @@ class ToolCallsTest {
 
         Map<String, Object> read = call("vsim_read_memory", Map.of("document", "circuit-1", "component", memory,
                 "firstAddress", 3, "count", 4));
-        assertThat(read.get("words")).asInstanceOf(InstanceOfAssertFactories.LIST).isEqualTo(List.of("0000000000000000", "00000000DEADBEEF",
-                "0000000000000001", "0000000000000000"));
+        assertThat(read.get("words")).asInstanceOf(InstanceOfAssertFactories.LIST)
+                .isEqualTo(List.of("0000000000000000", "00000000DEADBEEF", "0000000000000001", "0000000000000000"));
         assertThat(read).containsEntry("totalWords", 16777216L).containsEntry("width", 64)
                 .containsEntry("linked", false).containsEntry("nonZeroWords", 2L);
         assertThat(call("vsim_read_circuit", Map.of("document", "circuit-1")).toString().length()).isLessThan(2000);
@@ -813,7 +813,8 @@ class ToolCallsTest {
 
         assertThat(read).containsEntry("rows", 24).containsEntry("columns", 80).containsEntry("mode", "VT")
                 .containsEntry("profile", "vt").containsEntry("cursorRow", 1).containsEntry("cursorColumn", 5);
-        assertThat(read.get("screen")).asInstanceOf(InstanceOfAssertFactories.LIST).startsWith("hola", "mundo").hasSize(24);
+        assertThat(read.get("screen")).asInstanceOf(InstanceOfAssertFactories.LIST).startsWith("hola", "mundo")
+                .hasSize(24);
         assertThat(list(read, "bytes")).extracting(entry -> entry.get("character"))
                 .containsExactly("u", "n", "d", "o");
         assertThat(read).doesNotContainKey("expected");

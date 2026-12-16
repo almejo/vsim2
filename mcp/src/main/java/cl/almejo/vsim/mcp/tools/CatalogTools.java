@@ -48,7 +48,8 @@ final class CatalogTools {
                 "The types that can be placed in a circuit: VSim's own, then the circuit's user components, then "
                         + "the user's library («Mis componentes»), each with parameters and the pins of a part "
                         + "with default parameters. Filter by part of an id or name (Spanish or English) or by "
-                        + "category (gates, wiring, arithmetic, plexers, sequential, memory…). Ask vsim_describe_component for the pins with "
+                        + "category (gates, wiring, arithmetic, plexers, sequential, memory…). Ask "
+                        + "vsim_describe_component for the pins with "
                         + "other parameters (a register's pins follow its width, a gate's its «inputs»; NAND/NOR/"
                         + "XNOR = and/or/xor + negate, NOT = buffer + negate)." + Common.DATA_NOTE,
                 Schema.object("")

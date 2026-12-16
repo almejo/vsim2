@@ -111,7 +111,8 @@ final class ToolTestHost extends FakeAutomationHost {
             Circuit circuit = circuit(document);
             return work.apply(new ReadSource(document, circuit.version(), circuit.id.value(), circuit.document,
                     circuit.registry, new NetlistCompiler(circuit.registry).compile(circuit.document),
-                    circuit.document.revision(), new SimulationSnapshot(0, circuit.document.revision(), 0, false, Map.of(), Map.of(),
+                    circuit.document.revision(),
+                    new SimulationSnapshot(0, circuit.document.revision(), 0, false, Map.of(), Map.of(),
                             List.of(), Optional.empty()),
                     NAMES, library, TextMeasure.APPROXIMATE));
         });
