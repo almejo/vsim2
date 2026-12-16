@@ -46,66 +46,90 @@ final class MachineTools {
         return EditTools.operation(kind, description).property("machine", name());
     }
 
-    // A flat list of the operations' schemas, in the order the tool documents them: it reads worse split in pieces.
-    @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     private static Map<String, Object> operations() {
-        List<Map<String, Object>> kinds = List.of(
-                EditTools.operation("CreateMachine", "A machine (one initial state S0) and its piece at (x, y)")
-                        .property("alias", EditTools.alias())
-                        .property("name", name())
-                        .property("x", Schema.integer(""))
-                        .property("y", Schema.integer(""))
-                        .required("name", "x", "y").build(),
-                change("AddState", "Centre (x, y) in diagram units (radius 40: about 200 between centres)")
-                        .property("alias", EditTools.alias())
-                        .property("name", name())
-                        .property("x", Schema.integer(""))
-                        .property("y", Schema.integer(""))
-                        .property("outputs", outputs())
-                        .property("initial", Schema.bool(""))
-                        .required("machine", "name", "x", "y").build(),
-                change("SetState", "Changes what it gives; outputs replaces them all")
-                        .property("state", name())
-                        .property("name", name())
-                        .property("x", Schema.integer(""))
-                        .property("y", Schema.integer(""))
-                        .property("outputs", outputs())
-                        .property("initial", Schema.bool(""))
-                        .required("machine", "state").build(),
-                change("AddArrow", "From the same state: a loop. No condition: otherwise")
-                        .property("alias", EditTools.alias())
-                        .property("from", name())
-                        .property("to", name())
-                        .property("condition", Schema.string(""))
-                        .property("outputs", outputs())
-                        .required("machine", "from", "to").build(),
-                change("SetArrow", "").property("arrow", name()).property("condition", Schema.string(""))
-                        .property("outputs", outputs()).required("machine", "arrow").build(),
-                change("Delete", "One state (with its arrows), arrow or saved test").property("state", name())
-                        .property("arrow", name()).property("test", name()).required("machine").build(),
-                change("SetTest", "Adds or replaces the saved test of that name; per pin one character per "
-                        + "column: inputs and reset 0/1, expected 0/1/- (outputs just before each clock edge)")
-                        .property("name", name())
-                        .property("inputs", testRows())
-                        .property("expected", testRows())
-                        .property("reset", Schema.string(""))
-                        .required("machine", "name").build(),
-                change("Convert", "Lógica ▸ Convertir a circuito: a new component with the machine's pins and its "
-                        + "piece at (x, y), unconnected; name in the user's language («Detector · circuito»)")
-                        .property("alias", EditTools.alias())
-                        .property("name", name())
-                        .property("x", Schema.integer(""))
-                        .property("y", Schema.integer(""))
-                        .property("encoding", Schema.enumeration("State code (GRAY by default); BINARY and GRAY "
-                                + "need state bits + input bits ≤ 10", names(StateEncoding.values())))
-                        .property("flipFlops", Schema.enumeration("D by default", names(FlipFlopKind.values())))
-                        .property("gates", Schema.enumeration("AND_OR_NOT by default",
-                                names(GeneratorOptions.GateStyle.values())))
-                        .property("form", Schema.enumeration("", names(Minimization.Form.values())))
-                        .required("machine", "name", "x", "y").build());
+        List<Map<String, Object>> kinds = List.of(createMachineOperation(), addStateOperation(),
+                setStateOperation(), addArrowOperation(), setArrowOperation(), deleteOperation(), setTestOperation(),
+                convertOperation());
         return Schema.array("In order on a copy, all or nothing. machine: its name, id or new:<alias>; a state: "
                 + "its name, id or new:<alias>; an arrow: its id (t1) or new:<alias>; outputs: name → 0 or 1",
                 Schema.oneOf("", kinds), 1, EditTools.MAXIMUM_OPERATIONS);
+    }
+
+    private static Map<String, Object> createMachineOperation() {
+        return EditTools.operation("CreateMachine", "A machine (one initial state S0) and its piece at (x, y)")
+                .property("alias", EditTools.alias())
+                .property("name", name())
+                .property("x", Schema.integer(""))
+                .property("y", Schema.integer(""))
+                .required("name", "x", "y").build();
+    }
+
+    private static Map<String, Object> addStateOperation() {
+        return change("AddState", "Centre (x, y) in diagram units (radius 40: about 200 between centres)")
+                .property("alias", EditTools.alias())
+                .property("name", name())
+                .property("x", Schema.integer(""))
+                .property("y", Schema.integer(""))
+                .property("outputs", outputs())
+                .property("initial", Schema.bool(""))
+                .required("machine", "name", "x", "y").build();
+    }
+
+    private static Map<String, Object> setStateOperation() {
+        return change("SetState", "Changes what it gives; outputs replaces them all")
+                .property("state", name())
+                .property("name", name())
+                .property("x", Schema.integer(""))
+                .property("y", Schema.integer(""))
+                .property("outputs", outputs())
+                .property("initial", Schema.bool(""))
+                .required("machine", "state").build();
+    }
+
+    private static Map<String, Object> addArrowOperation() {
+        return change("AddArrow", "From the same state: a loop. No condition: otherwise")
+                .property("alias", EditTools.alias())
+                .property("from", name())
+                .property("to", name())
+                .property("condition", Schema.string(""))
+                .property("outputs", outputs())
+                .required("machine", "from", "to").build();
+    }
+
+    private static Map<String, Object> setArrowOperation() {
+        return change("SetArrow", "").property("arrow", name()).property("condition", Schema.string(""))
+                .property("outputs", outputs()).required("machine", "arrow").build();
+    }
+
+    private static Map<String, Object> deleteOperation() {
+        return change("Delete", "One state (with its arrows), arrow or saved test").property("state", name())
+                .property("arrow", name()).property("test", name()).required("machine").build();
+    }
+
+    private static Map<String, Object> setTestOperation() {
+        return change("SetTest", "Adds or replaces the saved test of that name; per pin one character per "
+                + "column: inputs and reset 0/1, expected 0/1/- (outputs just before each clock edge)")
+                .property("name", name())
+                .property("inputs", testRows())
+                .property("expected", testRows())
+                .property("reset", Schema.string(""))
+                .required("machine", "name").build();
+    }
+
+    private static Map<String, Object> convertOperation() {
+        return change("Convert", "Lógica ▸ Convertir a circuito: a new component with the machine's pins and its "
+                + "piece at (x, y), unconnected; name in the user's language («Detector · circuito»)")
+                .property("alias", EditTools.alias())
+                .property("name", name())
+                .property("x", Schema.integer(""))
+                .property("y", Schema.integer(""))
+                .property("encoding", Schema.enumeration("State code (GRAY by default); BINARY and GRAY "
+                        + "need state bits + input bits ≤ 10", names(StateEncoding.values())))
+                .property("flipFlops", Schema.enumeration("D by default", names(FlipFlopKind.values())))
+                .property("gates", Schema.enumeration("AND_OR_NOT by default",
+                        names(GeneratorOptions.GateStyle.values())))
+                .property("form", Schema.enumeration("", names(Minimization.Form.values())))
+                .required("machine", "name", "x", "y").build();
     }
 
     private static Tool editMachine(AutomationApi api) {

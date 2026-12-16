@@ -31,8 +31,10 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
 - **Small functions that do one thing**, at one level of abstraction; a method that needs a comment to separate its
   parts is several methods. Prefer early returns over deep nesting.
   A body has at most **50 lines**, comments and blank lines included: PMD `MethodBodyAtMostFiftyLines` (methods and
-  constructors of `src/main`; the limit is a ceiling, not a goal). Only a flat list that reads worse in pieces
-  (`ShortcutCatalog.build`) keeps its length, with `@SuppressWarnings` and the reason beside it.
+  constructors of `src/main`; the limit is a ceiling, not a goal). The rule does not count a record's compact
+  constructor, a `static {}` block or a lambda (a lambda has its own rule, section 5): they follow the same limit by
+  review. Only a flat list that reads worse in pieces (`ShortcutCatalog.build`, a list of registrations or schemas) or
+  one block of text (`HelpResource.text`) keeps its length, with `@SuppressWarnings` and the reason beside it.
 - **Single responsibility**: a class has one reason to change. A panel lays out and wires; the rules live in a model
   or a core class (e.g. `PracticeModel`, `GroupCheck`), so they can be tested without Swing.
 - **Intention-revealing names** (section 2): a reader should not need the body to know what a method returns or does.
@@ -41,6 +43,8 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
   several methods, consider a record (`Request`, `GeneratorOptions`). No boolean flag arguments that switch behaviour
   when two methods or an enum say it better.
   More than **8** fail the build: PMD `AtMostEightParameters` (an `@Override` and the constructors of a record are out).
+  A record of many components (ten, four of them booleans) is the same warning, even if the build does not count it:
+  group what travels together into smaller records.
 - **No side effects hidden in queries**; a method either answers or changes state (command–query separation).
 - **No duplication**: reuse the existing helper (find it before writing one); extract when the same rule appears twice.
   Name the shared piece by what it is in the domain, and where the copies differed on purpose (a colour, an offset, a
@@ -88,7 +92,8 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
 - **No `null` in APIs**: use `Optional`, `OptionalInt`, an empty collection or `-1` documented as «none». Validate
   arguments at public entry points (`Objects.requireNonNull`, `IllegalArgumentException` with a useful message).
 - Explicit types instead of `var`. No wildcard imports. 4-space indentation; lines of at most 120 characters, tests too
-  (`SourceRulesTest` checks it).
+  (`SourceRulesTest` checks it, counting characters, not bytes, in the Java sources of the four modules only: bundles,
+  Markdown and build files are not measured, and a table row of this file keeps its line).
 - Javadoc on every public and package-level type and on non-obvious methods: say **what and why**, with the domain
   example when it helps (`«Faltan 2 unos por agrupar»`). Comments explain intent and decisions, not what the next line
   plainly does. Match the comment density of the surrounding code.
