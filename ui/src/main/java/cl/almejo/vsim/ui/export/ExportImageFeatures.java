@@ -80,7 +80,7 @@ public final class ExportImageFeatures extends FileExportFeatures {
         Set<ElementId> selection = view().selection().ids();
         return CircuitImage.of(openDocument.document(), openDocument.netlist(),
                 openDocument.netlistToken(), openDocument.latestSnapshot(), openDocument.registry(),
-                PainterRegistry.standard(), scheme, selection.isEmpty() ? Optional.empty()
+                new CircuitImage.Look(PainterRegistry.standard(), scheme), selection.isEmpty() ? Optional.empty()
                         : Optional.of(Set.copyOf(selection)), chosen.includeStickyNotes())
                 .map(circuit -> circuit.withBusValues(preferences.showBusValues()));
     }

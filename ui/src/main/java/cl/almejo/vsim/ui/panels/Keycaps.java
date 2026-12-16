@@ -86,27 +86,31 @@ public final class Keycaps {
                         foreground));
     }
 
-    /**
-     * Draws {@code keys} as solid caps, in inverted colours: filled with {@code capColour}, the names in
-     * {@code textColour} and the «+» between them in {@code capColour} (the keys inside a «Qué hay de nuevo» bubble,
-     * whose ink is the cap and whose colour the name). Returns the x just past the last cap.
-     */
-    public static int paintSolid(Graphics2D painter, Font font, float scale, List<String> keys, boolean plusBetween,
-                                 int x, int top, Color capColour, Color textColour) {
-        return paint(painter, font, scale, keys, plusBetween, x, top,
-                new Colours(capColour, capColour, textColour, capColour));
+    /** The two colours of a row of caps: the caps' own and the one the names are written in. */
+    public record Ink(Color cap, Color text) {
     }
 
     /**
-     * Draws {@code keys} as light caps of {@code keyColour} (a translucent fill and a border) with their names and the
-     * «+» between them in {@code textColour}, so the names read in both themes (a tip of the day: the accent's caps
-     * with the text's ink). Returns the x just past the last cap.
+     * Draws {@code keys} as solid caps, in inverted colours: filled with {@code ink}'s cap colour, the names in its
+     * text colour and the «+» between them in the cap colour (the keys inside a «Qué hay de nuevo» bubble, whose ink
+     * is the cap and whose colour the name). Returns the x just past the last cap.
+     */
+    public static int paintSolid(Graphics2D painter, Font font, float scale, List<String> keys, boolean plusBetween,
+                                 int x, int top, Ink ink) {
+        return paint(painter, font, scale, keys, plusBetween, x, top,
+                new Colours(ink.cap(), ink.cap(), ink.text(), ink.cap()));
+    }
+
+    /**
+     * Draws {@code keys} as light caps of {@code ink}'s cap colour (a translucent fill and a border) with their names
+     * and the «+» between them in its text colour, so the names read in both themes (a tip of the day: the accent's
+     * caps with the text's ink). Returns the x just past the last cap.
      */
     public static int paintOutlined(Graphics2D painter, Font font, float scale, List<String> keys,
-                                    boolean plusBetween, int x, int top, Color keyColour, Color textColour) {
+                                    boolean plusBetween, int x, int top, Ink ink) {
         return paint(painter, font, scale, keys, plusBetween, x, top,
-                new Colours(withAlpha(keyColour, FILL_ALPHA), withAlpha(keyColour, BORDER_ALPHA), textColour,
-                        textColour));
+                new Colours(withAlpha(ink.cap(), FILL_ALPHA), withAlpha(ink.cap(), BORDER_ALPHA), ink.text(),
+                        ink.text()));
     }
 
     /** The colours of a row of caps: their fill, border and names, and the «+» between them. */

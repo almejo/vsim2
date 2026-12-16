@@ -95,13 +95,18 @@ final class TerminalScreenPainter {
     }
 
     /**
-     * Paints {@code frame} (empty: a screen without a simulation, its cursor at home) in {@code screen}, showing at most
-     * {@code rows} × {@code columns} cells of {@code size}; the codes {@code romGlyphs} has are drawn with the character
-     * ROM's bitmaps.
+     * Paints {@code frame} (empty: a screen without a simulation, its cursor at home) in the screen {@code setting}
+     * describes, at {@code moment}: at most its rows × columns cells of its size; the codes its {@code romGlyphs} has
+     * are drawn with the character ROM's bitmaps.
      */
-    static void paint(Graphics2D graphics, Rectangle2D screen, Optional<TerminalFrame> frame, GlyphCache romGlyphs,
-                      int rows, int columns, TerminalFontSize size, TerminalLook look, Colors colors,
-                      TerminalMoment moment) {
+    static void paint(Graphics2D graphics, Setting setting, Optional<TerminalFrame> frame, TerminalMoment moment) {
+        Rectangle2D screen = setting.screen();
+        GlyphCache romGlyphs = setting.romGlyphs();
+        int rows = setting.rows();
+        int columns = setting.columns();
+        TerminalFontSize size = setting.size();
+        TerminalLook look = setting.look();
+        Colors colors = setting.colors();
         graphics.setColor(colors.background());
         graphics.fill(screen);
         Graphics2D cells = (Graphics2D) graphics.create();
@@ -111,8 +116,7 @@ final class TerminalScreenPainter {
                     frame.map(TerminalFrame::columns).orElse(columns), rows, columns);
             GlyphSetting glyphs = glyphSetting(cells, size, look);
             boolean effects = moment.effects() && !colors.monochrome() && look.effect() != TerminalEffect.NONE;
-            frame.ifPresent(shown -> paintCells(cells, grid, shown, glyphs, romGlyphs, look, colors, moment,
-                    effects));
+            frame.ifPresent(shown -> paintCells(cells, grid, shown, glyphs, setting, moment, effects));
             paintCursor(cells, grid, frame, glyphs, romGlyphs, look, colors, moment);
             if (effects) {
                 paintScanlines(cells, screen, look.effect(), glyphs.quarterTurns());
@@ -123,12 +127,6 @@ final class TerminalScreenPainter {
         } finally {
             cells.dispose();
         }
-    }
-
-    /** Paints {@code frame} in the screen {@code setting} describes, at {@code moment}. */
-    static void paint(Graphics2D graphics, Setting setting, Optional<TerminalFrame> frame, TerminalMoment moment) {
-        paint(graphics, setting.screen(), frame, setting.romGlyphs(), setting.rows(), setting.columns(),
-                setting.size(), setting.look(), setting.colors(), moment);
     }
 
     /**
@@ -207,8 +205,10 @@ final class TerminalScreenPainter {
     }
 
     private static void paintCells(Graphics2D graphics, ScreenGrid grid, TerminalFrame frame, GlyphSetting glyphs,
-                                   GlyphCache romGlyphs, TerminalLook look, Colors colors, TerminalMoment moment,
-                                   boolean effects) {
+                                   Setting setting, TerminalMoment moment, boolean effects) {
+        GlyphCache romGlyphs = setting.romGlyphs();
+        TerminalLook look = setting.look();
+        Colors colors = setting.colors();
         for (int row = grid.firstRow(); row < grid.endRow(); row++) {
             for (int column = grid.firstColumn(); column < grid.endColumn(); column++) {
                 Optional<Color> background = colorsOf(frame.cell(row, column).style(), colors).background();

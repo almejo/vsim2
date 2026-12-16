@@ -326,8 +326,9 @@ public final class SymbolPainter {
         graphics.draw(new Line2D.Double(x, y, x + directionX * length, y + directionY * length));
         if (drawing.showPinNames()) {
             visiblePinName(graphics, pin, pins, drawing, length, strokeWidth).ifPresent(name ->
-                    upright(graphics, name.text(), TextFonts.labelFont(), name.anchorX(), name.anchorY(), name.size(),
-                            PainterSupport.alongLocalX(graphics, name.alignment()), scheme, name.slot()));
+                    upright(graphics, name.text(), TextFonts.labelFont(), new PainterSupport.TextPlace(name.anchorX(),
+                            name.anchorY(), name.size(), PainterSupport.alongLocalX(graphics, name.alignment())),
+                            scheme, name.slot()));
         }
     }
 
@@ -490,12 +491,13 @@ public final class SymbolPainter {
         }
     }
 
-    private static void upright(Graphics2D graphics, String text, Font font, double x, double y, float size,
-                                double alignment, ColorScheme scheme, Shape clip) {
+    private static void upright(Graphics2D graphics, String text, Font font, PainterSupport.TextPlace place,
+                                ColorScheme scheme, Shape clip) {
         Graphics2D upright = (Graphics2D) graphics.create();
         try {
             upright.clip(clip);
-            PainterSupport.uprightText(upright, text, x, y, size, scheme.text(), alignment, font);
+            PainterSupport.uprightText(upright, text, place.anchorX(), place.anchorY(), place.size(), scheme.text(),
+                    place.alignment(), font);
         } finally {
             upright.dispose();
         }

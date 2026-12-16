@@ -92,6 +92,20 @@ public final class WaveformPainter {
     private WaveformPainter() {
     }
 
+    /** How the rows show their values, each keyed by the channel's id: bus formats, value names and colours. */
+    record RowValues(Map<String, String> formats, Map<String, LongFunction<String>> valueNames,
+                     Map<String, LongFunction<Optional<StateColor>>> valueColors) {
+    }
+
+    /**
+     * How one row shows its values: the scheme, the bus {@code format}, and, for a named row (a machine's state),
+     * the {@code names} of its values and the {@code colours} the user gave them; both null for a plain row. Built
+     * once per row, never per segment.
+     */
+    private record RowLook(ColorScheme scheme, String format, LongFunction<String> names,
+                           LongFunction<Optional<StateColor>> colours) {
+    }
+
     /**
      * Paints the rows of {@code channelIds} from {@code snapshot} at the top of a plot of size {@code plot}, and the
      * line of now down to its bottom while there are rows. {@code formats} gives a channel id its bus format
@@ -103,14 +117,12 @@ public final class WaveformPainter {
      * and what the handle is.
      */
     static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
-                      Dimension plot, ColorScheme scheme, Map<String, String> formats,
-                      Map<String, LongFunction<String>> valueNames,
-                      Map<String, LongFunction<Optional<StateColor>>> valueColors, WaveMarks marks) {
+                      Dimension plot, ColorScheme scheme, RowValues values, WaveMarks marks) {
         // Pure strokes: lines and the bus outlines land on the same pixel rows (normalization shifts paths by a row).
         Object strokeControl = graphics.getRenderingHint(RenderingHints.KEY_STROKE_CONTROL);
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         try {
-            paintRows(graphics, snapshot, channelIds, axis, plot, scheme, formats, valueNames, valueColors, marks);
+            paintRows(graphics, snapshot, channelIds, axis, plot, scheme, values, marks);
         } finally {
             graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
                     strokeControl == null ? RenderingHints.VALUE_STROKE_DEFAULT : strokeControl);
@@ -118,9 +130,7 @@ public final class WaveformPainter {
     }
 
     private static void paintRows(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds,
-                                  TimeAxis axis, Dimension plot, ColorScheme scheme, Map<String, String> formats,
-                                  Map<String, LongFunction<String>> valueNames,
-                                  Map<String, LongFunction<Optional<StateColor>>> valueColors,
+                                  TimeAxis axis, Dimension plot, ColorScheme scheme, RowValues values,
                                   WaveMarks marks) {
         int width = plot.width;
         int height = channelIds.size() * rowHeight();
@@ -131,9 +141,10 @@ public final class WaveformPainter {
         for (int row = 0; row < channelIds.size(); row++) {
             Optional<Trace> trace = snapshot.trace(channelIds.get(row));
             if (trace.isPresent()) {
-                paintRow(graphics, trace.get(), row * rowHeight(), axis, width, recordedUntil, scheme,
-                        formats.getOrDefault(channelIds.get(row), Probe.FORMAT_HEX),
-                        valueNames.get(channelIds.get(row)), valueColors.get(channelIds.get(row)));
+                paintRow(graphics, trace.get(), row * rowHeight(), axis, width, recordedUntil,
+                        new RowLook(scheme, values.formats().getOrDefault(channelIds.get(row), Probe.FORMAT_HEX),
+                                values.valueNames().get(channelIds.get(row)),
+                                values.valueColors().get(channelIds.get(row))));
             }
         }
         paintDimmedFuture(graphics, marks.now(), snapshot.headTime(), axis, width, height, scheme);
@@ -279,14 +290,14 @@ public final class WaveformPainter {
         Object strokeControl = graphics.getRenderingHint(RenderingHints.KEY_STROKE_CONTROL);
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         try {
+            RowLook look = new RowLook(scheme, Probe.FORMAT_HEX, names, colours);
             int start = 0;
             for (int index = 1; index <= values.size(); index++) {
                 if (index < values.size() && values.get(index).equals(values.get(start))) {
                     continue;
                 }
                 double right = left + index * stepWidth;
-                paintSegment(graphics, values.get(start), left + start * stepWidth, right, top, scheme,
-                        Probe.FORMAT_HEX, names, colours);
+                paintSegment(graphics, values.get(start), left + start * stepWidth, right, top, look);
                 if (index < values.size()) {
                     paintEdge(graphics, levelOf(values.get(start), names), levelOf(values.get(index), names), right,
                             top, scheme);
@@ -361,24 +372,18 @@ public final class WaveformPainter {
      */
     static int paintRow(Graphics2D graphics, Trace trace, double top, TimeAxis axis, int width, long now,
                         ColorScheme scheme) {
-        return paintRow(graphics, trace, top, axis, width, now, scheme, Probe.FORMAT_HEX);
+        return paintRow(graphics, trace, top, axis, width, now, new RowLook(scheme, Probe.FORMAT_HEX, null, null));
     }
 
-    static int paintRow(Graphics2D graphics, Trace trace, double top, TimeAxis axis, int width, long now,
-                        ColorScheme scheme, String format) {
-        return paintRow(graphics, trace, top, axis, width, now, scheme, format, null);
-    }
-
-    /** As above; a non-null {@code names} draws every value as a named band ({@link #paint} with value names). */
-    static int paintRow(Graphics2D graphics, Trace trace, double top, TimeAxis axis, int width, long now,
-                        ColorScheme scheme, String format, LongFunction<String> names) {
-        return paintRow(graphics, trace, top, axis, width, now, scheme, format, names, null);
-    }
-
-    /** As above; a non-null {@code colours} fills the band of each value that has a colour with it. */
-    static int paintRow(Graphics2D graphics, Trace trace, double top, TimeAxis axis, int width, long now,
-                        ColorScheme scheme, String format, LongFunction<String> names,
-                        LongFunction<Optional<StateColor>> colours) {
+    /**
+     * As above, with the row's {@code look}: a non-null {@code names} draws every value as a named band
+     * ({@link #paint} with value names), and a non-null {@code colours} fills the band of each value that has a
+     * colour with it.
+     */
+    private static int paintRow(Graphics2D graphics, Trace trace, double top, TimeAxis axis, int width, long now,
+                                RowLook look) {
+        ColorScheme scheme = look.scheme();
+        LongFunction<String> names = look.names();
         OptionalLong first = trace.firstTime();
         if (first.isEmpty()) {
             return 0;
@@ -406,7 +411,7 @@ public final class WaveformPainter {
             double column = Math.floor(right);
             long nextColumnTime = Math.max(time + 1, (long) Math.ceil(axis.timeAt(column + 1)));
             int next = index + 1;
-            paintSegment(graphics, value, axis.xOf(segmentStart), right, top, scheme, format, names, colours);
+            paintSegment(graphics, value, axis.xOf(segmentStart), right, top, look);
             if (next < eventCount && trace.eventTime(next) < nextColumnTime && trace.eventTime(next) <= to) {
                 graphics.setColor(scheme.diagramTrace());
                 graphics.setStroke(LINE);
@@ -423,17 +428,19 @@ public final class WaveformPainter {
                 index = next;
             }
         }
-        paintSegment(graphics, value, axis.xOf(segmentStart), axis.xOf(to), top, scheme, format, names,
-                colours);
+        paintSegment(graphics, value, axis.xOf(segmentStart), axis.xOf(to), top, look);
         return visited;
     }
 
     private static void paintSegment(Graphics2D graphics, Optional<Value> value, double left, double right,
-                                     double top, ColorScheme scheme, String format,
-                                     LongFunction<String> names, LongFunction<Optional<StateColor>> colours) {
+                                     double top, RowLook look) {
         if (right <= left) {
             return;
         }
+        ColorScheme scheme = look.scheme();
+        String format = look.format();
+        LongFunction<String> names = look.names();
+        LongFunction<Optional<StateColor>> colours = look.colours();
         graphics.setStroke(LINE);
         switch (levelOf(value, names)) {
             case HIGH, LOW -> {

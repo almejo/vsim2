@@ -71,12 +71,15 @@ public final class PrintInput {
     private final Optional<GridPoint> sheetAnchor;
     private final Optional<ContentPicture> picture;
 
+    /** What else a capture asks for: bus values on the paper, the sheets' anchor and the picture of a machine. */
+    private record Extras(boolean showBusValues, Optional<GridPoint> sheetAnchor, Optional<ContentPicture> picture) {
+    }
+
     private PrintInput(LiveCircuit live, CircuitDocument copy, Set<ElementId> viewSelection, ColorScheme scheme,
-                       TextFont textFont, Clock clock, boolean showBusValues, Optional<GridPoint> sheetAnchor,
-                       Optional<ContentPicture> picture) {
-        this.picture = Objects.requireNonNull(picture, "picture");
-        this.showBusValues = showBusValues;
-        this.sheetAnchor = Objects.requireNonNull(sheetAnchor, "sheetAnchor");
+                       TextFont textFont, Clock clock, Extras extras) {
+        this.picture = Objects.requireNonNull(extras.picture(), "picture");
+        this.showBusValues = extras.showBusValues();
+        this.sheetAnchor = Objects.requireNonNull(extras.sheetAnchor(), "sheetAnchor");
         this.document = copy;
         this.registry = SubcircuitTypes.registryOver(live.registry(), copy);
         this.netlist = live.netlist();
@@ -138,8 +141,8 @@ public final class PrintInput {
     static PrintInput capture(LiveCircuit live, Set<ElementId> viewSelection, ColorScheme scheme, TextFont textFont,
                               Clock clock, boolean showBusValues, Optional<GridPoint> sheetAnchor,
                               Optional<ContentPicture> picture) {
-        return new PrintInput(live, copyOf(live.document()), viewSelection, scheme, textFont, clock, showBusValues,
-                sheetAnchor, picture);
+        return new PrintInput(live, copyOf(live.document()), viewSelection, scheme, textFont, clock,
+                new Extras(showBusValues, sheetAnchor, picture));
     }
 
     /** Freezes {@code openDocument} with the {@code picture} of what its view shows instead of the circuit. */

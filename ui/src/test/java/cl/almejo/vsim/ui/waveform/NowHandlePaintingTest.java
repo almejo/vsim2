@@ -71,8 +71,8 @@ class NowHandlePaintingTest {
                                       List<String> channels, int height) {
         BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveformPainter.paint(graphics, snapshot, channels, axis, new Dimension(WIDTH, height), scheme, Map.of(),
-                Map.of(), Map.of(), marks);
+        WaveformPainter.paint(graphics, snapshot, channels, axis, new Dimension(WIDTH, height), scheme,
+                new WaveformPainter.RowValues(Map.of(), Map.of(), Map.of()), marks);
         graphics.dispose();
         return image;
     }

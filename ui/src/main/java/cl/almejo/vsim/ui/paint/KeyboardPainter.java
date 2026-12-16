@@ -145,9 +145,10 @@ public final class KeyboardPainter implements ComponentPainter {
             graphics.setStroke(new BasicStroke((float) HALO_WIDTH));
             graphics.draw(outline);
         }
-        paintBody(graphics, outline, width, scheme, accent, capturing);
-        paintTitle(graphics, type, keyboard, capacity, width, scheme, accent, label, capturing);
-        paintKeys(graphics, keyboard, utf8, visibleKeys(type.size().width()), scheme, accent, capturing);
+        Capture capture = new Capture(accent, capturing);
+        paintBody(graphics, outline, width, scheme, capture);
+        paintTitle(graphics, type, keyboard, capacity, width, scheme, capture, label);
+        paintKeys(graphics, keyboard, utf8, visibleKeys(type.size().width()), scheme, capture);
         paintFillBar(graphics, keyboard.size(), capacity, width, scheme);
         paintPins(graphics, type, keyboard.size() > 0, scheme);
     }
@@ -228,8 +229,14 @@ public final class KeyboardPainter implements ComponentPainter {
         };
     }
 
-    private static void paintBody(Graphics2D graphics, Shape outline, double width, ColorScheme scheme, Color accent,
-                                  boolean capturing) {
+    /** The capture look of one paint: the accent colour, and whether the window's keyboard is captured for the part. */
+    private record Capture(Color accent, boolean capturing) {
+    }
+
+    private static void paintBody(Graphics2D graphics, Shape outline, double width, ColorScheme scheme,
+                                  Capture capture) {
+        Color accent = capture.accent();
+        boolean capturing = capture.capturing();
         graphics.setColor(scheme.componentFill());
         graphics.fill(outline);
         Graphics2D clipped = (Graphics2D) graphics.create();
@@ -250,7 +257,9 @@ public final class KeyboardPainter implements ComponentPainter {
 
     private static void paintTitle(Graphics2D graphics, ComponentType type,
                                    VisibleState.KeyboardState keyboard, int capacity, double width,
-                                   ColorScheme scheme, Color accent, String label, boolean capturing) {
+                                   ColorScheme scheme, Capture capture, String label) {
+        Color accent = capture.accent();
+        boolean capturing = capture.capturing();
         Color onTitle = capturing ? textOn(accent) : scheme.text();
         paintIcon(graphics, onTitle);
         if (PainterSupport.turnedSideways(graphics)) {
@@ -295,7 +304,9 @@ public final class KeyboardPainter implements ComponentPainter {
     }
 
     private static void paintKeys(Graphics2D graphics, VisibleState.KeyboardState keyboard, boolean utf8,
-                                  int visibleKeys, ColorScheme scheme, Color accent, boolean capturing) {
+                                  int visibleKeys, ColorScheme scheme, Capture capture) {
+        Color accent = capture.accent();
+        boolean capturing = capture.capturing();
         List<String> keys = keyTexts(keyboard.queue(), utf8);
         boolean beyondWindow = keyboard.size() > keyboard.queue().size();
         boolean crowded = keys.size() > visibleKeys || beyondWindow;

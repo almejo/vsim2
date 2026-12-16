@@ -32,14 +32,18 @@ public final class PageLayout {
     private final double overlapPoints;
     private final String problem;
 
-    private PageLayout(Rectangle2D gridArea, PageGeometry geometry, double scale, boolean tiled, long columns,
-                       long rows, Rectangle2D window, double overlapPoints, String problem) {
+    /** How the circuit is split over sheets: whether it is tiled, and in how many columns and rows. */
+    private record Sheets(boolean tiled, long columns, long rows) {
+    }
+
+    private PageLayout(Rectangle2D gridArea, PageGeometry geometry, double scale, Sheets sheets, Rectangle2D window,
+                       double overlapPoints, String problem) {
         this.gridArea = gridArea;
         this.geometry = geometry;
         this.scale = scale;
-        this.tiled = tiled;
-        this.columns = columns;
-        this.rows = rows;
+        this.tiled = sheets.tiled();
+        this.columns = sheets.columns();
+        this.rows = sheets.rows();
         this.window = window;
         this.overlapPoints = overlapPoints;
         this.problem = problem;
@@ -68,7 +72,7 @@ public final class PageLayout {
         double printedHeight = heightPixels * scale;
         if (printedWidth <= singleWidth + EPSILON && printedHeight <= singleHeight + EPSILON) {
             Rectangle2D window = new Rectangle2D.Double(singleLeft, singleTop, singleWidth, singleHeight);
-            return new PageLayout(area, geometry, scale, false, 1, 1, window, 0, null);
+            return new PageLayout(area, geometry, scale, new Sheets(false, 1, 1), window, 0, null);
         }
         double strip = geometry.marksStripPoints();
         double tiledWidth = singleWidth - 2 * strip;
@@ -79,8 +83,8 @@ public final class PageLayout {
         // at most half the window, so a sheet only ever overlaps its direct neighbours
         double overlap = Math.min(geometry.overlapPoints(), Math.min(tiledWidth, tiledHeight) / 2);
         Rectangle2D window = new Rectangle2D.Double(singleLeft + strip, singleTop + strip, tiledWidth, tiledHeight);
-        return new PageLayout(area, geometry, scale, true, count(printedWidth, tiledWidth, overlap),
-                count(printedHeight, tiledHeight, overlap), window, overlap, null);
+        return new PageLayout(area, geometry, scale, new Sheets(true, count(printedWidth, tiledWidth, overlap),
+                count(printedHeight, tiledHeight, overlap)), window, overlap, null);
     }
 
     private static Rectangle2D validArea(Rectangle2D gridArea) {
@@ -115,7 +119,8 @@ public final class PageLayout {
     }
 
     private static PageLayout refused(Rectangle2D area, PageGeometry geometry, double scale) {
-        return new PageLayout(area, geometry, scale, false, 0, 0, new Rectangle2D.Double(), 0, NO_ROOM_KEY);
+        return new PageLayout(area, geometry, scale, new Sheets(false, 0, 0), new Rectangle2D.Double(), 0,
+                NO_ROOM_KEY);
     }
 
     public int columns() {
