@@ -91,6 +91,59 @@ class TimeAxisTest {
         assertThat(axis.endTime()).isCloseTo(12_000, within(1e-9));
     }
 
+    /** 800 px for 800 units from 10 000 on, held with the line a third of the way, and let go there. */
+    private void releaseWithTheLineAtAThird() {
+        axis.setWidth(800);
+        axis.fit(10_000, 10_800);
+        axis.setFollowing(true);
+        axis.hold();
+        axis.releaseFrom(10_264);
+    }
+
+    @Test
+    void releasedWithTheLineFarFromItsPlaceTheLineWalksThereAndThenTheViewFollows() {
+        releaseWithTheLineAtAThird();
+
+        axis.follow(10_264, 20_000);
+        assertThat(axis.xOf(10_264)).isCloseTo(264, within(1e-6));
+        axis.follow(10_500, 20_000);
+        assertThat(axis.startTime()).as("the view waits").isCloseTo(10_000, within(1e-6));
+        axis.follow(10_700, 20_000);
+        assertThat(axis.xOf(10_700)).as("its place, three quarters").isCloseTo(600, within(1e-6));
+        axis.follow(19_900, 20_000);
+        assertThat(axis.xOf(19_900)).as("it follows as ever").isCloseTo(700, within(1e-6));
+    }
+
+    @Test
+    void releasedAndGoingAwayFromItsPlaceTheLineStaysAndTheViewMoves() {
+        releaseWithTheLineAtAThird();
+
+        axis.follow(10_200, 20_000);
+        assertThat(axis.xOf(10_200)).isCloseTo(264, within(1e-6));
+        axis.follow(5_000, 20_000);
+        assertThat(axis.xOf(5_000)).isCloseTo(264, within(1e-6));
+        axis.follow(5_100, 20_000);
+        assertThat(axis.xOf(5_100)).as("forward again it walks").isCloseTo(364, within(1e-6));
+    }
+
+    @Test
+    void releasedWithTheLineOutOfSightTheViewGoesToItAtOnce() {
+        releaseWithTheLineAtAThird();
+        axis.slideBy(500);
+
+        axis.follow(10_265, 20_000);
+        assertThat(axis.xOf(10_265)).isCloseTo(600, within(1e-6));
+    }
+
+    @Test
+    void aZoomWhileTheLineWalksKeepsTheTimeUnderThePointer() {
+        releaseWithTheLineAtAThird();
+
+        axis.zoomAround(264, 2);
+        axis.follow(10_265, 20_000);
+        assertThat(axis.xOf(10_265)).isCloseTo(266, within(1e-6));
+    }
+
     @Test
     void whileFollowingZoomKeepsTheRightEdge() {
         axis.setWidth(800);
