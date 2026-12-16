@@ -52,13 +52,14 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
   `// CPD-OFF` before the copy and `// CPD-ON` after it, with a one-line reason on the `CPD-OFF` line.
 - **No magic numbers or strings**: named constants (`MAXIMUM_INPUTS`, `NODE_BUDGET`) with a word on where they come
   from.
-- **No dead code**: no commented-out code, unused parameters, fields, keys or methods. Delete them; git remembers.
-  A field used only in the constructor or in one method is a local variable; no local variable that is only returned;
-  no condition that is always true or always false; no unused import. PMD checks (`pmdMain`): `SingularField`,
+- **No dead code**: no commented-out code, unused parameters, fields, keys or methods. Delete them; git remembers. A
+  field used only in the constructor or in one method is a local variable; no local variable that is only returned; no
+  condition that is always true or always false; no unused import. PMD checks (`pmdMain`): `SingularField`,
   `UnusedPrivateField`, `UnusedPrivateMethod`, `UnusedFormalParameter` (private methods only), `VariableCanBeInlined`
-  (a local only returned or thrown) and `UnnecessaryImport`. `SourceRulesTest` checks the unused imports of the tests. `UnusedLocalVariable` and `UnusedAssignment` are off (false
-  positives: see the reasons in `config/pmd/vsim-rules.xml`). Non-private unused methods, unused parameters of
-  interface methods and always-true conditions are not checked automatically: look for them when you touch the code.
+  (a local only returned or thrown) and `UnnecessaryImport`. `SourceRulesTest` checks the unused imports of the tests.
+  `UnusedLocalVariable` and `UnusedAssignment` are off (false positives: see the reasons in
+  `config/pmd/vsim-rules.xml`). Non-private unused methods, unused parameters of interface methods and always-true
+  conditions are not checked automatically: look for them when you touch the code.
 - **Comments say why, not what** — they complement good names, they do not excuse bad ones (the Javadoc rule of
   section 5 still applies).
 - **Boy Scout rule**, inside the limits of section 1: leave the code you touch a little cleaner than you found it.
@@ -86,7 +87,8 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
 - **Immutable by default**: records copy their collections (`List.copyOf`, `Set.copyOf`); return unmodifiable views.
 - **No `null` in APIs**: use `Optional`, `OptionalInt`, an empty collection or `-1` documented as «none». Validate
   arguments at public entry points (`Objects.requireNonNull`, `IllegalArgumentException` with a useful message).
-- Explicit types instead of `var`. No wildcard imports. 4-space indentation; keep lines within about 120 columns.
+- Explicit types instead of `var`. No wildcard imports. 4-space indentation; lines of at most 120 characters, tests too
+  (`SourceRulesTest` checks it).
 - Javadoc on every public and package-level type and on non-obvious methods: say **what and why**, with the domain
   example when it helps (`«Faltan 2 unos por agrupar»`). Comments explain intent and decisions, not what the next line
   plainly does. Match the comment density of the surrounding code.
@@ -132,14 +134,14 @@ We apply Clean Code (Robert C. Martin) to new code and to the code we modify (se
   cached in fields (theme and scheme change live). Check light **and** dark themes, including text contrast.
 - Shortcuts are declared in `ShortcutCatalog` (one id, default stroke, scope); actions are mapped by id. New menu items
   or shortcuts update the exact-list tests.
-- **Every key of the ui is declared in `cl.almejo.vsim.ui.shortcuts`; no other package builds a `KeyStroke`.** A stroke that
-  is a default of the catalog is read by id (`ShortcutCatalog.defaultStroke(id)`); the keys of one panel or window that
-  the user cannot change (waveforms, shape editor, memory editor, machine diagram…) are named constants of `FixedKeys`
-  and `MachineKeys`, grouped by panel, and are not catalog entries (they do not appear in Atajos); the Enter, Esc, Tab,
-  arrows… of a field or a dialog are in `StandardKeys`, each stroke declared once. A key computed at run time gets a
-  small factory there, never a generic `stroke(code, modifiers)`. `SourceRulesTest` fails on `KeyStroke.getKeyStroke(`
-  (and on a static import of it) in `ui/src/main/java` outside `ui/shortcuts`, with no list of exceptions;
-  `getKeyStrokeForEvent` is fine. A `VK_` constant in a key listener (`keyPressed`) is not checked.
+- **Every key of the ui is declared in `cl.almejo.vsim.ui.shortcuts`; no other package builds a `KeyStroke`.** A
+  stroke that is a default of the catalog is read by id (`ShortcutCatalog.defaultStroke(id)`); the keys of one panel
+  or window that the user cannot change (waveforms, shape editor, memory editor, machine diagram…) are named constants
+  of `FixedKeys` and `MachineKeys`, grouped by panel, and are not catalog entries (they do not appear in Atajos); the
+  Enter, Esc, Tab, arrows… of a field or a dialog are in `StandardKeys`, each stroke declared once. A key computed at
+  run time gets a small factory there, never a generic `stroke(code, modifiers)`. `SourceRulesTest` fails on
+  `KeyStroke.getKeyStroke(` (and on a static import of it) in `ui/src/main/java` outside `ui/shortcuts`, with no list
+  of exceptions; `getKeyStrokeForEvent` is fine. A `VK_` constant in a key listener (`keyPressed`) is not checked.
 - Dialogs, choosers, confirmations, clipboards and timers are **injectable** (an `Opener`, a confirmation interface, a
   `FrameTicker`), so tests never show a window or wait on a real clock.
 - Preferences go through `AppPreferences`.
@@ -219,8 +221,9 @@ American spelling.
 ## 10. Commits and documentation
 
 - One logical change per commit; imperative English message; authored as alejandro.vera@gmail.com, **no**
-  `Co-Authored-By:` trailer (agreed with the user 2026-10-22). Stage by path only (never `git add -A` / `git commit -a`); never commit the user's untracked circuits, scratch
-  folders or `CLAUDE.md`. Push only with the user's explicit OK.
+  `Co-Authored-By:` trailer (agreed with the user 2026-10-22). Stage by path only (never `git add -A` /
+  `git commit -a`); never commit the user's untracked circuits, scratch folders or `CLAUDE.md`.
+  Push only with the user's explicit OK.
 - A user-visible feature updates three documents (all in Spanish) in the same work: its one-line entry in the
   README's «Funciones» list (under its area, linking to its section), its full detail in its area's file
   `docs/funciones/<area>.md` (`docs/funciones.md` is the index; never by milestone) and an entry in `CHANGELOG.md`

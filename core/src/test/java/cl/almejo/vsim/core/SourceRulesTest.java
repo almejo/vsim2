@@ -53,7 +53,8 @@ class SourceRulesTest {
 
     /** Every source of the tests and the test fixtures. */
     private static List<JavaSource> testSources() {
-        return Stream.of("src/test/java", "src/testFixtures/java").flatMap(folder -> sourcesIn(folder).stream()).toList();
+        return Stream.of("src/test/java", "src/testFixtures/java").flatMap(folder -> sourcesIn(folder).stream())
+                .toList();
     }
 
     private static List<JavaSource> sourcesIn(String folder) {
@@ -124,11 +125,13 @@ class SourceRulesTest {
 
     /** A class that is a {@code Behavior} (implements it, or extends a {@code ...Behavior} class). */
     private static final Pattern BEHAVIOR_CLASS = Pattern.compile(
-            "(?m)^(?:public |abstract |sealed |final )*class \\w+[^{;]*(?:implements [^{]*\\bBehavior\\b|extends \\w*Behavior\\b)");
+            "(?m)^(?:public |abstract |sealed |final )*class \\w+[^{;]*(?:implements [^{]*\\bBehavior\\b|extends "
+            + "\\w*Behavior\\b)");
 
     /** A field declaration at class-member level (four spaces of indent), whatever its modifiers. */
     private static final Pattern FIELD = Pattern.compile(
-            "(?m)^    (?! )(?:(?:private|protected|public|final|static|volatile) )*[\\w<>\\[\\],.? ]+ \\w+(?: = [^;]*)?;$");
+            "(?m)^    (?! )(?:(?:private|protected|public|final|static|volatile) )*[\\w<>\\[\\],.? ]+ \\w+(?: = "
+            + "[^;]*)?;$");
 
     /** Whether the source declares an instance field that is not final. */
     private static boolean hasMutableField(String text) {
@@ -221,5 +224,52 @@ class SourceRulesTest {
         assertThat(keyStrokeBuilderLines(imported)).containsExactly(1);
         assertThat(keyStrokeBuilderLines(wildcard)).containsExactly(1);
         assertThat(keyStrokeBuilderLines(fine)).isEmpty();
+    }
+
+    private static final int MAXIMUM_LINE_LENGTH = 120;
+
+    /** Every Java source of the four modules' main, test and test fixture trees, in a stable order. */
+    private static List<JavaSource> allSources() {
+        return Stream.concat(mainSources().stream(), testSources().stream()).toList();
+    }
+
+    /** The lines of the text longer than 120 characters (characters, not bytes), as {@code line N has L characters}. */
+    private static List<String> longLines(String text) {
+        List<String> problems = new ArrayList<>();
+        String[] lines = text.split("\\R", -1);
+        for (int index = 0; index < lines.length; index++) {
+            int length = lines[index].codePointCount(0, lines[index].length());
+            if (length > MAXIMUM_LINE_LENGTH) {
+                problems.add((index + 1) + " has " + length + " characters");
+            }
+        }
+        return problems;
+    }
+
+    /** conventions.md §5: at most 120 characters a line, in main, tests and fixtures alike; no list of exceptions. */
+    @Test
+    void noLineHasMoreThan120Characters() {
+        List<JavaSource> sources = allSources();
+        assertThat(sources.size()).isGreaterThan(600);
+
+        List<String> problems = new ArrayList<>();
+        for (JavaSource source : sources) {
+            for (String problem : longLines(source.text())) {
+                problems.add(source.path().toString().replace('\\', '/') + ":" + problem);
+            }
+        }
+
+        assertThat(problems).as("conventions.md §5: lines of at most 120 characters").isEmpty();
+    }
+
+    @Test
+    void theLineLengthRuleCountsCharactersNotBytesAndNamesTheLine() {
+        String exact = "x".repeat(MAXIMUM_LINE_LENGTH);
+        String accents = "é".repeat(MAXIMUM_LINE_LENGTH);
+        String over = "y".repeat(MAXIMUM_LINE_LENGTH + 1);
+
+        assertThat(longLines(exact + "\n" + accents + "\r\n" + over + "\nshort\n"))
+                .containsExactly("3 has 121 characters");
+        assertThat(longLines(exact + "\n" + accents + "\n")).isEmpty();
     }
 }
