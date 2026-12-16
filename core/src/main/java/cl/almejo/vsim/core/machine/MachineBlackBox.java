@@ -23,6 +23,7 @@ import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.truthtable.TruthTableScope;
 import cl.almejo.vsim.core.value.Value;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,10 @@ public final class MachineBlackBox {
 
     /** How far from its box an interface part sits. */
     private static final int STUB = 6;
+    /** The one instance's id: the circuit holds nothing else with it, so any text does. */
+    private static final ElementId COMPARED_ID = new ElementId("compared");
+    /** Where the instance sits: far enough from the origin for the parts around it (6 away) to stay at x, y >= 0. */
+    private static final GridPoint COMPARED_POSITION = new GridPoint(20, 20);
 
     private final FlatCircuit circuit;
     /** By input pin name: the part that drives it. */
@@ -64,66 +69,88 @@ public final class MachineBlackBox {
     public static MachineBlackBox of(ComponentTypeRegistry registry, CircuitDocument definitions,
                                      ComponentDefinition component) {
         Objects.requireNonNull(component, "component");
-        Component instance = new Component(new ElementId("compared"), SubcircuitTypes.typeIdOf(component.id()),
-                new GridPoint(20, 20), Rotation.R0, Map.of(), "");
+        Component instance = new Component(COMPARED_ID, SubcircuitTypes.typeIdOf(component.id()), COMPARED_POSITION,
+                Rotation.R0, Map.of(), "");
         CircuitDocument alone = new CircuitDocument();
         definitions.definitionsUsedBy(List.of(instance)).forEach(alone::putDefinition);
         alone.putDefinition(component);
         alone.add(instance);
         ComponentTypeRegistry aloneRegistry = registry.extendedWith(SubcircuitTypes.resolverFor(alone));
-        Map<String, String> inputs = new HashMap<>();
-        Map<String, PinRef> outputPins = new HashMap<>();
-        Map<String, Integer> widths = new HashMap<>();
+        List<InterfacePart> parts = addInterfaceParts(alone, aloneRegistry, instance, component);
+        return compile(alone, aloneRegistry, parts);
+    }
+
+    /** The part that drives or reads pin {@code index} of the box: its pin, and the id of its part in the circuit. */
+    private record InterfacePart(int index, PinSpec spec, ElementId partId) {
+
+        boolean isInput() {
+            return spec.direction() == PinDirection.INPUT;
+        }
+    }
+
+    /** Adds one interface part, with its wire, to every pin of {@code component}. */
+    private static List<InterfacePart> addInterfaceParts(CircuitDocument alone, ComponentTypeRegistry registry,
+                                                         Component instance, ComponentDefinition component) {
+        List<InterfacePart> parts = new ArrayList<>();
         List<DefinitionPin> pinout = component.pinout();
         for (int index = 0; index < pinout.size(); index++) {
             PinSpec pin = pinout.get(index).spec();
             boolean input = pin.direction() == PinDirection.INPUT;
-            ElementId partId = new ElementId((input ? "in-" : "out-") + index);
-            addPart(alone, aloneRegistry, instance, index, pin, component, partId);
-            widths.put(pin.name(), pin.width());
-            if (input) {
-                inputs.put(pin.name(), partId.value());
+            InterfacePart part = new InterfacePart(index, pin,
+                    new ElementId((input ? "in-" : "out-") + index));
+            addPart(alone, registry, instance, part, stub(pin.position(), component));
+            parts.add(part);
+        }
+        return parts;
+    }
+
+    /** The black box of the circuit {@code alone}: its nets, flattened, with the pins of {@code parts} by name. */
+    private static MachineBlackBox compile(CircuitDocument alone, ComponentTypeRegistry registry,
+                                           List<InterfacePart> parts) {
+        Netlist netlist = new NetlistCompiler(registry).compile(alone);
+        FlatCircuit circuit = TruthTableScope.withoutTimeDiagrams(
+                new CircuitFlattener(registry).flatten(alone, netlist));
+        Map<String, String> inputs = new HashMap<>();
+        Map<String, String> outputs = new HashMap<>();
+        Map<String, Integer> widths = new HashMap<>();
+        for (InterfacePart part : parts) {
+            widths.put(part.spec().name(), part.spec().width());
+            if (part.isInput()) {
+                inputs.put(part.spec().name(), part.partId().value());
             } else {
-                outputPins.put(pin.name(), new PinRef(partId, 0));
+                outputs.put(part.spec().name(), netlist.netIdOf(new PinRef(part.partId(), 0)));
             }
         }
-        Netlist netlist = new NetlistCompiler(aloneRegistry).compile(alone);
-        FlatCircuit circuit = TruthTableScope.withoutTimeDiagrams(
-                new CircuitFlattener(aloneRegistry).flatten(alone, netlist));
-        Map<String, String> outputs = new HashMap<>();
-        outputPins.forEach((name, part) -> outputs.put(name, netlist.netIdOf(part)));
         return new MachineBlackBox(circuit, inputs, outputs, widths);
     }
 
-    /** Adds the interface part of pin {@code index} of {@code instance}, with the wire that joins it to the pin. */
-    private static void addPart(CircuitDocument alone, ComponentTypeRegistry registry, Component instance, int index,
-                                PinSpec pin, ComponentDefinition component, ElementId partId) {
-        boolean input = pin.direction() == PinDirection.INPUT;
-        String typeId = input ? InterfacePins.INPUT_PIN : InterfacePins.OUTPUT_PIN;
-        Map<String, Object> parameters = Map.of(InterfacePins.WIDTH, pin.width());
-        GridPoint pinPoint = registry.typeOf(instance).pinLocation(instance, index);
-        GridPoint end = pinPoint.translate(stub(pin.position(), component, true),
-                stub(pin.position(), component, false));
+    /** Adds the part of {@code part} {@code offset} away from its pin of {@code instance}, with the wire between. */
+    private static void addPart(CircuitDocument alone, ComponentTypeRegistry registry, Component instance,
+                                InterfacePart part, GridPoint offset) {
+        String typeId = part.isInput() ? InterfacePins.INPUT_PIN : InterfacePins.OUTPUT_PIN;
+        Map<String, Object> parameters = Map.of(InterfacePins.WIDTH, part.spec().width());
+        GridPoint pinPoint = registry.typeOf(instance).pinLocation(instance, part.index());
+        GridPoint end = pinPoint.translate(offset.x(), offset.y());
         ComponentType type = registry.require(typeId);
-        Component probe = type.newComponent(partId, GridPoint.ORIGIN, Rotation.R0, parameters, "");
-        GridPoint offset = registry.typeOf(probe).pinLocation(probe, 0);
-        alone.add(type.newComponent(partId, new GridPoint(end.x() - offset.x(), end.y() - offset.y()), Rotation.R0,
-                parameters, ""));
-        alone.add(new Wire(new ElementId("wire-" + index), pinPoint, end));
+        Component probe = type.newComponent(part.partId(), GridPoint.ORIGIN, Rotation.R0, parameters, "");
+        GridPoint partPin = registry.typeOf(probe).pinLocation(probe, 0);
+        alone.add(type.newComponent(part.partId(), new GridPoint(end.x() - partPin.x(), end.y() - partPin.y()),
+                Rotation.R0, parameters, ""));
+        alone.add(new Wire(new ElementId("wire-" + part.index()), pinPoint, end));
     }
 
-    /** How far (in x when {@code horizontal}, else in y) a part sits from the pin: outward from its side of the box. */
-    private static int stub(GridPoint pin, ComponentDefinition component, boolean horizontal) {
+    /** Where a part sits from the pin at {@code pin}: {@link #STUB} outward from its side of the box. */
+    private static GridPoint stub(GridPoint pin, ComponentDefinition component) {
         if (pin.x() <= 0) {
-            return horizontal ? -STUB : 0;
+            return new GridPoint(-STUB, 0);
         }
         if (pin.x() >= component.size().width()) {
-            return horizontal ? STUB : 0;
+            return new GridPoint(STUB, 0);
         }
         if (pin.y() <= 0) {
-            return horizontal ? 0 : -STUB;
+            return new GridPoint(0, -STUB);
         }
-        return horizontal ? 0 : STUB;
+        return new GridPoint(0, STUB);
     }
 
     /** A new run of the component: an engine of its own with the circuit loaded, nothing driven yet. */
