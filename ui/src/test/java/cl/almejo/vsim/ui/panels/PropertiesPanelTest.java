@@ -52,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -1415,15 +1416,6 @@ class PropertiesPanelTest {
         void forget() {
             invalidated.clear();
             repainted.clear();
-        }
-    }
-
-    /** Runs {@code change} on the event thread, as the app does (off it, revalidate only queues itself). */
-    private static void onEventThread(Runnable change) {
-        try {
-            javax.swing.SwingUtilities.invokeAndWait(change);
-        } catch (InterruptedException | java.lang.reflect.InvocationTargetException exception) {
-            throw new AssertionError(exception);
         }
     }
 

@@ -33,6 +33,7 @@ import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.util.ArrayList;
@@ -62,6 +63,24 @@ public final class UiTestSupport {
     };
 
     private UiTestSupport() {
+    }
+
+    /**
+     * Runs {@code work} on the event thread and waits for it. A failed assertion in it is thrown as itself; any other
+     * exception is wrapped in an {@link AssertionError}.
+     */
+    public static void onEventThread(Runnable work) {
+        try {
+            SwingUtilities.invokeAndWait(work);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(exception);
+        } catch (InvocationTargetException exception) {
+            if (exception.getCause() instanceof AssertionError failure) {
+                throw failure;
+            }
+            throw new AssertionError(exception.getCause());
+        }
     }
 
     /** A test body that may throw. */

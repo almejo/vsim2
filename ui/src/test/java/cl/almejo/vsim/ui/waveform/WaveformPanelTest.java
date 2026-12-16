@@ -30,11 +30,9 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
-import javax.swing.SwingUtilities;
 import java.awt.Cursor;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -42,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.perform;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
@@ -108,18 +107,6 @@ class WaveformPanelTest {
             }
         }
         throw new AssertionError("no item " + text + " in " + texts(menu));
-    }
-
-    /** Runs {@code steps} on the event thread, where the panel's Swing timers fire, so they cannot interleave. */
-    private static void onEventThread(Runnable steps) throws Exception {
-        try {
-            SwingUtilities.invokeAndWait(steps);
-        } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof AssertionError error) {
-                throw error;
-            }
-            throw exception;
-        }
     }
 
     @Test

@@ -38,12 +38,13 @@ class NowHandleTest {
 
     @Test
     void theHandleIs16WideAnd18TallWithItsPointThreePixelsInsideThePlot() {
-        Rectangle bounds = NowHandle.outline(100, 400, 30).getBounds();
+        Rectangle bounds = NowHandle.outline(new NowHandle.Place(100, 400, 30)).getBounds();
 
         assertThat(bounds.width).isEqualTo(16);
         assertThat(bounds.height).isEqualTo(18);
         assertThat(bounds.y + bounds.height).as("the point, 3 px under the ruler").isEqualTo(30 + 3);
-        assertThat(NowHandle.outline(100, 400, 30).contains(100.5, 32)).as("the point is on the line").isTrue();
+        assertThat(NowHandle.outline(new NowHandle.Place(100, 400, 30)).contains(100.5, 32)).as("the point is on the line")
+                .isTrue();
     }
 
     @Test
@@ -69,16 +70,16 @@ class NowHandleTest {
         assertThat(NowHandle.grabs(200, new Point(163, 10), NowHandle.Zone.RULER)).isFalse();
         assertThat(NowHandle.grabs(200, new Point(212, 80), NowHandle.Zone.ROWS)).isTrue();
         assertThat(NowHandle.grabs(200, new Point(213, 80), NowHandle.Zone.ROWS)).isFalse();
-        assertThat(NowHandle.outline(200, 800, 60).getBounds().width).isEqualTo(32);
+        assertThat(NowHandle.outline(new NowHandle.Place(200, 800, 60)).getBounds().width).isEqualTo(32);
         interfaceFont(9.75f);
-        assertThat(NowHandle.outline(100, 400, 22).getBounds().width).isBetween(11, 13);
+        assertThat(NowHandle.outline(new NowHandle.Place(100, 400, 22)).getBounds().width).isBetween(11, 13);
     }
 
     @Test
     void atTheRightEdgeTheWholeBodyIsInsideAndItsPointIsOnTheLine() {
         int plotWidth = 400;
         int lineMiddle = plotWidth - 1;
-        Shape outline = NowHandle.outline(lineMiddle, plotWidth, 30);
+        Shape outline = NowHandle.outline(new NowHandle.Place(lineMiddle, plotWidth, 30));
 
         assertThat(outline.getBounds().x + outline.getBounds().width).isLessThanOrEqualTo(plotWidth);
         assertThat(outline.getBounds().x).isGreaterThanOrEqualTo(plotWidth - 20);

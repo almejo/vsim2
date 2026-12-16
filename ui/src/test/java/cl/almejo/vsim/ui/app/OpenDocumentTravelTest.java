@@ -7,11 +7,10 @@ import cl.almejo.vsim.ui.machine.MachineFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.SwingUtilities;
-import java.lang.reflect.InvocationTargetException;
 import java.util.Map;
 import java.util.Optional;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,14 +26,6 @@ class OpenDocumentTravelTest {
     @AfterEach
     void close() {
         openDocument.close();
-    }
-
-    private static void onEventThread(Runnable work) {
-        try {
-            SwingUtilities.invokeAndWait(work);
-        } catch (InterruptedException | InvocationTargetException exception) {
-            throw new AssertionError(exception);
-        }
     }
 
     /** A clock and a switch, {@code units} of time kept in the history from 0, paused. */

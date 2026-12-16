@@ -10,11 +10,9 @@ import cl.almejo.vsim.ui.paint.AppearanceTestSupport;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class StepHighlightOverlayTest {
@@ -50,17 +49,6 @@ class StepHighlightOverlayTest {
 
     private StepHighlight glow(Wire wire) {
         return new StepHighlight(Set.of(wire.id()), TOKEN, clock.get());
-    }
-
-    private static void onEventThread(Runnable steps) throws Exception {
-        try {
-            SwingUtilities.invokeAndWait(steps);
-        } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof AssertionError error) {
-                throw error;
-            }
-            throw exception;
-        }
     }
 
     @Test

@@ -75,13 +75,13 @@ class NowHandlePaintingTest {
         Graphics2D graphics = image.createGraphics();
         graphics.setColor(scheme.diagramBackground());
         graphics.fillRect(0, 0, WIDTH, RULER);
-        NowHandle.paint(graphics, scheme, marks, nowMiddle, WIDTH, RULER);
+        NowHandle.paint(graphics, scheme, marks, new NowHandle.Place(nowMiddle, WIDTH, RULER));
         graphics.dispose();
         return image;
     }
 
     private static WaveMarks usable(long now) {
-        return new WaveMarks(now, true, false, Optional.empty(), OptionalLong.empty(), false);
+        return new WaveMarks(now, true, false, Optional.empty(), false);
     }
 
     /** What a history that keeps from {@code oldest} on does not reach of {@code trace}, recorded until 300. */
@@ -90,8 +90,7 @@ class NowHandlePaintingTest {
     }
 
     private static WaveMarks withHistoryFrom(long oldest, Trace trace) {
-        return new WaveMarks(300, true, false, withoutHistory(OptionalLong.of(oldest), trace), OptionalLong.empty(),
-                false);
+        return new WaveMarks(300, true, false, withoutHistory(OptionalLong.of(oldest), trace), false);
     }
 
     private static int count(BufferedImage image, Color color, int left, int right, int top, int bottom) {
@@ -122,7 +121,7 @@ class NowHandlePaintingTest {
 
     @Test
     void aHandleThatCannotBeUsedIsAGreyOutlineReadableOnItsBackgroundInEverySchemeAndHidesNothing() {
-        WaveMarks off = new WaveMarks(100, false, false, Optional.empty(), OptionalLong.empty(), false);
+        WaveMarks off = new WaveMarks(100, false, false, Optional.empty(), false);
         for (String schemeId : ColorSchemes.ids()) {
             ColorScheme scheme = ColorSchemes.byId(schemeId).orElseThrow();
             BufferedImage image = ruler(100, off, scheme);
@@ -138,7 +137,7 @@ class NowHandlePaintingTest {
     @Test
     void theLineOfNowIsGreyWhenTheHandleCannotBeUsed() {
         ColorScheme scheme = ColorScheme.LIGHT;
-        WaveMarks off = new WaveMarks(100, false, false, Optional.empty(), OptionalLong.empty(), false);
+        WaveMarks off = new WaveMarks(100, false, false, Optional.empty(), false);
 
         assertThat(new Color(plot(axis(), off, scheme, 100).getRGB(100, 40))).isEqualTo(scheme.waveNowOff());
         assertThat(new Color(plot(axis(), usable(100), scheme, 100).getRGB(100, 40))).isEqualTo(scheme.waveNow());
@@ -207,8 +206,8 @@ class NowHandlePaintingTest {
     void theLineOfTheNewestInstantShowsOnlyWithAFuture() {
         ColorScheme scheme = ColorScheme.LIGHT;
         TimeAxis axis = axis();
-        WaveMarks withFuture = new WaveMarks(100, true, false, Optional.empty(), OptionalLong.of(300), false);
-        WaveMarks noFuture = new WaveMarks(300, true, false, Optional.empty(), OptionalLong.of(300), false);
+        WaveMarks withFuture = new WaveMarks(100, true, false, Optional.empty(), false);
+        WaveMarks noFuture = new WaveMarks(300, true, false, Optional.empty(), false);
 
         assertThat(count(plot(axis, withFuture, scheme, 300, trace(0)), scheme.waveEdge(), 299, 300, 45, 60))
                 .isPositive();
@@ -224,7 +223,7 @@ class NowHandlePaintingTest {
         Graphics2D graphics = image.createGraphics();
         graphics.setColor(scheme.diagramBackground());
         graphics.fillRect(0, 0, WIDTH, 60);
-        NowHandle.paint(graphics, scheme, usable(100), 100, WIDTH, 60);
+        NowHandle.paint(graphics, scheme, usable(100), new NowHandle.Place(100, WIDTH, 60));
         graphics.dispose();
 
         assertThat(new Color(image.getRGB(84, 36))).as("16 px from the middle: inside").isEqualTo(scheme.waveNow());
@@ -291,7 +290,7 @@ class NowHandlePaintingTest {
     private static BufferedImage withChip(int plotHeight, long now, boolean dragging) {
         BufferedImage image = new BufferedImage(WIDTH, plotHeight, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveMarks marks = new WaveMarks(now, true, false, Optional.empty(), OptionalLong.empty(), dragging);
+        WaveMarks marks = new WaveMarks(now, true, false, Optional.empty(), dragging);
         WaveFoot.paintTimeChip(graphics, ColorScheme.LIGHT, marks, axis(),
                 new Rectangle(0, ROWS_HEIGHT, WIDTH, plotHeight - ROWS_HEIGHT), new Rectangle(0, 0, WIDTH, plotHeight));
         graphics.dispose();

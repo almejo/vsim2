@@ -32,7 +32,6 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
-import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,6 +39,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
@@ -104,20 +104,6 @@ class WaveformDragTest {
             view.dispose();
             openDocument.close();
         });
-    }
-
-    private static void onEventThread(Runnable work) {
-        try {
-            SwingUtilities.invokeAndWait(work);
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError(exception);
-        } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof AssertionError failure) {
-                throw failure;
-            }
-            throw new AssertionError(exception.getCause());
-        }
     }
 
     /** The simulation serves what was asked for, publishes its waveforms, and the panel's timer shows them. */
@@ -891,7 +877,7 @@ class WaveformDragTest {
     @Test
     void atTheRightEdgeTheTimeOfTheRulerEndsWhereTheHandleBegins() {
         onEventThread(() -> {
-            int handle = NowHandle.outline((int) nowX(), WIDTH, TimeRuler.rulerHeight()).getBounds().x;
+            int handle = NowHandle.outline(new NowHandle.Place((int) nowX(), WIDTH, TimeRuler.rulerHeight())).getBounds().x;
             BufferedImage image = paintedRuler();
 
             assertThat(textBetween(image, handle + 1, WIDTH)).as("nothing over the handle").isFalse();
