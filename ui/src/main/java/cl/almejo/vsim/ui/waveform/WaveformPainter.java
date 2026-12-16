@@ -48,6 +48,7 @@ public final class WaveformPainter {
     private static final BasicStroke LINE = new BasicStroke(1f);
     /** How opaque the veil over the future after a rewind is (0..255): the trace stays visible beneath it. */
     private static final int FUTURE_VEIL_ALPHA = 150;
+    static final int NOW_WIDTH = 2;
     private static final BasicStroke HIGH_IMPEDANCE = new BasicStroke(1f, BasicStroke.CAP_BUTT,
             BasicStroke.JOIN_MITER, 10f, new float[]{3f, 3f}, 0f);
 
@@ -135,6 +136,7 @@ public final class WaveformPainter {
             }
         }
         paintDimmedFuture(graphics, snapshot, axis, width, height, scheme);
+        paintNow(graphics, snapshot.time(), axis, width, height, scheme);
         OptionalLong cursor = axis.cursor();
         if (cursor.isPresent()) {
             double x = pixel(axis.xOf(cursor.getAsLong()));
@@ -162,6 +164,19 @@ public final class WaveformPainter {
         graphics.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(),
                 FUTURE_VEIL_ALPHA));
         graphics.fill(new Rectangle2D.Double(left, 0, width - left, height));
+    }
+
+    /**
+     * The line of «now», in the traces' color and two pixels wide, so it is not taken for the cursor (which is painted
+     * over it: both are at now after a step). At the right edge, where «Seguir» keeps it, it stays inside.
+     */
+    private static void paintNow(Graphics2D graphics, long now, TimeAxis axis, int width, int height,
+                                 ColorScheme scheme) {
+        double x = Math.floor(axis.xOf(now));
+        if (x <= width) {
+            graphics.setColor(scheme.diagramTrace());
+            graphics.fill(new Rectangle2D.Double(Math.min(x, width - scaled(NOW_WIDTH)), 0, scaled(NOW_WIDTH), height));
+        }
     }
 
     /**

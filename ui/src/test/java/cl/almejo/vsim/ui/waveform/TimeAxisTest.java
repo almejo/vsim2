@@ -63,6 +63,19 @@ class TimeAxisTest {
     }
 
     @Test
+    void followingAfterGoingBackLeavesRoomForWhatWasRecordedLater() {
+        axis.setWidth(800);
+        double visible = axis.endTime() - axis.startTime();
+
+        axis.follow(10_000, 10_000);
+        assertThat(axis.endTime()).as("at the head: now at the right edge").isCloseTo(10_000, within(1e-6));
+        axis.follow(9_990, 10_000);
+        assertThat(axis.endTime()).as("a little back: the head stays at the edge").isCloseTo(10_000, within(1e-6));
+        axis.follow(1_000, 10_000);
+        assertThat(axis.endTime()).as("far back: a quarter of the plot").isCloseTo(1_000 + visible / 4, within(1e-6));
+    }
+
+    @Test
     void whileFollowingZoomKeepsTheRightEdge() {
         axis.setWidth(800);
         axis.follow(10_000);

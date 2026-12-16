@@ -279,7 +279,7 @@ public final class WaveformPanel extends JPanel {
     /** Shows {@code snapshot}: the axis follows its time and every part repaints. */
     void display(WaveformSnapshot snapshot) {
         displayed = snapshot;
-        axis.follow(snapshot.time());
+        axis.follow(snapshot.time(), snapshot.headTime());
         refreshScale();
         repaintAll();
     }
@@ -574,7 +574,7 @@ public final class WaveformPanel extends JPanel {
     /** The plot got {@code width} pixels wide: while following, the current time stays at the right edge. */
     void plotResized(int width) {
         axis.setWidth(width);
-        axis.follow(displayed.time());
+        axis.follow(displayed.time(), displayed.headTime());
         refreshScale();
         repaintAll();
     }
@@ -801,7 +801,7 @@ public final class WaveformPanel extends JPanel {
 
     private void followToggled() {
         axis.setFollowing(followButton.isSelected());
-        axis.follow(displayed.time());
+        axis.follow(displayed.time(), displayed.headTime());
         repaintAll();
     }
 

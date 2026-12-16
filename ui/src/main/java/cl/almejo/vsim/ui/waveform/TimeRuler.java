@@ -97,6 +97,7 @@ final class TimeRuler extends JComponent {
                 graphics2D.drawLine(x, getHeight() - WaveformPainter.scaled(TICK_LENGTH), x, getHeight());
                 graphics2D.drawString(TimeAxis.format(tick), x + 3, baseline);
             }
+            paintNowMark(graphics2D, (int) Math.floor(axis.xOf(panel.displayed().time())));
             String now = TimeAxis.timeLabel(panel.displayed().time());
             int nowWidth = metrics.stringWidth(now);
             graphics2D.setColor(scheme.diagramBackground());
@@ -116,5 +117,13 @@ final class TimeRuler extends JComponent {
         } finally {
             graphics2D.dispose();
         }
+    }
+
+    /** A triangle pointing down at the line of «now» in the plot. */
+    private void paintNowMark(Graphics2D graphics, int x) {
+        int size = WaveformPainter.scaled(TICK_LENGTH);
+        int middle = x + WaveformPainter.scaled(WaveformPainter.NOW_WIDTH) / 2;
+        graphics.fillPolygon(new int[] {middle - size, middle + size, middle},
+                new int[] {getHeight() - size, getHeight() - size, getHeight()}, 3);
     }
 }

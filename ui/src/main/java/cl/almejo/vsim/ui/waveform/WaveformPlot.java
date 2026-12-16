@@ -94,7 +94,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
     protected void paintComponent(Graphics graphics) {
         TimeAxis axis = panel.axis();
         axis.setWidth(getWidth());
-        axis.follow(panel.displayed().time());
+        axis.follow(panel.displayed().time(), panel.displayed().headTime());
         // Painting on a copy: WaveformPainter leaves its font, color and stroke on the graphics it is given.
         Graphics2D graphics2D = (Graphics2D) graphics.create();
         try {

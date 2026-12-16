@@ -29,6 +29,8 @@ public final class TimeAxis {
     public static final double SNAP_PIXELS = 4;
     static final double MINIMUM_TICK_PIXELS = 80;
     static final double ZOOM_STEP = 2;
+    /** How much of the plot shows what was recorded after now, while following after going back. */
+    static final double LATER_SHARE = 0.25;
 
     private double scale = 1;
     private boolean scaleChosen;
@@ -83,8 +85,18 @@ public final class TimeAxis {
 
     /** While following, puts {@code now} at the right edge. */
     public void follow(long now) {
+        follow(now, now);
+    }
+
+    /**
+     * While following, puts {@code now} at the right edge, or, after going back, as far left of it as what was
+     * recorded later (until {@code head}) needs, up to {@link #LATER_SHARE} of the plot: it shows, dimmed. It grows
+     * and shrinks with the distance to the head, so nothing jumps when going back starts or ends.
+     */
+    public void follow(long now, long head) {
         if (following) {
-            startTime = now - width / scale;
+            double visible = width / scale;
+            startTime = now - visible + Math.clamp((double) head - now, 0, visible * LATER_SHARE);
         }
     }
 
