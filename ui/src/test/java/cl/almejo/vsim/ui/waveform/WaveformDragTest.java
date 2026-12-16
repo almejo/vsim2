@@ -336,7 +336,7 @@ class WaveformDragTest {
 
     @Test
     void withSeguirOnTheViewStaysAfterADragAndFollowsAgainWithAnyOtherMove() {
-        List<Runnable> otherMoves = List.of(openDocument::advanceToNextEvent,
+        List<Runnable> otherMoves = List.of(() -> openDocument.step(5_000),
                 () -> openDocument.rewind(RewindKind.EVENT), openDocument::resume, this::playBackwardSlowly);
         for (Runnable move : otherMoves) {
             onEventThread(() -> {
@@ -368,6 +368,52 @@ class WaveformDragTest {
     private void playBackwardSlowly() {
         openDocument.setSpeed(0.1);
         openDocument.playBackward();
+    }
+
+    @Test
+    void afterADragTheLineWalksToItsPlaceWhenTheSimulationGoesOnAndThenTheViewFollows() {
+        onEventThread(() -> {
+            dragTo(660); // a third of the plot
+            double start = panel.axis().startTime();
+            openDocument.step(300);
+            settle();
+            assertThat(panel.marks().now()).isEqualTo(960);
+            assertThat(panel.axis().startTime()).as("only the line moves").isCloseTo(start, within(1e-6));
+
+            openDocument.step(5_000);
+            settle();
+            assertThat(nowX()).as("at its place, the right edge").isGreaterThan(WIDTH - 10);
+        });
+    }
+
+    @Test
+    void aStepThatInterruptsADragAlsoMakesTheLineWalk() {
+        onEventThread(() -> {
+            double start = panel.axis().startTime();
+            press(panel.plot(), nowX());
+            drag(panel.plot(), panel.axis().xOf(660));
+            settle();
+            openDocument.step(300);
+            settle();
+            ticker.advance(32);
+
+            assertNothingLeftRunning();
+            assertThat(panel.marks().now()).isEqualTo(960);
+            assertThat(panel.axis().startTime()).as("only the line moves").isCloseTo(start, within(1e-6));
+        });
+    }
+
+    @Test
+    void afterADragGoingBackLeavesTheLineWhereItWasLetGo() {
+        onEventThread(() -> {
+            dragTo(660);
+            double place = nowX();
+            openDocument.rewind(RewindKind.EVENT);
+            settle();
+
+            assertThat(panel.marks().now()).isLessThan(660);
+            assertThat(nowX()).isCloseTo(place, within(1.0));
+        });
     }
 
     @Test

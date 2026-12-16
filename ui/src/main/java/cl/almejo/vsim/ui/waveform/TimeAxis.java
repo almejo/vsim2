@@ -38,6 +38,8 @@ public final class TimeAxis {
     private int width;
     private boolean following = true;
     private boolean held;
+    /** The last time followed while the line of now still walks to its place; empty once there. */
+    private OptionalLong walking = OptionalLong.empty();
     private OptionalLong cursor = OptionalLong.empty();
 
     /** Pixels per simulation unit. */
@@ -87,28 +89,52 @@ public final class TimeAxis {
     /**
      * While following, puts {@code now} at the right edge, or, after going back, as far left of it as what was
      * recorded later (until {@code head}) needs, up to {@link #LATER_SHARE} of the plot: it shows, dimmed. It grows
-     * and shrinks with the distance to the head, so nothing jumps when going back starts or ends.
+     * and shrinks with the distance to the head, so nothing jumps when going back starts or ends. After
+     * {@link #releaseFrom} the line of now first walks to that place.
      */
     public void follow(long now, long head) {
-        if (following && !held) {
-            double visible = width / scale;
-            startTime = now - visible + Math.clamp((double) head - now, 0, visible * LATER_SHARE);
+        if (!following || held) {
+            return;
         }
+        double visible = width / scale;
+        double placeX = width - Math.clamp((double) head - now, 0, visible * LATER_SHARE) * scale;
+        double nowX = walking.isPresent() ? walkedX(walking.getAsLong(), now, placeX) : placeX;
+        walking = nowX == placeX ? OptionalLong.empty() : OptionalLong.of(now);
+        startTime = now - nowX / scale;
+    }
+
+    /**
+     * Where the line of now, last at {@code previous}, is on its way to {@code placeX}: with the view still while that brings it closer, and
+     * where it was, the view moving instead, while it would take it away. Out of sight it goes to its place at once.
+     */
+    private double walkedX(long previous, long now, double placeX) {
+        double previousX = xOf(previous);
+        boolean inSight = previousX >= 0 && previousX <= width;
+        return inSight ? Math.clamp(xOf(now), Math.min(previousX, placeX), Math.max(previousX, placeX)) : placeX;
     }
 
     /** While held (a drag of the line of now), {@link #follow} moves nothing; {@link #isFollowing} does not change. */
     public void hold() {
         held = true;
+        walking = OptionalLong.empty();
     }
 
-    /** Lets {@link #follow} move the view again, as before {@link #hold}. */
+    /** Lets {@link #follow} move the view again, as before {@link #hold}: the next one puts now at its place. */
     public void release() {
         held = false;
+        walking = OptionalLong.empty();
+    }
+
+    /** {@link #release} with the line of now at {@code line}: it walks from there to its place, without a jump. */
+    void releaseFrom(long line) {
+        held = false;
+        walking = OptionalLong.of(line);
     }
 
     /** «Seguir» on or off; turning it on takes effect at the next {@link #follow}. */
     public void setFollowing(boolean enabled) {
         following = enabled;
+        walking = OptionalLong.empty();
     }
 
     /** Moves the view {@code pixels} towards later times (negative: earlier) and stops following. */
@@ -124,10 +150,10 @@ public final class TimeAxis {
 
     /**
      * Multiplies the scale by {@code factor} (clamped), keeping the time under {@code x} in place; while following,
-     * the right edge stays in place instead (not while held: now is not there then).
+     * the right edge stays in place instead (not while held or walking there: now is not at its place then).
      */
     public void zoomAround(double x, double factor) {
-        double anchorX = following && !held ? width : x;
+        double anchorX = following && !held && walking.isEmpty() ? width : x;
         double anchorTime = timeAt(anchorX);
         scale = clamp(scale * factor);
         scaleChosen = true;

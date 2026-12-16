@@ -108,9 +108,16 @@ final class NowTravel implements NowDrag.Stage {
         axis.release();
     }
 
-    /** {@link #letGo} because the simulation moved in another way: the view goes with it at once. */
+    /**
+     * {@link #letGo} because the simulation moved in another way: the line walks from where it is to its place, and
+     * the view goes with it from there; at once after «Reiniciar», which begins again somewhere else.
+     */
     private void followAgain() {
+        long line = now();
         letGo();
+        if (!restarted()) {
+            axis.releaseFrom(line);
+        }
         axis.follow(displayed.get().time(), displayed.get().headTime());
         changed.run();
     }
