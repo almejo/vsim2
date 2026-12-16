@@ -21,10 +21,6 @@ final class FlipFlopTBehavior extends ClockedFlipFlopBehavior {
 
     @Override
     Optional<Outputs> next(BehaviorContext context, Outputs before) {
-        Optional<Boolean> toggle = bit(context.input(TOGGLE));
-        if (toggle.isEmpty()) {
-            return Optional.of(Outputs.UNDEFINED);
-        }
-        return toggle.get() ? Optional.of(toggled(before)) : Optional.empty();
+        return nextOf(FlipFlopType.TOGGLE, context, before, TOGGLE);
     }
 }

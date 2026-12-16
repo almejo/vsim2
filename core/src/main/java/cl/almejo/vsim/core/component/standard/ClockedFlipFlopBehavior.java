@@ -5,6 +5,8 @@ import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.value.Value;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -28,6 +30,8 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
         static final Outputs SET = new Outputs(Value.ONE, Value.ZERO);
         /** Both outputs in Z: an input was undefined at the edge. */
         static final Outputs UNDEFINED = new Outputs(Value.HIGH_IMPEDANCE, Value.HIGH_IMPEDANCE);
+        /** The SR forbidden state, what a NOR latch shows: both outputs at 0. */
+        static final Outputs FORBIDDEN = new Outputs(Value.ZERO, Value.ZERO);
 
         /** Q = {@code output} and Q̅ its complement (Z when Q is not a defined bit). */
         static Outputs of(Value output) {
@@ -76,6 +80,36 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
     /** {@code input} as a bit, empty when it is Z (unconnected) or a conflict. */
     static Optional<Boolean> bit(Value input) {
         return input.isFullyDefined() ? Optional.of(input.bits() != 0L) : Optional.empty();
+    }
+
+    /**
+     * The outputs after {@code action} at the edge, given the ones before it; empty for a hold. The type's table
+     * ({@link FlipFlopType#actionFor}) says the action, this turns it into what is driven.
+     */
+    static Optional<Outputs> outputsAfter(EdgeAction action, Outputs before) {
+        return switch (action) {
+            case HOLD -> Optional.empty();
+            case RESET -> Optional.of(Outputs.POWER_ON);
+            case SET -> Optional.of(Outputs.SET);
+            case TOGGLE -> Optional.of(toggled(before));
+            case FORBIDDEN -> Optional.of(Outputs.FORBIDDEN);
+        };
+    }
+
+    /**
+     * The outputs after the edge of a flip-flop of {@code type} whose data pins are {@code firstPin} and the next
+     * ones: both in Z when a data pin is undefined, otherwise what the type's table says.
+     */
+    static Optional<Outputs> nextOf(FlipFlopType type, BehaviorContext context, Outputs before, int firstPin) {
+        List<Boolean> data = new ArrayList<>();
+        for (int offset = 0; offset < type.dataPins().size(); offset++) {
+            Optional<Boolean> dataBit = bit(context.input(firstPin + offset));
+            if (dataBit.isEmpty()) {
+                return Optional.of(Outputs.UNDEFINED);
+            }
+            data.add(dataBit.get());
+        }
+        return outputsAfter(type.actionFor(data), before);
     }
 
     /** The outputs after a toggle: Q inverted, or both in Z when Q was not a defined bit. */
