@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.paint.PainterSupport;
 import cl.almejo.vsim.ui.panels.Accessibles;
 import cl.almejo.vsim.ui.panels.FocusEvents;
 import cl.almejo.vsim.ui.panels.PopupMouseListener;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
@@ -16,7 +17,6 @@ import com.formdev.flatlaf.FlatClientProperties;
 
 import javax.swing.JComponent;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import java.awt.Color;
@@ -26,7 +26,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Optional;
@@ -232,7 +231,7 @@ final class MachineTestTableGrid extends JComponent {
         boolean[] finished = {false};
         field.addActionListener(event -> busEdited(field, row, column, finished));
         field.addFocusListener(FocusEvents.onLost(() -> closeOnce(field, finished)));
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "cancelBus");
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE, "cancelBus");
         field.getActionMap().put("cancelBus", Actions.unnamed(() -> closeOnce(field, finished)));
         add(field);
         field.selectAll();

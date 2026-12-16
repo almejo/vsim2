@@ -25,7 +25,7 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ComponentIcon;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.WrappedToolTip;
 import net.miginfocom.swing.MigLayout;
 
@@ -39,7 +39,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JTree;
 import javax.swing.JViewport;
-import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.TransferHandler;
@@ -52,8 +51,6 @@ import java.awt.Component;
 import java.awt.GraphicsEnvironment;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.ActionEvent;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -487,12 +484,12 @@ public final class PalettePanel extends JPanel {
      */
     private void bindKeys() {
         putClientProperty(KeyboardFocus.TARGET_PROPERTY, tree);
-        Keys.bindWhenFocused(tree, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "palette.choose",
+        Keys.bindWhenFocused(tree, StandardKeys.ENTER, "palette.choose",
                 this::chooseSelected);
-        Keys.bindWhenFocused(tree, KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "palette.up", this::pressUp);
-        Keys.bindWhenFocused(tree, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "palette.escape",
+        Keys.bindWhenFocused(tree, StandardKeys.UP, "palette.up", this::pressUp);
+        Keys.bindWhenFocused(tree, StandardKeys.ESCAPE, "palette.escape",
                 this::runEscapeAction);
-        Keys.bindWhenFocused(search, KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "palette.toTheRows",
+        Keys.bindWhenFocused(search, StandardKeys.DOWN, "palette.toTheRows",
                 this::downFromTheSearch);
     }
 
@@ -614,11 +611,9 @@ public final class PalettePanel extends JPanel {
 
     /** Keeps Ctrl+Z / Ctrl+Shift+Z in the search box from reaching the circuit's undo menu accelerators. */
     private void swallowUndoKeystrokes() {
-        int mask = ShortcutCatalog.menuMask();
         String actionKey = "palette.ignoreUndo";
-        search.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, mask), actionKey);
-        search.getInputMap(JComponent.WHEN_FOCUSED)
-                .put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, mask | InputEvent.SHIFT_DOWN_MASK), actionKey);
+        search.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.UNDO, actionKey);
+        search.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.REDO_WITH_SHIFT, actionKey);
         search.getActionMap().put(actionKey, Actions.doNothing()); // consuming the keystroke is the point
     }
 

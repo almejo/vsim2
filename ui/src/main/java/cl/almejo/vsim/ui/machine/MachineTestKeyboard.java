@@ -1,11 +1,10 @@
 package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 
 /**
  * The test table's keys, as the Karnaugh practice binds them ({@code PracticeKeyboard}): ← and → choose the column
@@ -25,28 +24,26 @@ final class MachineTestKeyboard {
     }
 
     void bindKeys() {
-        bind("testLeft", () -> grid.moveTo(grid.model().chosenColumn() - 1, false), KeyEvent.VK_LEFT, 0);
-        bind("testRight", () -> grid.moveTo(grid.model().chosenColumn() + 1, false), KeyEvent.VK_RIGHT, 0);
-        bind("testUp", () -> grid.moveRow(-1, false), KeyEvent.VK_UP, 0);
-        bind("testDown", () -> grid.moveRow(1, false), KeyEvent.VK_DOWN, 0);
-        bind("testStretchLeft", () -> grid.moveTo(grid.model().chosenColumn() - 1, true), KeyEvent.VK_LEFT,
-                InputEvent.SHIFT_DOWN_MASK);
-        bind("testStretchRight", () -> grid.moveTo(grid.model().chosenColumn() + 1, true), KeyEvent.VK_RIGHT,
-                InputEvent.SHIFT_DOWN_MASK);
-        bind("testStretchUp", () -> grid.moveRow(-1, true), KeyEvent.VK_UP, InputEvent.SHIFT_DOWN_MASK);
-        bind("testStretchDown", () -> grid.moveRow(1, true), KeyEvent.VK_DOWN, InputEvent.SHIFT_DOWN_MASK);
-        bind("testZero", () -> table.fill(grid.block(), false), KeyEvent.VK_0, 0);
-        bind("testZero", () -> table.fill(grid.block(), false), KeyEvent.VK_NUMPAD0, 0);
-        bind("testOne", () -> table.fill(grid.block(), true), KeyEvent.VK_1, 0);
-        bind("testOne", () -> table.fill(grid.block(), true), KeyEvent.VK_NUMPAD1, 0);
-        bind("testAdvance", () -> table.advance(grid.block()), KeyEvent.VK_SPACE, 0);
-        bind("testNothingExpected", () -> table.clearExpected(grid.block()), KeyEvent.VK_DELETE, 0);
-        bind("testNothingExpected", () -> table.clearExpected(grid.block()), KeyEvent.VK_BACK_SPACE, 0);
-        bind("testAddColumn", table::addColumn, KeyEvent.VK_INSERT, 0);
+        bind("testLeft", () -> grid.moveTo(grid.model().chosenColumn() - 1, false), StandardKeys.LEFT);
+        bind("testRight", () -> grid.moveTo(grid.model().chosenColumn() + 1, false), StandardKeys.RIGHT);
+        bind("testUp", () -> grid.moveRow(-1, false), StandardKeys.UP);
+        bind("testDown", () -> grid.moveRow(1, false), StandardKeys.DOWN);
+        bind("testStretchLeft", () -> grid.moveTo(grid.model().chosenColumn() - 1, true), StandardKeys.SHIFT_LEFT);
+        bind("testStretchRight", () -> grid.moveTo(grid.model().chosenColumn() + 1, true), StandardKeys.SHIFT_RIGHT);
+        bind("testStretchUp", () -> grid.moveRow(-1, true), StandardKeys.SHIFT_UP);
+        bind("testStretchDown", () -> grid.moveRow(1, true), StandardKeys.SHIFT_DOWN);
+        bind("testZero", () -> table.fill(grid.block(), false), StandardKeys.ZERO);
+        bind("testZero", () -> table.fill(grid.block(), false), StandardKeys.ZERO_ON_KEYPAD);
+        bind("testOne", () -> table.fill(grid.block(), true), StandardKeys.ONE);
+        bind("testOne", () -> table.fill(grid.block(), true), StandardKeys.ONE_ON_KEYPAD);
+        bind("testAdvance", () -> table.advance(grid.block()), StandardKeys.SPACE);
+        bind("testNothingExpected", () -> table.clearExpected(grid.block()), StandardKeys.DELETE);
+        bind("testNothingExpected", () -> table.clearExpected(grid.block()), StandardKeys.BACK_SPACE);
+        bind("testAddColumn", table::addColumn, StandardKeys.INSERT);
     }
 
-    private void bind(String name, Runnable action, int keyCode, int modifiers) {
-        grid.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(keyCode, modifiers), name);
+    private void bind(String name, Runnable action, KeyStroke stroke) {
+        grid.getInputMap(JComponent.WHEN_FOCUSED).put(stroke, name);
         grid.getActionMap().put(name, Actions.unnamed(action));
     }
 }

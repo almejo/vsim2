@@ -14,7 +14,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.problems.Blink;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 
 import javax.swing.AbstractButton;
 import javax.swing.Action;
@@ -37,7 +37,6 @@ import java.awt.Component;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.HierarchyEvent;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -63,7 +62,7 @@ public final class WaveformPanel extends JPanel {
     static final double WHEEL_ZOOM_FACTOR = 1.25;
     private static final int SCALE_LABEL_MARGIN = 6;
     /** Removes the selected rows with the focus in the panel; the remove items of the row menus show it. */
-    private static final KeyStroke REMOVE_KEY = KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0);
+    private static final KeyStroke REMOVE_KEY = FixedKeys.WAVEFORM_REMOVE_ROWS;
     private static final String REMOVE_SELECTED = "removeSelectedChannels";
     private static final String REMOVE_SELECTED_BACKSPACE = "removeSelectedChannelsWithBackspace";
     private static final String SELECT_EVERY_CHANNEL = "selectEveryChannel";
@@ -581,12 +580,11 @@ public final class WaveformPanel extends JPanel {
     private void bindSelectionKeys() {
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, REMOVE_KEY, REMOVE_SELECTED, this::canRemoveSelected,
                 this::removeSelected);
-        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0),
+        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, FixedKeys.WAVEFORM_REMOVE_ROWS_WITH_BACK_SPACE,
                 REMOVE_SELECTED_BACKSPACE, this::canRemoveSelected, this::removeSelected);
-        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
-                KeyStroke.getKeyStroke(KeyEvent.VK_A, ShortcutCatalog.menuMask()), SELECT_EVERY_CHANNEL,
-                this::selectEveryChannel);
-        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, FixedKeys.WAVEFORM_SELECT_EVERY_ROW,
+                SELECT_EVERY_CHANNEL, this::selectEveryChannel);
+        Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, FixedKeys.WAVEFORM_ESCAPE,
                 ESCAPE, this::escapeDoesSomething, this::escape);
     }
 

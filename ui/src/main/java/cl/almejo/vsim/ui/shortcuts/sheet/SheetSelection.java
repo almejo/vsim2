@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.shortcuts.sheet;
 
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
@@ -120,7 +121,7 @@ final class SheetSelection {
 
     private static Optional<Row> rowOf(String id, KeyBindings bindings) {
         if (id.equals(THE_SHEET)) {
-            KeyStroke questionMark = ShortcutSheetFeatures.QUESTION_MARK;
+            KeyStroke questionMark = FixedKeys.QUESTION_MARK;
             return Optional.of(new Row(KeyNames.describe(questionMark), KeyNames.keys(questionMark,
                     KeyNames.MAC_NOTATION), Messages.text("action.shortcutSheet")));
         }

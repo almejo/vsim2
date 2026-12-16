@@ -3,11 +3,10 @@ package cl.almejo.vsim.ui.karnaugh;
 import cl.almejo.vsim.core.logic.DrawnGroup;
 import cl.almejo.vsim.core.logic.KarnaughLayout;
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 
@@ -24,32 +23,32 @@ final class PracticeKeyboard {
     }
 
     void bindKeys() {
-        bind("practiceUp", () -> moveCursor(-1, 0), KeyEvent.VK_UP, 0);
-        bind("practiceDown", () -> moveCursor(1, 0), KeyEvent.VK_DOWN, 0);
-        bind("practiceLeft", () -> moveCursor(0, -1), KeyEvent.VK_LEFT, 0);
-        bind("practiceRight", () -> moveCursor(0, 1), KeyEvent.VK_RIGHT, 0);
-        bind("practiceStretchUp", () -> stretchRectangle(-1, 0), KeyEvent.VK_UP, InputEvent.SHIFT_DOWN_MASK);
-        bind("practiceStretchDown", () -> stretchRectangle(1, 0), KeyEvent.VK_DOWN, InputEvent.SHIFT_DOWN_MASK);
-        bind("practiceStretchLeft", () -> stretchRectangle(0, -1), KeyEvent.VK_LEFT, InputEvent.SHIFT_DOWN_MASK);
-        bind("practiceStretchRight", () -> stretchRectangle(0, 1), KeyEvent.VK_RIGHT, InputEvent.SHIFT_DOWN_MASK);
+        bind("practiceUp", () -> moveCursor(-1, 0), StandardKeys.UP);
+        bind("practiceDown", () -> moveCursor(1, 0), StandardKeys.DOWN);
+        bind("practiceLeft", () -> moveCursor(0, -1), StandardKeys.LEFT);
+        bind("practiceRight", () -> moveCursor(0, 1), StandardKeys.RIGHT);
+        bind("practiceStretchUp", () -> stretchRectangle(-1, 0), StandardKeys.SHIFT_UP);
+        bind("practiceStretchDown", () -> stretchRectangle(1, 0), StandardKeys.SHIFT_DOWN);
+        bind("practiceStretchLeft", () -> stretchRectangle(0, -1), StandardKeys.SHIFT_LEFT);
+        bind("practiceStretchRight", () -> stretchRectangle(0, 1), StandardKeys.SHIFT_RIGHT);
         // Enter adds only while the keyboard is in use (the cursor shows); after a click it reaches «Siguiente».
         bindKeys("practiceAdd", this::addKeyboardRectangle, () -> view.keyboardActive || view.stretch != null,
-                KeyEvent.VK_ENTER);
+                StandardKeys.ENTER);
         bindKeys("practiceDelete", this::deleteSelected, () -> view.model.practice().selected().isPresent(),
-                KeyEvent.VK_DELETE, KeyEvent.VK_BACK_SPACE);
+                StandardKeys.DELETE, StandardKeys.BACK_SPACE);
         bindKeys("practiceCancel", this::cancelKeyboardRectangle,
-                () -> view.stretch != null || view.model.practice().selected().isPresent(), KeyEvent.VK_ESCAPE);
+                () -> view.stretch != null || view.model.practice().selected().isPresent(), StandardKeys.ESCAPE);
     }
 
-    private void bind(String name, Runnable action, int keyCode, int modifiers) {
-        view.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(keyCode, modifiers), name);
+    private void bind(String name, Runnable action, KeyStroke stroke) {
+        view.getInputMap(JComponent.WHEN_FOCUSED).put(stroke, name);
         putAction(name, action, () -> true);
     }
 
-    /** Binds {@code keyCodes} (no modifiers) to {@code action}, on only while practising and {@code condition}. */
-    private void bindKeys(String name, Runnable action, BooleanSupplier condition, int... keyCodes) {
-        for (int keyCode : keyCodes) {
-            view.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(keyCode, 0), name);
+    /** Binds {@code strokes} to {@code action}, on only while practising and {@code condition}. */
+    private void bindKeys(String name, Runnable action, BooleanSupplier condition, KeyStroke... strokes) {
+        for (KeyStroke stroke : strokes) {
+            view.getInputMap(JComponent.WHEN_FOCUSED).put(stroke, name);
         }
         putAction(name, action, condition);
     }

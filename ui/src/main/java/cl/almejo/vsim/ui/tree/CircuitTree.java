@@ -24,6 +24,7 @@ import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.panels.PopupMouseListener;
 import cl.almejo.vsim.ui.search.FindFeatures;
 import cl.almejo.vsim.ui.search.SearchField;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.InspectorPanel;
@@ -42,7 +43,6 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTree;
-import javax.swing.KeyStroke;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -56,7 +56,6 @@ import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Toolkit;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -162,19 +161,19 @@ public final class CircuitTree extends JPanel {
         tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
         ToolTipManager.sharedInstance().registerComponent(tree);
         tree.addMouseListener(new Mouse());
-        Keys.bind(tree, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), ENTER_KEY,
+        Keys.bind(tree, JComponent.WHEN_FOCUSED, StandardKeys.ENTER, ENTER_KEY,
                 this::pressEnter);
-        Keys.bind(tree, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), UP_KEY, this::pressUp);
-        Keys.bind(tree, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), TO_THE_CANVAS_KEY,
+        Keys.bind(tree, JComponent.WHEN_FOCUSED, StandardKeys.UP, UP_KEY, this::pressUp);
+        Keys.bind(tree, JComponent.WHEN_FOCUSED, StandardKeys.ESCAPE, TO_THE_CANVAS_KEY,
                 view::escapeToCanvas);
         putClientProperty(KeyboardFocus.TARGET_PROPERTY, tree);
         searchField.putClientProperty("JTextField.showClearButton", true);
         searchField.onTextChange(this::searchChanged);
-        Keys.bind(searchField, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+        Keys.bind(searchField, JComponent.WHEN_FOCUSED, StandardKeys.ESCAPE,
                 CLEAR_SEARCH_KEY, () -> !searchField.getText().isEmpty(), () -> searchField.setText(""));
-        Keys.bind(searchField, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0),
+        Keys.bind(searchField, JComponent.WHEN_FOCUSED, StandardKeys.ENTER,
                 FIRST_RESULT_KEY, () -> !matches.isEmpty(), () -> goTo(matches.getFirst().node().path()));
-        Keys.bind(searchField, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0),
+        Keys.bind(searchField, JComponent.WHEN_FOCUSED, StandardKeys.DOWN,
                 TO_THE_ROWS_KEY, this::downFromTheSearch);
         JPanel top = new JPanel(new MigLayout("insets 4 4 2 4, gap 2, wrap 1, fillx", "[grow, fill]"));
         top.add(searchField);

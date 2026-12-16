@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.canvas.WheelNavigation;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.shortcuts.MachineKeys;
 import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.AbstractAction;
@@ -21,7 +22,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
@@ -357,12 +357,11 @@ public class MachineDiagramViewer extends JComponent {
     }
 
     private void bindKeys() {
-        bind(ZOOM_IN, this::zoomInAtCentre, KeyStroke.getKeyStroke('+'), KeyStroke.getKeyStroke('='),
-                KeyStroke.getKeyStroke(KeyEvent.VK_ADD, 0));
-        bind(ZOOM_OUT, this::zoomOutAtCentre, KeyStroke.getKeyStroke('-'),
-                KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, 0));
-        bind(FIT_ALL, this::showEverything, KeyStroke.getKeyStroke('0'),
-                KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0, 0));
+        bind(ZOOM_IN, this::zoomInAtCentre, MachineKeys.VIEWER_ZOOM_IN_PLUS, MachineKeys.VIEWER_ZOOM_IN_EQUALS,
+                MachineKeys.VIEWER_ZOOM_IN_KEYPAD);
+        bind(ZOOM_OUT, this::zoomOutAtCentre, MachineKeys.VIEWER_ZOOM_OUT_MINUS,
+                MachineKeys.VIEWER_ZOOM_OUT_KEYPAD);
+        bind(FIT_ALL, this::showEverything, MachineKeys.VIEWER_FIT_ALL_ZERO, MachineKeys.VIEWER_FIT_ALL_KEYPAD);
     }
 
     /** «+», or the bar's «+»: a step closer around the middle of the view. */

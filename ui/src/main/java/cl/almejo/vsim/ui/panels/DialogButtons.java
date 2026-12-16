@@ -11,7 +11,6 @@ import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.KeyStroke;
 import javax.swing.RootPaneContainer;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -22,8 +21,9 @@ import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
-import java.awt.event.KeyEvent;
 import java.util.Optional;
+
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 /**
  * What every dialog of VSim shares (I5, I6, I7, V2): the action button on the left and «Cancelar» (or «Cerrar») on
@@ -57,7 +57,7 @@ public final class DialogButtons {
     /** Makes {@code action} the default button of {@code root} and Escape, anywhere in the window, press {@code cancel}. */
     public static void install(JRootPane root, JButton action, JButton cancel) {
         root.setDefaultButton(action);
-        root.registerKeyboardAction(event -> cancel.doClick(0), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+        root.registerKeyboardAction(event -> cancel.doClick(0), StandardKeys.ESCAPE,
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 

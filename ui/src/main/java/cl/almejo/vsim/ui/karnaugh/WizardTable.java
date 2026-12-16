@@ -3,6 +3,8 @@ package cl.almejo.vsim.ui.karnaugh;
 import cl.almejo.vsim.core.logic.LogicValue;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.JComponent;
 import javax.swing.JTable;
@@ -13,8 +15,6 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.Component;
 import java.awt.Font;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -84,14 +84,14 @@ final class WizardTable extends JTable {
         addMouseMotionListener(mouse);
         if (editable) {
             bindKey("karnaugh.zero", (output, row) -> model.setValue(output, row, LogicValue.ZERO),
-                    KeyEvent.VK_0, KeyEvent.VK_NUMPAD0);
+                    StandardKeys.ZERO, StandardKeys.ZERO_ON_KEYPAD);
             bindKey("karnaugh.one", (output, row) -> model.setValue(output, row, LogicValue.ONE),
-                    KeyEvent.VK_1, KeyEvent.VK_NUMPAD1);
+                    StandardKeys.ONE, StandardKeys.ONE_ON_KEYPAD);
             bindKey("karnaugh.dontCare", (output, row) -> model.setValue(output, row, LogicValue.DONT_CARE),
-                    KeyEvent.VK_X);
-            bindKey("karnaugh.cycle", model::cycle, KeyEvent.VK_SPACE);
+                    FixedKeys.KARNAUGH_DONT_CARE);
+            bindKey("karnaugh.cycle", model::cycle, StandardKeys.SPACE);
             // Shift+X (an upper-case X) writes X too.
-            KeyStroke shiftX = KeyStroke.getKeyStroke(KeyEvent.VK_X, InputEvent.SHIFT_DOWN_MASK);
+            KeyStroke shiftX = FixedKeys.KARNAUGH_DONT_CARE_UPPER_CASE;
             getInputMap(JComponent.WHEN_FOCUSED).put(shiftX, "karnaugh.dontCare");
             boundKeys.add(shiftX);
         }
@@ -117,9 +117,8 @@ final class WizardTable extends JTable {
         void apply(int output, int row);
     }
 
-    private void bindKey(String name, CellEdit edit, int... keyCodes) {
-        for (int keyCode : keyCodes) {
-            KeyStroke stroke = KeyStroke.getKeyStroke(keyCode, 0);
+    private void bindKey(String name, CellEdit edit, KeyStroke... strokes) {
+        for (KeyStroke stroke : strokes) {
             getInputMap(JComponent.WHEN_FOCUSED).put(stroke, name);
             boundKeys.add(stroke);
         }

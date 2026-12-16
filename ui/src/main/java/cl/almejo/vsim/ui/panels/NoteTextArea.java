@@ -2,14 +2,13 @@ package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.clipboard.FragmentRefusingTransferHandler;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.JComponent;
 import javax.swing.JTextArea;
-import javax.swing.KeyStroke;
 import javax.swing.UIManager;
 import javax.swing.text.DefaultEditorKit;
 import java.awt.KeyboardFocusManager;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,8 +28,8 @@ public final class NoteTextArea extends JTextArea {
         // wrap inside the panel instead of growing to the longest line
         setLineWrap(true);
         setWrapStyleWord(true);
-        getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), CONFIRM);
-        getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK),
+        getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ENTER, CONFIRM);
+        getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.SHIFT_ENTER,
                 DefaultEditorKit.insertBreakAction);
         getActionMap().put(CONFIRM, Actions.unnamed(this::confirm));
         // Tab and Shift+Tab move the focus as in the other fields instead of typing a tab

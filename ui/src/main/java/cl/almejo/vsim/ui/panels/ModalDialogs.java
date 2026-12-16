@@ -3,11 +3,11 @@ package cl.almejo.vsim.ui.panels;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JRootPane;
-import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Dialog;
-import java.awt.event.KeyEvent;
+
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 /**
  * The modal dialogs whose close box and Esc do what their «Cancelar» does (the groups window, the memory editor, the
@@ -15,8 +15,6 @@ import java.awt.event.KeyEvent;
  * cancels and disposes it. A dialog with no «Cancelar» of its own that Esc simply closes uses {@link #closeOnEscape}.
  */
 public final class ModalDialogs {
-
-    private static final KeyStroke ESCAPE = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
 
     private ModalDialogs() {
     }
@@ -36,6 +34,6 @@ public final class ModalDialogs {
 
     /** Esc anywhere in the window of {@code rootPane} runs {@code action}. */
     public static void closeOnEscape(JRootPane rootPane, Runnable action) {
-        rootPane.registerKeyboardAction(event -> action.run(), ESCAPE, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        rootPane.registerKeyboardAction(event -> action.run(), StandardKeys.ESCAPE, JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 }

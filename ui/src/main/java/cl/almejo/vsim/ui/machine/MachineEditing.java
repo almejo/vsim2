@@ -8,6 +8,7 @@ import cl.almejo.vsim.ui.clipboard.FragmentClipboard;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.labels.TextTool;
 import cl.almejo.vsim.ui.panels.FocusEvents;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.sticky.StickyNoteTool;
@@ -30,7 +31,6 @@ import java.awt.Component;
 import java.awt.event.FocusListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -48,7 +48,7 @@ final class MachineEditing {
     private static final String DELETE = "machine-delete";
     private static final String DELETE_SHORTCUT_ID = "edit.delete";
     /** Retroceso deletes on the diagram as on the circuit canvas, whatever key «Borrar» is given. */
-    private static final KeyStroke ALIAS_KEY = KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0);
+    private static final KeyStroke ALIAS_KEY = FixedKeys.DELETE_ALIAS;
 
     private final MachineTool tool;
     private final MachineInlineEditor inline;

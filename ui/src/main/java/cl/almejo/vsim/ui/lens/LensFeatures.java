@@ -297,10 +297,7 @@ public final class LensFeatures {
      */
     private boolean thePaneBindingRunsIt(KeyEvent event) {
         JComponent pane = (JComponent) event.getSource();
-        KeyStroke plain = KeyStroke.getKeyStrokeForEvent(event);
-        List<KeyStroke> strokes = event.getKeyCode() == event.getExtendedKeyCode() ? List.of(plain)
-                : List.of(KeyStroke.getKeyStroke(event.getExtendedKeyCode(), event.getModifiersEx(), false), plain);
-        for (KeyStroke stroke : strokes) {
+        for (KeyStroke stroke : KeyCodes.lookupStrokes(event)) {
             Object name = pane.getInputMap(JComponent.WHEN_FOCUSED).get(stroke);
             Action action = name == null ? null : pane.getActionMap().get(name);
             if (action != null && action.isEnabled()) {

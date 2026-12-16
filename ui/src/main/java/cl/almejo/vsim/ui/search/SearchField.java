@@ -5,12 +5,10 @@ import cl.almejo.vsim.ui.clipboard.FragmentRefusingTransferHandler;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.inline.ProblemBadge;
 import cl.almejo.vsim.ui.panels.TextChanges;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import java.awt.Color;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 
 /**
@@ -70,11 +68,9 @@ public final class SearchField extends JTextField {
     }
 
     private void swallowUndoKeystrokes() {
-        int mask = ShortcutCatalog.menuMask();
         String actionKey = "search.ignoreUndo";
-        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, mask), actionKey);
-        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, mask | InputEvent.SHIFT_DOWN_MASK),
-                actionKey);
+        getInputMap(WHEN_FOCUSED).put(StandardKeys.UNDO, actionKey);
+        getInputMap(WHEN_FOCUSED).put(StandardKeys.REDO_WITH_SHIFT, actionKey);
         getActionMap().put(actionKey, Actions.doNothing()); // consuming the keystroke is the point
     }
 }

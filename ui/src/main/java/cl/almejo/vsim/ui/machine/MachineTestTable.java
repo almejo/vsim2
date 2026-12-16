@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.panels.FocusEvents;
 import cl.almejo.vsim.ui.panels.PopupMouseListener;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.waveform.PinToggle;
 import com.formdev.flatlaf.FlatClientProperties;
@@ -23,13 +24,11 @@ import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -519,7 +518,7 @@ public final class MachineTestTable extends JPanel {
         Runnable commit = () -> commitRename(field, renamed.id(), finished);
         field.addActionListener(event -> commit.run());
         field.addFocusListener(FocusEvents.onLost(commit));
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE,
                 "cancelRename");
         field.getActionMap().put("cancelRename", Actions.unnamed(() -> {
             finished[0] = true;

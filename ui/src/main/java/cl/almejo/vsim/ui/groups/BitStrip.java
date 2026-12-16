@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.groups;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.swing.JComponent;
@@ -16,7 +17,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
@@ -68,13 +68,13 @@ final class BitStrip extends JComponent {
                 });
             }
         });
-        bindKey(KeyEvent.VK_LEFT, "groups.strip.higher", () -> moveFocus(1));
-        bindKey(KeyEvent.VK_RIGHT, "groups.strip.lower", () -> moveFocus(-1));
-        bindKey(KeyEvent.VK_SPACE, "groups.strip.toggle", () -> toggle(focusedBit));
+        bindKey(StandardKeys.LEFT, "groups.strip.higher", () -> moveFocus(1));
+        bindKey(StandardKeys.RIGHT, "groups.strip.lower", () -> moveFocus(-1));
+        bindKey(StandardKeys.SPACE, "groups.strip.toggle", () -> toggle(focusedBit));
     }
 
-    private void bindKey(int keyCode, String name, Runnable action) {
-        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(keyCode, 0), name);
+    private void bindKey(KeyStroke stroke, String name, Runnable action) {
+        getInputMap(WHEN_FOCUSED).put(stroke, name);
         getActionMap().put(name, Actions.unnamed(action));
     }
 

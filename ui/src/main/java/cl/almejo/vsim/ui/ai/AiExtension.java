@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -122,7 +123,7 @@ public final class AiExtension implements EditorExtension {
                 dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
                 JDialog shown = dialog;
                 shown.getRootPane().registerKeyboardAction(event -> shown.setVisible(false),
-                        javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
+                        StandardKeys.ESCAPE,
                         javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
                 dialog.addWindowListener(WindowEvents.onClosed(this::dispose));
                 dialog.pack();

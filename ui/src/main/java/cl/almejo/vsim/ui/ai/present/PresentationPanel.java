@@ -15,6 +15,7 @@ import cl.almejo.vsim.ui.ai.SettingsOverride;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.VerticalScrollPanel;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.SegmentedSwitch;
 import net.miginfocom.swing.MigLayout;
 
@@ -28,7 +29,6 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JToggleButton;
-import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
@@ -37,7 +37,6 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Insets;
-import java.awt.event.KeyEvent;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -223,7 +222,7 @@ final class PresentationPanel extends JPanel {
 
     private void bindEnterToNext() {
         getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
-                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), NEXT_KEY);
+                .put(StandardKeys.ENTER, NEXT_KEY);
         // Enter is consumed even while «Siguiente» is off, so it never reaches what is behind the panel
         getActionMap().put(NEXT_KEY, Actions.unnamed(() -> {
             if (nextButton.isEnabled()) {

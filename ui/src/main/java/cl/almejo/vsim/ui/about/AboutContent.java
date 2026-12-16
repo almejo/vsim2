@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.AppIcons;
 import cl.almejo.vsim.ui.panels.FontFloor;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
@@ -15,7 +16,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.text.DefaultCaret;
@@ -164,7 +164,7 @@ final class AboutContent extends JPanel {
     /** Makes «Cerrar» the root pane's default button and Esc close the window. */
     void bindTo(JRootPane rootPane) {
         rootPane.setDefaultButton(closeButton);
-        rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), CLOSE_KEY);
+        rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(StandardKeys.ESCAPE, CLOSE_KEY);
         rootPane.getActionMap().put(CLOSE_KEY, Actions.unnamed(this::close));
     }
 

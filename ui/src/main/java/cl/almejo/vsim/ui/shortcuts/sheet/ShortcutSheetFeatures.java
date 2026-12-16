@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.ComponentEvents;
 import cl.almejo.vsim.ui.preferences.PreferencesDialog;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.ShortcutEchoExtension;
 import cl.almejo.vsim.ui.window.EditorView;
@@ -20,7 +21,6 @@ import javax.swing.JLayeredPane;
 import javax.swing.JMenu;
 import javax.swing.JRootPane;
 import javax.swing.JTable;
-import javax.swing.KeyStroke;
 import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
@@ -51,7 +51,6 @@ import java.util.Optional;
  */
 final class ShortcutSheetFeatures {
 
-    static final KeyStroke QUESTION_MARK = KeyStroke.getKeyStroke('?');
     private static final String FIND_ACTION_ID = "help.findAction";
     private static final String PREFERENCES_ID = "file.preferences";
     private static final long FADE_MILLISECONDS = 150;
@@ -75,7 +74,7 @@ final class ShortcutSheetFeatures {
         this.seams = seams;
         this.preferences = view.services().preferences();
         Action toggle = Actions.of(Messages.text("action.shortcutSheet"), this::toggle);
-        toggle.putValue(Actions.SHOWN_ACCELERATOR, QUESTION_MARK);
+        toggle.putValue(Actions.SHOWN_ACCELERATOR, FixedKeys.QUESTION_MARK);
         this.item = new ShownAcceleratorItem(toggle);
         item.putClientProperty(Actions.SEARCH_TERMS, Messages.text("shortcutSheet.searchTerms"));
         JMenu help = view.menu(MenuId.HELP);
@@ -136,7 +135,7 @@ final class ShortcutSheetFeatures {
      * and not the press that types «?», whose typed character toggles the sheet.
      */
     private static boolean closesTheSheetFirst(KeyEvent event) {
-        if (event.getID() != KeyEvent.KEY_PRESSED || event.getKeyChar() == QUESTION_MARK.getKeyChar()) {
+        if (event.getID() != KeyEvent.KEY_PRESSED || event.getKeyChar() == FixedKeys.QUESTION_MARK.getKeyChar()) {
             return false;
         }
         return switch (event.getKeyCode()) {
@@ -158,7 +157,7 @@ final class ShortcutSheetFeatures {
      * the sheet.
      */
     private static boolean isQuestionMark(KeyEvent event) {
-        if (event.getID() != KeyEvent.KEY_TYPED || event.getKeyChar() != QUESTION_MARK.getKeyChar()) {
+        if (event.getID() != KeyEvent.KEY_TYPED || event.getKeyChar() != FixedKeys.QUESTION_MARK.getKeyChar()) {
             return false;
         }
         boolean altGraph = event.isAltGraphDown() || (event.isControlDown() && event.isAltDown());

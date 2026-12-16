@@ -4,7 +4,8 @@ import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.TextChanges;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 import com.formdev.flatlaf.FlatClientProperties;
@@ -19,7 +20,6 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
@@ -32,7 +32,6 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FocusTraversalPolicy;
 import java.awt.KeyboardFocusManager;
-import java.awt.event.KeyEvent;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,10 +52,8 @@ final class PreferencesPanel extends JPanel {
      */
     private static final int LIST_WIDTH = 195;
     private static final String NO_RESULTS_CARD = "\u0000none";
-    private static final KeyStroke ESCAPE = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
     private static final String CLEAR_SEARCH = "clearSearch";
     private static final String FOCUS_SEARCH = "focusSearch";
-    private static final KeyStroke ENTER = KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0);
     private static final String GO_TO_PAGE = "goToPage";
 
     private final AppPreferences preferences;
@@ -132,14 +129,13 @@ final class PreferencesPanel extends JPanel {
     /** Esc in the field clears it (and only then consumes the key); Enter goes to the page's first control (never to
      * the dialog's default button, which would close it); Ctrl+F (⌘F) anywhere goes to the field. */
     private void installKeys() {
-        searchField.getInputMap(JComponent.WHEN_FOCUSED).put(ESCAPE, CLEAR_SEARCH);
+        searchField.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE, CLEAR_SEARCH);
         searchField.getActionMap().put(CLEAR_SEARCH,
                 Actions.unnamed(() -> !searchField.getText().isEmpty(), () -> searchField.setText("")));
-        searchField.getInputMap(JComponent.WHEN_FOCUSED).put(ENTER, GO_TO_PAGE);
+        searchField.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ENTER, GO_TO_PAGE);
         searchField.getActionMap().put(GO_TO_PAGE,
                 Actions.unnamed(() -> firstControl().isPresent(), this::focusFirstControl));
-        KeyStroke find = KeyStroke.getKeyStroke(KeyEvent.VK_F, ShortcutCatalog.menuMask());
-        getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(find, FOCUS_SEARCH);
+        getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(FixedKeys.PREFERENCES_SEARCH, FOCUS_SEARCH);
         getActionMap().put(FOCUS_SEARCH, Actions.unnamed(() -> !keyboardCaptured.getAsBoolean(), this::focusSearch));
     }
 

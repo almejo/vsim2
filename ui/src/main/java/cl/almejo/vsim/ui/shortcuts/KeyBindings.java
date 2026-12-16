@@ -31,7 +31,10 @@ public final class KeyBindings {
     private static final Logger LOGGER = LoggerFactory.getLogger(KeyBindings.class);
     private static final int COMMAND_MODIFIERS = InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK
             | InputEvent.META_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK;
-    private static final Set<KeyStroke> RESERVED = reservedStrokes(ShortcutCatalog.menuMask());
+    private static final Set<KeyStroke> RESERVED = Set.of(
+            StandardKeys.ESCAPE, StandardKeys.ENTER, StandardKeys.SPACE, StandardKeys.TAB, StandardKeys.SHIFT_TAB,
+            StandardKeys.BACK_SPACE, FixedKeys.ZOOM_IN_PLUS, FixedKeys.ZOOM_IN_KEYPAD, FixedKeys.ZOOM_OUT_KEYPAD,
+            FixedKeys.ZOOM_RESET_KEYPAD, FixedKeys.ZOOM_IN_SHIFT_EQUALS);
     /** How {@link #format} writes a key known only by its extended code. */
     private static final String EXTENDED_KEY_PREFIX = "EXTENDED_";
 
@@ -266,20 +269,5 @@ public final class KeyBindings {
             throw new IllegalArgumentException("not a stored extended key: " + stored);
         }
         return Optional.of(KeyStroke.getKeyStroke(keyCode, modifiers.getModifiers(), false));
-    }
-
-    private static Set<KeyStroke> reservedStrokes(int menu) {
-        return Set.of(
-                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
-                KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0),
-                KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0),
-                KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0),
-                KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0),
-                KeyStroke.getKeyStroke(KeyEvent.VK_PLUS, menu),
-                KeyStroke.getKeyStroke(KeyEvent.VK_ADD, menu),
-                KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, menu),
-                KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0, menu),
-                KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, menu | InputEvent.SHIFT_DOWN_MASK));
     }
 }

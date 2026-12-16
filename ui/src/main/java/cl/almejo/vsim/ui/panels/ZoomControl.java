@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import net.miginfocom.swing.MigLayout;
 
@@ -27,7 +28,6 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusListener;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeListener;
@@ -163,18 +163,18 @@ public final class ZoomControl extends JPanel {
         slider.getAccessibleContext().setAccessibleName(Messages.text("zoom.slider.name"));
         slider.addChangeListener(event -> sliderMoved());
         // own keys instead of BasicSliderUI's unit scroll of 1 (spec §6.2)
-        bindSliderKey(KeyEvent.VK_LEFT, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_DOWN, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_KP_LEFT, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_KP_DOWN, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_RIGHT, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_UP, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_KP_RIGHT, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_KP_UP, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
-        bindSliderKey(KeyEvent.VK_PAGE_UP, "zoomDouble", zoom -> zoom * 2);
-        bindSliderKey(KeyEvent.VK_PAGE_DOWN, "zoomHalve", zoom -> zoom / 2);
-        bindSliderKey(KeyEvent.VK_HOME, "zoomMinimum", zoom -> Viewport.MINIMUM_ZOOM);
-        bindSliderKey(KeyEvent.VK_END, "zoomMaximum", zoom -> Viewport.MAXIMUM_ZOOM);
+        bindSliderKey(StandardKeys.LEFT, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.DOWN, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.KEYPAD_LEFT, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.KEYPAD_DOWN, "zoomStepOut", zoom -> zoom / Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.RIGHT, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.UP, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.KEYPAD_RIGHT, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.KEYPAD_UP, "zoomStepIn", zoom -> zoom * Viewport.ZOOM_STEP);
+        bindSliderKey(StandardKeys.PAGE_UP, "zoomDouble", zoom -> zoom * 2);
+        bindSliderKey(StandardKeys.PAGE_DOWN, "zoomHalve", zoom -> zoom / 2);
+        bindSliderKey(StandardKeys.HOME, "zoomMinimum", zoom -> Viewport.MINIMUM_ZOOM);
+        bindSliderKey(StandardKeys.END, "zoomMaximum", zoom -> Viewport.MAXIMUM_ZOOM);
         slider.addMouseWheelListener(event -> zoomByWheel(event.getWheelRotation()));
     }
 
@@ -184,8 +184,8 @@ public final class ZoomControl extends JPanel {
         }
     }
 
-    private void bindSliderKey(int keyCode, String name, DoubleUnaryOperator change) {
-        slider.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(keyCode, 0), name);
+    private void bindSliderKey(KeyStroke stroke, String name, DoubleUnaryOperator change) {
+        slider.getInputMap(JComponent.WHEN_FOCUSED).put(stroke, name);
         slider.getActionMap().put(name, cl.almejo.vsim.ui.actions.Actions.unnamed(
                 () -> zoomInstantly(change.applyAsDouble(target.zoom()))));
     }
@@ -271,7 +271,7 @@ public final class ZoomControl extends JPanel {
         editor.setToolTipText(field.getToolTipText());
         // Escape is the field's (it never reaches the tool, EditorView.bindEscapeToTheTool)
         String cancel = "zoomFieldCancel";
-        editor.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), cancel);
+        editor.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE, cancel);
         editor.getActionMap().put(cancel, cl.almejo.vsim.ui.actions.Actions.unnamed(this::cancelTyping));
     }
 

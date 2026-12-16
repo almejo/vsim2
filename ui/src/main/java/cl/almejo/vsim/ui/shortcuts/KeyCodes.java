@@ -1,6 +1,8 @@
 package cl.almejo.vsim.ui.shortcuts;
 
+import javax.swing.KeyStroke;
 import java.awt.event.KeyEvent;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,6 +32,16 @@ public final class KeyCodes {
     public static int of(KeyEvent event) {
         int keyCode = event.getKeyCode();
         return keyCode == KeyEvent.VK_UNDEFINED ? event.getExtendedKeyCode() : keyCode;
+    }
+
+    /**
+     * The strokes Swing looks {@code event} up by, in its order: the extended key code first when it is not the key
+     * code (a key with no {@code VK_} constant, ç, is bound by it), then the plain one.
+     */
+    public static List<KeyStroke> lookupStrokes(KeyEvent event) {
+        KeyStroke plain = KeyStroke.getKeyStrokeForEvent(event);
+        return event.getKeyCode() == event.getExtendedKeyCode() ? List.of(plain)
+                : List.of(KeyStroke.getKeyStroke(event.getExtendedKeyCode(), event.getModifiersEx(), false), plain);
     }
 
     /** Whether {@code keyCode} is the key under Esc as some layout reports it. */

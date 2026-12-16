@@ -52,9 +52,11 @@ import cl.almejo.vsim.ui.panels.PalettePanel;
 import cl.almejo.vsim.ui.panels.StatusBar;
 import cl.almejo.vsim.ui.panels.ZoomControl;
 import cl.almejo.vsim.ui.problems.ProblemsController;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.shortcuts.ShortcutEntry;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.terminal.CapturedKeys;
 import cl.almejo.vsim.ui.terminal.KeyboardCapture;
 import cl.almejo.vsim.ui.terminal.KeyboardInspectorRows;
@@ -90,7 +92,6 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusListener;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.geom.Point2D;
 import java.nio.file.Path;
@@ -1141,13 +1142,12 @@ public final class EditorView extends JPanel implements CanvasHost {
 
     /** Menu accelerators allow one keystroke each; these cover "+" on non-US layouts and the keypad. */
     private void bindZoomKeys() {
-        int mask = ShortcutCatalog.menuMask();
         var keys = getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_PLUS, mask), "zoomIn");
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_ADD, mask), "zoomIn");
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, mask | InputEvent.SHIFT_DOWN_MASK), "zoomIn");
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, mask), "zoomOut");
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0, mask), "zoomReset");
+        keys.put(FixedKeys.ZOOM_IN_PLUS, "zoomIn");
+        keys.put(FixedKeys.ZOOM_IN_KEYPAD, "zoomIn");
+        keys.put(FixedKeys.ZOOM_IN_SHIFT_EQUALS, "zoomIn");
+        keys.put(FixedKeys.ZOOM_OUT_KEYPAD, "zoomOut");
+        keys.put(FixedKeys.ZOOM_RESET_KEYPAD, "zoomReset");
         getActionMap().put("zoomIn", actions.zoomIn());
         getActionMap().put("zoomOut", actions.zoomOut());
         getActionMap().put("zoomReset", actions.zoomReset());
@@ -1160,7 +1160,7 @@ public final class EditorView extends JPanel implements CanvasHost {
      */
     private void bindEscapeToTheTool() {
         String actionKey = "escapeToTheTool";
-        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), actionKey);
+        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(StandardKeys.ESCAPE, actionKey);
         // the canvas's own key handler already gave the key to the tool; a disabled action is not fired by Swing
         getActionMap().put(actionKey, Actions.unnamed(this::escapeGoesToTheTool,
                 () -> canvas().pressKeyOnTool(KeyEvent.VK_ESCAPE, false)));
@@ -1449,13 +1449,15 @@ public final class EditorView extends JPanel implements CanvasHost {
         pane.setFileDropTarget(this::dropFilesAt);
         pane.setFocusTraversalKeysEnabled(keyboardCapture.captured().isEmpty());
         Map<KeyStroke, String> bound = new LinkedHashMap<>();
-        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), "delete", actions.delete());
-        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), "delete", actions.delete());
-        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_R, 0), "rotateClockwise", actions.rotateClockwise());
-        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK),
+        bindKey(pane, bound, ShortcutCatalog.defaultStroke("edit.delete"), "delete", actions.delete());
+        bindKey(pane, bound, FixedKeys.DELETE_ALIAS, "delete", actions.delete());
+        bindKey(pane, bound, ShortcutCatalog.defaultStroke("edit.rotateClockwise"), "rotateClockwise",
+                actions.rotateClockwise());
+        bindKey(pane, bound, ShortcutCatalog.defaultStroke("edit.rotateCounterClockwise"),
                 "rotateCounterClockwise", actions.rotateCounterClockwise());
-        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "mirrorHorizontal", actions.mirrorHorizontal());
-        bindKey(pane, bound, KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.SHIFT_DOWN_MASK),
+        bindKey(pane, bound, ShortcutCatalog.defaultStroke("edit.mirrorHorizontal"), "mirrorHorizontal",
+                actions.mirrorHorizontal());
+        bindKey(pane, bound, ShortcutCatalog.defaultStroke("edit.mirrorVertical"),
                 "mirrorVertical", actions.mirrorVertical());
         Map<String, Action> canvasKeys = new LinkedHashMap<>(actions.moveActions());
         canvasKeys.put("view.zoomTool", actions.zoomTool());

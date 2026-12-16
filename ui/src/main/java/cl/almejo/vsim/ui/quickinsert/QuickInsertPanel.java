@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.panels.PaletteEntry;
 import cl.almejo.vsim.ui.panels.PaletteFilter;
 import cl.almejo.vsim.ui.panels.TextChanges;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -24,8 +25,6 @@ import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.GridLayout;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -111,11 +110,11 @@ final class QuickInsertPanel extends JPanel {
         TextChanges.onChange(search, this::refresh);
         search.addActionListener(event -> acceptSelection());
         search.setFocusTraversalKeysEnabled(false); // Tab and Mayús+Tab switch tabs, the focus stays here
-        Keys.bindWhenFocused(search, KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "next", () -> moveSelection(1));
-        Keys.bindWhenFocused(search, KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "previous", () -> moveSelection(-1));
-        Keys.bindWhenFocused(search, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "cancel", this::cancel);
-        Keys.bindWhenFocused(search, KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0), "nextTab", this::switchTab);
-        Keys.bindWhenFocused(search, KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK),
+        Keys.bindWhenFocused(search, StandardKeys.DOWN, "next", () -> moveSelection(1));
+        Keys.bindWhenFocused(search, StandardKeys.UP, "previous", () -> moveSelection(-1));
+        Keys.bindWhenFocused(search, StandardKeys.ESCAPE, "cancel", this::cancel);
+        Keys.bindWhenFocused(search, StandardKeys.TAB, "nextTab", this::switchTab);
+        Keys.bindWhenFocused(search, StandardKeys.SHIFT_TAB,
                 "previousTab", this::switchTab);
         content.findActionKey().ifPresent(stroke ->
                 Keys.bindWhenFocused(search, stroke, "findAction", this::findAction));

@@ -13,6 +13,8 @@ import cl.almejo.vsim.ui.clipboard.FragmentRefusingTransferHandler;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.panels.FocusEvents;
+import cl.almejo.vsim.ui.shortcuts.MachineKeys;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.theme.WrappedErrorText;
 import net.miginfocom.swing.MigLayout;
@@ -24,7 +26,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Color;
@@ -33,8 +34,6 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.Serial;
@@ -154,7 +153,7 @@ final class MachinePinTable extends JPanel {
         newNameField.setVisible(false);
         newNameField.addActionListener(event -> applyNewName(true));
         newNameField.addFocusListener(FocusEvents.onLost(this::applyNewNameIfVisible));
-        newNameField.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+        newNameField.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE,
                 CANCEL_NEW);
         newNameField.getActionMap().put(CANCEL_NEW, Actions.unnamed(this::closeNewName));
         problem.setVisible(false);
@@ -376,10 +375,8 @@ final class MachinePinTable extends JPanel {
         Row row = new Row(pin.id(), pin.name(), field, handle);
         field.addActionListener(event -> applyRename(row, true));
         field.addFocusListener(FocusEvents.onLost(() -> applyRenameIfStillThere(row)));
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_UP,
-                InputEvent.ALT_DOWN_MASK), MOVE_UP);
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN,
-                InputEvent.ALT_DOWN_MASK), MOVE_DOWN);
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(MachineKeys.MOVE_PIN_UP, MOVE_UP);
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(MachineKeys.MOVE_PIN_DOWN, MOVE_DOWN);
         field.getActionMap().put(MOVE_UP, Actions.unnamed(() -> moveBy(row, -1)));
         field.getActionMap().put(MOVE_DOWN, Actions.unnamed(() -> moveBy(row, 1)));
         DragToReorder drag = new DragToReorder(row);

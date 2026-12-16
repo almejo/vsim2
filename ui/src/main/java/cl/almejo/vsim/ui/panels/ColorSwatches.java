@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.panels;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.paint.KeyboardPainter;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.accessibility.AccessibleContext;
@@ -16,7 +17,6 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.JToggleButton;
-import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.BasicStroke;
@@ -32,7 +32,6 @@ import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
-import java.awt.event.KeyEvent;
 import java.awt.geom.Line2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
@@ -286,11 +285,11 @@ public final class ColorSwatches<T> extends JPanel {
 
     private void bindKeys(JToggleButton swatch, int index) {
         InputMap keys = swatch.getInputMap(JComponent.WHEN_FOCUSED);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), CHOOSE_ACTION);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), PREVIOUS_ACTION);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), PREVIOUS_ACTION);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), NEXT_ACTION);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), NEXT_ACTION);
+        keys.put(StandardKeys.ENTER, CHOOSE_ACTION);
+        keys.put(StandardKeys.LEFT, PREVIOUS_ACTION);
+        keys.put(StandardKeys.UP, PREVIOUS_ACTION);
+        keys.put(StandardKeys.RIGHT, NEXT_ACTION);
+        keys.put(StandardKeys.DOWN, NEXT_ACTION);
         swatch.getActionMap().put(CHOOSE_ACTION, Actions.unnamed(() -> {
             swatch.doClick();
             pressDefaultButton(swatch);

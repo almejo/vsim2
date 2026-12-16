@@ -3,7 +3,7 @@ package cl.almejo.vsim.ui.karnaugh;
 import cl.almejo.vsim.core.logic.Minimization;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ErrorTextLabel;
 import net.miginfocom.swing.MigLayout;
 
@@ -14,10 +14,8 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -191,8 +189,7 @@ public final class KarnaughWizard extends JPanel {
         undoRestartButton = new JButton(undoRestartAction);
         undoRestartButton.setToolTipText(Messages.text("karnaugh.practice.undoRestart.tooltip"));
         undoRestartButton.setVisible(false);
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_Z,
-                ShortcutCatalog.menuMask()), "undoPracticeRestart");
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(StandardKeys.UNDO, "undoPracticeRestart");
         getActionMap().put("undoPracticeRestart", undoRestartAction);
 
         JPanel reasonRow = new JPanel(new MigLayout("insets 0, hidemode 3", "[grow, fill][]"));

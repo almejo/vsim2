@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.stepping;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
 
@@ -17,7 +18,6 @@ import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +30,7 @@ public final class FixedStepFeatures {
 
     /** Client property on the arrow and the menu item: they belong to the fixed step, B's controls go after them. */
     static final String COMPANION = "vsim.fixedStepCompanion";
-    private static final KeyStroke F6 = KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0);
+    private static final KeyStroke F6 = FixedKeys.SWING_FOCUS_TOGGLE;
 
     private final EditorView view;
     private final AppPreferences preferences;

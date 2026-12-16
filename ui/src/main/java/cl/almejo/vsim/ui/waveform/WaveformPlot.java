@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.panels.ComponentEvents;
 import cl.almejo.vsim.ui.panels.FocusEvents;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.swing.JComponent;
@@ -25,7 +26,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
 /**
@@ -87,8 +87,8 @@ final class WaveformPlot extends JComponent implements Scrollable {
         addFocusListener(FocusEvents.onLost(this::lostFocus));
         addMouseWheelListener(event -> panel.wheel(event.getX(), event.getPreciseWheelRotation(),
                 event.isControlDown() || event.isMetaDown()));
-        bindKey(KeyEvent.VK_LEFT, "previousEdge", -1);
-        bindKey(KeyEvent.VK_RIGHT, "nextEdge", 1);
+        bindKey(FixedKeys.WAVEFORM_PREVIOUS_EDGE, "previousEdge", -1);
+        bindKey(FixedKeys.WAVEFORM_NEXT_EDGE, "nextEdge", 1);
     }
 
     private void gainedFocus() {
@@ -110,8 +110,8 @@ final class WaveformPlot extends JComponent implements Scrollable {
         panel.placeCursor(press.getX());
     }
 
-    private void bindKey(int keyCode, String name, int direction) {
-        Keys.bind(this, WHEN_FOCUSED, KeyStroke.getKeyStroke(keyCode, 0), name,
+    private void bindKey(KeyStroke stroke, String name, int direction) {
+        Keys.bind(this, WHEN_FOCUSED, stroke, name,
                 Actions.of(name, () -> panel.moveCursorToEdge(direction)));
     }
 

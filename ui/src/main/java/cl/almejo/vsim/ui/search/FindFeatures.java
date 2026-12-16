@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.DrawnBounds;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.window.ContentSlot;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -26,10 +27,7 @@ import javax.swing.JComponent;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
-import javax.swing.KeyStroke;
 import java.awt.KeyboardFocusManager;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -397,12 +395,12 @@ public final class FindFeatures {
     private void wireBar() {
         SearchField field = bar.field();
         field.onTextChange(() -> search(Reason.QUERY));
-        Keys.bindWhenFocused(field, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "find.next", this::next);
-        Keys.bindWhenFocused(field, KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "find.next", this::next);
-        Keys.bindWhenFocused(field, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK),
+        Keys.bindWhenFocused(field, StandardKeys.ENTER, "find.next", this::next);
+        Keys.bindWhenFocused(field, StandardKeys.DOWN, "find.next", this::next);
+        Keys.bindWhenFocused(field, StandardKeys.SHIFT_ENTER,
                 "find.previous", this::previous);
-        Keys.bindWhenFocused(field, KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "find.previous", this::previous);
-        Keys.bindWhenFocused(field, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "find.close", this::close);
+        Keys.bindWhenFocused(field, StandardKeys.UP, "find.previous", this::previous);
+        Keys.bindWhenFocused(field, StandardKeys.ESCAPE, "find.close", this::close);
         bar.nextButton().addActionListener(event -> next());
         bar.previousButton().addActionListener(event -> previous());
         bar.closeButton().addActionListener(event -> close());

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 import com.formdev.flatlaf.util.UIScale;
 
@@ -9,11 +10,9 @@ import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
 import javax.swing.InputMap;
 import javax.swing.JComponent;
-import javax.swing.KeyStroke;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.event.KeyEvent;
 import java.util.Objects;
 
 /**
@@ -48,8 +47,8 @@ public final class Accessibles {
         Objects.requireNonNull(press, "press");
         component.setFocusable(true);
         InputMap keys = component.getInputMap(JComponent.WHEN_FOCUSED);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), PRESS);
-        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), PRESS);
+        keys.put(StandardKeys.ENTER, PRESS);
+        keys.put(StandardKeys.SPACE, PRESS);
         component.getActionMap().put(PRESS, Actions.unnamed(press));
         component.addFocusListener(FocusEvents.onGained(component::repaint));
         component.addFocusListener(FocusEvents.onLost(component::repaint));

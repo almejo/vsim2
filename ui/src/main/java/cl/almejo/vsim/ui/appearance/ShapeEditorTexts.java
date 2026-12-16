@@ -2,11 +2,11 @@ package cl.almejo.vsim.ui.appearance;
 
 import cl.almejo.vsim.core.component.appearance.DraftProblem;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.KeyStroke;
-import java.awt.event.KeyEvent;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -95,11 +95,11 @@ final class ShapeEditorTexts {
             case REMOVE_NODE -> Messages.text("shape.nodeRemove.hint");
             case CURVE -> Messages.text("shape.hint.curve");
             case LINE -> Messages.text("shape.hint.line");
-            case MULTILINE -> Messages.format("shape.hint.multiline", shortcut(KeyEvent.VK_Z));
+            case MULTILINE -> Messages.format("shape.hint.multiline", shortcut(StandardKeys.UNDO));
             case RECTANGLE -> Messages.text("shape.hint.rectangle");
             case ELLIPSE -> Messages.text("shape.hint.ellipse");
             case TRIANGLE -> Messages.text("shape.hint.triangle");
-            case POLYGON -> Messages.format("shape.hint.polygon", shortcut(KeyEvent.VK_Z));
+            case POLYGON -> Messages.format("shape.hint.polygon", shortcut(StandardKeys.UNDO));
             case TEXT -> Messages.text("shape.hint.text");
         };
     }
@@ -112,7 +112,7 @@ final class ShapeEditorTexts {
             return Messages.text(state.pinsLocked() ? "shape.hint.lockedPin" : "shape.hint.pin");
         }
         if (state.selectedFigures() > 0) {
-            return Messages.format("shape.hint.figures", state.selectedFigures(), shortcut(KeyEvent.VK_D));
+            return Messages.format("shape.hint.figures", state.selectedFigures(), shortcut(FixedKeys.SHAPE_DUPLICATE));
         }
         return Messages.text("shape.hint.select");
     }
@@ -137,8 +137,8 @@ final class ShapeEditorTexts {
         return "<html>" + first + "<br>" + second + "</html>";
     }
 
-    /** The platform text of the menu modifier with {@code keyCode} («Ctrl+Z», «⌘Z»). */
-    static String shortcut(int keyCode) {
-        return KeyNames.describe(KeyStroke.getKeyStroke(keyCode, ShortcutCatalog.menuMask()));
+    /** The platform text of {@code stroke}, a key with the menu modifier («Ctrl+Z», «⌘Z»). */
+    static String shortcut(KeyStroke stroke) {
+        return KeyNames.describe(stroke);
     }
 }

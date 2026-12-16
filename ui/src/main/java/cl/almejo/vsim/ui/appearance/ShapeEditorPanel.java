@@ -27,7 +27,8 @@ import cl.almejo.vsim.ui.paint.ColorSchemes;
 import cl.almejo.vsim.ui.panels.ColorSwatches;
 import cl.almejo.vsim.ui.panels.FontFloor;
 import cl.almejo.vsim.ui.panels.NoteColorSwatches;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.theme.SegmentedSwitch;
 import net.miginfocom.swing.MigLayout;
@@ -65,8 +66,6 @@ import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -483,7 +482,7 @@ public final class ShapeEditorPanel extends JPanel {
             group.add(button);
             toolbar.add(button);
             toolButtons.put(tool, button);
-            bindCanvas(KeyStroke.getKeyStroke(tool.key()), button::doClick);
+            bindCanvas(FixedKeys.shapeKey(tool.key()), button::doClick);
         }
     }
 
@@ -507,7 +506,7 @@ public final class ShapeEditorPanel extends JPanel {
             canvas.requestFocusInWindow();
         });
         toolbar.add(magnet);
-        bindCanvas(KeyStroke.getKeyStroke("M"), magnet::doClick);
+        bindCanvas(FixedKeys.SHAPE_MAGNET, magnet::doClick);
     }
 
     /** The grid's on/off, built like the magnet and remembered apart from the main editor (which has no on/off). */
@@ -648,26 +647,27 @@ public final class ShapeEditorPanel extends JPanel {
     }
 
     private void bindKeys() {
-        int menu = ShortcutCatalog.menuMask();
-        bind(KeyStroke.getKeyStroke("ESCAPE"), "escape", this::escapePressed);
-        bind(KeyStroke.getKeyStroke("ENTER"), "enter", this::enterPressed);
+        bind(StandardKeys.ESCAPE, "escape", this::escapePressed);
+        bind(StandardKeys.ENTER, "enter", this::enterPressed);
         // The selection keys belong to the canvas: a text, a spinner or a combo box that has the focus keeps them.
-        bindSelectionKey(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), "delete", canvas::deleteSelection);
-        bindSelectionKey(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), "backspace", canvas::deleteSelection);
-        int[][] arrows = {{KeyEvent.VK_LEFT, -1, 0}, {KeyEvent.VK_RIGHT, 1, 0}, {KeyEvent.VK_UP, 0, -1},
-                {KeyEvent.VK_DOWN, 0, 1}};
-        for (int[] arrow : arrows) {
-            bindSelectionKey(KeyStroke.getKeyStroke(arrow[0], 0), "arrow" + arrow[0],
-                    () -> canvas.moveSelection(arrow[1], arrow[2]));
-            bindSelectionKey(KeyStroke.getKeyStroke(arrow[0], InputEvent.SHIFT_DOWN_MASK), "farArrow" + arrow[0],
-                    () -> canvas.moveSelectionFar(arrow[1], arrow[2]));
-        }
-        bind(KeyStroke.getKeyStroke(KeyEvent.VK_Z, menu), "undo", this::undo);
-        bind(KeyStroke.getKeyStroke(KeyEvent.VK_Y, menu), "redo", this::redo);
+        bindSelectionKey(StandardKeys.DELETE, "delete", canvas::deleteSelection);
+        bindSelectionKey(StandardKeys.BACK_SPACE, "backspace", canvas::deleteSelection);
+        bindArrows(StandardKeys.LEFT, StandardKeys.SHIFT_LEFT, -1, 0);
+        bindArrows(StandardKeys.RIGHT, StandardKeys.SHIFT_RIGHT, 1, 0);
+        bindArrows(StandardKeys.UP, StandardKeys.SHIFT_UP, 0, -1);
+        bindArrows(StandardKeys.DOWN, StandardKeys.SHIFT_DOWN, 0, 1);
+        bind(StandardKeys.UNDO, "undo", this::undo);
+        bind(StandardKeys.REDO, "redo", this::redo);
         // The main window's redo stroke works here too, so the hand does not have to switch habits.
-        bind(KeyStroke.getKeyStroke(KeyEvent.VK_Z, menu | InputEvent.SHIFT_DOWN_MASK), "redoAgain", this::redo);
-        bind(KeyStroke.getKeyStroke(KeyEvent.VK_D, menu), "duplicate", () -> apply(draft.duplicateSelection()));
-        bind(KeyStroke.getKeyStroke(KeyEvent.VK_A, menu), "selectAll", () -> apply(draft.selectAll()));
+        bind(StandardKeys.REDO_WITH_SHIFT, "redoAgain", this::redo);
+        bind(FixedKeys.SHAPE_DUPLICATE, "duplicate", () -> apply(draft.duplicateSelection()));
+        bind(StandardKeys.SELECT_ALL, "selectAll", () -> apply(draft.selectAll()));
+    }
+
+    /** An arrow of the selection (one step) and its Shift version (a far one), named after the key as ever. */
+    private void bindArrows(KeyStroke near, KeyStroke far, int columns, int rows) {
+        bindSelectionKey(near, "arrow" + near.getKeyCode(), () -> canvas.moveSelection(columns, rows));
+        bindSelectionKey(far, "farArrow" + far.getKeyCode(), () -> canvas.moveSelectionFar(columns, rows));
     }
 
     private void bindSelectionKey(KeyStroke stroke, String name, Runnable action) {
@@ -974,9 +974,9 @@ public final class ShapeEditorPanel extends JPanel {
             return;
         }
         String undoName = Messages.format("shape.tool.tooltip", Messages.text("shape.undo"),
-                ShapeEditorTexts.shortcut(KeyEvent.VK_Z));
+                ShapeEditorTexts.shortcut(StandardKeys.UNDO));
         String redoName = Messages.format("shape.tool.tooltip", Messages.text("shape.redo"),
-                ShapeEditorTexts.shortcut(KeyEvent.VK_Y));
+                ShapeEditorTexts.shortcut(StandardKeys.REDO));
         contextual("undo", undoName, history.canUndo(), "shape.undo.none");
         contextual("redo", redoName, history.canRedo(), "shape.redo.none");
 

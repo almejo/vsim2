@@ -1,11 +1,11 @@
 package cl.almejo.vsim.ui.whatsnew;
 
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.KeyStroke;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -50,16 +50,15 @@ final class NewsText {
      * selection.
      */
     private static final Map<String, KeyStroke> FIXED_KEYS = Map.of(
-            "questionMark", KeyStroke.getKeyStroke('?'),
-            "escape", KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
-            "space", KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0),
-            "backspace", KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0),
-            "enter", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0),
-            "alt", KeyStroke.getKeyStroke(KeyEvent.VK_ALT, 0),
-            "shift", KeyStroke.getKeyStroke(KeyEvent.VK_SHIFT, 0),
-            "delete", KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0),
-            "control", KeyStroke.getKeyStroke(ShortcutCatalog.menuMask() == InputEvent.META_DOWN_MASK
-                    ? KeyEvent.VK_META : KeyEvent.VK_CONTROL, 0));
+            "questionMark", FixedKeys.QUESTION_MARK,
+            "escape", StandardKeys.ESCAPE,
+            "space", StandardKeys.SPACE,
+            "backspace", StandardKeys.BACK_SPACE,
+            "enter", StandardKeys.ENTER,
+            "alt", FixedKeys.ALT_KEY,
+            "shift", FixedKeys.SHIFT_KEY,
+            "delete", StandardKeys.DELETE,
+            "control", FixedKeys.menuModifierKey());
 
     private NewsText() {
     }

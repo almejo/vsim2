@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.panels.ComponentEvents;
 import cl.almejo.vsim.ui.session.TabState;
 import cl.almejo.vsim.ui.session.WindowSession;
 import cl.almejo.vsim.ui.session.WindowState;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.window.closed.ClosedEntry;
 import cl.almejo.vsim.ui.window.closed.ClosedGroup;
 import cl.almejo.vsim.ui.window.closed.ClosedTab;
@@ -79,11 +80,6 @@ import java.util.stream.Collectors;
 public final class WindowTabs extends JPanel {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WindowTabs.class);
-    /** Ctrl+AvPág / Ctrl+RePág: the other keys of «Pestaña siguiente / anterior», fixed (spec §4.2). */
-    private static final KeyStroke NEXT_TAB_PAGE = KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN,
-            InputEvent.CTRL_DOWN_MASK);
-    private static final KeyStroke PREVIOUS_TAB_PAGE = KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP,
-            InputEvent.CTRL_DOWN_MASK);
 
     /** What the tabs need from their window and the application. */
     public interface Host {
@@ -334,9 +330,10 @@ public final class WindowTabs extends JPanel {
         }
         KeyStroke stroke = KeyStroke.getKeyStrokeForEvent(event);
         EditorActions actions = active.get().view.actions();
-        if (stroke.equals(NEXT_TAB_PAGE) || stroke.equals(actions.nextTab().getValue(Action.ACCELERATOR_KEY))) {
+        if (stroke.equals(FixedKeys.NEXT_TAB_PAGE)
+                || stroke.equals(actions.nextTab().getValue(Action.ACCELERATOR_KEY))) {
             nextTab();
-        } else if (stroke.equals(PREVIOUS_TAB_PAGE)
+        } else if (stroke.equals(FixedKeys.PREVIOUS_TAB_PAGE)
                 || stroke.equals(actions.previousTab().getValue(Action.ACCELERATOR_KEY))) {
             previousTab();
         } else {

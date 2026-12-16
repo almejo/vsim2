@@ -207,12 +207,7 @@ final class ShortcutEchoFeatures {
      * the lens's binding when it is on ` (what that key means for it, {@link KeyCodes#matches}); no other action's.
      */
     private static Optional<String> bindingOf(CircuitCanvas pane, KeyEvent event) {
-        List<KeyStroke> strokes = new ArrayList<>();
-        if (event.getKeyCode() != event.getExtendedKeyCode()) {
-            strokes.add(KeyStroke.getKeyStroke(event.getExtendedKeyCode(), event.getModifiersEx(), false));
-        }
-        strokes.add(KeyStroke.getKeyStrokeForEvent(event));
-        for (KeyStroke stroke : strokes) {
+        for (KeyStroke stroke : KeyCodes.lookupStrokes(event)) {
             if (pane.getInputMap(JComponent.WHEN_FOCUSED).get(stroke) instanceof String name
                     && name.startsWith(ShortcutsExtension.BINDING_PREFIX)) {
                 return Optional.of(name);

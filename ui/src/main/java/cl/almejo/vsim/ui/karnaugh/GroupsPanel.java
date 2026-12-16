@@ -8,6 +8,7 @@ import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.Keys;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.VerticalScrollPanel;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.AbstractButton;
@@ -28,7 +29,6 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -132,7 +132,7 @@ final class GroupsPanel extends JPanel implements WizardStep {
 
     /** Esc lets a pinned group go; unpinned, the action is off so Esc reaches the window (which closes). */
     private void bindEscape() {
-        Keys.bind(this, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+        Keys.bind(this, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, StandardKeys.ESCAPE,
                 "unpinGroup", () -> hover.pinnedGroup() >= 0, hover::unpin);
     }
 
@@ -386,15 +386,15 @@ final class GroupsPanel extends JPanel implements WizardStep {
                     repaint();
                 }
             });
-            bind("legendPrevious", () -> moveFrom(this.group, -1), KeyEvent.VK_UP, KeyEvent.VK_LEFT);
-            bind("legendNext", () -> moveFrom(this.group, 1), KeyEvent.VK_DOWN, KeyEvent.VK_RIGHT);
-            bind("legendToggleWhy", whyToggle::doClick, KeyEvent.VK_SPACE, KeyEvent.VK_ENTER);
+            bind("legendPrevious", () -> moveFrom(this.group, -1), StandardKeys.UP, StandardKeys.LEFT);
+            bind("legendNext", () -> moveFrom(this.group, 1), StandardKeys.DOWN, StandardKeys.RIGHT);
+            bind("legendToggleWhy", whyToggle::doClick, StandardKeys.SPACE, StandardKeys.ENTER);
         }
 
-        private void bind(String name, Runnable action, int... keyCodes) {
+        private void bind(String name, Runnable action, KeyStroke... strokes) {
             Action keyAction = Actions.unnamed(action);
-            for (int keyCode : keyCodes) {
-                Keys.bind(this, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(keyCode, 0), name, keyAction);
+            for (KeyStroke stroke : strokes) {
+                Keys.bind(this, JComponent.WHEN_FOCUSED, stroke, name, keyAction);
             }
         }
 

@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.print;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 
@@ -238,15 +239,16 @@ final class PagePreview extends JPanel {
                     select(event.getPoint());
                 }
             });
-            bindKey(KeyEvent.VK_LEFT);
-            bindKey(KeyEvent.VK_RIGHT);
-            bindKey(KeyEvent.VK_UP);
-            bindKey(KeyEvent.VK_DOWN);
+            bindKey(StandardKeys.LEFT);
+            bindKey(StandardKeys.RIGHT);
+            bindKey(StandardKeys.UP);
+            bindKey(StandardKeys.DOWN);
         }
 
-        private void bindKey(int keyCode) {
+        private void bindKey(KeyStroke stroke) {
+            int keyCode = stroke.getKeyCode();
             String name = "sheet." + keyCode;
-            getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(keyCode, 0), name);
+            getInputMap(WHEN_FOCUSED).put(stroke, name);
             getActionMap().put(name, Actions.unnamed(() -> key(keyCode)));
         }
 

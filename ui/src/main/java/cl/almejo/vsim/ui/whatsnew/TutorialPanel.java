@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.panels.Accessibles;
 import cl.almejo.vsim.ui.panels.CardLook;
 import cl.almejo.vsim.ui.panels.MouseClicks;
 import cl.almejo.vsim.ui.panels.VerticalScrollPanel;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.window.EditorView;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
@@ -23,7 +24,6 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
-import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Objects;
@@ -208,16 +208,16 @@ final class TutorialPanel extends VerticalScrollPanel {
      * take the space bar, and the editor's window has no default button).
      */
     private void bindKeys() {
-        bind(KeyEvent.VK_RIGHT, NEXT_PAGE, this::nextPage);
-        bind(KeyEvent.VK_LEFT, PREVIOUS_PAGE, this::previousPage);
+        bind(StandardKeys.RIGHT, NEXT_PAGE, this::nextPage);
+        bind(StandardKeys.LEFT, PREVIOUS_PAGE, this::previousPage);
         for (AbstractButton button : List.of(showWhereButton, tryButton, skipButton, backButton, primaryButton)) {
-            button.getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), PRESS);
+            button.getInputMap(WHEN_FOCUSED).put(StandardKeys.ENTER, PRESS);
             button.getActionMap().put(PRESS, Actions.unnamed(() -> button.doClick(0)));
         }
     }
 
-    private void bind(int keyCode, String name, Runnable action) {
-        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(keyCode, 0), name);
+    private void bind(KeyStroke stroke, String name, Runnable action) {
+        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, name);
         getActionMap().put(name, Actions.unnamed(action));
     }
 

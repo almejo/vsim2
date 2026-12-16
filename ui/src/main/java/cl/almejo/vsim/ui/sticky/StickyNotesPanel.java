@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.canvas.DrawnBounds;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -14,7 +15,6 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.KeyStroke;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
@@ -25,7 +25,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Collections;
@@ -77,7 +76,7 @@ public final class StickyNotesPanel extends JPanel {
                 }
             }
         });
-        list.getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "chooseNote");
+        list.getInputMap(WHEN_FOCUSED).put(StandardKeys.ENTER, "chooseNote");
         list.getActionMap().put("chooseNote", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent event) {

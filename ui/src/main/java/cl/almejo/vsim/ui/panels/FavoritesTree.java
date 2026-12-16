@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.PalettePanel.StarState;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 
 import javax.swing.AbstractAction;
 import javax.swing.JTree;
@@ -14,7 +15,6 @@ import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -48,9 +48,8 @@ final class FavoritesTree extends JTree {
                 hoverAt(Optional.empty());
             }
         });
-        getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_F10, InputEvent.SHIFT_DOWN_MASK),
-                "palette.contextMenu");
-        getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_CONTEXT_MENU, 0), "palette.contextMenu");
+        getInputMap().put(FixedKeys.SHIFT_F10, "palette.contextMenu");
+        getInputMap().put(FixedKeys.CONTEXT_MENU, "palette.contextMenu");
         getActionMap().put("palette.contextMenu", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent event) {

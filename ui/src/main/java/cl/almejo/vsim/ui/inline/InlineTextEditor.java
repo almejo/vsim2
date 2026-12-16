@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.paint.TextFonts;
 import cl.almejo.vsim.ui.panels.MouseClicks;
 import cl.almejo.vsim.ui.panels.TextChanges;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -195,10 +196,10 @@ public final class InlineTextEditor {
     }
 
     private void installFieldKeys() {
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), CONFIRM);
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), CANCEL);
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), NEXT_SUGGESTION);
-        field.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0),
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ENTER, CONFIRM);
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE, CANCEL);
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.DOWN, NEXT_SUGGESTION);
+        field.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.UP,
                 PREVIOUS_SUGGESTION);
         field.getActionMap().put(CONFIRM, Actions.unnamed(this::confirmOrTakeSuggestion));
         field.getActionMap().put(CANCEL, Actions.unnamed(this::cancel));
@@ -207,11 +208,11 @@ public final class InlineTextEditor {
     }
 
     private void installAreaKeys() {
-        area.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), CONFIRM);
+        area.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ENTER, CONFIRM);
         area.getInputMap(JComponent.WHEN_FOCUSED).put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK), DefaultEditorKit.insertBreakAction);
-        area.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), CANCEL);
-        area.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0), NOTHING);
+                StandardKeys.SHIFT_ENTER, DefaultEditorKit.insertBreakAction);
+        area.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE, CANCEL);
+        area.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.TAB, NOTHING);
         area.getActionMap().put(CONFIRM, Actions.unnamed(this::confirm));
         area.getActionMap().put(CANCEL, Actions.unnamed(this::cancel));
         area.getActionMap().put(NOTHING, Actions.unnamed(() -> { }));

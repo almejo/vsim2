@@ -8,7 +8,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
-import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -280,7 +280,7 @@ final class TerminalWindowContent extends JPanel {
 
         @Override
         public boolean isPaste(KeyStroke stroke) {
-            return stroke.equals(KeyStroke.getKeyStroke(KeyEvent.VK_V, ShortcutCatalog.menuMask()));
+            return stroke.equals(StandardKeys.PASTE);
         }
     }
 }

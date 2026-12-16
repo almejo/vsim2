@@ -25,6 +25,8 @@ import cl.almejo.vsim.ui.paint.MemoryLights;
 import cl.almejo.vsim.ui.panels.ModalDialogs;
 import cl.almejo.vsim.ui.search.FindIcons;
 import cl.almejo.vsim.ui.search.SearchField;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.InstanceNames;
 import com.formdev.flatlaf.util.UIScale;
@@ -44,7 +46,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -56,9 +57,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
-import java.awt.Toolkit;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -213,14 +211,13 @@ public final class MemoryEditorDialog {
         content.add(north, BorderLayout.NORTH);
         content.add(new JScrollPane(table), BorderLayout.CENTER);
         content.add(buildSouth(), BorderLayout.SOUTH);
-        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, KeyStroke.getKeyStroke(KeyEvent.VK_G, shortcutMask()),
+        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, FixedKeys.MEMORY_GO_TO,
                 "memory.goTo", this::askGoTo);
-        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, KeyStroke.getKeyStroke(KeyEvent.VK_F, shortcutMask()),
+        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, StandardKeys.FIND,
                 "memory.find", this::openFind);
-        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0),
+        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, FixedKeys.MEMORY_FIND_NEXT,
                 "memory.find.next", this::findNextOpeningTheBar);
-        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW,
-                KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK),
+        Keys.bind(content, JComponent.WHEN_IN_FOCUSED_WINDOW, FixedKeys.MEMORY_FIND_PREVIOUS,
                 "memory.find.previous", this::findPreviousOpeningTheBar);
         model.addTableModelListener(event -> refreshFindCount());
 
@@ -280,11 +277,6 @@ public final class MemoryEditorDialog {
                 String.valueOf(model.words())) + " × " + model.width();
     }
 
-    private static int shortcutMask() {
-        return GraphicsEnvironment.isHeadless() ? InputEvent.CTRL_DOWN_MASK
-                : Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
-    }
-
     /**
      * Sizes every column from the widest text it shows now: the words from the widest value of the shown base (and the
      * header), with the font the cells are painted in. The row scrolls sideways when it no longer fits (the grid keeps
@@ -332,17 +324,14 @@ public final class MemoryEditorDialog {
             }
         });
         resizeColumns();
-        table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_C, shortcutMask()), "copy");
+        table.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.COPY, "copy");
         table.getActionMap().put("copy", Actions.unnamed(this::copySelection));
-        table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_V, shortcutMask()), "paste");
+        table.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.PASTE, "paste");
         table.getActionMap().put("paste", Actions.unnamed(this::pasteAtSelection));
-        table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, shortcutMask()),
-                "memory.undo");
+        table.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.UNDO, "memory.undo");
         table.getActionMap().put("memory.undo", Actions.unnamed(this::undo));
-        for (int modifiers : new int[]{shortcutMask(), shortcutMask() | InputEvent.SHIFT_DOWN_MASK}) {
-            int key = (modifiers & InputEvent.SHIFT_DOWN_MASK) != 0 ? KeyEvent.VK_Z : KeyEvent.VK_Y;
-            table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(key, modifiers), "memory.redo");
-        }
+        table.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.REDO, "memory.redo");
+        table.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.REDO_WITH_SHIFT, "memory.redo");
         table.getActionMap().put("memory.redo", Actions.unnamed(this::redo));
     }
 
@@ -878,14 +867,14 @@ public final class MemoryEditorDialog {
         left.add(next);
         findBar.add(left, BorderLayout.CENTER);
         findBar.add(closeButton, BorderLayout.EAST);
-        Keys.bindWhenFocused(findField, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "memory.find.next",
+        Keys.bindWhenFocused(findField, StandardKeys.ENTER, "memory.find.next",
                 this::findNext);
-        Keys.bindWhenFocused(findField, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK),
+        Keys.bindWhenFocused(findField, StandardKeys.SHIFT_ENTER,
                 "memory.find.previous", this::findPrevious);
-        Keys.bindWhenFocused(findField, KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0), "memory.find.next", this::findNext);
-        Keys.bindWhenFocused(findField, KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK),
+        Keys.bindWhenFocused(findField, FixedKeys.MEMORY_FIND_NEXT, "memory.find.next", this::findNext);
+        Keys.bindWhenFocused(findField, FixedKeys.MEMORY_FIND_PREVIOUS,
                 "memory.find.previous", this::findPrevious);
-        Keys.bindWhenFocused(findField, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "memory.find.close",
+        Keys.bindWhenFocused(findField, StandardKeys.ESCAPE, "memory.find.close",
                 this::closeFind);
     }
 

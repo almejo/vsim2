@@ -13,6 +13,8 @@ import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.ContentDeletion;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
+import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.sticky.StickyCloseConfirmation;
 import cl.almejo.vsim.ui.sticky.StickyPart;
 import cl.almejo.vsim.ui.tools.CanvasCursor;
@@ -154,7 +156,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
     private boolean aloneOnRelease;
 
     /** The diagram's key for {@link #editTextAction()}, as F2 is the circuit's «Etiqueta…». */
-    private static final KeyStroke EDIT_TEXT_KEY = KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0);
+    private static final KeyStroke EDIT_TEXT_KEY = ShortcutCatalog.defaultStroke("edit.label");
 
     MachineTool(MachineCanvas canvas, MachinePalette palette, MachineInlineEditor inline,
                 Consumer<String> notices) {
@@ -179,7 +181,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
         KeyAdapter keys = new SelectionKeys(mouse);
         canvas.addKeyListener(keys);
         canvas.showGestures(this);
-        canvas.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), CANCEL);
+        canvas.getInputMap(JComponent.WHEN_FOCUSED).put(StandardKeys.ESCAPE, CANCEL);
         canvas.getActionMap().put(CANCEL, Actions.unnamed(this::cancel));
         canvas.getInputMap(JComponent.WHEN_FOCUSED).put(EDIT_TEXT_KEY, EDIT_TEXT);
         canvas.getActionMap().put(EDIT_TEXT, editText);
@@ -195,7 +197,7 @@ final class MachineTool implements MachineCanvas.Gestures, ContentDeletion {
         canvas.removeMouseMotionListener(mouse);
         canvas.removeKeyListener(keys);
         canvas.showGestures(MachineCanvas.Gestures.NONE);
-        canvas.getInputMap(JComponent.WHEN_FOCUSED).remove(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0));
+        canvas.getInputMap(JComponent.WHEN_FOCUSED).remove(StandardKeys.ESCAPE);
         canvas.getInputMap(JComponent.WHEN_FOCUSED).remove(EDIT_TEXT_KEY);
         canvas.getActionMap().remove(CANCEL);
         canvas.getActionMap().remove(EDIT_TEXT);

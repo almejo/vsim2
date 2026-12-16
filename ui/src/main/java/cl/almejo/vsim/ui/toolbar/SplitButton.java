@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.toolbar;
 
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
+import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.AbstractButton;
@@ -14,7 +15,6 @@ import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JToggleButton;
-import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -22,7 +22,6 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.KeyEvent;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -251,7 +250,7 @@ public final class SplitButton extends JComponent {
         arrowButton.setPreferredSize(new Dimension(UIScale.scale(ARROW_WIDTH), mainButton.getPreferredSize().height));
         arrowButton.addActionListener(event -> openPopup());
         arrowButton.getInputMap(JComponent.WHEN_FOCUSED)
-                .put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, KeyEvent.ALT_DOWN_MASK), OPEN_MODES);
+                .put(FixedKeys.OPEN_SPLIT_BUTTON_MENU, OPEN_MODES);
         arrowButton.getActionMap().put(OPEN_MODES, Actions.unnamed(this::openPopup));
         add(mainButton, BorderLayout.CENTER);
         add(arrowButton, BorderLayout.EAST);
