@@ -29,6 +29,9 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
     private static final Color DEFAULT_MEMORY_WRITE = new Color(0xF57C00);
     private static final Color NOW_ON_DARK = new Color(0xD96666);
     private static final Color NOW_ON_LIGHT = new Color(0xA83232);
+    private static final Color[] OFF_GREYS = {new Color(0x9AA1AB), new Color(0x6B7280), new Color(0xC4C9D1),
+        new Color(0x4B5563)};
+    private static final double OFF_CONTRAST = 3.5;
 
     /**
      * A scheme whose pins are drawn like its outlines ({@code pad = componentStroke}) and whose memory activity has
@@ -237,6 +240,24 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
      */
     public Color waveNow() {
         return ReadableColors.perceivedBrightness(diagramBackground) < 0.5 ? NOW_ON_DARK : NOW_ON_LIGHT;
+    }
+
+    /**
+     * The grey of the handle of «now» (and its line) while it cannot be used, the history being off: the first of a
+     * mid grey, a darker one, a lighter one and a deeper one that reads on the scheme's diagram background, or the
+     * best of them when none does.
+     */
+    public Color waveNowOff() {
+        Color best = OFF_GREYS[0];
+        for (Color grey : OFF_GREYS) {
+            if (ReadableColors.contrast(grey, diagramBackground) >= OFF_CONTRAST) {
+                return grey;
+            }
+            if (ReadableColors.contrast(grey, diagramBackground) > ReadableColors.contrast(best, diagramBackground)) {
+                best = grey;
+            }
+        }
+        return best;
     }
 
     /**

@@ -37,6 +37,7 @@ public final class TimeAxis {
     private double startTime;
     private int width;
     private boolean following = true;
+    private boolean held;
     private OptionalLong cursor = OptionalLong.empty();
 
     /** Pixels per simulation unit. */
@@ -89,10 +90,24 @@ public final class TimeAxis {
      * and shrinks with the distance to the head, so nothing jumps when going back starts or ends.
      */
     public void follow(long now, long head) {
-        if (following) {
+        if (following && !held) {
             double visible = width / scale;
             startTime = now - visible + Math.clamp((double) head - now, 0, visible * LATER_SHARE);
         }
+    }
+
+    /** While held (a drag of the line of now), {@link #follow} moves nothing; {@link #isFollowing} does not change. */
+    public void hold() {
+        held = true;
+    }
+
+    /** Lets {@link #follow} move the view again, as before {@link #hold}. */
+    public void release() {
+        held = false;
+    }
+
+    public boolean isHeld() {
+        return held;
     }
 
     /** «Seguir» on or off; turning it on takes effect at the next {@link #follow}. */

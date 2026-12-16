@@ -101,7 +101,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
             graphics2D.setColor(panel.scheme().diagramBackground());
             graphics2D.fillRect(0, 0, getWidth(), getHeight());
             WaveformPainter.paint(graphics2D, panel.displayed(), panel.channelIds(), axis, getWidth(),
-                    panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors());
+                    panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors(), panel.marks());
             if (showsEmptyHint()) {
                 paintEmptyHint(graphics2D);
             }
