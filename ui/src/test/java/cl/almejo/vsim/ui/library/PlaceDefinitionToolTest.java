@@ -48,15 +48,15 @@ class PlaceDefinitionToolTest {
         }
     }
 
-    private static PlaceDefinitionTool.Extras extras(boolean enterPlaced) {
+    private static PlaceDefinitionTool.Extras extras(PlaceDefinitionTool.AfterPlacing afterPlacing) {
         return PlaceDefinitionTool.Extras.of("command.convertMachine", "Click to place", "Nothing was added",
-                enterPlaced);
+                afterPlacing);
     }
 
     @Test
     void whileActiveItSaysWhatToDoAndEndingWithoutPlacingSaysNothingWasAdded() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
-            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras(false));
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras(PlaceDefinitionTool.AfterPlacing.STAY));
             context.setTool(tool);
 
             assertThat(tool.gesturePhrase(context)).isEqualTo("Click to place");
@@ -70,9 +70,10 @@ class PlaceDefinitionToolTest {
     @Test
     void placingKeepsItsOwnUndoLabelAndNeverSaysItWasCancelledNotEvenInOtherPanesTools() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
-            PlaceDefinitionTool.Extras extras = extras(false);
-            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras);
-            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras);
+            PlaceDefinitionTool.Extras extras = extras(PlaceDefinitionTool.AfterPlacing.STAY);
+            PlaceDefinitionTool.Settled settled = new PlaceDefinitionTool.Settled();
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras, settled);
+            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras, settled);
 
             tool.mousePressed(context, TestToolContext.at(10, 10));
             tool.deactivated(context);
@@ -87,7 +88,7 @@ class PlaceDefinitionToolTest {
     @Test
     void theNewPiecesTabOpensAfterPlacingWhenAsked() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
-            new PlaceDefinitionTool(doubleInverter, extras(true))
+            new PlaceDefinitionTool(doubleInverter, extras(PlaceDefinitionTool.AfterPlacing.OPEN_ITS_TAB))
                     .mousePressed(context, TestToolContext.at(10, 10));
 
             assertThat(context.entered).isNotNull();
@@ -162,12 +163,13 @@ class PlaceDefinitionToolTest {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
             CircuitDocument document = context.openDocument().document();
             java.util.List<Integer> placedWhenAsked = new java.util.ArrayList<>();
-            PlaceDefinitionTool.Extras extras = extras(false).refusingWhen(() -> {
+            PlaceDefinitionTool.Extras extras = extras(PlaceDefinitionTool.AfterPlacing.STAY).refusingWhen(() -> {
                 placedWhenAsked.add(document.components().size() + document.definitions().size());
                 return Optional.of("Changed meanwhile");
             });
-            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras);
-            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras);
+            PlaceDefinitionTool.Settled settled = new PlaceDefinitionTool.Settled();
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras, settled);
+            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras, settled);
             context.setTool(tool);
 
             tool.mousePressed(context, TestToolContext.at(10, 10));
@@ -185,9 +187,10 @@ class PlaceDefinitionToolTest {
     @Test
     void theCancelIsToldOnceWhicheverPaneEndsFirst() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
-            PlaceDefinitionTool.Extras extras = extras(false);
-            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras);
-            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras);
+            PlaceDefinitionTool.Extras extras = extras(PlaceDefinitionTool.AfterPlacing.STAY);
+            PlaceDefinitionTool.Settled settled = new PlaceDefinitionTool.Settled();
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras, settled);
+            PlaceDefinitionTool otherPane = new PlaceDefinitionTool(doubleInverter, extras, settled);
 
             otherPane.deactivated(context);
             tool.deactivated(context);
@@ -199,7 +202,7 @@ class PlaceDefinitionToolTest {
     @Test
     void shiftCopiesTellNoCancelAfterTheFirstWasPlaced() {
         try (TestToolContext context = TestToolContext.withNewDocument()) {
-            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras(false));
+            PlaceDefinitionTool tool = new PlaceDefinitionTool(doubleInverter, extras(PlaceDefinitionTool.AfterPlacing.STAY));
             context.setTool(tool);
 
             tool.mousePressed(context, TestToolContext.event(0, 0, CanvasMouseEvent.PRIMARY, 1, true));

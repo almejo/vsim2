@@ -25,18 +25,18 @@ final class MachinePlacing {
 
     /** The three ways to get a component to place: its undo step, its cancel sentence and what happens after. */
     enum Kind {
-        CONVERT("command.convertMachine", "machine.place.cancelled.convert", false),
-        DUPLICATE("command.duplicateMachine", "machine.place.cancelled.duplicate", false),
-        INFER("command.inferMachine", "machine.place.cancelled.infer", true);
+        CONVERT("command.convertMachine", "machine.place.cancelled.convert", PlaceDefinitionTool.AfterPlacing.STAY),
+        DUPLICATE("command.duplicateMachine", "machine.place.cancelled.duplicate", PlaceDefinitionTool.AfterPlacing.STAY),
+        INFER("command.inferMachine", "machine.place.cancelled.infer", PlaceDefinitionTool.AfterPlacing.OPEN_ITS_TAB);
 
         private final String undoLabel;
         private final String cancelledKey;
-        private final boolean enterPlaced;
+        private final PlaceDefinitionTool.AfterPlacing afterPlacing;
 
-        Kind(String undoLabel, String cancelledKey, boolean enterPlaced) {
+        Kind(String undoLabel, String cancelledKey, PlaceDefinitionTool.AfterPlacing afterPlacing) {
             this.undoLabel = undoLabel;
             this.cancelledKey = cancelledKey;
-            this.enterPlaced = enterPlaced;
+            this.afterPlacing = afterPlacing;
         }
     }
 
@@ -61,7 +61,7 @@ final class MachinePlacing {
                 shown.openDocument().circuit().document()::definition);
         PlaceDefinitionTool.Extras extras = PlaceDefinitionTool.Extras.of(kind.undoLabel,
                 Messages.format("machine.place.hint", definition.name()),
-                Messages.format(kind.cancelledKey, definition.name()), kind.enterPlaced, alongside)
+                Messages.format(kind.cancelledKey, definition.name()), kind.afterPlacing, alongside)
                 .refusingWhen(refusal);
         PlaceDefinitionTool.arm(shown, bundle, extras);
     }
