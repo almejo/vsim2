@@ -661,7 +661,8 @@ class WaveformPanelTest {
             }
         }
         assertThat(outlinePixels).isPositive();
-        assertThat(new Color(image.getRGB(middle, ruler.getHeight() - 1))).isNotEqualTo(panel.scheme().diagramBackground());
+        assertThat(new Color(image.getRGB(middle, ruler.getHeight() - 1)))
+                .isNotEqualTo(panel.scheme().diagramBackground());
     }
 
     @Test

@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.waveform;
 
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.machine.StateColor;
-import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
 import cl.almejo.vsim.ui.actions.Actions;
@@ -379,15 +378,12 @@ public final class WaveformPanel extends JPanel {
 
     /**
      * What the painters need besides the snapshot: now, at the mouse while it is dragged; usable while the history is
-     * on and there are rows to see it move in; its oldest instant and the newest simulated one; whether the pointer is
-     * over now, and drags it.
+     * on and there are rows to see it move in; the part it does not reach and the newest instant simulated; whether the
+     * pointer is over now, and drags it.
      */
     WaveMarks marks() {
-        HistorySummary history = openDocument.latestHistory();
-        OptionalLong oldest = history.enabled()
-                ? history.oldest().map(position -> OptionalLong.of(position.time())).orElse(OptionalLong.empty())
-                : OptionalLong.empty();
-        return new WaveMarks(travel.now(), hasChannels() && travel.reasonAgainst().isEmpty(), isNowLit(), oldest,
+        return new WaveMarks(travel.now(), hasChannels() && travel.reasonAgainst().isEmpty(), isNowLit(),
+                WithoutHistory.of(displayed, channelIds(), travel.oldestSaved(), axis, axis.width()),
                 OptionalLong.of(displayed.headTime()), isDraggingNow());
     }
 
@@ -407,21 +403,21 @@ public final class WaveformPanel extends JPanel {
     }
 
     /** Whether a press at {@code point} of the plot or the ruler takes now: never out of sight, nor without rows. */
-    boolean grabsNow(Point point, boolean inRuler) {
+    boolean grabsNow(Point point, NowHandle.Zone zone) {
         int width = axis.width();
         int middle = WaveformPainter.nowMiddle(axis, travel.now(), width);
-        boolean besideIt = inRuler || probeAt(point.y).isPresent();
+        boolean besideIt = zone == NowHandle.Zone.RULER || probeAt(point.y).isPresent();
         return channels.hasChannels() && besideIt && middle >= 0 && middle <= width
-                && NowHandle.grabs(middle, point, inRuler);
+                && NowHandle.grabs(middle, point, zone);
     }
 
     /** A place of the plot or of the ruler, in its own pixels. */
-    private record Pointer(Point point, boolean inRuler) {
+    private record Pointer(Point point, NowHandle.Zone zone) {
     }
 
     /** The pointer is at {@code point} of the plot or the ruler: now lights up while it is over it. */
-    void pointerAt(Point point, boolean inRuler) {
-        movePointer(Optional.of(new Pointer(point, inRuler)));
+    void pointerAt(Point point, NowHandle.Zone zone) {
+        movePointer(Optional.of(new Pointer(point, zone)));
     }
 
     void pointerGone() {
@@ -438,7 +434,7 @@ public final class WaveformPanel extends JPanel {
 
     /** Whether the pointer is over now, asked at each paint: the line also moves under a still pointer. */
     private boolean isNowLit() {
-        return pointer.filter(at -> grabsNow(at.point(), at.inRuler())).isPresent();
+        return pointer.filter(at -> grabsNow(at.point(), at.zone())).isPresent();
     }
 
     /** What the pointer says over now: what dragging it does, or why it cannot be dragged. */
@@ -449,11 +445,6 @@ public final class WaveformPanel extends JPanel {
     /** The plot lost the focus, as when another window comes to the front: the release may never come. */
     void mouseMayBeLost() {
         nowDrag().loseTheMouse();
-    }
-
-    /** The part of the plot whose waves are older than the saved history. */
-    Optional<WaveformPainter.WithoutHistory> withoutHistory() {
-        return WaveformPainter.withoutHistory(displayed, channelIds(), marks(), axis, axis.width());
     }
 
     /** Channel id to the colours its values have, for the rows that have them (a machine's state row). */
@@ -674,7 +665,7 @@ public final class WaveformPanel extends JPanel {
      */
     String hoverText(double x, int y) {
         String text = valueAndTimeText(x, y);
-        return withoutHistory().filter(part -> part.contains(x)).isPresent()
+        return marks().withoutHistory().filter(part -> part.contains(x)).isPresent()
                 ? Messages.format("waveform.valueHover", Messages.text("waveform.noHistory"), text) : text;
     }
 

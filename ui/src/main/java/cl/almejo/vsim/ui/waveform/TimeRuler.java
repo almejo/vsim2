@@ -43,7 +43,7 @@ final class TimeRuler extends JComponent {
         this.panel = panel;
         setOpaque(true);
         ToolTipManager.sharedInstance().registerComponent(this);
-        new NowMouse(panel, this, true, Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)) {
+        new NowMouse(panel, this, NowHandle.Zone.RULER, Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)) {
             @Override
             void pressedElsewhere(MouseEvent press) {
                 dragX = press.getX();
@@ -72,7 +72,7 @@ final class TimeRuler extends JComponent {
 
     @Override
     public String getToolTipText(MouseEvent event) {
-        return panel.grabsNow(event.getPoint(), true) ? panel.nowToolTip() : panel.rulerToolTip();
+        return panel.grabsNow(event.getPoint(), NowHandle.Zone.RULER) ? panel.nowToolTip() : panel.rulerToolTip();
     }
 
     @Override

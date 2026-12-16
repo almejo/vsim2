@@ -17,6 +17,17 @@ import java.awt.geom.Path2D;
  */
 final class NowHandle {
 
+    /** Where now can be grabbed, and how far from it (px): its handle in the ruler, its line in a row of the plot. */
+    enum Zone {
+        RULER(18), ROWS(6);
+
+        private final int reach;
+
+        Zone(int reach) {
+            this.reach = reach;
+        }
+    }
+
     private static final int HALF_WIDTH = 8;
     /** From the top of the body to the bottom of the ruler. */
     private static final int BODY_TOP_ABOVE_RULER_BOTTOM = 15;
@@ -24,8 +35,6 @@ final class NowHandle {
     private static final int POINT_INTO_PLOT = 3;
     private static final int GRIP_SPACING = 3;
     private static final int GRIP_TOP_ABOVE_RULER_BOTTOM = 12;
-    private static final int GRAB_IN_RULER = 18;
-    private static final int GRAB_IN_ROW = 6;
     private static final float OUTLINE_WIDTH = 1.5f;
 
     private NowHandle() {
@@ -58,17 +67,16 @@ final class NowHandle {
 
     /**
      * Whether a press at {@code point} takes now: 18 px to each side of it in the ruler, 6 px in any row of the plot.
-     * Only the horizontal distance matters; the caller says in which of the two the point is.
+     * Only the horizontal distance matters; {@code zone} says in which of the two the point is.
      */
-    static boolean grabs(int nowMiddle, Point point, boolean inRuler) {
-        int reach = WaveformPainter.scaled(inRuler ? GRAB_IN_RULER : GRAB_IN_ROW);
-        return Math.abs(point.x - nowMiddle) <= reach;
+    static boolean grabs(int nowMiddle, Point point, Zone zone) {
+        return Math.abs(point.x - nowMiddle) <= WaveformPainter.scaled(zone.reach);
     }
 
     /**
      * Paints the handle on {@code graphics}, whose origin is the ruler's top-left (the plot paints the point's last
-     * pixels with its origin moved up by the ruler's height). Usable: solid in {@link ColorScheme#waveNow} with the grip
-     * in the waves' background; not usable: a grey outline over the background, with a grey grip, never hidden.
+     * pixels with its origin moved up by the ruler's height). Usable: solid in {@link ColorScheme#waveNow} with the
+     * grip in the waves' background; not usable: a grey outline over the background, with a grey grip, never hidden.
      */
     static void paint(Graphics2D graphics, ColorScheme scheme, WaveMarks marks, int nowMiddle, int plotWidth,
                       int rulerHeight) {

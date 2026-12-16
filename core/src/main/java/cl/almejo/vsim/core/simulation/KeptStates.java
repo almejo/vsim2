@@ -6,6 +6,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The engine states kept along the saved history while the user takes the simulation from one time to another
@@ -58,12 +59,12 @@ final class KeptStates {
     /** The span of photo {@code photo}, taken out of the ones held, which leave room for it; new when not held. */
     private Span take(int photo) {
         StepMark mark = history.photoMark(photo);
-        Span found = spans.stream().filter(span -> span.photoMark().equals(mark)).findFirst().orElse(null);
-        spans.remove(found);
+        Optional<Span> found = spans.stream().filter(span -> span.photoMark().equals(mark)).findFirst();
+        found.ifPresent(spans::remove);
         while (spans.size() >= SPANS) {
             spans.removeFirst();
         }
-        return found != null ? found : new Span(history.photo(photo));
+        return found.orElseGet(() -> new Span(history.photo(photo)));
     }
 
     /** Forgets every state. */

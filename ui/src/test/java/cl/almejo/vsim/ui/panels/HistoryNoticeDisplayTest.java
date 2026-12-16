@@ -1,8 +1,6 @@
-package cl.almejo.vsim.ui.stepping;
+package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
-import cl.almejo.vsim.ui.panels.CanvasNotice;
-import cl.almejo.vsim.ui.panels.StatusBar;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

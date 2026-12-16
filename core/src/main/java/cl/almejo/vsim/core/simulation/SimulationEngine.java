@@ -1206,12 +1206,12 @@ public final class SimulationEngine {
     }
 
     /**
-     * Goes to {@code time} in the saved history, backward or forward («arrastrar las ondas»): the engine ends as it was
-     * once everything that happened by then had, the inputs given at that very time included, and {@link #now()} is that
-     * time even between two events. A time before the oldest saved one or after the newest simulated one stops there; at
-     * the newest no future is left and the run goes on as if it had never gone back. Elsewhere going forward and new
-     * inputs work as after a {@link #rewind}. The states kept to go quickly from one time to another stay until
-     * {@link #releaseKeptStates()} or until the history loses what they are from.
+     * Goes to {@code time} in the saved history, backward or forward («arrastrar las ondas»): the engine ends as it
+     * was once everything that happened by then had, the inputs given at that very time included, and {@link #now()}
+     * is that time even between two events. A time before the oldest saved one or after the newest simulated one stops
+     * there; at the newest no future is left and the run goes on as if it had never gone back. Elsewhere going forward
+     * and new inputs work as after a {@link #rewind}. The states kept to go quickly from one time to another stay
+     * until {@link #releaseKeptStates()} or until the history loses what they are from.
      *
      * @return where it ended; empty with the history off, nothing touched
      */

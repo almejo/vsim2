@@ -135,12 +135,11 @@ class StepExtensionTest {
     }
 
     @Test
-    void theNoticesOfTheHistoryHaveOneDisplayPerViewWhateverTheOrderItsFeaturesAreInstalledIn() {
+    void theNoticesOfTheHistoryHaveOneDisplayPerView() {
         EditorView view = new EditorView(openDocument, services, NO_WINDOW);
         EditorView other = new EditorView(openDocument, services, NO_WINDOW);
         try {
-            assertThat(HistoryNoticeDisplay.of(view)).isSameAs(HistoryNoticeDisplay.of(view))
-                    .isNotSameAs(HistoryNoticeDisplay.of(other));
+            assertThat(view.historyNotices()).isSameAs(view.historyNotices()).isNotSameAs(other.historyNotices());
         } finally {
             other.dispose();
             view.dispose();

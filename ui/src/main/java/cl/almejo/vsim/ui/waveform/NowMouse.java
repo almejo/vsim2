@@ -17,17 +17,17 @@ abstract class NowMouse extends MouseAdapter {
 
     private final WaveformPanel panel;
     private final JComponent part;
-    private final boolean inRuler;
+    private final NowHandle.Zone zone;
     private final Cursor usualCursor;
     /** The press that took now, for a click on it: its place and its keys are the click's. */
     private MouseEvent pressOnNow;
     /** Whether the last press here was {@link #pressedElsewhere}: only then are the moves after it the part's own. */
     private boolean elsewhere;
 
-    NowMouse(WaveformPanel panel, JComponent part, boolean inRuler, Cursor usualCursor) {
+    NowMouse(WaveformPanel panel, JComponent part, NowHandle.Zone zone, Cursor usualCursor) {
         this.panel = Objects.requireNonNull(panel, "panel");
         this.part = Objects.requireNonNull(part, "part");
-        this.inRuler = inRuler;
+        this.zone = Objects.requireNonNull(zone, "zone");
         this.usualCursor = Objects.requireNonNull(usualCursor, "usualCursor");
         part.setCursor(usualCursor);
         part.addMouseListener(this);
@@ -64,7 +64,7 @@ abstract class NowMouse extends MouseAdapter {
         elsewhere = false;
         if (event.isPopupTrigger() && hasMenu()) {
             popupTriggered(event);
-        } else if (left && !event.isPopupTrigger() && panel.grabsNow(event.getPoint(), inRuler)) {
+        } else if (left && !event.isPopupTrigger() && panel.grabsNow(event.getPoint(), zone)) {
             pressOnNow = event;
             panel.plot().requestFocusInWindow(); // so Esc comes here during the drag
             panel.nowDrag().press(event.getX());
@@ -114,11 +114,11 @@ abstract class NowMouse extends MouseAdapter {
 
     private void showWhatItDoes(MouseEvent event) {
         if (part.contains(event.getPoint())) {
-            panel.pointerAt(event.getPoint(), inRuler);
+            panel.pointerAt(event.getPoint(), zone);
         } else {
             panel.pointerGone(); // let go out of here
         }
-        part.setCursor(panel.grabsNow(event.getPoint(), inRuler) ? cursorOverNow() : usualCursor);
+        part.setCursor(panel.grabsNow(event.getPoint(), zone) ? cursorOverNow() : usualCursor);
     }
 
     private Cursor cursorOverNow() {

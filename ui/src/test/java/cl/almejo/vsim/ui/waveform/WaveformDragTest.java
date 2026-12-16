@@ -10,6 +10,7 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
@@ -76,7 +77,8 @@ class WaveformDragTest {
             openDocument.pause();
             view = new EditorView(openDocument, new EditorServices(PainterRegistry.standard(),
                     new Appearance(ColorScheme.LIGHT), preferences, new ComponentLibrary(),
-                    List.of(new WaveformsExtension(NO_ANSWER, (parent, message) -> { }), new StepExtension())), NO_WINDOW);
+                    List.of(new WaveformsExtension(NO_ANSWER, (parent, message) -> { }), new StepExtension())),
+                    NO_WINDOW);
             panel = WaveformFeatures.of(view).orElseThrow().panel();
             panel.useDragTicker(ticker, ticker::now);
             new ProbeActions(openDocument).addSelection(List.of(toggle.id(), clock.id()));
@@ -318,7 +320,6 @@ class WaveformDragTest {
                 move.run();
                 settle();
 
-                assertThat(panel.axis().isHeld()).isFalse();
                 waitUntil(() -> followsFrom(start));
             });
         }
@@ -560,10 +561,10 @@ class WaveformDragTest {
             panel.axis().fit(-1_000, 4_000);
             javax.swing.JMenuItem before = jumpItem(panel.axis().xOf(-500));
             assertThat(before.isEnabled()).isFalse();
-            assertThat(before.getToolTipText()).isEqualTo(cl.almejo.vsim.ui.i18n.Messages.text("waveform.now.goHere.before"));
+            assertThat(before.getToolTipText()).isEqualTo(Messages.text("waveform.now.goHere.before"));
             javax.swing.JMenuItem after = jumpItem(panel.axis().xOf(3_000));
             assertThat(after.isEnabled()).isFalse();
-            assertThat(after.getToolTipText()).isEqualTo(cl.almejo.vsim.ui.i18n.Messages.text("waveform.now.goHere.after"));
+            assertThat(after.getToolTipText()).isEqualTo(Messages.text("waveform.now.goHere.after"));
             assertThat(jumpItem(panel.axis().xOf(1_000)).isEnabled()).isTrue();
 
             openDocument.setHistory(false, LIMITS);

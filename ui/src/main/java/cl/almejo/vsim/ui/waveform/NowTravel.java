@@ -15,6 +15,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import javax.swing.KeyStroke;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -118,7 +119,7 @@ final class NowTravel implements NowDrag.Stage {
         return openDocument.latestSnapshot().running() || openDocument.playingBackward() || stepped() || restarted();
     }
 
-    /** Whether a step moved the time since the last arrival; an input given at one instant (a paused click) does not. */
+    /** Whether a step moved the time since the last arrival: an input given at one instant (a paused click) is none. */
     private boolean stepped() {
         return openDocument.latestStep().filter(step -> step.result().time() != step.result().fromTime()).isPresent();
     }
@@ -129,11 +130,11 @@ final class NowTravel implements NowDrag.Stage {
     }
 
     /**
-     * Whether something served together with the last instant asked for took the simulation away from it. A history just
-     * cut or begun again limits where that instant is: arriving at its end is arriving.
+     * Whether something served together with the last instant asked for took the simulation away from it. A history
+     * just cut or begun again limits where that instant is: arriving at its end is arriving.
      */
     private boolean landedElsewhere(long landed) {
-        return history().oldest().isPresent()
+        return oldestSaved().isPresent()
                 && place.filter(line -> Math.clamp(line, oldest(), Math.max(oldest(), newest())) != landed).isPresent();
     }
 
@@ -153,9 +154,14 @@ final class NowTravel implements NowDrag.Stage {
         return place.orElseGet(() -> displayed.get().time());
     }
 
+    /** The oldest instant the history keeps; empty with none. */
+    OptionalLong oldestSaved() {
+        return history().oldest().map(oldest -> OptionalLong.of(oldest.time())).orElseGet(OptionalLong::empty);
+    }
+
     @Override
     public long oldest() {
-        return history().oldest().map(Position::time).orElseGet(this::now);
+        return oldestSaved().orElseGet(this::now);
     }
 
     @Override
@@ -183,15 +189,17 @@ final class NowTravel implements NowDrag.Stage {
 
     @Override
     public void started() {
-        begin(true);
+        begin();
+        cursorGoesAlong = axis.cursor().isPresent() && axis.cursor().getAsLong() == now();
     }
 
-    private void begin(boolean cursorMayGoAlong) {
+    /** The line stays where it is and the view is held; the cursor stays too unless the caller says otherwise. */
+    private void begin() {
         place = Optional.of(now());
         landing = Optional.empty();
         firstLanding = Optional.empty();
         axis.hold();
-        cursorGoesAlong = cursorMayGoAlong && axis.cursor().isPresent() && axis.cursor().getAsLong() == now();
+        cursorGoesAlong = false;
         clearingsBefore = clearings();
     }
 
@@ -200,11 +208,14 @@ final class NowTravel implements NowDrag.Stage {
      * saved instant, or after the newest simulated one. Empty when it can.
      */
     Optional<String> reasonAgainstJumpTo(long time) {
-        return reasonAgainst()
-                .or(() -> history().oldest().filter(oldest -> time < oldest.time())
-                        .map(oldest -> Messages.text("waveform.now.goHere.before")))
-                .or(() -> history().head().filter(head -> time > head.time())
-                        .map(head -> Messages.text("waveform.now.goHere.after")));
+        Optional<String> reason = reasonAgainst();
+        if (reason.isPresent()) {
+            return reason;
+        }
+        if (time < oldest()) {
+            return Optional.of(Messages.text("waveform.now.goHere.before"));
+        }
+        return time > newest() ? Optional.of(Messages.text("waveform.now.goHere.after")) : Optional.empty();
     }
 
     /**
@@ -212,7 +223,7 @@ final class NowTravel implements NowDrag.Stage {
      * not move, not even from now.
      */
     void jumpTo(long time) {
-        begin(false);
+        begin();
         goTo(time);
         ended(NowDrag.Interruption.NONE);
     }

@@ -30,10 +30,10 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
 /**
- * The traces of the waveform panel. Dragging the line of now moves the simulation ({@link NowMouse}). Click: select the row (Ctrl+clic and Mayús+clic as in the names) and put the
- * cursor (snapped to an edge); hover: «t = … · Δt = …», after the whole name of the state under the pointer in a
- * machine's state row; wheel: scroll time; Ctrl+wheel: zoom around the pointer; ← / → with focus: previous / next edge
- * of the last clicked selected row.
+ * The traces of the waveform panel. Dragging the line of now moves the simulation ({@link NowMouse}). Click: select the
+ * row (Ctrl+clic and Mayús+clic as in the names) and put the cursor (snapped to an edge); hover: «t = … · Δt = …»,
+ * after the whole name of the state under the pointer in a machine's state row; wheel: scroll time; Ctrl+wheel: zoom
+ * around the pointer; ← / → with focus: previous / next edge of the last clicked selected row.
  */
 final class WaveformPlot extends JComponent implements Scrollable {
 
@@ -58,7 +58,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
         setOpaque(true);
         setFocusable(true);
         ToolTipManager.sharedInstance().registerComponent(this);
-        new NowMouse(panel, this, false, Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)) {
+        new NowMouse(panel, this, NowHandle.Zone.ROWS, Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)) {
             @Override
             void pressedElsewhere(MouseEvent press) {
                 requestFocusInWindow();
@@ -119,7 +119,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
 
     @Override
     public String getToolTipText(MouseEvent event) {
-        return panel.grabsNow(event.getPoint(), false) ? panel.nowToolTip()
+        return panel.grabsNow(event.getPoint(), NowHandle.Zone.ROWS) ? panel.nowToolTip()
                 : panel.hoverText(event.getX(), event.getY());
     }
 
@@ -128,15 +128,16 @@ final class WaveformPlot extends JComponent implements Scrollable {
         TimeAxis axis = panel.axis();
         axis.setWidth(getWidth());
         axis.follow(panel.displayed().time(), panel.displayed().headTime());
+        WaveMarks marks = panel.marks();
         // Painting on a copy: WaveformPainter leaves its font, color and stroke on the graphics it is given.
         Graphics2D graphics2D = (Graphics2D) graphics.create();
         try {
             graphics2D.setColor(panel.scheme().diagramBackground());
             graphics2D.fillRect(0, 0, getWidth(), getHeight());
             WaveformPainter.paint(graphics2D, panel.displayed(), panel.channelIds(), axis, getWidth(),
-                    panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors(), panel.marks());
-            WaveFoot.paintNoHistoryLabel(graphics2D, panel.scheme(), panel.withoutHistory(), foot());
-            WaveFoot.paintTimeChip(graphics2D, panel.scheme(), panel.marks(), axis, foot(), getVisibleRect());
+                    panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors(), marks);
+            WaveFoot.paintNoHistoryLabel(graphics2D, panel.scheme(), marks.withoutHistory(), foot());
+            WaveFoot.paintTimeChip(graphics2D, panel.scheme(), marks, axis, foot(), getVisibleRect());
             if (showsEmptyHint()) {
                 paintEmptyHint(graphics2D);
             }

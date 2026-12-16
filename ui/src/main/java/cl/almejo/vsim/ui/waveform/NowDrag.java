@@ -70,7 +70,7 @@ final class NowDrag {
         void ended(Interruption why);
     }
 
-    /** {@code SPENT}: refused, cancelled, interrupted or the mouse lost, the button still down; the rest does nothing. */
+    /** {@code SPENT}: refused, cancelled, interrupted or the mouse lost, the button still down: the rest is ignored. */
     private enum Phase { IDLE, PRESSED, DRAGGING, SPENT }
 
     private final Stage stage;
@@ -165,6 +165,7 @@ final class NowDrag {
         past = Optional.empty();
         lastFrame = clock.getAsLong();
         stage.started();
+        sayALimitJustPassed();
         stage.goTo(placeUnderTheMouse()); // even where it is already: it pauses
         ticker.start(this::frame);
     }
@@ -214,7 +215,9 @@ final class NowDrag {
         long now = clock.getAsLong();
         long elapsed = Math.clamp(now - lastFrame, 0, LONGEST_FRAME_MILLISECONDS);
         lastFrame = now;
-        if (slideAtASide(elapsed)) {
+        double speed = sideSpeed();
+        if (speed != 0 && elapsed > 0) {
+            axis.slideBy(speed * elapsed);
             stage.viewMoved();
             follow();
         } else if (past.isPresent() || stage.now() < stage.oldest() || stage.now() > stage.newest()) {
@@ -223,37 +226,49 @@ final class NowDrag {
     }
 
     private void follow() {
+        sayALimitJustPassed();
         long place = placeUnderTheMouse();
         if (place != stage.now()) {
             stage.goTo(place);
         }
     }
 
-    /** The time under the mouse, within the plot and the saved history; a limit just passed is said. */
+    /** The time under the mouse, within the plot: the history may not reach it. */
+    private long timeUnderTheMouse() {
+        return Math.round(axis.timeAt(Math.clamp(pointer, 0, (double) axis.width())));
+    }
+
+    /** {@link #timeUnderTheMouse}, within the saved history. */
     private long placeUnderTheMouse() {
-        long asked = Math.round(axis.timeAt(Math.clamp(pointer, 0, (double) axis.width())));
-        long oldest = stage.oldest();
-        long newest = Math.max(oldest, stage.newest());
-        Optional<Limit> limit = asked < oldest ? Optional.of(Limit.OLDEST)
-                : asked > newest ? Optional.of(Limit.NEWEST) : Optional.empty();
+        return Math.clamp(timeUnderTheMouse(), stage.oldest(), Math.max(stage.oldest(), stage.newest()));
+    }
+
+    private Optional<Limit> limitUnderTheMouse() {
+        long time = timeUnderTheMouse();
+        if (time < stage.oldest()) {
+            return Optional.of(Limit.OLDEST);
+        }
+        return time > stage.newest() ? Optional.of(Limit.NEWEST) : Optional.empty();
+    }
+
+    private void sayALimitJustPassed() {
+        Optional<Limit> limit = limitUnderTheMouse();
         if (!limit.equals(past)) {
             past = limit;
             limit.ifPresent(stage::limitReached);
         }
-        return Math.clamp(asked, oldest, newest);
     }
 
-    /** Near a side, or past it, the view moves that way for {@code elapsed} milliseconds, up to the limit. */
-    private boolean slideAtASide(long elapsed) {
+    /**
+     * Pixels the view moves by itself in a millisecond, towards later times (negative: earlier), with the mouse near a
+     * side or past it; 0 away from the sides and once the limit of that side is in sight.
+     */
+    private double sideSpeed() {
         double into = intoTheSideItGoesTo();
         double beyond = WaveformPainter.scaled(BEYOND_THE_LIMIT);
         boolean somewhereToGo = into < 0 ? axis.xOf(stage.oldest()) < beyond
                 : into > 0 && axis.xOf(stage.newest()) > axis.width() - beyond;
-        if (!somewhereToGo || elapsed == 0) {
-            return false;
-        }
         int fastest = WaveformPainter.scaled(FASTEST_AT);
-        axis.slideBy(Math.clamp(into, -fastest, fastest) * elapsed * SIDE_SPEED);
-        return true;
+        return somewhereToGo ? Math.clamp(into, -fastest, fastest) * SIDE_SPEED : 0;
     }
 }

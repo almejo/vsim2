@@ -46,6 +46,7 @@ import cl.almejo.vsim.ui.paint.MemoryPainter;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.paint.TextFonts;
 import cl.almejo.vsim.ui.panels.FocusEvents;
+import cl.almejo.vsim.ui.panels.HistoryNoticeDisplay;
 import cl.almejo.vsim.ui.panels.PaletteEntry;
 import cl.almejo.vsim.ui.panels.PalettePanel;
 import cl.almejo.vsim.ui.panels.StatusBar;
@@ -155,6 +156,7 @@ public final class EditorView extends JPanel implements CanvasHost {
     private final ButtonGroup toolItems = new ButtonGroup();
     private final Map<JRadioButtonMenuItem, Class<? extends Tool>> toolTypes = new LinkedHashMap<>();
     private final StatusBar statusBar = new StatusBar();
+    private final HistoryNoticeDisplay historyNotices;
     private final ZoomControl zoomControl;
     private final SelectionMoves selectionMoves;
     private final InspectorPanel inspector = new InspectorPanel(viewFocus, () -> viewFocus.request(focusTarget()));
@@ -219,6 +221,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         this.keyboardCapture = new KeyboardCapture(openDocument.document());
         this.services = services;
         this.windowCommands = window;
+        this.historyNotices = new HistoryNoticeDisplay(statusBar, this::shownCanvas,
+                () -> Animations.enabled(services.preferences()));
         this.selectionMoves = new SelectionMoves(services.preferences(), statusBar::showNotice);
         CircuitCanvas canvas = newPane();
         this.canvasPanes = new CanvasPanes(this::newPane, canvas);
@@ -537,6 +541,8 @@ public final class EditorView extends JPanel implements CanvasHost {
     public SelectionActions selectionActions() { return selectionActions; }
     public PalettePanel palette() { return palette; }
     public StatusBar statusBar() { return statusBar; }
+    /** Where everything that says something about the history of the simulation says it. */
+    public HistoryNoticeDisplay historyNotices() { return historyNotices; }
 
     /** The zoom control of the status bar: it shows and drives the active pane (and holds «Escribir el zoom…»). */
     public ZoomControl zoomControl() { return zoomControl; }

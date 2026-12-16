@@ -12,10 +12,10 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
+import cl.almejo.vsim.ui.panels.HistoryNoticeDisplay;
 import cl.almejo.vsim.ui.problems.NetBlink;
 import cl.almejo.vsim.ui.problems.ProblemNavigator;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
-import cl.almejo.vsim.ui.stepping.HistoryNoticeDisplay;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import cl.almejo.vsim.ui.tools.SelectTool;
 import cl.almejo.vsim.ui.window.BottomDock;
@@ -68,7 +68,7 @@ public final class WaveformFeatures {
         this.panel = new WaveformPanel(openDocument, actions, () -> view.canvas().scheme(), prompt, this::showInCircuit,
                 this::hidePanel);
         panel.setAnimations(() -> Animations.enabled(view.services().preferences()));
-        this.historyNotices = HistoryNoticeDisplay.of(view);
+        this.historyNotices = view.historyNotices();
         panel.setNotices(historyNotices::show,
                 () -> new KeyBindings(view.services().preferences()).strokeFor("simulation.advance"));
         dock.setContent(panel);

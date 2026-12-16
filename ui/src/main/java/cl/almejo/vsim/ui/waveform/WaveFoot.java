@@ -13,8 +13,8 @@ import java.util.Optional;
 
 /**
  * What the waveforms write in the strip under their rows, free while the plot is taller than them, so no row's value is
- * covered: «sin historia» next to the edge of the saved history, and the time of now while it is dragged. Every size goes through
- * {@link WaveformPainter#scaled}.
+ * covered: «sin historia» next to the edge of the saved history, and the time of now while it is dragged. Every size
+ * goes through {@link WaveformPainter#scaled}.
  */
 final class WaveFoot {
 
@@ -28,8 +28,8 @@ final class WaveFoot {
      * «sin historia» in {@code foot} (the strip under the rows), ending at the edge of the hatched {@code part}; left
      * out when it does not fit there (the tooltip over that part says it).
      */
-    static void paintNoHistoryLabel(Graphics2D graphics, ColorScheme scheme,
-                                    Optional<WaveformPainter.WithoutHistory> part, Rectangle foot) {
+    static void paintNoHistoryLabel(Graphics2D graphics, ColorScheme scheme, Optional<WithoutHistory> part,
+                                    Rectangle foot) {
         if (part.isEmpty() || !useSmallFont(graphics)) {
             return;
         }

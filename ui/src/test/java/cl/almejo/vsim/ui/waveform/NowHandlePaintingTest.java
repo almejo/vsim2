@@ -19,6 +19,7 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,7 +81,17 @@ class NowHandlePaintingTest {
     }
 
     private static WaveMarks usable(long now) {
-        return new WaveMarks(now, true, false, OptionalLong.empty(), OptionalLong.empty(), false);
+        return new WaveMarks(now, true, false, Optional.empty(), OptionalLong.empty(), false);
+    }
+
+    /** What a history that keeps from {@code oldest} on does not reach of {@code trace}, recorded until 300. */
+    private static Optional<WithoutHistory> withoutHistory(OptionalLong oldest, Trace trace) {
+        return WithoutHistory.of(new WaveformSnapshot(1, 300, Map.of("a", trace)), List.of("a"), oldest, axis(), WIDTH);
+    }
+
+    private static WaveMarks withHistoryFrom(long oldest, Trace trace) {
+        return new WaveMarks(300, true, false, withoutHistory(OptionalLong.of(oldest), trace), OptionalLong.empty(),
+                false);
     }
 
     private static int count(BufferedImage image, Color color, int left, int right, int top, int bottom) {
@@ -105,12 +116,13 @@ class NowHandlePaintingTest {
         assertThat(new Color(image.getRGB(103, 20))).as("right grip mark").isEqualTo(scheme.diagramBackground());
         assertThat(new Color(image.getRGB(98, 20))).as("between the marks: solid").isEqualTo(scheme.waveNow());
         assertThat(new Color(image.getRGB(94, 20))).isEqualTo(scheme.waveNow());
-        assertThat(new Color(image.getRGB(94, 14))).as("above the body: the ruler").isEqualTo(scheme.diagramBackground());
+        assertThat(new Color(image.getRGB(94, 14))).as("above the body: the ruler")
+                .isEqualTo(scheme.diagramBackground());
     }
 
     @Test
     void aHandleThatCannotBeUsedIsAGreyOutlineReadableOnItsBackgroundInEverySchemeAndHidesNothing() {
-        WaveMarks off = new WaveMarks(100, false, false, OptionalLong.empty(), OptionalLong.empty(), false);
+        WaveMarks off = new WaveMarks(100, false, false, Optional.empty(), OptionalLong.empty(), false);
         for (String schemeId : ColorSchemes.ids()) {
             ColorScheme scheme = ColorSchemes.byId(schemeId).orElseThrow();
             BufferedImage image = ruler(100, off, scheme);
@@ -126,7 +138,7 @@ class NowHandlePaintingTest {
     @Test
     void theLineOfNowIsGreyWhenTheHandleCannotBeUsed() {
         ColorScheme scheme = ColorScheme.LIGHT;
-        WaveMarks off = new WaveMarks(100, false, false, OptionalLong.empty(), OptionalLong.empty(), false);
+        WaveMarks off = new WaveMarks(100, false, false, Optional.empty(), OptionalLong.empty(), false);
 
         assertThat(new Color(plot(axis(), off, scheme, 100).getRGB(100, 40))).isEqualTo(scheme.waveNowOff());
         assertThat(new Color(plot(axis(), usable(100), scheme, 100).getRGB(100, 40))).isEqualTo(scheme.waveNow());
@@ -167,7 +179,7 @@ class NowHandlePaintingTest {
     void theHatchIsBeforeTheOldestInstantAndNotAfterIt() {
         ColorScheme scheme = ColorScheme.LIGHT;
         TimeAxis axis = axis();
-        WaveMarks withHistory = new WaveMarks(300, true, false, OptionalLong.of(200), OptionalLong.empty(), false);
+        WaveMarks withHistory = withHistoryFrom(200, trace(0));
         BufferedImage hatched = plot(axis, withHistory, scheme, 300, trace(0));
         BufferedImage plain = plot(axis, usable(300), scheme, 300, trace(0));
 
@@ -182,8 +194,8 @@ class NowHandlePaintingTest {
     void thereIsNoHatchWhereThereAreNoWavesNorWhenTheHistoryReachesTheStart() {
         ColorScheme scheme = ColorScheme.LIGHT;
         TimeAxis axis = axis();
-        WaveMarks withHistory = new WaveMarks(300, true, false, OptionalLong.of(200), OptionalLong.empty(), false);
-        WaveMarks atZero = new WaveMarks(300, true, false, OptionalLong.of(0), OptionalLong.empty(), false);
+        WaveMarks withHistory = withHistoryFrom(200, trace(150));
+        WaveMarks atZero = withHistoryFrom(0, trace(0));
 
         assertThat(differences(plot(axis, withHistory, scheme, 300, trace(150)),
                 plot(axis, usable(300), scheme, 300, trace(150)), 0, 148)).as("no waves before 150").isZero();
@@ -195,8 +207,8 @@ class NowHandlePaintingTest {
     void theLineOfTheNewestInstantShowsOnlyWithAFuture() {
         ColorScheme scheme = ColorScheme.LIGHT;
         TimeAxis axis = axis();
-        WaveMarks withFuture = new WaveMarks(100, true, false, OptionalLong.empty(), OptionalLong.of(300), false);
-        WaveMarks noFuture = new WaveMarks(300, true, false, OptionalLong.empty(), OptionalLong.of(300), false);
+        WaveMarks withFuture = new WaveMarks(100, true, false, Optional.empty(), OptionalLong.of(300), false);
+        WaveMarks noFuture = new WaveMarks(300, true, false, Optional.empty(), OptionalLong.of(300), false);
 
         assertThat(count(plot(axis, withFuture, scheme, 300, trace(0)), scheme.waveEdge(), 299, 300, 45, 60))
                 .isPositive();
@@ -216,7 +228,8 @@ class NowHandlePaintingTest {
         graphics.dispose();
 
         assertThat(new Color(image.getRGB(84, 36))).as("16 px from the middle: inside").isEqualTo(scheme.waveNow());
-        assertThat(new Color(image.getRGB(66, 36))).as("beyond the 32 px of width").isEqualTo(scheme.diagramBackground());
+        assertThat(new Color(image.getRGB(66, 36))).as("beyond the 32 px of width")
+                .isEqualTo(scheme.diagramBackground());
     }
 
     @Test
@@ -239,10 +252,7 @@ class NowHandlePaintingTest {
         ColorScheme scheme = ColorScheme.LIGHT;
         graphics.setColor(scheme.diagramBackground());
         graphics.fillRect(0, 0, WIDTH, plotHeight);
-        WaveMarks marks = new WaveMarks(300, true, false, historyFrom, OptionalLong.empty(), false);
-        WaveformSnapshot snapshot = new WaveformSnapshot(1, 300, Map.of("a", trace(0)));
-        WaveFoot.paintNoHistoryLabel(graphics, scheme,
-                WaveformPainter.withoutHistory(snapshot, List.of("a"), marks, axis(), WIDTH),
+        WaveFoot.paintNoHistoryLabel(graphics, scheme, withoutHistory(historyFrom, trace(0)),
                 new Rectangle(0, ROWS_HEIGHT, WIDTH, plotHeight - ROWS_HEIGHT));
         graphics.dispose();
         return image;
@@ -272,7 +282,7 @@ class NowHandlePaintingTest {
     void theRowsOfThePlotAreNeverCoveredByTheLabel() {
         ColorScheme scheme = ColorScheme.LIGHT;
         TimeAxis axis = axis();
-        WaveMarks withHistory = new WaveMarks(300, true, false, OptionalLong.of(200), OptionalLong.empty(), false);
+        WaveMarks withHistory = withHistoryFrom(200, trace(0));
 
         assertThat(count(plot(axis, withHistory, scheme, 300, trace(0)), scheme.waveEdge(), 0, 198, 0,
                 ROWS_HEIGHT - 1)).isZero();
@@ -281,7 +291,7 @@ class NowHandlePaintingTest {
     private static BufferedImage withChip(int plotHeight, long now, boolean dragging) {
         BufferedImage image = new BufferedImage(WIDTH, plotHeight, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveMarks marks = new WaveMarks(now, true, false, OptionalLong.empty(), OptionalLong.empty(), dragging);
+        WaveMarks marks = new WaveMarks(now, true, false, Optional.empty(), OptionalLong.empty(), dragging);
         WaveFoot.paintTimeChip(graphics, ColorScheme.LIGHT, marks, axis(),
                 new Rectangle(0, ROWS_HEIGHT, WIDTH, plotHeight - ROWS_HEIGHT), new Rectangle(0, 0, WIDTH, plotHeight));
         graphics.dispose();

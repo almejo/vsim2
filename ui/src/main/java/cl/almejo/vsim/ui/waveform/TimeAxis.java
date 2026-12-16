@@ -106,10 +106,6 @@ public final class TimeAxis {
         held = false;
     }
 
-    public boolean isHeld() {
-        return held;
-    }
-
     /** «Seguir» on or off; turning it on takes effect at the next {@link #follow}. */
     public void setFollowing(boolean enabled) {
         following = enabled;

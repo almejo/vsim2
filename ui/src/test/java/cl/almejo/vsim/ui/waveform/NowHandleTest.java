@@ -48,27 +48,27 @@ class NowHandleTest {
 
     @Test
     void whatIsGrabbedIs18PixelsEachSideInTheRulerAndNotOneMore() {
-        assertThat(NowHandle.grabs(100, new Point(82, 10), true)).isTrue();
-        assertThat(NowHandle.grabs(100, new Point(118, 10), true)).isTrue();
-        assertThat(NowHandle.grabs(100, new Point(81, 10), true)).isFalse();
-        assertThat(NowHandle.grabs(100, new Point(119, 10), true)).isFalse();
+        assertThat(NowHandle.grabs(100, new Point(82, 10), NowHandle.Zone.RULER)).isTrue();
+        assertThat(NowHandle.grabs(100, new Point(118, 10), NowHandle.Zone.RULER)).isTrue();
+        assertThat(NowHandle.grabs(100, new Point(81, 10), NowHandle.Zone.RULER)).isFalse();
+        assertThat(NowHandle.grabs(100, new Point(119, 10), NowHandle.Zone.RULER)).isFalse();
     }
 
     @Test
     void whatIsGrabbedIs6PixelsEachSideInAnyRowAndNotOneMore() {
-        assertThat(NowHandle.grabs(100, new Point(94, 50), false)).isTrue();
-        assertThat(NowHandle.grabs(100, new Point(106, 50), false)).isTrue();
-        assertThat(NowHandle.grabs(100, new Point(93, 50), false)).isFalse();
-        assertThat(NowHandle.grabs(100, new Point(107, 50), false)).isFalse();
+        assertThat(NowHandle.grabs(100, new Point(94, 50), NowHandle.Zone.ROWS)).isTrue();
+        assertThat(NowHandle.grabs(100, new Point(106, 50), NowHandle.Zone.ROWS)).isTrue();
+        assertThat(NowHandle.grabs(100, new Point(93, 50), NowHandle.Zone.ROWS)).isFalse();
+        assertThat(NowHandle.grabs(100, new Point(107, 50), NowHandle.Zone.ROWS)).isFalse();
     }
 
     @Test
     void theGrabbedDistancesGrowWithTheInterfaceSize() {
         interfaceFont(26);
-        assertThat(NowHandle.grabs(200, new Point(164, 10), true)).isTrue();
-        assertThat(NowHandle.grabs(200, new Point(163, 10), true)).isFalse();
-        assertThat(NowHandle.grabs(200, new Point(212, 80), false)).isTrue();
-        assertThat(NowHandle.grabs(200, new Point(213, 80), false)).isFalse();
+        assertThat(NowHandle.grabs(200, new Point(164, 10), NowHandle.Zone.RULER)).isTrue();
+        assertThat(NowHandle.grabs(200, new Point(163, 10), NowHandle.Zone.RULER)).isFalse();
+        assertThat(NowHandle.grabs(200, new Point(212, 80), NowHandle.Zone.ROWS)).isTrue();
+        assertThat(NowHandle.grabs(200, new Point(213, 80), NowHandle.Zone.ROWS)).isFalse();
         assertThat(NowHandle.outline(200, 800, 60).getBounds().width).isEqualTo(32);
         interfaceFont(9.75f);
         assertThat(NowHandle.outline(100, 400, 22).getBounds().width).isBetween(11, 13);
