@@ -71,8 +71,8 @@ public final class NameChips extends JComponent {
             graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             graphics2D.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            Keycaps.paintOutlined(graphics2D, textFont(), scale(), names, false, 0, 0, WizardColors.highlight(),
-                    WizardColors.foreground());
+            Keycaps.paintOutlined(graphics2D, textFont(), scale(), names, false, 0, 0,
+                    new Keycaps.Ink(WizardColors.highlight(), WizardColors.foreground()));
         } finally {
             graphics2D.dispose();
         }

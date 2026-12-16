@@ -156,7 +156,8 @@ public final class PagePainter {
                 ? Optional.empty() : Optional.of(elements);
         SimulationSnapshot snapshot = showsValues ? input.snapshot() : withoutValues(input.netlistToken());
         return CircuitImage.of(input.document(), input.netlist(), input.netlistToken(), snapshot, input.registry(),
-                PainterRegistry.standard(), paperScheme(input.scheme()), only, includeStickyNotes)
+                new CircuitImage.Look(PainterRegistry.standard(), paperScheme(input.scheme())), only,
+                includeStickyNotes)
                 .map(PaintedImage.class::cast);
     }
 

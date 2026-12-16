@@ -287,7 +287,7 @@ final class TipPicture extends JComponent {
         painter.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(), PLATE_ALPHA));
         painter.fillRoundRect(x - plate, y - plate, width + 2 * plate, height + 2 * plate, 2 * plate, 2 * plate);
         Keycaps.paintOutlined(painter, keyFont(), BIG_KEY_SCALE, keys, !KeyNames.MAC_NOTATION, x, y,
-                ThemeColors.accent(), inkColour());
+                new Keycaps.Ink(ThemeColors.accent(), inkColour()));
     }
 
     private void paintArrow(Graphics2D painter, int centreX, int y) {

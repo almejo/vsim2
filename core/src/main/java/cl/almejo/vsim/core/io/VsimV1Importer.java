@@ -36,58 +36,67 @@ public final class VsimV1Importer {
             throw invalid("connections must be an array");
         }
         for (JsonNode gate : gates) {
-            if (!gate.isObject()) {
-                throw invalid("gate must be an object");
-            }
-            JsonNode typeNode = gate.path("type");
-            if (!typeNode.isTextual() || typeNode.asText().isBlank()) {
-                throw invalid("gate type must be a non-blank string");
-            }
-            String typeId = typeNode.asText();
-            // VSim 1 names its gates like VSim 2 did before format 4 (and2, nand3, not): same table.
-            Optional<LegacyGateMigration.Replacement> gateReplacement = LegacyGateMigration.replacement(typeId);
-            String newTypeId = gateReplacement.map(LegacyGateMigration.Replacement::typeId).orElse(typeId);
-            ComponentType type = registry.find(newTypeId).orElseThrow(() -> new CircuitFormatException(
-                    CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE, typeId));
-            JsonNode position = gate.path("position");
-            if (!position.isObject()) {
-                throw invalid("gate position must be an object");
-            }
-            JsonNode parameters = gate.path("parameters");
-            JsonNode text = parameters.path("text");
-            String label = (typeId.equals("switch") || typeId.equals("led")) && text.isTextual() ? text.asText() : "";
-            Map<String, Object> rawParameters = parameters(typeId, parameters);
-            gateReplacement.ifPresent(found -> rawParameters.putAll(found.parameters()));
-            try {
-                document.add(new Component(document.newComponentId(), type.id(),
-                        GridPoint.fromPixels(pixel(position, "x"), pixel(position, "y")),
-                        Rotation.R0,
-                        type.resolveParameters(rawParameters),
-                        label));
-            } catch (IllegalArgumentException exception) {
-                throw invalid(exception.getMessage(), exception);
-            }
+            importGate(document, gate);
         }
         for (JsonNode connection : connections) {
-            if (!connection.isObject()) {
-                throw invalid("connection must be an object");
-            }
-            int startX = pixel(connection, "xi");
-            int startY = pixel(connection, "yi");
-            int endX = pixel(connection, "xf");
-            int endY = pixel(connection, "yf");
-            try {
-                GridPoint start = GridPoint.fromPixels(startX, startY);
-                GridPoint end = GridPoint.fromPixels(endX, endY);
-                if (start.equals(end)) {
-                    continue;
-                }
-                document.add(new Wire(document.newWireId(), start, end));
-            } catch (IllegalArgumentException exception) {
-                throw invalid(exception.getMessage(), exception);
-            }
+            importConnection(document, connection);
         }
         return document;
+    }
+
+    private void importGate(CircuitDocument document, JsonNode gate) throws CircuitFormatException {
+        if (!gate.isObject()) {
+            throw invalid("gate must be an object");
+        }
+        JsonNode typeNode = gate.path("type");
+        if (!typeNode.isTextual() || typeNode.asText().isBlank()) {
+            throw invalid("gate type must be a non-blank string");
+        }
+        String typeId = typeNode.asText();
+        // VSim 1 names its gates like VSim 2 did before format 4 (and2, nand3, not): same table.
+        Optional<LegacyGateMigration.Replacement> gateReplacement = LegacyGateMigration.replacement(typeId);
+        String newTypeId = gateReplacement.map(LegacyGateMigration.Replacement::typeId).orElse(typeId);
+        ComponentType type = registry.find(newTypeId).orElseThrow(() -> new CircuitFormatException(
+                CircuitFormatException.Reason.UNKNOWN_COMPONENT_TYPE, typeId));
+        JsonNode position = gate.path("position");
+        if (!position.isObject()) {
+            throw invalid("gate position must be an object");
+        }
+        JsonNode parameters = gate.path("parameters");
+        JsonNode text = parameters.path("text");
+        String label = (typeId.equals("switch") || typeId.equals("led")) && text.isTextual() ? text.asText() : "";
+        Map<String, Object> rawParameters = parameters(typeId, parameters);
+        gateReplacement.ifPresent(found -> rawParameters.putAll(found.parameters()));
+        try {
+            document.add(new Component(document.newComponentId(), type.id(),
+                    GridPoint.fromPixels(pixel(position, "x"), pixel(position, "y")),
+                    Rotation.R0,
+                    type.resolveParameters(rawParameters),
+                    label));
+        } catch (IllegalArgumentException exception) {
+            throw invalid(exception.getMessage(), exception);
+        }
+    }
+
+    /** A wire from the connection's pixels; one whose ends fall on the same grid point adds nothing. */
+    private static void importConnection(CircuitDocument document, JsonNode connection)
+            throws CircuitFormatException {
+        if (!connection.isObject()) {
+            throw invalid("connection must be an object");
+        }
+        int startX = pixel(connection, "xi");
+        int startY = pixel(connection, "yi");
+        int endX = pixel(connection, "xf");
+        int endY = pixel(connection, "yf");
+        try {
+            GridPoint start = GridPoint.fromPixels(startX, startY);
+            GridPoint end = GridPoint.fromPixels(endX, endY);
+            if (!start.equals(end)) {
+                document.add(new Wire(document.newWireId(), start, end));
+            }
+        } catch (IllegalArgumentException exception) {
+            throw invalid(exception.getMessage(), exception);
+        }
     }
 
     private static int pixel(JsonNode parent, String field) throws CircuitFormatException {

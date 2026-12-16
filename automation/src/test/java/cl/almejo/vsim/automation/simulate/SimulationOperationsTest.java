@@ -232,8 +232,9 @@ class SimulationOperationsTest {
         RequestReport report = new RequestReport(RequestReport.Status.COMPLETED, snapshot, OptionalLong.empty(), 10,
                 3, List.of(), Optional.empty(), Optional.of(notice));
 
-        SimulationReceipt receipt = SimulationReceipt.of(DOCUMENT, VERSION, VERSION, 9, 1_000, report, List.of(),
-                List.of(), paused -> "Punto de parada «cuenta»: entrada = " + paused.arguments().getFirst());
+        SimulationReceipt receipt = SimulationReceipt.of(DOCUMENT, VERSION, VERSION, 9, 1_000, report,
+                new SimulationReceipt.Asked(List.of(), List.of()),
+                paused -> "Punto de parada «cuenta»: entrada = " + paused.arguments().getFirst());
 
         assertThat(receipt.lastPause()).contains(new PartPause("c4", "30",
                 "Punto de parada «cuenta»: entrada = 9"));

@@ -214,8 +214,8 @@ public final class EditService {
                     + "another way");
         }
         requireNoMachineUnderTest(circuit, planned);
-        PreparedEdit prepared = new PreparedEdit(request, task, circuit.version(), planned, content,
-                withMachinePieces(changesOf(content), planned, circuit.document()), circuit.document(), circuit.registry(), pieceWrite);
+        PreparedEdit prepared = new PreparedEdit(request, task, planned, content,
+                withMachinePieces(changesOf(content), planned, circuit.document()), circuit, pieceWrite);
         if (pieceWrite.isEmpty() && !prepared.changesNothing()) {
             // what commit would execute: a place that never takes it refuses now, so validate-only says so too
             circuit.requireAccepts(content);

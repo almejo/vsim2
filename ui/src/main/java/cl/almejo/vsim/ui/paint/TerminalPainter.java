@@ -124,8 +124,9 @@ public final class TerminalPainter implements ComponentPainter {
             scaled.scale(screen.getWidth() / natural.getWidth(), screen.getHeight() / natural.getHeight());
             TerminalLook look = TerminalLook.of(resolved);
             GlyphCache romGlyphs = TerminalTypes.externalGlyphs(resolved) ? glyphs : GlyphCache.EMPTY;
-            TerminalScreenPainter.paint(scaled, natural, Optional.of(frame), romGlyphs, frame.rows(), frame.columns(),
-                    size, look, colorsOf(look, scheme), TerminalMoment.still(TerminalAnimation.STILL));
+            TerminalScreenPainter.paint(scaled, new TerminalScreenPainter.Setting(natural, romGlyphs, frame.rows(),
+                    frame.columns(), size, look, colorsOf(look, scheme)), Optional.of(frame),
+                    TerminalMoment.still(TerminalAnimation.STILL));
         } finally {
             scaled.dispose();
         }

@@ -46,6 +46,8 @@ final class MachineTools {
         return EditTools.operation(kind, description).property("machine", name());
     }
 
+    // A flat list of the operations' schemas, in the order the tool documents them: it reads worse split in pieces.
+    @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     private static Map<String, Object> operations() {
         List<Map<String, Object>> kinds = List.of(
                 EditTools.operation("CreateMachine", "A machine (one initial state S0) and its piece at (x, y)")

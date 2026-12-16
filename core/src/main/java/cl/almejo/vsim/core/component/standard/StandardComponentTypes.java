@@ -190,6 +190,8 @@ public final class StandardComponentTypes {
         return registry;
     }
 
+    // A flat list of registrations in the order the catalogue shows them: it reads worse split in pieces.
+    @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     public static void registerAll(ComponentTypeRegistry registry) {
         for (LogicOperation operation : LogicOperation.values()) {
             registry.register(logicGate(operation));

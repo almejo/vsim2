@@ -106,7 +106,7 @@ final class FlowText {
     int paint(Graphics2D painter, Font font, int left, int top, int width, Color ink, Color fill) {
         return paint(painter, font, left, top, width, ink,
                 (capPainter, capFont, keys, x, capTop) -> Keycaps.paintSolid(capPainter, capFont, KEYCAP_SCALE, keys,
-                        !KeyNames.MAC_NOTATION, x, capTop, ink, fill));
+                        !KeyNames.MAC_NOTATION, x, capTop, new Keycaps.Ink(ink, fill)));
     }
 
     /**
@@ -118,7 +118,7 @@ final class FlowText {
                       Color keyInk) {
         return paint(painter, font, left, top, width, ink,
                 (capPainter, capFont, keys, x, capTop) -> Keycaps.paintOutlined(capPainter, capFont, KEYCAP_SCALE,
-                        keys, !KeyNames.MAC_NOTATION, x, capTop, keyColour, keyInk));
+                        keys, !KeyNames.MAC_NOTATION, x, capTop, new Keycaps.Ink(keyColour, keyInk)));
     }
 
     private int paint(Graphics2D painter, Font font, int left, int top, int width, Color ink, CapPainter caps) {

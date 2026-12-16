@@ -201,56 +201,70 @@ public final class LogisimWriter {
 
         private void writeShape(Element appearance, LogisimAppearance.Shape shape) {
             switch (shape) {
-                case LogisimAppearance.Rectangle rectangle -> {
-                    Element element = element(appearance, "rect");
-                    paint(element, rectangle.paint());
-                    numbers(element, "height", rectangle.height(), "width", rectangle.width(), "x", rectangle.x(),
-                            "y", rectangle.y());
-                    if (rectangle.cornerRadius() > 0) {
-                        numbers(element, "rx", rectangle.cornerRadius(), "ry", rectangle.cornerRadius());
-                    }
-                }
-                case LogisimAppearance.Oval oval -> {
-                    Element element = element(appearance, "ellipse");
-                    paint(element, oval.paint());
-                    element.setAttribute("cx", decimal(oval.x() + oval.width() / 2.0));
-                    element.setAttribute("cy", decimal(oval.y() + oval.height() / 2.0));
-                    element.setAttribute("rx", decimal(oval.width() / 2.0));
-                    element.setAttribute("ry", decimal(oval.height() / 2.0));
-                }
-                case LogisimAppearance.Line line -> {
-                    Element element = element(appearance, "line");
-                    paint(element, line.paint());
-                    numbers(element, "x1", line.from().x(), "x2", line.to().x(), "y1", line.from().y(), "y2",
-                            line.to().y());
-                }
-                case LogisimAppearance.Polyline polyline -> {
-                    Element element = element(appearance, polyline.closed() ? "polygon" : "polyline");
-                    paint(element, polyline.paint());
-                    element.setAttribute("points", String.join(" ", polyline.points().stream()
-                            .map(point -> point.x() + "," + point.y()).toList()));
-                }
-                case LogisimAppearance.Curve curve -> {
-                    Element element = element(appearance, "path");
-                    element.setAttribute("d", "M" + curve.from().x() + "," + curve.from().y() + " Q"
-                            + curve.control().x() + "," + curve.control().y() + " " + curve.to().x() + ","
-                            + curve.to().y());
-                    paint(element, curve.paint());
-                }
+                case LogisimAppearance.Rectangle rectangle -> writeRectangle(appearance, rectangle);
+                case LogisimAppearance.Oval oval -> writeOval(appearance, oval);
+                case LogisimAppearance.Line line -> writeLine(appearance, line);
+                case LogisimAppearance.Polyline polyline -> writePolyline(appearance, polyline);
+                case LogisimAppearance.Curve curve -> writeCurve(appearance, curve);
                 case LogisimAppearance.Text text -> writeText(appearance, text);
-                case LogisimAppearance.Port port -> {
-                    Element element = element(appearance, "circ-port");
-                    numbers(element, "height", port.height());
-                    element.setAttribute("pin", port.pin().x() + "," + port.pin().y());
-                    numbers(element, "width", port.width(), "x", port.x(), "y", port.y());
-                }
-                case LogisimAppearance.Anchor anchor -> {
-                    Element element = element(appearance, "circ-anchor");
-                    element.setAttribute("facing", anchor.facing());
-                    numbers(element, "height", anchor.height(), "width", anchor.width(), "x", anchor.x(), "y",
-                            anchor.y());
-                }
+                case LogisimAppearance.Port port -> writePort(appearance, port);
+                case LogisimAppearance.Anchor anchor -> writeAnchor(appearance, anchor);
             }
+        }
+
+        private void writeRectangle(Element appearance, LogisimAppearance.Rectangle rectangle) {
+            Element element = element(appearance, "rect");
+            paint(element, rectangle.paint());
+            numbers(element, "height", rectangle.height(), "width", rectangle.width(), "x", rectangle.x(),
+                    "y", rectangle.y());
+            if (rectangle.cornerRadius() > 0) {
+                numbers(element, "rx", rectangle.cornerRadius(), "ry", rectangle.cornerRadius());
+            }
+        }
+
+        private void writeOval(Element appearance, LogisimAppearance.Oval oval) {
+            Element element = element(appearance, "ellipse");
+            paint(element, oval.paint());
+            element.setAttribute("cx", decimal(oval.x() + oval.width() / 2.0));
+            element.setAttribute("cy", decimal(oval.y() + oval.height() / 2.0));
+            element.setAttribute("rx", decimal(oval.width() / 2.0));
+            element.setAttribute("ry", decimal(oval.height() / 2.0));
+        }
+
+        private void writeLine(Element appearance, LogisimAppearance.Line line) {
+            Element element = element(appearance, "line");
+            paint(element, line.paint());
+            numbers(element, "x1", line.from().x(), "x2", line.to().x(), "y1", line.from().y(), "y2",
+                    line.to().y());
+        }
+
+        private void writePolyline(Element appearance, LogisimAppearance.Polyline polyline) {
+            Element element = element(appearance, polyline.closed() ? "polygon" : "polyline");
+            paint(element, polyline.paint());
+            element.setAttribute("points", String.join(" ", polyline.points().stream()
+                    .map(point -> point.x() + "," + point.y()).toList()));
+        }
+
+        private void writeCurve(Element appearance, LogisimAppearance.Curve curve) {
+            Element element = element(appearance, "path");
+            element.setAttribute("d", "M" + curve.from().x() + "," + curve.from().y() + " Q"
+                    + curve.control().x() + "," + curve.control().y() + " " + curve.to().x() + ","
+                    + curve.to().y());
+            paint(element, curve.paint());
+        }
+
+        private void writePort(Element appearance, LogisimAppearance.Port port) {
+            Element element = element(appearance, "circ-port");
+            numbers(element, "height", port.height());
+            element.setAttribute("pin", port.pin().x() + "," + port.pin().y());
+            numbers(element, "width", port.width(), "x", port.x(), "y", port.y());
+        }
+
+        private void writeAnchor(Element appearance, LogisimAppearance.Anchor anchor) {
+            Element element = element(appearance, "circ-anchor");
+            element.setAttribute("facing", anchor.facing());
+            numbers(element, "height", anchor.height(), "width", anchor.width(), "x", anchor.x(), "y",
+                    anchor.y());
         }
 
         private void writeText(Element appearance, LogisimAppearance.Text text) {

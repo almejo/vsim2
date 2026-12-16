@@ -337,8 +337,8 @@ final class Scheduler {
             }
             momentSizes[momentIndex] = eventIndex - firstOfMoment;
         }
-        return new SchedulerState(now, eventsRun, timesRun, eventLimit, haltRequested, momentTimes, momentSizes, events,
-                driveValues);
+        return new SchedulerState(now, eventsRun, timesRun, eventLimit, haltRequested,
+                new SchedulerState.Queue(momentTimes, momentSizes, events, driveValues));
     }
 
     /**

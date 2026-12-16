@@ -59,6 +59,7 @@ import java.awt.Rectangle;
 import java.awt.Window;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -244,7 +245,20 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         addMouseWheelListener(mouseHandler);
         KeyHandler keyHandler = new KeyHandler();
         addKeyListener(keyHandler);
-        addFocusListener(new FocusAdapter() {
+        addFocusListener(focusListener(keyHandler));
+        setTransferHandler(new CanvasTransferHandler(this));
+        canvasDragOut.listenForDragExit();
+        addHierarchyListener(this::hierarchyChangedAbout);
+        frameTimer = new Timer(FRAME_MILLISECONDS, event -> refreshSnapshot());
+        antsTimer = new Timer(ANTS_MILLISECONDS, event -> animationTick());
+        problemPulseTimer = new Timer(ProblemPulse.TICK_MILLISECONDS, event -> problemPulseTick());
+        renderer.useMotionGate(() -> animations.getAsBoolean() && windowActive());
+        viewTravel.listenForUserMoves();
+    }
+
+    /** What the focus does to the canvas: the keys and gestures under way stop, the host hears about it. */
+    private FocusListener focusListener(KeyHandler keyHandler) {
+        return new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent event) {
                 keyboardFocusLost = false;
@@ -269,15 +283,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
                 }
                 host.canvasFocusLost(CircuitCanvas.this, Optional.ofNullable(event.getOppositeComponent()));
             }
-        });
-        setTransferHandler(new CanvasTransferHandler(this));
-        canvasDragOut.listenForDragExit();
-        addHierarchyListener(this::hierarchyChangedAbout);
-        frameTimer = new Timer(FRAME_MILLISECONDS, event -> refreshSnapshot());
-        antsTimer = new Timer(ANTS_MILLISECONDS, event -> animationTick());
-        problemPulseTimer = new Timer(ProblemPulse.TICK_MILLISECONDS, event -> problemPulseTick());
-        renderer.useMotionGate(() -> animations.getAsBoolean() && windowActive());
-        viewTravel.listenForUserMoves();
+        };
     }
 
     /**

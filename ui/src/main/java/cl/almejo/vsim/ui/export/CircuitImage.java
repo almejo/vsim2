@@ -47,23 +47,25 @@ public final class CircuitImage implements PaintedImage {
     /** Whether {@link #paint(Graphics2D, double)} writes the value above each bus (Ver ▸ «Valores de los buses»). */
     private final boolean busValues;
 
-    private CircuitImage(CircuitDocument document, Netlist netlist, long netlistToken, SimulationSnapshot snapshot,
-                         ComponentTypeRegistry registry, PainterRegistry painters, ColorScheme scheme,
-                         Bounds gridBounds) {
-        this(document, netlist, netlistToken, snapshot, registry, painters, scheme, gridBounds, true);
+    /** How an image looks: the painters of its parts and the colours they paint with. */
+    public record Look(PainterRegistry painters, ColorScheme scheme) {
     }
 
     private CircuitImage(CircuitDocument document, Netlist netlist, long netlistToken, SimulationSnapshot snapshot,
-                         ComponentTypeRegistry registry, PainterRegistry painters, ColorScheme scheme,
-                         Bounds gridBounds, boolean busValues) {
+                         ComponentTypeRegistry registry, Look look, Bounds gridBounds) {
+        this(document, netlist, netlistToken, snapshot, registry, look, gridBounds, true);
+    }
+
+    private CircuitImage(CircuitDocument document, Netlist netlist, long netlistToken, SimulationSnapshot snapshot,
+                         ComponentTypeRegistry registry, Look look, Bounds gridBounds, boolean busValues) {
         this.busValues = busValues;
         this.document = document;
         this.netlist = netlist;
         this.netlistToken = netlistToken;
         this.snapshot = snapshot;
         this.registry = registry;
-        this.painters = painters;
-        this.scheme = scheme;
+        this.painters = look.painters();
+        this.scheme = look.scheme();
         this.gridBounds = gridBounds;
     }
 
@@ -75,7 +77,7 @@ public final class CircuitImage implements PaintedImage {
                                             SimulationSnapshot snapshot, ComponentTypeRegistry registry,
                                             PainterRegistry painters, ColorScheme scheme,
                                             Optional<Set<ElementId>> only) {
-        return of(document, netlist, netlistToken, snapshot, registry, painters, scheme, only, false);
+        return of(document, netlist, netlistToken, snapshot, registry, new Look(painters, scheme), only, false);
     }
 
     /**
@@ -84,8 +86,7 @@ public final class CircuitImage implements PaintedImage {
      * the bounds) unless {@code includeStickyNotes}. Empty when there is nothing to paint.
      */
     public static Optional<CircuitImage> of(CircuitDocument document, Netlist netlist, long netlistToken,
-                                            SimulationSnapshot snapshot, ComponentTypeRegistry registry,
-                                            PainterRegistry painters, ColorScheme scheme,
+                                            SimulationSnapshot snapshot, ComponentTypeRegistry registry, Look look,
                                             Optional<Set<ElementId>> only, boolean includeStickyNotes) {
         Optional<Set<ElementId>> wanted = only;
         if (!includeStickyNotes && !document.stickyNotes().isEmpty()) {
@@ -93,14 +94,14 @@ public final class CircuitImage implements PaintedImage {
         }
         if (wanted.isEmpty()) {
             return CircuitBounds.of(document, registry).map(bounds ->
-                    new CircuitImage(document, netlist, netlistToken, snapshot, registry, painters, scheme,
+                    new CircuitImage(document, netlist, netlistToken, snapshot, registry, look,
                             withMargin(bounds)));
         }
         CircuitDocument copy = filtered(document, wanted.get());
         long copyToken = copyToken(copy, document, netlistToken);
         SimulationSnapshot copySnapshot = copySnapshot(snapshot, copyToken, netlistToken);
         return CircuitBounds.of(copy, registry).map(bounds ->
-                new CircuitImage(copy, netlist, copyToken, copySnapshot, registry, painters, scheme,
+                new CircuitImage(copy, netlist, copyToken, copySnapshot, registry, look,
                         withMargin(bounds)));
     }
 
@@ -122,21 +123,21 @@ public final class CircuitImage implements PaintedImage {
     public static CircuitImage ofRegion(CircuitDocument document, Netlist netlist, long netlistToken,
                                         SimulationSnapshot snapshot, ComponentTypeRegistry registry,
                                         PainterRegistry painters, ColorScheme scheme, Bounds region) {
-        return ofRegion(document, netlist, netlistToken, snapshot, registry, painters, scheme, region, false);
+        return ofRegion(document, netlist, netlistToken, snapshot, registry, new Look(painters, scheme), region,
+                false);
     }
 
     /** Like {@link #ofRegion} with the user's sticky notes painted when {@code includeStickyNotes}. */
     public static CircuitImage ofRegion(CircuitDocument document, Netlist netlist, long netlistToken,
-                                        SimulationSnapshot snapshot, ComponentTypeRegistry registry,
-                                        PainterRegistry painters, ColorScheme scheme, Bounds region,
-                                        boolean includeStickyNotes) {
+                                        SimulationSnapshot snapshot, ComponentTypeRegistry registry, Look look,
+                                        Bounds region, boolean includeStickyNotes) {
         if (includeStickyNotes || document.stickyNotes().isEmpty()) {
-            return new CircuitImage(document, netlist, netlistToken, snapshot, registry, painters, scheme, region);
+            return new CircuitImage(document, netlist, netlistToken, snapshot, registry, look, region);
         }
         CircuitDocument copy = filtered(document, withoutStickyNotes(document, Optional.empty()));
         long copyToken = copyToken(copy, document, netlistToken);
         return new CircuitImage(copy, netlist, copyToken, copySnapshot(snapshot, copyToken, netlistToken), registry,
-                painters, scheme, region);
+                look, region);
     }
 
     /**
@@ -148,7 +149,7 @@ public final class CircuitImage implements PaintedImage {
         CircuitDocument copy = filtered(document, ids);
         long copyToken = copyToken(copy, document, netlistToken);
         return new CircuitImage(copy, netlist, copyToken, copySnapshot(snapshot, copyToken, netlistToken), registry,
-                painters, scheme, gridBounds, busValues);
+                new Look(painters, scheme), gridBounds, busValues);
     }
 
     /**
@@ -156,8 +157,8 @@ public final class CircuitImage implements PaintedImage {
      * follow the canvas: with «Valores de los buses» off they leave the values out too).
      */
     public CircuitImage withBusValues(boolean paint) {
-        return new CircuitImage(document, netlist, netlistToken, snapshot, registry, painters, scheme, gridBounds,
-                paint);
+        return new CircuitImage(document, netlist, netlistToken, snapshot, registry, new Look(painters, scheme),
+                gridBounds, paint);
     }
 
     private static Bounds withMargin(Bounds circuitBounds) {

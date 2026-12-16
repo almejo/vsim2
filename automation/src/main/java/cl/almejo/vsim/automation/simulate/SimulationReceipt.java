@@ -67,6 +67,10 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
         }
     }
 
+    /** What the request asked: the inputs of a {@code set_inputs} and the pins of a {@code read_signals}. */
+    public record Asked(List<InputValue> inputs, List<ObservedPin> pins) {
+    }
+
     public SimulationReceipt {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(version, "version");
@@ -95,14 +99,14 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
     }
 
     /**
-     * {@link #of(DocumentId, DocumentVersion, DocumentVersion, long, int, RequestReport, List, List, Function)} with
+     * {@link #of(DocumentId, DocumentVersion, DocumentVersion, long, int, RequestReport, Asked, Function)} with
      * a part's pause said as its message key and arguments (for an editor without the user's words).
      */
     public static SimulationReceipt of(DocumentId document, DocumentVersion version, DocumentVersion currentVersion,
                                        long netlistToken, int eventBudget, RequestReport report,
                                        List<InputValue> asked, List<ObservedPin> observed) {
-        return of(document, version, currentVersion, netlistToken, eventBudget, report, asked, observed,
-                notice -> notice.messageKey() + " " + notice.arguments());
+        return of(document, version, currentVersion, netlistToken, eventBudget, report,
+                new Asked(asked, observed), notice -> notice.messageKey() + " " + notice.arguments());
     }
 
     /**
@@ -111,9 +115,10 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
      * {@code reasonOf} says a part's pause as the user reads it in the status bar.
      */
     public static SimulationReceipt of(DocumentId document, DocumentVersion version, DocumentVersion currentVersion,
-                                       long netlistToken, int eventBudget, RequestReport report,
-                                       List<InputValue> asked, List<ObservedPin> observed,
+                                       long netlistToken, int eventBudget, RequestReport report, Asked questions,
                                        Function<PauseNotice, String> reasonOf) {
+        List<InputValue> asked = questions.inputs();
+        List<ObservedPin> observed = questions.pins();
         List<InputResult> inputs = new ArrayList<>();
         List<InputOutcome> outcomes = report.inputs();
         for (int index = 0; index < asked.size(); index++) {

@@ -49,8 +49,9 @@ class StickyNotesInExportAndPrintTest {
         Netlist netlist = new NetlistCompiler(registry).compile(document);
         SimulationSnapshot snapshot = new SimulationSnapshot(1, document.revision(), 0, true, Map.of(), Map.of(),
                 List.of(), Optional.empty());
-        return CircuitImage.of(document, netlist, document.revision(), snapshot, registry, PainterRegistry.standard(),
-                ColorScheme.LIGHT, Optional.empty(), includeStickyNotes);
+        return CircuitImage.of(document, netlist, document.revision(), snapshot, registry,
+                new CircuitImage.Look(PainterRegistry.standard(), ColorScheme.LIGHT), Optional.empty(),
+                includeStickyNotes);
     }
 
     @Test

@@ -281,8 +281,29 @@ public final class CircuitGenerator {
 
         private void createCells() {
             List<Gate> gates = network.gates();
-            int[] depths = new int[gates.size()];
+            int[] depths = depthsOf(gates);
             int deepest = 1;
+            for (int depth : depths) {
+                deepest = Math.max(deepest, depth);
+            }
+            outputColumn = deepest + 1;
+            for (int column = 0; column <= outputColumn; column++) {
+                columns.add(new ArrayList<>());
+            }
+            addInputCells();
+            for (int index = 0; index < gates.size(); index++) {
+                Gate gate = gates.get(index);
+                gateCells.add(addCell(depths[index], new GateSignal(index), gate.inputs(),
+                        component(gate.typeId(), gate.parameters(), "")));
+            }
+            addConstantCells(gates, depths);
+            addOutputCells();
+            addFeedthroughCells();
+        }
+
+        /** The column of each gate: an inverter of an input in the first one, any other after what feeds it. */
+        private int[] depthsOf(List<Gate> gates) {
+            int[] depths = new int[gates.size()];
             for (int index = 0; index < gates.size(); index++) {
                 Gate gate = gates.get(index);
                 if (network.isInputInverter(gate)) {
@@ -296,21 +317,18 @@ public final class CircuitGenerator {
                     }
                     depths[index] = depth;
                 }
-                deepest = Math.max(deepest, depths[index]);
             }
-            outputColumn = deepest + 1;
-            for (int column = 0; column <= outputColumn; column++) {
-                columns.add(new ArrayList<>());
-            }
+            return depths;
+        }
+
+        private void addInputCells() {
             for (int input = 0; input < pinNames.inputNames().size(); input++) {
                 addCell(0, new InputSignal(input), List.of(), component(StandardComponentTypes.INPUT_PIN,
                         Map.of("value", "0", "width", 1), pinNames.inputNames().get(input)));
             }
-            for (int index = 0; index < gates.size(); index++) {
-                Gate gate = gates.get(index);
-                gateCells.add(addCell(depths[index], new GateSignal(index), gate.inputs(),
-                        component(gate.typeId(), gate.parameters(), "")));
-            }
+        }
+
+        private void addConstantCells(List<Gate> gates, int[] depths) {
             // A constant sits in the column before the first part it feeds: the outputs' column for a constant output,
             // the column before its first gate for a constant written in an expression.
             Map<ConstantSignal, Integer> constantColumns = new LinkedHashMap<>();
@@ -329,11 +347,18 @@ public final class CircuitGenerator {
             constantColumns.forEach((constant, column) -> addCell(column, constant, List.of(),
                     component(StandardComponentTypes.CONSTANT,
                             Map.of("width", 1, "value", constant.value() ? "1" : "0"), "")));
+        }
+
+        private void addOutputCells() {
             for (int output = 0; output < pinNames.outputNames().size(); output++) {
                 addCell(outputColumn, null, List.of(network.outputs().get(output)),
                         component(StandardComponentTypes.OUTPUT_PIN, Map.of("width", 1),
                                 pinNames.outputNames().get(output)));
             }
+        }
+
+        /** A pass-through cell in each column a net crosses between its source and its last load. */
+        private void addFeedthroughCells() {
             for (Map.Entry<Signal, List<Load>> entry : new ArrayList<>(loads.entrySet())) {
                 Signal net = entry.getKey();
                 Cell source = sources.get(net);
@@ -650,16 +675,7 @@ public final class CircuitGenerator {
             List<ElementId> wires = new ArrayList<>();
             for (int column = 0; column <= outputColumn; column++) {
                 int x = columnX[column];
-                for (Cell cell : columns.get(column)) {
-                    if (cell.feedthrough) {
-                        wires.add(wire(new GridPoint(x, cell.top), new GridPoint(x + columnWidth[column], cell.top)));
-                    } else {
-                        Component placed = new Component(document.newComponentId(), cell.prototype.typeId(),
-                                new GridPoint(x, cell.top), Rotation.R0, cell.prototype.parameters(),
-                                cell.prototype.label());
-                        document.add(placed);
-                    }
-                }
+                drawCells(columns.get(column), x, columnWidth[column], wires);
                 if (column == outputColumn) {
                     break;
                 }
@@ -670,27 +686,47 @@ public final class CircuitGenerator {
                 int left = x + columnWidth[column];
                 int right = left + leftMargin + (int) Math.max(0, trackCount - 1) + rightMargin;
                 columnX[column + 1] = right;
-                int track = left + leftMargin;
-                for (ChannelNet net : nets) {
-                    int start = net.source().feedthrough ? left : x + net.source().width;
-                    int level = net.sourceY();
-                    if (net.straight()) {
-                        wires.add(wire(new GridPoint(start, level), new GridPoint(right, level)));
-                        continue;
-                    }
-                    wires.add(wire(new GridPoint(start, level), new GridPoint(track, level)));
-                    int highest = Math.min(level, net.targets().get(0));
-                    int lowest = Math.max(level, net.targets().get(net.targets().size() - 1));
-                    if (highest < lowest) {
-                        wires.add(wire(new GridPoint(track, highest), new GridPoint(track, lowest)));
-                    }
-                    for (int target : net.targets()) {
-                        wires.add(wire(new GridPoint(track, target), new GridPoint(right, target)));
-                    }
-                    track++;
-                }
+                drawChannel(nets, x, left, left + leftMargin, right, wires);
             }
             return wires;
+        }
+
+        /** The parts of a column at {@code x}, and for a feedthrough the wire across the column. */
+        private void drawCells(List<Cell> cells, int x, int width, List<ElementId> wires) {
+            for (Cell cell : cells) {
+                if (cell.feedthrough) {
+                    wires.add(wire(new GridPoint(x, cell.top), new GridPoint(x + width, cell.top)));
+                } else {
+                    Component placed = new Component(document.newComponentId(), cell.prototype.typeId(),
+                            new GridPoint(x, cell.top), Rotation.R0, cell.prototype.parameters(),
+                            cell.prototype.label());
+                    document.add(placed);
+                }
+            }
+        }
+
+        /** The wires of one channel: from the column at {@code x} (its right side at {@code left}) to {@code right}. */
+        private void drawChannel(List<ChannelNet> nets, int x, int left, int firstTrack, int right,
+                                 List<ElementId> wires) {
+            int track = firstTrack;
+            for (ChannelNet net : nets) {
+                int start = net.source().feedthrough ? left : x + net.source().width;
+                int level = net.sourceY();
+                if (net.straight()) {
+                    wires.add(wire(new GridPoint(start, level), new GridPoint(right, level)));
+                    continue;
+                }
+                wires.add(wire(new GridPoint(start, level), new GridPoint(track, level)));
+                int highest = Math.min(level, net.targets().get(0));
+                int lowest = Math.max(level, net.targets().get(net.targets().size() - 1));
+                if (highest < lowest) {
+                    wires.add(wire(new GridPoint(track, highest), new GridPoint(track, lowest)));
+                }
+                for (int target : net.targets()) {
+                    wires.add(wire(new GridPoint(track, target), new GridPoint(right, target)));
+                }
+                track++;
+            }
         }
 
         private ElementId wire(GridPoint start, GridPoint end) {

@@ -57,12 +57,71 @@ public final class Disassembly {
         CircuitFragment body = definition.body().translate(offset.x(), offset.y());
 
         List<Wire> outsideWires = document.wires();
+        Set<GridPoint> outsidePins = pinsOutside(document, instance, registry);
+        Set<GridPoint> pastedPoints = pointsOf(body, registry);
+        PinEnds ends = pinEnds(instance, type, definition, body, registry);
+        List<String> names = ends.names();
+        List<GridPoint> sources = ends.sources();
+        List<GridPoint> targets = ends.targets();
+        PinBridges.Bridging bridging = PinBridges.bridges(document, names, sources, targets, outsideWires,
+                outsidePins, pastedPoints, body.wires());
+
+        List<Integer> joined = new ArrayList<>();
+        for (int index = 0; index < names.size(); index++) {
+            if (!bridging.unconnectedPins().contains(names.get(index))
+                    && !bridging.blockedPins().contains(names.get(index))) {
+                joined.add(index);
+            }
+        }
+        Nets intended = new Nets();
+        Set<GridPoint> outsidePoints = connectionPointsOutside(outsidePins, outsideWires, joined, sources);
+        intended.join(true, outsideWires, outsidePoints);
+        intended.join(false, body.wires(), pastedPoints);
+        for (int index : joined) {
+            intended.union(new Node(true, sources.get(index)), new Node(false, targets.get(index)));
+        }
+        boolean blocked = !bridging.blockedPins().isEmpty()
+                || touchesForeign(intended, outsideWires, outsidePoints, body.wires(), pastedPoints);
+        // Tunnels join by name after the paste, so a body name the circuit already uses would join outside nets;
+        // renaming keeps every pin where it was, so the checks above still hold.
+        Tunnels.RenamedFragment renamed = Tunnels.renamedApartFrom(document, definition.body(), registry);
+        // the piece's own memory contents go to its parts, so «Desarmar» keeps what the piece held (spec §6.6b)
+        return new Plan(PieceMemories.withContentsOf(instance, renamed.fragment()), offset, bridging.wires(),
+                bridging.unconnectedPins(), blocked, renamed.renames());
+    }
+
+    /** The pin locations of every part of the circuit but {@code instance}. */
+    private static Set<GridPoint> pinsOutside(CircuitDocument document, Component instance,
+                                              ComponentTypeRegistry registry) {
         Set<GridPoint> outsidePins = new HashSet<>();
         for (Component component : document.components()) {
             if (!component.id().equals(instance.id())) {
                 outsidePins.addAll(registry.typeOf(component).pinLocations(component));
             }
         }
+        return outsidePins;
+    }
+
+    /** The pins and wire ends outside, plus the kept pins that something outside touches. */
+    private static Set<GridPoint> connectionPointsOutside(Set<GridPoint> outsidePins, List<Wire> outsideWires,
+                                                          List<Integer> joined, List<GridPoint> sources) {
+        Set<GridPoint> outsidePoints = new HashSet<>(outsidePins);
+        outsideWires.forEach(wire -> {
+            outsidePoints.add(wire.start());
+            outsidePoints.add(wire.end());
+        });
+        // A kept pin that something outside touches (even mid-wire) is a connection point of the outside net: its
+        // bridge starts there, so anything of the body there must be on the pin's own net.
+        for (int index : joined) {
+            if (PinBridges.touchesOutside(sources.get(index), outsidePins, outsideWires)) {
+                outsidePoints.add(sources.get(index));
+            }
+        }
+        return outsidePoints;
+    }
+
+    /** The pins and the wire ends of the pasted {@code body}. */
+    private static Set<GridPoint> pointsOf(CircuitFragment body, ComponentTypeRegistry registry) {
         Set<GridPoint> pastedPoints = new HashSet<>();
         for (Component component : body.components()) {
             pastedPoints.addAll(registry.typeOf(component).pinLocations(component));
@@ -71,7 +130,15 @@ public final class Disassembly {
             pastedPoints.add(wire.start());
             pastedPoints.add(wire.end());
         });
+        return pastedPoints;
+    }
 
+    /** Each pin of the definition: its name, where it is on the instance and where its interface pin is in the body. */
+    private record PinEnds(List<String> names, List<GridPoint> sources, List<GridPoint> targets) {
+    }
+
+    private static PinEnds pinEnds(Component instance, ComponentType type, ComponentDefinition definition,
+                                   CircuitFragment body, ComponentTypeRegistry registry) {
         List<String> names = new ArrayList<>();
         List<GridPoint> sources = new ArrayList<>();
         List<GridPoint> targets = new ArrayList<>();
@@ -86,42 +153,7 @@ public final class Disassembly {
                     .orElseThrow(() -> new IllegalArgumentException("no interface pin " + pin.source()));
             targets.add(registry.typeOf(pasted).pinLocation(pasted, 0));
         }
-        PinBridges.Bridging bridging = PinBridges.bridges(document, names, sources, targets, outsideWires,
-                outsidePins, pastedPoints, body.wires());
-
-        List<Integer> joined = new ArrayList<>();
-        for (int index = 0; index < names.size(); index++) {
-            if (!bridging.unconnectedPins().contains(names.get(index))
-                    && !bridging.blockedPins().contains(names.get(index))) {
-                joined.add(index);
-            }
-        }
-        Nets intended = new Nets();
-        Set<GridPoint> outsidePoints = new HashSet<>(outsidePins);
-        outsideWires.forEach(wire -> {
-            outsidePoints.add(wire.start());
-            outsidePoints.add(wire.end());
-        });
-        // A kept pin that something outside touches (even mid-wire) is a connection point of the outside net: its
-        // bridge starts there, so anything of the body there must be on the pin's own net.
-        for (int index : joined) {
-            if (PinBridges.touchesOutside(sources.get(index), outsidePins, outsideWires)) {
-                outsidePoints.add(sources.get(index));
-            }
-        }
-        intended.join(true, outsideWires, outsidePoints);
-        intended.join(false, body.wires(), pastedPoints);
-        for (int index : joined) {
-            intended.union(new Node(true, sources.get(index)), new Node(false, targets.get(index)));
-        }
-        boolean blocked = !bridging.blockedPins().isEmpty()
-                || touchesForeign(intended, outsideWires, outsidePoints, body.wires(), pastedPoints);
-        // Tunnels join by name after the paste, so a body name the circuit already uses would join outside nets;
-        // renaming keeps every pin where it was, so the checks above still hold.
-        Tunnels.RenamedFragment renamed = Tunnels.renamedApartFrom(document, definition.body(), registry);
-        // the piece's own memory contents go to its parts, so «Desarmar» keeps what the piece held (spec §6.6b)
-        return new Plan(PieceMemories.withContentsOf(instance, renamed.fragment()), offset, bridging.wires(),
-                bridging.unconnectedPins(), blocked, renamed.renames());
+        return new PinEnds(names, sources, targets);
     }
 
     /** True when a contact between the body and the outside joins nets that should stay apart. */

@@ -188,23 +188,29 @@ public final class DefinitionBuilder {
         if (!samePins(pinOrder.inputs(), found.inputs()) || !samePins(pinOrder.outputs(), found.outputs())) {
             throw new IllegalArgumentException("the pin order must list each selected interface pin once: " + pinOrder);
         }
-        return assemble(document, ids, id, name, pinOrder, pinNames(document, found), renamed, keepMemoryLinks,
-                registry);
+        return assemble(document, ids, id, name, new PinNaming(pinOrder, pinNames(document, found), renamed),
+                keepMemoryLinks, registry);
     }
 
     /**
-     * The definition of the selected elements with {@code pinOrder} (already checked) and its pins' default
-     * {@code defaultNames}, except those in {@code renamed}, which also relabel their interface pin in the body; an
+     * The pins of a definition: {@code order} (already checked), their {@code defaultNames} and the {@code renamed}
+     * ones, which also relabel their interface pin in the body.
+     */
+    record PinNaming(PinOrder order, Map<ElementId, String> defaultNames, Map<ElementId, String> renamed) {
+    }
+
+    /**
+     * The definition of the selected elements with the pins {@code naming} says (the order already checked); an
      * empty order gives a definition without pins. A blank new name is refused. The selection's linked memories keep
      * their link when {@code keepMemoryLinks} (the link is then the component's), else only their contents.
      */
     static DefinitionBundle assemble(CircuitDocument document, Collection<ElementId> ids, String id, String name,
-                                     PinOrder pinOrder, Map<ElementId, String> defaultNames,
-                                     Map<ElementId, String> renamed, boolean keepMemoryLinks,
-                                     ComponentTypeRegistry registry) {
+                                     PinNaming naming, boolean keepMemoryLinks, ComponentTypeRegistry registry) {
+        PinOrder pinOrder = naming.order();
+        Map<ElementId, String> defaultNames = naming.defaultNames();
         Map<ElementId, String> names = new HashMap<>(defaultNames);
         Map<ElementId, String> relabels = new HashMap<>();
-        renamed.forEach((pin, newName) -> applyRename(pin, newName, defaultNames, names, relabels));
+        naming.renamed().forEach((pin, newName) -> applyRename(pin, newName, defaultNames, names, relabels));
         List<DefinitionPin> pinout = new ArrayList<>();
         for (int index = 0; index < pinOrder.inputs().size(); index++) {
             ElementId source = pinOrder.inputs().get(index);

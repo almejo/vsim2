@@ -518,6 +518,26 @@ public final class TableImport {
             return failed(problems, 0);
         }
 
+        List<String> names = namesOf(grid, columns, problems);
+        if (grid.rows().stream().allMatch(TableImport::isBlank)) {
+            problems.add(ImportProblem.general(ImportProblem.NO_ROWS));
+            return failed(problems, 0);
+        }
+
+        int rowCount = 1 << inputCount;
+        Rows read = readRows(grid, new Layout(columns, names, inputCount, width), rowCount, problems);
+        int missingRows = read.missing();
+        List<List<LogicValue>> outputs = outputColumns(read.values(), outputCount);
+        if (!problems.isEmpty()) {
+            return failed(problems, missingRows);
+        }
+        TruthTableSpec spec = new TruthTableSpec(title, names.subList(0, inputCount),
+                names.subList(inputCount, names.size()), outputs);
+        return new ImportResult(Optional.of(spec), List.of(), missingRows);
+    }
+
+    /** The name of each table column, as written; a blank or repeated one is a problem. */
+    private static List<String> namesOf(ImportedGrid grid, List<Integer> columns, List<ImportProblem> problems) {
         List<String> names = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (int column : columns) {
@@ -530,42 +550,51 @@ public final class TableImport {
             }
             names.add(name);
         }
-        if (grid.rows().stream().allMatch(TableImport::isBlank)) {
-            problems.add(ImportProblem.general(ImportProblem.NO_ROWS));
-            return failed(problems, 0);
-        }
+        return names;
+    }
 
-        int rowCount = 1 << inputCount;
-        LogicValue[][] values = new LogicValue[rowCount][];
-        int[] firstRows = new int[rowCount];
+    /** How the table sits in the grid: its columns and their names, how many are inputs, and the header's width. */
+    private record Layout(List<Integer> columns, List<String> names, int inputCount, int width) {
+    }
+
+    /** What the rows gave: the outputs of each input combination (null when none wrote it) and its first row. */
+    private record Rows(LogicValue[][] values, int[] firstRows) {
+
+        int missing() {
+            int missingRows = 0;
+            for (LogicValue[] combination : values) {
+                if (combination == null) {
+                    missingRows++;
+                }
+            }
+            return missingRows;
+        }
+    }
+
+    private static Rows readRows(ImportedGrid grid, Layout layout, int rowCount, List<ImportProblem> problems) {
+        Rows read = new Rows(new LogicValue[rowCount][], new int[rowCount]);
         for (int index = 0; index < grid.rows().size(); index++) {
             List<String> row = grid.rows().get(index);
             int rowNumber = grid.headerRow() + 1 + index;
             if (!isBlank(row)) {
-                readRow(row, rowNumber, columns, names, inputCount, width, values, firstRows, problems);
+                readRow(row, rowNumber, layout, read, problems);
             }
         }
+        return read;
+    }
 
-        int missingRows = 0;
+    /** The values of each output over every input combination, X where no row wrote it. */
+    private static List<List<LogicValue>> outputColumns(LogicValue[][] values, int outputCount) {
         List<List<LogicValue>> outputs = new ArrayList<>();
         for (int output = 0; output < outputCount; output++) {
             outputs.add(new ArrayList<>());
         }
-        for (int combination = 0; combination < rowCount; combination++) {
-            if (values[combination] == null) {
-                missingRows++;
-            }
+        for (LogicValue[] combination : values) {
             for (int output = 0; output < outputCount; output++) {
-                outputs.get(output).add(values[combination] == null
-                        ? LogicValue.DONT_CARE : values[combination][output]);
+                outputs.get(output).add(combination == null ? LogicValue.DONT_CARE : combination[output]);
             }
         }
-        if (!problems.isEmpty()) {
-            return failed(problems, missingRows);
-        }
-        TruthTableSpec spec = new TruthTableSpec(title, names.subList(0, inputCount),
-                names.subList(inputCount, names.size()), outputs);
-        return new ImportResult(Optional.of(spec), List.of(), missingRows);
+        return outputs;
     }
 
     private static List<ImportProblem> countProblems(int inputCount, int outputCount) {
@@ -585,21 +614,36 @@ public final class TableImport {
         return problems;
     }
 
-    private static void readRow(List<String> row, int rowNumber, List<Integer> columns, List<String> names,
-                                int inputCount, int width, LogicValue[][] values, int[] firstRows,
+    private static void readRow(List<String> row, int rowNumber, Layout layout, Rows read,
                                 List<ImportProblem> problems) {
         int cellCount = row.size();
         while (cellCount > 0 && row.get(cellCount - 1).isBlank()) {
             cellCount--;
         }
-        if (cellCount > width) {
-            problems.add(new ImportProblem(ImportProblem.WRONG_CELL_COUNT, List.of(cellCount, width), rowNumber, 0));
+        if (cellCount > layout.width()) {
+            problems.add(new ImportProblem(ImportProblem.WRONG_CELL_COUNT, List.of(cellCount, layout.width()),
+                    rowNumber, 0));
             return;
         }
         int problemsBefore = problems.size();
+        int combination = combinationOf(row, rowNumber, layout, problems);
+        LogicValue[] outputs = outputsOf(row, rowNumber, layout, problems);
+        if (problems.size() > problemsBefore) {
+            return;
+        }
+        if (read.values()[combination] == null) {
+            read.values()[combination] = outputs;
+            read.firstRows()[combination] = rowNumber;
+            return;
+        }
+        reportConflict(combination, outputs, rowNumber, layout, read, problems);
+    }
+
+    /** The input combination a row writes (its inputs as bits, first one highest); a bad input is a problem. */
+    private static int combinationOf(List<String> row, int rowNumber, Layout layout, List<ImportProblem> problems) {
         int combination = 0;
-        for (int input = 0; input < inputCount; input++) {
-            int column = columns.get(input);
+        for (int input = 0; input < layout.inputCount(); input++) {
+            int column = layout.columns().get(input);
             String text = cell(row, column).strip();
             LogicValue value = valueOf(text);
             if (text.isEmpty()) {
@@ -610,36 +654,40 @@ public final class TableImport {
                 combination = combination << 1 | (value == LogicValue.ONE ? 1 : 0);
             }
         }
-        LogicValue[] outputs = new LogicValue[columns.size() - inputCount];
+        return combination;
+    }
+
+    /** The outputs a row writes; a value that is none of 0, 1 or X is a problem. */
+    private static LogicValue[] outputsOf(List<String> row, int rowNumber, Layout layout,
+                                          List<ImportProblem> problems) {
+        LogicValue[] outputs = new LogicValue[layout.columns().size() - layout.inputCount()];
         for (int output = 0; output < outputs.length; output++) {
-            int column = columns.get(inputCount + output);
+            int column = layout.columns().get(layout.inputCount() + output);
             String text = cell(row, column).strip();
             outputs[output] = valueOf(text);
             if (outputs[output] == null) {
                 problems.add(new ImportProblem(ImportProblem.INVALID_VALUE, List.of(text), rowNumber, column + 1));
             }
         }
-        if (problems.size() > problemsBefore) {
-            return;
-        }
-        if (values[combination] == null) {
-            values[combination] = outputs;
-            firstRows[combination] = rowNumber;
-            return;
-        }
+        return outputs;
+    }
+
+    /** A combination written twice with other outputs is a problem that names the outputs that differ. */
+    private static void reportConflict(int combination, LogicValue[] outputs, int rowNumber, Layout layout,
+                                       Rows read, List<ImportProblem> problems) {
         List<String> differing = new ArrayList<>();
         for (int output = 0; output < outputs.length; output++) {
-            if (outputs[output] != values[combination][output]) {
-                differing.add(names.get(inputCount + output));
+            if (outputs[output] != read.values()[combination][output]) {
+                differing.add(layout.names().get(layout.inputCount() + output));
             }
         }
         if (!differing.isEmpty()) {
             StringBuilder written = new StringBuilder();
-            for (int input = inputCount - 1; input >= 0; input--) {
+            for (int input = layout.inputCount() - 1; input >= 0; input--) {
                 written.append(written.isEmpty() ? "" : " ").append(combination >> input & 1);
             }
             problems.add(ImportProblem.general(ImportProblem.CONFLICTING_ROW, written.toString(),
-                    List.copyOf(differing), differing.size(), firstRows[combination], rowNumber));
+                    List.copyOf(differing), differing.size(), read.firstRows()[combination], rowNumber));
         }
     }
 

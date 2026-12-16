@@ -145,7 +145,8 @@ final class SimulationHostSupport {
         try {
             SimulationReceipt receipt = SimulationReceipt.of(pending.request().document(), pending.version(),
                     versionOf(pending.document()), pending.netlistToken(), pending.started().eventBudget(),
-                    combined.report(), pending.started().asked(), pending.started().observed(),
+                    combined.report(),
+                    new SimulationReceipt.Asked(pending.started().asked(), pending.started().observed()),
                     notice -> pauseReason(pending.document(), notice));
             result.complete(combined.history() == null ? receipt
                     : receipt.withHistory(HistoryStatus.of(combined.history(),

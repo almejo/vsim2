@@ -143,7 +143,8 @@ public final class CanvasNotice extends JComponent {
      */
     public static Runnable show(JComponent over, String text, Position position, Duration duration,
                                 FrameTicker ticker, LongSupplier nowMillis, BooleanSupplier fade) {
-        CanvasNotice notice = create(over, text, position, duration, ticker, nowMillis, fade, SHOWN_PROPERTY, null, null);
+        CanvasNotice notice = create(over, text, position, duration, new Frames(ticker, nowMillis, fade),
+                SHOWN_PROPERTY, null, null);
         return notice == null ? () -> {
         } : notice::takeAway;
     }
@@ -155,16 +156,21 @@ public final class CanvasNotice extends JComponent {
      *
      * @return the notice, or null when {@code over} is not in a window
      */
-    static CanvasNotice showStacked(JComponent over, String text, Position position, Duration duration,
-                                    FrameTicker ticker, LongSupplier nowMillis, BooleanSupplier fade, Runnable gone,
-                                    Chip chip) {
-        return create(over, text, position, duration, ticker, nowMillis, fade,
+    static CanvasNotice showStacked(JComponent over, String text, Position position, Duration duration, Frames frames,
+                                    Runnable gone, Chip chip) {
+        return create(over, text, position, duration, frames,
                 SHOWN_PROPERTY + "#" + STACKED_COUNTER.incrementAndGet(), gone, chip);
     }
 
+    /** What drives a notice's frames: the ticker, the clock they read and whether the notice fades. */
+    record Frames(FrameTicker ticker, LongSupplier nowMillis, BooleanSupplier fade) {
+    }
+
     private static CanvasNotice create(JComponent over, String text, Position position, Duration duration,
-                                       FrameTicker ticker, LongSupplier nowMillis, BooleanSupplier fade, String slot,
-                                       Runnable gone, Chip chip) {
+                                       Frames frames, String slot, Runnable gone, Chip chip) {
+        FrameTicker ticker = frames.ticker();
+        LongSupplier nowMillis = frames.nowMillis();
+        BooleanSupplier fade = frames.fade();
         Objects.requireNonNull(over, "over");
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(position, "position");

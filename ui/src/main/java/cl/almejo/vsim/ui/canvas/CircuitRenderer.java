@@ -405,26 +405,13 @@ public final class CircuitRenderer {
                 continue;
             }
             if (painters.painterFor(type.id()) instanceof TunnelPainter tunnelPainter) {
-                TunnelPainter.Look look = tunnelLook(component, state, tunnelColors, scheme);
-                ComponentDrawing.paintPlaced(graphics, TunnelShape.placement(component),
-                        local -> tunnelPainter.paint(local, component, look, scheme));
+                paintTunnel(graphics, state, scheme, component, tunnelPainter, tunnelColors);
             } else if (painters.painterFor(type.id()) instanceof MemoryPainter memoryPainter) {
-                // The name sits in the memory's title bar (RAM1, ROM1... per kind when it has no label).
-                String name = memoryNames.nameOf(component);
-                VisibleState memoryState = state.snapshot().componentState(component.id().value());
-                MemoryLights lights = memoryActivity.lights(component.id().value(), memoryState,
-                        state.snapshot().time());
-                Map<String, Object> parameters = withPieceContents(component, state);
-                ComponentDrawing.paintPlaced(graphics, type, component, local -> memoryPainter.paintWithLabel(local,
-                        type, parameters, memoryState, scheme, name, lights));
+                paintMemory(graphics, state, scheme, component, type, memoryPainter, memoryNames);
             } else if (painters.painterFor(type.id()) instanceof TerminalPainter terminalPainter) {
                 paintTerminal(graphics, state, scheme, component, type, terminalPainter, animation);
             } else if (painters.painterFor(type.id()) instanceof KeyboardPainter keyboardPainter) {
-                VisibleState keyboardState = state.snapshot().componentState(component.id().value());
-                boolean capturing = state.capturingPart().filter(component.id()::equals).isPresent();
-                String label = component.label().isBlank() ? null : component.label();
-                ComponentDrawing.paintPlaced(graphics, type, component, local -> keyboardPainter.paintWithCapture(local,
-                        type, component.parameters(), keyboardState, scheme, label, capturing));
+                paintKeyboard(graphics, state, scheme, component, type, keyboardPainter);
             } else if (painters.painterFor(type.id()) instanceof UartPainter uartPainter) {
                 paintUart(graphics, state, scheme, component, type, uartPainter, animation);
             } else if (painters.painterFor(type.id()) instanceof LedMatrixPainter matrixPainter
@@ -435,15 +422,48 @@ public final class CircuitRenderer {
                 ComponentDrawing.paint(graphics, type, component,
                         state.snapshot().componentState(component.id().value()), scheme, painters);
             }
-            if (highlight.components().contains(component.id())) {
-                graphics.setStroke(CONFLICT_OUTLINE);
-                graphics.setColor(scheme.wireConflict());
-                graphics.draw(outline(type, component));
-            }
-            if (state.selection().contains(component.id())) {
-                MarchingAnts.draw(graphics, outline(type, component), scheme.selection(), SELECTION_OUTLINE_WIDTH,
-                        state.selectionDashPhase());
-            }
+            paintOutlines(graphics, state, scheme, highlight, component, type);
+        }
+    }
+
+    private void paintTunnel(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
+                             TunnelPainter tunnelPainter, Map<String, Integer> tunnelColors) {
+        TunnelPainter.Look look = tunnelLook(component, state, tunnelColors, scheme);
+        ComponentDrawing.paintPlaced(graphics, TunnelShape.placement(component),
+                local -> tunnelPainter.paint(local, component, look, scheme));
+    }
+
+    private void paintMemory(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
+                             ComponentType type, MemoryPainter memoryPainter, MemoryNames.Numbering memoryNames) {
+        // The name sits in the memory's title bar (RAM1, ROM1... per kind when it has no label).
+        String name = memoryNames.nameOf(component);
+        VisibleState memoryState = state.snapshot().componentState(component.id().value());
+        MemoryLights lights = memoryActivity.lights(component.id().value(), memoryState, state.snapshot().time());
+        Map<String, Object> parameters = withPieceContents(component, state);
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> memoryPainter.paintWithLabel(local,
+                type, parameters, memoryState, scheme, name, lights));
+    }
+
+    private void paintKeyboard(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
+                               ComponentType type, KeyboardPainter keyboardPainter) {
+        VisibleState keyboardState = state.snapshot().componentState(component.id().value());
+        boolean capturing = state.capturingPart().filter(component.id()::equals).isPresent();
+        String label = component.label().isBlank() ? null : component.label();
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> keyboardPainter.paintWithCapture(local,
+                type, component.parameters(), keyboardState, scheme, label, capturing));
+    }
+
+    /** The red outline of a part in a short circuit and the marching ants of a selected one. */
+    private void paintOutlines(Graphics2D graphics, RenderState state, ColorScheme scheme,
+                               ShortCircuitHighlight highlight, Component component, ComponentType type) {
+        if (highlight.components().contains(component.id())) {
+            graphics.setStroke(CONFLICT_OUTLINE);
+            graphics.setColor(scheme.wireConflict());
+            graphics.draw(outline(type, component));
+        }
+        if (state.selection().contains(component.id())) {
+            MarchingAnts.draw(graphics, outline(type, component), scheme.selection(), SELECTION_OUTLINE_WIDTH,
+                    state.selectionDashPhase());
         }
     }
 
@@ -556,27 +576,28 @@ public final class CircuitRenderer {
     private void paintUart(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
                            ComponentType type, UartPainter painter, TerminalAnimation animation) {
         ScreenPart part = screenPart(state, component, type, animation);
-        VisibleState uartState = part.state();
-        TerminalMoment moment = part.moment();
-        Optional<String> label = part.label();
         boolean capturing = state.capturingPart().filter(component.id()::equals).isPresent();
-        UartPainter.Look partLook = new UartPainter.Look(label, capturing);
         boolean animated = animation != TerminalAnimation.EXPORT
-                && VisibleState.terminalScreen(uartState).isPresent();
+                && VisibleState.terminalScreen(part.state()).isPresent();
+        UartDrawing drawing = new UartDrawing(part, new UartPainter.Look(part.label(), capturing), animated);
         AffineTransform documentToDevice = graphics.getTransform();
         ComponentDrawing.paintPlaced(graphics, type, component, local -> paintUartPlaced(local, component, type,
-                painter, uartState, scheme, partLook, moment, label, capturing, animated, documentToDevice));
+                painter, scheme, drawing, documentToDevice));
     }
 
+    /** How one UART is drawn this paint: its screen part, its capture look and whether its screen is animated. */
+    private record UartDrawing(ScreenPart part, UartPainter.Look look, boolean animated) { }
+
     private void paintUartPlaced(Graphics2D local, Component component, ComponentType type, UartPainter painter,
-                                 VisibleState uartState, ColorScheme scheme, UartPainter.Look partLook,
-                                 TerminalMoment moment, Optional<String> label, boolean capturing, boolean animated,
-                                 AffineTransform documentToDevice) {
-        if (animated) {
-            painter.paintLive(local, type, component.parameters(), uartState, scheme, partLook, moment,
+                                 ColorScheme scheme, UartDrawing drawing, AffineTransform documentToDevice) {
+        VisibleState uartState = drawing.part().state();
+        TerminalMoment moment = drawing.part().moment();
+        if (drawing.animated()) {
+            painter.paintLive(local, type, component.parameters(), uartState, scheme, drawing.look(), moment,
                     terminalScreen(component.id()));
         } else {
-            painter.paintWithCapture(local, type, component.parameters(), uartState, scheme, label, capturing);
+            painter.paintWithCapture(local, type, component.parameters(), uartState, scheme,
+                    drawing.part().label(), drawing.look().capturing());
             terminalScreens.remove(component.id());
         }
         rememberMotion(component.id(), painter.movingArea(type, component.parameters(), uartState, moment),

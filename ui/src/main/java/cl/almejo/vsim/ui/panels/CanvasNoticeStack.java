@@ -60,8 +60,8 @@ public final class CanvasNoticeStack {
             shown.get(0).takeAway();
         }
         CanvasNotice[] holder = new CanvasNotice[1];
-        CanvasNotice notice = CanvasNotice.showStacked(over, text, position, duration, tickers.get(), clock,
-                fade, () -> {
+        CanvasNotice notice = CanvasNotice.showStacked(over, text, position, duration,
+                new CanvasNotice.Frames(tickers.get(), clock, fade), () -> {
                     shown.remove(holder[0]);
                     stackUp();
                 }, chip);

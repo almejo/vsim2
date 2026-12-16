@@ -133,7 +133,8 @@ final class WaveformPlot extends JComponent implements Scrollable {
             graphics2D.setColor(panel.scheme().diagramBackground());
             graphics2D.fillRect(0, 0, getWidth(), getHeight());
             WaveformPainter.paint(graphics2D, panel.displayed(), panel.channelIds(), axis, getSize(),
-                    panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors(), marks);
+                    panel.scheme(), new WaveformPainter.RowValues(panel.formats(), panel.valueNames(),
+                            panel.valueColors()), marks);
             WaveFoot.paintNoHistoryLabel(graphics2D, panel.scheme(), marks.withoutHistory(), foot());
             WaveFoot.paintTimeChip(graphics2D, panel.scheme(), marks, axis, foot(), getVisibleRect());
             if (showsEmptyHint()) {

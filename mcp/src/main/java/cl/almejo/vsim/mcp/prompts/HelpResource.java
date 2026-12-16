@@ -31,7 +31,11 @@ public final class HelpResource {
                         new McpSchema.TextResourceContents(URI, MIME_TYPE, text(), null))).build());
     }
 
-    /** The help's text, with the commands as the client shows them. */
+    /**
+     * The help's text, with the commands as the client shows them. It is plain text in one block, which reads worse
+     * split in pieces: it keeps its length.
+     */
+    @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     public static String text() {
         return """
                 # La IA en VSim

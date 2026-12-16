@@ -86,20 +86,13 @@ public final class PinBridges {
             obstacles.add(wire.end());
         });
         obstacles.addAll(targets);
-        boolean[] connected = new boolean[sources.size()];
-        boolean[] blocked = new boolean[sources.size()];
-        boolean[] conflicting = new boolean[sources.size()];
+        Contacts contacts = contactsOf(sources, targets, outsidePins, outsideWires);
+        boolean[] connected = contacts.connected();
+        boolean[] blocked = contacts.blocked();
+        boolean[] conflicting = contacts.conflicting();
         for (int index = 0; index < sources.size(); index++) {
-            GridPoint source = sources.get(index);
-            GridPoint target = targets.get(index);
-            if (source.equals(target) || sameWire(source, target, outsideWires)) {
-                continue; // the outside already reaches the instance pin on its own
-            }
-            connected[index] = touchesOutside(source, outsidePins, outsideWires);
-            blocked[index] = touchesOutside(target, outsidePins, outsideWires);
-            conflicting[index] = connected[index] && isAnotherTarget(source, index, targets);
             if (connected[index]) {
-                obstacles.add(source);
+                obstacles.add(sources.get(index));
             }
         }
 
@@ -126,14 +119,42 @@ public final class PinBridges {
                 continue;
             }
             List<GridPoint> points = route.get();
-            for (int point = 0; point + 1 < points.size(); point++) {
-                Wire bridge = new Wire(document.newWireId(), points.get(point), points.get(point + 1));
-                bridges.add(bridge);
-                placed.add(bridge);
-            }
+            layBridge(document, points, bridges, placed);
             obstacles.addAll(points);
         }
         return new Bridging(bridges, unconnected, blockedNames);
+    }
+
+    /** For each pin: whether something outside touches its source, touches its target, or shares its source. */
+    private record Contacts(boolean[] connected, boolean[] blocked, boolean[] conflicting) {
+    }
+
+    private static Contacts contactsOf(List<GridPoint> sources, List<GridPoint> targets, Set<GridPoint> outsidePins,
+                                       List<Wire> outsideWires) {
+        boolean[] connected = new boolean[sources.size()];
+        boolean[] blocked = new boolean[sources.size()];
+        boolean[] conflicting = new boolean[sources.size()];
+        for (int index = 0; index < sources.size(); index++) {
+            GridPoint source = sources.get(index);
+            GridPoint target = targets.get(index);
+            if (source.equals(target) || sameWire(source, target, outsideWires)) {
+                continue; // the outside already reaches the instance pin on its own
+            }
+            connected[index] = touchesOutside(source, outsidePins, outsideWires);
+            blocked[index] = touchesOutside(target, outsidePins, outsideWires);
+            conflicting[index] = connected[index] && isAnotherTarget(source, index, targets);
+        }
+        return new Contacts(connected, blocked, conflicting);
+    }
+
+    /** One wire per segment of {@code points}, added to {@code bridges} and to the wires already {@code placed}. */
+    private static void layBridge(CircuitDocument document, List<GridPoint> points, List<Wire> bridges,
+                                  List<Wire> placed) {
+        for (int point = 0; point + 1 < points.size(); point++) {
+            Wire bridge = new Wire(document.newWireId(), points.get(point), points.get(point + 1));
+            bridges.add(bridge);
+            placed.add(bridge);
+        }
     }
 
     /** True when {@code point} is where an instance pin other than {@code index} sits. */

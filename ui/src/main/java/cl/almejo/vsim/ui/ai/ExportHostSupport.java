@@ -185,16 +185,17 @@ final class ExportHostSupport {
         CircuitImage drawn = switch (request.scope()) {
             case ExportRequest.Scope.WholeCircuit whole -> CircuitImage.of(document.document(), document.netlist(),
                     document.netlistToken(), document.latestSnapshot(), document.registry(),
-                    PainterRegistry.standard(), scheme, Optional.empty(), request.includeStickyNotes())
-                    .orElseThrow(ExportHostSupport::nothing);
+                    new CircuitImage.Look(PainterRegistry.standard(), scheme), Optional.empty(),
+                    request.includeStickyNotes()).orElseThrow(ExportHostSupport::nothing);
             case ExportRequest.Scope.Elements elements -> CircuitImage.of(document.document(), document.netlist(),
                     document.netlistToken(), document.latestSnapshot(), document.registry(),
-                    PainterRegistry.standard(), scheme, Optional.of(elementIds(document, elements.elementIds())),
-                    request.includeStickyNotes()).orElseThrow(ExportHostSupport::nothing);
+                    new CircuitImage.Look(PainterRegistry.standard(), scheme),
+                    Optional.of(elementIds(document, elements.elementIds())), request.includeStickyNotes())
+                    .orElseThrow(ExportHostSupport::nothing);
             case ExportRequest.Scope.Frame frame -> CircuitImage.ofRegion(document.document(), document.netlist(),
                     document.netlistToken(), document.latestSnapshot(), document.registry(),
-                    PainterRegistry.standard(), scheme, frameBounds(document, frame.frameId()),
-                    request.includeStickyNotes());
+                    new CircuitImage.Look(PainterRegistry.standard(), scheme),
+                    frameBounds(document, frame.frameId()), request.includeStickyNotes());
             case ExportRequest.Scope.Window window -> throw new IllegalStateException("the window is no circuit "
                     + "image: prepareWindow paints it");
         };

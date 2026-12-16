@@ -641,7 +641,8 @@ final class LayoutItems {
             bounds = bounds == null ? withLabel : bounds.union(withLabel);
             members.add(component.id());
         }
-        return item(members, bounds, shapes, bodies, BODY_GAP, weight, scope, frames, cluster.size(), 0);
+        return item(new Footprint(members, bounds, shapes, bodies), BODY_GAP, weight, scope, frames,
+                cluster.size(), 0);
     }
 
     /**
@@ -687,18 +688,24 @@ final class LayoutItems {
                                  List<Frame> frames) {
         List<Bounds> shapes = block.stream().map(textBoxes::get).toList();
         Bounds bounds = shapes.stream().reduce(Bounds::union).orElseThrow();
-        return item(block, bounds, shapes, List.of(), TEXT_GAP, TEXT_WEIGHT * block.size(), scope, frames, 0,
-                block.size());
+        return item(new Footprint(block, bounds, shapes, List.of()), TEXT_GAP, TEXT_WEIGHT * block.size(), scope,
+                frames, 0, block.size());
     }
 
-    private static Item item(List<ElementId> members, Bounds bounds, List<Bounds> shapes, List<Bounds> bodies, int gap,
-                             long weight, Set<ElementId> scope, List<Frame> frames, int parts, int texts) {
+    /** What an item covers: its members, the box around all of them, and the boxes of its shapes and bodies. */
+    private record Footprint(List<ElementId> members, Bounds bounds, List<Bounds> shapes, List<Bounds> bodies) {
+    }
+
+    private static Item item(Footprint footprint, int gap, long weight, Set<ElementId> scope, List<Frame> frames,
+                             int parts, int texts) {
+        List<ElementId> members = footprint.members();
+        Bounds bounds = footprint.bounds();
         boolean inScope = scope.containsAll(members);
         boolean partlyInScope = members.stream().anyMatch(scope::contains);
         boolean straddles = frames.stream().anyMatch(frame -> straddles(frame, bounds));
         Optional<ElementId> region = straddles ? Optional.empty() : innermostAround(frames, bounds);
-        return new Item(members.get(0), members, bounds, shapes, bodies, gap, weight, inScope && !straddles,
-                partlyInScope, region, parts, texts);
+        return new Item(members.get(0), members, bounds, footprint.shapes(), footprint.bodies(), gap, weight,
+                inScope && !straddles, partlyInScope, region, parts, texts);
     }
 
     /** True when {@code bounds} shares an area with {@code frame} without lying inside it (across its border). */
