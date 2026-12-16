@@ -274,7 +274,7 @@ public final class MachineChecks {
                 if (from.isEmpty()) {
                     continue;
                 }
-                Map<String, Boolean> moore = valuesOf(from.get().outputs());
+                Map<String, Boolean> moore = OutputAssignment.valuesOf(from.get().outputs());
                 for (OutputAssignment mealy : transition.outputs()) {
                     Boolean stateValue = moore.get(mealy.output());
                     if (stateValue != null && stateValue != mealy.value()) {
@@ -283,12 +283,6 @@ public final class MachineChecks {
                     }
                 }
             }
-        }
-
-        private static Map<String, Boolean> valuesOf(List<OutputAssignment> assignments) {
-            Map<String, Boolean> values = new HashMap<>();
-            assignments.forEach(assignment -> values.put(assignment.output(), assignment.value()));
-            return values;
         }
 
         /** The truth tables of one state's readable conditional arrows, over the input pins they read. */
@@ -360,7 +354,8 @@ public final class MachineChecks {
             }
 
             private boolean sameEffect(MachineTransition one, MachineTransition other) {
-                return one.toId().equals(other.toId()) && valuesOf(one.outputs()).equals(valuesOf(other.outputs()));
+                return one.toId().equals(other.toId()) && OutputAssignment.valuesOf(one.outputs())
+                        .equals(OutputAssignment.valuesOf(other.outputs()));
             }
 
             /** The input pins the two arrows read, the first arrow's first. */
