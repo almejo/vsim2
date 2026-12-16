@@ -28,6 +28,7 @@ import cl.almejo.vsim.ui.panels.ColorSwatches;
 import cl.almejo.vsim.ui.panels.FontFloor;
 import cl.almejo.vsim.ui.panels.NoteColorSwatches;
 import cl.almejo.vsim.ui.shortcuts.FixedKeys;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.theme.SegmentedSwitch;
@@ -977,9 +978,9 @@ public final class ShapeEditorPanel extends JPanel {
             return;
         }
         String undoName = Messages.format("shape.tool.tooltip", Messages.text("shape.undo"),
-                ShapeEditorTexts.shortcut(StandardKeys.UNDO));
+                KeyNames.describe(StandardKeys.UNDO));
         String redoName = Messages.format("shape.tool.tooltip", Messages.text("shape.redo"),
-                ShapeEditorTexts.shortcut(StandardKeys.REDO));
+                KeyNames.describe(StandardKeys.REDO));
         contextual("undo", undoName, history.canUndo(), "shape.undo.none");
         contextual("redo", redoName, history.canRedo(), "shape.redo.none");
 

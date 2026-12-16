@@ -49,6 +49,11 @@ public final class CircuitImage implements PaintedImage {
 
     /** How an image looks: the painters of its parts and the colours they paint with. */
     public record Look(PainterRegistry painters, ColorScheme scheme) {
+
+        /** The standard painters of every part, in {@code scheme}. */
+        public static Look standard(ColorScheme scheme) {
+            return new Look(PainterRegistry.standard(), scheme);
+        }
     }
 
     private CircuitImage(CircuitDocument document, Netlist netlist, long netlistToken, SimulationSnapshot snapshot,

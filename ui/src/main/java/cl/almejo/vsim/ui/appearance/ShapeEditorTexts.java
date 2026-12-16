@@ -6,7 +6,6 @@ import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
-import javax.swing.KeyStroke;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -97,11 +96,11 @@ final class ShapeEditorTexts {
             case REMOVE_NODE -> Messages.text("shape.nodeRemove.hint");
             case CURVE -> Messages.text("shape.hint.curve");
             case LINE -> Messages.text("shape.hint.line");
-            case MULTILINE -> Messages.format("shape.hint.multiline", shortcut(StandardKeys.UNDO));
+            case MULTILINE -> Messages.format("shape.hint.multiline", KeyNames.describe(StandardKeys.UNDO));
             case RECTANGLE -> Messages.text("shape.hint.rectangle");
             case ELLIPSE -> Messages.text("shape.hint.ellipse");
             case TRIANGLE -> Messages.text("shape.hint.triangle");
-            case POLYGON -> Messages.format("shape.hint.polygon", shortcut(StandardKeys.UNDO));
+            case POLYGON -> Messages.format("shape.hint.polygon", KeyNames.describe(StandardKeys.UNDO));
             case TEXT -> Messages.text("shape.hint.text");
         };
     }
@@ -114,7 +113,8 @@ final class ShapeEditorTexts {
             return Messages.text(state.pinsLocked() ? "shape.hint.lockedPin" : "shape.hint.pin");
         }
         if (state.selectedFigures() > 0) {
-            return Messages.format("shape.hint.figures", state.selectedFigures(), shortcut(FixedKeys.SHAPE_DUPLICATE));
+            return Messages.format("shape.hint.figures", state.selectedFigures(),
+                    KeyNames.describe(FixedKeys.SHAPE_DUPLICATE));
         }
         return Messages.text("shape.hint.select");
     }
@@ -137,10 +137,5 @@ final class ShapeEditorTexts {
     /** A tooltip with a name and a quieter second line. */
     static String twoLines(String first, String second) {
         return "<html>" + first + "<br>" + second + "</html>";
-    }
-
-    /** The platform text of {@code stroke}, a key with the menu modifier («Ctrl+Z», «⌘Z»). */
-    static String shortcut(KeyStroke stroke) {
-        return KeyNames.describe(stroke);
     }
 }

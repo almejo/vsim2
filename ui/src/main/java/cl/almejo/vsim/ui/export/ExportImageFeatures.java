@@ -6,7 +6,6 @@ import cl.almejo.vsim.ui.app.FileNames;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
-import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import java.awt.Component;
@@ -80,7 +79,7 @@ public final class ExportImageFeatures extends FileExportFeatures {
         Set<ElementId> selection = view().selection().ids();
         return CircuitImage.of(openDocument.document(), openDocument.netlist(),
                 openDocument.netlistToken(), openDocument.latestSnapshot(), openDocument.registry(),
-                new CircuitImage.Look(PainterRegistry.standard(), scheme), selection.isEmpty() ? Optional.empty()
+                CircuitImage.Look.standard(scheme), selection.isEmpty() ? Optional.empty()
                         : Optional.of(Set.copyOf(selection)), chosen.includeStickyNotes())
                 .map(circuit -> circuit.withBusValues(preferences.showBusValues()));
     }

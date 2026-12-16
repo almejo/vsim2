@@ -13,7 +13,6 @@ import cl.almejo.vsim.ui.export.ContentImage;
 import cl.almejo.vsim.ui.export.PaintedImage;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
-import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.paint.TextFonts;
 
 import java.awt.Color;
@@ -156,7 +155,7 @@ public final class PagePainter {
                 ? Optional.empty() : Optional.of(elements);
         SimulationSnapshot snapshot = showsValues ? input.snapshot() : withoutValues(input.netlistToken());
         return CircuitImage.of(input.document(), input.netlist(), input.netlistToken(), snapshot, input.registry(),
-                new CircuitImage.Look(PainterRegistry.standard(), paperScheme(input.scheme())), only,
+                CircuitImage.Look.standard(paperScheme(input.scheme())), only,
                 includeStickyNotes)
                 .map(PaintedImage.class::cast);
     }

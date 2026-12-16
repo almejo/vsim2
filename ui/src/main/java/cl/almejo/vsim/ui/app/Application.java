@@ -320,7 +320,7 @@ public final class Application {
      * and status line over the application's server, {@code presentation} its «Presentar» toggle and floating panel,
      * {@code print} «Imprimir…» over the system's printers or none, {@code sheetAnchors} where the shown print sheets
      * of each document are anchored, {@code startHold} what keeps the start's popups back while its recovery question
-     * is open.
+     * is open. A flat list in install order, which reads worse in pieces: it keeps its length.
      */
     @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs,

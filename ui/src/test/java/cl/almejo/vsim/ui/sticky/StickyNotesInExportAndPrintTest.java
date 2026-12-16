@@ -50,7 +50,7 @@ class StickyNotesInExportAndPrintTest {
         SimulationSnapshot snapshot = new SimulationSnapshot(1, document.revision(), 0, true, Map.of(), Map.of(),
                 List.of(), Optional.empty());
         return CircuitImage.of(document, netlist, document.revision(), snapshot, registry,
-                new CircuitImage.Look(PainterRegistry.standard(), ColorScheme.LIGHT), Optional.empty(),
+                CircuitImage.Look.standard(ColorScheme.LIGHT), Optional.empty(),
                 includeStickyNotes);
     }
 

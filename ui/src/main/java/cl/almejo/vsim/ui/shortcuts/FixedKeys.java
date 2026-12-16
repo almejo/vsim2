@@ -55,7 +55,7 @@ public final class FixedKeys {
 
     // Shape editor (the appearance editor of a component)
 
-    /** The letter of a tool or of the magnet, a plain key on the editor's canvas («V», «L», «M»…). */
+    /** The magnet's letter, a plain key on the editor's canvas like the tools' («V», «L», «M»…). */
     public static final KeyStroke SHAPE_MAGNET = shapeKey("M");
     public static final KeyStroke SHAPE_DUPLICATE = KeyStroke.getKeyStroke(KeyEvent.VK_D, MENU);
 

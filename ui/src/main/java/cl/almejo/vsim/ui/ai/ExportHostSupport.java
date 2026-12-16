@@ -18,7 +18,6 @@ import cl.almejo.vsim.ui.export.ImageExport;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.StatusBar;
 import cl.almejo.vsim.ui.paint.ColorScheme;
-import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.paint.TextFonts;
 import cl.almejo.vsim.ui.sheets.SheetAnchors;
 import cl.almejo.vsim.ui.print.PageGeometry;
@@ -185,16 +184,16 @@ final class ExportHostSupport {
         CircuitImage drawn = switch (request.scope()) {
             case ExportRequest.Scope.WholeCircuit whole -> CircuitImage.of(document.document(), document.netlist(),
                     document.netlistToken(), document.latestSnapshot(), document.registry(),
-                    new CircuitImage.Look(PainterRegistry.standard(), scheme), Optional.empty(),
+                    CircuitImage.Look.standard(scheme), Optional.empty(),
                     request.includeStickyNotes()).orElseThrow(ExportHostSupport::nothing);
             case ExportRequest.Scope.Elements elements -> CircuitImage.of(document.document(), document.netlist(),
                     document.netlistToken(), document.latestSnapshot(), document.registry(),
-                    new CircuitImage.Look(PainterRegistry.standard(), scheme),
+                    CircuitImage.Look.standard(scheme),
                     Optional.of(elementIds(document, elements.elementIds())), request.includeStickyNotes())
                     .orElseThrow(ExportHostSupport::nothing);
             case ExportRequest.Scope.Frame frame -> CircuitImage.ofRegion(document.document(), document.netlist(),
                     document.netlistToken(), document.latestSnapshot(), document.registry(),
-                    new CircuitImage.Look(PainterRegistry.standard(), scheme),
+                    CircuitImage.Look.standard(scheme),
                     frameBounds(document, frame.frameId()), request.includeStickyNotes());
             case ExportRequest.Scope.Window window -> throw new IllegalStateException("the window is no circuit "
                     + "image: prepareWindow paints it");
@@ -326,7 +325,10 @@ final class ExportHostSupport {
         return layout;
     }
 
-    /** The sheets that go out count (empty ones skipped when the option is on), as in the dialog. */
+    /**
+     * Refuses a PDF of more than {@link PdfExport#REFUSE_ABOVE_PAGES} sheets. The sheets that go out count (empty ones
+     * skipped when the option is on), as in the dialog.
+     */
     private static void refuseTooManyPages(int pages, PageLayout layout) {
         if (pages > PdfExport.REFUSE_ABOVE_PAGES) {
             throw new AutomationException(AutomationError.INVALID_PARAMETER, "That would be "
