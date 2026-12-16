@@ -165,6 +165,10 @@ public final class AiServerService {
     private OptionalInt sessionPort;
     private final Optional<String> invalidSessionPort;
 
+    /** What runs the server and tells its time: {@code serverThread} binds the port (and probes a taken one) off the
+     * EDT, {@code clock} says since when the server runs. */
+    record ServerRuntime(Executor serverThread, Clock clock) { }
+
     public AiServerService(AppPreferences preferences, AutomationApi api) {
         this(preferences, api, QueuedWork.NONE);
     }
@@ -181,7 +185,8 @@ public final class AiServerService {
     public AiServerService(AppPreferences preferences, AutomationApi api, QueuedWork queuedWork,
                            SessionPort sessionPort) {
         this(preferences, api, AiTasks.of(api), SwingUtilities::invokeLater, DaemonThreads.single("vsim-ai-tasks"),
-                queuedWork, sessionPort, DaemonThreads.single("vsim-ai-server"), Clock.systemDefaultZone());
+                queuedWork, sessionPort,
+                new ServerRuntime(DaemonThreads.single("vsim-ai-server"), Clock.systemDefaultZone()));
     }
 
     AiServerService(AppPreferences preferences, AutomationApi api, AiTasks tasks, Executor editorThread,
@@ -206,20 +211,18 @@ public final class AiServerService {
      */
     AiServerService(AppPreferences preferences, AutomationApi api, AiTasks tasks, Executor editorThread,
                     Executor background, QueuedWork queuedWork, SessionPort sessionPort) {
-        this(preferences, api, tasks, editorThread, background, queuedWork, sessionPort, background,
-                Clock.systemDefaultZone());
+        this(preferences, api, tasks, editorThread, background, queuedWork, sessionPort,
+                new ServerRuntime(background, Clock.systemDefaultZone()));
     }
 
     /**
-     * @param serverThread binds the port (and probes a taken one) off the EDT
-     * @param clock        says since when the server runs
+     * @param runtime what runs the server and tells its time
      */
     AiServerService(AppPreferences preferences, AutomationApi api, AiTasks tasks, Executor editorThread,
-                    Executor background, QueuedWork queuedWork, SessionPort sessionPort, Executor serverThread,
-                    Clock clock) {
+                    Executor background, QueuedWork queuedWork, SessionPort sessionPort, ServerRuntime runtime) {
         Objects.requireNonNull(sessionPort, "sessionPort");
-        this.serverThread = Objects.requireNonNull(serverThread, "serverThread");
-        this.clock = Objects.requireNonNull(clock, "clock");
+        this.serverThread = Objects.requireNonNull(runtime.serverThread(), "serverThread");
+        this.clock = Objects.requireNonNull(runtime.clock(), "clock");
         this.sessionPort = sessionPort.port();
         this.invalidSessionPort = sessionPort.invalidValue();
         invalidSessionPort.ifPresent(value -> LOGGER.warn(

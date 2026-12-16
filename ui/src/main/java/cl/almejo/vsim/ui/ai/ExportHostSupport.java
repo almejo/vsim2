@@ -114,6 +114,11 @@ final class ExportHostSupport {
                     int height, int pages) {
     }
 
+    /** Which circuit a PDF is made of, and where its file goes. */
+    private record ExportTarget(DocumentId id, DocumentVersion version, OpenDocument document, Path folder,
+                                String baseName) {
+    }
+
     @FunctionalInterface
     interface FileWriter {
         void write(Path target) throws IOException;
@@ -135,8 +140,8 @@ final class ExportHostSupport {
         return switch (request.format()) {
             case PNG, SVG -> prepareImage(id, version, document, request, folder, baseName, windowScheme,
                     showBusValues);
-            case PDF -> preparePdf(id, version, document, request, folder, baseName, windowScheme, showBusValues,
-                    Optional.ofNullable(preferences));
+            case PDF -> preparePdf(new ExportTarget(id, version, document, folder, baseName), request,
+                    windowScheme, showBusValues, Optional.ofNullable(preferences));
         };
     }
 
@@ -254,9 +259,9 @@ final class ExportHostSupport {
 
     // --- PDF ---
 
-    private Prepared preparePdf(DocumentId id, DocumentVersion version, OpenDocument document, ExportRequest request,
-                                Path folder, String baseName, ColorScheme windowScheme, boolean showBusValues,
-                                Optional<AppPreferences> preferences) {
+    private Prepared preparePdf(ExportTarget target, ExportRequest request, ColorScheme windowScheme,
+                                boolean showBusValues, Optional<AppPreferences> preferences) {
+        OpenDocument document = target.document();
         ExportRequest.PdfOptions chosen = request.pdf();
         Set<ElementId> selection = request.scope() instanceof ExportRequest.Scope.Elements elements
                 ? elementIds(document, elements.elementIds()) : Set.of();
@@ -266,7 +271,20 @@ final class ExportHostSupport {
                 ? sheetAnchors.anchor(document.document()) : Optional.empty();
         PrintInput input = PrintInput.capture(document, selection, windowScheme, TextFonts.current(), clock,
                 showBusValues, sheetAnchor);
-        PrintScope scope = switch (request.scope()) {
+        PrintScope scope = printScope(request, document, selection);
+        PrintOptions options = printOptions(request, scope, withoutExtension(document.displayName()), preferences);
+        PrintArea area = PrintScopes.area(input, scope, request.includeStickyNotes())
+                .orElseThrow(ExportHostSupport::nothing);
+        PageLayout layout = sheetLayout(input, area, options, preferences);
+        PagePainter painter = new PagePainter(input, area, options, layout);
+        int pages = painter.pages().size();
+        refuseTooManyPages(pages, layout);
+        return new Prepared(target.id(), target.version(), document, request.format(), target.folder(),
+                target.baseName(), pdfWriter(painter), 0, 0, pages);
+    }
+
+    private static PrintScope printScope(ExportRequest request, OpenDocument document, Set<ElementId> selection) {
+        return switch (request.scope()) {
             case ExportRequest.Scope.WholeCircuit whole -> new PrintScope.WholeCircuit();
             case ExportRequest.Scope.Elements elements -> new PrintScope.Selection(selection);
             case ExportRequest.Scope.Frame frame -> {
@@ -276,18 +294,27 @@ final class ExportHostSupport {
             case ExportRequest.Scope.Window window -> throw new IllegalStateException("a window is never a PDF: the "
                     + "request refuses it");
         };
+    }
+
+    /** The options the request chose; {@code documentTitle} names the sheets when the request gave no title. */
+    private static PrintOptions printOptions(ExportRequest request, PrintScope scope, String documentTitle,
+                                             Optional<AppPreferences> preferences) {
+        ExportRequest.PdfOptions chosen = request.pdf();
         ScaleMode scaleMode = chosen.scalePercent() == 0 ? new ScaleMode.FitToOnePage()
                 : new ScaleMode.Percentage(chosen.scalePercent());
-        String title = chosen.title().isBlank() ? withoutExtension(document.displayName()) : chosen.title();
+        String title = chosen.title().isBlank() ? documentTitle : chosen.title();
         // «Saltar hojas vacías» as the user left it in the dialog, in every scope, as the dialog applies it
         boolean skipEmptySheets = preferences.map(remembered -> remembered.printOptions(title).skipEmptySheets())
                 .orElse(false);
-        PrintOptions options = new PrintOptions(scope, Paper.valueOf(chosen.paper()),
+        return new PrintOptions(scope, Paper.valueOf(chosen.paper()),
                 PageOrientation.valueOf(chosen.orientation()), scaleMode, chosen.withValues(), chosen.blackAndWhite(),
                 chosen.headerFooter(), title, request.includeStickyNotes()).withSkipEmptySheets(skipEmptySheets);
-        PrintArea area = PrintScopes.area(input, scope, request.includeStickyNotes()).orElseThrow(ExportHostSupport::nothing);
+    }
+
+    private static PageLayout sheetLayout(PrintInput input, PrintArea area, PrintOptions options,
+                                          Optional<AppPreferences> preferences) {
         // 1 cm as always, but while sheets are shown the margin they were laid out with, so the lattice is the same
-        double margin = sheetAnchor.isPresent() ? preferences.map(AppPreferences::printMarginPoints)
+        double margin = input.sheetAnchor().isPresent() ? preferences.map(AppPreferences::printMarginPoints)
                 .orElse(PageGeometry.CENTIMETRE_POINTS) : PageGeometry.CENTIMETRE_POINTS;
         PageLayout layout = SheetPlan.layout(area.gridArea(), PageGeometry.standard(options, margin),
                 options.scaleMode(), input.sheetAnchor());
@@ -296,27 +323,31 @@ final class ExportHostSupport {
                     + "with these options; try another paper, orientation or scale",
                     Map.of("problem", layout.problem().get()));
         }
-        PagePainter painter = new PagePainter(input, area, options, layout);
-        int pages = painter.pages().size();
-        // the sheets that go out count (empty ones skipped when the option is on), as in the dialog
+        return layout;
+    }
+
+    /** The sheets that go out count (empty ones skipped when the option is on), as in the dialog. */
+    private static void refuseTooManyPages(int pages, PageLayout layout) {
         if (pages > PdfExport.REFUSE_ABOVE_PAGES) {
             throw new AutomationException(AutomationError.INVALID_PARAMETER, "That would be "
                     + (pages == Integer.MAX_VALUE ? layout.pageCountExact() : pages) + " sheets; at most "
                     + PdfExport.REFUSE_ABOVE_PAGES + " (fit it to one sheet or use a smaller scale)",
                     Map.of("maximum", PdfExport.REFUSE_ABOVE_PAGES));
         }
-        PdfExporter exporter = new PdfExport(Runnable::run);
-        return new Prepared(id, version, document, request.format(), folder, baseName,
-                target -> exporter.export(painter, target, new PdfExporter.ProgressListener() {
-                    @Override
-                    public void pageDone(int done, int total) {
-                    }
+    }
 
-                    @Override
-                    public boolean cancelled() {
-                        return false;
-                    }
-                }).join(), 0, 0, pages);
+    private static FileWriter pdfWriter(PagePainter painter) {
+        PdfExporter exporter = new PdfExport(Runnable::run);
+        return target -> exporter.export(painter, target, new PdfExporter.ProgressListener() {
+            @Override
+            public void pageDone(int done, int total) {
+            }
+
+            @Override
+            public boolean cancelled() {
+                return false;
+            }
+        }).join();
     }
 
     // --- folder and name ---
