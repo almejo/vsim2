@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.UIManager;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -62,10 +63,16 @@ class NowHandlePaintingTest {
     }
 
     private static BufferedImage plot(TimeAxis axis, WaveMarks marks, ColorScheme scheme, long head, Trace trace) {
-        BufferedImage image = new BufferedImage(WIDTH, ROWS_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        return plot(axis, marks, scheme, new WaveformSnapshot(1, marks.now(), head, Map.of("a", trace, "b", trace)),
+                List.of("a", "b"), ROWS_HEIGHT);
+    }
+
+    private static BufferedImage plot(TimeAxis axis, WaveMarks marks, ColorScheme scheme, WaveformSnapshot snapshot,
+                                      List<String> channels, int height) {
+        BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        WaveformPainter.paint(graphics, new WaveformSnapshot(1, marks.now(), head, Map.of("a", trace, "b", trace)),
-                List.of("a", "b"), axis, WIDTH, scheme, Map.of(), Map.of(), Map.of(), marks);
+        WaveformPainter.paint(graphics, snapshot, channels, axis, new Dimension(WIDTH, height), scheme, Map.of(),
+                Map.of(), Map.of(), marks);
         graphics.dispose();
         return image;
     }
@@ -103,6 +110,21 @@ class NowHandlePaintingTest {
             }
         }
         return found;
+    }
+
+    @Test
+    void theLineOfNowReachesTheBottomOfThePlotUnderTheRowsButIsNotThereWithoutRows() {
+        ColorScheme scheme = ColorScheme.LIGHT;
+        Trace trace = trace(0);
+        WaveformSnapshot snapshot = new WaveformSnapshot(1, 100, Map.of("a", trace, "b", trace));
+        int height = ROWS_HEIGHT + 80;
+
+        BufferedImage withRows = plot(axis(), usable(100), scheme, snapshot, List.of("a", "b"), height);
+        BufferedImage withoutRows = plot(axis(), usable(100), scheme, snapshot, List.of(), height);
+
+        assertThat(count(withRows, scheme.waveNow(), 100, 100, ROWS_HEIGHT, height - 1)).as("down to the bottom")
+                .isEqualTo(height - ROWS_HEIGHT);
+        assertThat(count(withoutRows, scheme.waveNow(), 0, WIDTH - 1, height / 2, height - 1)).isZero();
     }
 
     @Test

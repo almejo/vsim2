@@ -162,6 +162,24 @@ class WaveformDragTest {
     }
 
     @Test
+    void theLineIsTakenUnderTheRowsToo() {
+        onEventThread(() -> {
+            int underTheRows = panel.channelIds().size() * WaveformPainter.rowHeight() + 20;
+            assertThat(underTheRows).isLessThan(panel.plot().getHeight());
+            double target = panel.axis().xOf(1_000);
+            mouse(panel.plot(), MouseEvent.MOUSE_PRESSED, nowX(), underTheRows, InputEvent.BUTTON1_DOWN_MASK,
+                    MouseEvent.BUTTON1);
+            mouse(panel.plot(), MouseEvent.MOUSE_DRAGGED, target, underTheRows, InputEvent.BUTTON1_DOWN_MASK,
+                    MouseEvent.NOBUTTON);
+            mouse(panel.plot(), MouseEvent.MOUSE_RELEASED, target, underTheRows, 0, MouseEvent.BUTTON1);
+            settle();
+
+            assertThat(openDocument.latestSnapshot().time()).isEqualTo(1_000);
+            assertNothingLeftRunning();
+        });
+    }
+
+    @Test
     void aClickOnTheLineWaitsForTheReleaseThenPutsTheCursorAndChoosesTheRowWithoutPausing() {
         onEventThread(() -> {
             openDocument.resume();

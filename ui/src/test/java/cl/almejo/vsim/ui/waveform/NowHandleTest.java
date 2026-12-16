@@ -57,10 +57,10 @@ class NowHandleTest {
 
     @Test
     void whatIsGrabbedIs6PixelsEachSideInAnyRowAndNotOneMore() {
-        assertThat(NowHandle.grabs(100, new Point(94, 50), NowHandle.Zone.ROWS)).isTrue();
-        assertThat(NowHandle.grabs(100, new Point(106, 50), NowHandle.Zone.ROWS)).isTrue();
-        assertThat(NowHandle.grabs(100, new Point(93, 50), NowHandle.Zone.ROWS)).isFalse();
-        assertThat(NowHandle.grabs(100, new Point(107, 50), NowHandle.Zone.ROWS)).isFalse();
+        assertThat(NowHandle.grabs(100, new Point(94, 50), NowHandle.Zone.PLOT)).isTrue();
+        assertThat(NowHandle.grabs(100, new Point(106, 50), NowHandle.Zone.PLOT)).isTrue();
+        assertThat(NowHandle.grabs(100, new Point(93, 50), NowHandle.Zone.PLOT)).isFalse();
+        assertThat(NowHandle.grabs(100, new Point(107, 50), NowHandle.Zone.PLOT)).isFalse();
     }
 
     @Test
@@ -68,8 +68,8 @@ class NowHandleTest {
         interfaceFont(26);
         assertThat(NowHandle.grabs(200, new Point(164, 10), NowHandle.Zone.RULER)).isTrue();
         assertThat(NowHandle.grabs(200, new Point(163, 10), NowHandle.Zone.RULER)).isFalse();
-        assertThat(NowHandle.grabs(200, new Point(212, 80), NowHandle.Zone.ROWS)).isTrue();
-        assertThat(NowHandle.grabs(200, new Point(213, 80), NowHandle.Zone.ROWS)).isFalse();
+        assertThat(NowHandle.grabs(200, new Point(212, 80), NowHandle.Zone.PLOT)).isTrue();
+        assertThat(NowHandle.grabs(200, new Point(213, 80), NowHandle.Zone.PLOT)).isFalse();
         assertThat(NowHandle.outline(new NowHandle.Place(200, 800, 60)).getBounds().width).isEqualTo(32);
         interfaceFont(9.75f);
         assertThat(NowHandle.outline(new NowHandle.Place(100, 400, 22)).getBounds().width).isBetween(11, 13);

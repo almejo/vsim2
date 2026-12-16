@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -70,7 +71,8 @@ class WaveformPainterTest {
     private static void paintPlain(Graphics2D graphics, WaveformSnapshot snapshot, TimeAxis axis, ColorScheme colors,
                                    Map<String, String> formats, Map<String, LongFunction<String>> valueNames,
                                    Map<String, LongFunction<java.util.Optional<StateColor>>> valueColors) {
-        WaveformPainter.paint(graphics, snapshot, List.of("p1"), axis, WIDTH, colors, formats, valueNames, valueColors,
+        WaveformPainter.paint(graphics, snapshot, List.of("p1"), axis,
+                new Dimension(WIDTH, WaveformPainter.rowHeight()), colors, formats, valueNames, valueColors,
                 new WaveMarks(snapshot.time(), true, false, java.util.Optional.empty(), false));
     }
 

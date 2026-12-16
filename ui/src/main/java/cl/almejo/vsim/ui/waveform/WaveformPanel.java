@@ -406,9 +406,7 @@ public final class WaveformPanel extends JPanel {
     boolean grabsNow(Point point, NowHandle.Zone zone) {
         int width = axis.width();
         int middle = WaveformPainter.nowMiddle(axis, travel.now(), width);
-        boolean besideIt = zone == NowHandle.Zone.RULER || probeAt(point.y).isPresent();
-        return hasChannels() && besideIt && middle >= 0 && middle <= width
-                && NowHandle.grabs(middle, point, zone);
+        return hasChannels() && middle >= 0 && middle <= width && NowHandle.grabs(middle, point, zone);
     }
 
     /** A place of the plot or of the ruler, in its own pixels. */

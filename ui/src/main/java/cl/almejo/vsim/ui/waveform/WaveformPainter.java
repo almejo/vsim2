@@ -12,6 +12,7 @@ import cl.almejo.vsim.ui.paint.PainterSupport;
 import javax.swing.UIManager;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -92,23 +93,24 @@ public final class WaveformPainter {
     }
 
     /**
-     * Paints the rows of {@code channelIds} from {@code snapshot} over {@code width} pixels. {@code formats} gives a
-     * channel id its bus format ({@link Probe#FORMAT_HEX} when absent); {@code valueNames} gives a channel the names its
-     * values stand for (a machine's state row): such a row is a band per value with its name, 1-bit too, and «—» while
-     * it is Z; {@code valueColors} gives a named row the colours the user gave its values: a band of a value with a
-     * colour is filled with the scheme's {@link ColorScheme#waveStateFill} shade of it, read now, and its name written
-     * in {@link ColorScheme#waveStateFillText}. {@code marks} says where «now» and the edges of the saved history are,
+     * Paints the rows of {@code channelIds} from {@code snapshot} at the top of a plot of size {@code plot}, and the
+     * line of now down to its bottom while there are rows. {@code formats} gives a channel id its bus format
+     * ({@link Probe#FORMAT_HEX} when absent); {@code valueNames} gives a channel the names its values stand for (a
+     * machine's state row): such a row is a band per value with its name, 1-bit too, and «—» while it is Z;
+     * {@code valueColors} gives a named row the colours the user gave its values: a band of a value with a colour is
+     * filled with the scheme's {@link ColorScheme#waveStateFill} shade of it, read now, and its name written in
+     * {@link ColorScheme#waveStateFillText}. {@code marks} says where «now» and the edges of the saved history are,
      * and what the handle is.
      */
     static void paint(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds, TimeAxis axis,
-                      int width, ColorScheme scheme, Map<String, String> formats,
+                      Dimension plot, ColorScheme scheme, Map<String, String> formats,
                       Map<String, LongFunction<String>> valueNames,
                       Map<String, LongFunction<Optional<StateColor>>> valueColors, WaveMarks marks) {
         // Pure strokes: lines and the bus outlines land on the same pixel rows (normalization shifts paths by a row).
         Object strokeControl = graphics.getRenderingHint(RenderingHints.KEY_STROKE_CONTROL);
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         try {
-            paintRows(graphics, snapshot, channelIds, axis, width, scheme, formats, valueNames, valueColors, marks);
+            paintRows(graphics, snapshot, channelIds, axis, plot, scheme, formats, valueNames, valueColors, marks);
         } finally {
             graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
                     strokeControl == null ? RenderingHints.VALUE_STROKE_DEFAULT : strokeControl);
@@ -116,10 +118,11 @@ public final class WaveformPainter {
     }
 
     private static void paintRows(Graphics2D graphics, WaveformSnapshot snapshot, List<String> channelIds,
-                                  TimeAxis axis, int width, ColorScheme scheme, Map<String, String> formats,
+                                  TimeAxis axis, Dimension plot, ColorScheme scheme, Map<String, String> formats,
                                   Map<String, LongFunction<String>> valueNames,
                                   Map<String, LongFunction<Optional<StateColor>>> valueColors,
                                   WaveMarks marks) {
+        int width = plot.width;
         int height = channelIds.size() * rowHeight();
         graphics.setColor(scheme.diagramBackground());
         graphics.fill(new Rectangle2D.Double(0, 0, width, height));
@@ -136,7 +139,7 @@ public final class WaveformPainter {
         paintDimmedFuture(graphics, marks.now(), snapshot.headTime(), axis, width, height, scheme);
         marks.withoutHistory().ifPresent(part -> paintNoHistory(graphics, part, height, scheme));
         paintNewest(graphics, marks, snapshot.headTime(), axis, width, height, scheme);
-        paintNow(graphics, marks, axis, width, height, scheme);
+        paintNow(graphics, marks, axis, width, channelIds.isEmpty() ? 0 : plot.height, scheme);
         OptionalLong cursor = axis.cursor();
         if (cursor.isPresent()) {
             double x = pixel(axis.xOf(cursor.getAsLong()));

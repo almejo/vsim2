@@ -17,9 +17,9 @@ import java.awt.geom.Path2D;
  */
 final class NowHandle {
 
-    /** Where now can be grabbed, and how far from it (px): its handle in the ruler, its line in a row of the plot. */
+    /** Where now can be grabbed, and how far from it (px): its handle in the ruler, its line in the plot. */
     enum Zone {
-        RULER(18), ROWS(6);
+        RULER(18), PLOT(6);
 
         private final int reach;
 

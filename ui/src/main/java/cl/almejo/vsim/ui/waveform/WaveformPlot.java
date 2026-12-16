@@ -57,7 +57,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
         setOpaque(true);
         setFocusable(true);
         ToolTipManager.sharedInstance().registerComponent(this);
-        new NowMouse(panel, this, NowHandle.Zone.ROWS, Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)) {
+        new NowMouse(panel, this, NowHandle.Zone.PLOT, Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)) {
             @Override
             void pressedElsewhere(MouseEvent press) {
                 requestFocusInWindow();
@@ -117,7 +117,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
 
     @Override
     public String getToolTipText(MouseEvent event) {
-        return panel.grabsNow(event.getPoint(), NowHandle.Zone.ROWS) ? panel.nowToolTip()
+        return panel.grabsNow(event.getPoint(), NowHandle.Zone.PLOT) ? panel.nowToolTip()
                 : panel.hoverText(event.getX(), event.getY());
     }
 
@@ -132,7 +132,7 @@ final class WaveformPlot extends JComponent implements Scrollable {
         try {
             graphics2D.setColor(panel.scheme().diagramBackground());
             graphics2D.fillRect(0, 0, getWidth(), getHeight());
-            WaveformPainter.paint(graphics2D, panel.displayed(), panel.channelIds(), axis, getWidth(),
+            WaveformPainter.paint(graphics2D, panel.displayed(), panel.channelIds(), axis, getSize(),
                     panel.scheme(), panel.formats(), panel.valueNames(), panel.valueColors(), marks);
             WaveFoot.paintNoHistoryLabel(graphics2D, panel.scheme(), marks.withoutHistory(), foot());
             WaveFoot.paintTimeChip(graphics2D, panel.scheme(), marks, axis, foot(), getVisibleRect());

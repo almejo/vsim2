@@ -20,7 +20,7 @@ Parte de las [funciones de VSim 2](../funciones.md).
 
 La línea roja de «ahora» se puede arrastrar para llevar el circuito a cualquier instante guardado en su historia, hacia atrás o hacia adelante. Necesita la historia del circuito prendida (Simulación ▸ «Guardar historia para volver atrás»; ver [Volver atrás](simulacion-y-paso-a-paso.md#volver-atrás)).
 
-- **La manija:** en la regla, la línea termina en una manija (un pentágono con tres rayitas) que se toma con el ratón; también se puede tomar la línea en cualquier fila. Al pasar el puntero se ve una banda suave a lo largo de la línea y el tooltip dice «Arrastra para volver a un instante».
+- **La manija:** en la regla, la línea termina en una manija (un pentágono con tres rayitas) que se toma con el ratón; también se puede tomar la línea en cualquier parte, incluso bajo las filas: llega hasta el fondo del panel. Al pasar el puntero se ve una banda suave a lo largo de la línea y el tooltip dice «Arrastra para volver a un instante».
 - **Arrastrar:** la línea empieza a moverse cuando el ratón se ha movido 4 píxeles; antes es un clic, que hace lo de siempre (pone el cursor y elige la fila). La línea sigue al ratón al instante, y el circuito, los valores y lo atenuado la alcanzan en cuanto la simulación llega. Un rótulo «t = 11 067» muestra el instante abajo.
 - **La regla:** arrastrarla en cualquier otro lugar sigue desplazando la vista.
 - **El cursor:** se queda donde lo pusiste; si estaba justo en «ahora» al empezar, va con la línea.
