@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -297,5 +299,81 @@ class FlipFlopsTest {
                 .isEqualTo(new ClockedFlipFlopBehavior.Outputs(Value.HIGH_IMPEDANCE, Value.HIGH_IMPEDANCE));
         assertThat(ClockedFlipFlopBehavior.Outputs.of(Value.ONE.withConflict()))
                 .isEqualTo(new ClockedFlipFlopBehavior.Outputs(Value.ONE.withConflict(), Value.HIGH_IMPEDANCE));
+    }
+
+    /** A context that remembers what the behavior drives, with inputs the test sets. */
+    private static final class RecordingContext implements BehaviorContext {
+        private final Value[] inputs;
+        private final List<Value> driven = new ArrayList<>();
+
+        RecordingContext(int pinCount) {
+            inputs = new Value[pinCount];
+            Arrays.fill(inputs, Value.HIGH_IMPEDANCE);
+        }
+
+        @Override
+        public Value input(int pinIndex) {
+            return inputs[pinIndex];
+        }
+
+        @Override
+        public void drive(int pinIndex, Value value, long delay) {
+            driven.add(value);
+        }
+
+        @Override
+        public void schedule(long delay, Runnable action) {
+        }
+
+        @Override
+        public long now() {
+            return 0;
+        }
+    }
+
+    /** One falling edge of {@code clockPin} with {@code data} on the pins from 0; what it drove, in order. */
+    private static List<Value> driveAtEdge(Behavior behavior, RecordingContext context, int clockPin, int... data) {
+        for (int index = 0; index < data.length; index++) {
+            context.inputs[index] = bit(data[index]);
+        }
+        context.inputs[clockPin] = Value.ONE;
+        behavior.inputChanged(context, clockPin);
+        context.driven.clear();
+        context.inputs[clockPin] = Value.ZERO;
+        behavior.inputChanged(context, clockPin);
+        return List.copyOf(context.driven);
+    }
+
+    private static Behavior startedBehavior(String typeId, RecordingContext context) {
+        Behavior behavior = StandardComponentTypes.registry().require(typeId).createBehavior(Map.of());
+        behavior.initialize(context);
+        return behavior;
+    }
+
+    @Test
+    void aHoldDrivesNothingAndASetOverAnAlreadySetQDrives() {
+        RecordingContext jk = new RecordingContext(5);
+        Behavior jkBehavior = startedBehavior(SequentialTypes.FLIP_FLOP_JK, jk);
+        assertThat(driveAtEdge(jkBehavior, jk, TWO_INPUT_CLOCK, 0, 0)).as("JK 00 holds").isEmpty();
+        assertThat(driveAtEdge(jkBehavior, jk, TWO_INPUT_CLOCK, 1, 0)).as("JK 10 sets").containsExactly(Value.ONE,
+                Value.ZERO);
+        assertThat(driveAtEdge(jkBehavior, jk, TWO_INPUT_CLOCK, 1, 0)).as("JK 10 over Q = 1").containsExactly(
+                Value.ONE, Value.ZERO);
+        assertThat(driveAtEdge(jkBehavior, jk, TWO_INPUT_CLOCK, 0, 0)).as("JK 00 holds Q = 1").isEmpty();
+
+        RecordingContext setReset = new RecordingContext(5);
+        Behavior setResetBehavior = startedBehavior(SequentialTypes.FLIP_FLOP_SR, setReset);
+        assertThat(driveAtEdge(setResetBehavior, setReset, TWO_INPUT_CLOCK, 0, 0)).as("SR 00 holds").isEmpty();
+        assertThat(driveAtEdge(setResetBehavior, setReset, TWO_INPUT_CLOCK, 1, 0)).as("SR 10 sets").containsExactly(
+                Value.ONE, Value.ZERO);
+        assertThat(driveAtEdge(setResetBehavior, setReset, TWO_INPUT_CLOCK, 1, 0)).as("SR 10 over Q = 1")
+                .containsExactly(Value.ONE, Value.ZERO);
+        assertThat(driveAtEdge(setResetBehavior, setReset, TWO_INPUT_CLOCK, 0, 0)).as("SR 00 holds Q = 1").isEmpty();
+
+        RecordingContext toggle = new RecordingContext(4);
+        Behavior toggleBehavior = startedBehavior(SequentialTypes.FLIP_FLOP_T, toggle);
+        assertThat(driveAtEdge(toggleBehavior, toggle, TOGGLE_CLOCK, 0)).as("T 0 holds").isEmpty();
+        assertThat(driveAtEdge(toggleBehavior, toggle, TOGGLE_CLOCK, 1)).as("T 1 toggles").containsExactly(Value.ONE,
+                Value.ZERO);
     }
 }

@@ -146,13 +146,17 @@ public final class NetlistCompiler {
 
         private String anchor() {
             return Stream.concat(
-                            wires.stream().map(wire -> new Anchor("w:", wire.value(), 0)),
-                            pins.stream().map(pin -> new Anchor("p:", pin.componentId().value(), pin.pinIndex())))
+                            wires.stream().map(wire -> new Anchor(WIRE_ANCHOR, wire.value(), 0)),
+                            pins.stream().map(pin -> new Anchor(PIN_ANCHOR, pin.componentId().value(), pin.pinIndex())))
                     .min(ANCHOR_ORDER)
                     .map(Anchor::text)
                     .orElseThrow(() -> new IllegalStateException("net without pins or wires at " + points));
         }
     }
+
+    /** The kinds of anchor; their order puts pins first. A pin's text is its {@link Netlist#privateNetId}. */
+    private static final String PIN_ANCHOR = "p:";
+    private static final String WIRE_ANCHOR = "w:";
 
     /** Orders anchors: pins before wires, then by the numeric part of the element id, then by pin index. */
     private static final Comparator<Anchor> ANCHOR_ORDER = Comparator
@@ -170,7 +174,7 @@ public final class NetlistCompiler {
         }
 
         String text() {
-            return kind + elementId + ("p:".equals(kind) ? "#" + pinIndex : "");
+            return PIN_ANCHOR.equals(kind) ? Netlist.privateNetId(elementId, pinIndex) : kind + elementId;
         }
     }
 }

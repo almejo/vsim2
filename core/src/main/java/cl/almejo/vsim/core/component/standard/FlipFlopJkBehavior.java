@@ -1,7 +1,6 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.BehaviorContext;
-import cl.almejo.vsim.core.value.Value;
 
 import java.util.Optional;
 
@@ -23,20 +22,6 @@ final class FlipFlopJkBehavior extends ClockedFlipFlopBehavior {
 
     @Override
     Optional<Outputs> next(BehaviorContext context, Outputs before) {
-        Optional<Boolean> jay = bit(context.input(JAY));
-        Optional<Boolean> kay = bit(context.input(KAY));
-        if (jay.isEmpty() || kay.isEmpty()) {
-            return Optional.of(Outputs.UNDEFINED);
-        }
-        if (jay.get() && kay.get()) {
-            return Optional.of(toggled(before));
-        }
-        if (jay.get()) {
-            return Optional.of(Outputs.of(Value.ONE));
-        }
-        if (kay.get()) {
-            return Optional.of(Outputs.of(Value.ZERO));
-        }
-        return Optional.empty();
+        return nextOf(FlipFlopType.JK, context, before, JAY);
     }
 }

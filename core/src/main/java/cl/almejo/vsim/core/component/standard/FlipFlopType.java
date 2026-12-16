@@ -42,16 +42,37 @@ public enum FlipFlopType {
     }
 
     /**
+     * What the flip-flop does at the edge, from the data pins' bits in {@link #dataPins()} order: the one table
+     * {@link ClockedFlipFlopBehavior}'s kinds and {@link #next} follow. D sets or resets Q to the bit it latches.
+     */
+    EdgeAction actionFor(List<Boolean> data) {
+        return switch (this) {
+            case DATA -> data.getFirst() ? EdgeAction.SET : EdgeAction.RESET;
+            case TOGGLE -> data.getFirst() ? EdgeAction.TOGGLE : EdgeAction.HOLD;
+            case JK -> data.get(0) && data.get(1) ? EdgeAction.TOGGLE : setOrResetOrHold(data.get(0), data.get(1));
+            case SET_RESET -> data.get(0) && data.get(1) ? EdgeAction.FORBIDDEN
+                    : setOrResetOrHold(data.get(0), data.get(1));
+        };
+    }
+
+    private static EdgeAction setOrResetOrHold(boolean set, boolean reset) {
+        if (set) {
+            return EdgeAction.SET;
+        }
+        return reset ? EdgeAction.RESET : EdgeAction.HOLD;
+    }
+
+    /**
      * Q after the edge, from Q before it and the data pins' bits in {@link #dataPins()} order; empty for an SR
      * flip-flop with S = R = 1, whose outputs are then no code (both 0).
      */
     public Optional<Boolean> next(boolean output, List<Boolean> data) {
-        return switch (this) {
-            case DATA -> Optional.of(data.getFirst());
-            case TOGGLE -> Optional.of(output ^ data.getFirst());
-            case JK -> Optional.of(data.get(0) && data.get(1) ? !output : data.get(0) || output && !data.get(1));
-            case SET_RESET -> data.get(0) && data.get(1) ? Optional.empty()
-                    : Optional.of(data.get(0) || output && !data.get(1));
+        return switch (actionFor(data)) {
+            case HOLD -> Optional.of(output);
+            case RESET -> Optional.of(false);
+            case SET -> Optional.of(true);
+            case TOGGLE -> Optional.of(!output);
+            case FORBIDDEN -> Optional.empty();
         };
     }
 }

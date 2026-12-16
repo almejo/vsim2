@@ -26,9 +26,7 @@ record LiveInputs(List<String> nets, long token) {
      */
     static LiveInputs resolve(List<PinRef> pins, Netlist netlist, long token) {
         return new LiveInputs(pins.stream()
-                .map(pin -> netlist.netForPin(pin)
-                        .map(net -> net.id().value())
-                        .orElse("p:" + pin.componentId().value() + "#" + pin.pinIndex()))
+                .map(netlist::netIdOf)
                 .toList(), token);
     }
 

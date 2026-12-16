@@ -1,7 +1,6 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.BehaviorContext;
-import cl.almejo.vsim.core.value.Value;
 
 import java.util.Optional;
 
@@ -17,7 +16,6 @@ final class FlipFlopSrBehavior extends ClockedFlipFlopBehavior {
     static final int CLOCK = 2;
     static final int OUTPUT = 3;
     static final int NOT_OUTPUT = 4;
-    private static final Outputs FORBIDDEN = new Outputs(Value.ZERO, Value.ZERO);
 
     FlipFlopSrBehavior(int delay, boolean clearAndPreset) {
         super(CLOCK, OUTPUT, NOT_OUTPUT, AsyncPins.from(clearAndPreset, NOT_OUTPUT + 1), delay);
@@ -25,20 +23,6 @@ final class FlipFlopSrBehavior extends ClockedFlipFlopBehavior {
 
     @Override
     Optional<Outputs> next(BehaviorContext context, Outputs before) {
-        Optional<Boolean> set = bit(context.input(SET));
-        Optional<Boolean> reset = bit(context.input(RESET));
-        if (set.isEmpty() || reset.isEmpty()) {
-            return Optional.of(Outputs.UNDEFINED);
-        }
-        if (set.get() && reset.get()) {
-            return Optional.of(FORBIDDEN);
-        }
-        if (set.get()) {
-            return Optional.of(Outputs.of(Value.ONE));
-        }
-        if (reset.get()) {
-            return Optional.of(Outputs.of(Value.ZERO));
-        }
-        return Optional.empty();
+        return nextOf(FlipFlopType.SET_RESET, context, before, SET);
     }
 }
