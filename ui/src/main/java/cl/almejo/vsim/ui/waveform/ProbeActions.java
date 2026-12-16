@@ -181,12 +181,6 @@ public final class ProbeActions {
         edit(probes -> List.of(), "command.removeAllProbes");
     }
 
-    /** The live default name of {@code target} now ({@link ProbeNames#defaultName}). */
-    public String defaultName(ProbeTarget target) {
-        return ProbeNames.defaultName(target, openDocument.document(), openDocument.netlist(),
-                openDocument.registry());
-    }
-
     private Optional<ProbeTarget> wireTarget(ElementId wireId) {
         return ProbeResolver.anchor(wireId, openDocument.document(), openDocument.netlist(), openDocument.registry());
     }

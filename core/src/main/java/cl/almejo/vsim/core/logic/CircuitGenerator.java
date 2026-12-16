@@ -110,18 +110,9 @@ public final class CircuitGenerator {
     }
 
     /**
-     * {@link #costAsWritten(TruthTableSpec, List, boolean)} for lines over {@code inputNames}, however many: a machine
-     * with one flip-flop per state has more inputs than a truth table can («Convertir a circuito»).
-     *
-     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
-     */
-    public static GateCost costAsWritten(List<String> inputNames, List<ExpressionLine> lines, boolean shareTerms) {
-        return costAsWritten(inputNames, lines, shareTerms, GeneratorOptions.GateStyle.AND_OR_NOT);
-    }
-
-    /**
-     * {@link #costAsWritten(List, List, boolean)} in {@code gates}: with «Solo NAND» or «Solo NOR» the lines are
-     * rebuilt in those gates ({@link LogicNetwork#ofExpressions(List, List, boolean, GeneratorOptions.GateStyle)}).
+     * {@link #costAsWritten(TruthTableSpec, List, boolean)} for lines over {@code inputNames}, however many (a machine
+     * with one flip-flop per state has more inputs than a truth table can, «Convertir a circuito»), in {@code gates}:
+     * with «Solo NAND» or «Solo NOR» the lines are rebuilt in those gates ({@link LogicNetwork#ofExpressions(List, List, boolean, GeneratorOptions.GateStyle)}).
      *
      * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
      */
@@ -145,20 +136,8 @@ public final class CircuitGenerator {
 
     /**
      * {@link #generateAsWritten(TruthTableSpec, List, boolean, ComponentTypeRegistry)} for lines over
-     * {@code inputNames}, however many, with the lines' names as the output pins and {@code title} on the frame.
-     *
-     * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
-     */
-    public static GeneratedCircuit generateAsWritten(String title, List<String> inputNames,
-                                                     List<ExpressionLine> lines, boolean shareTerms,
-                                                     ComponentTypeRegistry registry) {
-        return generateAsWritten(title, inputNames, lines, shareTerms, GeneratorOptions.GateStyle.AND_OR_NOT,
-                registry);
-    }
-
-    /**
-     * {@link #generateAsWritten(String, List, List, boolean, ComponentTypeRegistry)} in {@code gates} (the circuit
-     * of a machine with one flip-flop per state and «Solo NAND», for example).
+     * {@code inputNames}, however many, with the lines' names as the output pins and {@code title} on the frame, in
+     * {@code gates} (the circuit of a machine with one flip-flop per state and «Solo NAND», for example).
      *
      * @throws IllegalArgumentException when a line uses a variable that is not one of {@code inputNames}
      */

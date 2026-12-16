@@ -201,7 +201,6 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
         repaints++;
     }
 
-    @Override
     public void setTool(Tool next) {
         tool = next;
     }

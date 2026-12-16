@@ -38,11 +38,6 @@ public final class RememberedSplit {
     /** This window's split is the one to keep: it was restored here, or the user changed it here. */
     private boolean owned;
 
-    /** The split of a main tab: {@link #RememberedSplit(SplitLayoutStore, CanvasPanes, Supplier, Optional, Delay)}. */
-    public RememberedSplit(SplitLayoutStore store, CanvasPanes panes, Supplier<Optional<Path>> file, Delay delay) {
-        this(store, panes, file, Optional.empty(), delay);
-    }
-
     /**
      * @param file         the circuit's file now (empty while unsaved); read every time, so Save As is followed
      * @param definitionId the definition whose body a component tab shows (its split is its own, spec §10.6); empty

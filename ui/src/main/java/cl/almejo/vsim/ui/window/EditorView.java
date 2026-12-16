@@ -378,16 +378,9 @@ public final class EditorView extends JPanel implements CanvasHost {
      * Shows {@code content} where the circuit panes go (a machine's diagram, spec 2026-11-14 §2.4) until the returned
      * runnable runs: the panes leave the view, so they get no pointer, key, focus or drop (their frame timer stops;
      * whoever shows the content keeps their snapshot listeners fed with {@link CircuitCanvas#refreshSnapshot}), the
-     * zoom actions and the status bar's zoom act on {@code zoom}, and the focus goes to {@code content}. What is shown
-     * above the canvas (the place bar, the find bar) stays. One content at a time.
-     */
-    public Runnable showInsteadOfCanvas(JComponent content, ContentZoom zoom) {
-        return showInsteadOfCanvas(content, zoom, content);
-    }
-
-    /**
-     * As {@link #showInsteadOfCanvas(JComponent, ContentZoom)}, the focus going to {@code focus} (a part of
-     * {@code content}: a machine's diagram inside the frame of its test mode) instead of {@code content} itself.
+     * zoom actions and the status bar's zoom act on {@code zoom}, and the focus goes to {@code focus}, a part of
+     * {@code content} (a machine's diagram inside the frame of its test mode) or all of it. What is shown above the
+     * canvas (the place bar, the find bar) stays. One content at a time.
      */
     public Runnable showInsteadOfCanvas(JComponent content, ContentZoom zoom, java.awt.Component focus) {
         Objects.requireNonNull(content, "content");

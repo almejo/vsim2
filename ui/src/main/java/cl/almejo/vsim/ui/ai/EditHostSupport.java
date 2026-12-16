@@ -43,13 +43,10 @@ final class EditHostSupport {
     private final Supplier<List<DefinitionBundle>> library;
     private final EditorQueue queue;
 
-    /** @param library the user's component library, which the AI may place from; called on the EDT */
-    EditHostSupport(Function<DocumentId, Optional<OpenDocument>> circuits,
-                    Supplier<List<DefinitionBundle>> library) {
-        this(circuits, library, new EditorQueue());
-    }
-
-    /** @param queue refuses the jobs still waiting for the EDT once the AI is turned off */
+    /**
+     * @param library the user's component library, which the AI may place from; called on the EDT
+     * @param queue   refuses the jobs still waiting for the EDT once the AI is turned off
+     */
     EditHostSupport(Function<DocumentId, Optional<OpenDocument>> circuits,
                     Supplier<List<DefinitionBundle>> library, EditorQueue queue) {
         this.circuits = Objects.requireNonNull(circuits, "circuits");

@@ -103,10 +103,6 @@ public final class PracticeModel {
         listeners.add(listener);
     }
 
-    public void removeListener(Runnable listener) {
-        listeners.remove(listener);
-    }
-
     /**
      * Whether the wizard is the practice one («Practicar Karnaugh…»): step 3 is the practice and step 4 offers
      * «Usar mis grupos». Fixed by the wizard when it is created ({@link KarnaughWizard.Mode}); false (the solution)

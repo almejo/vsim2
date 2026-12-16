@@ -9,7 +9,6 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.snap.Snapper;
 import cl.almejo.vsim.ui.tools.CanvasCursor;
-import cl.almejo.vsim.ui.tools.Tool;
 import cl.almejo.vsim.ui.tools.ToolContext;
 import cl.almejo.vsim.ui.wiring.SelectionMoves;
 
@@ -123,11 +122,6 @@ final class CrossPaneContext implements ToolContext {
     public void repaint() {
         owner.repaint();
         over.repaint();
-    }
-
-    @Override
-    public void setTool(Tool tool) {
-        owner.setTool(tool);
     }
 
     @Override

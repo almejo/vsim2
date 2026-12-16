@@ -1607,10 +1607,6 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     }
 
     /** Whether the value is written above each bus (Ver ▸ «Valores de los buses»); yes until the extension says. */
-    public boolean paintBusValues() {
-        return paintBusValues;
-    }
-
     public void setPaintBusValues(boolean paint) {
         if (paint != paintBusValues) {
             paintBusValues = paint;
@@ -1696,7 +1692,6 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         return tunnelColorsCache;
     }
 
-    @Override
     public void setTool(Tool next) {
         if (next == tool && tool.drawsBetweenClicks()) {
             return; // choosing again the tool that is drawing (Selección, while a wire is drawn) keeps its path

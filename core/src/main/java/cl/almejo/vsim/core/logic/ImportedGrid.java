@@ -21,9 +21,4 @@ public record ImportedGrid(List<String> header, List<List<String>> rows, int hea
         }
         rows = List.copyOf(copied);
     }
-
-    /** A grid whose header is the first row of the file. */
-    public ImportedGrid(List<String> header, List<List<String>> rows) {
-        this(header, rows, 1);
-    }
 }

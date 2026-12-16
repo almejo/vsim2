@@ -32,10 +32,6 @@ final class RegisterBehavior implements Behavior {
     private final Value openLevel;
     private Value stored;
 
-    RegisterBehavior(int width, int delay) {
-        this(width, delay, StandardParameters.FALLING);
-    }
-
     /** {@code trigger} is a «Disparo» value: {@code falling}, {@code rising}, {@code high} or {@code low}. */
     RegisterBehavior(int width, int delay, String trigger) {
         this.width = width;

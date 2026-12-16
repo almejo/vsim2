@@ -24,10 +24,6 @@ public final class GroupChip extends JComponent {
         setOpaque(false);
     }
 
-    public int colorIndex() {
-        return colorIndex;
-    }
-
     @Override
     public Dimension getPreferredSize() {
         int size = UIScale.scale(SIZE);

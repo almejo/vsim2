@@ -68,10 +68,6 @@ public final class KarnaughModel {
         listeners.add(listener);
     }
 
-    public void removeListener(Runnable listener) {
-        listeners.remove(listener);
-    }
-
     /** Replaces everything with {@code spec} (2..4 inputs, 1..4 outputs), keeping the options. */
     public void load(TruthTableSpec spec) {
         if (spec.inputCount() < MINIMUM_INPUTS || spec.inputCount() > MAXIMUM_INPUTS

@@ -471,10 +471,6 @@ public final class ProblemsController {
         return previousProblem;
     }
 
-    public Action pauseOnShortCircuit() {
-        return pauseOnShortCircuit;
-    }
-
     public ProblemNavigator navigator() {
         return navigator;
     }
@@ -553,10 +549,6 @@ public final class ProblemsController {
      * id the engine reports them with: a top-level net joined to another through a template uses the merged net's root
      * id ({@link TopLevelNets}); a net whose own pins disagree falls back to the netlist's mismatch flag and its pins.
      */
-    Optional<String> tooltipAt(Point2D gridPoint) {
-        return tooltipAt(view.canvas(), gridPoint);
-    }
-
     private Optional<String> tooltipAt(CircuitCanvas canvas, Point2D gridPoint) {
         CircuitDocument document = openDocument.document();
         boolean current = snapshot.token() == openDocument.netlistToken();

@@ -1161,10 +1161,6 @@ public final class PdfExportDialog extends JPanel {
         return withValues;
     }
 
-    JCheckBox includeStickyNotes() {
-        return includeStickyNotes;
-    }
-
     JCheckBox blackAndWhite() {
         return blackAndWhite;
     }

@@ -450,10 +450,6 @@ public final class MachineTestTable extends JPanel {
         return added;
     }
 
-    void renameTest(int index, String name) {
-        renameTestWithId(grid.model().tests().get(index).id(), name);
-    }
-
     /**
      * Renames the test {@code testId} wherever it is now; nothing when it is gone (an undo took it away while its tab
      * was being renamed, review finding 6) or {@code name} is blank.

@@ -104,8 +104,6 @@ public interface ToolContext {
 
     void repaint();
 
-    void setTool(Tool tool);
-
     void useDefaultTool();
 
     /** Shows {@code cursor} over the canvas; while the view is being panned the canvas keeps MOVE and shows it after. */
