@@ -27,6 +27,8 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
     /** The activity colours of a scheme that gives none: a blue for a read, an orange for a write (on a light fill). */
     private static final Color DEFAULT_MEMORY_READ = new Color(0x1E88E5);
     private static final Color DEFAULT_MEMORY_WRITE = new Color(0xF57C00);
+    private static final Color NOW_ON_DARK = new Color(0xD96666);
+    private static final Color NOW_ON_LIGHT = new Color(0xA83232);
 
     /**
      * A scheme whose pins are drawn like its outlines ({@code pad = componentStroke}) and whose memory activity has
@@ -227,6 +229,14 @@ public record ColorScheme(Color background, Color grid, Color gridLine, Color wi
     /** The name of a state filled with {@link #stateFill}: near black or near white, whichever reads on it. */
     public Color stateFillText(StateColor color) {
         return readableTextOn(stateFill(color));
+    }
+
+    /**
+     * The line of «now» in the waveforms: a muted red, so it is not taken for the bright one of a conflict, light or
+     * dark enough to be seen on the scheme's diagram background.
+     */
+    public Color waveNow() {
+        return ReadableColors.perceivedBrightness(diagramBackground) < 0.5 ? NOW_ON_DARK : NOW_ON_LIGHT;
     }
 
     /**

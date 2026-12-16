@@ -97,6 +97,7 @@ final class TimeRuler extends JComponent {
                 graphics2D.drawLine(x, getHeight() - WaveformPainter.scaled(TICK_LENGTH), x, getHeight());
                 graphics2D.drawString(TimeAxis.format(tick), x + 3, baseline);
             }
+            graphics2D.setColor(scheme.waveNow());
             paintNowMark(graphics2D, (int) Math.floor(axis.xOf(panel.displayed().time())));
             String now = TimeAxis.timeLabel(panel.displayed().time());
             int nowWidth = metrics.stringWidth(now);

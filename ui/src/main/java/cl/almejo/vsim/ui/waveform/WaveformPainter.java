@@ -167,14 +167,14 @@ public final class WaveformPainter {
     }
 
     /**
-     * The line of «now», in the traces' color and two pixels wide, so it is not taken for the cursor (which is painted
-     * over it: both are at now after a step). At the right edge, where «Seguir» keeps it, it stays inside.
+     * The line of «now», in {@link ColorScheme#waveNow} and two pixels wide, so it is not taken for the cursor (which
+     * is painted over it: both are at now after a step). At the right edge, where «Seguir» keeps it, it stays inside.
      */
     private static void paintNow(Graphics2D graphics, long now, TimeAxis axis, int width, int height,
                                  ColorScheme scheme) {
         double x = Math.floor(axis.xOf(now));
         if (x <= width) {
-            graphics.setColor(scheme.diagramTrace());
+            graphics.setColor(scheme.waveNow());
             graphics.fill(new Rectangle2D.Double(Math.min(x, width - scaled(NOW_WIDTH)), 0, scaled(NOW_WIDTH), height));
         }
     }

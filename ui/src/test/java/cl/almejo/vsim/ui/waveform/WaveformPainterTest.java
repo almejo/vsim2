@@ -386,9 +386,9 @@ class WaveformPainterTest {
         BufferedImage atTheEnd = drawRewound(trace(0, Value.ZERO), 5, 5, scheme);
         BufferedImage wentBack = drawRewound(trace(0, Value.ZERO), 3, 5, scheme);
 
-        assertThat(at(atTheEnd, (int) axis.xOf(5), 1)).isEqualTo(scheme.diagramTrace());
+        assertThat(at(atTheEnd, (int) axis.xOf(5), 1)).isEqualTo(scheme.waveNow());
         assertThat(at(wentBack, (int) axis.xOf(3), 1)).as("over the veil of what comes later")
-                .isEqualTo(scheme.diagramTrace());
-        assertThat(at(wentBack, (int) axis.xOf(5), 1)).isNotEqualTo(scheme.diagramTrace());
+                .isEqualTo(scheme.waveNow());
+        assertThat(at(wentBack, (int) axis.xOf(5), 1)).isNotEqualTo(scheme.waveNow());
     }
 }

@@ -91,6 +91,15 @@ class ColorSchemesTest {
     }
 
     @Test
+    void theLineOfNowIsSeenOnEveryDiagramAndIsNotTheRedOfAConflict() {
+        for (ColorScheme scheme : ALL) {
+            assertThat(contrast(scheme.waveNow(), scheme.diagramBackground())).as("now on %s", scheme)
+                    .isGreaterThanOrEqualTo(2);
+            assertThat(scheme.waveNow()).isNotEqualTo(scheme.wireConflict());
+        }
+    }
+
+    @Test
     void everySchemeHasAFaintGridLineAndAStrongerTenUnitLine() {
         List<ColorScheme> schemes = new ArrayList<>(ALL);
         schemes.add(MonochromeScheme.of(ColorScheme.LIGHT));
