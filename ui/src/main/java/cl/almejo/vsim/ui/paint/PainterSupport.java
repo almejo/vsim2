@@ -14,6 +14,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
@@ -51,6 +52,13 @@ public final class PainterSupport {
     public static final int TAG_BACKDROP_ALPHA = 200;
 
     private PainterSupport() {
+    }
+
+    /** The HiDPI scale of the screen {@code graphics} paints on, 1 where it has no device configuration. */
+    public static double screenScale(Graphics2D graphics) {
+        GraphicsConfiguration configuration = graphics.getDeviceConfiguration();
+        double scale = configuration == null ? 1 : configuration.getDefaultTransform().getScaleX();
+        return scale > 0 ? scale : 1;
     }
 
     /** Text on a translucent backdrop of {@code backgroundColor}, so it stays legible over wires. */
