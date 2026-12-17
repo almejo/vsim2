@@ -1326,16 +1326,35 @@ public final class SimulationEngine {
         release(leftPressed);
     }
 
-    /** Lets go the push buttons whose logged release went away with a discarded future: nobody holds them. */
+    /**
+     * Lets go the push buttons and game pads whose logged release went away with a discarded future: nobody holds
+     * them. A game pad lets go of all its eight buttons.
+     */
     private void release(Set<String> buttons) {
-        buttons.forEach(button -> apply(new SimulationInput.SetInput(button, Value.ZERO)));
+        for (String button : buttons) {
+            ComponentInstance instance = instances.get(button);
+            if (instance != null && instance.behavior.visibleState() instanceof VisibleState.SwitchState state) {
+                apply(new SimulationInput.SetInput(button, Value.of(state.value().width(), 0L)));
+            }
+        }
     }
 
-    /** Whether {@code componentId} is a push button that drives 1. */
+    /** Whether {@code componentId} is a push button that drives 1, or a game pad with a button held. */
     boolean isPressedButton(String componentId) {
         ComponentInstance instance = instances.get(componentId);
-        return instance != null && instance.type.id().equals(StandardComponentTypes.PUSH_BUTTON)
-                && instance.behavior.visibleState().equals(new VisibleState.SwitchState(Value.ONE));
+        return instance != null && isHeldByHand(instance.type.id())
+                && instance.behavior.visibleState() instanceof VisibleState.SwitchState state
+                && !isReleased(state.value());
+    }
+
+    /** The parts a hand holds down, that a restart lets go of: the push button and the game pad. */
+    private static boolean isHeldByHand(String typeId) {
+        return typeId.equals(StandardComponentTypes.PUSH_BUTTON) || typeId.equals(StandardComponentTypes.GAME_PAD);
+    }
+
+    /** Whether {@code value}, a push button's or a game pad's, is every button let go. */
+    static boolean isReleased(Value value) {
+        return value.isFullyDefined() && value.bits() == 0L;
     }
 
     private void clearHistory(HistoryClearReason reason) {

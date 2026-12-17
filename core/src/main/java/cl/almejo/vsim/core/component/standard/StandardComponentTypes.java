@@ -257,6 +257,7 @@ public final class StandardComponentTypes {
         TerminalTypes.register(registry);
         BreakpointTypes.register(registry);
         KeyboardTypes.register(registry);
+        GamePadTypes.register(registry);
         UartTypes.register(registry);
         List<PinSpec> diagramPins = new ArrayList<>();
         for (int index = 0; index < 4; index++) {

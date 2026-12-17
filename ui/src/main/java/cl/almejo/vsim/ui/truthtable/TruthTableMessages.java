@@ -19,6 +19,7 @@ public final class TruthTableMessages {
             case NO_INPUTS -> Messages.text("truthTable.refused.noInputs");
             case NO_OUTPUTS -> Messages.text("truthTable.refused.noOutputs");
             case SEQUENTIAL -> Messages.text("truthTable.refused.sequential");
+            case UNSUPPORTED_PART -> Messages.text("truthTable.refused.unsupportedPart");
             case TOO_MANY_INPUT_BITS -> Messages.format("truthTable.refused.tooManyInputBits",
                     grouped(BigInteger.ONE.shiftLeft(refused.inputBits())),
                     grouped(BigInteger.ONE.shiftLeft(Preparation.MAXIMUM_INPUT_BITS)),

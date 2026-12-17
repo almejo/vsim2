@@ -153,7 +153,7 @@ final class EngineHistory implements Scheduler.Watcher {
         }
         for (long sequence = replaySequence; sequence < history.nextInputSequence(); sequence++) {
             if (history.input(sequence).map(LoggedInput::input).orElseThrow() instanceof SimulationInput.SetInput set
-                    && set.value().equals(Value.ZERO) && engine.isPressedButton(set.componentId())) {
+                    && SimulationEngine.isReleased(set.value()) && engine.isPressedButton(set.componentId())) {
                 buttons.add(set.componentId());
             }
         }

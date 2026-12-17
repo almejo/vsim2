@@ -200,6 +200,36 @@ class SimulationHostSupportTest {
     }
 
     @Test
+    void theAiHoldsTheButtonsOfAGamePadWithAnEightBitValueInBothOutputs() throws Exception {
+        OpenDocument document = new OpenDocument(new cl.almejo.vsim.core.document.CircuitDocument(), registry, null,
+                false);
+        open.add(document);
+        cl.almejo.vsim.core.document.Component bus = place(document, StandardComponentTypes.GAME_PAD, 0, 0, Map.of());
+        cl.almejo.vsim.core.document.Component pins = place(document, StandardComponentTypes.GAME_PAD, 0, 40,
+                Map.of("output", "pins"));
+        cl.almejo.vsim.core.document.Component busLed = place(document, StandardComponentTypes.LED, 40, 0,
+                Map.of(StandardComponentTypes.WIDTH, 8));
+        cl.almejo.vsim.core.document.Component pinLed = place(document, StandardComponentTypes.LED, 40, 40, Map.of());
+        wire(document, bus, 0, busLed);
+        wire(document, pins, 4, pinLed); // the pin of the A button
+        DocumentSummary summary = summary();
+
+        api.setInputs(summary.id(), summary.version(), null, List.of(new InputValue(bus.id().value(), "0b01010001"),
+                new InputValue(pins.id().value(), "0b00010000")));
+
+        assertThat(read(summary.id(), busLed.id().value(), "in")).isEqualTo("01010001");
+        assertThat(read(summary.id(), pinLed.id().value(), "in")).isEqualTo("1");
+    }
+
+    private void wire(OpenDocument document, cl.almejo.vsim.core.document.Component from, int pinIndex,
+                      cl.almejo.vsim.core.document.Component to) {
+        cl.almejo.vsim.core.geometry.GridPoint start = registry.typeOf(from).pinLocation(from, pinIndex);
+        cl.almejo.vsim.core.geometry.GridPoint end = registry.typeOf(to).pinLocation(to, 0);
+        addWire(document, start.x(), start.y(), end.x(), start.y());
+        addWire(document, end.x(), start.y(), end.x(), end.y());
+    }
+
+    @Test
     void anInputPreparedAgainstAnOlderVersionIsStaleAndSetsNothing() throws Exception {
         OpenDocument document = example("adder-4-bits");
         DocumentSummary adder = summary();
@@ -230,8 +260,8 @@ class SimulationHostSupportTest {
                     assertThat(exception.error()).isEqualTo(AutomationError.INPUT_REJECTED);
                     assertThat((List<?>) exception.recovery().get("inputs")).hasSize(3);
                     assertThat(exception.recovery().get("inputs").toString())
-                            .contains("is not a switch, a push button or an input pin", "does not fit in 1 bit",
-                                    "no component ghost");
+                            .contains("is not a switch, a push button, a game pad or an input pin",
+                                    "does not fit in 1 bit", "no component ghost");
                 });
         assertThat(read(adder.id(), "c6", "out")).as("the valid value was not set either").isEqualTo("0");
     }

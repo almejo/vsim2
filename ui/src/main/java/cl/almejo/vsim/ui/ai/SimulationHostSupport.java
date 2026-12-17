@@ -16,6 +16,7 @@ import cl.almejo.vsim.automation.simulate.TypingOutcome;
 import cl.almejo.vsim.automation.simulate.ValueText;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
+import cl.almejo.vsim.core.component.standard.GamePadTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -62,7 +63,7 @@ import java.util.function.Supplier;
 final class SimulationHostSupport {
 
     private static final Set<String> INPUT_TYPES = Set.of(StandardComponentTypes.SWITCH,
-            StandardComponentTypes.PUSH_BUTTON, StandardComponentTypes.INPUT_PIN);
+            StandardComponentTypes.PUSH_BUTTON, StandardComponentTypes.GAME_PAD, StandardComponentTypes.INPUT_PIN);
 
     /** A request handed to the simulation thread, with what the receipt needs to be written. */
     private record Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
@@ -409,10 +410,10 @@ final class SimulationHostSupport {
             }
             if (!INPUT_TYPES.contains(component.get().typeId())) {
                 problems.add(problem(value, value.elementId() + " (" + component.get().typeId()
-                        + ") is not a switch, a push button or an input pin"));
+                        + ") is not a switch, a push button, a game pad or an input pin"));
                 continue;
             }
-            int width = typeOf(document, component.get()).pin(0).width();
+            int width = inputWidth(document, component.get());
             try {
                 assignments.add(new InputAssignment(value.elementId(), ValueText.parse(value.value(), width)));
             } catch (IllegalArgumentException exception) {
@@ -424,6 +425,12 @@ final class SimulationHostSupport {
                     + (problems.size() == 1 ? " value was" : " values were") + " refused", Map.of("inputs", problems));
         }
         return assignments;
+    }
+
+    /** The bits the AI gives an input: the game pad's eight even when it has eight one-bit pins. */
+    private static int inputWidth(OpenDocument document, Component component) {
+        return component.typeId().equals(StandardComponentTypes.GAME_PAD) ? GamePadTypes.WIDTH
+                : typeOf(document, component).pin(0).width();
     }
 
     private static Map<String, Object> problem(InputValue value, String reason) {

@@ -61,9 +61,12 @@ final class InferenceCircuit {
     /** What may drive an asynchronous pin: an input (then it is the machine's RST) or a constant tying it off. */
     private static final Set<String> RESET_SOURCES = Set.of(StandardComponentTypes.SWITCH,
             StandardComponentTypes.PUSH_BUTTON, InterfacePins.INPUT_PIN, StandardComponentTypes.CONSTANT);
-    /** Parts with a state of their own that the walk cannot set (a machine part is checked apart). */
+    /**
+     * Parts with a state of their own that the walk cannot set (a machine part is checked apart); the game pad is one:
+     * the buttons held by hand are not inputs the walk can drive.
+     */
     private static final Set<String> STATEFUL_TYPES = Set.of(StandardComponentTypes.REGISTER,
-            StandardComponentTypes.COUNTER, StandardComponentTypes.RAM);
+            StandardComponentTypes.COUNTER, StandardComponentTypes.RAM, StandardComponentTypes.GAME_PAD);
     private static final Set<String> CLOCK_PINS = Set.of(SequentialTypes.CLOCK_PIN);
     /** A flip-flop's asynchronous pins, its RST when an input drives them. */
     private static final Set<String> ASYNCHRONOUS_PINS = Set.of(SequentialTypes.CLEAR_PIN, SequentialTypes.PRESET_PIN);

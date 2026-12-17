@@ -17,7 +17,7 @@ public sealed interface Preparation permits Preparation.Ready, Preparation.Refus
     /** At most 65 536 rows; above {@link #DIRECT_INPUT_BITS} the user is asked first (spec §5.4). */
     int MAXIMUM_INPUT_BITS = 16;
 
-    enum Reason { NO_INPUTS, NO_OUTPUTS, TOO_MANY_INPUT_BITS, SEQUENTIAL }
+    enum Reason { NO_INPUTS, NO_OUTPUTS, TOO_MANY_INPUT_BITS, SEQUENTIAL, UNSUPPORTED_PART }
 
     /**
      * {@code evaluated} is the temporary document built from the scope; {@code circuit} its flat circuit, immutable and
