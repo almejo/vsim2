@@ -123,6 +123,12 @@ public final class AiChangeGlowOverlay implements CanvasOverlay {
         timer.stop();
     }
 
+    /** While something glows: its strength follows the clock. */
+    @Override
+    public boolean changesByItself() {
+        return glow != null;
+    }
+
     @Override
     public void paint(Graphics2D graphics, RenderState state) {
         StepHighlight shown = glow;

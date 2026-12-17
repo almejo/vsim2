@@ -16,10 +16,12 @@ import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CanvasOverlay;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
+import cl.almejo.vsim.ui.canvas.RenderState;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.panes.EveryPane;
 
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.HashMap;
 import java.util.List;
@@ -174,10 +176,18 @@ public final class PresentationOverlays {
 
     /** Paints the step ghost, the callout and the caption over {@code pane}; gives back the way to take them off. */
     private Runnable addPaneOverlay(CircuitCanvas pane) {
-        CanvasOverlay overlay = (graphics, state) -> {
-            ghosts.paint(graphics, state, pane);
-            callout.paint(graphics, pane);
-            caption.paint(graphics, pane);
+        CanvasOverlay overlay = new CanvasOverlay() {
+            @Override
+            public void paint(Graphics2D graphics, RenderState state) {
+                ghosts.paint(graphics, state, pane);
+                callout.paint(graphics, pane);
+                caption.paint(graphics, pane);
+            }
+
+            @Override
+            public boolean changesByItself() {
+                return callout.isTimerRunning() || caption.isTimerRunning(); // while they fade
+            }
         };
         pane.addOverlay(overlay);
         return () -> pane.removeOverlay(overlay);

@@ -107,6 +107,11 @@ final class NetHalo implements CanvasOverlay {
     }
 
     @Override
+    public boolean changesByItself() {
+        return false;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, RenderState state) {
         Optional<Shown> lit = shown.get();
         if (lit.isEmpty() || lit.get().opacity() <= 0f) {

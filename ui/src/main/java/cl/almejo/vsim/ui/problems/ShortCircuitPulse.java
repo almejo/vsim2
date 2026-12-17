@@ -94,6 +94,12 @@ public final class ShortCircuitPulse implements CanvasOverlay {
         return (int) Math.round(MAXIMUM_ALPHA * (0.5 - 0.5 * Math.cos(2 * Math.PI * phase)));
     }
 
+    /** While the veil pulses: its strength follows the clock. */
+    @Override
+    public boolean changesByItself() {
+        return shorts && animations.getAsBoolean();
+    }
+
     @Override
     public void paint(Graphics2D graphics, RenderState state) {
         // with «Animaciones: No» the shorted wires keep the plain conflict colour: no veil

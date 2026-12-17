@@ -58,6 +58,25 @@ public record RenderState(CircuitDocument document, Netlist netlist, long netlis
                 policy, capturingPart, Map.of());
     }
 
+    /** This frame with the values of {@code other}. */
+    RenderState withSnapshot(SimulationSnapshot other) {
+        return new RenderState(document, netlist, netlistToken, other, selection, selectionDashPhase,
+                problemPulsePhase, hiddenWires, policy, capturingPart, previewedParts, pieceContents);
+    }
+
+    /**
+     * Whether {@code other}, a frame of the same document and netlist, is drawn with the same selection, phases,
+     * policy, previews and contents: everything but the snapshot.
+     */
+    boolean looksLike(RenderState other) {
+        return netlistToken == other.netlistToken && selection.equals(other.selection)
+                && Double.compare(selectionDashPhase, other.selectionDashPhase) == 0
+                && Double.compare(problemPulsePhase, other.problemPulsePhase) == 0
+                && hiddenWires.equals(other.hiddenWires) && policy.equals(other.policy)
+                && capturingPart.equals(other.capturingPart) && previewedParts.equals(other.previewedParts)
+                && pieceContents.equals(other.pieceContents);
+    }
+
     /** {@code component} as this frame paints it: its preview when a drag previews it, else itself. */
     public Component shown(Component component) {
         return previewedParts.getOrDefault(component.id(), component);

@@ -92,6 +92,12 @@ public final class StepHighlightOverlay implements CanvasOverlay {
         timer.stop();
     }
 
+    /** While something glows: its strength follows the clock. */
+    @Override
+    public boolean changesByItself() {
+        return highlight != null;
+    }
+
     @Override
     public void paint(Graphics2D graphics, RenderState state) {
         StepHighlight shown = highlight;

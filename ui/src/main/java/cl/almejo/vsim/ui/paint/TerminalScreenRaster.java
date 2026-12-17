@@ -157,8 +157,10 @@ public final class TerminalScreenRaster {
         try {
             overlay.setTransform(new AffineTransform());
             overlay.clipRect(left, top, right - left, bottom - top);
+            // cut on the device too: cut through the turn, an edge in the middle of a pixel falls on one side or the
+            // other with the clip it meets, and a repaint of a piece would not match the whole
+            overlay.clip(PainterSupport.pixelsOf(transform.createTransformedShape(area).getBounds2D()));
             overlay.setTransform(transform);
-            overlay.clip(area);
             TerminalScreenPainter.paint(overlay, setting, frame, moment);
         } finally {
             overlay.dispose();
