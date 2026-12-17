@@ -148,7 +148,7 @@ public final class TerminalPainter implements ComponentPainter {
      * it next: its gradient is the costliest thing a canvas repaint of a moving screen would draw, all of it hidden.
      * A band of the clip well inside the body (away from its rounded edge, outline and shadow) is just the gradient.
      */
-    private static void paintBodyAround(Graphics2D graphics, Shape outline, ColorScheme scheme, Rectangle2D hidden) {
+    static void paintBodyAround(Graphics2D graphics, Shape outline, ColorScheme scheme, Rectangle2D hidden) {
         Rectangle clip = Optional.ofNullable(graphics.getClipBounds()).orElseGet(() -> {
             Rectangle whole = outline.getBounds();
             whole.grow(BODY_REACH, BODY_REACH);
@@ -258,7 +258,7 @@ public final class TerminalPainter implements ComponentPainter {
      * Each pin's name inside the part, next to its stub: D beside the left edge, CODE, ROW and PIX (an external
      * character ROM) beside the right edge, the others above the bottom edge.
      */
-    private static void paintPinNames(Graphics2D graphics, ComponentType type, ColorScheme scheme) {
+    static void paintPinNames(Graphics2D graphics, ComponentType type, ColorScheme scheme) {
         int rightEdge = type.size().width();
         for (var pin : type.pins()) {
             double pinX = pin.position().x() * UNIT;

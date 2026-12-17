@@ -38,6 +38,8 @@ import cl.almejo.vsim.ui.paint.MonochromeGraphics;
 import cl.almejo.vsim.ui.paint.MonochromeScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.paint.PainterSupport;
+import cl.almejo.vsim.ui.paint.PixelScreenPainter;
+import cl.almejo.vsim.ui.paint.PixelScreenRaster;
 import cl.almejo.vsim.ui.paint.SignalColors;
 import cl.almejo.vsim.ui.paint.TerminalAnimation;
 import cl.almejo.vsim.ui.paint.TerminalLook;
@@ -59,7 +61,6 @@ import java.awt.Color;
 import java.awt.Composite;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsConfiguration;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
@@ -138,6 +139,8 @@ public final class CircuitRenderer {
     private final Map<ElementId, TerminalMotion> terminalMotions = new LinkedHashMap<>();
     /** The picture of each Terminal's screen this view keeps, so a moving frame blits it instead of every glyph. */
     private final Map<ElementId, TerminalScreenRaster> terminalScreens = new HashMap<>();
+    /** The picture of each pixel screen this view shows, shared with the other views of the same screen. */
+    private final ShownPixelScreens pixelScreens = new ShownPixelScreens();
 
     public CircuitRenderer(ComponentTypeRegistry registry, PainterRegistry painters, ColorScheme scheme) {
         this(registry, painters, new Appearance(scheme));
@@ -191,6 +194,16 @@ public final class CircuitRenderer {
     /** How many Terminal screens this view keeps a picture of. */
     int terminalScreenPictures() {
         return terminalScreens.size();
+    }
+
+    /** How many pixel screens this view keeps a picture of. */
+    int pixelScreenPictures() {
+        return pixelScreens.size();
+    }
+
+    /** Lets go of what is only worth keeping while the view is seen; the next paint makes it again. */
+    void viewHidden() {
+        pixelScreens.forgetAll();
     }
 
     /**
@@ -293,20 +306,13 @@ public final class CircuitRenderer {
                 box.getHeight() + 2 * gap);
     }
 
-    /** The HiDPI scale of the screen {@code graphics} paints on, 1 where it has no device configuration. */
-    private static double deviceScale(Graphics2D graphics) {
-        GraphicsConfiguration configuration = graphics.getDeviceConfiguration();
-        double scale = configuration == null ? 1 : configuration.getDefaultTransform().getScaleX();
-        return scale > 0 ? scale : 1;
-    }
-
     /** The user's sticky notes, the last pass: paper on top of everything, in document order. */
     private void paintStickyNotes(Graphics2D graphics, RenderState state, ColorScheme scheme, Rectangle2D area) {
         if (!state.policy().paintStickyNotes()) {
             return;
         }
         // logical pixels, like the hit tester's: the device (HiDPI) scale is not part of the zoom the user sees
-        double pixelsPerGrid = UNIT * graphics.getTransform().getScaleX() / deviceScale(graphics);
+        double pixelsPerGrid = UNIT * graphics.getTransform().getScaleX() / PainterSupport.screenScale(graphics);
         for (StickyNote note : state.document().stickyNotes()) {
             if (!shows(area, StickyNoteLayout.paperOf(note))) {
                 continue;
@@ -399,6 +405,7 @@ public final class CircuitRenderer {
         MemoryNames.Numbering memoryNames = new MemoryNames.Numbering();
         TerminalAnimation animation = terminalAnimation(state.policy());
         forgetTerminalsOutside(state.document());
+        pixelScreens.forgetOutside(state.document());
         for (Component documentComponent : state.document().components()) {
             Component component = state.shown(documentComponent);
             ComponentType type = shownTypeOf(state, component);
@@ -417,6 +424,8 @@ public final class CircuitRenderer {
                 paintGamePad(graphics, state, scheme, component, type, gamePadPainter);
             } else if (painters.painterFor(type.id()) instanceof UartPainter uartPainter) {
                 paintUart(graphics, state, scheme, component, type, uartPainter, animation);
+            } else if (painters.painterFor(type.id()) instanceof PixelScreenPainter pixelScreenPainter) {
+                paintPixelScreen(graphics, state, scheme, component, type, pixelScreenPainter);
             } else if (painters.painterFor(type.id()) instanceof LedMatrixPainter matrixPainter
                     && afterglowShown(component, state)) {
                 paintMatrixWithAfterglow(graphics, state, scheme, component, type, matrixPainter);
@@ -445,6 +454,20 @@ public final class CircuitRenderer {
         Map<String, Object> parameters = withPieceContents(component, state);
         ComponentDrawing.paintPlaced(graphics, type, component, local -> memoryPainter.paintWithLabel(local,
                 type, parameters, memoryState, scheme, name, lights));
+    }
+
+    /** A pixel screen from the picture this view keeps of it; an export and a printed page keep none. */
+    private void paintPixelScreen(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
+                                  ComponentType type, PixelScreenPainter painter) {
+        VisibleState screenState = state.snapshot().componentState(component.id().value());
+        if (!state.policy().animateParts() || !(screenState instanceof VisibleState.PixelScreenState screen)) {
+            ComponentDrawing.paint(graphics, type, component, screenState, scheme, painters);
+            return;
+        }
+        PixelScreenRaster raster = painter.rasterOf(screen.owner());
+        pixelScreens.keep(component.id(), raster);
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> painter.paintLive(local, type,
+                component.parameters(), screenState, scheme, raster));
     }
 
     private void paintKeyboard(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,

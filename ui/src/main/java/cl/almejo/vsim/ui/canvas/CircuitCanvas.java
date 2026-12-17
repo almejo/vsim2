@@ -751,6 +751,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             refreshSnapshot();
         } else if (!showing) {
             frameTimer.stop();
+            renderer.viewHidden();
         }
     }
 

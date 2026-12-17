@@ -68,6 +68,8 @@ class PaintersTest {
                     Value.of(8, 0), Value.highImpedance(8)));
             case StandardComponentTypes.SWITCH, StandardComponentTypes.PUSH_BUTTON ->
                     new VisibleState.SwitchState(Value.ONE);
+            case StandardComponentTypes.PIXEL_SCREEN -> PixelScreens.of(32, 32, 1, 2).fillFrom(0).writeUnknown(9, 9)
+                    .state();
             case StandardComponentTypes.GAME_PAD -> new VisibleState.SwitchState(Value.of(8, 0x11));
             case StandardComponentTypes.CLOCK -> new VisibleState.ClockState(Value.ONE);
             case StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY -> new VisibleState.SevenSegmentsState(Value.of(4, 0x7));
