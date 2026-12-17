@@ -15,6 +15,10 @@ public final class StepIcons {
     public static final String REWIND_CLOCK_EDGE = "step-rewind-clock-edge";
     /** «Retroceder un ciclo de reloj»: the mirror of {@link #CLOCK_CYCLE}. */
     public static final String REWIND_CLOCK_CYCLE = "step-rewind-clock-cycle";
+    /** «Avanzar hasta que cambie»: one edge of a wire with a dot where it changes, an arrow going on from it. */
+    public static final String WIRE_CHANGE = "step-wire-change";
+    /** «Retroceder hasta que cambie»: the mirror of {@link #WIRE_CHANGE}, its arrow in red. */
+    public static final String REWIND_WIRE_CHANGE = "step-rewind-wire-change";
     /**
      * «Guardar historia para volver atrás»: a clock face whose circle is an arrow turning back, the arrowhead in the
      * rewinds' red.
@@ -29,6 +33,6 @@ public final class StepIcons {
     /** Every step icon, once. */
     public static List<String> names() {
         return List.of(ADVANCE, CLOCK_EDGE, CLOCK_CYCLE, KEEP_HISTORY, REWIND, REWIND_CLOCK_EDGE,
-                REWIND_CLOCK_CYCLE, SIZE_MENU);
+                REWIND_CLOCK_CYCLE, WIRE_CHANGE, REWIND_WIRE_CHANGE, SIZE_MENU);
     }
 }

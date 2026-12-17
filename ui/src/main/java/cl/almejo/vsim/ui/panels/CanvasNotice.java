@@ -301,7 +301,7 @@ public final class CanvasNotice extends JComponent {
      * The tooltip colours of the current theme (a light panel in the light themes, read at paint time), read at paint
      * time, translucent.
      */
-    static Color toastBackground() {
+    public static Color toastBackground() {
         Color base = UIManager.getColor("ToolTip.background");
         if (base == null) {
             base = Color.DARK_GRAY;
@@ -310,13 +310,13 @@ public final class CanvasNotice extends JComponent {
     }
 
     /** The edge that sets the notice apart from a canvas of nearly its own colour (the light themes). */
-    private static Color outline() {
+    public static Color toastOutline() {
         Color background = toastBackground();
         return ReadableColors.readableOn(ReadableColors.mutedText(),
                 new Color(background.getRGB()), OUTLINE_CONTRAST); // opaque
     }
 
-    static Color toastForeground() {
+    public static Color toastForeground() {
         Color foreground = UIManager.getColor("ToolTip.foreground");
         return foreground == null ? Color.WHITE : foreground;
     }
@@ -335,7 +335,7 @@ public final class CanvasNotice extends JComponent {
             painter.setComposite(AlphaComposite.SrcOver.derive(opacity));
             painter.setColor(toastBackground());
             painter.fillRoundRect(0, 0, getWidth(), getHeight(), scaled(CORNER), scaled(CORNER));
-            painter.setColor(outline());
+            painter.setColor(toastOutline());
             painter.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, scaled(CORNER), scaled(CORNER));
             painter.setColor(toastForeground());
             painter.setFont(getFont());

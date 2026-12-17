@@ -55,6 +55,41 @@ public final class StepReasons {
         return reasonUnless(history.enabled(), "history.reason.off");
     }
 
+    /** What the wire to watch is, as far as a step is concerned ({@code WatchedWire} says which it is). */
+    public enum WireChoice {
+        CHOSEN, NO_WIRE, DIFFERENT_NETS,
+        /** A body tab showing no instance: nothing is simulated there. */
+        NO_VALUES
+    }
+
+    /**
+     * «Avanzar hasta que cambie» (spec 2026-12-16-hasta-que-cambie-un-cable §3.5), the first row that applies: a
+     * running simulation, the wire (none, several nets, an instance to choose), nothing that drives it, no events left.
+     */
+    public static Optional<String> ofWireAdvance(boolean running, WireChoice wire, boolean driven,
+                                                 boolean somethingPending) {
+        return whileRunning(running).or(() -> ofWire(wire))
+                .or(() -> reasonUnless(driven, "wireChange.reason.undriven"))
+                .or(() -> reasonUnless(somethingPending, "step.stable"));
+    }
+
+    /**
+     * «Retroceder hasta que cambie»: a running simulation, a history that is off, the oldest saved instant, then the
+     * wire. Nothing drives it is no reason here: what the history saved may have changed.
+     */
+    public static Optional<String> ofWireRewind(boolean running, HistorySummary history, WireChoice wire) {
+        return whileRunning(running).or(() -> ofPlayBackward(history)).or(() -> ofWire(wire));
+    }
+
+    private static Optional<String> ofWire(WireChoice wire) {
+        return switch (wire) {
+            case CHOSEN -> Optional.empty();
+            case NO_WIRE -> Optional.of(Messages.text("wireChange.reason.noWire"));
+            case DIFFERENT_NETS -> Optional.of(Messages.text("wireChange.reason.severalNets"));
+            case NO_VALUES -> Optional.of(Messages.text("inside.noValuesHint"));
+        };
+    }
+
     private static Optional<String> whileRunning(boolean running) {
         return reasonUnless(!running, "step.reason.running");
     }

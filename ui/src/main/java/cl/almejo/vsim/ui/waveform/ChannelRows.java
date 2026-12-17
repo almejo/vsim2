@@ -61,7 +61,7 @@ public final class ChannelRows {
     /**
      * As {@link #valueText(Optional)}, a bus in the probe's {@code format} ({@link BusValueText#of(Value, String)}).
      */
-    static String valueText(Optional<Value> value, String format) {
+    public static String valueText(Optional<Value> value, String format) {
         if (value.isEmpty()) {
             return "";
         }

@@ -48,6 +48,13 @@ public final class NetSummaries {
     private NetSummaries() {
     }
 
+    /** Whether an output (or, with no output, a bidirectional pin) touches the net of {@code wire}. */
+    public static boolean isDriven(OpenDocument document, ElementId wire) {
+        return forWire(document, wire, SimulationSnapshot.EMPTY)
+                .map(summary -> !summary.drivers().isEmpty())
+                .orElse(false);
+    }
+
     /**
      * The summary of the net of {@code wire} with {@code snapshot}; empty when the wire or its net is gone. Merged nets
      * are found by flattening.
