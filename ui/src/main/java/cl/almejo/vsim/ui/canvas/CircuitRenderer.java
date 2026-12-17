@@ -27,6 +27,7 @@ import cl.almejo.vsim.ui.memory.MemoryNames;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ComponentDrawing;
+import cl.almejo.vsim.ui.paint.ComponentPainter;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.GamePadPainter;
 import cl.almejo.vsim.ui.paint.KeyboardPainter;
@@ -483,8 +484,9 @@ public final class CircuitRenderer {
                               ComponentType type, GamePadPainter gamePadPainter) {
         VisibleState held = state.snapshot().componentState(component.id().value());
         boolean playing = state.capturingPart().filter(component.id()::equals).isPresent();
-        ComponentDrawing.paintPlaced(graphics, type, component, local -> gamePadPainter.paintPlaying(local, type,
-                component.parameters(), held, scheme, playing));
+        ComponentPainter painter = playing ? gamePadPainter::paintPlaying : gamePadPainter;
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> painter.paint(local, type,
+                component.parameters(), held, scheme));
     }
 
     /** The red outline of a part in a short circuit and the marching ants of a selected one. */

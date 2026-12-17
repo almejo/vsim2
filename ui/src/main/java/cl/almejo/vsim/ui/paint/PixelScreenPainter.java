@@ -43,6 +43,15 @@ public final class PixelScreenPainter implements ComponentPainter {
     private static final double CURSOR_LEAST_THICKNESS = 1.5;
     private static final double CURSOR_LEAST_LENGTH = 3;
 
+    /** The warning mark, in shares of its square's side: the border around the triangle, and the «!» in the middle. */
+    private static final double MARK_BORDER = 0.08;
+    private static final double EXCLAMATION_WIDTH = 0.12;
+    private static final double EXCLAMATION_TOP = 0.36;
+    private static final double EXCLAMATION_HEIGHT = 0.28;
+    private static final double EXCLAMATION_DOT_TOP = 0.71;
+    /** The lower corners go in this many insets, so the border looks as wide along the slanted sides. */
+    private static final double MARK_CORNER_INSETS = 1.5;
+
     /** What the palette's icon shows, a cat's face: # is the last colour and the rest is the colour 0. */
     private static final List<String> FIGURE = List.of(
             "..........",
@@ -161,8 +170,7 @@ public final class PixelScreenPainter implements ComponentPainter {
         }
         Rectangle image = PixelScreenLayout.image(resolved);
         int side = PixelScreenLayout.pixelSide(resolved);
-        int pixels = PixelScreenTypes.SEQUENCE.equals(resolved.get(PixelScreenTypes.INPUT))
-                ? Integer.parseInt((String) resolved.get(PixelScreenTypes.PIXELS_PER_WRITE)) : 1;
+        int pixels = PixelScreenTypes.pixelsPerWrite(resolved);
         double thickness = Math.max(CURSOR_LEAST_THICKNESS / deviceScale,
                 Math.min(CURSOR_THICKEST, side * CURSOR_SHARE));
         double length = Math.max(pixels * side, CURSOR_LEAST_LENGTH / deviceScale);
@@ -192,10 +200,12 @@ public final class PixelScreenPainter implements ComponentPainter {
             upright.setColor(scheme.background());
             upright.fill(triangle(0));
             upright.setColor(scheme.warning());
-            upright.fill(triangle(0.08));
+            upright.fill(triangle(MARK_BORDER));
             upright.setColor(scheme.background());
-            upright.fill(new Rectangle2D.Double(0.44, 0.36, 0.12, 0.28));
-            upright.fill(new Rectangle2D.Double(0.44, 0.71, 0.12, 0.12));
+            upright.fill(new Rectangle2D.Double((1 - EXCLAMATION_WIDTH) / 2, EXCLAMATION_TOP, EXCLAMATION_WIDTH,
+                    EXCLAMATION_HEIGHT));
+            upright.fill(new Rectangle2D.Double((1 - EXCLAMATION_WIDTH) / 2, EXCLAMATION_DOT_TOP, EXCLAMATION_WIDTH,
+                    EXCLAMATION_WIDTH));
         } finally {
             upright.dispose();
         }
@@ -205,8 +215,8 @@ public final class PixelScreenPainter implements ComponentPainter {
     private static Shape triangle(double inset) {
         Path2D.Double triangle = new Path2D.Double();
         triangle.moveTo(0.5, 2 * inset);
-        triangle.lineTo(1 - 1.5 * inset, 1 - inset);
-        triangle.lineTo(1.5 * inset, 1 - inset);
+        triangle.lineTo(1 - MARK_CORNER_INSETS * inset, 1 - inset);
+        triangle.lineTo(MARK_CORNER_INSETS * inset, 1 - inset);
         triangle.closePath();
         return triangle;
     }

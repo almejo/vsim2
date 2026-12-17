@@ -14,6 +14,7 @@ import cl.almejo.vsim.core.pixels.PixelRows;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.PixelScreenLayout;
+import cl.almejo.vsim.ui.paint.PixelScreens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class PixelScreenToolTipsTest {
     }
 
     private static PixelScreenState state(PixelRows rows, OutOfRange outside) {
-        return new PixelScreenState(1, 1, rows.share(), 0, 0, outside);
+        return PixelScreens.noWrites(1, 1, rows, 0, 0, outside);
     }
 
     private static PixelFormat greys(int bits) {

@@ -1099,7 +1099,7 @@ public final class EditorView extends JPanel implements CanvasHost {
     public boolean takeKey(CircuitCanvas canvas, KeyEvent event) {
         return switch (event.getID()) {
             case KeyEvent.KEY_PRESSED -> gamePadPlay.keyPressed(event)
-                    || !gamePadPlay.isPlaying() && capturedKeys.keyPressed(event);
+                    || (!gamePadPlay.isPlaying() && capturedKeys.keyPressed(event));
             case KeyEvent.KEY_TYPED -> gamePadPlay.keyTyped() || capturedKeys.keyTyped(event);
             case KeyEvent.KEY_RELEASED -> gamePadPlay.keyReleased(event);
             default -> false;

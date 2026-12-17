@@ -203,7 +203,7 @@ public final class ParameterForm extends JPanel {
     private void buildRow(ParameterSpec parameter, Supplier<ColorScheme> scheme) {
         parameter.group().ifPresent(group -> groupHeaders.computeIfAbsent(group, ParameterForm::groupHeaderFor));
         JComponent editor = isPixelScreenPalette(parameter)
-                ? new PixelScreenPaletteBox(Integer.parseInt(String.valueOf(initial.get(PixelScreenTypes.BITS))),
+                ? new PixelScreenPaletteBox(PixelScreenTypes.bits(initial),
                         String.valueOf(initial.get(parameter.name())))
                 : editorFor(type, parameter, initial.get(parameter.name()), scheme);
         editor.setName(parameter.name());
@@ -261,12 +261,12 @@ public final class ParameterForm extends JPanel {
                 && editors.get(PixelScreenTypes.BITS) instanceof JComboBox<?> bitsBox) {
             paletteBox = box;
             labels.get(PixelScreenTypes.PALETTE).setToolTipText(box.getToolTipText());
-            bitsBox.addActionListener(event -> paletteFollowsBits(bitsBox));
+            bitsBox.addActionListener(event -> paletteFollowsBits());
         }
     }
 
-    private void paletteFollowsBits(JComboBox<?> bitsBox) {
-        int bits = Integer.parseInt(String.valueOf(bitsBox.getSelectedItem()));
+    private void paletteFollowsBits() {
+        int bits = PixelScreenTypes.bits(presentationValues());
         boolean byTheForm = updatingEditors;
         Optional<String> given;
         updatingEditors = true;

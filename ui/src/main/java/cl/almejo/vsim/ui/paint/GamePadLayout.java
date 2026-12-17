@@ -21,12 +21,6 @@ import java.util.OptionalInt;
  */
 public record GamePadLayout(double left) {
 
-    /** The bits of the arrows, right, left, up and down, come first. */
-    static final int ARROWS = 4;
-    static final int A = 4;
-    static final int B = 5;
-    static final int SELECT = 6;
-
     /** The hub of the cross, half its side, and how far each arm reaches from its middle. */
     private static final double CROSS_X = 26;
     private static final double CROSS_Y = 47;
@@ -51,11 +45,11 @@ public record GamePadLayout(double left) {
 
     /** The shape of button {@code button}, released. */
     RectangularShape shapeOf(int button) {
-        if (button < ARROWS) {
+        if (GamePadTypes.isArrow(button)) {
             return armOf(button);
         }
         Point2D centre = centreOf(button);
-        if (button < SELECT) {
+        if (button < GamePadTypes.SELECT) {
             return new Ellipse2D.Double(centre.getX() - ROUND_RADIUS, centre.getY() - ROUND_RADIUS,
                     2 * ROUND_RADIUS, 2 * ROUND_RADIUS);
         }
@@ -65,14 +59,14 @@ public record GamePadLayout(double left) {
 
     /** The middle of button {@code button}. */
     public Point2D centreOf(int button) {
-        if (button < ARROWS) {
+        if (GamePadTypes.isArrow(button)) {
             Rectangle2D arm = armOf(button).getFrame();
             return new Point2D.Double(arm.getCenterX(), arm.getCenterY());
         }
         return switch (button) {
-            case A -> new Point2D.Double(left + A_CENTRE.getX(), A_CENTRE.getY());
-            case B -> new Point2D.Double(left + B_CENTRE.getX(), B_CENTRE.getY());
-            case SELECT -> new Point2D.Double(left + SELECT_X, PILL_Y);
+            case GamePadTypes.A -> new Point2D.Double(left + A_CENTRE.getX(), A_CENTRE.getY());
+            case GamePadTypes.B -> new Point2D.Double(left + B_CENTRE.getX(), B_CENTRE.getY());
+            case GamePadTypes.SELECT -> new Point2D.Double(left + SELECT_X, PILL_Y);
             default -> new Point2D.Double(left + START_X, PILL_Y);
         };
     }
@@ -121,9 +115,9 @@ public record GamePadLayout(double left) {
 
     private static Point2D directionOf(int arrow) {
         return switch (arrow) {
-            case 0 -> new Point2D.Double(1, 0);
-            case 1 -> new Point2D.Double(-1, 0);
-            case 2 -> new Point2D.Double(0, -1);
+            case GamePadTypes.RIGHT -> new Point2D.Double(1, 0);
+            case GamePadTypes.LEFT -> new Point2D.Double(-1, 0);
+            case GamePadTypes.UP -> new Point2D.Double(0, -1);
             default -> new Point2D.Double(0, 1);
         };
     }

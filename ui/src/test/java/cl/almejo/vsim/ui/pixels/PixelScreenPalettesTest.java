@@ -1,41 +1,19 @@
 package cl.almejo.vsim.ui.pixels;
 
-import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.ui.i18n.Messages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The palettes a pixel screen offers for each number of bits, and what each is called there (spec §3.2). */
+/** What each palette is called for each number of bits, and which one follows a change of bits (spec §3.2). */
 class PixelScreenPalettesTest {
 
     @AfterEach
     void restoreSpanish() {
         Messages.initialize(Messages.SPANISH);
-    }
-
-    @Test
-    void eachNumberOfBitsOffersItsPalettesInTheSpecsOrderAndAlwaysTheOwnUpToFourBits() {
-        assertThat(PixelScreenPalettes.offered(1)).containsExactly("greys", "greens", "own");
-        assertThat(PixelScreenPalettes.offered(2)).containsExactly("greens", "greys", "own");
-        assertThat(PixelScreenPalettes.offered(4)).containsExactly("colors", "greys", "own");
-        assertThat(PixelScreenPalettes.offered(8)).containsExactly("colors", "greys");
-        assertThat(PixelScreenPalettes.offered(16)).containsExactly("greys");
-    }
-
-    @Test
-    void everyOfferedPaletteIsOneTheScreenAccepts() {
-        for (int bits : List.of(1, 2, 4, 8)) {
-            for (String palette : PixelScreenPalettes.offered(bits)) {
-                assertThat(PixelScreenTypes.format(java.util.Map.of(PixelScreenTypes.BITS, String.valueOf(bits),
-                        PixelScreenTypes.PALETTE, palette, PixelScreenTypes.OWN_PALETTE,
-                        cl.almejo.vsim.core.pixels.OwnPalette.DEFAULT)).bits()).isEqualTo(bits);
-            }
-        }
     }
 
     @Test

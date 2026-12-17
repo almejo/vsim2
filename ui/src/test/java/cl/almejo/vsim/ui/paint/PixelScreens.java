@@ -83,6 +83,12 @@ public final class PixelScreens {
     }
 
     public PixelScreenState state(int cursorColumn, int cursorRow, OutOfRange outOfRange) {
-        return new PixelScreenState(owner, version, rows.share(), cursorColumn, cursorRow, outOfRange);
+        return noWrites(owner, version, rows, cursorColumn, cursorRow, outOfRange);
+    }
+
+    /** What a screen publishes, for a test that does not look at the count of writes. */
+    public static PixelScreenState noWrites(long owner, long version, PixelRows rows, int cursorColumn, int cursorRow,
+                                            OutOfRange outOfRange) {
+        return new PixelScreenState(owner, version, rows.share(), cursorColumn, cursorRow, outOfRange, 0);
     }
 }

@@ -131,6 +131,17 @@ class GamePadKeysTest {
         assertThat(told).containsExactly("press " + UP);
     }
 
+    @Test
+    void askingWhetherAPressRepeatsChangesNothing() {
+        keys.pressed(KeyEvent.VK_UP, 100);
+        keys.released(KeyEvent.VK_UP, 200);
+
+        assertThat(keys.isRepetition(KeyEvent.VK_UP, 200)).isTrue();
+        delay.pass();
+
+        assertThat(told).as("the release still arrives").containsExactly("press " + UP, "release " + UP);
+    }
+
     private void holdUpWhileTheFocusGoesAndReturns(GamePadKeys.Repetition repetition) {
         keys.useRepetition(repetition);
         keys.pressed(KeyEvent.VK_UP, 100);

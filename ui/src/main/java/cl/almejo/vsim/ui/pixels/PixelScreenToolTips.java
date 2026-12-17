@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.pixels.OutOfRange;
 import cl.almejo.vsim.core.pixels.PixelFormat;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.HexColor;
 import cl.almejo.vsim.ui.paint.PixelScreenLayout;
 
 import java.awt.geom.Point2D;
@@ -41,7 +42,7 @@ public final class PixelScreenToolTips {
         String shown = format.bits() > DECIMAL_ONLY_BITS ? number + String.format(" (0x%04X)", number)
                 : String.valueOf(number);
         return Messages.format("pixelScreen.tooltip.pixel", String.valueOf(column), String.valueOf(row), shown,
-                String.format("#%06X", format.colorOf(number)));
+                HexColor.of(format.colorOf(number)));
     }
 
     /** «3 puntos fuera de la pantalla; el último, X = 200, Y = 10». */

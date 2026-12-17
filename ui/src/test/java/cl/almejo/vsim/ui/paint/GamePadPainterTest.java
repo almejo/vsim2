@@ -41,8 +41,9 @@ class GamePadPainterTest {
         graphics.setColor(scheme.background());
         graphics.fillRect(0, 0, width, height);
         graphics.scale(SCALE, SCALE);
-        new GamePadPainter().paintPlaying(graphics, type, Map.of(),
-                new VisibleState.SwitchState(Value.of(8, held)), scheme, playing);
+        GamePadPainter gamePadPainter = new GamePadPainter();
+        ComponentPainter painter = playing ? gamePadPainter::paintPlaying : gamePadPainter;
+        painter.paint(graphics, type, Map.of(), new VisibleState.SwitchState(Value.of(8, held)), scheme);
         graphics.dispose();
         return image;
     }

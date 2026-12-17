@@ -88,12 +88,6 @@ public sealed interface VisibleState {
             Objects.requireNonNull(outOfRange, "outOfRange");
         }
 
-        /** A state that has seen no write: what a painter's test needs. */
-        public PixelScreenState(long owner, long version, PixelImage image, int cursorColumn, int cursorRow,
-                                OutOfRange outOfRange) {
-            this(owner, version, image, cursorColumn, cursorRow, outOfRange, 0);
-        }
-
         @Override
         public boolean equals(Object other) {
             return other instanceof PixelScreenState state && owner == state.owner && version == state.version;

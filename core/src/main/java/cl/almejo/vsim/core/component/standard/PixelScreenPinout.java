@@ -57,16 +57,11 @@ public final class PixelScreenPinout {
                 PinSpec.input("WE", TerminalPinout.WRITE_ENABLE_COLUMN, size.height()),
                 PinSpec.input("CLR", TerminalPinout.CLEAR_COLUMN, size.height())));
         if (settings.byCoordinates()) {
-            pins.add(PinSpec.input("X", 0, COLUMN_ROW, bitsToCount(settings.width())));
-            pins.add(PinSpec.input("Y", 0, ROW_ROW, bitsToCount(settings.height())));
+            pins.add(PinSpec.input("X", 0, COLUMN_ROW, ArithmeticTypes.bitsToCount(settings.width() - 1)));
+            pins.add(PinSpec.input("Y", 0, ROW_ROW, ArithmeticTypes.bitsToCount(settings.height() - 1)));
         } else {
             pins.add(PinSpec.input("INI", HOME_COLUMN, size.height()));
         }
         return new ComponentShape(size, pins);
-    }
-
-    /** The bits to write any number from 0 to {@code count} − 1. */
-    private static int bitsToCount(int count) {
-        return Integer.SIZE - Integer.numberOfLeadingZeros(count - 1);
     }
 }

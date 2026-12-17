@@ -72,10 +72,12 @@ class ParameterProblemWordsTest {
         assertThat(refusalOf(screen, Map.of("bits", 16, "pixels-per-write", 8))).contains("64 bits")
                 .contains("at most 4").doesNotContain("pixelScreen.");
         assertThat(refusalOf(screen, Map.of("bits", 4, "palette", "greens"))).contains("1 or 2 bits")
-                .contains("greys").doesNotContain("pixelScreen.");
+                .contains("use colors, greys or own").doesNotContain("pixelScreen.");
         assertThat(refusalOf(screen, Map.of("palette", "colors"))).contains("4 or 8 bits")
+                .contains("use greys, greens or own")
                 .doesNotContain("pixelScreen.");
         assertThat(refusalOf(screen, Map.of("bits", 8, "palette", "own"))).contains("1, 2 or 4 bits")
+                .contains("use colors or greys")
                 .doesNotContain("pixelScreen.");
         assertThat(refusalOf(screen, Map.of("own-palette", "red"))).contains("#RRGGBB");
     }

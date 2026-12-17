@@ -84,6 +84,9 @@ public final class PixelScreenTypes {
     public static final String COLORS_NEED_MANY_BITS = "pixelScreen.colorsNeedManyBits";
     /** Refusal of {@link #PALETTE_OWN}; argument: the bits. */
     public static final String OWN_PALETTE_NEEDS_FEW_BITS = "pixelScreen.ownPaletteNeedsFewBits";
+    /** Why each palette is refused; «Grises» goes with every number of bits. */
+    private static final Map<String, String> PALETTE_REFUSALS = Map.of(PALETTE_GREENS, GREENS_NEED_FEW_BITS,
+            PALETTE_COLORS, COLORS_NEED_MANY_BITS, PALETTE_OWN, OWN_PALETTE_NEEDS_FEW_BITS);
     /** Every bundle key of a refusal. */
     public static final List<String> MESSAGE_KEYS = List.of(WIDTH_NOT_MULTIPLE, WRITE_TOO_WIDE, GREENS_NEED_FEW_BITS,
             COLORS_NEED_MANY_BITS, OWN_PALETTE_NEEDS_FEW_BITS);
@@ -124,9 +127,47 @@ public final class PixelScreenTypes {
                 PixelScreenBehavior::new).withProfiles(PROFILE, profiles()));
     }
 
+    /**
+     * The palettes that go with {@code bits}, the one to use when nothing else is said first. With 16 bits the number
+     * is the colour and none counts: «Grises» stands for it, and any other is let be.
+     */
+    public static List<String> palettesFor(int bits) {
+        return switch (bits) {
+            case 1 -> List.of(PALETTE_GREYS, PALETTE_GREENS, PALETTE_OWN);
+            case 2 -> List.of(PALETTE_GREENS, PALETTE_GREYS, PALETTE_OWN);
+            case 4 -> List.of(PALETTE_COLORS, PALETTE_GREYS, PALETTE_OWN);
+            case 8 -> List.of(PALETTE_COLORS, PALETTE_GREYS);
+            default -> List.of(PALETTE_GREYS);
+        };
+    }
+
+    /** The bits per pixel {@code palette} goes with, from fewer to more. */
+    public static List<Integer> bitsFor(String palette) {
+        return PixelFormat.BITS.stream().filter(bits -> palettesFor(bits).contains(palette)).toList();
+    }
+
+    /** «Bits por píxel» in the resolved {@code parameters}. */
+    public static int bits(Map<String, Object> parameters) {
+        return number(parameters, BITS);
+    }
+
+    /** The pixels one write changes with the resolved {@code parameters}: always one «por coordenadas». */
+    public static int pixelsPerWrite(Map<String, Object> parameters) {
+        return isByCoordinates(parameters) ? 1 : number(parameters, PIXELS_PER_WRITE);
+    }
+
+    /** The pixels in a grid unit with the resolved {@code parameters}: the number behind «Tamaño en la hoja». */
+    public static int pixelsPerUnit(Map<String, Object> parameters) {
+        return number(parameters, SCALE);
+    }
+
+    private static boolean isByCoordinates(Map<String, Object> parameters) {
+        return COORDINATES.equals(parameters.get(INPUT));
+    }
+
     /** The colour of each number with the resolved {@code parameters}. */
     public static PixelFormat format(Map<String, Object> parameters) {
-        int bits = number(parameters, BITS);
+        int bits = bits(parameters);
         Palette palette = bits == PixelFormat.DIRECT_BITS ? Palette.DIRECT
                 : switch (String.valueOf(parameters.get(PALETTE))) {
                     case PALETTE_GREENS -> Palette.greens(bits);
@@ -139,13 +180,12 @@ public final class PixelScreenTypes {
 
     /** How a screen with the resolved {@code parameters} is written. */
     static PixelScreenSettings settings(Map<String, Object> parameters) {
-        boolean byCoordinates = COORDINATES.equals(parameters.get(INPUT));
         return new PixelScreenSettings((Integer) parameters.get(WIDTH), (Integer) parameters.get(HEIGHT),
-                number(parameters, BITS), byCoordinates ? 1 : number(parameters, PIXELS_PER_WRITE), byCoordinates);
+                bits(parameters), pixelsPerWrite(parameters), isByCoordinates(parameters));
     }
 
     private static ComponentShape shape(Map<String, Object> parameters) {
-        return PixelScreenPinout.shape(settings(parameters), number(parameters, SCALE));
+        return PixelScreenPinout.shape(settings(parameters), pixelsPerUnit(parameters));
     }
 
     /** The value of a choice among numbers. */
@@ -185,16 +225,11 @@ public final class PixelScreenTypes {
     }
 
     private static Optional<ParameterProblem> checkPalette(Map<String, Object> values, int bits) {
-        if (bits == PixelFormat.DIRECT_BITS) {
+        String palette = read(values, PALETTE).orElse(PALETTE_GREYS);
+        if (bits == PixelFormat.DIRECT_BITS || palettesFor(bits).contains(palette)) {
             return Optional.empty();
         }
-        String key = switch (read(values, PALETTE).orElse(PALETTE_GREYS)) {
-            case PALETTE_GREENS -> bits > 2 ? GREENS_NEED_FEW_BITS : "";
-            case PALETTE_COLORS -> bits < 4 ? COLORS_NEED_MANY_BITS : "";
-            case PALETTE_OWN -> bits > 4 ? OWN_PALETTE_NEEDS_FEW_BITS : "";
-            default -> "";
-        };
-        return key.isEmpty() ? Optional.empty() : Optional.of(new ParameterProblem(PALETTE, key, List.of(bits)));
+        return Optional.of(new ParameterProblem(PALETTE, PALETTE_REFUSALS.get(palette), List.of(bits)));
     }
 
     /** «Píxeles por escritura», empty «por coordenadas», where it does not count. */

@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.gamepad;
 
+import cl.almejo.vsim.core.component.standard.GamePadTypes;
 import cl.almejo.vsim.ui.app.Delay;
 
 import java.awt.event.KeyEvent;
@@ -38,16 +39,15 @@ public final class GamePadKeys {
      */
     static final int RETURN_MILLISECONDS = 150;
 
-    /** The bit each key holds, in the order of {@code GamePadTypes.BUTTON_NAMES}: the arrows, A, B, Select, Start. */
+    /** The button each key holds. */
     private static final Map<Integer, Integer> BUTTONS = Map.ofEntries(
-            Map.entry(KeyEvent.VK_RIGHT, 0), Map.entry(KeyEvent.VK_KP_RIGHT, 0),
-            Map.entry(KeyEvent.VK_LEFT, 1), Map.entry(KeyEvent.VK_KP_LEFT, 1),
-            Map.entry(KeyEvent.VK_UP, 2), Map.entry(KeyEvent.VK_KP_UP, 2),
-            Map.entry(KeyEvent.VK_DOWN, 3), Map.entry(KeyEvent.VK_KP_DOWN, 3),
-            Map.entry(KeyEvent.VK_X, 4), Map.entry(KeyEvent.VK_Z, 5),
-            Map.entry(KeyEvent.VK_BACK_SPACE, 6), Map.entry(KeyEvent.VK_ENTER, 7));
-    /** The bits of the four arrows are the first ones. */
-    private static final int FIRST_BUTTON_AFTER_THE_ARROWS = 4;
+            Map.entry(KeyEvent.VK_RIGHT, GamePadTypes.RIGHT), Map.entry(KeyEvent.VK_KP_RIGHT, GamePadTypes.RIGHT),
+            Map.entry(KeyEvent.VK_LEFT, GamePadTypes.LEFT), Map.entry(KeyEvent.VK_KP_LEFT, GamePadTypes.LEFT),
+            Map.entry(KeyEvent.VK_UP, GamePadTypes.UP), Map.entry(KeyEvent.VK_KP_UP, GamePadTypes.UP),
+            Map.entry(KeyEvent.VK_DOWN, GamePadTypes.DOWN), Map.entry(KeyEvent.VK_KP_DOWN, GamePadTypes.DOWN),
+            Map.entry(KeyEvent.VK_X, GamePadTypes.A), Map.entry(KeyEvent.VK_Z, GamePadTypes.B),
+            Map.entry(KeyEvent.VK_BACK_SPACE, GamePadTypes.SELECT),
+            Map.entry(KeyEvent.VK_ENTER, GamePadTypes.START));
 
     /** How the system repeats a key held down. */
     enum Repetition {
@@ -122,7 +122,7 @@ public final class GamePadKeys {
 
     static boolean isArrow(int keyCode) {
         OptionalInt button = buttonOf(keyCode);
-        return button.isPresent() && button.getAsInt() < FIRST_BUTTON_AFTER_THE_ARROWS;
+        return button.isPresent() && GamePadTypes.isArrow(button.getAsInt());
     }
 
     /**
@@ -131,7 +131,11 @@ public final class GamePadKeys {
      */
     void pressed(int keyCode, long when) {
         OptionalInt button = buttonOf(keyCode);
-        if (button.isEmpty() || isRepetition(keyCode, when)) {
+        if (button.isEmpty()) {
+            return;
+        }
+        if (isRepetition(keyCode, when)) {
+            stillDown(keyCode);
             return;
         }
         wentUp(keyCode);
@@ -140,23 +144,25 @@ public final class GamePadKeys {
     }
 
     /**
-     * Whether the press of {@code keyCode} at {@code when} is only the repetition of a key that never went up. A
-     * release of it that waits is then no release.
+     * Whether the press of {@code keyCode} at {@code when} is only the repetition of a key that never went up. It only
+     * asks: who finds that it is says so with {@link #stillDown}.
      */
     boolean isRepetition(int keyCode, long when) {
         DownKey key = downKeys.get(keyCode);
         if (key == null) {
             return false;
         }
-        boolean wentUp = key.releaseWaits
-                ? when - key.releasedAt > REPETITION_MILLISECONDS
-                : key.unattended && repetition == Repetition.RELEASES_AND_PRESSES;
-        if (wentUp) {
-            return false;
+        return key.releaseWaits ? when - key.releasedAt <= REPETITION_MILLISECONDS
+                : !key.unattended || repetition == Repetition.PRESSES_ONLY;
+    }
+
+    /** A repetition of {@code keyCode} came: it never went up, and a release of it that waits was none. */
+    void stillDown(int keyCode) {
+        DownKey key = downKeys.get(keyCode);
+        if (key != null) {
+            key.unattended = false;
+            key.believeNoRelease();
         }
-        key.unattended = false;
-        key.believeNoRelease();
-        return true;
     }
 
     /** Key {@code keyCode} was released at {@code when}; true when it was down for this window's control. */

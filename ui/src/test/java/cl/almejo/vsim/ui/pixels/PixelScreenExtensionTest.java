@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.paint.PixelScreenLayout;
+import cl.almejo.vsim.ui.paint.PixelScreens;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
@@ -82,7 +83,7 @@ class PixelScreenExtensionTest {
                 Map.of(PixelScreenTypes.WIDTH, 16, PixelScreenTypes.HEIGHT, 8));
         PixelRows rows = new PixelRows(16, 8, 1);
         rows.write(3, 4, 1, false);
-        PixelScreenState state = new PixelScreenState(1, 1, rows.share(), 0, 0, new OutOfRange(2, 99, 7));
+        PixelScreenState state = PixelScreens.noWrites(1, 1, rows, 0, 0, new OutOfRange(2, 99, 7));
         CircuitCanvas canvas = canvasWith(new SimulationSnapshot(0, 0, 0, true, Map.of(),
                 Map.of(part.id().value(), state), List.of(), Optional.empty()));
         ComponentType type = document.registry().typeOf(part);
@@ -101,7 +102,7 @@ class PixelScreenExtensionTest {
     @Test
     void takingTheExtensionOutTakesTheTooltipOut() {
         Component part = place(document, StandardComponentTypes.PIXEL_SCREEN, 0, 0, Map.of());
-        PixelScreenState state = new PixelScreenState(1, 1, new PixelRows(32, 32, 1).share(), 0, 0, OutOfRange.NONE);
+        PixelScreenState state = PixelScreens.noWrites(1, 1, new PixelRows(32, 32, 1), 0, 0, OutOfRange.NONE);
         CircuitCanvas canvas = canvasWith(new SimulationSnapshot(0, 0, 0, true, Map.of(),
                 Map.of(part.id().value(), state), List.of(), Optional.empty()));
         ComponentType type = document.registry().typeOf(part);

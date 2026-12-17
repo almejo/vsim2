@@ -7,9 +7,9 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.pixels.OwnPalette;
-import cl.almejo.vsim.core.pixels.PixelFormat;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.HexColor;
 import cl.almejo.vsim.ui.panels.ColorSwatches;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import net.miginfocom.swing.MigLayout;
@@ -60,10 +60,9 @@ public final class PixelScreenRows implements PropertiesPanel.ComponentRows {
         }
         Map<String, Object> resolved = openDocument.registry().typeOf(component)
                 .resolveParameters(component.parameters());
-        int bits = Integer.parseInt(String.valueOf(resolved.get(PixelScreenTypes.BITS)));
+        int bits = PixelScreenTypes.bits(resolved);
         if (!PixelScreenTypes.PALETTE_OWN.equals(resolved.get(PixelScreenTypes.PALETTE))
-                || bits >= PixelFormat.DIRECT_BITS || !PixelScreenPalettes.offered(bits).contains(
-                PixelScreenTypes.PALETTE_OWN)) {
+                || !PixelScreenTypes.palettesFor(bits).contains(PixelScreenTypes.PALETTE_OWN)) {
             return;
         }
         List<Integer> colors = OwnPalette.colors(String.valueOf(resolved.get(PixelScreenTypes.OWN_PALETTE)));
@@ -84,7 +83,7 @@ public final class PixelScreenRows implements PropertiesPanel.ComponentRows {
                                            List<Integer> allColors) {
         ColorSwatches<Integer> numbers = new ColorSwatches<>(IntStream.range(0, colors.size()).boxed().toList(),
                 selected, number -> Messages.format("pixelScreen.ownPalette.number", String.valueOf(number),
-                        hex(colors.get(number))),
+                        HexColor.of(colors.get(number))),
                 number -> Optional.of(new Color(colors.get(number))), number -> Optional.of(String.valueOf(number)));
         numbers.setName(NUMBERS_NAME);
         numbers.addChoiceListener(() -> {
@@ -102,7 +101,7 @@ public final class PixelScreenRows implements PropertiesPanel.ComponentRows {
             offered.add(current);
         }
         offered.addAll(PRESETS);
-        ColorSwatches<Integer> swatches = new ColorSwatches<>(offered, current, PixelScreenRows::hex,
+        ColorSwatches<Integer> swatches = new ColorSwatches<>(offered, current, HexColor::of,
                 rgb -> Optional.of(new Color(rgb)));
         swatches.setName(COLORS_NAME);
         swatches.addChoiceListener(() -> give(id, number, swatches.selectedValue()));
@@ -124,12 +123,8 @@ public final class PixelScreenRows implements PropertiesPanel.ComponentRows {
         List<Integer> colors = new ArrayList<>(OwnPalette.colors(String.valueOf(
                 parameters.get(PixelScreenTypes.OWN_PALETTE))));
         colors.set(number, rgb);
-        parameters.put(PixelScreenTypes.OWN_PALETTE, colors.stream().map(PixelScreenRows::hex)
+        parameters.put(PixelScreenTypes.OWN_PALETTE, colors.stream().map(HexColor::of)
                 .collect(Collectors.joining(",")));
         openDocument.execute(new ChangeParametersCommand(id, type, parameters, UNDO_NAME));
-    }
-
-    private static String hex(int rgb) {
-        return String.format("#%06X", rgb);
     }
 }

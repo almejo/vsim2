@@ -125,7 +125,7 @@ public final class Messages {
         return find("parameter." + typeId + "." + parameterName).orElseGet(() -> parameterName(parameterName));
     }
 
-    /** What {@code parameterName} of a part of {@code typeId} does, for its tooltip; empty when its name says it all. */
+    /** The tooltip of {@code parameterName} on a part of {@code typeId}; empty when its name says it all. */
     public static Optional<String> parameterTip(String typeId, String parameterName) {
         return find("parameter." + typeId + "." + parameterName + ".tip");
     }

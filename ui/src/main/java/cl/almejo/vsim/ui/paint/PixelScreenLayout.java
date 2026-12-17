@@ -94,7 +94,7 @@ public final class PixelScreenLayout {
 
     /** The side of a pixel in the part's own pixels. */
     static int pixelSide(Map<String, Object> resolved) {
-        return (int) UNIT / Integer.parseInt((String) resolved.get(PixelScreenTypes.SCALE));
+        return (int) UNIT / PixelScreenTypes.pixelsPerUnit(resolved);
     }
 
     static int width(Map<String, Object> resolved) {

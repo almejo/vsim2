@@ -48,7 +48,7 @@ public final class PixelScreenPaletteBox extends JComboBox<String> {
     private void offerFor(int newBits, String selected) {
         bits = newBits;
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>(
-                PixelScreenPalettes.offered(newBits).toArray(String[]::new));
+                PixelScreenTypes.palettesFor(newBits).toArray(String[]::new));
         if (model.getIndexOf(selected) < 0) {
             model.addElement(selected);
         }

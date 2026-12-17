@@ -4,7 +4,6 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.GamePadTypes;
-import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.i18n.Messages;
 
@@ -17,6 +16,8 @@ import java.awt.geom.Rectangle2D;
 import java.awt.geom.RectangularShape;
 import java.util.Map;
 
+import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
+
 /**
  * «Control de juego»: a title bar (the part is moved from there and from between the buttons), a cross of four arrows,
  * the round A and B, and Select and Start below, each where {@link GamePadLayout} says. A released button stands out
@@ -28,7 +29,6 @@ public final class GamePadPainter implements ComponentPainter {
 
     private static final String BUTTON_KEY_PREFIX = "gamePad.button.";
     static final float TITLE_TEXT_SIZE = 7f;
-    private static final double UNIT = GridPoint.PIXELS_PER_UNIT;
     /** The body stops one unit before the pins, which hang from it by their leads. */
     private static final double BODY_WIDTH = (GamePadTypes.SIZE.width() - 1) * UNIT;
     private static final double BODY_HEIGHT = GamePadTypes.SIZE.height() * UNIT;
@@ -52,19 +52,23 @@ public final class GamePadPainter implements ComponentPainter {
     @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                       ColorScheme scheme) {
-        paintPlaying(graphics, type, parameters, state, scheme, false);
+        paint(graphics, type, parameters, state, scheme, new KeyboardPainter.Capture(scheme.selection(), false));
     }
 
-    /** Draws the control; {@code playing} when it has the window's keyboard. Elsewhere {@link #paint} is used. */
-    public void paintPlaying(Graphics2D graphics, ComponentType baseOrPlacedType, Map<String, Object> parameters,
-                             VisibleState state, ColorScheme scheme, boolean playing) {
+    /** Draws the control as {@link #paint} does, while it has the window's keyboard. */
+    public void paintPlaying(Graphics2D graphics, ComponentType type, Map<String, Object> parameters,
+                             VisibleState state, ColorScheme scheme) {
+        paint(graphics, type, parameters, state, scheme, new KeyboardPainter.Capture(scheme.selection(), true));
+    }
+
+    private static void paint(Graphics2D graphics, ComponentType baseOrPlacedType, Map<String, Object> parameters,
+                              VisibleState state, ColorScheme scheme, KeyboardPainter.Capture capture) {
         ComponentType type = baseOrPlacedType.pinCount() == 1 ? baseOrPlacedType.specializedFor(parameters)
                 : baseOrPlacedType;
         for (PinSpec pin : type.pins()) {
             double pinY = pin.position().y() * UNIT;
             PainterSupport.pinLead(graphics, pin, BODY_WIDTH, pinY, pin.position().x() * UNIT, pinY, scheme);
         }
-        KeyboardPainter.Capture capture = new KeyboardPainter.Capture(scheme.selection(), playing);
         KeyboardPainter.paintFrame(graphics, BODY_WIDTH, BODY_HEIGHT, scheme, capture);
         paintTitle(graphics, type, scheme, capture);
         GamePadLayout layout = GamePadLayout.of(type);
@@ -114,7 +118,7 @@ public final class GamePadPainter implements ComponentPainter {
         graphics.setStroke(new BasicStroke(held ? HELD_STROKE : RELEASED_STROKE));
         graphics.draw(cap);
         paintMark(graphics, layout, button, held ? TRAVEL : 0, held ? SwitchPainter.textColor(fill) : scheme.text());
-        if (button >= GamePadLayout.SELECT) {
+        if (button >= GamePadTypes.SELECT) {
             Point2D centre = layout.centreOf(button);
             PainterSupport.textAlong(graphics, nameOf(button), boxAround(centre.getX(), centre.getY() + NAME_DROP,
                     NAME_WIDTH), NAME_SIZE, scheme.text());
@@ -126,10 +130,10 @@ public final class GamePadPainter implements ComponentPainter {
                                   Color color) {
         Point2D centre = layout.centreOf(button);
         Point2D shown = new Point2D.Double(centre.getX(), centre.getY() + lowered);
-        if (button < GamePadLayout.ARROWS) {
+        if (GamePadTypes.isArrow(button)) {
             graphics.setColor(color);
             graphics.fill(GamePadLayout.arrowHead(button, shown, ARROW_SIZE));
-        } else if (button < GamePadLayout.SELECT) {
+        } else if (button < GamePadTypes.SELECT) {
             PainterSupport.centeredText(graphics, nameOf(button), shown.getX(), shown.getY(), LETTER_SIZE, color);
         }
     }
@@ -138,7 +142,7 @@ public final class GamePadPainter implements ComponentPainter {
     private static void paintPinNames(Graphics2D graphics, ComponentType type, ColorScheme scheme) {
         for (int button = 0; button < type.pinCount(); button++) {
             double pinY = type.pin(button).position().y() * UNIT;
-            if (button < GamePadLayout.ARROWS) {
+            if (GamePadTypes.isArrow(button)) {
                 Point2D centre = new Point2D.Double(BODY_WIDTH - PIN_NAME_INSET - PIN_ARROW_SIZE / 2, pinY);
                 graphics.setColor(scheme.text());
                 graphics.fill(GamePadLayout.arrowHead(button, centre, PIN_ARROW_SIZE));

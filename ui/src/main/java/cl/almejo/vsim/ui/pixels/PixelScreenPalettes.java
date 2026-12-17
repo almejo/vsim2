@@ -4,29 +4,14 @@ import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.pixels.PixelFormat;
 import cl.almejo.vsim.ui.i18n.Messages;
 
-import java.util.List;
-
 /**
- * Which palettes a pixel screen offers for each number of bits and what each is called there (spec §3.2): the same
- * palette is «Negro y blanco» with 1 bit and «Grises» with 2, 4 or 8. With 16 bits the number is the colour itself.
+ * What the palettes a pixel screen offers for its bits ({@link PixelScreenTypes#palettesFor}) are called there, and
+ * which one follows a change of bits (spec §3.2): the same palette is «Negro y blanco» with 1 bit and «Grises» with
+ * 2, 4 or 8. With 16 bits the number is the colour itself.
  */
 public final class PixelScreenPalettes {
 
     private PixelScreenPalettes() {
-    }
-
-    /** The palettes that go with {@code bits}, in the order the list shows them; the first is the one chosen for it. */
-    public static List<String> offered(int bits) {
-        return switch (bits) {
-            case 1 -> List.of(PixelScreenTypes.PALETTE_GREYS, PixelScreenTypes.PALETTE_GREENS,
-                    PixelScreenTypes.PALETTE_OWN);
-            case 2 -> List.of(PixelScreenTypes.PALETTE_GREENS, PixelScreenTypes.PALETTE_GREYS,
-                    PixelScreenTypes.PALETTE_OWN);
-            case 4 -> List.of(PixelScreenTypes.PALETTE_COLORS, PixelScreenTypes.PALETTE_GREYS,
-                    PixelScreenTypes.PALETTE_OWN);
-            case 8 -> List.of(PixelScreenTypes.PALETTE_COLORS, PixelScreenTypes.PALETTE_GREYS);
-            default -> List.of(PixelScreenTypes.PALETTE_GREYS);
-        };
     }
 
     /** What {@code palette} is called with {@code bits}: the name for those bits when there is one. */
@@ -40,9 +25,9 @@ public final class PixelScreenPalettes {
      * 16 bits, where none counts), else the first offered.
      */
     public static String suiting(String palette, int bits) {
-        if (bits == PixelFormat.DIRECT_BITS || offered(bits).contains(palette)) {
+        if (bits == PixelFormat.DIRECT_BITS || PixelScreenTypes.palettesFor(bits).contains(palette)) {
             return palette;
         }
-        return offered(bits).getFirst();
+        return PixelScreenTypes.palettesFor(bits).getFirst();
     }
 }

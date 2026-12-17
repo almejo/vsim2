@@ -100,6 +100,7 @@ public final class GamePadPlay {
     private boolean takesPress(KeyEvent event) {
         int keyCode = event.getKeyCode();
         if (keys.isRepetition(keyCode, event.getWhen())) {
+            keys.stillDown(keyCode);
             return true; // with any modifier, and after playing too: a held X and then Ctrl is not «Cortar»
         }
         keys.wentUp(keyCode); // this is a new press, whoever takes it

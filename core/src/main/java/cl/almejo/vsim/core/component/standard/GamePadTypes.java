@@ -26,6 +26,16 @@ public final class GamePadTypes {
     /** «Un pin por botón»: eight 1-bit output pins in the order of the bits, each named after its button. */
     public static final String PINS = "pins";
 
+    /** The bit of each button in the held value; the four arrows come first. */
+    public static final int RIGHT = 0;
+    public static final int LEFT = 1;
+    public static final int UP = 2;
+    public static final int DOWN = 3;
+    public static final int A = 4;
+    public static final int B = 5;
+    public static final int SELECT = 6;
+    public static final int START = 7;
+
     /** The bits of the held value, and the names of the pins of {@link #PINS}: bit 0 first. */
     public static final List<String> BUTTON_NAMES = List.of("right", "left", "up", "down", "a", "b", "select",
             "start");
@@ -42,6 +52,11 @@ public final class GamePadTypes {
     private static final ParameterSpec OUTPUT_PARAMETER = ParameterSpec.choice(OUTPUT, BUS, List.of(BUS, PINS));
 
     private GamePadTypes() {
+    }
+
+    /** Whether button {@code button} is one of the four arrows. */
+    public static boolean isArrow(int button) {
+        return button <= DOWN;
     }
 
     static void register(ComponentTypeRegistry registry) {

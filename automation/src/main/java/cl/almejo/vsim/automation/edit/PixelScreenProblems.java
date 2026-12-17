@@ -1,6 +1,7 @@
 package cl.almejo.vsim.automation.edit;
 
 import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
+import cl.almejo.vsim.core.value.Value;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,15 +22,28 @@ final class PixelScreenProblems {
                     + " is not a multiple of pixels-per-write (" + arguments.get(1) + "): use " + arguments.get(2)
                     + " or " + arguments.get(3) + ", or fewer pixels-per-write";
             case PixelScreenTypes.WRITE_TOO_WIDE -> "pixels-per-write " + arguments.get(1) + " of " + arguments.get(0)
-                    + " bits do not fit in the 64 bits of D: with bits " + arguments.get(0)
+                    + " bits do not fit in the " + Value.MAXIMUM_WIDTH + " bits of D: with bits " + arguments.get(0)
                     + ", pixels-per-write is at most " + arguments.get(2);
-            case PixelScreenTypes.GREENS_NEED_FEW_BITS -> "palette greens needs 1 or 2 bits, not " + arguments.get(0)
-                    + ": use colors or greys";
-            case PixelScreenTypes.COLORS_NEED_MANY_BITS -> "palette colors needs 4 or 8 bits, not "
-                    + arguments.get(0) + ": use greens, greys or own";
-            case PixelScreenTypes.OWN_PALETTE_NEEDS_FEW_BITS -> "palette own needs 1, 2 or 4 bits, not "
-                    + arguments.get(0) + ": use colors or greys";
+            case PixelScreenTypes.GREENS_NEED_FEW_BITS ->
+                    paletteAndBits(PixelScreenTypes.PALETTE_GREENS, (Integer) arguments.get(0));
+            case PixelScreenTypes.COLORS_NEED_MANY_BITS ->
+                    paletteAndBits(PixelScreenTypes.PALETTE_COLORS, (Integer) arguments.get(0));
+            case PixelScreenTypes.OWN_PALETTE_NEEDS_FEW_BITS ->
+                    paletteAndBits(PixelScreenTypes.PALETTE_OWN, (Integer) arguments.get(0));
             default -> null;
         });
+    }
+
+    /** «palette own needs 1, 2 or 4 bits, not 8: use colors or greys». */
+    private static String paletteAndBits(String palette, int bits) {
+        return "palette " + palette + " needs " + oneOf(PixelScreenTypes.bitsFor(palette)) + " bits, not " + bits
+                + ": use " + oneOf(PixelScreenTypes.palettesFor(bits));
+    }
+
+    /** «1, 2 or 4». */
+    private static String oneOf(List<?> values) {
+        List<String> words = values.stream().map(String::valueOf).toList();
+        int last = words.size() - 1;
+        return last == 0 ? words.getFirst() : String.join(", ", words.subList(0, last)) + " or " + words.get(last);
     }
 }

@@ -126,6 +126,27 @@ class PixelScreenTypesTest {
                 PixelScreenTypes.OWN_PALETTE_NEEDS_FEW_BITS, 8);
     }
 
+    @Test
+    void eachNumberOfBitsHasItsPalettesTheOneToUseFirst() {
+        assertThat(PixelScreenTypes.palettesFor(1)).containsExactly("greys", "greens", "own");
+        assertThat(PixelScreenTypes.palettesFor(2)).containsExactly("greens", "greys", "own");
+        assertThat(PixelScreenTypes.palettesFor(4)).containsExactly("colors", "greys", "own");
+        assertThat(PixelScreenTypes.palettesFor(8)).containsExactly("colors", "greys");
+        assertThat(PixelScreenTypes.palettesFor(16)).containsExactly("greys");
+        assertThat(PixelScreenTypes.bitsFor("own")).containsExactly(1, 2, 4);
+    }
+
+    @Test
+    void aPaletteIsAcceptedExactlyWhenItIsOneOfThoseOfTheBits() {
+        for (int bits : List.of(1, 2, 4, 8)) {
+            for (String palette : PixelScreenTypes.PALETTES) {
+                assertThat(SCREEN.check(Map.of(BITS, String.valueOf(bits), PALETTE, palette)).isEmpty())
+                        .as("%s with %d bits", palette, bits)
+                        .isEqualTo(PixelScreenTypes.palettesFor(bits).contains(palette));
+            }
+        }
+    }
+
     /** One value at a time can always get from any valid screen to any other: greys go with every number of bits. */
     @Test
     void greysGoWithEveryNumberOfBitsAndDirectColourIgnoresThePalette() {
