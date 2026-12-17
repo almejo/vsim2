@@ -33,6 +33,7 @@ public final class Main {
     }
 
     public static void main(String[] arguments) {
+        LinuxDrawing.choose(System.getProperties());
         System.setProperty("apple.laf.useScreenMenuBar", "true");
         System.setProperty("apple.awt.application.name", "VSim 2");
         MigLayoutDefaults.install();
