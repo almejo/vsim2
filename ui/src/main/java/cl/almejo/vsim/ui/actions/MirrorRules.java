@@ -25,7 +25,8 @@ public final class MirrorRules {
             StandardComponentTypes.TIME_DIAGRAM, "reason.noMirror.timeDiagram",
             StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, "reason.noMirror.sevenSegments",
             StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE, "reason.noMirror.sevenSegments",
-            StandardComponentTypes.LED_MATRIX, "reason.noMirror.ledMatrix");
+            StandardComponentTypes.LED_MATRIX, "reason.noMirror.ledMatrix",
+            StandardComponentTypes.PIXEL_SCREEN, "reason.noMirror.pixelScreen");
 
     /** The reason of a part that cannot be mirrored but has no words of its own (a type added to core's list). */
     private static final String GENERIC_REASON = "reason.noMirror.generic";

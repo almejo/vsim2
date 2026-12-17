@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.component;
 
+import cl.almejo.vsim.core.pixels.OutOfRange;
+import cl.almejo.vsim.core.pixels.PixelImage;
 import cl.almejo.vsim.core.terminal.GlyphCache;
 import cl.almejo.vsim.core.terminal.TerminalFrame;
 import cl.almejo.vsim.core.value.Value;
@@ -67,6 +69,32 @@ public sealed interface VisibleState {
 
         public LedMatrixState {
             rows = List.copyOf(rows);
+        }
+    }
+
+    /**
+     * What a «Pantalla de píxeles» shows: an {@code image} that never changes, where the next write lands
+     * ({@code cursorColumn} and {@code cursorRow}, both −1 when that is nowhere: X, Y outside or undefined) and the
+     * points written outside since it was cleared. {@code owner} is a number unique to the behaviour that published it
+     * and {@code version} grows with each of its changes. Equality and hash use those two only, never the pixels: the
+     * canvas compares the states of every repaint.
+     */
+    record PixelScreenState(long owner, long version, PixelImage image, int cursorColumn, int cursorRow,
+                            OutOfRange outOfRange) implements VisibleState {
+
+        public PixelScreenState {
+            Objects.requireNonNull(image, "image");
+            Objects.requireNonNull(outOfRange, "outOfRange");
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof PixelScreenState state && owner == state.owner && version == state.version;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(owner, version);
         }
     }
 

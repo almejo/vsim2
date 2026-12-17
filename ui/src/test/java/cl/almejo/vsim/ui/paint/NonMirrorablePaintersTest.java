@@ -24,7 +24,7 @@ class NonMirrorablePaintersTest {
     private static final List<String> TYPES = List.of(StandardComponentTypes.TERMINAL,
             StandardComponentTypes.KEYBOARD, StandardComponentTypes.UART_16550, StandardComponentTypes.TIME_DIAGRAM,
             StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
-            StandardComponentTypes.LED_MATRIX);
+            StandardComponentTypes.LED_MATRIX, StandardComponentTypes.PIXEL_SCREEN);
 
     private static ComponentType standard(String typeId) {
         return StandardComponentTypes.registry().require(typeId);

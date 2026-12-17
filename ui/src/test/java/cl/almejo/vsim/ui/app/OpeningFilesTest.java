@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.app;
 
 import cl.almejo.vsim.core.VsimVersion;
+import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.io.CircuitFormat;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -86,6 +87,19 @@ class OpeningFilesTest {
                     .contains(Messages.componentName(StandardComponentTypes.INPUT_PIN)).doesNotContain("0x5A");
             assertThat(one.details()).contains("0x5A");
         });
+    }
+
+    /** Values a part refuses together (a file edited by hand) say why in words, not only with a key in the details. */
+    @Test
+    void aPartWhoseValuesDoNotGoTogetherSaysWhy() throws IOException {
+        Path file = write("pantalla.vsim", "{\"format\":\"vsim2\",\"formatVersion\":" + CircuitFormat.FORMAT_VERSION
+                + ",\"kind\":\"circuit\",\"components\":[{\"id\":\"c7\",\"type\":\""
+                + StandardComponentTypes.PIXEL_SCREEN
+                + "\",\"x\":1,\"y\":1,\"parameters\":{\"width\":50,\"pixels-per-write\":\"8\"}}]}");
+        assertThat(opening.read(file, null)).isEmpty();
+        assertThat(shown).singleElement().satisfies(one -> assertThat(one.message()).contains("c7")
+                .contains(Messages.format(PixelScreenTypes.WIDTH_NOT_MULTIPLE, 50, 8, 48, 56)).contains("48")
+                .contains("56"));
     }
 
     @Test

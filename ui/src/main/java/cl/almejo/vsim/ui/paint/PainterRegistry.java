@@ -45,6 +45,7 @@ public final class PainterRegistry {
         registry.register(StandardComponentTypes.CONSTANT, new ConstantPainter());
         registry.register(StandardComponentTypes.LED, new LedPainter());
         registry.register(StandardComponentTypes.LED_MATRIX, new LedMatrixPainter());
+        registry.register(StandardComponentTypes.PIXEL_SCREEN, new GenericBoxPainter());
         SevenSegmentsPainter display = new SevenSegmentsPainter();
         registry.register(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, display);
         registry.register(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE, display);

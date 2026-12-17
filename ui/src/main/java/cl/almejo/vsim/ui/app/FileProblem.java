@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.app;
 
 import cl.almejo.vsim.core.VsimVersion;
+import cl.almejo.vsim.core.component.ParameterProblemException;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.ui.i18n.Messages;
 
@@ -66,7 +67,11 @@ record FileProblem(String message, String details) {
         if (element == null) {
             return Messages.format("fileproblem.damaged", name);
         }
-        return Messages.format("fileproblem.damaged.at", name, elementWords(element));
+        String message = Messages.format("fileproblem.damaged.at", name, elementWords(element));
+        // values the part refuses together: why, in the words its properties use
+        return exception.getCause() instanceof ParameterProblemException refusal
+                ? message + "\n" + Messages.format(refusal.problem().messageKey(),
+                refusal.problem().arguments().toArray()) : message;
     }
 
     private static String elementWords(CircuitFormatException.Element element) {

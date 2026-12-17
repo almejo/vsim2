@@ -117,8 +117,8 @@ final class PlaybackPiece {
             ShownValues.Difference before = shown.read();
             frames.add(new Frame(mark, before, shown.problems(), shown.liveValues(mark.inputSequence()), windowsNow));
             bytes += FRAME_BYTES + VALUE_BYTES * before.nets().length;
-            for (VisibleState state : before.statesBefore()) {
-                bytes += bytesOf(state);
+            for (int index = 0; index < before.parts().length; index++) {
+                bytes += bytesNotShared(before.statesBefore()[index], shown.state(before.parts()[index]));
             }
             bytes += bytesNotShared(windowsNow);
             windows = windowsNow;
@@ -139,7 +139,25 @@ final class PlaybackPiece {
         }
 
         PlaybackPiece build(EngineHistory.Checkpoint from) {
-            return new PlaybackPiece(from, frames, shown, bytes);
+            return new PlaybackPiece(from, frames, shown, bytes + newestImageBytes());
+        }
+
+        /** The images of the pixel screens at the newest instant, which the others are counted against. */
+        private long newestImageBytes() {
+            long images = 0;
+            for (VisibleState state : shown.states()) {
+                images += state instanceof VisibleState.PixelScreenState screen ? screen.image().estimatedBytes() : 0;
+            }
+            return images;
+        }
+
+        /** What keeping {@code before} adds while {@code now}, the state that came after it, is kept too. */
+        private static long bytesNotShared(VisibleState before, VisibleState now) {
+            if (before instanceof VisibleState.PixelScreenState screen
+                    && now instanceof VisibleState.PixelScreenState next) {
+                return STATE_BYTES + screen.image().estimatedBytesNotSharedWith(next.image());
+            }
+            return bytesOf(before);
         }
 
         private static long bytesOf(VisibleState state) {
