@@ -20,6 +20,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.JComponent;
+import javax.swing.RepaintManager;
 import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
 import java.awt.Font;
@@ -33,6 +35,7 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
@@ -406,6 +409,29 @@ class NetCardFeaturesTest {
         pane().snapshotArrived();
 
         assertThat(shownCard().texts()).contains("Red de 1 bit = 1");
+    }
+
+    /** The canvas already repaints what a snapshot changed; the halo is only lines, the card changes its texts. */
+    @Test
+    void aNewSnapshotDoesNotAskForTheWholePane() {
+        showTheCard();
+        List<java.awt.Component> repainted = new CopyOnWriteArrayList<>();
+        RepaintManager previous = RepaintManager.currentManager(canvas);
+        RepaintManager.setCurrentManager(new RepaintManager() {
+            @Override
+            public void addDirtyRegion(JComponent component, int x, int y, int width, int height) {
+                repainted.add(component);
+            }
+        });
+        try {
+            latest.set(snapshot(openDocument, Map.of(netOf(openDocument, example.andOutput()), Value.ONE)));
+            pane().snapshotArrived();
+        } finally {
+            RepaintManager.setCurrentManager(previous);
+        }
+
+        assertThat(shownCard().texts()).contains("Red de 1 bit = 1");
+        assertThat(repainted).doesNotContain(canvas);
     }
 
     @Test

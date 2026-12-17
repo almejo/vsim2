@@ -151,10 +151,9 @@ final class PaneNetCard {
         return removeCard == null ? Optional.empty() : Optional.of(card);
     }
 
-    /** A new snapshot was published: the halo and the card show its value. */
+    /** A new snapshot was published: the card shows its value (the halo has none: only the net's lines). */
     void snapshotArrived() {
         if (hover.current().isPresent()) {
-            pane.repaint();
             changed();
         }
     }
