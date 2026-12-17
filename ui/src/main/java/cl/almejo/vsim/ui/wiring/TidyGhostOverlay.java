@@ -39,7 +39,7 @@ final class TidyGhostOverlay {
     }
 
     private Runnable showOn(CircuitCanvas pane) {
-        CanvasOverlay overlay = (graphics, state) -> paintIn(graphics, pane);
+        CanvasOverlay overlay = CanvasOverlay.still((graphics, state) -> paintIn(graphics, pane));
         panes.add(pane);
         pane.addOverlay(overlay);
         return () -> {

@@ -19,7 +19,6 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.Shape;
 import java.awt.font.FontRenderContext;
 import java.awt.font.LineMetrics;
 import java.awt.geom.Line2D;
@@ -168,12 +167,16 @@ public final class FramePainter {
             return;
         }
         double baseline = bar.getY() + (bar.getHeight() + metrics.getAscent() - metrics.getDescent()) / 2.0;
-        Shape previousClip = graphics.getClip();
-        graphics.clipRect((int) Math.floor(bar.getX()), (int) Math.floor(bar.getY()),
-                (int) Math.ceil(bar.getWidth()), (int) Math.ceil(bar.getHeight()));
-        graphics.setColor(scheme.frameTitle());
-        FallbackText.draw(graphics, shown, (float) (bar.getX() + TITLE_PADDING), (float) baseline);
-        graphics.setClip(previousClip);
+        // a clip put back with setClip comes back through the zoom a hair larger: the next frames drew past it
+        Graphics2D inBar = (Graphics2D) graphics.create();
+        try {
+            inBar.clipRect((int) Math.floor(bar.getX()), (int) Math.floor(bar.getY()),
+                    (int) Math.ceil(bar.getWidth()), (int) Math.ceil(bar.getHeight()));
+            inBar.setColor(scheme.frameTitle());
+            FallbackText.draw(inBar, shown, (float) (bar.getX() + TITLE_PADDING), (float) baseline);
+        } finally {
+            inBar.dispose();
+        }
     }
 
     private static String fit(String title, FontMetrics metrics, double available) {

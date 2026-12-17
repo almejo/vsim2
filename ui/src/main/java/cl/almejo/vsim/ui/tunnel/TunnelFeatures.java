@@ -71,7 +71,7 @@ public final class TunnelFeatures {
     /** On one pane: the pointer that hovers there and the outline, painted in every pane whichever one is hovered. */
     private Runnable installOn(CircuitCanvas pane) {
         PanePointer pointer = new PanePointer(pane);
-        CanvasOverlay overlay = (graphics, state) -> paintHighlight(pane, graphics, state);
+        CanvasOverlay overlay = CanvasOverlay.still((graphics, state) -> paintHighlight(pane, graphics, state));
         pane.addMouseMotionListener(pointer);
         pane.addMouseListener(pointer);
         pane.addOverlay(overlay);

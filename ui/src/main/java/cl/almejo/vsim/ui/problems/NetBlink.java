@@ -59,6 +59,11 @@ public final class NetBlink implements CanvasOverlay {
     }
 
     @Override
+    public boolean changesByItself() {
+        return false;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, RenderState state) {
         if (!blink.isLit() || wires.isEmpty()) {
             return;

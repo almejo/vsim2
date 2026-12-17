@@ -15,6 +15,7 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
+import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
@@ -50,6 +51,8 @@ public final class PainterSupport {
 
     /** Opacity of the board-colored backdrop behind a tag. */
     public static final int TAG_BACKDROP_ALPHA = 200;
+
+    private static final double PIXEL_CENTRE = 0.5;
 
     private PainterSupport() {
     }
@@ -101,6 +104,14 @@ public final class PainterSupport {
         }
         graphics.fill(shape);
         outline(graphics, shape, scheme, stroke);
+    }
+
+    /** The device pixels whose centre is in {@code area}, the ones Java 2D fills without antialiasing. */
+    static Rectangle pixelsOf(Rectangle2D area) {
+        int left = (int) Math.ceil(area.getMinX() - PIXEL_CENTRE);
+        int top = (int) Math.ceil(area.getMinY() - PIXEL_CENTRE);
+        return new Rectangle(left, top, (int) Math.ceil(area.getMaxX() - PIXEL_CENTRE) - left,
+                (int) Math.ceil(area.getMaxY() - PIXEL_CENTRE) - top);
     }
 
     /** The gradient that fills a body of {@code shape}: lighter at its top on screen, darker at its bottom. */

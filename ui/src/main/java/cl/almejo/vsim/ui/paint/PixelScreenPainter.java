@@ -36,12 +36,6 @@ public final class PixelScreenPainter implements ComponentPainter {
 
     private static final double CORNER = 4;
     private static final BasicStroke FRAME = new BasicStroke(1f);
-    /** The cursor's line is this share of a pixel thick, up to a thickness in the part's own pixels. */
-    private static final double CURSOR_SHARE = 0.25;
-    private static final double CURSOR_THICKEST = 1.5;
-    /** Device pixels the cursor's line has at least, so it is seen at any zoom. */
-    private static final double CURSOR_LEAST_THICKNESS = 1.5;
-    private static final double CURSOR_LEAST_LENGTH = 3;
 
     /** The warning mark, in shares of its square's side: the border around the triangle, and the «!» in the middle. */
     private static final double MARK_BORDER = 0.08;
@@ -165,26 +159,19 @@ public final class PixelScreenPainter implements ComponentPainter {
      */
     private static void paintCursor(Graphics2D graphics, Map<String, Object> resolved, PixelScreenState state,
                                     ColorScheme scheme, double deviceScale) {
-        if (state.cursorColumn() < 0) {
+        Rectangle2D line = PixelScreenLayout.cursor(resolved, state, deviceScale);
+        if (line.isEmpty()) {
             return;
         }
-        Rectangle image = PixelScreenLayout.image(resolved);
-        int side = PixelScreenLayout.pixelSide(resolved);
-        int pixels = PixelScreenTypes.pixelsPerWrite(resolved);
-        double thickness = Math.max(CURSOR_LEAST_THICKNESS / deviceScale,
-                Math.min(CURSOR_THICKEST, side * CURSOR_SHARE));
-        double length = Math.max(pixels * side, CURSOR_LEAST_LENGTH / deviceScale);
-        double left = image.x + state.cursorColumn() * side;
-        double bottom = image.y + (state.cursorRow() + 1) * side;
         double around = 1 / deviceScale;
         Graphics2D sharp = (Graphics2D) graphics.create();
         try {
             sharp.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             sharp.setColor(scheme.background());
-            sharp.fill(new Rectangle2D.Double(left - around, bottom - thickness - around, length + 2 * around,
-                    thickness + 2 * around));
+            sharp.fill(new Rectangle2D.Double(line.getX() - around, line.getY() - around,
+                    line.getWidth() + 2 * around, line.getHeight() + 2 * around));
             sharp.setColor(scheme.selection());
-            sharp.fill(new Rectangle2D.Double(left, bottom - thickness, length, thickness));
+            sharp.fill(line);
         } finally {
             sharp.dispose();
         }

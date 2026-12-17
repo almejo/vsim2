@@ -60,6 +60,11 @@ public final class PendingOutlineOverlay implements CanvasOverlay {
     }
 
     @Override
+    public boolean changesByItself() {
+        return false;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, RenderState state) {
         PendingOutline shown = outline;
         if (shown.components().isEmpty() || !shown.matches(state.netlistToken())) {

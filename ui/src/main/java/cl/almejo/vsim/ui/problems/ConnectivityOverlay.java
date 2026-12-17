@@ -63,6 +63,11 @@ final class ConnectivityOverlay implements CanvasOverlay {
     }
 
     @Override
+    public boolean changesByItself() {
+        return false;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, RenderState state) {
         Set<ElementId> glowing = new HashSet<>();
         ColorScheme colors = scheme.get();

@@ -4,7 +4,9 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.geom.Area;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
 
@@ -21,25 +23,31 @@ final class ScreenTitleBar {
     private static final double GAP = 8;
     /** The chip is quieter than the name: the mockup's muted colour. */
     private static final int CHIP_ALPHA = 170;
-    private static final BasicStroke DIVIDER = new BasicStroke(1f);
+    private static final BasicStroke DIVIDER = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER);
 
     private ScreenTitleBar() {
     }
 
-    /** The band, {@code height} tall and filled with {@code fill}, inside {@code outline}, and its divider. */
+    /**
+     * The band, {@code height} tall and filled with {@code fill}, inside {@code outline}, and its divider. The band is
+     * cut to the outline before it is filled and not with a clip: Java 2D places the edge of a rounded clip on one
+     * pixel or the next depending on the clip it meets, and a repaint of a piece would not match the whole.
+     */
     static void paintBand(Graphics2D graphics, Shape outline, double width, double height, Color fill,
                           ColorScheme scheme) {
-        Graphics2D clipped = (Graphics2D) graphics.create();
+        Area band = new Area(outline);
+        band.intersect(new Area(new Rectangle2D.Double(0, 0, width, height)));
+        Graphics2D inBand = (Graphics2D) graphics.create();
         try {
-            clipped.clip(outline);
-            clipped.setColor(fill);
-            clipped.fill(new Rectangle2D.Double(0, 0, width, height));
-            clipped.setColor(scheme.componentStroke());
-            clipped.setStroke(DIVIDER);
-            clipped.draw(new Line2D.Double(0, height, width, height));
+            inBand.setColor(fill);
+            inBand.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            inBand.fill(band);
         } finally {
-            clipped.dispose();
+            inBand.dispose();
         }
+        graphics.setColor(scheme.componentStroke());
+        graphics.setStroke(DIVIDER);
+        graphics.draw(new Line2D.Double(0, height, width, height));
     }
 
     /** The alignment of a text at the bar's start. */
