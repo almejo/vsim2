@@ -16,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -54,6 +55,8 @@ final class EngineHistory implements Scheduler.Watcher {
     private long replayEnd = Long.MAX_VALUE;
     /** True while a rewind rebuilds a state: no photo, no pause, nothing recorded (spec §4.4). */
     private boolean rebuilding;
+    /** True while a time is repeated going forward without the inputs given once it was over ({@link #apart}). */
+    private boolean inputsWait;
     /** How many inputs are being applied now (a replayed input may apply the next one inside it): no photo then. */
     private int applyingInputs;
 
@@ -230,7 +233,7 @@ final class EngineHistory implements Scheduler.Watcher {
      * @return how many it applied
      */
     private int replayDueInputs(long until) {
-        if (head == null && !rebuilding) {
+        if (head == null && !rebuilding || inputsWait && scheduler.quiet()) {
             return 0;
         }
         int applied = 0;
@@ -250,6 +253,11 @@ final class EngineHistory implements Scheduler.Watcher {
 
     private Optional<LoggedInput> inputToReplay() {
         return replaySequence < replayEnd ? history.input(replaySequence) : Optional.empty();
+    }
+
+    /** The logged input due at this very event count, before any other event runs. */
+    private Optional<LoggedInput> inputDueNow() {
+        return inputToReplay().filter(input -> input.eventsRun() == scheduler.eventsRun());
     }
 
     /** Applies a logged input again, where and when it was applied; the runs it makes see the next one's mark. */
@@ -392,6 +400,7 @@ final class EngineHistory implements Scheduler.Watcher {
         replaySequence = start.replaySequence();
         head = start.atHead() ? null : start.newest();
         engine.restoreState(start.state());
+        engine.forgetRecentAccesses();
         scheduler.restoreEventLimit(start.eventLimit());
         if (head == null) {
             engine.recorder().clearHorizon();
@@ -544,8 +553,8 @@ final class EngineHistory implements Scheduler.Watcher {
      * @return false once there is nothing left to do before {@code end}
      */
     private boolean stepTowards(StepMark end) {
-        Optional<LoggedInput> next = inputToReplay();
-        if (next.isPresent() && next.get().eventsRun() == scheduler.eventsRun()) {
+        Optional<LoggedInput> next = inputDueNow();
+        if (next.isPresent()) {
             return replayDueInputs(next.get().time()) > 0;
         }
         return scheduler.eventsRun() < end.eventsRun() && scheduler.runEvents(1) == 1;
@@ -612,8 +621,35 @@ final class EngineHistory implements Scheduler.Watcher {
 
     /** The time of what {@link #stepTowards} does next: the input due at this event count, else the next event. */
     private long nextMoveTime() {
-        return inputToReplay().filter(input -> input.eventsRun() == scheduler.eventsRun()).map(LoggedInput::time)
-                .orElseGet(() -> scheduler.nextEventTime().orElse(Long.MAX_VALUE));
+        return nextMove().orElse(Long.MAX_VALUE);
+    }
+
+    private OptionalLong nextMove() {
+        return inputDueNow().map(input -> OptionalLong.of(input.time())).orElseGet(scheduler::nextEventTime);
+    }
+
+    // ---- going forward instant by instant
+
+    /**
+     * The time of the next instant going forward, as {@link Walk} tells them: behind the newest position the logged
+     * inputs given at a time once its events were over are an instant of their own, also when no event is left. Empty
+     * when nothing is left to happen.
+     */
+    OptionalLong nextInstantTime() {
+        return head == null ? scheduler.nextEventTime() : nextMove();
+    }
+
+    /**
+     * Runs {@code instant}, which runs the engine on to {@link #nextInstantTime()}: the events of that time only, or
+     * only the inputs given then, so what each of them changed can be told apart.
+     */
+    void apart(Runnable instant) {
+        inputsWait = head != null && inputDueNow().isEmpty();
+        try {
+            instant.run();
+        } finally {
+            inputsWait = false;
+        }
     }
 
     KeptStates keptStates() {

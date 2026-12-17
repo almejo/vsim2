@@ -38,9 +38,7 @@ final class PlaybackBuilder {
     private final Limits limits;
     /** Where what is still to build ends (excluded). */
     private StepMark end;
-    /** The photo held whole in {@link #photo}: each older one is rebuilt from the one after it. */
-    private int photoIndex;
-    private EngineHistory.Checkpoint photo;
+    private final PhotosBackward photos;
     /** The photo whose span comes next once no checkpoint is left; -1 after the oldest. */
     private int nextPhoto;
     /** The states before {@link #end} still to build from, the newest first. */
@@ -66,8 +64,7 @@ final class PlaybackBuilder {
         this.windows = windows;
         this.limits = limits;
         this.end = start.cursor();
-        this.photoIndex = history.photoCount() - 1;
-        this.photo = history.newestPhoto();
+        this.photos = new PhotosBackward(history);
         this.nextPhoto = history.newestPhotoBefore(end);
     }
 
@@ -94,14 +91,10 @@ final class PlaybackBuilder {
     /** Starts re-simulating from the newest state before {@link #end}; false when the time ran out on the way. */
     private boolean startWalk(BooleanSupplier timeLeft) {
         if (checkpoints.isEmpty()) {
-            while (photoIndex > nextPhoto) {
-                photoIndex--;
-                photo = history.olderPhoto(photoIndex, photo);
-                if (!timeLeft.getAsBoolean()) {
-                    return false;
-                }
+            if (!photos.goBackTo(nextPhoto, timeLeft)) {
+                return false;
             }
-            checkpoints.push(photo);
+            checkpoints.push(photos.photo());
             nextPhoto--;
         }
         EngineHistory.Checkpoint first = checkpoints.pop();
@@ -177,6 +170,6 @@ final class PlaybackBuilder {
 
     /** Rough bytes held while building: the photo, the states and the frames being gathered, each state whole. */
     long estimatedBytes() {
-        return photo.estimatedBytes() + checkpointBytes() + (gatherer == null ? 0 : gatherer.bytes());
+        return photos.photo().estimatedBytes() + checkpointBytes() + (gatherer == null ? 0 : gatherer.bytes());
     }
 }
