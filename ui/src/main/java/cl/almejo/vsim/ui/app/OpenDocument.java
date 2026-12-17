@@ -62,7 +62,6 @@ import cl.almejo.vsim.core.simulation.RequestReport;
 import cl.almejo.vsim.core.simulation.RewindReport;
 import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
-import cl.almejo.vsim.core.simulation.NetChangeRequest;
 import cl.almejo.vsim.core.simulation.NetChangeRun;
 import cl.almejo.vsim.core.simulation.SimulationThread;
 import cl.almejo.vsim.core.simulation.StepReport;

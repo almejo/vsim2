@@ -1,0 +1,72 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.10",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Salta hasta que cambie un cable",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "counter",
+    "x" : 10,
+    "y" : 3,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "format" : "auto",
+      "width" : 4
+    }
+  }, {
+    "id" : "c2",
+    "type" : "clock",
+    "x" : 8,
+    "y" : 12,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c7",
+    "type" : "led",
+    "x" : 25,
+    "y" : 2,
+    "rotation" : 0,
+    "label" : "Lleno",
+    "parameters" : {
+      "color" : "red"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w3",
+    "x1" : 10,
+    "y1" : 14,
+    "x2" : 20,
+    "y2" : 14
+  }, {
+    "id" : "w4",
+    "x1" : 20,
+    "y1" : 10,
+    "x2" : 20,
+    "y2" : 14
+  }, {
+    "id" : "w5",
+    "x1" : 22,
+    "y1" : 8,
+    "x2" : 26,
+    "y2" : 8
+  }, {
+    "id" : "w6",
+    "x1" : 26,
+    "y1" : 5,
+    "x2" : 26,
+    "y2" : 8
+  } ],
+  "labels" : [ {
+    "id" : "l8",
+    "x" : 10,
+    "y" : 17,
+    "text" : "Prueba: clic derecho en el cable de «Lleno»"
+  } ]
+}

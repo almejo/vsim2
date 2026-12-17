@@ -305,4 +305,19 @@ class TipsFileTest {
             assertThat(ImageIO.read(stream)).as(picture).isNotNull();
         }
     }
+
+    @Test
+    void jumpingToAWireChangeHasACircuitTipThatTeachesItsKeyAndTheHistoryKey() {
+        List<Tip> tips = TipsFile.load();
+        Tip tip = tips.stream().filter(candidate -> candidate.id().equals("wire-change")).findFirst().orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("wire-change.vsim");
+        for (Locale locale : List.of(Locale.forLanguageTag("es"), Locale.ENGLISH)) {
+            assertThat(Messages.bundle(locale).getString("tip.wireChange.text"))
+                    .contains("{simulation.advanceToWireChange}", "{simulation.keepHistory}");
+        }
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.wireChange.title"))
+                .isEqualTo("Salta hasta que cambie un cable");
+    }
 }

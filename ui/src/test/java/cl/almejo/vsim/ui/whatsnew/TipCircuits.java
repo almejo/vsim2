@@ -99,6 +99,7 @@ final class TipCircuits {
         builders.put("breakpoint.vsim", TipCircuits::breakpoint);
         builders.put("rewind.vsim", TipCircuits::rewind);
         builders.put("drag-now.vsim", TipCircuits::dragNow);
+        builders.put("wire-change.vsim", TipCircuits::wireChange);
         builders.put("short-circuit.vsim", TipCircuits::shortCircuit);
         builders.put("truth-table.vsim", TipCircuits::truthTable);
         builders.put("circuit-from-expressions.vsim", TipCircuits::circuitFromExpressions);
@@ -808,6 +809,18 @@ final class TipCircuits {
         builder.document.setProbes(List.of(
                 new Probe("p1", new ProbeTarget.PinTarget(clock.id(), 0), "reloj"),
                 new Probe("p2", new ProbeTarget.PinTarget(counter.id(), 5), "cuenta")));
+        return builder.document;
+    }
+
+    /** «Salta hasta que cambie un cable»: a clock and a 4-bit counter whose carry, the wire «Lleno», changes rarely. */
+    private static CircuitDocument wireChange() {
+        Builder builder = new Builder("Salta hasta que cambie un cable");
+        builder.counterAt(10, 3);
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(10, 14), 0, NO_PARAMETERS, "");
+        builder.wire(10, 14, 20, 14, 20, 10);
+        builder.wire(22, 8, 26, 8, 26, 5);
+        builder.ledAt(25, 2, "Lleno");
+        builder.text(10, 17, "Prueba: clic derecho en el cable de «Lleno»");
         return builder.document;
     }
 

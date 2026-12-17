@@ -77,7 +77,8 @@ class NewsFileTest {
                 .contains("whatsNew.minimap.text", "whatsNew.verilog.text", "whatsNew.machineToCircuit.text",
                         "whatsNew.mirror.text");
         assertThat(NewsFiles.load("0.11").orElseThrow().steps()).extracting(NewsStep::textKey)
-                .containsExactly("whatsNew.rewind.text", "whatsNew.dragNow.text");
+                .containsExactly("whatsNew.rewind.text", "whatsNew.dragNow.text",
+                        "whatsNew.wireChange.text");
         assertThat(NewsFiles.load("0.11").orElseThrow().steps().get(0).targetId())
                 .isEqualTo(NewsTargets.TOOLBAR_REWIND);
         assertThat(NewsFiles.load("0.11").orElseThrow().steps().get(1).targetId())

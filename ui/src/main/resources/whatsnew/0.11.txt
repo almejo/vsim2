@@ -3,3 +3,4 @@
 #   target id (NewsTargets) | title key | text key (both bundles) | action or «-»
 toolbar.rewind | whatsNew.rewind.title | whatsNew.rewind.text | simulation.rewind
 toolbar.waveforms | whatsNew.dragNow.title | whatsNew.dragNow.text | -
+toolbar.wireChange | whatsNew.wireChange.title | whatsNew.wireChange.text | simulation.advanceToWireChange

@@ -65,3 +65,4 @@ state-machine-convert | before-after | tip.stateMachineConvert.title | tip.state
 minimap             | circuit      | tip.minimap.title           | tip.minimap.text           | zoom-to-fit.vsim                                  | -                    | -
 rewind              | circuit      | tip.rewind.title            | tip.rewind.text            | rewind.vsim                                       | simulation.rewind    | circuit
 dragNow             | circuit      | tip.dragNow.title           | tip.dragNow.text           | drag-now.vsim                                     | -                    | circuit
+wire-change         | circuit      | tip.wireChange.title        | tip.wireChange.text        | wire-change.vsim                                  | simulation.advanceToWireChange | circuit
