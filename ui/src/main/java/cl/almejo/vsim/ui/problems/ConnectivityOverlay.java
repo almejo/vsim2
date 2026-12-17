@@ -112,6 +112,9 @@ final class ConnectivityOverlay implements CanvasOverlay {
 
     /** Whether {@code component} is a machine's piece and its machine has an error ({@link MachineChecks}, cached). */
     private boolean hasMachineError(Component component) {
+        if (SubcircuitTypes.definitionIdOf(component.typeId()).isEmpty()) {
+            return false; // most parts: their type with its parameters is not worked out on every paint
+        }
         return openDocument.registry().findTypeOf(component)
                 .flatMap(SubcircuitTypes::definitionOf)
                 .flatMap(ComponentDefinition::machine)

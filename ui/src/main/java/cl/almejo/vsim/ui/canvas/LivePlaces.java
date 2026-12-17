@@ -64,11 +64,12 @@ final class LivePlaces {
     }
 
     private void addPart(RenderState state, Component component) {
-        Rectangle place = onPane(grown(renderer.drawnAreaOf(state, component), PART_REACH));
+        DrawnPlaces.Part part = renderer.drawnPart(state, component);
+        Rectangle place = onPane(grown(part.area(), PART_REACH));
         if (!place.intersects(pane)) {
             return;
         }
-        parts.put(component.id().value(), new PartPlace(component, renderer.shownTypeOf(state, component), place));
+        parts.put(component.id().value(), new PartPlace(component, part.type(), place));
         if (Tunnels.isTunnel(component.typeId())) {
             state.netlist().netForPin(new PinRef(component.id(), 0)).ifPresent(net -> addPlace(net, place));
         }

@@ -7,6 +7,8 @@ import java.awt.geom.AffineTransform;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 /**
  * A {@link PaintedCanvas} whose changes are painted as on a screen: the pieces at once, and later, in
  * {@link #catchUp}, what was left for Swing, joined into one rectangle as Swing joins it.
@@ -14,6 +16,7 @@ import java.util.List;
 final class LiveScreen implements LiveRepaint.Surface {
 
     private static final int MOTION_MARGIN = 2;
+    private static final int MOST_TURNS = 20;
 
     final PaintedCanvas painted;
     /** The pieces painted since the last {@link #catchUp}. */
@@ -21,6 +24,10 @@ final class LiveScreen implements LiveRepaint.Surface {
     /** What waits for Swing; null for nothing. */
     Rectangle pending;
     int wholes;
+    /** Whether painting a piece breaks. */
+    boolean failing;
+    /** How many times Swing had its turn in the last {@link #catchUp}. */
+    int turns;
 
     LiveScreen(OpenDocument openDocument, double deviceScale) {
         painted = new PaintedCanvas(openDocument, deviceScale);
@@ -46,6 +53,9 @@ final class LiveScreen implements LiveRepaint.Surface {
     @Override
     public void paintNow(Rectangle piece) {
         pieces.add(piece);
+        if (failing) {
+            throw new IllegalStateException("a painter that fails");
+        }
         painted.paintArea(piece);
     }
 
@@ -70,7 +80,10 @@ final class LiveScreen implements LiveRepaint.Surface {
     /** Swing's turn: paints what waits for it, and what that paint asks for. */
     void catchUp() {
         pieces.clear();
+        turns = 0;
         while (pending != null) {
+            turns++;
+            assertThat(turns).as("paints that ask for one another").isLessThan(MOST_TURNS);
             Rectangle area = pending;
             pending = null;
             painted.paintArea(area);

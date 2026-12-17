@@ -14,7 +14,6 @@ import cl.almejo.vsim.core.document.Frame;
 import cl.almejo.vsim.core.document.StickyNote;
 import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
-import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.PinRef;
@@ -23,7 +22,6 @@ import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.AppPreferences.GridStyle;
 import cl.almejo.vsim.ui.frames.FramePainter;
 import cl.almejo.vsim.ui.memory.MemoryActivity;
-import cl.almejo.vsim.ui.memory.MemoryNames;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ComponentDrawing;
@@ -80,6 +78,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 
@@ -109,15 +108,12 @@ public final class CircuitRenderer {
     private static final double OPEN_BUS_PIN_HALF_SIDE = PainterSupport.BUS_PIN_HALF_SIDE + OPEN_PIN_MARGIN;
     private static final BasicStroke OPEN_PIN_RING = new BasicStroke(1f);
     private static final double OUTLINE_GAP = 3;
-    /** Grid units around a piece that may still show (its pins, rings and outlines) when the piece itself does not. */
-    private static final double PIECE_MARGIN = 1;
-    /** Grid units a component's label may stick out of its bounds. */
-    private static final double LABEL_MARGIN = 30;
+    /** The look of a part that looks different on every frame. */
+    private static final String IN_MOTION = "in motion";
     /** Terminal screen pictures kept at most: a few megabytes each at usual zooms, 16 MB at most (32 while fading). */
     private static final int MAXIMUM_TERMINAL_SCREENS = 16;
 
     private final JunctionCache junctionCache = new JunctionCache();
-    private final PlacedTypes placedTypes = new PlacedTypes();
     private final CrossingCache crossingCache = new CrossingCache();
     private final ComponentTypeRegistry registry;
     private final PainterRegistry painters;
@@ -143,6 +139,9 @@ public final class CircuitRenderer {
     private final Map<ElementId, TerminalScreenRaster> terminalScreens = new HashMap<>();
     /** The picture of each pixel screen this view shows, shared with the other views of the same screen. */
     private final ShownPixelScreens pixelScreens = new ShownPixelScreens();
+    /** Where everything of the document last painted is; null before the first paint. */
+    private DrawnPlaces places;
+    private int lookedAtBefore;
 
     public CircuitRenderer(ComponentTypeRegistry registry, PainterRegistry painters, ColorScheme scheme) {
         this(registry, painters, new Appearance(scheme));
@@ -193,6 +192,18 @@ public final class CircuitRenderer {
         return List.copyOf(terminalMotions.values());
     }
 
+    /** For tests: how many wires and parts the last paint looked at to draw them or leave them out. */
+    int elementsLookedAt() {
+        return places.lookedAt() - lookedAtBefore;
+    }
+
+    private DrawnPlaces placesOf(CircuitDocument document) {
+        if (places == null || !places.areOf(document)) {
+            places = new DrawnPlaces(document, junctionCache.of(document), registry, painters);
+        }
+        return places;
+    }
+
     /** How many Terminal screens this view keeps a picture of. */
     int terminalScreenPictures() {
         return terminalScreens.size();
@@ -210,9 +221,9 @@ public final class CircuitRenderer {
 
     /**
      * A Terminal that moves: {@code documentArea} in document pixels, repainted when the clock reaches
-     * {@code nextChangeNanos}.
+     * {@code nextChangeNanos}; {@code continuous}: at once, it looks different on every frame.
      */
-    record TerminalMotion(Rectangle2D documentArea, long nextChangeNanos) {
+    record TerminalMotion(Rectangle2D documentArea, long nextChangeNanos, boolean continuous) {
     }
 
     /**
@@ -225,12 +236,13 @@ public final class CircuitRenderer {
     /**
      * The look of each part that changes with the clock and was not at rest in its last paint: the moving ones
      * ({@link #terminalMotions}) and the memories with a light on. Any paint brings a part up to date, also one that
-     * only touches a corner of it: the canvas compares them around a paint to know what it left half done.
+     * only touches a corner of it: the canvas compares them around a paint to know what it left half done. A part in
+     * continuous motion has one look all along: it is never the same twice, and the animation clock paints it whole.
      */
     Map<ElementId, PassingLook> passingLooks() {
         Map<ElementId, PassingLook> looks = new HashMap<>(litMemories);
         terminalMotions.forEach((id, motion) -> looks.put(id,
-                new PassingLook(motion.documentArea(), motion.nextChangeNanos())));
+                new PassingLook(motion.documentArea(), motion.continuous() ? IN_MOTION : motion.nextChangeNanos())));
         return looks;
     }
 
@@ -295,6 +307,7 @@ public final class CircuitRenderer {
         ShortCircuitHighlight highlight = highlights.shortCircuits(state);
         WidthMismatchHighlight mismatches = highlights.widthMismatches(state);
 
+        lookedAtBefore = placesOf(state.document()).lookedAt();
         // What the graphics can show, in document pixels: a piece outside it is skipped (null: paint everything).
         Rectangle2D area = graphics.getClipBounds();
         paintFrames(graphics, state, scheme);
@@ -313,17 +326,6 @@ public final class CircuitRenderer {
         paintPinWidths(graphics, mismatches, scheme);
         paintOpenPins(graphics, state, scheme, area);
         paintStickyNotes(graphics, state, scheme, area);
-    }
-
-    /** True when {@code bounds} (grid units) grown by {@code margin} units touches {@code area}, or there is none. */
-    private static boolean shows(Rectangle2D area, Bounds bounds, double margin) {
-        return area == null || area.intersects((bounds.x() - margin) * UNIT, (bounds.y() - margin) * UNIT,
-                (bounds.width() + 2 * margin) * UNIT, (bounds.height() + 2 * margin) * UNIT);
-    }
-
-    /** True when a mark of up to one unit around {@code point} touches {@code area}, or there is none. */
-    private static boolean shows(Rectangle2D area, GridPoint point) {
-        return area == null || area.intersects(point.x() * UNIT - UNIT, point.y() * UNIT - UNIT, 2 * UNIT, 2 * UNIT);
     }
 
     /** True when {@code box} (document pixels) with its outline gap touches {@code area}, or there is none. */
@@ -386,30 +388,22 @@ public final class CircuitRenderer {
     /** The wires themselves, with a gap where one crosses another. */
     private void paintWires(Graphics2D graphics, RenderState state, ColorScheme scheme,
                             ShortCircuitHighlight highlight, WidthMismatchHighlight mismatches, Rectangle2D area) {
-        // one net lookup and one stroke choice per wire. A gap's width depends on the stroke of each wire crossing it,
-        // so when the document has crossings every look is worked out first and kept; without crossings (the common
-        // circuit) nothing is kept and no map is made
+        // a gap's width depends on the stroke of each wire crossing it, which may be one that is not painted here
         Map<ElementId, List<Crossing>> gaps = crossingCache.gapsByVerticalWire(state.document(), registry);
-        Map<ElementId, WireLook> looks = gaps.isEmpty() ? Map.of() : new HashMap<>();
-        if (!gaps.isEmpty()) {
-            for (Wire wire : state.document().wires()) {
-                looks.put(wire.id(), WireLook.of(wire, state, highlight, mismatches, scheme));
-            }
-        }
-        for (Wire wire : state.document().wires()) {
-            if (state.hiddenWires().contains(wire.id())
-                    || !shows(area, Bounds.of(wire.start(), wire.end()), PIECE_MARGIN)) {
+        for (Wire wire : placesOf(state.document()).wiresIn(area)) {
+            if (state.hiddenWires().contains(wire.id())) {
                 continue;
             }
-            WireLook look = gaps.isEmpty() ? WireLook.of(wire, state, highlight, mismatches, scheme)
-                    : looks.get(wire.id());
+            WireLook look = WireLook.of(wire, state, highlight, mismatches, scheme);
             graphics.setStroke(look.stroke());
             graphics.setColor(look.color());
             List<Crossing> crossings = gaps.getOrDefault(wire.id(), List.of());
             if (crossings.isEmpty()) {
                 graphics.draw(line(wire));
             } else {
-                drawWithGaps(graphics, wire, crossings, looks, look.stroke());
+                drawWithGaps(graphics, wire, crossings, look.stroke(), crossing -> state.document().wire(crossing)
+                        .map(other -> WireLook.of(other, state, highlight, mismatches, scheme).stroke())
+                        .orElse(WIRE));
             }
         }
     }
@@ -418,33 +412,26 @@ public final class CircuitRenderer {
     private void paintJunctions(Graphics2D graphics, RenderState state, ColorScheme scheme, Rectangle2D area) {
         Set<GridPoint> busPoints = highlights.busPoints(state.netlist());
         graphics.setColor(scheme.componentStroke());
-        for (GridPoint junction : junctionCache.of(state.document())) {
-            if (shows(area, junction)) {
-                graphics.fill(circle(junction, busPoints.contains(junction) ? BUS_JUNCTION_RADIUS : JUNCTION_RADIUS));
-            }
+        for (GridPoint junction : placesOf(state.document()).junctionsIn(area)) {
+            graphics.fill(circle(junction, busPoints.contains(junction) ? BUS_JUNCTION_RADIUS : JUNCTION_RADIUS));
         }
     }
 
     /** Every component, with its conflict and selection outlines. */
     private void paintComponents(Graphics2D graphics, RenderState state, ColorScheme scheme,
                                  ShortCircuitHighlight highlight, Rectangle2D area) {
-        Map<String, Integer> tunnelColors = Tunnels.colorsByName(state.document());
-        // a memory's name sits in its title bar (RAM1, ROM1... per kind when it has no label)
-        MemoryNames.Numbering memoryNames = new MemoryNames.Numbering();
+        DrawnPlaces drawn = placesOf(state.document());
+        Map<String, Integer> tunnelColors = drawn.tunnelColors();
         TerminalAnimation animation = terminalAnimation(state.policy());
         forgetTerminalsOutside(state.document());
         pixelScreens.forgetOutside(state.document());
-        for (Component documentComponent : state.document().components()) {
-            Component component = state.shown(documentComponent);
-            ComponentType type = shownTypeOf(state, component);
-            String memoryName = memoryNames.nameOf(component); // every memory counts, shown or not: RAM2 is always RAM2
-            if (!shows(area, drawnAreaOf(state, component))) {
-                continue;
-            }
+        for (DrawnPlaces.Part part : drawn.partsIn(state, area)) {
+            Component component = part.component();
+            ComponentType type = part.type();
             if (painters.painterFor(type.id()) instanceof TunnelPainter tunnelPainter) {
                 paintTunnel(graphics, state, scheme, component, tunnelPainter, tunnelColors);
             } else if (painters.painterFor(type.id()) instanceof MemoryPainter memoryPainter) {
-                paintMemory(graphics, state, scheme, component, type, memoryPainter, memoryName);
+                paintMemory(graphics, state, scheme, part, memoryPainter);
             } else if (painters.painterFor(type.id()) instanceof TerminalPainter terminalPainter) {
                 paintTerminal(graphics, state, scheme, component, type, terminalPainter, animation);
             } else if (painters.painterFor(type.id()) instanceof KeyboardPainter keyboardPainter) {
@@ -474,14 +461,16 @@ public final class CircuitRenderer {
                 local -> tunnelPainter.paint(local, component, look, scheme));
     }
 
-    private void paintMemory(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
-                             ComponentType type, MemoryPainter memoryPainter, String name) {
+    private void paintMemory(Graphics2D graphics, RenderState state, ColorScheme scheme, DrawnPlaces.Part part,
+                             MemoryPainter memoryPainter) {
+        Component component = part.component();
         VisibleState memoryState = state.snapshot().componentState(component.id().value());
         MemoryLights lights = memoryActivity.lights(component.id().value(), memoryState, state.snapshot().time());
-        rememberLights(component.id(), lights, drawnAreaOf(state, component));
+        rememberLights(component.id(), lights, part.area());
         Map<String, Object> parameters = withPieceContents(component, state);
-        ComponentDrawing.paintPlaced(graphics, type, component, local -> memoryPainter.paintWithLabel(local,
-                type, parameters, memoryState, scheme, name, lights));
+        // the name sits in the memory's title bar (RAM1, ROM1... per kind when it has no label)
+        ComponentDrawing.paintPlaced(graphics, part.type(), component, local -> memoryPainter.paintWithLabel(local,
+                part.type(), parameters, memoryState, scheme, part.name(), lights));
     }
 
     private void rememberLights(ElementId memory, MemoryLights lights, Rectangle2D area) {
@@ -560,7 +549,8 @@ public final class CircuitRenderer {
         ComponentDrawing.paintPlaced(graphics, type, component, local -> painter.paintWithLevels(local, type,
                 component.parameters(), matrixState, scheme, levels));
         if (LedMatrixGlow.fading(levels)) {
-            terminalMotions.put(component.id(), new TerminalMotion(outline(type, component), terminalActivity.now()));
+            terminalMotions.put(component.id(), new TerminalMotion(outline(type, component), terminalActivity.now(),
+                    true));
         } else {
             terminalMotions.remove(component.id());
         }
@@ -681,7 +671,8 @@ public final class CircuitRenderer {
                                 AffineTransform documentToDevice, TerminalMoment moment) {
         if (moving.isPresent()) {
             terminalMotions.put(component, new TerminalMotion(documentArea(moving.get(), local.getTransform(),
-                    documentToDevice), moment.nextChangeNanos()));
+                    documentToDevice), moment.nextChangeNanos(),
+                    moment.nextChangeNanos() <= terminalActivity.now()));
         } else {
             terminalMotions.remove(component);
         }
@@ -797,20 +788,16 @@ public final class CircuitRenderer {
      * restarts its pattern on each span.
      */
     private static void drawWithGaps(Graphics2D graphics, Wire wire, List<Crossing> crossings,
-                                     Map<ElementId, WireLook> looks, BasicStroke stroke) {
+                                     BasicStroke stroke, Function<ElementId, BasicStroke> strokeOf) {
         List<WireGaps.Cut> cuts = crossings.stream()
                 .map(crossing -> new WireGaps.Cut(crossing.point().y() * UNIT,
-                        lineWidth(looks.get(crossing.horizontalWire()))))
+                        strokeOf.apply(crossing.horizontalWire()).getLineWidth()))
                 .toList();
         double x = wire.start().x() * UNIT;
         for (WireGaps.Span span : WireGaps.visibleSpans(wire.start().y() * UNIT, wire.end().y() * UNIT, cuts,
                 capReach(stroke))) {
             graphics.draw(new Line2D.Double(x, span.from(), x, span.to()));
         }
-    }
-
-    private static double lineWidth(WireLook look) {
-        return (look == null ? WIRE : look.stroke()).getLineWidth();
     }
 
     /**
@@ -824,12 +811,9 @@ public final class CircuitRenderer {
             return;
         }
         graphics.setStroke(OPEN_PIN_RING);
-        for (Component documentComponent : state.document().components()) {
-            Component component = state.shown(documentComponent);
-            ComponentType type = shownTypeOf(state, component);
-            if (!shows(area, drawnAreaOf(state, component))) {
-                continue;
-            }
+        for (DrawnPlaces.Part part : placesOf(state.document()).partsIn(state, area)) {
+            Component component = part.component();
+            ComponentType type = part.type();
             boolean busPart = StandardComponentTypes.BUS_SPLITTER.equals(component.typeId())
                     || StandardComponentTypes.BUS_JOINER.equals(component.typeId());
             for (int pinIndex = 0; pinIndex < type.pinCount(); pinIndex++) {
@@ -929,15 +913,8 @@ public final class CircuitRenderer {
         graphics.setFont(LabelLayout.font());
         graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         graphics.setColor(scheme.text());
-        for (Component documentComponent : state.document().components()) {
-            Component component = state.shown(documentComponent);
-            ComponentType type = shownTypeOf(state, component);
-            if (!shows(area, type.bounds(component), LABEL_MARGIN)) {
-                continue;
-            }
-            LabelLayout.componentLabel(type, component)
-                    .ifPresent(placed -> FallbackText.draw(graphics, placed.text(), placed.baselineX(),
-                            placed.baselineY()));
+        for (DrawnPlaces.Label label : placesOf(state.document()).labelsIn(state, area)) {
+            FallbackText.draw(graphics, label.text().text(), label.text().baselineX(), label.text().baselineY());
         }
     }
 
@@ -956,52 +933,10 @@ public final class CircuitRenderer {
         return parameters;
     }
 
-    /** The type of {@code component} as {@code state} shows it: a previewed part's own, else the cached one. */
-    ComponentType shownTypeOf(RenderState state, Component component) {
-        return state.previewedParts().containsKey(component.id()) ? registry.typeOf(component)
-                : placedTypes.typeOf(state.document(), component, registry);
+    /** {@code component} as {@code state} shows it: its type, where it is and what it draws. */
+    DrawnPlaces.Part drawnPart(RenderState state, Component component) {
+        return placesOf(state.document()).partOf(state, component);
     }
-
-    /** Where {@code component}, as {@code state} shows it, is drawn: {@link SelectionArea}, in document pixels. */
-    Rectangle2D drawnAreaOf(RenderState state, Component component) {
-        return state.previewedParts().containsKey(component.id())
-                ? SelectionArea.of(registry.typeOf(component), component)
-                : placedTypes.areaOf(state.document(), component, registry);
-    }
-
-    /**
-     * The resolved type and the drawn area of each component of a document, kept while its revision lasts: resolving
-     * one specializes the registered type with the component's parameters, too much to repeat for every piece on every
-     * frame of a big flat circuit. Any change to the document (a click included) starts over, so nothing stale is kept.
-     */
-    private static final class PlacedTypes {
-
-        private CircuitDocument document;
-        private long revision;
-        private final Map<ElementId, ComponentType> types = new HashMap<>();
-        private final Map<ElementId, Rectangle2D> areas = new HashMap<>();
-
-        ComponentType typeOf(CircuitDocument owner, Component component, ComponentTypeRegistry registry) {
-            if (owner != document || owner.revision() != revision) {
-                types.clear();
-                areas.clear();
-                document = owner;
-                revision = owner.revision();
-            }
-            ComponentType type = types.get(component.id());
-            if (type == null) {
-                type = registry.typeOf(component);
-                types.put(component.id(), type);
-            }
-            return type;
-        }
-
-        Rectangle2D areaOf(CircuitDocument owner, Component component, ComponentTypeRegistry registry) {
-            ComponentType type = typeOf(owner, component, registry); // starts over for another revision
-            return areas.computeIfAbsent(component.id(), id -> SelectionArea.of(type, component));
-        }
-    }
-
 
     /** Each bus's value in hex, above its longest wire (beside it when vertical), on a backdrop of the board color. */
     private void paintBusValues(Graphics2D graphics, RenderState state, ColorScheme scheme, Rectangle2D area) {
@@ -1018,7 +953,8 @@ public final class CircuitRenderer {
     /** Where {@code state} writes the value of each bus with {@code metrics}, in the order of the buses. */
     private List<BusTags.Tag> busTags(RenderState state, FontMetrics metrics) {
         return busTags.of(state, highlights.busLabels(state), metrics, () -> state.document().components().stream()
-                .map(component -> ComponentDrawing.documentBounds(shownTypeOf(state, component), component)).toList());
+                .map(component -> ComponentDrawing.documentBounds(drawnPart(state, component).type(), component))
+                .toList());
     }
 
     /**

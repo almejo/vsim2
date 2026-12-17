@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.canvas;
 
 import cl.almejo.vsim.core.command.AddElementsCommand;
+import cl.almejo.vsim.core.command.PutDefinitionsCommand;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.standard.MultiBitLayout;
@@ -11,6 +12,7 @@ import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Orientation;
+import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.simulation.CircuitFlattener;
 import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
@@ -35,6 +37,7 @@ final class SteppedCircuit implements AutoCloseable {
     private static final int STEP_ACROSS = 34;
     private static final int STEP_DOWN = 30;
     private static final int COLUMNS = 2;
+    private static final int EVENTS_TO_SETTLE = 4;
     private static final int GAME_PAD_BUTTONS = 8;
 
     private final OpenDocument openDocument;
@@ -62,9 +65,15 @@ final class SteppedCircuit implements AutoCloseable {
     }
 
     /** What {@code elements} make. */
-    static SteppedCircuit of(List<DocumentElement> elements) {
+    static SteppedCircuit of(List<? extends DocumentElement> elements) {
+        return of(List.of(), elements);
+    }
+
+    /** What {@code elements} make, some of them pieces of {@code definitions}. */
+    static SteppedCircuit of(List<ComponentDefinition> definitions, List<? extends DocumentElement> elements) {
         OpenDocument openDocument = OpenDocument.createEmpty(StandardComponentTypes.registry());
-        openDocument.execute(new AddElementsCommand(elements));
+        openDocument.execute(new PutDefinitionsCommand(definitions));
+        openDocument.execute(new AddElementsCommand(List.copyOf(elements)));
         return new SteppedCircuit(openDocument);
     }
 
@@ -130,7 +139,18 @@ final class SteppedCircuit implements AutoCloseable {
 
     /** With each of these switches on or off. */
     SimulationSnapshot with(Map<String, Boolean> switches) {
-        switches.forEach((id, on) -> engine.setInput(id, Value.of(on)));
+        switches.forEach((id, on) -> {
+            int width = widthOf(openDocument.document().component(new ElementId(id)).orElseThrow());
+            engine.setInput(id, Value.of(width, on ? -1 : 0));
+        });
+        return now();
+    }
+
+    /** After what changed reached the parts it feeds. */
+    SimulationSnapshot settled() {
+        for (int event = 0; event < EVENTS_TO_SETTLE; event++) {
+            engine.advanceToNextEvent();
+        }
         return now();
     }
 
