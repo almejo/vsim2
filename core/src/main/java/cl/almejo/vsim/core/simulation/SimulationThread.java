@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -103,6 +104,10 @@ public final class SimulationThread implements AutoCloseable {
     private volatile Set<String> latestPendingComponents = Set.of();
     /** «Reproducir hacia atrás»: the playback going on, if any, and what it showed. */
     private final PlaybackSession playback;
+    /** «Hasta que cambie un cable»: the search for a net's change going on, if any, and how the last one ended. */
+    private final NetChangeSearch search;
+    private volatile NetChangeReport latestNetChange;
+    private volatile NetChangeProgress netChangeProgress;
     private volatile boolean stopRequested;
     private Thread thread;
 
@@ -141,6 +146,8 @@ public final class SimulationThread implements AutoCloseable {
     private long stepSequence;
     /** The «Avanzar N t» still running in slices (SIM-3); null when none. */
     private StepInProgress stepInProgress;
+    /** The live values of the parts when the search backward going on began; empty while there is none. */
+    private Optional<Map<String, Map<String, Object>>> liveValuesBeforeSearch = Optional.empty();
     /** When the current tick's real-time budget ends: a step in progress runs its slices until then. */
     private long tickDeadline;
     /** The {@link #published()} futures whose request ran in this tick, completed once it has published. */
@@ -159,6 +166,7 @@ public final class SimulationThread implements AutoCloseable {
         this.nanoClock = nanoClock;
         this.closeTimeoutMillis = closeTimeoutMillis;
         this.playback = new PlaybackSession(engine, nanoClock, terminalFrames, new PlaybackHost());
+        this.search = new NetChangeSearch(engine);
         this.latestHistory = engine.historySummary(); // the thread does not run yet: nothing else touches the engine
     }
 
@@ -203,6 +211,7 @@ public final class SimulationThread implements AutoCloseable {
     private void restartNow(FlatCircuit circuit, Map<String, String> channels) {
         stepInProgress = null;
         engine.restart(circuit, channels);
+        latestNetChange = null;
         latestStep = null; // the old timeline's last jump must not come back as «(+N)»
         latestPauseNotice = null;
         failure = null;
@@ -231,7 +240,7 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     private void driveButton(String componentId, Value value) {
-        requests.add(() -> driveNow(componentId, value));
+        requests.add(new ServedMeanwhile(() -> driveNow(componentId, value)));
     }
 
     /** On the simulation thread: drives the button; while paused the change is a published step. */
@@ -289,7 +298,7 @@ public final class SimulationThread implements AutoCloseable {
 
     /** An edit of the not-yet-read typed text of {@code componentId}; while paused it is a step, as a click. */
     public void editTyping(String componentId, TypingEdit edit) {
-        requests.add(() -> applyNow(new SimulationInput.EditTyping(componentId, edit)));
+        requests.add(new ServedMeanwhile(() -> applyNow(new SimulationInput.EditTyping(componentId, edit))));
     }
 
     /** Queues {@code typing} with the {@link #driveButton} template, answering what it took. */
@@ -301,7 +310,7 @@ public final class SimulationThread implements AutoCloseable {
         }
         waitingTyping.add(future);
         future.whenComplete((taken, failure) -> waitingTyping.remove(future));
-        requests.add(() -> typeNow(future, typing));
+        requests.add(new ServedMeanwhile(() -> typeNow(future, typing)));
         if (stopRequested) {
             future.complete(0);
         }
@@ -326,7 +335,7 @@ public final class SimulationThread implements AutoCloseable {
 
     /** Clicks a component. While paused it also publishes a {@link #latestStep()} with the nets that changed. */
     public void interact(String componentId) {
-        requests.add(() -> applyNow(new SimulationInput.Interact(componentId)));
+        requests.add(new ServedMeanwhile(() -> applyNow(new SimulationInput.Interact(componentId))));
     }
 
     /**
@@ -336,12 +345,12 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void takeLiveValues(Map<String, Map<String, Object>> parametersById) {
         Map<String, Map<String, Object>> copy = Map.copyOf(parametersById);
-        requests.add(() -> applyNow(new SimulationInput.TakeLiveValues(copy)));
+        requests.add(new ServedMeanwhile(() -> applyNow(new SimulationInput.TakeLiveValues(copy))));
     }
 
     /** Clicks bit {@code bit} of a multi-bit switch; like {@link #interact}, a paused click publishes a step. */
     public void interactBit(String componentId, int bit) {
-        requests.add(() -> applyNow(new SimulationInput.InteractBit(componentId, bit)));
+        requests.add(new ServedMeanwhile(() -> applyNow(new SimulationInput.InteractBit(componentId, bit))));
     }
 
     /**
@@ -449,7 +458,10 @@ public final class SimulationThread implements AutoCloseable {
      */
     public long playBackward() {
         long number = playback.nextNumber();
-        requests.add(new HarmlessToPlayback(() -> playback.start(number)));
+        requests.add(new HarmlessToPlayback(() -> {
+            stopSearch();
+            playback.start(number);
+        }));
         return number;
     }
 
@@ -476,7 +488,10 @@ public final class SimulationThread implements AutoCloseable {
      * instant.
      */
     public void stopPlaybackAt(long firstAsked, Optional<PlaybackInstant> instant) {
-        requests.add(new HarmlessToPlayback(() -> playback.stopAt(firstAsked, instant)));
+        requests.add(new HarmlessToPlayback(() -> {
+            stopSearch();
+            playback.stopAt(firstAsked, instant);
+        }));
     }
 
     /** Whether «Reproducir hacia atrás» is playing, as of the latest published snapshot (written before it). */
@@ -489,7 +504,180 @@ public final class SimulationThread implements AutoCloseable {
         return playback.oldestReachedSequence();
     }
 
-    /** A request that leaves a playback backwards playing: it moves neither the engine nor the history. */
+    /**
+     * «Avanzar hasta que cambie» and «Retroceder hasta que cambie» (spec 2026-12-16-hasta-que-cambie-un-cable-design):
+     * the simulation goes right after the next, or the previous, change of a net ({@link NetChangeSearch}). Ignored
+     * while running, while another search goes on, for a net that is not in the circuit and, backward, with the history
+     * off; the same one asked again before it starts is one request. A playback backwards or a «Avanzar N t» in
+     * progress stops first. It is done in slices within each tick's real-time budget, the snapshots saying it as
+     * running and {@link #netChangeProgress()} how far it is; {@link #latestNetChange()} says how it ended, and
+     * {@link #latestStep()} what it did when the simulation moved.
+     * <p>Meanwhile the requests that only read are served. An input is applied too while looking forward, and the
+     * search goes on from there. Any other request ends it first, as {@link #stopNetChangeSearch()} does, and so does
+     * an input while looking backward. A backward search shows nothing of the past it looks at: what is published, and
+     * what is read meanwhile, is where the simulation stands. «Reiniciar» forgets it; a failure or one of the engine's
+     * limits ends it without a report, being told by themselves. Any thread.
+     */
+    public void searchNetChange(NetChangeRequest request) {
+        requests.addOrJoin(new QueuedNetChangeSearch(request, this::searchNetChangeNow),
+                last -> QueuedNetChangeSearch.joined(last, request));
+    }
+
+    /**
+     * Stops the search for a net's change, if one goes on: forward the simulation stays where it got, backward it is
+     * where it began. Any thread.
+     */
+    public void stopNetChangeSearch() {
+        requests.add(new HarmlessToPlayback(this::stopSearch));
+    }
+
+    /**
+     * How the last search for a net's change ended (the AI's too), written before the snapshot that shows it; empty
+     * before the first and after a «Reiniciar».
+     */
+    public Optional<NetChangeReport> latestNetChange() {
+        return Optional.ofNullable(latestNetChange);
+    }
+
+    /** The search for a net's change that goes on and the time it has got to; empty while there is none. */
+    public Optional<NetChangeProgress> netChangeProgress() {
+        return Optional.ofNullable(netChangeProgress);
+    }
+
+    /** On the simulation thread: starts looking, from the next slice on. */
+    private void searchNetChangeNow(NetChangeRequest request) {
+        if (running || search.going() || !search.canStart(request)) {
+            return;
+        }
+        stopPlaybackForARequest();
+        finishStep();
+        pauseForPart(); // a pause asked before it began does not end it
+        pendingUnits = 0;
+        if (request.backward() || !publicationWaiters.isEmpty()) {
+            publishWhereItStands();
+            completePublicationWaiters(); // they asked before the search: they do not wait for its end
+        }
+        startSearch(request, SimulationEngine.STEP_EVENT_BUDGET);
+        netChangeProgress = search.progress();
+    }
+
+    private void startSearch(NetChangeRequest request, int maximumEventsPerInstant) {
+        liveValuesBeforeSearch = request.backward() ? Optional.of(engine.liveValueParameters()) : Optional.empty();
+        search.start(request, maximumEventsPerInstant);
+    }
+
+    /** A search backward that ended tells the live values it gave back; one forward repeats inputs, told as such. */
+    private void tellLiveValuesGivenBack() {
+        liveValuesBeforeSearch.ifPresent(this::tellRewoundLiveValues);
+        liveValuesBeforeSearch = Optional.empty();
+    }
+
+    /** All that the windows show is published now: a search is about to take the engine away, maybe to the past. */
+    private void publishWhereItStands() {
+        long now = nanoClock.getAsLong();
+        tellLiveValuesReplayed();
+        snapshotDue = true;
+        publishSnapshot(now);
+        waveformsPublished = false;
+        publishEngineState(now);
+    }
+
+    /** A slice of the search going on, until the tick's budget is spent. */
+    private void advanceSearch() {
+        if (search.advance(() -> nanoClock.getAsLong() < tickDeadline)) {
+            settleSearch();
+        } else {
+            netChangeProgress = search.progress();
+        }
+    }
+
+    /** Ends the search, if one goes on, as the user stops it. */
+    private void stopSearch() {
+        if (search.going()) {
+            search.stop();
+            settleSearch();
+        }
+    }
+
+    /** The search ended by itself, or was stopped: what it did is published as one step, and how it ended. */
+    private void settleSearch() {
+        latestNetChange = search.latestReport().orElse(null);
+        publishWhatTheSearchDid();
+    }
+
+    private void publishWhatTheSearchDid() {
+        netChangeProgress = null;
+        search.step().ifPresent(this::publishStep);
+        tellLiveValuesGivenBack();
+        engineStaysWhereItIs();
+    }
+
+    /** Something failed, which is said by itself: the search, if one goes on, ends without a report. */
+    private void abandonSearch() {
+        if (search.going()) {
+            search.abandon();
+            publishWhatTheSearchDid();
+        }
+    }
+
+    /** While it looks backward the last snapshot stays, said as running so «Pausar» is at hand. */
+    private void showLookingBack() {
+        if (!latestSnapshot.running()) {
+            latestPendingComponents = Set.of();
+            latestSnapshot = latestSnapshot.withRunning(true);
+        }
+    }
+
+    /**
+     * Whether the engine is somewhere in the past and not where the simulation is shown: nothing of it may be
+     * published, and it is read through {@link #readShown}.
+     */
+    private boolean engineInThePast() {
+        return playback.playing() || search.inThePast();
+    }
+
+    /** What {@code reading} answers of the simulation as it is shown, wherever the engine is. */
+    private <T> T readShown(Supplier<T> reading) {
+        return search.inThePast() ? search.readingTheStart(reading) : playback.read(reading);
+    }
+
+    /**
+     * Runs {@code ask}, which changes what a window asks: it is shown of the instant a playback shows, or, while a
+     * search looks backward, of where the simulation stands, at once.
+     */
+    private void windowAsks(Runnable ask) {
+        if (!search.inThePast()) {
+            playback.windowAsks(ask);
+            return;
+        }
+        search.readingTheStart(() -> {
+            ask.run();
+            return publishWindows(nanoClock.getAsLong());
+        });
+    }
+
+    /** The memory map and the Terminal frames as the engine has them now; answers nothing. */
+    private Optional<Object> publishWindows(long now) {
+        publishMemoryMap(now);
+        terminalFrames.publish(engine, now, running);
+        return Optional.empty();
+    }
+
+    /**
+     * An input, or another request that leaves the circuit and the way forward as they are: served between two slices
+     * of a search forward, which goes on.
+     */
+    private record ServedMeanwhile(Runnable work) implements Runnable {
+        @Override
+        public void run() {
+            work.run();
+        }
+    }
+
+    /**
+     * A request that leaves a playback backwards playing, and a search for a net's change going on: it moves neither
+     * the engine nor the history, or it looks itself at what is going on.
+     */
     private record HarmlessToPlayback(Runnable work) implements Runnable {
         @Override
         public void run() {
@@ -502,6 +690,7 @@ public final class SimulationThread implements AutoCloseable {
 
         @Override
         public void stopRunning() {
+            pauseForPart(); // one asked just now would be taken to the past with the engine
             finishStep();
             tellLiveValuesReplayed(); // from here on the engine is the playback's
             latestStep = null; // what the last step did no longer says anything once the simulation moves by itself
@@ -514,10 +703,7 @@ public final class SimulationThread implements AutoCloseable {
         public void settle(StepResult wholePlayback) {
             stopMeasuringSpeed(nanoClock.getAsLong()); // running on from here, the window does not count the playback
             publishStep(wholePlayback);
-            snapshotStale = true;
-            snapshotDue = true;
-            memoryMapStale = true;
-            latestHistory = engine.historySummary();
+            engineStaysWhereItIs();
         }
 
         @Override
@@ -551,6 +737,14 @@ public final class SimulationThread implements AutoCloseable {
         public void tellLiveValuesChangedFrom(Map<String, Map<String, Object>> before) {
             tellRewoundLiveValues(before);
         }
+    }
+
+    /** The engine came back from the past, or moved: everything is published anew from where it is. */
+    private void engineStaysWhereItIs() {
+        snapshotStale = true;
+        snapshotDue = true;
+        memoryMapStale = true;
+        latestHistory = engine.historySummary();
     }
 
     /** On the simulation thread: when paused, drops a step in progress, rewinds {@code count} and publishes it. */
@@ -644,7 +838,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void setInputs(Map<String, Value> values) {
         Map<String, Value> copy = Map.copyOf(values);
-        requests.add(() -> copy.forEach(this::setInputNow));
+        requests.add(new ServedMeanwhile(() -> copy.forEach(this::setInputNow)));
     }
 
     /** On the simulation thread: sets the input like a click, skipping one that is gone or is not an input. */
@@ -658,7 +852,7 @@ public final class SimulationThread implements AutoCloseable {
      * document, so not an undo step.
      */
     public void restoreMemory(String componentId) {
-        requests.add(() -> engine.apply(new SimulationInput.RestoreMemory(componentId)));
+        requests.add(new ServedMeanwhile(() -> engine.apply(new SimulationInput.RestoreMemory(componentId))));
     }
 
     /**
@@ -669,7 +863,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<Optional<MemoryContents>> requestMemoryContents(String componentId) {
         return answered(waitingContents, Optional::empty,
-                () -> playback.read(() -> engine.memory(componentId).map(MemoryBehavior::liveContents)));
+                () -> readShown(() -> engine.memory(componentId).map(MemoryBehavior::liveContents)));
     }
 
     /**
@@ -682,7 +876,7 @@ public final class SimulationThread implements AutoCloseable {
     public CompletableFuture<Optional<TerminalReading>> requestTerminalReading(String componentId, int historyLines,
                                                                               int byteCount) {
         return answered(waitingReadings, Optional::empty,
-                () -> playback.read(() -> engine.terminal(componentId).map(terminal ->
+                () -> readShown(() -> engine.terminal(componentId).map(terminal ->
                         TerminalReading.of(terminal.screen(), historyLines, byteCount, engine.now()))));
     }
 
@@ -694,7 +888,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public CompletableFuture<OptionalInt> requestTypingQueueSize(String componentId) {
         return answered(waitingQueueSizes, OptionalInt::empty,
-                () -> playback.read(() -> engine.typingQueueSize(componentId)));
+                () -> readShown(() -> engine.typingQueueSize(componentId)));
     }
 
     /**
@@ -707,9 +901,13 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * On the simulation thread: what the history keeps; during a playback, as it began with the instant shown in it.
+     * On the simulation thread: what the history keeps; during a playback, as it began with the instant shown in it,
+     * and while a search looks backward, where the simulation stands.
      */
     private HistorySummary historyNow() {
+        if (search.inThePast()) {
+            return latestHistory;
+        }
         return playback.playing() ? playback.historyAtInstantShown(latestHistory) : engine.historySummary();
     }
 
@@ -747,7 +945,10 @@ public final class SimulationThread implements AutoCloseable {
         }
     }
 
-    /** «Iniciar»: a «Avanzar N t» still in progress ends where it got; {@link #latestStep()} is forgotten. */
+    /**
+     * «Iniciar»: a «Avanzar N t» still in progress ends where it got, and a search for a net's change as «Pausar» ends
+     * it; {@link #latestStep()} is forgotten.
+     */
     public void resume() {
         requests.add(this::resumeNow);
     }
@@ -759,7 +960,10 @@ public final class SimulationThread implements AutoCloseable {
         failure = null;
     }
 
-    /** «Pausar»: also ends a «Avanzar N t» in progress where it got, published as a step ({@link #step}). */
+    /**
+     * «Pausar»: also ends a «Avanzar N t» in progress where it got, published as a step ({@link #step}), and a search
+     * for a net's change ({@link #stopNetChangeSearch()}).
+     */
     public void pause() {
         requests.add(() -> {
             finishStep();
@@ -824,11 +1028,12 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * True while the simulation moves on by itself: running, or in a «Avanzar N t» that is still going (SIM-3). The
-     * snapshots say it as running, so the window offers «Pausar» to stop the step and nothing else steps meanwhile.
+     * True while the simulation moves on by itself: running, in a «Avanzar N t» that is still going (SIM-3) or looking
+     * for a net's change. The snapshots say it as running, so the window offers «Pausar» to stop it and nothing else
+     * steps meanwhile.
      */
     private boolean advancing() {
-        return running || stepInProgress != null;
+        return running || stepInProgress != null || search.going();
     }
 
     /** Ends the step in progress, if any, where it got: published as a step from its start, with its changed nets. */
@@ -875,12 +1080,12 @@ public final class SimulationThread implements AutoCloseable {
     /** Binds waveform channels (channel id → net id; "" or an unknown id records a gap), applied at the next tick. */
     public void setProbes(Map<String, String> channels) {
         Map<String, String> copy = Map.copyOf(channels);
-        requests.add(() -> engine.setProbes(copy));
+        requests.add(new ServedMeanwhile(() -> engine.setProbes(copy)));
     }
 
     /** «Limpiar trazas»: drops every recorded event; the channels go on recording from their current value. */
     public void clearWaveforms() {
-        requests.add(engine::clearWaveforms);
+        requests.add(new ServedMeanwhile(engine::clearWaveforms));
     }
 
     /**
@@ -890,7 +1095,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void setMemoryMapRequest(Optional<MemoryMapRequest> request) {
         MemoryMapRequest wanted = request.orElse(null);
-        requests.add(new HarmlessToPlayback(() -> playback.windowAsks(() -> setMemoryMapRequestNow(wanted))));
+        requests.add(new HarmlessToPlayback(() -> windowAsks(() -> setMemoryMapRequestNow(wanted))));
     }
 
     /** On the simulation thread: aims the memory map at {@code wanted} (null: none), dropping the old frame. */
@@ -924,7 +1129,7 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void setTerminalRequest(TerminalRequest request) {
         Objects.requireNonNull(request, "request");
-        requests.add(new HarmlessToPlayback(() -> playback.windowAsks(() -> terminalFrames.set(request, engine))));
+        requests.add(new HarmlessToPlayback(() -> windowAsks(() -> terminalFrames.set(request, engine))));
     }
 
     /** Stops the frames of the Terminal {@code componentId}; its latest frame is forgotten. */
@@ -958,7 +1163,7 @@ public final class SimulationThread implements AutoCloseable {
      * {@link SimulationEngine#clearTerminal}). Not an edit of the document and not a step.
      */
     public void clearTerminal(String componentId) {
-        requests.add(() -> engine.apply(new SimulationInput.ClearTerminal(componentId)));
+        requests.add(new ServedMeanwhile(() -> engine.apply(new SimulationInput.ClearTerminal(componentId))));
     }
 
     /**
@@ -966,7 +1171,7 @@ public final class SimulationThread implements AutoCloseable {
      * {@link SimulationEngine#rereadTerminalGlyphs}). Not an edit of the document and not a step.
      */
     public void rereadTerminalGlyphs(String componentId) {
-        requests.add(() -> engine.apply(new SimulationInput.RereadGlyphs(componentId)));
+        requests.add(new ServedMeanwhile(() -> engine.apply(new SimulationInput.RereadGlyphs(componentId))));
     }
 
     /**
@@ -981,7 +1186,8 @@ public final class SimulationThread implements AutoCloseable {
      * Completes with the published snapshot once every request queued before this call has been applied and its
      * result published: the snapshot and, written before it, the next event time, the pending components and the
      * step. A request that fails publishes the failure first; the ones after it are applied in the next tick. A
-     * «Avanzar N t» still in progress ({@link #step}) counts as applied once it ends, is paused or is dropped.
+     * «Avanzar N t» still in progress ({@link #step}), or a search for a net's change ({@link #searchNetChange}),
+     * counts as applied once it ends, is paused or is dropped.
      * Lets a caller (tests, mainly) wait for a known state instead of polling for one the running simulation may
      * already have moved past. Never completes once the thread is closed; wait with a timeout.
      */
@@ -1009,7 +1215,10 @@ public final class SimulationThread implements AutoCloseable {
         List<InputAssignment> copy = List.copyOf(inputs);
         requirePositiveBudget(eventBudget);
         List<InputOutcome> outcomes = new ArrayList<>();
-        return budgeted(eventBudget, outcomes, () -> setAssignments(copy, outcomes));
+        CompletableFuture<RequestReport> future = waitingReport();
+        requests.add(new ServedMeanwhile(() -> runBudgeted(future, eventBudget, outcomes,
+                () -> setAssignments(copy, outcomes))));
+        return future;
     }
 
     /** Sets each input in order, listing in {@code outcomes} what became of it (the rest, when the budget runs out). */
@@ -1100,11 +1309,11 @@ public final class SimulationThread implements AutoCloseable {
 
     /** On the simulation thread: the AI's «Avanzar N t» within the budget, refused when the time would overflow. */
     private void advanceByNow(CompletableFuture<RequestReport> future, long duration, long eventBudget) {
-        if (!playback.playing() && duration > Long.MAX_VALUE - engine.now()) {
+        if (!engineInThePast() && duration > Long.MAX_VALUE - engine.now()) {
             future.complete(reportOf(RequestReport.Status.REFUSED_TIME_OVERFLOW, engine.now(), 0, List.of()));
             return;
         }
-        runStep(future, eventBudget, () -> engine.advanceBy(duration));
+        runStep(future, eventBudget, () -> engine.advanceBy(duration), () -> true);
     }
 
     /**
@@ -1141,17 +1350,87 @@ public final class SimulationThread implements AutoCloseable {
         return new StepResult(fromTime, engine.now(), changed, engine.nextEventTime(), edge);
     }
 
+    /**
+     * {@code count} times {@link #searchNetChange}, up to the first that finds no change or at which a part asks for a
+     * pause, all within {@code eventBudget} events going forward (going back is not bounded by it and processes none,
+     * as {@link #rewindWithin}); paused only, done whole in its turn. Published as one step, when the simulation moved,
+     * with the nets that changed at each instant it stopped at, and as {@link #latestNetChange()}. A budget that runs
+     * out ends the search where it got, as {@link NetChangeReport.Outcome#STOPPED}.
+     *
+     * @throws IllegalArgumentException when {@code count} or {@code eventBudget} is not positive
+     */
+    public CompletableFuture<NetChangeRun> searchNetChangeWithin(NetChangeRequest request, int count,
+                                                                 long eventBudget) {
+        Objects.requireNonNull(request, "request");
+        requirePositive(count, eventBudget);
+        NetChangeTally tally = new NetChangeTally();
+        return budgetedStep(eventBudget, () -> searchedRepeatedly(request, count, tally), () -> tally.moved)
+                .thenApply(report -> new NetChangeRun(request.backward() ? report.withEventsProcessed(0) : report,
+                        Optional.ofNullable(tally.last), tally.found));
+    }
+
+    /** What the AI's searches of one request did so far; written on the simulation thread before it answers. */
+    private static final class NetChangeTally {
+        private final Set<String> changedNets = new LinkedHashSet<>();
+        private NetChangeReport last;
+        private int found;
+        private boolean moved;
+    }
+
+    private StepResult searchedRepeatedly(NetChangeRequest request, int count, NetChangeTally tally) {
+        long fromTime = engine.now();
+        pauseForPart(); // a pause asked before it began does not end it
+        boolean goesOn = true;
+        for (int done = 0; done < count && goesOn && search.canStart(request); done++) {
+            searchOnce(request, tally);
+            goesOn = tally.last.outcome() == NetChangeReport.Outcome.FOUND && engine.pendingPause().isEmpty();
+        }
+        return new StepResult(fromTime, engine.now(), tally.changedNets, engine.nextEventTime());
+    }
+
+    /** One whole search inside a budgeted run; the budget running out stops it where it got and goes on. */
+    private void searchOnce(NetChangeRequest request, NetChangeTally tally) {
+        startSearch(request, Integer.MAX_VALUE); // only the budget stops a zero-delay loop
+        try {
+            search.advance(() -> true);
+        } catch (EventBudgetExceededException exception) {
+            search.stop();
+            throw exception;
+        } finally {
+            if (!search.going()) {
+                count(tally);
+            }
+        }
+        tellLiveValuesGivenBack();
+    }
+
+    private void count(NetChangeTally tally) {
+        tally.last = search.latestReport().orElseThrow();
+        latestNetChange = tally.last;
+        if (tally.last.outcome() == NetChangeReport.Outcome.FOUND) {
+            tally.found++;
+        }
+        search.step().ifPresent(step -> {
+            tally.moved = true;
+            tally.changedNets.addAll(step.changedNets());
+        });
+    }
+
     /** {@link #restart} within {@code eventBudget} events (the components' initialization included). */
     public CompletableFuture<RequestReport> restartWithin(FlatCircuit circuit, Map<String, String> channels,
                                                           long eventBudget) {
         Map<String, String> copy = Map.copyOf(channels);
         requirePositiveBudget(eventBudget);
-        return budgeted(eventBudget, List.of(), () -> forgetTimelineAndRestart(circuit, copy));
+        CompletableFuture<RequestReport> future = waitingReport();
+        requests.add(() -> runBudgeted(future, eventBudget, List.of(),
+                () -> forgetTimelineAndRestart(circuit, copy)));
+        return future;
     }
 
     /** Forgets the old timeline's step, notice and failure, then restarts the engine (inside a budgeted run). */
     private void forgetTimelineAndRestart(FlatCircuit circuit, Map<String, String> channels) {
         stepInProgress = null;
+        latestNetChange = null;
         latestStep = null; // the old timeline's last jump must not come back as «(+N)»
         latestPauseNotice = null;
         failure = null;
@@ -1219,15 +1498,9 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Queues {@code work} to run within the budget, running or paused; {@code outcomes} is what the work reports per
-     * input (it fills it as it goes). A budget that runs out pauses the simulation.
+     * Runs {@code work} within the budget, running or paused, and answers {@code future}; {@code outcomes} is what the
+     * work reports per input (it fills it as it goes). A budget that runs out pauses the simulation.
      */
-    private CompletableFuture<RequestReport> budgeted(long eventBudget, List<InputOutcome> outcomes, Runnable work) {
-        CompletableFuture<RequestReport> future = waitingReport();
-        requests.add(() -> runBudgeted(future, eventBudget, outcomes, work));
-        return future;
-    }
-
     private void runBudgeted(CompletableFuture<RequestReport> future, long eventBudget, List<InputOutcome> outcomes,
                              Runnable work) {
         long fromTime = engine.now();
@@ -1241,25 +1514,32 @@ public final class SimulationThread implements AutoCloseable {
         }
         if (run.exceeded()) {
             running = false;
+            stopSearch();
         }
         future.complete(reportOf(run.exceeded() ? RequestReport.Status.BUDGET_EXCEEDED
                 : RequestReport.Status.COMPLETED, fromTime, run.eventsProcessed(), outcomes));
     }
 
     private CompletableFuture<RequestReport> budgetedStep(long eventBudget, Supplier<StepResult> step) {
+        return budgetedStep(eventBudget, step, () -> true);
+    }
+
+    /** As {@link #budgetedStep(long, Supplier)}, published as a step only when, once it ran, {@code moved} says so. */
+    private CompletableFuture<RequestReport> budgetedStep(long eventBudget, Supplier<StepResult> step,
+                                                          BooleanSupplier moved) {
         CompletableFuture<RequestReport> future = waitingReport();
-        requests.add(new HarmlessToPlayback(() -> runStep(future, eventBudget, step)));
+        requests.add(new HarmlessToPlayback(() -> runStep(future, eventBudget, step, moved)));
         return future;
     }
 
     /**
-     * Runs one step on this thread within the budget: refused while running, while playing backward and during the
-     * user's sliced «Avanzar N t» (the snapshots say the three as running, and the AI must not end the user's step
-     * where it got, nor the playback); otherwise published as {@link #latestStep()} like the user's «Avanzar» (when the
-     * budget ran out, without the nets that changed).
+     * Runs one step on this thread within the budget: refused while running, while playing backward, during the user's
+     * sliced «Avanzar N t» and while a net's change is looked for (the snapshots say the four as running, and the AI
+     * must not end what the user started); otherwise published as {@link #latestStep()} like the user's «Avanzar»,
+     * unless it has not {@code moved} (when the budget ran out, without the nets that changed).
      */
     private void runStep(CompletableFuture<RequestReport> future, long eventBudget,
-                         Supplier<StepResult> step) {
+                         Supplier<StepResult> step, BooleanSupplier moved) {
         if (advancing() || playback.playing()) {
             answer(future, () -> reportNow(RequestReport.Status.REFUSED_WHILE_RUNNING));
             return;
@@ -1278,7 +1558,9 @@ public final class SimulationThread implements AutoCloseable {
         StepResult published = result[0] == null
                 ? new StepResult(fromTime, engine.now(), Set.of(), engine.nextEventTime())
                 : result[0];
-        publishStep(published);
+        if (moved.getAsBoolean()) {
+            publishStep(published);
+        }
         // An edge step that found no edge stopped at a limit (a pause of no part): it failed, like the other limits
         boolean stoppedAtLimit = engine.pendingPause().filter(notice -> !notice.fromPart()).isPresent();
         RequestReport.Status status = run.exceeded() ? RequestReport.Status.BUDGET_EXCEEDED
@@ -1302,13 +1584,13 @@ public final class SimulationThread implements AutoCloseable {
         }
     }
 
-    /** A receipt of what the simulation shows now, with nothing run: during a playback, the instant shown. */
+    /** A receipt of what the simulation shows now, with nothing run: never the past the engine may be in. */
     private RequestReport reportNow(RequestReport.Status status) {
-        if (!playback.playing()) {
+        if (!engineInThePast()) {
             return reportOf(status, engine.now(), 0, List.of());
         }
-        SimulationSnapshot shown = playback.shown();
-        return new RequestReport(status, shown, playback.read(engine::nextEventTime), shown.time(), 0,
+        SimulationSnapshot shown = playback.playing() ? playback.shown() : latestSnapshot.withRunning(true);
+        return new RequestReport(status, shown, readShown(engine::nextEventTime), shown.time(), 0,
                 List.of(), Optional.empty(), Optional.ofNullable(latestPauseNotice));
     }
 
@@ -1353,40 +1635,63 @@ public final class SimulationThread implements AutoCloseable {
         try {
             serveRequests();
             pauseForPart();
-            if (playback.playing()) {
-                playback.moveBackFor(elapsedNanos, speed, now);
-                saturated = playback.goesOnAtOnce(speed);
-            } else if (running) {
-                advanceFor(elapsedNanos);
-                snapshotStale = true;
-                pauseForPart();
-            } else {
-                stopMeasuringSpeed(now);
-                if (stepInProgress != null) {
-                    advanceStep();
-                    snapshotStale = true;
-                    pauseForPart();
-                }
-                saturated = stepInProgress != null; // a step goes on at once; a paused engine leaves the processor
-            }
-            if (playback.playing()) {
-                playback.publish(now);
-            } else if (snapshotStale) {
-                publishSnapshot(now);
-            }
+            moveOn(elapsedNanos, now);
+            publishShown(now);
         } catch (RuntimeException exception) {
             LOGGER.error("Simulation failed; pausing", exception);
             playback.abandon();
             publishFailure(exception);
         }
-        if (!playback.playing()) {
+        if (!engineInThePast()) {
             tellLiveValuesReplayed();
             publishEngineState(now);
         }
-        if (!publicationWaiters.isEmpty() && stepInProgress == null) {
-            SimulationSnapshot published = latestSnapshot;
-            publicationWaiters.forEach(waiter -> waiter.complete(published));
-            publicationWaiters.clear();
+        if (stepInProgress == null && !search.going()) {
+            completePublicationWaiters();
+        }
+    }
+
+    private void completePublicationWaiters() {
+        SimulationSnapshot published = latestSnapshot;
+        publicationWaiters.forEach(waiter -> waiter.complete(published));
+        publicationWaiters.clear();
+    }
+
+    /** What moves by itself moves on, within the tick's budget: a playback, a run, a step or a search. */
+    private void moveOn(long elapsedNanos, long now) {
+        if (playback.playing()) {
+            playback.moveBackFor(elapsedNanos, speed, now);
+            saturated = playback.goesOnAtOnce(speed);
+            return;
+        }
+        if (running) {
+            advanceFor(elapsedNanos);
+            snapshotStale = true;
+            pauseForPart();
+            return;
+        }
+        stopMeasuringSpeed(now);
+        if (stepInProgress != null) {
+            advanceStep();
+        } else if (search.going()) {
+            advanceSearch();
+        } else {
+            saturated = false; // a paused engine leaves the processor
+            return;
+        }
+        snapshotStale = true;
+        pauseForPart();
+        saturated = advancing(); // a step or a search goes on at once
+    }
+
+    /** Publishes the snapshot of what is shown now, which is never the past a search looks at. */
+    private void publishShown(long now) {
+        if (playback.playing()) {
+            playback.publish(now);
+        } else if (search.inThePast()) {
+            showLookingBack();
+        } else if (snapshotStale) {
+            publishSnapshot(now);
         }
     }
 
@@ -1401,9 +1706,9 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Serves what waits, up to the first rewind or travel to a time: it is shown in this tick and the rest waits for
-     * the next one. With F4 held, or the waveforms dragged, and a landing slower than the key's repeat or the mouse
-     * there is always another one waiting, and nothing would be shown until the user lets go.
+     * Serves what waits, up to the first rewind, travel to a time or search for a net's change: it is shown in this
+     * tick and the rest waits for the next one. With F4 held, or the waveforms dragged, and a landing slower than the
+     * key's repeat or the mouse there is always another one waiting, and nothing would be shown until the user lets go.
      */
     private void serveRequests() {
         boolean landed = false;
@@ -1412,19 +1717,37 @@ public final class SimulationThread implements AutoCloseable {
             if (request.isEmpty()) {
                 return;
             }
+            boolean searching = search.going();
             serve(request.get());
-            landed = request.get() instanceof QueuedRewind || request.get() instanceof QueuedTravel;
+            landed = request.get() instanceof QueuedRewind || request.get() instanceof QueuedTravel
+                    || !searching && search.going();
         }
     }
 
     private void serve(Runnable request) {
-        if (!(request instanceof HarmlessToPlayback)) {
+        if (!(request instanceof HarmlessToPlayback || request instanceof QueuedNetChangeSearch)) {
             stopPlaybackForARequest();
+            if (search.inThePast() || !(request instanceof ServedMeanwhile)) {
+                stopSearch();
+            }
         }
+        long stepBefore = stepSequence;
         runNoticingHistory(request);
+        lookAtWhatARequestChanged(stepBefore);
         snapshotStale = true;
         snapshotDue = true;
         sliceUnits = INITIAL_SLICE_UNITS;
+    }
+
+    /** An input served while looking forward may have changed the net looked at: the search ends there. */
+    private void lookAtWhatARequestChanged(long stepBefore) {
+        if (search.going() && !search.inThePast()) {
+            boolean toldItsNets = stepSequence != stepBefore && latestStep != null;
+            search.lookAgain(toldItsNets ? latestStep.result().changedNets() : Set.of());
+            if (!search.going()) {
+                settleSearch();
+            }
+        }
     }
 
     /** A request that moves or changes the simulation is served where the playback is, which stops first. */
@@ -1443,8 +1766,7 @@ public final class SimulationThread implements AutoCloseable {
         latestHistory = engine.historySummary();
         // Also after a failure: the channels of a rejected circuit are still bound and shown.
         publishWaveforms(now);
-        publishMemoryMap(now);
-        terminalFrames.publish(engine, now, running);
+        publishWindows(now);
     }
 
     /**
@@ -1473,7 +1795,7 @@ public final class SimulationThread implements AutoCloseable {
         } else if (discarded) {
             publishHistoryNotice(Optional.empty());
         }
-        if (!playback.playing()) { // a playback shows the history as it was when it began
+        if (!engineInThePast()) { // a playback shows the history as it was when it began, and so does a search
             latestHistory = engine.historySummary();
         }
     }
@@ -1550,10 +1872,13 @@ public final class SimulationThread implements AutoCloseable {
     /**
      * A part asked to pause ({@link SimulationEngine#takePauseRequest()}): the simulation stops where the engine
      * stopped, the notice is published before the snapshot that shows the pause, and the snapshot goes out at once.
-     * Asked while paused (a step), it only publishes the notice.
+     * Asked while paused (a step), it only publishes the notice. One that a photo of the past was taken with is not
+     * asked now.
      */
     private void pauseForPart() {
-        engine.takePauseRequest().ifPresent(this::pauseFor);
+        if (!engineInThePast()) {
+            engine.takePauseRequest().ifPresent(this::pauseFor);
+        }
     }
 
     private void pauseFor(PauseNotice notice) {
@@ -1561,6 +1886,10 @@ public final class SimulationThread implements AutoCloseable {
             LOGGER.info("Part {} asked to pause at t = {}", notice.componentId(), notice.time());
         }
         running = false;
+        if (search.going()) {
+            search.pausedByAPart();
+            settleSearch();
+        }
         latestPauseNotice = notice;
         snapshotStale = true;
         snapshotDue = true;
@@ -1667,6 +1996,7 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     private void publishFailure(Throwable throwable) {
+        abandonSearch();
         if (throwable instanceof SimulationLimitException limit) {
             pauseAtLimit(limit);
             return;
@@ -1719,6 +2049,7 @@ public final class SimulationThread implements AutoCloseable {
                 LockSupport.parkNanos(PARK_NANOS); // an idle engine leaves the processor alone; a saturated one goes on
             }
         }
+        abandonSearch();
     }
 
     boolean isAlive() {
@@ -1746,6 +2077,8 @@ public final class SimulationThread implements AutoCloseable {
                 LOGGER.warn("Simulation thread did not stop within {} ms; interrupting it", closeTimeoutMillis);
                 current.interrupt();
             }
+        } else {
+            abandonSearch(); // the thread never ran: nothing else touches the engine
         }
         failWaitingReports();
     }
