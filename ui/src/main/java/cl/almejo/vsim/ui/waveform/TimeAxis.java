@@ -92,7 +92,8 @@ public final class TimeAxis {
      * While following, puts {@code now} at the right edge, or, after going back, as far left of it as what was
      * recorded later (until {@code head}) needs, up to {@link #LATER_SHARE} of the plot: it shows, dimmed. It grows
      * and shrinks with the distance to the head, so nothing jumps when going back starts or ends. After
-     * {@link #releaseFrom} the line of now first walks to that place.
+     * {@link #releaseFrom} the line of now first walks to that place, unless the recording it walked over is gone
+     * («Reiniciar»): then it is there at once.
      */
     public void follow(long now, long head) {
         if (!following || held) {
@@ -100,9 +101,14 @@ public final class TimeAxis {
         }
         double visible = width / scale;
         double placeX = width - Math.clamp((double) head - now, 0, visible * LATER_SHARE) * scale;
-        double nowX = walking.isPresent() ? walkedX(walking.getAsLong(), now, placeX) : placeX;
+        double nowX = isStillWalking(head) ? walkedX(walking.getAsLong(), now, placeX) : placeX;
         walking = nowX == placeX ? OptionalLong.empty() : OptionalLong.of(now);
         startTime = now - nowX / scale;
+    }
+
+    /** Whether the line walks over a recording that is still there: going back keeps it, «Reiniciar» does not. */
+    private boolean isStillWalking(long head) {
+        return walking.isPresent() && head > 0 && head >= walking.getAsLong();
     }
 
     /**

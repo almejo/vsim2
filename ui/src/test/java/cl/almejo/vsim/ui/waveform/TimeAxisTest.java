@@ -127,6 +127,29 @@ class TimeAxisTest {
     }
 
     @Test
+    void aRestartWhileTheLineWalksPutsItAtItsPlaceAtOnce() {
+        releaseWithTheLineAtAThird();
+        axis.follow(10_300, 20_000);
+
+        axis.follow(0, 0);
+
+        assertThat(axis.xOf(0)).as("the right edge").isCloseTo(800, within(1e-6));
+        axis.follow(100, 100);
+        assertThat(axis.xOf(100)).isCloseTo(800, within(1e-6));
+    }
+
+    @Test
+    void aRestartAfterGoingBackToTheStartPutsTheLineAtItsPlaceToo() {
+        releaseWithTheLineAtAThird();
+        axis.follow(0, 20_000);
+        assertThat(axis.xOf(0)).isCloseTo(264, within(1e-6));
+
+        axis.follow(0, 0);
+
+        assertThat(axis.xOf(0)).isCloseTo(800, within(1e-6));
+    }
+
+    @Test
     void releasedWithTheLineOutOfSightTheViewGoesToItAtOnce() {
         releaseWithTheLineAtAThird();
         axis.slideBy(500);
