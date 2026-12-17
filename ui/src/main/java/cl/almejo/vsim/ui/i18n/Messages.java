@@ -125,6 +125,11 @@ public final class Messages {
         return find("parameter." + typeId + "." + parameterName).orElseGet(() -> parameterName(parameterName));
     }
 
+    /** What {@code parameterName} of a part of {@code typeId} does, for its tooltip; empty when its name says it all. */
+    public static Optional<String> parameterTip(String typeId, String parameterName) {
+        return find("parameter." + typeId + "." + parameterName + ".tip");
+    }
+
     /**
      * The header of a group of parameters in the inspector («Pantalla», «Aspecto»): {@code parameter.group.<group>}.
      */

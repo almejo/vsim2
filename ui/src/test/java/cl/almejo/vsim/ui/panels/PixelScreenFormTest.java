@@ -88,7 +88,24 @@ class PixelScreenFormTest {
         }
 
         assertThat(captions).containsSubsequence("Perfil", "Ancho", "Alto", "Bits por píxel", "Entrada",
-                "Píxeles por escritura", "Flanco", "Puntos por cuadrito", "Mostrar el cursor", "Paleta");
+                "Píxeles por escritura", "Flanco", "Tamaño en la hoja", "Mostrar el cursor", "Paleta");
+    }
+
+    @Test
+    void theSizeOnTheSheetIsAWordFromSmallToVeryLargeAndKeepsItsStoredValues() {
+        ParameterForm form = form(Map.of());
+        JComboBox<String> size = combo(form, "scale");
+
+        assertThat(shownItems(size)).containsExactly("Chica", "Mediana", "Grande", "Muy grande");
+        assertThat(items(size)).containsExactly("8", "4", "2", "1");
+        assertThat(size.getSelectedItem()).as("a new screen").isEqualTo("2");
+        assertThat(size.getToolTipText()).isEqualTo("Solo cambia cuánto ocupa en la hoja");
+        assertThat(form.label("scale").getToolTipText()).isEqualTo(size.getToolTipText());
+
+        Messages.initialize(Locale.ENGLISH);
+        ParameterForm english = new ParameterForm(type, Map.of());
+        assertThat(english.label("scale").getText()).isEqualTo("Size on the sheet");
+        assertThat(shownItems(combo(english, "scale"))).containsExactly("Small", "Medium", "Large", "Very large");
     }
 
     @Test

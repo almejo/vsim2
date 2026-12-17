@@ -212,6 +212,10 @@ public final class ParameterForm extends JPanel {
                 ParameterIcons.labelIcon(parameter.name()), JLabel.LEADING);
         label.setLabelFor(editor);
         labels.put(parameter.name(), label);
+        Messages.parameterTip(type.id(), parameter.name()).ifPresent(tip -> {
+            label.setToolTipText(tip);
+            editor.setToolTipText(tip);
+        });
         if (TIME_PARAMETERS.contains(parameter.name())) {
             String tip = Messages.text("form.timeUnitTip");
             label.setToolTipText(tip);

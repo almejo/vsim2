@@ -42,7 +42,10 @@ public final class PixelScreenTypes {
     public static final String PALETTE = "palette";
     /** The colours of «Paleta propia», an {@link OwnPalette}. */
     public static final String OWN_PALETTE = "own-palette";
-    /** «Puntos por cuadrito»: pixels in a grid unit. It sets the part's size, so it is not display-only. */
+    /**
+     * «Tamaño en la hoja», stored as the pixels in a grid unit: 8 is «Chica» and 1 «Muy grande». It sets the part's
+     * size, so it is not display-only.
+     */
     public static final String SCALE = "scale";
     /** «Mostrar el cursor». */
     public static final String SHOW_CURSOR = "show-cursor";
@@ -105,7 +108,7 @@ public final class PixelScreenTypes {
             ParameterSpec.choice(PIXELS_PER_WRITE, "1", List.of("1", "2", "4", "8")).visibleWhen(INPUT, SEQUENCE)
                     .inGroup(GROUP_DATA),
             StandardParameters.EDGE.inGroup(GROUP_DATA),
-            ParameterSpec.choice(SCALE, "2", List.of("1", "2", "4", "8")).inGroup(GROUP_APPEARANCE),
+            ParameterSpec.choice(SCALE, "2", List.of("8", "4", "2", "1")).inGroup(GROUP_APPEARANCE),
             ParameterSpec.bool(SHOW_CURSOR, false).asDisplayOnly().inGroup(GROUP_APPEARANCE),
             // last: the swatches of the own palette (a row of the inspector) come right under it
             ParameterSpec.choice(PALETTE, PALETTE_GREYS, PALETTES).asDisplayOnly().inGroup(GROUP_APPEARANCE),
