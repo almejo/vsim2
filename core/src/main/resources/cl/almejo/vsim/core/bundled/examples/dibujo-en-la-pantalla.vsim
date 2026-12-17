@@ -1,0 +1,136 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.10",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Dibujo en la pantalla",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "clock",
+    "x" : 4,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 20,
+      "time-up" : 20
+    }
+  }, {
+    "id" : "c2",
+    "type" : "counter",
+    "x" : 14,
+    "y" : 10,
+    "rotation" : 0,
+    "label" : "Contador",
+    "parameters" : {
+      "delay" : 1,
+      "format" : "auto",
+      "width" : 7
+    }
+  }, {
+    "id" : "c3",
+    "type" : "rom",
+    "x" : 36,
+    "y" : 8,
+    "rotation" : 0,
+    "label" : "Dibujo",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "@1 3 C0 @5 3F FC @9 FF FF @C 1 E0 7 80 7 80 1 E0 F @17 F0 C @1B 30 1C @1F 38 38 @23 1C 30 38 1C C 70 38 1C E 60 38 1C 6 60 38 1C 6 60 38 1C 6 E0 @3B 7 E0 @3F 7 E0 @43 7 E0 @47 7 60 @4B 6 60 @4F 6 60 @53 6 70 C0 3 E 30 70 E C 38 3F FC 1C 1C F F0 38 C @67 30 F @6B F0 7 80 1 E0 1 E0 7 80 @75 FF FF @79 3F FC @7D 3 C0",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "width" : 8,
+      "words" : "128"
+    }
+  }, {
+    "id" : "c4",
+    "type" : "pixel-screen",
+    "x" : 58,
+    "y" : 9,
+    "rotation" : 0,
+    "label" : "Pantalla",
+    "parameters" : {
+      "bits" : "1",
+      "edge" : "rising",
+      "height" : 32,
+      "input" : "sequence",
+      "own-palette" : "#000000,#FFFFFF,#E53935,#43A047,#1E88E5,#FDD835,#8E24AA,#00ACC1,#FB8C00,#6D4C41,#9E9E9E,#616161,#F06292,#AED581,#4FC3F7,#FFF59D",
+      "palette" : "greys",
+      "pixels-per-write" : "8",
+      "profile" : "starter",
+      "scale" : "2",
+      "show-cursor" : true,
+      "width" : 32
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w5",
+    "x1" : 6,
+    "y1" : 22,
+    "x2" : 24,
+    "y2" : 22
+  }, {
+    "id" : "w6",
+    "x1" : 24,
+    "y1" : 17,
+    "x2" : 24,
+    "y2" : 22
+  }, {
+    "id" : "w7",
+    "x1" : 6,
+    "y1" : 22,
+    "x2" : 6,
+    "y2" : 32
+  }, {
+    "id" : "w8",
+    "x1" : 6,
+    "y1" : 32,
+    "x2" : 60,
+    "y2" : 32
+  }, {
+    "id" : "w9",
+    "x1" : 60,
+    "y1" : 28,
+    "x2" : 60,
+    "y2" : 32
+  }, {
+    "id" : "w10",
+    "x1" : 26,
+    "y1" : 12,
+    "x2" : 36,
+    "y2" : 12
+  }, {
+    "id" : "w11",
+    "x1" : 50,
+    "y1" : 12,
+    "x2" : 58,
+    "y2" : 12
+  } ],
+  "labels" : [ {
+    "id" : "l12",
+    "x" : 2,
+    "y" : 0,
+    "text" : "Dibujo en la pantalla"
+  }, {
+    "id" : "l13",
+    "x" : 2,
+    "y" : 36,
+    "text" : "Prueba: pon a correr la simulación. El contador cuenta con el reloj y la ROM «Dibujo» entrega, en cada cuenta, 8 puntos de la"
+  }, {
+    "id" : "l14",
+    "x" : 2,
+    "y" : 38,
+    "text" : "imagen (un byte; 1 es un punto blanco, el bit de la izquierda es el punto de la izquierda): la pantalla los pone en orden, fila por"
+  }, {
+    "id" : "l15",
+    "x" : 2,
+    "y" : 40,
+    "text" : "fila, siguiendo la línea del cursor. Una fila son 4 palabras y la imagen entera 128; al llegar a la última, el contador vuelve a 0 igual que"
+  }, {
+    "id" : "l16",
+    "x" : 2,
+    "y" : 42,
+    "text" : "el cursor vuelve a la esquina, y se dibuja otra vez lo mismo. Cambia los bytes de la ROM y cambia el dibujo."
+  } ]
+}
