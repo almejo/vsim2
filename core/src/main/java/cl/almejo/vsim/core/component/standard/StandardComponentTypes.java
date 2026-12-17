@@ -73,6 +73,8 @@ public final class StandardComponentTypes {
     public static final String LED = "led";
     /** «Matriz LED»: a grid of one-bit LEDs, by rows or scanned. */
     public static final String LED_MATRIX = "led-matrix";
+    public static final String PIXEL_SCREEN = "pixel-screen";
+    public static final String GAME_PAD = "game-pad";
     public static final String SEVEN_SEGMENTS_DISPLAY = "seven-segments-display";
     public static final String SEVEN_SEGMENTS_DISPLAY_DOUBLE = "seven-segments-display-double";
     /** «Terminal»: a text screen. */
