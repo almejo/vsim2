@@ -33,7 +33,8 @@ class CatalogMatchesEditorTest {
             "edit.frameSelection", "edit.wiresFollow", "edit.find", "edit.findNext", "edit.findPrevious",
             "edit.quickInsert",
             "view.snap", "file.print", "edit.copyCapture", "view.presentationMode", "help.findAction", "view.lens",
-            "simulation.rewind", "simulation.rewindToClockEdge", "simulation.rewindClockCycle");
+            "simulation.rewind", "simulation.rewindToClockEdge", "simulation.rewindClockCycle",
+            "simulation.advanceToWireChange", "simulation.rewindToWireChange");
 
     private OpenDocument openDocument;
     private EditorView view;

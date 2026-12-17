@@ -47,10 +47,10 @@ class ShortcutCatalogTest {
     }
 
     @Test
-    void noTwoEntriesShareADefaultStrokeAndSeventyOneHaveOne() {
+    void noTwoEntriesShareADefaultStrokeAndSeventyThreeHaveOne() {
         List<KeyStroke> defaults = ShortcutCatalog.entries().stream()
                 .map(ShortcutEntry::defaultStroke).flatMap(Optional::stream).toList();
-        assertThat(defaults).doesNotHaveDuplicates().hasSize(71);
+        assertThat(defaults).doesNotHaveDuplicates().hasSize(73);
         assertThat(defaults).noneMatch(KeyBindings::isReserved);
         assertThat(ids()).containsSubsequence("edit.copy", "edit.copyCapture", "edit.paste");
     }
@@ -228,8 +228,13 @@ class ShortcutCatalogTest {
         assertThat(simulation).containsExactly("simulation.start", "simulation.pause", "simulation.startOrPause",
                 "simulation.playBackward", "simulation.restart",
                 "simulation.step", "simulation.stepSize", "simulation.advance",
-                "simulation.advanceToClockEdge", "simulation.advanceClockCycle", "simulation.keepHistory",
-                "simulation.rewind", "simulation.rewindToClockEdge", "simulation.rewindClockCycle");
+                "simulation.advanceToClockEdge", "simulation.advanceClockCycle", "simulation.advanceToWireChange",
+                "simulation.keepHistory", "simulation.rewind", "simulation.rewindToClockEdge",
+                "simulation.rewindClockCycle", "simulation.rewindToWireChange");
+        assertThat(ShortcutCatalog.find("simulation.advanceToWireChange").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0));
+        assertThat(ShortcutCatalog.find("simulation.rewindToWireChange").orElseThrow().defaultStroke())
+                .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F9, InputEvent.SHIFT_DOWN_MASK));
         assertThat(ShortcutCatalog.find("simulation.playBackward").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK));
         assertThat(ShortcutCatalog.find("simulation.keepHistory").orElseThrow().defaultStroke()).isEmpty();

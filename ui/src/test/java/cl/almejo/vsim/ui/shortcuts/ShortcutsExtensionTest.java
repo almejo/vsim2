@@ -168,9 +168,9 @@ class ShortcutsExtensionTest {
         preferences.shortcutsNode().put("file.open", "ctrl pressed J");
         EditorView later = newView();
         assertThat(later.actions().open().getValue(Action.ACCELERATOR_KEY)).isEqualTo(control(KeyEvent.VK_J));
-        bindings.assign("view.nextProblem", plain(KeyEvent.VK_F9));
+        bindings.assign("view.nextProblem", plain(KeyEvent.VK_F12));
         for (EditorView each : List.of(view, later)) {
-            assertThat(canvasKeys(each).get(plain(KeyEvent.VK_F9))).isEqualTo("shortcut.view.nextProblem");
+            assertThat(canvasKeys(each).get(plain(KeyEvent.VK_F12))).isEqualTo("shortcut.view.nextProblem");
             assertThat(canvasKeys(each).get(plain(KeyEvent.VK_F8))).isNull();
         }
     }

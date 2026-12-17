@@ -54,6 +54,7 @@ public final class RewindFeatures {
     private final JButton rewindButton;
     private final JButton rewindToClockEdgeButton;
     private final JButton rewindClockCycleButton;
+    private JMenuItem rewindClockCycleItem;
     private final HistoryMeter historyMeter = new HistoryMeter();
     private final Teardown teardown = new Teardown();
     /** The last history notice said; a newer one goes to the status bar once. */
@@ -114,8 +115,9 @@ public final class RewindFeatures {
         keepHistoryItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.keepHistory.searchTerms"));
         JMenuItem rewindItem = new JMenuItem(rewindAction());
         rewindItem.putClientProperty(Actions.SEARCH_TERMS, Messages.text("action.rewind.searchTerms"));
+        rewindClockCycleItem = new JMenuItem(rewindClockCycleAction());
         List<JMenuItem> items = List.of(keepHistoryItem, rewindItem, new JMenuItem(rewindToClockEdgeAction()),
-                new JMenuItem(rewindClockCycleAction()));
+                rewindClockCycleItem);
         int index = Arrays.asList(simulationMenu.getMenuComponents()).indexOf(steps.clockCycleItem()) + 1;
         for (JMenuItem item : items) {
             simulationMenu.insert(item, index++);
@@ -136,6 +138,11 @@ public final class RewindFeatures {
             toolBar.add(button, index++);
             teardown.add(() -> toolBar.remove(button));
         }
+    }
+
+    /** The last item of the Simulación menu this adds: «Retroceder hasta que cambie» goes right after it. */
+    JMenuItem rewindClockCycleItem() {
+        return rewindClockCycleItem;
     }
 
     Action keepHistoryAction() {

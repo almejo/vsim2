@@ -33,6 +33,8 @@ public final class StepExtension implements EditorExtension {
         teardown.add(historyNotices::dispose);
         RewindFeatures rewinds = new RewindFeatures(view, steps, historyNotices::show);
         teardown.add(rewinds::dispose);
+        WireChangeFeatures wireChange = new WireChangeFeatures(view, steps, rewinds, historyNotices::show);
+        teardown.add(wireChange::dispose);
         // after the history meter, so a step moves nothing; in the status bar because the toolbar of a 1280 px window
         // has no room for it
         teardown.add(view.statusBar().addSimulationIndicator(steps.status()));

@@ -303,10 +303,10 @@ class WaveformDragTest {
                     .isEqualTo(openDocument.latestHistory().oldest().orElseThrow().time());
             assertThat(view.statusBar().text()).contains("Es el paso más antiguo guardado");
 
-            new KeyBindings(preferences).assign("simulation.advance", KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0));
+            new KeyBindings(preferences).assign("simulation.advance", KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
             panel.axis().fit(0, 2 * END); // the newest instant in the middle of the plot
             drag(panel.plot(), 500);
-            assertThat(view.statusBar().text()).contains("Hasta aquí se ha simulado. Avanza con F9 o ▶");
+            assertThat(view.statusBar().text()).contains("Hasta aquí se ha simulado. Avanza con F12 o ▶");
             new KeyBindings(preferences).clear("simulation.advance");
             drag(panel.plot(), 300);
             drag(panel.plot(), 500);

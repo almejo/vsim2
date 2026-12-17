@@ -60,6 +60,7 @@ public final class ContextMenuFactory {
     public static JPopupMenu create(Optional<DocumentElement> target, EditorActions actions, Selection selection,
                                     Point2D gridPosition, List<ContextMenuContributor> contributors) {
         JPopupMenu menu = new JPopupMenu();
+        int leading = addLeadingGroups(menu, target, selection, gridPosition, contributors);
         boolean multiSelectionTarget = target.isPresent() && selection.size() > 1
                 && selection.contains(target.get().id());
         if (!multiSelectionTarget) {
@@ -68,7 +69,10 @@ public final class ContextMenuFactory {
             // the other kinds get their Borrar from the contributors; a note's own menu only has its own items
             menu.add(new JMenuItem(actions.delete()));
         }
-        for (ContextMenuContributor contributor : contributors) {
+        if (leading > 0 && menu.getComponentCount() > leading) {
+            menu.insert(new JPopupMenu.Separator(), leading);
+        }
+        for (ContextMenuContributor contributor : contributors.stream().filter(each -> !each.leads()).toList()) {
             int before = menu.getComponentCount();
             contributor.contribute(menu, target, selection, gridPosition);
             removeDuplicateActions(menu, before);
@@ -82,6 +86,21 @@ public final class ContextMenuFactory {
             arrange(menu, COMPONENT_LAYOUT);
         }
         return menu;
+    }
+
+    /** The groups that lead the menu, each separated from the one before; how many components they are. */
+    private static int addLeadingGroups(JPopupMenu menu, Optional<DocumentElement> target, Selection selection,
+                                        Point2D gridPosition, List<ContextMenuContributor> contributors) {
+        for (ContextMenuContributor contributor : contributors) {
+            if (contributor.leads()) {
+                int before = menu.getComponentCount();
+                contributor.contribute(menu, target, selection, gridPosition);
+                if (before > 0 && menu.getComponentCount() > before) {
+                    menu.insert(new JPopupMenu.Separator(), before);
+                }
+            }
+        }
+        return menu.getComponentCount();
     }
 
     /** Removes items added from {@code firstNew} on whose Action already appears earlier in the menu. */

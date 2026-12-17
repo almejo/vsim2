@@ -54,6 +54,9 @@ import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.MemoryMapFrame;
 import cl.almejo.vsim.core.simulation.MemoryMapRequest;
+import cl.almejo.vsim.core.simulation.NetChangeProgress;
+import cl.almejo.vsim.core.simulation.NetChangeReport;
+import cl.almejo.vsim.core.simulation.NetChangeRequest;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
 import cl.almejo.vsim.core.simulation.RewindReport;
@@ -203,6 +206,7 @@ public final class OpenDocument implements AutoCloseable {
     private final Body body;
     /** A body place's context instance path; empty is «Sin valores» (always empty for a document). */
     private volatile Optional<String> contextPath = Optional.empty();
+    private volatile long pauseRequests;
     private final Listeners<Runnable> refreshListeners = new Listeners<>();
     private final Listeners<Runnable> bodyRemovedListeners = new Listeners<>();
     private final Listeners<Consumer<InsideEditRefusedException>> refusalListeners = new Listeners<>();
@@ -1303,6 +1307,7 @@ public final class OpenDocument implements AutoCloseable {
             body.parent.pause();
             return;
         }
+        pauseRequests++;
         releaseButtons();
         simulationAtRest().pause();
     }
@@ -1572,6 +1577,38 @@ public final class OpenDocument implements AutoCloseable {
      */
     public void advanceToNextClockEdge(ClockEdgeMode mode) {
         simulationAtRest().advanceToNextClockEdge(mode);
+    }
+
+    /**
+     * «Avanzar hasta que cambie» / «Retroceder hasta que cambie» (spec 2026-12-16-hasta-que-cambie-un-cable): ignored
+     * while the simulation runs or searches ({@link SimulationThread#searchNetChange}); going back lets go of the held
+     * push buttons first, as every rewind does.
+     */
+    public void searchNetChange(NetChangeRequest request) {
+        if (request.backward()) {
+            releaseButtons();
+        }
+        simulationAtRest().searchNetChange(request);
+    }
+
+    /** Stops the search for a net's change that goes on, if any; the simulation is then where the search left it. */
+    public void stopNetChangeSearch() {
+        simulation.stopNetChangeSearch();
+    }
+
+    /** How the last search for a net's change ended, whoever asked; empty before the first and after «Reiniciar». */
+    public Optional<NetChangeReport> latestNetChange() {
+        return simulation.latestNetChange();
+    }
+
+    /** The search for a net's change that goes on and how far it is; empty while there is none. */
+    public Optional<NetChangeProgress> netChangeProgress() {
+        return simulation.netChangeProgress();
+    }
+
+    /** How many times «Pausar» was asked (by the user's button or key or by the AI); only ever grows. Any thread. */
+    public long pauseRequests() {
+        return body != null ? body.parent.pauseRequests() : pauseRequests;
     }
 
     /**

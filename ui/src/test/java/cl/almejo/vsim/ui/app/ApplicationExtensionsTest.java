@@ -244,15 +244,19 @@ class ApplicationExtensionsTest {
                     .containsExactly("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
                     "Avanzar 10 t", "Tamaño del avance…", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
-                    "Guardar historia para volver atrás",
+                    "Avanzar hasta que cambie", "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
-                    "---", "Pausar al detectar cortocircuito");
+                    "Retroceder hasta que cambie", "---", "Pausar al detectar cortocircuito");
             assertThat(view.shortcutActions().get("simulation.advance").getValue(Action.ACCELERATOR_KEY))
                     .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F7, 0));
             assertThat(view.shortcutActions().get("simulation.advanceToClockEdge").getValue(Action.ACCELERATOR_KEY))
                     .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F7, InputEvent.SHIFT_DOWN_MASK));
             assertThat(view.shortcutActions().get("simulation.advanceClockCycle").getValue(Action.ACCELERATOR_KEY))
                     .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F7, ShortcutCatalog.menuMask()));
+            assertThat(view.shortcutActions().get("simulation.advanceToWireChange").getValue(Action.ACCELERATOR_KEY))
+                    .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0));
+            assertThat(view.shortcutActions().get("simulation.rewindToWireChange").getValue(Action.ACCELERATOR_KEY))
+                    .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F9, InputEvent.SHIFT_DOWN_MASK));
         } finally {
             view.dispose();
         }

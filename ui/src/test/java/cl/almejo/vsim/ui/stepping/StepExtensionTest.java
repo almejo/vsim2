@@ -67,19 +67,19 @@ class StepExtensionTest {
                     "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
                     "Avanzar 10 t", "Tamaño del avance…", "Avanzar al próximo evento",
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
-                    "Guardar historia para volver atrás",
+                    "Avanzar hasta que cambie", "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
-                    "---", "Pausar al detectar cortocircuito");
+                    "Retroceder hasta que cambie", "---", "Pausar al detectar cortocircuito");
             int fixedStep = toolBarTexts(view.toolBar()).indexOf("Avanzar 10 t");
-            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 10)).containsExactly(
+            assertThat(toolBarTexts(view.toolBar()).subList(fixedStep - 4, fixedStep + 12)).containsExactly(
                     "Reproducir hacia atrás", "Pausar", "Iniciar", "Reiniciar", "Avanzar 10 t", "arrow", "---",
-                    "Guardar historia para volver atrás", "Retroceder un ciclo de reloj",
+                    "Guardar historia para volver atrás", "Retroceder hasta que cambie", "Retroceder un ciclo de reloj",
                     "Retroceder al flanco anterior", "Retroceder al evento anterior", "Avanzar al próximo evento",
-                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj");
+                    "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj", "Avanzar hasta que cambie");
             assertThat(view.shortcutActions()).containsKeys("simulation.stepSize",
                     "simulation.advance", "simulation.advanceToClockEdge", "simulation.advanceClockCycle",
                     "simulation.keepHistory", "simulation.rewind", "simulation.rewindToClockEdge",
-                    "simulation.rewindClockCycle");
+                    "simulation.rewindClockCycle", "simulation.advanceToWireChange", "simulation.rewindToWireChange");
         } finally {
             view.dispose();
         }
@@ -100,8 +100,9 @@ class StepExtensionTest {
                 "Avanzar 10 t")
                 .doesNotContain("Tamaño del avance…", "Avanzar al próximo evento",
                         "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
-                        "Guardar historia para volver atrás", "Retroceder al evento anterior");
-        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 9);
+                        "Avanzar hasta que cambie", "Guardar historia para volver atrás",
+                        "Retroceder al evento anterior", "Retroceder hasta que cambie");
+        assertThat(second.toolBar().getComponentCount()).isEqualTo(toolBarItems - 11);
         assertThat(second.shortcutActions()).isEmpty();
         first.dispose();
         assertThat(openDocument.historySwitchListenerCount()).isZero();
