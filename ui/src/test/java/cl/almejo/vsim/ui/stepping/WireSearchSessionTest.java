@@ -1,10 +1,7 @@
 package cl.almejo.vsim.ui.stepping;
 
-import cl.almejo.vsim.core.simulation.NetChangeProgress;
-import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.NetChangeReport.Outcome;
 import cl.almejo.vsim.core.simulation.NetChangeRequest;
-import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import org.junit.jupiter.api.Test;
 
