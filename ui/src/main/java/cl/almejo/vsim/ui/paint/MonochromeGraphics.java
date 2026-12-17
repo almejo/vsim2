@@ -11,8 +11,8 @@ import java.awt.image.ImageObserver;
  * A {@link Graphics2D} that paints into another one with every colour turned grey ({@link MonochromeScheme#grey}):
  * the safety net of «Blanco y negro» for the colours painters pick by themselves (an LED's hue, a highlight mixed from
  * a scheme colour), so no colour reaches the paper even from a painter that does not know about black and white.
- * Colours and gradients are greyed; other paints and images pass unchanged (the one image on a page, a pixel screen's, is greyed
- * by its painter).
+ * Colours and gradients are greyed; other paints and images pass unchanged (the one image on a page, a pixel screen's,
+ * is greyed by its painter).
  * Every other call goes straight to the wrapped graphics ({@link ForwardingGraphics}), so a vector destination (PDF,
  * SVG) stays vector.
  */

@@ -170,7 +170,8 @@ public final class PixelScreenPainter implements ComponentPainter {
         int side = PixelScreenLayout.pixelSide(resolved);
         int pixels = PixelScreenTypes.SEQUENCE.equals(resolved.get(PixelScreenTypes.INPUT))
                 ? Integer.parseInt((String) resolved.get(PixelScreenTypes.PIXELS_PER_WRITE)) : 1;
-        double thickness = Math.max(CURSOR_LEAST_THICKNESS / deviceScale, Math.min(CURSOR_THICKEST, side * CURSOR_SHARE));
+        double thickness = Math.max(CURSOR_LEAST_THICKNESS / deviceScale,
+                Math.min(CURSOR_THICKEST, side * CURSOR_SHARE));
         double length = Math.max(pixels * side, CURSOR_LEAST_LENGTH / deviceScale);
         double left = image.x + state.cursorColumn() * side;
         double bottom = image.y + (state.cursorRow() + 1) * side;
