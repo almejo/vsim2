@@ -38,6 +38,8 @@ public final class BundledExamples {
             example("rom-program"),
             example("ram-fill"),
             example("hola-terminal"),
+            example("dibujo-en-la-pantalla"),
+            example("mueve-el-punto"),
             example("punto-de-parada"),
             example("value-formats"),
             example("led-matrix"),

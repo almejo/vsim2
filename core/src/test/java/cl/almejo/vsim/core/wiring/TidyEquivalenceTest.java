@@ -160,7 +160,7 @@ class TidyEquivalenceTest {
     void theGeneratorMakesEveryKindOfMess() throws Exception {
         int[] totals = new int[9];
         List<Example> examples = examples();
-        for (int seed = 0; seed < 60; seed++) {
+        for (int seed = 0; seed < 90; seed++) {
             CircuitDocument document = cleanCopyOf(examples.get(seed % examples.size()));
             MessyCircuits.Mess mess = MessyCircuits.mess(document, registryFor(document), new Random(seed));
             totals[0] += mess.stubs();
@@ -396,13 +396,18 @@ class TidyEquivalenceTest {
      * every component's visible state sampled while the circuit runs, its switches clicked one after another.
      */
     /**
-     * A Terminal's state carries a number unique to each behaviour (so a restarted screen never looks like an older
-     * one); two engines on the same circuit therefore never agree on it, and only the rest is compared.
+     * A Terminal's or a pixel screen's state carries a number unique to each behaviour (so a restarted screen never
+     * looks like an older one); two engines on the same circuit therefore never agree on it, and only the rest is
+     * compared.
      */
     private static VisibleState withoutOwner(VisibleState state) {
         if (state instanceof VisibleState.TerminalState terminal) {
             return new VisibleState.TerminalState(0, terminal.version(), terminal.frame(), terminal.externalGlyphs(),
                     terminal.glyphs());
+        }
+        if (state instanceof VisibleState.PixelScreenState screen) {
+            return new VisibleState.PixelScreenState(0, screen.version(), screen.image(), screen.cursorColumn(),
+                    screen.cursorRow(), screen.outOfRange());
         }
         return state;
     }

@@ -41,6 +41,8 @@ public final class BundledCircuits {
         builders.put("rom-program", MemoryExamples::romProgram);
         builders.put("ram-fill", MemoryExamples::ramFill);
         builders.put("hola-terminal", TerminalExamples::holaTerminal);
+        builders.put("dibujo-en-la-pantalla", PixelExamples::drawing);
+        builders.put("mueve-el-punto", PixelExamples::movingPoint);
         builders.put("punto-de-parada", BreakpointExamples::puntoDeParada);
         builders.put("value-formats", ValueFormatExamples::valueFormats);
         builders.put("led-matrix", MatrixExamples::heart);
