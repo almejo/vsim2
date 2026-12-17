@@ -1,5 +1,8 @@
 package cl.almejo.vsim.mcp.tools;
 
+import cl.almejo.vsim.core.simulation.NetChangeReport;
+
+import java.util.Arrays;
 import java.util.Map;
 
 /** Schema pieces most tools share. */
@@ -87,8 +90,7 @@ final class Common {
                         + "value on each side of the change, forward in time")
                 .property("outcome", Schema.enumeration("FOUND; STABLE: nothing left to happen; PAUSED: a part "
                         + "paused; LIMIT: too long with no change; STOPPED: budget ran out; NOTHING_EARLIER: going "
-                        + "back", java.util.List.of("FOUND", "STABLE", "PAUSED", "LIMIT", "STOPPED",
-                        "NOTHING_EARLIER")))
+                        + "back", Arrays.stream(NetChangeReport.Outcome.values()).map(Enum::name).toList()))
                 .property("found", Schema.integer("Changes found by the amount of searches"))
                 .property("before", Schema.anyObject())
                 .property("after", Schema.anyObject())

@@ -24,7 +24,6 @@ import cl.almejo.vsim.core.simulation.TerminalReading;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
-import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.PinRef;
 import cl.almejo.vsim.core.simulation.InstancePath;
@@ -52,7 +51,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -69,7 +67,7 @@ final class SimulationHostSupport {
     /** A request handed to the simulation thread, with what the receipt needs to be written. */
     private record Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
                            List<SimulationReceipt.ObservedPin> observed, boolean withHistory,
-                           AtomicReference<SimulationReceipt.WireChange> wireChange) {
+                           CompletableFuture<Optional<SimulationReceipt.WireChange>> wireChange) {
 
         Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
                 List<SimulationReceipt.ObservedPin> observed) {
@@ -78,7 +76,8 @@ final class SimulationHostSupport {
 
         Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
                 List<SimulationReceipt.ObservedPin> observed, boolean withHistory) {
-            this(report, eventBudget, asked, observed, withHistory, new AtomicReference<>());
+            this(report, eventBudget, asked, observed, withHistory,
+                    CompletableFuture.completedFuture(Optional.empty()));
         }
     }
 
@@ -168,8 +167,10 @@ final class SimulationHostSupport {
             SimulationReceipt withHistory = combined.history() == null ? receipt
                     : receipt.withHistory(HistoryStatus.of(combined.history(),
                             pending.document().historyLimits()));
-            SimulationReceipt.WireChange wireChange = pending.started().wireChange().get();
-            result.complete(wireChange == null ? withHistory : withHistory.withWireChange(wireChange));
+            // the report is in, and the wire change is derived from the same search: it is complete already
+            Optional<SimulationReceipt.WireChange> wireChange = pending.started().wireChange()
+                    .getNow(Optional.empty());
+            result.complete(wireChange.map(withHistory::withWireChange).orElse(withHistory));
         } catch (RuntimeException exception) {
             result.completeExceptionally(exception);
         }
@@ -304,25 +305,27 @@ final class SimulationHostSupport {
         PinReference pin = request.pin();
         NetChangeRequest search = new NetChangeRequest(watchedNet(document, pin),
                 pin.elementId() + "." + pin.pinName(), request.kind().backward());
-        Started started = new Started(null, request.eventBudget(), List.of(), List.of(), request.kind().backward());
-        CompletableFuture<RequestReport> report = document.requestHistorySummary().thenCompose(history ->
+        CompletableFuture<WireSearch> searched = document.requestHistorySummary().thenCompose(history ->
                 document.searchNetChangeWithin(search, (int) request.amount(), request.eventBudget())
-                        .thenApply(run -> wireChangeOf(run, history.enabled(), request, started.wireChange())));
-        return new Started(report, request.eventBudget(), List.of(), List.of(), request.kind().backward(),
-                started.wireChange());
+                        .thenApply(run -> wireSearchOf(run, history.enabled(), request)));
+        return new Started(searched.thenApply(WireSearch::report), request.eventBudget(), List.of(), List.of(),
+                request.kind().backward(), searched.thenApply(WireSearch::change));
+    }
+
+    /** How a search for a wire's change ended: the report of the request and what the receipt says of the change. */
+    private record WireSearch(RequestReport report, Optional<SimulationReceipt.WireChange> change) {
     }
 
     /**
-     * The report of a search run, its outcome kept in {@code change}. A going back that moved nowhere is refused
+     * The report of a search run with its outcome as the receipt tells it. A going back that moved nowhere is refused
      * clearly (history off, or nothing earlier at the first search); some found before running out is a success.
      */
-    private static RequestReport wireChangeOf(NetChangeRun run, boolean historyWasOn,
-                                              SimulationRequest.WireChange request,
-                                              AtomicReference<SimulationReceipt.WireChange> change) {
+    private static WireSearch wireSearchOf(NetChangeRun run, boolean historyWasOn,
+                                           SimulationRequest.WireChange request) {
         RequestReport report = run.report();
         if (run.last().isEmpty()) {
             if (report.status() != RequestReport.Status.COMPLETED) {
-                return report; // running: the receipt says so
+                return new WireSearch(report, Optional.empty()); // running: the receipt says so
             }
             throw new AutomationException(AutomationError.NOT_ALLOWED, request.kind().backward() && !historyWasOn
                     ? "The history is off, so there is nothing to go back to: switch it on with vsim_simulation "
@@ -336,9 +339,8 @@ final class SimulationHostSupport {
                     + "(nothing earlier saved in the history, which starts at time " + last.time() + "); step "
                     + "forward to record more", Map.of("time", last.time()));
         }
-        change.set(new SimulationReceipt.WireChange(last.outcome(), run.found(),
-                SignalValue.of(request.pin(), last.before()), SignalValue.of(request.pin(), last.after())));
-        return report;
+        return new WireSearch(report, Optional.of(new SimulationReceipt.WireChange(last.outcome(), run.found(),
+                SignalValue.of(request.pin(), last.before()), SignalValue.of(request.pin(), last.after()))));
     }
 
     /**
@@ -356,23 +358,13 @@ final class SimulationHostSupport {
                 || !found.wires().isEmpty()).orElseThrow(() -> new AutomationException(AutomationError.NOT_ALLOWED,
                 "Pin " + pin.pinName() + " of " + pin.elementId() + " is joined to no wire, so there is no wire to "
                         + "watch", Map.of("elementId", pin.elementId())));
-        if (!isDriven(document, net)) {
+        if (!NetSummaries.isDriven(document, net)) {
             throw new AutomationException(AutomationError.NOT_ALLOWED, "Nothing drives the wire of pin "
                     + pin.pinName() + " of " + pin.elementId() + ", so it cannot change", Map.of("elementId",
                     pin.elementId()));
         }
         String netId = net.id().value();
         return document.contextPath().map(path -> InstancePath.child(path, netId)).orElse(netId);
-    }
-
-    /** Whether an output or a bidirectional pin touches {@code net} (a net with a wire is asked of its summary). */
-    private static boolean isDriven(OpenDocument document, Net net) {
-        if (!net.wires().isEmpty()) {
-            return NetSummaries.isDriven(document, net.wires().iterator().next());
-        }
-        return net.pins().stream().anyMatch(touching -> component(document, touching.componentId().value())
-                .map(component -> typeOf(document, component).pin(touching.pinIndex()).direction()
-                        != PinDirection.INPUT).orElse(false));
     }
 
     /**

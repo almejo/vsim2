@@ -50,9 +50,15 @@ public final class NetSummaries {
 
     /** Whether an output (or, with no output, a bidirectional pin) touches the net of {@code wire}. */
     public static boolean isDriven(OpenDocument document, ElementId wire) {
-        return forWire(document, wire, SimulationSnapshot.EMPTY)
-                .map(summary -> !summary.drivers().isEmpty())
-                .orElse(false);
+        return document.netlist().netForWire(wire).map(net -> isDriven(document, net)).orElse(false);
+    }
+
+    /** Whether an output (or, with no output, a bidirectional pin) touches {@code net}, with or without wires. */
+    public static boolean isDriven(OpenDocument document, Net net) {
+        NetSummary summary = new Builder(document, net, SimulationSnapshot.EMPTY,
+                () -> TopLevelNets.of(document.document(), document.netlist(), document.registry()),
+                () -> InstanceNames.names(document.document().components(), document.document())).summary();
+        return !summary.drivers().isEmpty();
     }
 
     /**

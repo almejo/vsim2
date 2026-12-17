@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.simulation.NetChangeProgress;
 import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.NetChangeReport.Outcome;
 import cl.almejo.vsim.core.simulation.NetChangeRequest;
+import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.simulation.StepResult;
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.value.Value;
@@ -73,6 +74,14 @@ class NetChangeTextTest {
         assertThat(NetChangeText.of(report(BACKWARD, Outcome.NOTHING_EARLIER, 2_000))).contains(
                 "“Lleno” does not change earlier in the saved history (since t = 2,000). The simulation did not "
                         + "move.");
+    }
+
+    /** The texts say «un millón» / «a million» in words: they must follow the limit the search really has. */
+    @Test
+    void theLimitInTheTextsIsTheOneTheSearchHas() {
+        assertThat(SimulationEngine.CLOCK_EDGE_TIME_BUDGET)
+                .as("if the limit changes, so do wireChange.notice.limit (both bundles) and the docs saying it")
+                .isEqualTo(1_000_000);
     }
 
     @Test
