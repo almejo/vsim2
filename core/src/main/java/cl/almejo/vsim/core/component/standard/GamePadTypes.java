@@ -35,7 +35,9 @@ public final class GamePadTypes {
     public static final String BUS_PIN = "buttons";
 
     /** The part's box, for the painter: pins are on its right edge, the buttons' drawing on the rest. */
-    public static final GridSize SIZE = new GridSize(12, 10);
+    public static final GridSize SIZE = new GridSize(15, 12);
+    /** The row of the first of the eight pins: below the title bar. */
+    private static final int FIRST_PIN_ROW = 3;
 
     private static final ParameterSpec OUTPUT_PARAMETER = ParameterSpec.choice(OUTPUT, BUS, List.of(BUS, PINS));
 
@@ -53,7 +55,7 @@ public final class GamePadTypes {
         List<PinSpec> pins = new ArrayList<>();
         if (PINS.equals(resolved.get(OUTPUT))) {
             for (int index = 0; index < WIDTH; index++) {
-                pins.add(PinSpec.output(BUTTON_NAMES.get(index), SIZE.width(), index + 1));
+                pins.add(PinSpec.output(BUTTON_NAMES.get(index), SIZE.width(), FIRST_PIN_ROW + index));
             }
         } else {
             pins.add(PinSpec.output(BUS_PIN, SIZE.width(), SIZE.height() / 2, WIDTH));

@@ -100,6 +100,19 @@ class WindowTabsTest {
     }
 
     @Test
+    void hidingATabTakesTheKeyboardFromTheControlPlayedInIt() {
+        OpenDocument first = newDocument();
+        EditorView view = tabs.addTab(first, Optional.empty());
+        view.captureKeyboard(place(first, StandardComponentTypes.GAME_PAD, 10, 10, Map.of()));
+        assertThat(view.gamePadPlay().isPlaying()).isTrue();
+
+        tabs.addTab(newDocument(), Optional.empty());
+
+        assertThat(view.gamePadPlay().isPlaying()).isFalse();
+        assertThat(view.keyboardCapture().captured()).isEmpty();
+    }
+
+    @Test
     void thePlusAndADoubleClickOnTheEmptyStripOpenANewCircuitTab() {
         host.onNewTab = () -> tabs.addTab(newDocument(), Optional.empty());
         tabs.addTab(newDocument(), Optional.empty());

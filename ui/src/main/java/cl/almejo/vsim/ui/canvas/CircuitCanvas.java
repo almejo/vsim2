@@ -2285,6 +2285,10 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
 
         @Override
         public void keyReleased(KeyEvent event) {
+            if (host.takeKey(CircuitCanvas.this, event)) {
+                event.consume();
+                return;
+            }
             if (event.getKeyCode() == KeyEvent.VK_SPACE) {
                 boolean tapped = spaceDown && !pannedWithSpace;
                 spaceDown = false;

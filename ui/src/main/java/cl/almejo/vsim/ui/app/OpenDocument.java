@@ -75,6 +75,7 @@ import cl.almejo.vsim.core.simulation.history.RewindKind;
 import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
+import cl.almejo.vsim.ui.gamepad.HeldGamePads;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.waveform.ProbeNames;
 import org.slf4j.Logger;
@@ -152,6 +153,9 @@ public final class OpenDocument implements AutoCloseable {
     private final Map<ElementId, Value> unpublishedValues = new ConcurrentHashMap<>();
     /** The push buttons pressed and not yet let go (simulation ids), by any pane, window or place of this document. */
     private final Set<String> heldButtons = new LinkedHashSet<>();
+    /** What the mouse and the keys hold of each «Control de juego» (simulation ids), as {@link #heldButtons}. */
+    private final HeldGamePads heldGamePads =
+            new HeldGamePads((pad, held) -> simulationAtRest().holdButtons(pad, held));
     private long netlistToken = -1;
     /** Whether {@link #netlist} is the compiled circuit, not the empty stand-in a failed compile left. */
     private boolean netlistCompiled;
@@ -1257,6 +1261,32 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /**
+     * {@code hand} (the mouse of a pane, the keys of a window) holds button {@code button} of «Control de juego»
+     * {@code componentId}, with whatever the other hands hold of it. Like {@link #pressButton}, never an edit, and let
+     * go by {@link #releaseButtons} too.
+     */
+    public void pressGamePad(ElementId componentId, Object hand, int button) {
+        if (!showsNoValues()) {
+            circuit().heldGamePads.press(flatId(componentId), hand, button);
+        }
+    }
+
+    /** {@code hand} lets go of button {@code button}; nothing happens when it does not hold it. */
+    public void releaseGamePad(Object hand, int button) {
+        circuit().heldGamePads.release(hand, button);
+    }
+
+    /** {@code hand} lets go of every button it holds. */
+    public void releaseGamePads(Object hand) {
+        circuit().heldGamePads.releaseAll(hand);
+    }
+
+    /** Every hand lets go of «Control de juego» {@code componentId} (Esc). */
+    public void releaseWholeGamePad(ElementId componentId) {
+        circuit().heldGamePads.releasePad(flatId(componentId));
+    }
+
+    /**
      * Bytes typed into the part simulated as {@code componentId} (a Teclado with the keyboard captured): queued to the
      * simulation thread like a click, also while paused (as a step). Not an edit (no undo step, not modified).
      * Completes off the EDT with how many bytes the part took; never wait for it on the EDT.
@@ -1286,10 +1316,11 @@ public final class OpenDocument implements AutoCloseable {
         }
     }
 
-    /** Lets go every push button still held (the simulation pauses or restarts), so none stays stuck at 1. */
+    /** Lets go every push button and «Control de juego» still held (the simulation pauses or restarts). */
     public void releaseButtons() {
         OpenDocument main = circuit();
         List.copyOf(main.heldButtons).forEach(main::releaseButtonAt);
+        main.heldGamePads.releaseEverything();
     }
 
     /** Iniciar: runs the simulation. */
@@ -2156,6 +2187,7 @@ public final class OpenDocument implements AutoCloseable {
             hasClock = circuit.components().stream()
                     .anyMatch(component -> component.type().id().equals(StandardComponentTypes.CLOCK));
             simulationAtRest().update(circuit, channelsFor(circuit));
+            heldGamePads.follow(circuit);
         } catch (RuntimeException exception) {
             LOGGER.error("Could not prepare {} for simulation", displayName(), exception);
             probeNets = Map.of();
