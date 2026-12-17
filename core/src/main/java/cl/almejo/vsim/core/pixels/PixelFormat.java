@@ -29,6 +29,14 @@ public record PixelFormat(int bits, Palette palette) {
         return bits == DIRECT_BITS ? direct(number) : palette.color(number);
     }
 
+    /**
+     * The bits of a number that count. An image published before a change to fewer bits has larger numbers for a
+     * moment: without the rest of their bits they are numbers of this format.
+     */
+    public int numberMask() {
+        return (1 << bits) - 1;
+    }
+
     private static int direct(int number) {
         return Palette.rgb(Palette.spread(number >>> 11 & 0x1F, 0x1F), Palette.spread(number >>> 5 & 0x3F, 0x3F),
                 Palette.spread(number & 0x1F, 0x1F));

@@ -163,6 +163,30 @@ class PixelScreenToolTipsTest {
                 .hasValue("3 puntos fuera de la pantalla; el último, X = 200, Y = 10");
     }
 
+    /** A point of the grid where {@code part} has its last pixel. */
+    private Point2D onTheLastPixelOf(Component part) {
+        return find(part, point -> PixelScreenLayout.pixelAt(registry.typeOf(part), part, point)
+                .equals(Optional.of(new PixelScreenLayout.Pixel(15, 7))));
+    }
+
+    @Test
+    void anImagePublishedBeforeTheScreenGrewSaysNothing() {
+        Component part = place();
+        SimulationSnapshot before = running(part, state(new PixelRows(8, 8, 1), OutOfRange.NONE));
+
+        assertThat(PixelScreenToolTips.at(document, registry, before, onTheLastPixelOf(part), ZOOM)).isEmpty();
+    }
+
+    @Test
+    void aNumberPublishedBeforeTheBitsWereFewerIsReadAsItIsDrawn() {
+        Component part = place();
+        PixelRows rows = new PixelRows(16, 8, 4);
+        rows.write(7, 15, 13, false);
+
+        assertThat(PixelScreenToolTips.at(document, registry, running(part, state(rows, OutOfRange.NONE)),
+                onTheLastPixelOf(part), ZOOM)).hasValue("Columna 15, fila 7 · número 1 · color #FFFFFF");
+    }
+
     @Test
     void withoutASimulationThereIsNothingToSay() {
         Component part = place();

@@ -58,7 +58,7 @@ public record CircuitView(DocumentId document, DocumentVersion version, String n
      * diagram is read whole with the machine reader). {@code mirrored}: only when true (absent means not mirrored),
      * the part is flipped left to right inside its box before the rotation: its box is the same, its pins are where
      * the flip puts them (the pins list already says where). {@code pixelScreen}: only for a running «Pantalla de
-     * píxeles», what it shows besides its pixels (those are never given).
+     * píxeles», what it shows besides its pixels (those are in its picture, not here).
      */
     public record PartView(String id, String typeId, String label, GridPoint position, String rotation,
                            Map<String, Object> parameters, Bounds bounds, List<PinView> pins,
@@ -97,7 +97,19 @@ public record CircuitView(DocumentId document, DocumentVersion version, String n
      * {@code cursorRow}, both −1 when that is nowhere), the writes since it was blank and the points written
      * {@code outside} the image since it was cleared.
      */
-    public record PixelScreenView(int width, int height, int cursorColumn, int cursorRow, long writes, long outside) {
+    public record PixelScreenView(int width, int height, int cursorColumn, int cursorRow, long writes,
+                                  PointsOutsideView outside) {
+
+        public PixelScreenView {
+            Objects.requireNonNull(outside, "outside");
+        }
+    }
+
+    /**
+     * The points written outside a pixel screen's image: how many, and the X and Y of the last one, each −1 when it was
+     * not defined (both without any point).
+     */
+    public record PointsOutsideView(long count, int lastX, int lastY) {
     }
 
     /**

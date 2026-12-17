@@ -45,7 +45,18 @@ class PixelScreenReadTest {
         rows.write(0, 0, 1, false);
         simulate(part, new PixelScreenState(1, 3, rows.share(), 5, 2, new OutOfRange(3, 200, 10), 42));
 
-        assertThat(read(part).pixelScreen()).hasValue(new CircuitView.PixelScreenView(16, 8, 5, 2, 42, 3));
+        assertThat(read(part).pixelScreen()).hasValue(new CircuitView.PixelScreenView(16, 8, 5, 2, 42,
+                new CircuitView.PointsOutsideView(3, 200, 10)));
+    }
+
+    @Test
+    void theCoordinateOfThePointOutsideThatWasNotDefinedIsMinusOne() {
+        Component part = screen();
+        simulate(part, new PixelScreenState(1, 3, new PixelRows(16, 8, 1).share(), 0, 0,
+                new OutOfRange(1, OutOfRange.UNKNOWN, 10), 1));
+
+        assertThat(read(part).pixelScreen().orElseThrow().outside())
+                .isEqualTo(new CircuitView.PointsOutsideView(1, -1, 10));
     }
 
     @Test

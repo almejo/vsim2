@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.VisibleState.PixelScreenState;
 import cl.almejo.vsim.core.component.standard.PixelScreenPinout;
 import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.document.Component;
@@ -34,6 +35,15 @@ public final class PixelScreenLayout {
     }
 
     /**
+     * {@code state} when it has an image of the size {@code resolved} gives: one published before a change of size is
+     * not shown, nor asked about its pixels.
+     */
+    public static Optional<PixelScreenState> shownState(VisibleState state, Map<String, Object> resolved) {
+        return state instanceof PixelScreenState screen && screen.image().width() == width(resolved)
+                && screen.image().height() == height(resolved) ? Optional.of(screen) : Optional.empty();
+    }
+
+    /**
      * The pixel of {@code component}, a pixel screen of {@code type} (with its parameters), under {@code gridPosition}
      * in the circuit, whatever its rotation; empty outside its image.
      */
@@ -61,7 +71,7 @@ public final class PixelScreenLayout {
     }
 
     static boolean hasPointsOutside(VisibleState state) {
-        return state instanceof VisibleState.PixelScreenState screen && screen.outOfRange().count() > 0;
+        return state instanceof PixelScreenState screen && screen.outOfRange().count() > 0;
     }
 
     /**

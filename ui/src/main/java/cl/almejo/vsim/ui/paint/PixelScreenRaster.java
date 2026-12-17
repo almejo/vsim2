@@ -120,8 +120,7 @@ public final class PixelScreenRaster {
     }
 
     private void convert(PixelImage image, int row) {
-        // an image published before a change of bits may have larger numbers for a moment: they wrap
-        int mask = colors.length - 1;
+        int mask = format.numberMask();
         boolean anyUnknown = false;
         for (int column = 0; column < line.length; column++) {
             boolean unknown = image.unknown(column, row);

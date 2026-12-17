@@ -91,7 +91,7 @@ public final class PixelScreenPainter implements ComponentPainter {
         double deviceScale = deviceScale(graphics);
         TerminalPainter.paintBodyAround(graphics, outline, scheme, inside(image, deviceScale));
         PixelFormat format = PixelScreenTypes.format(resolved);
-        Optional<PixelScreenState> shown = shownState(state, resolved);
+        Optional<PixelScreenState> shown = PixelScreenLayout.shownState(state, resolved);
         if (shown.isPresent()) {
             PixelScreenPicture.paint(graphics, image, shown.get(), format, scheme, raster);
         } else {
@@ -113,13 +113,6 @@ public final class PixelScreenPainter implements ComponentPainter {
 
     private static int grey(int rgb) {
         return MonochromeScheme.grey(new Color(rgb)).getRGB();
-    }
-
-    /** The state when it has an image of this size: one published before a change of size is not shown. */
-    private static Optional<PixelScreenState> shownState(VisibleState state, Map<String, Object> resolved) {
-        return state instanceof PixelScreenState screen && screen.image().width() == PixelScreenLayout.width(resolved)
-                && screen.image().height() == PixelScreenLayout.height(resolved) ? Optional.of(screen)
-                : Optional.empty();
     }
 
     /** {@code image} less what its edge may leave uncovered when it goes to whole device pixels. */
@@ -153,7 +146,7 @@ public final class PixelScreenPainter implements ComponentPainter {
                 }
             }
         }
-        graphics.setColor(new Color(format.colorOf((1 << format.bits()) - 1)));
+        graphics.setColor(new Color(format.colorOf(format.numberMask())));
         graphics.fill(figure);
     }
 

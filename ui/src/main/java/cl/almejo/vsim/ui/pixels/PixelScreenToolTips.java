@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.pixels;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
-import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.PixelScreenState;
 import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -38,7 +37,7 @@ public final class PixelScreenToolTips {
         if (state.image().unknown(column, row)) {
             return Messages.format("pixelScreen.tooltip.unknown", String.valueOf(column), String.valueOf(row));
         }
-        int number = state.image().number(column, row);
+        int number = state.image().number(column, row) & format.numberMask();
         String shown = format.bits() > DECIMAL_ONLY_BITS ? number + String.format(" (0x%04X)", number)
                 : String.valueOf(number);
         return Messages.format("pixelScreen.tooltip.pixel", String.valueOf(column), String.valueOf(row), shown,
@@ -78,13 +77,15 @@ public final class PixelScreenToolTips {
         return Optional.empty();
     }
 
-    private static Optional<String> textOf(ComponentType type, Component component, VisibleState.PixelScreenState state,
+    /** Nothing about the pixels of an image published before a change of size: they are not where the part has them. */
+    private static Optional<String> textOf(ComponentType type, Component component, PixelScreenState state,
                                            Point2D gridPosition, double pixelsPerGridUnit) {
         if (PixelScreenLayout.isOnOutsideMark(type, component, state, gridPosition, pixelsPerGridUnit)) {
             return Optional.of(outside(state.outOfRange()));
         }
         Map<String, Object> resolved = type.resolveParameters(component.parameters());
-        return PixelScreenLayout.pixelAt(type, component, gridPosition)
+        return PixelScreenLayout.shownState(state, resolved)
+                .flatMap(shown -> PixelScreenLayout.pixelAt(type, component, gridPosition))
                 .map(under -> pixel(state, PixelScreenTypes.format(resolved), under.column(), under.row()));
     }
 }

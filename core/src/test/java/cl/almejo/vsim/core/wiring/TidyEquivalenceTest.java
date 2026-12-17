@@ -400,14 +400,15 @@ class TidyEquivalenceTest {
      * looks like an older one); two engines on the same circuit therefore never agree on it, and only the rest is
      * compared.
      */
-    private static VisibleState withoutOwner(VisibleState state) {
+    private static Object withoutOwner(VisibleState state) {
         if (state instanceof VisibleState.TerminalState terminal) {
             return new VisibleState.TerminalState(0, terminal.version(), terminal.frame(), terminal.externalGlyphs(),
                     terminal.glyphs());
         }
         if (state instanceof VisibleState.PixelScreenState screen) {
-            return new VisibleState.PixelScreenState(0, screen.version(), screen.image(), screen.cursorColumn(),
-                    screen.cursorRow(), screen.outOfRange());
+            // in full: two states with the same owner and version are equal whatever they show
+            return List.of(screen.version(), screen.image(), screen.cursorColumn(), screen.cursorRow(),
+                    screen.outOfRange(), screen.writes());
         }
         return state;
     }
@@ -426,7 +427,7 @@ class TidyEquivalenceTest {
                 .map(component -> component.id().value())
                 .sorted()
                 .toList();
-        List<Map<String, VisibleState>> samples = new ArrayList<>();
+        List<Map<String, Object>> samples = new ArrayList<>();
         int clicks = 0;
         for (long time = SAMPLE_PERIOD; time <= SIMULATED_TIME; time += SAMPLE_PERIOD) {
             engine.runUntil(time);
@@ -434,7 +435,7 @@ class TidyEquivalenceTest {
                 engine.interact(switches.get(clicks++ % switches.size()));
             }
             SimulationSnapshot snapshot = engine.snapshot();
-            Map<String, VisibleState> sample = new LinkedHashMap<>();
+            Map<String, Object> sample = new LinkedHashMap<>();
             for (Component component : document.components()) {
                 sample.put(component.id().value(), withoutOwner(snapshot.componentState(component.id().value())));
             }

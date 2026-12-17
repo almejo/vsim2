@@ -82,7 +82,7 @@ class BehaviorStateCompletenessTest {
                     keyboard.size(), keyboard.cursor());
             case VisibleState.TerminalState terminal -> shownScreen(terminal);
             case VisibleState.PixelScreenState screen -> List.of(screen.image(), screen.cursorColumn(),
-                    screen.cursorRow(), screen.outOfRange());
+                    screen.cursorRow(), screen.outOfRange(), screen.writes());
             case VisibleState.UartState uart -> List.of(uart.registers(), uart.received(),
                     uart.screen().map(BehaviorStateCompletenessTest::shownScreen));
             default -> state;
