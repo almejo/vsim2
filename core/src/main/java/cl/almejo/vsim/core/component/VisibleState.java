@@ -77,14 +77,21 @@ public sealed interface VisibleState {
      * ({@code cursorColumn} and {@code cursorRow}, both −1 when that is nowhere: X, Y outside or undefined) and the
      * points written outside since it was cleared. {@code owner} is a number unique to the behaviour that published it
      * and {@code version} grows with each of its changes. Equality and hash use those two only, never the pixels: the
-     * canvas compares the states of every repaint.
+     * canvas compares the states of every repaint. {@code writes} counts the writes since the image was blank, the
+     * ones that landed outside included; it is what the AI reads besides the cursor, never the pixels.
      */
     record PixelScreenState(long owner, long version, PixelImage image, int cursorColumn, int cursorRow,
-                            OutOfRange outOfRange) implements VisibleState {
+                            OutOfRange outOfRange, long writes) implements VisibleState {
 
         public PixelScreenState {
             Objects.requireNonNull(image, "image");
             Objects.requireNonNull(outOfRange, "outOfRange");
+        }
+
+        /** A state that has seen no write: what a painter's test needs. */
+        public PixelScreenState(long owner, long version, PixelImage image, int cursorColumn, int cursorRow,
+                                OutOfRange outOfRange) {
+            this(owner, version, image, cursorColumn, cursorRow, outOfRange, 0);
         }
 
         @Override

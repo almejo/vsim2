@@ -176,7 +176,18 @@ public final class CircuitReader {
                 component.rotation().name(), parameters, boundsOf(component, source), pins,
                 SubcircuitTypes.definitionIdOf(component.typeId())
                 .map(definition -> component.appearance().isPresent()),
-                machine(source, component), component.mirrored() ? Optional.of(true) : Optional.empty());
+                machine(source, component), component.mirrored() ? Optional.of(true) : Optional.empty(),
+                pixelScreen(source, component));
+    }
+
+    /** What a running pixel screen shows, for the AI; empty for every other part and while nothing runs. */
+    private static Optional<CircuitView.PixelScreenView> pixelScreen(ReadSource source, Component component) {
+        VisibleState shown = source.snapshot().componentState(component.id().value());
+        if (!(shown instanceof VisibleState.PixelScreenState state)) {
+            return Optional.empty();
+        }
+        return Optional.of(new CircuitView.PixelScreenView(state.image().width(), state.image().height(),
+                state.cursorColumn(), state.cursorRow(), state.writes(), state.outOfRange().count()));
     }
 
     /** What a state machine piece is, for the AI; empty for every other part. */

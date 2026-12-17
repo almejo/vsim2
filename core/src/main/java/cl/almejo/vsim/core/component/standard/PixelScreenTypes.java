@@ -105,11 +105,12 @@ public final class PixelScreenTypes {
             ParameterSpec.choice(PIXELS_PER_WRITE, "1", List.of("1", "2", "4", "8")).visibleWhen(INPUT, SEQUENCE)
                     .inGroup(GROUP_DATA),
             StandardParameters.EDGE.inGroup(GROUP_DATA),
+            ParameterSpec.choice(SCALE, "2", List.of("1", "2", "4", "8")).inGroup(GROUP_APPEARANCE),
+            ParameterSpec.bool(SHOW_CURSOR, false).asDisplayOnly().inGroup(GROUP_APPEARANCE),
+            // last: the swatches of the own palette (a row of the inspector) come right under it
             ParameterSpec.choice(PALETTE, PALETTE_GREYS, PALETTES).asDisplayOnly().inGroup(GROUP_APPEARANCE),
             ParameterSpec.text(OWN_PALETTE, OwnPalette.DEFAULT, OwnPalette::normalize).asDisplayOnly().asHidden()
-                    .inGroup(GROUP_APPEARANCE),
-            ParameterSpec.choice(SCALE, "2", List.of("1", "2", "4", "8")).inGroup(GROUP_APPEARANCE),
-            ParameterSpec.bool(SHOW_CURSOR, false).asDisplayOnly().inGroup(GROUP_APPEARANCE));
+                    .inGroup(GROUP_APPEARANCE));
 
     private PixelScreenTypes() {
     }

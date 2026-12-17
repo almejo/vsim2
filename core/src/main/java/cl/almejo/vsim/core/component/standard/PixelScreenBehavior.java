@@ -33,7 +33,7 @@ final class PixelScreenBehavior implements Behavior {
     private static final int NOWHERE = -1;
 
     /** A screen at one instant («volver atrás»): it shares the rows nobody wrote since. */
-    record State(PixelImage image, int cursorColumn, int cursorRow, OutOfRange outOfRange, Value clock)
+    record State(PixelImage image, int cursorColumn, int cursorRow, OutOfRange outOfRange, Value clock, long writes)
             implements SharingBehaviorState {
 
         /** Rough bytes of the state besides its image. */
@@ -70,6 +70,8 @@ final class PixelScreenBehavior implements Behavior {
     private int cursorColumn;
     private int cursorRow;
     private OutOfRange outOfRange = OutOfRange.NONE;
+    /** The writes since the image was blank: «Reiniciar» and CLR start it again, the outside ones count. */
+    private long writes;
     /** Grows with every change of what is shown, restores included, so two images never have the same one. */
     private long version;
     private PixelScreenState published;
@@ -88,6 +90,7 @@ final class PixelScreenBehavior implements Behavior {
             cursorColumn = screen.cursorColumn - screen.cursorColumn % settings.pixelsPerWrite();
             cursorRow = screen.cursorRow;
             outOfRange = screen.outOfRange;
+            writes = screen.writes;
         }
     }
 
@@ -151,6 +154,7 @@ final class PixelScreenBehavior implements Behavior {
         if (cursorColumn == NOWHERE) {
             outOfRange = outOfRange.plus(coordinate(context, PixelScreenPinout.COLUMN),
                     coordinate(context, PixelScreenPinout.ROW));
+            writes++;
             version++;
         } else {
             writePixels(context.input(PixelScreenPinout.DATA));
@@ -165,6 +169,7 @@ final class PixelScreenBehavior implements Behavior {
             boolean unknown = data.conflict() || (data.highImpedanceMask() >>> shift & mask) != 0;
             rows.write(cursorRow, cursorColumn + pixel, (int) (data.bits() >>> shift & mask), unknown);
         }
+        writes++;
         version++;
     }
 
@@ -193,15 +198,16 @@ final class PixelScreenBehavior implements Behavior {
         if (!settings.byCoordinates()) {
             moveCursor(0, 0);
         }
-        if (rows.clear() || outOfRange.count() > 0) {
+        if (rows.clear() || outOfRange.count() > 0 || writes > 0) {
             outOfRange = OutOfRange.NONE;
+            writes = 0;
             version++;
         }
     }
 
     @Override
     public BehaviorState saveState() {
-        return new State(rows.share(), cursorColumn, cursorRow, outOfRange, edge.previousClock());
+        return new State(rows.share(), cursorColumn, cursorRow, outOfRange, edge.previousClock(), writes);
     }
 
     @Override
@@ -211,6 +217,7 @@ final class PixelScreenBehavior implements Behavior {
         cursorColumn = saved.cursorColumn();
         cursorRow = saved.cursorRow();
         outOfRange = saved.outOfRange();
+        writes = saved.writes();
         edge.restorePreviousClock(saved.clock());
         version++;
     }
@@ -218,7 +225,8 @@ final class PixelScreenBehavior implements Behavior {
     @Override
     public VisibleState visibleState() {
         if (published == null || published.version() != version) {
-            published = new PixelScreenState(owner, version, rows.share(), cursorColumn, cursorRow, outOfRange);
+            published = new PixelScreenState(owner, version, rows.share(), cursorColumn, cursorRow, outOfRange,
+                    writes);
         }
         return published;
     }

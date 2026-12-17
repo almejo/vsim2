@@ -118,6 +118,14 @@ public final class Messages {
     }
 
     /**
+     * The label of {@code parameterName} on a part of {@code typeId}: {@code parameter.<typeId>.<name>} when the part
+     * has a word of its own for it (the pixel screen's «Ancho» is in pixels, not bits), the shared one otherwise.
+     */
+    public static String parameterName(String typeId, String parameterName) {
+        return find("parameter." + typeId + "." + parameterName).orElseGet(() -> parameterName(parameterName));
+    }
+
+    /**
      * The header of a group of parameters in the inspector («Pantalla», «Aspecto»): {@code parameter.group.<group>}.
      */
     public static String groupName(String group) {

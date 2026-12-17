@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.BlockHarness;
+import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState.PixelScreenState;
 import cl.almejo.vsim.core.pixels.OutOfRange;
 import cl.almejo.vsim.core.pixels.PixelImage;
@@ -352,5 +353,53 @@ class PixelScreenBehaviorTest {
         write(harness, 1);
         assertThat(state(harness)).isNotEqualTo(first);
         assertThat(state(harness).image().rowIdentity(5)).isSameAs(first.image().rowIdentity(5));
+    }
+
+    @Test
+    void everyWriteIsCountedOnesOutsideTheImageToo() {
+        BlockHarness inOrder = screen(Map.of());
+        assertThat(state(inOrder).writes()).isZero();
+        write(inOrder, 1);
+        write(inOrder, 0);
+        inOrder.set(WRITE_ENABLE, 0).settle();
+        write(inOrder, 1);
+        assertThat(state(inOrder).writes()).as("WE = 0 writes nothing").isEqualTo(2);
+
+        BlockHarness points = byCoordinates(20, 10);
+        writeAt(points, 25, 3, 5);
+        writeAt(points, 4, 3, 5);
+        assertThat(state(points).writes()).isEqualTo(2);
+    }
+
+    @Test
+    void theCountGoesBackToZeroWithClearAndWithARestartAndSurvivesALookChange() {
+        BlockHarness harness = screen(Map.of());
+        write(harness, 1);
+        write(harness, 1);
+        harness.reconfigure(size(Map.of(PixelScreenTypes.SCALE, "8"))).settle();
+        assertThat(state(harness).writes()).as("the look keeps the image and its writes").isEqualTo(2);
+
+        harness.set(CLEAR, 1).settle();
+        assertThat(state(harness).writes()).as("CLR leaves a blank image").isZero();
+        harness.set(CLEAR, 0).settle();
+        write(harness, 1);
+        harness.restart().settle();
+        assertThat(state(harness).writes()).isZero();
+    }
+
+    @Test
+    void theCountIsSavedAndRestoredWithTheHistory() {
+        Map<String, Object> parameters = size(Map.of());
+        BehaviorDriver driver = new BehaviorDriver(StandardComponentTypes.registry()
+                .require(StandardComponentTypes.PIXEL_SCREEN), parameters).defineInputs();
+        driver.set(WRITE_ENABLE, 1);
+        driver.set(DATA, 1).set(CLOCK, 1).set(CLOCK, 0);
+        BehaviorState photo = driver.behavior().saveState();
+        driver.set(DATA, 1).set(CLOCK, 1).set(CLOCK, 0).set(CLOCK, 1).set(CLOCK, 0);
+        assertThat(((PixelScreenState) driver.behavior().visibleState()).writes()).isEqualTo(3);
+
+        driver.behavior().restoreState(photo);
+
+        assertThat(((PixelScreenState) driver.behavior().visibleState()).writes()).isEqualTo(1);
     }
 }
