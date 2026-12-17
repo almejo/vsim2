@@ -142,12 +142,19 @@ final class SimulationTools {
                         + "clockEdge names the edge reached) or DURATION (simulation time; one gate delay is 1). "
                         + "PREVIOUS_EVENT, PREVIOUS_CLOCK_EDGE and PREVIOUS_CLOCK_CYCLE go back amount times, only "
                         + "with the history on (vsim_simulation history on; NOT_ALLOWED if off or nothing earlier). "
+                        + "NEXT_WIRE_CHANGE and PREVIOUS_WIRE_CHANGE (with pin, and only them) go amount times to "
+                        + "the instant the wire joined to that pin changes (also inside a component: place); "
+                        + "wireChange in the answer says how the last search ended, how many were found and the "
+                        + "value before and after, forward in time (NOT_ALLOWED for a pin joined to no wire or a "
+                        + "wire nothing drives). "
                         + "A running simulation is SIMULATION_BUSY: pause it first.",
                 Schema.object("")
                         .property("document", Common.document())
                         .property("kind", Schema.enumeration("How far", List.of("NEXT_EVENT", "NEXT_CLOCK_EDGE",
                                 "NEXT_CLOCK_CYCLE", "DURATION", "PREVIOUS_EVENT", "PREVIOUS_CLOCK_EDGE",
-                                "PREVIOUS_CLOCK_CYCLE")))
+                                "PREVIOUS_CLOCK_CYCLE", "NEXT_WIRE_CHANGE", "PREVIOUS_WIRE_CHANGE")))
+                        .property("place", Common.place())
+                        .property("pin", Common.pinReference("Only for the WIRE_CHANGE kinds, which need it"))
                         .property("amount", Schema.integer("A count (1 to " + SimulationOperations.MAXIMUM_STEP_COUNT
                                 + ") or a duration (1 to " + SimulationOperations.MAXIMUM_DURATION + "); 1 by "
                                 + "default", 1, SimulationOperations.MAXIMUM_DURATION))
@@ -155,9 +162,12 @@ final class SimulationTools {
                         .required("document", "kind").build(),
                 Common.simulationReceipt(), Tool.Hints.CHANGES,
                 List.of(Map.of("document", "circuit-1", "kind", "NEXT_CLOCK_EDGE", "amount", 1),
-                        Map.of("document", "circuit-1", "kind", "DURATION", "amount", 50, "eventBudget", 10000)),
+                        Map.of("document", "circuit-1", "kind", "DURATION", "amount", 50, "eventBudget", 10000),
+                        Map.of("document", "circuit-1", "kind", "NEXT_WIRE_CHANGE", "pin",
+                                Map.of("elementId", "c12", "pinName", "in"))),
                 arguments -> receipt(api.step(arguments.document(), arguments.enumeration("kind", StepKind.class),
-                        arguments.longValue("amount", 1), arguments.integer("eventBudget", 0))));
+                        arguments.longValue("amount", 1), arguments.integer("eventBudget", 0),
+                        arguments.optionalObject("pin").map(Arguments::pin))));
     }
 
     private static Tool readSignals(AutomationApi api) {

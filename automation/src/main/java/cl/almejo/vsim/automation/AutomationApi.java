@@ -259,6 +259,12 @@ public final class AutomationApi {
         return simulation.step(document, kind, amount, eventBudget);
     }
 
+    /** A step of a kind that watches a wire: {@code pin} names it (see {@link SimulationOperations#step}). */
+    public SimulationReceipt step(DocumentId document, StepKind kind, long amount, int eventBudget,
+                                  Optional<PinReference> pin) {
+        return simulation.step(document, kind, amount, eventBudget, pin);
+    }
+
     public SignalsView readSignals(DocumentId document, List<PinReference> pins) {
         return simulation.readSignals(document, pins);
     }

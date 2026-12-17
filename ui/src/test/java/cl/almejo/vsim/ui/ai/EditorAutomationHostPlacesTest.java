@@ -20,7 +20,9 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.automation.read.CircuitView;
 import cl.almejo.vsim.automation.read.MemoryView;
 import cl.almejo.vsim.automation.read.ReadFilter;
+import cl.almejo.vsim.automation.PinReference;
 import cl.almejo.vsim.automation.simulate.InputValue;
+import cl.almejo.vsim.automation.simulate.StepKind;
 import cl.almejo.vsim.core.command.AddElementsCommand;
 import cl.almejo.vsim.core.command.PutDefinitionsCommand;
 import cl.almejo.vsim.core.command.SetInstanceMemoryContentsCommand;
@@ -382,6 +384,24 @@ class EditorAutomationHostPlacesTest {
 
         assertThat(places).filteredOn(PlaceSummary::stateMachine).extracting(PlaceSummary::definition)
                 .containsExactly(machine.id());
+    }
+
+    @Test
+    void aWireChangeStepInAPlaceNeedsTheInstanceAndAWireOfItsBody() {
+        PinReference innerSwitch = new PinReference("c2", "out", 0);
+        DocumentId withContext = id.in(new PlaceRef(BLOCK, Optional.of("c5")));
+        DocumentId withoutContext = id.in(new PlaceRef(BLOCK, Optional.empty()));
+
+        assertThatThrownBy(() -> api.step(withContext, StepKind.NEXT_WIRE_CHANGE, 1, 0, Optional.of(innerSwitch)))
+                .isInstanceOfSatisfying(AutomationException.class, refusal -> {
+                    assertThat(refusal.error()).isEqualTo(AutomationError.NOT_ALLOWED);
+                    assertThat(refusal.getMessage()).contains("joined to no wire");
+                });
+        assertThatThrownBy(() -> api.step(withoutContext, StepKind.NEXT_WIRE_CHANGE, 1, 0,
+                Optional.of(innerSwitch))).isInstanceOfSatisfying(AutomationException.class, refusal -> {
+                    assertThat(refusal.error()).isEqualTo(AutomationError.NOT_ALLOWED);
+                    assertThat(refusal.getMessage()).contains("no values");
+                });
     }
 
     @Test

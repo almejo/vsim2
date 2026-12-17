@@ -59,6 +59,8 @@ import cl.almejo.vsim.core.simulation.RequestReport;
 import cl.almejo.vsim.core.simulation.RewindReport;
 import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
+import cl.almejo.vsim.core.simulation.NetChangeRequest;
+import cl.almejo.vsim.core.simulation.NetChangeRun;
 import cl.almejo.vsim.core.simulation.SimulationThread;
 import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.TerminalReading;
@@ -1895,6 +1897,15 @@ public final class OpenDocument implements AutoCloseable {
         inputs.stream().filter(input -> !input.componentId().contains(InstancePath.SEPARATOR))
                 .forEach(input -> expectPublishedIfSwitch(new ElementId(input.componentId()), input.value()));
         return report;
+    }
+
+    /**
+     * Up to {@code count} searches for {@code request}'s net to change within {@code eventBudget} events, for the AI;
+     * refused while running. Says how the last ended and how many found a change.
+     */
+    public CompletableFuture<NetChangeRun> searchNetChangeWithin(NetChangeRequest request, int count,
+                                                                 long eventBudget) {
+        return simulation.searchNetChangeWithin(request, count, eventBudget);
     }
 
     /** {@code count} «Avanzar» within {@code eventBudget} events; refused while running. */

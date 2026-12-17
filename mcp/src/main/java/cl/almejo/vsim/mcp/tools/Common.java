@@ -76,7 +76,23 @@ final class Common {
                         .property("eventsPerPhoto",
                         Schema.integer("Events between two photos, in force for this circuit"))
                         .required("enabled", "steps").build())
+                .property("wireChange", wireChange())
                 .required("outcome", "time", "eventsProcessed", "running")
+                .build();
+    }
+
+    /** How a step to a wire's change ended, in the receipt. */
+    private static Map<String, Object> wireChange() {
+        return Schema.object("For the WIRE_CHANGE steps: how the last search ended; before and after are the wire's "
+                        + "value on each side of the change, forward in time")
+                .property("outcome", Schema.enumeration("FOUND; STABLE: nothing left to happen; PAUSED: a part "
+                        + "paused; LIMIT: too long with no change; STOPPED: budget ran out; NOTHING_EARLIER: going "
+                        + "back", java.util.List.of("FOUND", "STABLE", "PAUSED", "LIMIT", "STOPPED",
+                        "NOTHING_EARLIER")))
+                .property("found", Schema.integer("Changes found by the amount of searches"))
+                .property("before", Schema.anyObject())
+                .property("after", Schema.anyObject())
+                .required("outcome", "found", "before", "after")
                 .build();
     }
 

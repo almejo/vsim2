@@ -37,7 +37,8 @@ class VsimServerInstructionsTest {
         // Speed
         assertThat(kept).contains("a whole stage per call", "ONE vsim_edit", "once per task");
         // Going back
-        assertThat(VsimServerInstructions.TEXT).contains("vsim_simulation history on", "PREVIOUS_");
+        assertThat(VsimServerInstructions.TEXT).contains("vsim_simulation history on", "PREVIOUS_",
+                "_WIRE_CHANGE");
         // Commands and help
         assertThat(kept).contains("vsim://ayuda", "/mcp__vsim__");
         // State machines (hito 7): their own tools, and never while the user tests one

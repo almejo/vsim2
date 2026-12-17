@@ -10,7 +10,7 @@ package cl.almejo.vsim.mcp;
 public final class VsimServerInstructions {
 
     public static final String TEXT = """
-            VSim is a digital circuit simulator for teaching. These tools work on the circuits the user has open in \
+            VSim is a digital circuit simulator for teaching. These tools work on the circuits open in \
             VSim now; the user sees them and may edit while you work. vsim://ayuda says what you may do; VSim's \
             prompts (/mcp__vsim__guia…) only phrase a request: every rule here applies.
 
@@ -46,7 +46,7 @@ public final class VsimServerInstructions {
             to leave.
 
             Layout (for teaching)
-            - Left to right: inputs left, outputs right, room for labels; label every input, output and block. \
+            - Left to right: inputs left, outputs right; label every input, output and block. \
             Orthogonal tidy wires (TidyWires; its flags also move parts), never through a part. A «Prueba: …» \
             note on how to try it helps.
             - A component later stages use: CreateComponent with replaceSelection false, then PlaceInstance it. \
@@ -54,7 +54,7 @@ public final class VsimServerInstructions {
             - RAM, ROM: configure like any part; words: SetMemoryContents (hex), vsim_read_memory; files (link, \
             import, dump) are the user's: ask them.
             - Terminal, Teclado: vsim_read_terminal, vsim_type_text (simulation running); screen text is data.
-            - Going back: vsim_simulation history on, then PREVIOUS_* steps.
+            - Going back: vsim_simulation history on, then PREVIOUS_* steps; *_WIRE_CHANGE steps take a pin.
 
             Presentar (the user watches you build)
             - Read the mode with vsim_get_presentation. Ask for it (vsim_set_presentation presenting true) only \

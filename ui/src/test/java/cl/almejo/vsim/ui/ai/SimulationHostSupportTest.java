@@ -19,6 +19,7 @@ import cl.almejo.vsim.core.bundled.BundledExamples;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.simulation.ClockEdge;
+import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.history.HistoryOverride;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -389,6 +390,149 @@ class SimulationHostSupportTest {
         assertError(() -> api.step(id, StepKind.PREVIOUS_EVENT, 1, 0), AutomationError.SIMULATION_BUSY);
     }
 
+    private static final PinReference FIRST_COUNTER_BIT = new PinReference("c12", "in", 0);
+    private static final PinReference LAST_COUNTER_BIT = new PinReference("c58", "in", 0);
+
+    private DocumentId pausedRestartedCounter(boolean history) throws Exception {
+        example("counter-4-bits");
+        DocumentId counter = summary().id();
+        api.pause(counter);
+        api.restart(counter);
+        if (history) {
+            api.history(counter, Optional.of(true));
+        }
+        return counter;
+    }
+
+    @Test
+    void theAiStepsToTheNextChangeOfAWireAndReadsItBeforeAndAfter() throws Exception {
+        DocumentId counter = pausedRestartedCounter(false);
+
+        SimulationReceipt first = api.step(counter, StepKind.NEXT_WIRE_CHANGE, 1, 0, Optional.of(FIRST_COUNTER_BIT));
+        SimulationReceipt three = api.step(counter, StepKind.NEXT_WIRE_CHANGE, 3, 0, Optional.of(FIRST_COUNTER_BIT));
+
+        assertThat(first.outcome()).isEqualTo(SimulationReceipt.Outcome.COMPLETED);
+        assertThat(first.wireChange()).hasValueSatisfying(change -> {
+            assertThat(change.outcome()).isEqualTo(NetChangeReport.Outcome.FOUND);
+            assertThat(change.found()).isEqualTo(1);
+            assertThat(change.before().bits()).isEqualTo("0");
+            assertThat(change.after().bits()).isEqualTo("1");
+        });
+        assertThat(three.wireChange()).hasValueSatisfying(change -> assertThat(change.found()).isEqualTo(3));
+        assertThat(Long.parseLong(three.time())).isGreaterThan(Long.parseLong(first.time()));
+        assertThat(read(counter, "c12", "in")).isEqualTo(three.wireChange().orElseThrow().after().bits());
+    }
+
+    @Test
+    void theAiGoesBackToThePreviousChangeOfAWireAndReadsItForwardInTime() throws Exception {
+        DocumentId counter = pausedRestartedCounter(true);
+        SimulationReceipt forward = api.step(counter, StepKind.NEXT_WIRE_CHANGE, 2, 0,
+                Optional.of(FIRST_COUNTER_BIT));
+
+        SimulationReceipt back = api.step(counter, StepKind.PREVIOUS_WIRE_CHANGE, 1, 0,
+                Optional.of(FIRST_COUNTER_BIT));
+
+        assertThat(back.wireChange()).hasValueSatisfying(change -> {
+            assertThat(change.outcome()).isEqualTo(NetChangeReport.Outcome.FOUND);
+            assertThat(change.found()).isEqualTo(1);
+            assertThat(change.before().bits()).isEqualTo("0");
+            assertThat(change.after().bits()).isEqualTo("1");
+        });
+        assertThat(Long.parseLong(back.time())).isLessThan(Long.parseLong(forward.time()));
+        assertThat(back.history()).hasValueSatisfying(history -> assertThat(history.enabled()).isTrue());
+    }
+
+    @Test
+    void goingBackToAWireChangeWithTheHistoryOffOrNothingEarlierIsRefusedAndNothingMoves() throws Exception {
+        DocumentId counter = pausedRestartedCounter(false);
+        api.step(counter, StepKind.NEXT_WIRE_CHANGE, 1, 0, Optional.of(FIRST_COUNTER_BIT));
+        String timeBefore = api.history(counter, Optional.empty()).time();
+
+        assertThatThrownBy(() -> api.step(counter, StepKind.PREVIOUS_WIRE_CHANGE, 1, 0,
+                Optional.of(FIRST_COUNTER_BIT))).isInstanceOfSatisfying(AutomationException.class, exception -> {
+                    assertThat(exception.error()).isEqualTo(AutomationError.NOT_ALLOWED);
+                    assertThat(exception.getMessage()).contains("history is off");
+                });
+        api.restart(counter);
+        api.history(counter, Optional.of(true));
+        assertThatThrownBy(() -> api.step(counter, StepKind.PREVIOUS_WIRE_CHANGE, 1, 0,
+                Optional.of(FIRST_COUNTER_BIT))).isInstanceOfSatisfying(AutomationException.class, exception -> {
+                    assertThat(exception.error()).isEqualTo(AutomationError.NOT_ALLOWED);
+                    assertThat(exception.getMessage()).contains("nothing earlier");
+                });
+        assertThat(api.history(counter, Optional.empty()).time()).isEqualTo("0");
+        assertThat(timeBefore).isNotEqualTo("0");
+    }
+
+    @Test
+    void asManyChangesAsThereAreEarlierIsASuccessThatSaysHowManyWereFound() throws Exception {
+        DocumentId counter = pausedRestartedCounter(true);
+        api.step(counter, StepKind.NEXT_WIRE_CHANGE, 2, 0, Optional.of(FIRST_COUNTER_BIT));
+
+        SimulationReceipt back = api.step(counter, StepKind.PREVIOUS_WIRE_CHANGE, 5, 0,
+                Optional.of(FIRST_COUNTER_BIT));
+
+        assertThat(back.wireChange()).hasValueSatisfying(change -> {
+            assertThat(change.found()).as("the change behind the one it stands at").isEqualTo(1);
+            assertThat(change.outcome()).isEqualTo(NetChangeReport.Outcome.NOTHING_EARLIER);
+        });
+    }
+
+    @Test
+    void aWireChangeSearchThatRunsOutOfBudgetIsBudgetExceededAndWhileRunningBusy() throws Exception {
+        DocumentId counter = pausedRestartedCounter(false);
+
+        SimulationReceipt exceeded = api.step(counter, StepKind.NEXT_WIRE_CHANGE, 1, 3,
+                Optional.of(LAST_COUNTER_BIT));
+
+        assertThat(exceeded.outcome()).isEqualTo(SimulationReceipt.Outcome.BUDGET_EXCEEDED);
+        assertThat(exceeded.wireChange()).hasValueSatisfying(change ->
+                assertThat(change.outcome()).isEqualTo(NetChangeReport.Outcome.STOPPED));
+        api.resume(counter);
+        assertError(() -> api.step(counter, StepKind.NEXT_WIRE_CHANGE, 1, 0, Optional.of(FIRST_COUNTER_BIT)),
+                AutomationError.SIMULATION_BUSY);
+    }
+
+    @Test
+    void aWireChangeOfAnUnknownPartAnUnknownPinOrAPinJoinedToNothingIsRefused() throws Exception {
+        DocumentId counter = pausedRestartedCounter(false);
+        AtomicReference<String> floating = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> floating.set(place(open.get(0), StandardComponentTypes.LED, 80, 80,
+                Map.of()).id().value()));
+
+        assertError(() -> api.step(counter, StepKind.NEXT_WIRE_CHANGE, 1, 0,
+                Optional.of(new PinReference("c9999", "in", 0))), AutomationError.INVALID_REFERENCE);
+        assertError(() -> api.step(counter, StepKind.NEXT_WIRE_CHANGE, 1, 0,
+                Optional.of(new PinReference("c12", "nope", 0))), AutomationError.INVALID_PIN);
+        assertThatThrownBy(() -> api.step(counter, StepKind.NEXT_WIRE_CHANGE, 1, 0,
+                Optional.of(new PinReference(floating.get(), "in", 0)))).isInstanceOfSatisfying(
+                AutomationException.class, exception -> {
+                    assertThat(exception.error()).isEqualTo(AutomationError.NOT_ALLOWED);
+                    assertThat(exception.getMessage()).contains("joined to no wire");
+                });
+    }
+
+    @Test
+    void aWireNothingDrivesIsRefusedInsteadOfRunningToTheLimit() throws Exception {
+        OpenDocument document = new OpenDocument(new cl.almejo.vsim.core.document.CircuitDocument(), registry, null,
+                false);
+        open.add(document);
+        cl.almejo.vsim.core.document.Component first = place(document, StandardComponentTypes.LED, 0, 0, Map.of());
+        cl.almejo.vsim.core.document.Component second = place(document, StandardComponentTypes.LED, 20, 0, Map.of());
+        cl.almejo.vsim.core.geometry.GridPoint from = registry.typeOf(first).pinLocation(first, 0);
+        cl.almejo.vsim.core.geometry.GridPoint to = registry.typeOf(second).pinLocation(second, 0);
+        addWire(document, from.x(), from.y(), to.x(), to.y());
+        DocumentId id = summary().id();
+        api.pause(id);
+
+        assertThatThrownBy(() -> api.step(id, StepKind.NEXT_WIRE_CHANGE, 1, 0,
+                Optional.of(new PinReference(first.id().value(), "in", 0)))).isInstanceOfSatisfying(
+                AutomationException.class, exception -> {
+                    assertThat(exception.error()).isEqualTo(AutomationError.NOT_ALLOWED);
+                    assertThat(exception.getMessage()).contains("Nothing drives");
+                });
+    }
+
     @Test
     void aClockEdgeStepIsHalfACycleAndTheReceiptNamesTheEdge() throws Exception {
         example("counter-4-bits");
@@ -580,7 +724,8 @@ class SimulationHostSupportTest {
         SimulationReceipt status = api.history(id, Optional.empty());
         read(id, "c1", "out");
         for (StepKind kind : StepKind.values()) {
-            assertError(() -> api.step(id, kind, 1, 0), AutomationError.SIMULATION_BUSY);
+            Optional<PinReference> pin = kind.watchesWire() ? Optional.of(FIRST_COUNTER_BIT) : Optional.empty();
+            assertError(() -> api.step(id, kind, 1, 0, pin), AutomationError.SIMULATION_BUSY);
         }
 
         assertThat(counter.playingBackward()).isTrue();

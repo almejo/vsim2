@@ -149,12 +149,28 @@ public final class SimulationOperations {
 
     /** One step of {@code kind}; {@code eventBudget} 0 means {@value #DEFAULT_EVENT_BUDGET}. Paused only. */
     public SimulationReceipt step(DocumentId document, StepKind kind, long amount, int eventBudget) {
+        return step(document, kind, amount, eventBudget, Optional.empty());
+    }
+
+    /**
+     * As {@link #step(DocumentId, StepKind, long, int)}; {@code pin} is required by the kinds that watch a wire
+     * ({@link StepKind#watchesWire()}) and refused (INVALID_PARAMETER) for any other.
+     */
+    public SimulationReceipt step(DocumentId document, StepKind kind, long amount, int eventBudget,
+                                  Optional<PinReference> pin) {
         Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(pin, "pin");
         long maximum = kind == StepKind.DURATION ? MAXIMUM_DURATION : MAXIMUM_STEP_COUNT;
         if (amount < 1 || amount > maximum) {
             throw invalid("The amount of a " + kind + " step goes from 1 to " + maximum, Map.of("maximum", maximum));
         }
-        return run(new SimulationRequest.Step(document, kind, amount, eventBudget(eventBudget)));
+        if (kind.watchesWire() != pin.isPresent()) {
+            throw invalid(kind.watchesWire() ? "A " + kind + " step needs the pin of the wire to watch"
+                    : "Only NEXT_WIRE_CHANGE and PREVIOUS_WIRE_CHANGE take a pin", Map.of("kind", kind.name()));
+        }
+        int budget = eventBudget(eventBudget);
+        return run(pin.isPresent() ? new SimulationRequest.WireChange(document, kind, pin.get(), amount, budget)
+                : new SimulationRequest.Step(document, kind, amount, budget));
     }
 
     /**

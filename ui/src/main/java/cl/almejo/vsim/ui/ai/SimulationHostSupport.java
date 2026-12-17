@@ -24,7 +24,15 @@ import cl.almejo.vsim.core.simulation.TerminalReading;
 import cl.almejo.vsim.core.simulation.history.HistoryLimits;
 import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.core.simulation.history.RewindKind;
+import cl.almejo.vsim.core.component.PinDirection;
+import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.PinRef;
+import cl.almejo.vsim.core.simulation.InstancePath;
+import cl.almejo.vsim.core.simulation.NetChangeReport;
+import cl.almejo.vsim.core.simulation.NetChangeRequest;
+import cl.almejo.vsim.core.simulation.NetChangeRun;
+import cl.almejo.vsim.automation.simulate.SignalValue;
+import cl.almejo.vsim.ui.netcard.NetSummaries;
 import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.InputAssignment;
 import cl.almejo.vsim.core.simulation.PauseNotice;
@@ -44,6 +52,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -59,11 +68,17 @@ final class SimulationHostSupport {
 
     /** A request handed to the simulation thread, with what the receipt needs to be written. */
     private record Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
-                           List<SimulationReceipt.ObservedPin> observed, boolean withHistory) {
+                           List<SimulationReceipt.ObservedPin> observed, boolean withHistory,
+                           AtomicReference<SimulationReceipt.WireChange> wireChange) {
 
         Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
                 List<SimulationReceipt.ObservedPin> observed) {
             this(report, eventBudget, asked, observed, false);
+        }
+
+        Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
+                List<SimulationReceipt.ObservedPin> observed, boolean withHistory) {
+            this(report, eventBudget, asked, observed, withHistory, new AtomicReference<>());
         }
     }
 
@@ -150,9 +165,11 @@ final class SimulationHostSupport {
                     combined.report(),
                     new SimulationReceipt.Asked(pending.started().asked(), pending.started().observed()),
                     notice -> pauseReason(pending.document(), notice));
-            result.complete(combined.history() == null ? receipt
+            SimulationReceipt withHistory = combined.history() == null ? receipt
                     : receipt.withHistory(HistoryStatus.of(combined.history(),
-                            pending.document().historyLimits())));
+                            pending.document().historyLimits()));
+            SimulationReceipt.WireChange wireChange = pending.started().wireChange().get();
+            result.complete(wireChange == null ? withHistory : withHistory.withWireChange(wireChange));
         } catch (RuntimeException exception) {
             result.completeExceptionally(exception);
         }
@@ -265,7 +282,10 @@ final class SimulationHostSupport {
                 case NEXT_CLOCK_CYCLE -> document.advanceToNextClockEdgeWithin(ClockEdgeMode.FALLING,
                         (int) step.amount(), step.eventBudget());
                 case DURATION -> document.stepWithin(step.amount(), step.eventBudget());
+                case NEXT_WIRE_CHANGE, PREVIOUS_WIRE_CHANGE ->
+                        throw new IllegalStateException(step.kind() + " is a WireChange request");
             }, step.eventBudget(), List.of(), List.of(), step.kind().backward());
+            case SimulationRequest.WireChange wireChange -> watchWire(document, wireChange);
             case SimulationRequest.ReadSignals readSignals -> {
                 List<SimulationReceipt.ObservedPin> observed = new ArrayList<>();
                 for (PinReference pin : readSignals.pins()) {
@@ -274,6 +294,85 @@ final class SimulationHostSupport {
                 yield new Started(document.simulationReport(), 0, List.of(), observed);
             }
         };
+    }
+
+    /**
+     * {@code request.amount()} searches for the net joined to the pin to change; a net that cannot be searched (see
+     * {@link #watchedNet}) is refused here, before anything runs.
+     */
+    private static Started watchWire(OpenDocument document, SimulationRequest.WireChange request) {
+        PinReference pin = request.pin();
+        NetChangeRequest search = new NetChangeRequest(watchedNet(document, pin),
+                pin.elementId() + "." + pin.pinName(), request.kind().backward());
+        Started started = new Started(null, request.eventBudget(), List.of(), List.of(), request.kind().backward());
+        CompletableFuture<RequestReport> report = document.requestHistorySummary().thenCompose(history ->
+                document.searchNetChangeWithin(search, (int) request.amount(), request.eventBudget())
+                        .thenApply(run -> wireChangeOf(run, history.enabled(), request, started.wireChange())));
+        return new Started(report, request.eventBudget(), List.of(), List.of(), request.kind().backward(),
+                started.wireChange());
+    }
+
+    /**
+     * The report of a search run, its outcome kept in {@code change}. A going back that moved nowhere is refused
+     * clearly (history off, or nothing earlier at the first search); some found before running out is a success.
+     */
+    private static RequestReport wireChangeOf(NetChangeRun run, boolean historyWasOn,
+                                              SimulationRequest.WireChange request,
+                                              AtomicReference<SimulationReceipt.WireChange> change) {
+        RequestReport report = run.report();
+        if (run.last().isEmpty()) {
+            if (report.status() != RequestReport.Status.COMPLETED) {
+                return report; // running: the receipt says so
+            }
+            throw new AutomationException(AutomationError.NOT_ALLOWED, request.kind().backward() && !historyWasOn
+                    ? "The history is off, so there is nothing to go back to: switch it on with vsim_simulation "
+                    + "history on, then step forward to record it"
+                    : "The wire of " + request.pin().elementId() + " is not in the circuit any more; read it again",
+                    Map.of("history", historyWasOn));
+        }
+        NetChangeReport last = run.last().get();
+        if (run.found() == 0 && last.outcome() == NetChangeReport.Outcome.NOTHING_EARLIER) {
+            throw new AutomationException(AutomationError.NOT_ALLOWED, "There is no earlier change of that wire "
+                    + "(nothing earlier saved in the history, which starts at time " + last.time() + "); step "
+                    + "forward to record more", Map.of("time", last.time()));
+        }
+        change.set(new SimulationReceipt.WireChange(last.outcome(), run.found(),
+                SignalValue.of(request.pin(), last.before()), SignalValue.of(request.pin(), last.after())));
+        return report;
+    }
+
+    /**
+     * The id, in the simulation, of the net joined to {@code pin}. NOT_ALLOWED when it cannot change: a pin joined to
+     * no wire or pin, a net nothing drives (the search would only run to its limit), or a component's tab with no
+     * instance to take the values from.
+     */
+    private static String watchedNet(OpenDocument document, PinReference pin) {
+        PinRef pinRef = pinRef(document, pin);
+        if (document.isBody() && document.contextPath().isEmpty()) {
+            throw new AutomationException(AutomationError.NOT_ALLOWED, "This place has no values to watch: give "
+                    + "place with a context (the instance whose values to follow)", Map.of());
+        }
+        Net net = document.netlist().netForPin(pinRef).filter(found -> found.pins().size() > 1
+                || !found.wires().isEmpty()).orElseThrow(() -> new AutomationException(AutomationError.NOT_ALLOWED,
+                "Pin " + pin.pinName() + " of " + pin.elementId() + " is joined to no wire, so there is no wire to "
+                        + "watch", Map.of("elementId", pin.elementId())));
+        if (!isDriven(document, net)) {
+            throw new AutomationException(AutomationError.NOT_ALLOWED, "Nothing drives the wire of pin "
+                    + pin.pinName() + " of " + pin.elementId() + ", so it cannot change", Map.of("elementId",
+                    pin.elementId()));
+        }
+        String netId = net.id().value();
+        return document.contextPath().map(path -> InstancePath.child(path, netId)).orElse(netId);
+    }
+
+    /** Whether an output or a bidirectional pin touches {@code net} (a net with a wire is asked of its summary). */
+    private static boolean isDriven(OpenDocument document, Net net) {
+        if (!net.wires().isEmpty()) {
+            return NetSummaries.isDriven(document, net.wires().iterator().next());
+        }
+        return net.pins().stream().anyMatch(touching -> component(document, touching.componentId().value())
+                .map(component -> typeOf(document, component).pin(touching.pinIndex()).direction()
+                        != PinDirection.INPUT).orElse(false));
     }
 
     /**
@@ -345,6 +444,11 @@ final class SimulationHostSupport {
 
     /** The net {@code pin} is on: its top-level net, or the private net of a pin joined to nothing. */
     private static String netOf(OpenDocument document, PinReference pin) {
+        return document.netlist().netIdOf(pinRef(document, pin));
+    }
+
+    /** The pin of the circuit {@code pin} names: INVALID_REFERENCE for an unknown part, INVALID_PIN for its pin. */
+    private static PinRef pinRef(OpenDocument document, PinReference pin) {
         Component component = component(document, pin.elementId()).orElseThrow(() -> unknownElement(pin.elementId()));
         ComponentType type = typeOf(document, component);
         List<String> names = new ArrayList<>();
@@ -362,7 +466,7 @@ final class SimulationHostSupport {
                     + " has no pin " + pin.pinName() + (pin.index() == 0 ? "" : " number " + pin.index()),
                     Map.of("elementId", pin.elementId(), "pins", names));
         }
-        return document.netlist().netIdOf(new PinRef(component.id(), pinIndex));
+        return new PinRef(component.id(), pinIndex);
     }
 
     private static ComponentType typeOf(OpenDocument document, Component component) {

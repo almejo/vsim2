@@ -114,6 +114,45 @@ class SimulationOperationsTest {
     }
 
     @Test
+    void theWireKindsNeedAPinAndAreCountsLikeTheOthers() {
+        PinReference pin = new PinReference("c12", "in", 0);
+
+        operations.step(DOCUMENT, StepKind.NEXT_WIRE_CHANGE, 3, 0, Optional.of(pin));
+        operations.step(DOCUMENT, StepKind.PREVIOUS_WIRE_CHANGE, 1, 500, Optional.of(pin));
+
+        assertThat(host.requests).containsExactly(
+                new SimulationRequest.WireChange(DOCUMENT, StepKind.NEXT_WIRE_CHANGE, pin, 3,
+                        SimulationOperations.DEFAULT_EVENT_BUDGET),
+                new SimulationRequest.WireChange(DOCUMENT, StepKind.PREVIOUS_WIRE_CHANGE, pin, 1, 500));
+        assertThat(StepKind.PREVIOUS_WIRE_CHANGE.backward()).isTrue();
+        assertThat(StepKind.NEXT_WIRE_CHANGE.backward()).isFalse();
+    }
+
+    @Test
+    void aWireKindWithoutAPinOrAPinForAnotherKindIsInvalidAndRunsNothing() {
+        PinReference pin = new PinReference("c12", "in", 0);
+
+        assertError(() -> operations.step(DOCUMENT, StepKind.NEXT_WIRE_CHANGE, 1, 0, Optional.empty()),
+                AutomationError.INVALID_PARAMETER);
+        assertError(() -> operations.step(DOCUMENT, StepKind.PREVIOUS_WIRE_CHANGE, 1, 0),
+                AutomationError.INVALID_PARAMETER);
+        assertError(() -> operations.step(DOCUMENT, StepKind.NEXT_EVENT, 1, 0, Optional.of(pin)),
+                AutomationError.INVALID_PARAMETER);
+        assertError(() -> operations.step(DOCUMENT, StepKind.NEXT_WIRE_CHANGE, 10_001, 0, Optional.of(pin)),
+                AutomationError.INVALID_PARAMETER);
+        assertThat(host.requests).isEmpty();
+    }
+
+    @Test
+    void aWireChangeReceiptStillTurnsARunningSimulationIntoBusy() {
+        host.answer = request -> CompletableFuture.completedFuture(
+                receipt(RequestReport.Status.REFUSED_WHILE_RUNNING, List.of()));
+
+        assertError(() -> operations.step(DOCUMENT, StepKind.NEXT_WIRE_CHANGE, 1, 0,
+                Optional.of(new PinReference("c12", "in", 0))), AutomationError.SIMULATION_BUSY);
+    }
+
+    @Test
     void theHistoryIsSwitchedOrAskedWithoutAnyLimitTheAiCouldChange() {
         operations.history(DOCUMENT, Optional.of(true));
         operations.history(DOCUMENT, Optional.empty());

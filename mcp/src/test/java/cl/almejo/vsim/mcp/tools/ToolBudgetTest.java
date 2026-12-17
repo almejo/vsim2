@@ -40,9 +40,10 @@ class ToolBudgetTest {
      * 800), so 58,225.; 58,246 with vsim_run_machine_test saying a compared component's differences also fail, so
      * 58,250; 58,574 with `mirrored` on PlacePart and PlaceInstance (about 330), so 58,600; 59,088 with the history of
      * volver atrás (vsim_simulation's history and status, vsim_step's PREVIOUS_* kinds, the history in the receipt
-     * schema; about 515), so 59,100.
+     * schema; about 515), so 59,100; 60,203 with the wire-change kinds of vsim_step (its
+     * pin and `place`, the receipt's wireChange; about 1,115), so 60,225.
      */
-    private static final int ALL_TOOLS_BUDGET = 59_100;
+    private static final int ALL_TOOLS_BUDGET = 60_225;
     /**
      * 10,371 characters after the fix round; 12,244 with SetComponentShape (the shape editor, about 1,000); 13,474 with
      * the sticky notes (AddStickyNote, SetStickyItem and their rule, about 1,240); 13,425 with those descriptions

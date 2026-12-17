@@ -5,6 +5,7 @@ import cl.almejo.vsim.automation.DocumentVersion;
 import cl.almejo.vsim.automation.PinReference;
 import cl.almejo.vsim.core.simulation.ClockEdge;
 import cl.almejo.vsim.core.simulation.InputOutcome;
+import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.PauseNotice;
 import cl.almejo.vsim.core.simulation.RequestReport;
 
@@ -34,6 +35,9 @@ import java.util.function.Function;
  *   parada, a Terminal's «Detener al recibir»): which part, when and why; empty when none did.</li>
  *   <li>{@code history} — for pause, resume, restart, a history switch and a backward step, what the history of
  *   «volver atrás» keeps once the request ran; empty for the others.</li>
+ *   <li>{@code wireChange} — for a step to the next or previous change of a wire, how the last search ended, how many
+ *   changes were found and the wire's value on each side of the last change (read forward in time); empty
+ *   otherwise.</li>
  * </ul>
  */
 public record SimulationReceipt(DocumentId document, DocumentVersion version, DocumentVersion currentVersion,
@@ -41,7 +45,8 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                                 String time, Optional<String> nextEventTime, long eventsProcessed, int eventBudget,
                                 boolean running, Optional<String> failure, List<InputResult> inputs,
                                 List<SignalValue> signals, Optional<ClockEdge> clockEdge,
-                                Optional<PartPause> lastPause, Optional<HistoryStatus> history) {
+                                Optional<PartPause> lastPause, Optional<HistoryStatus> history,
+                                Optional<WireChange> wireChange) {
 
     public enum Outcome {
         COMPLETED,
@@ -71,6 +76,19 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
     public record Asked(List<InputValue> inputs, List<ObservedPin> pins) {
     }
 
+    /**
+     * How a step to a wire's change ended: the {@code outcome} of the last search, the {@code found} changes of all
+     * the searches of the step and the wire's value {@code before} and {@code after} the last change, read forward in
+     * time (with an outcome other than FOUND, both the value where the simulation stands).
+     */
+    public record WireChange(NetChangeReport.Outcome outcome, int found, SignalValue before, SignalValue after) {
+        public WireChange {
+            Objects.requireNonNull(outcome, "outcome");
+            Objects.requireNonNull(before, "before");
+            Objects.requireNonNull(after, "after");
+        }
+    }
+
     public SimulationReceipt {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(version, "version");
@@ -85,6 +103,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
         Objects.requireNonNull(clockEdge, "clockEdge");
         Objects.requireNonNull(lastPause, "lastPause");
         Objects.requireNonNull(history, "history");
+        Objects.requireNonNull(wireChange, "wireChange");
     }
 
     /** A receipt of a request that stopped at no clock edge, with no pause a part asked for. */
@@ -95,7 +114,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                              List<SignalValue> signals) {
         this(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome, fromTime, time,
                 nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals, Optional.empty(),
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /**
@@ -138,14 +157,21 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                 report.eventsProcessed(), eventBudget, report.snapshot().running(), report.snapshot().failure(),
                 inputs, signals, report.clockEdge(), report.lastPause().map(notice -> new PartPause(
                         notice.componentId(), Long.toString(notice.time()), reasonOf.apply(notice))),
-                Optional.empty());
+                Optional.empty(), Optional.empty());
     }
 
     /** This receipt with the status of the history after the request. */
     public SimulationReceipt withHistory(HistoryStatus status) {
         return new SimulationReceipt(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome,
                 fromTime, time, nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals,
-                clockEdge, lastPause, Optional.of(status));
+                clockEdge, lastPause, Optional.of(status), wireChange);
+    }
+
+    /** This receipt with how a step to a wire's change ended. */
+    public SimulationReceipt withWireChange(WireChange change) {
+        return new SimulationReceipt(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome,
+                fromTime, time, nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals,
+                clockEdge, lastPause, history, Optional.of(change));
     }
 
     private static Outcome outcomeOf(RequestReport.Status status) {

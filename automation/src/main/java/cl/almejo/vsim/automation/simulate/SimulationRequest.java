@@ -57,7 +57,26 @@ public sealed interface SimulationRequest {
     record Step(DocumentId document, StepKind kind, long amount, int eventBudget) implements SimulationRequest {
         public Step {
             Objects.requireNonNull(document, "document");
-            Objects.requireNonNull(kind, "kind");
+            if (Objects.requireNonNull(kind, "kind").watchesWire()) {
+                throw new IllegalArgumentException(kind + " needs a pin: it is a WireChange");
+            }
+        }
+    }
+
+    /**
+     * {@code amount} times «Avanzar hasta que cambie» ({@link StepKind#NEXT_WIRE_CHANGE}) or «Retroceder hasta que
+     * cambie» the net joined to {@code pin}, up to the first search that finds no change, within {@code eventBudget}
+     * events; paused only. Refused (NOT_ALLOWED) by the editor for a pin joined to no wire, a net nothing drives, and a
+     * backward search with the history off or nothing earlier.
+     */
+    record WireChange(DocumentId document, StepKind kind, PinReference pin, long amount, int eventBudget)
+            implements SimulationRequest {
+        public WireChange {
+            Objects.requireNonNull(document, "document");
+            Objects.requireNonNull(pin, "pin");
+            if (!Objects.requireNonNull(kind, "kind").watchesWire()) {
+                throw new IllegalArgumentException(kind + " does not watch a wire");
+            }
         }
     }
 

@@ -21,7 +21,7 @@ class PlaceToolsTest {
 
     private static final JsonSchemaValidator VALIDATOR = McpJsonDefaults.getSchemaValidator();
     private static final List<String> TOOLS_WITH_A_PLACE = List.of("vsim_read_circuit", "vsim_edit",
-            "vsim_read_signals", "vsim_set_inputs", "vsim_read_memory", "vsim_picture");
+            "vsim_read_signals", "vsim_set_inputs", "vsim_read_memory", "vsim_picture", "vsim_step");
 
     private final ToolTestHost host = new ToolTestHost();
     private final AutomationApi api = new AutomationApi(host);
@@ -56,7 +56,7 @@ class PlaceToolsTest {
     }
 
     @Test
-    void placeIsOptionalOnTheSixTools() {
+    void placeIsOptionalOnTheToolsThatTakeIt() {
         for (String name : TOOLS_WITH_A_PLACE) {
             Tool tool = tool(name);
             Map<String, Object> withoutPlace = tool.examples().getFirst();

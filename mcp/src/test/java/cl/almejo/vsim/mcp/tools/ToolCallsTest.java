@@ -11,7 +11,11 @@ import cl.almejo.vsim.automation.simulate.StepKind;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.ExampleDefinitions;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.automation.PinReference;
+import cl.almejo.vsim.automation.simulate.SignalValue;
 import cl.almejo.vsim.core.simulation.ClockEdge;
+import cl.almejo.vsim.core.simulation.NetChangeReport;
+import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.simulation.TerminalReading;
 import cl.almejo.vsim.core.terminal.TerminalScreen;
 import cl.almejo.vsim.core.terminal.TerminalSettings;
@@ -534,7 +538,7 @@ class ToolCallsTest {
                     plain.netlistToken(), plain.ranOnThatCircuit(), plain.outcome(), plain.fromTime(), plain.time(),
                     plain.nextEventTime(), plain.eventsProcessed(), plain.eventBudget(), plain.running(),
                     plain.failure(), plain.inputs(), plain.signals(),
-                    Optional.of(ClockEdge.FALLING), Optional.empty(), Optional.empty());
+                    Optional.of(ClockEdge.FALLING), Optional.empty(), Optional.empty(), Optional.empty());
         };
 
         Map<String, Object> answer = call("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_CLOCK_CYCLE"));
@@ -552,6 +556,45 @@ class ToolCallsTest {
         assertThat(host.simulationRequests).singleElement().isEqualTo(new SimulationRequest.Step(
                 new DocumentId("circuit-1"), StepKind.PREVIOUS_CLOCK_EDGE, 2,
                 SimulationOperations.DEFAULT_EVENT_BUDGET));
+    }
+
+    @Test
+    void aWireChangeStepReachesTheHostWithItsPinAndTheAnswerHasTheChange() {
+        host.simulation = request -> {
+            SimulationReceipt plain = host.receipt(request.document(), SimulationReceipt.Outcome.COMPLETED);
+            PinReference pin = new PinReference("c12", "in", 0);
+            return plain.withWireChange(new SimulationReceipt.WireChange(NetChangeReport.Outcome.FOUND, 2,
+                    SignalValue.of(pin, Value.ZERO), SignalValue.of(pin, Value.ONE)));
+        };
+
+        Map<String, Object> answer = call("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_WIRE_CHANGE",
+                "amount", 2, "pin", Map.of("elementId", "c12", "pinName", "in")));
+
+        assertThat(map(answer, "wireChange")).containsEntry("outcome", "FOUND").containsEntry("found", 2);
+        assertThat(map(map(answer, "wireChange"), "before")).containsEntry("bits", "0");
+        assertThat(map(map(answer, "wireChange"), "after")).containsEntry("bits", "1");
+        assertThat(host.simulationRequests).singleElement().isEqualTo(new SimulationRequest.WireChange(
+                new DocumentId("circuit-1"), StepKind.NEXT_WIRE_CHANGE, new PinReference("c12", "in", 0), 2,
+                SimulationOperations.DEFAULT_EVENT_BUDGET));
+    }
+
+    @Test
+    void aBackwardWireChangeStepTakesThePinsIndex() {
+        call("vsim_step", Map.of("document", "circuit-1", "kind", "PREVIOUS_WIRE_CHANGE",
+                "pin", Map.of("elementId", "c12", "pinName", "in", "index", 1)));
+
+        assertThat(host.simulationRequests).singleElement().isEqualTo(new SimulationRequest.WireChange(
+                new DocumentId("circuit-1"), StepKind.PREVIOUS_WIRE_CHANGE, new PinReference("c12", "in", 1), 1,
+                SimulationOperations.DEFAULT_EVENT_BUDGET));
+    }
+
+    @Test
+    void theWireKindsNeedTheirPinAndNoOtherKindTakesOne() {
+        assertThat(refusal("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_WIRE_CHANGE")))
+                .containsEntry("error", "INVALID_PARAMETER");
+        assertThat(refusal("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_EVENT",
+                "pin", Map.of("elementId", "c12", "pinName", "in")))).containsEntry("error", "INVALID_PARAMETER");
+        assertThat(host.simulationRequests).isEmpty();
     }
 
     @Test
@@ -591,7 +634,7 @@ class ToolCallsTest {
                     plain.nextEventTime(), plain.eventsProcessed(), plain.eventBudget(), plain.running(),
                     plain.failure(), plain.inputs(), plain.signals(), Optional.empty(),
                     Optional.of(new cl.almejo.vsim.automation.simulate.PartPause("c4", "4500",
-                            "Punto de parada «igual a 9»: entrada = 1001")), Optional.empty());
+                            "Punto de parada «igual a 9»: entrada = 1001")), Optional.empty(), Optional.empty());
         };
 
         Map<String, Object> answer = call("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_EVENT"));
