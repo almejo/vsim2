@@ -13,10 +13,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
- * Terminal, Teclado, UART, time diagram, 7 segments and LED matrix are never mirrored (the mirror action is disabled
- * for them and every route normalizes them to unmirrored), so their texts are checked only in the four unmirrored
- * orientations: a mirrored screen has no meaning and their painters do no mirror work. Painting one mirrored anyway
- * (a hand-edited file that a route missed) must not crash.
+ * Terminal, Teclado, UART, time diagram, 7 segments, LED matrix and game pad are never mirrored (the mirror action
+ * is disabled for them and every route normalizes them to unmirrored), so their texts are checked only in the four
+ * unmirrored orientations: a mirrored screen has no meaning and their painters do no mirror work. Painting one
+ * mirrored anyway (a hand-edited file that a route missed) must not crash.
  */
 class NonMirrorablePaintersTest {
 
@@ -24,7 +24,7 @@ class NonMirrorablePaintersTest {
     private static final List<String> TYPES = List.of(StandardComponentTypes.TERMINAL,
             StandardComponentTypes.KEYBOARD, StandardComponentTypes.UART_16550, StandardComponentTypes.TIME_DIAGRAM,
             StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
-            StandardComponentTypes.LED_MATRIX);
+            StandardComponentTypes.LED_MATRIX, StandardComponentTypes.GAME_PAD);
 
     private static ComponentType standard(String typeId) {
         return StandardComponentTypes.registry().require(typeId);

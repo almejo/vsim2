@@ -78,6 +78,11 @@ class GamePadTest {
     }
 
     @Test
+    void itIsNeverMirrored() {
+        assertThat(StandardComponentTypes.isMirrorable(StandardComponentTypes.GAME_PAD)).isFalse();
+    }
+
+    @Test
     void anUnknownOutputIsRefused() {
         ComponentType pad = registry.require(StandardComponentTypes.GAME_PAD);
 

@@ -31,6 +31,7 @@ import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.canvas.ConnectionPoints;
 import cl.almejo.vsim.ui.canvas.LabelLayout;
 import cl.almejo.vsim.ui.canvas.MultiBitCells;
+import cl.almejo.vsim.ui.gamepad.GamePadMouse;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.InterfacePinPainter;
@@ -61,6 +62,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -136,6 +138,8 @@ public final class SelectTool implements Tool {
     private DocumentElement pressedElement;
     /** The push button the primary press holds down, until its release (or Esc, a focus loss, deactivation). */
     private ElementId heldButton;
+    /** The button of a «Control de juego» the primary press holds down, let go as {@link #heldButton} is. */
+    private final GamePadMouse gamePadMouse = new GamePadMouse();
     private GridPoint pressPoint;
     /** The «L» a drag from a pin or an unselected wire draws in {@link WireMode#PIECES}. */
     private WireDrawing wire;
@@ -317,9 +321,7 @@ public final class SelectTool implements Tool {
         ToggledBusInput toggledByFirstClick = lastBusInputToggle;
         lastBusInputToggle = null;
         // before the repeated click: quick presses on a push button are presses, never a double click
-        Optional<Component> button = pushButtonPressedAt(context, event, hit);
-        if (button.isPresent()) {
-            pressButton(context, button.get());
+        if (pressHeldPart(context, event, hit)) {
             return;
         }
         if (pressRepeatedClick(context, event, hit, continuesOwnClick, toggledByFirstClick)) {
@@ -382,18 +384,32 @@ public final class SelectTool implements Tool {
     }
 
     /**
-     * The push button a plain primary press at {@code event} holds down: on its body, not on its pin (a wire starts
-     * there, as from any pin). Shift or Ctrl select it instead, so it can still be moved.
+     * A plain primary press at {@code event} on what is held while pressed, a push button's cap or a button of a
+     * «Control de juego», holds it: true when it did. Not on a pin (a wire starts there, as from any pin); Shift or
+     * Ctrl select the part instead, so it can still be moved.
      */
-    private Optional<Component> pushButtonPressedAt(ToolContext context, CanvasMouseEvent event,
-                                                    Optional<DocumentElement> hit) {
+    private boolean pressHeldPart(ToolContext context, CanvasMouseEvent event, Optional<DocumentElement> hit) {
         if (event.shiftDown() || event.controlDown() || hit.isEmpty()
-                || !(hit.get() instanceof Component component) || !isPushButton(component)
-                || !onPushButtonCap(typeOf(context, component), component, event.gridPosition())
-                || pinNear(context, event.gridPosition()).isPresent()) {
-            return Optional.empty();
+                || !(hit.get() instanceof Component component)) {
+            return false;
         }
-        return Optional.of(component);
+        boolean onCap = isPushButton(component)
+                && onPushButtonCap(typeOf(context, component), component, event.gridPosition());
+        OptionalInt padButton = GamePadMouse.buttonAt(context, component, event.gridPosition());
+        if (!onCap && padButton.isEmpty() || pinNear(context, event.gridPosition()).isPresent()) {
+            return false;
+        }
+        if (onCap) {
+            pressButton(context, component);
+        } else {
+            gamePadMouse.press(context, component, padButton.getAsInt());
+        }
+        return true;
+    }
+
+    /** Whether the press under way holds a push button or a button of a «Control de juego». */
+    private boolean holdsAButton() {
+        return heldButton != null || gamePadMouse.isHolding();
     }
 
     private static ComponentType typeOf(ToolContext context, Component component) {
@@ -422,8 +438,9 @@ public final class SelectTool implements Tool {
         context.openDocument().pressButton(heldButton);
     }
 
-    /** Lets go the push button this tool holds, if any (the document ignores one it already let go). */
+    /** Lets go the button this tool holds, if any (the document ignores one it already let go). */
     private void releaseHeldButton(ToolContext context) {
+        gamePadMouse.release(context);
         if (heldButton != null) {
             ElementId released = heldButton;
             heldButton = null;
@@ -617,7 +634,7 @@ public final class SelectTool implements Tool {
             activeDelegate.dragged(context, event);
             return;
         }
-        if (heldButton != null) {
+        if (holdsAButton()) {
             return; // a held push button stays held wherever the pointer goes
         }
         if (bandStart != null) {
@@ -683,7 +700,7 @@ public final class SelectTool implements Tool {
             context.repaint();
             return;
         }
-        if (heldButton != null) {
+        if (holdsAButton()) {
             releaseHeldButton(context);
             updateHover(context, event);
             return;
@@ -1084,7 +1101,7 @@ public final class SelectTool implements Tool {
         if (keyCode != KeyEvent.VK_ESCAPE) {
             return false;
         }
-        if (!isIdle() || heldButton != null || pathOnClickAt != null) {
+        if (!isIdle() || holdsAButton() || pathOnClickAt != null) {
             cancelGesture(context);
         } else {
             context.selection().clear();
@@ -1355,7 +1372,7 @@ public final class SelectTool implements Tool {
 
     @Override
     public boolean holdsGesture() {
-        return !isIdle() || heldButton != null;
+        return !isIdle() || holdsAButton();
     }
 
     @Override
@@ -1375,7 +1392,7 @@ public final class SelectTool implements Tool {
     /** A press on a selected or just selected element has been dragged: a click that did not move says nothing yet. */
     private boolean isMovingTheSelection() {
         return pressPoint != null && lastDrag != null && pointerMoved()
-                && bandStart == null && labelComponent == null && activeDelegate == null && heldButton == null;
+                && bandStart == null && labelComponent == null && activeDelegate == null && !holdsAButton();
     }
 
     /** Forgets the press in progress without changing the document: the drag goes on outside the canvas. */
@@ -1458,9 +1475,10 @@ public final class SelectTool implements Tool {
         }
     }
 
-    /** A plain click on a part that takes typing (a Teclado) gives it the window's keyboard (decision 5). */
+    /** A plain click on a part that takes typing or is played with the keys gives it the window's keyboard. */
     private void captureKeyboardIfTyping(ToolContext context) {
-        if (pressedElement instanceof Component component && acceptsTyping(context, component)) {
+        if (pressedElement instanceof Component component
+                && (acceptsTyping(context, component) || GamePadMouse.isGamePad(component))) {
             context.captureKeyboard(component);
         }
     }
@@ -1559,8 +1577,11 @@ public final class SelectTool implements Tool {
         return Optional.empty();
     }
 
-    /** An interactive part or a push button under the pointer; a multi-bit Switch only over one of its bits. */
+    /** An interactive part or a held button under the pointer; a multi-bit Switch only over one of its bits. */
     private boolean isClickable(ToolContext context, Component component, CanvasMouseEvent event) {
+        if (GamePadMouse.buttonAt(context, component, event.gridPosition()).isPresent()) {
+            return true;
+        }
         if (isPushButton(component)) {
             return onPushButtonCap(typeOf(context, component), component, event.gridPosition());
         }

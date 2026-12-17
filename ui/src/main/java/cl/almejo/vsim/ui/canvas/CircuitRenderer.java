@@ -28,6 +28,7 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ComponentDrawing;
 import cl.almejo.vsim.ui.paint.FallbackText;
+import cl.almejo.vsim.ui.paint.GamePadPainter;
 import cl.almejo.vsim.ui.paint.KeyboardPainter;
 import cl.almejo.vsim.ui.paint.LedMatrixGlow;
 import cl.almejo.vsim.ui.paint.LedMatrixPainter;
@@ -412,6 +413,8 @@ public final class CircuitRenderer {
                 paintTerminal(graphics, state, scheme, component, type, terminalPainter, animation);
             } else if (painters.painterFor(type.id()) instanceof KeyboardPainter keyboardPainter) {
                 paintKeyboard(graphics, state, scheme, component, type, keyboardPainter);
+            } else if (painters.painterFor(type.id()) instanceof GamePadPainter gamePadPainter) {
+                paintGamePad(graphics, state, scheme, component, type, gamePadPainter);
             } else if (painters.painterFor(type.id()) instanceof UartPainter uartPainter) {
                 paintUart(graphics, state, scheme, component, type, uartPainter, animation);
             } else if (painters.painterFor(type.id()) instanceof LedMatrixPainter matrixPainter
@@ -451,6 +454,14 @@ public final class CircuitRenderer {
         String label = component.label().isBlank() ? null : component.label();
         ComponentDrawing.paintPlaced(graphics, type, component, local -> keyboardPainter.paintWithCapture(local,
                 type, component.parameters(), keyboardState, scheme, label, capturing));
+    }
+
+    private void paintGamePad(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
+                              ComponentType type, GamePadPainter gamePadPainter) {
+        VisibleState held = state.snapshot().componentState(component.id().value());
+        boolean playing = state.capturingPart().filter(component.id()::equals).isPresent();
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> gamePadPainter.paintPlaying(local, type,
+                component.parameters(), held, scheme, playing));
     }
 
     /** The red outline of a part in a short circuit and the marching ants of a selected one. */

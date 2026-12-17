@@ -12,13 +12,14 @@ import java.util.Set;
 /**
  * What the user is told when «Espejar» leaves a part alone. Which parts those are is core's
  * ({@link StandardComponentTypes#isMirrorable}): the ones whose body is something to read (a screen, a table, a
- * keyboard, a time diagram, a display). Every other part, memories included (their frame and pins move, the table
- * stays upright), can be mirrored.
+ * keyboard, a time diagram, a display) and the game pad, whose right arrow would point left. Every other
+ * part, memories included (their frame and pins move, the table stays upright), can be mirrored.
  */
 public final class MirrorRules {
 
     /** The bundle key of the reason each part that cannot be mirrored gives, by its type id (core's list, in words). */
     private static final Map<String, String> REASONS = Map.of(
+            StandardComponentTypes.GAME_PAD, "reason.noMirror.gamePad",
             StandardComponentTypes.TERMINAL, "reason.noMirror.terminal",
             StandardComponentTypes.KEYBOARD, "reason.noMirror.keyboard",
             StandardComponentTypes.UART_16550, "reason.noMirror.uart",

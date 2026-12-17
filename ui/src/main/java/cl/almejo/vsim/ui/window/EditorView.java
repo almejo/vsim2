@@ -57,6 +57,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyBindings;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.shortcuts.ShortcutEntry;
 import cl.almejo.vsim.ui.shortcuts.StandardKeys;
+import cl.almejo.vsim.ui.gamepad.GamePadPlay;
 import cl.almejo.vsim.ui.terminal.CapturedKeys;
 import cl.almejo.vsim.ui.terminal.KeyboardCapture;
 import cl.almejo.vsim.ui.terminal.KeyboardInspectorRows;
@@ -193,6 +194,7 @@ public final class EditorView extends JPanel implements CanvasHost {
     /** Which part has the keyboard of this window (a Teclado after a click on it), shared by every pane. */
     private final KeyboardCapture keyboardCapture;
     private final CapturedKeys capturedKeys;
+    private final GamePadPlay gamePadPlay;
     private TemplateActions templateActions;
     private Optional<Consumer<ElementId>> instanceShapeEditor = Optional.empty();
     private final EditorServices services;
@@ -240,6 +242,7 @@ public final class EditorView extends JPanel implements CanvasHost {
         indexMenus();
         addLeftColumnItems();
         this.capturedKeys = newCapturedKeys();
+        this.gamePadPlay = new GamePadPlay(keyboardCapture, openDocument);
         this.zoomControl = newZoomControl();
         addZoomAndToolItems();
         editorToolBar = new EditorToolBar(actions);
@@ -572,6 +575,7 @@ public final class EditorView extends JPanel implements CanvasHost {
      */
     public Optional<String> interruptGestures() {
         takenAwayListeners.fire(Runnable::run);
+        gamePadPlay.takenAway();
         Optional<String> notice = Optional.empty();
         for (CircuitCanvas pane : panes()) {
             Optional<String> paneNotice = pane.interruptGesture();
@@ -662,6 +666,8 @@ public final class EditorView extends JPanel implements CanvasHost {
 
     /** The keys of this window while a part has its keyboard (the clipboard a paste reads is injectable). */
     public CapturedKeys capturedKeys() { return capturedKeys; }
+    /** What the keys do while a «Control de juego» has the keyboard. */
+    public GamePadPlay gamePadPlay() { return gamePadPlay; }
 
     /** The template actions of this view, once the templates extension is installed. */
     public Optional<TemplateActions> templateActions() {
@@ -946,7 +952,8 @@ public final class EditorView extends JPanel implements CanvasHost {
         steps.add(labelFeatures::dispose);
         steps.add(inlineEditor::dispose);
         steps.add(actions::dispose);
-
+        steps.add(this::interruptGestures); // a button the mouse holds is let go: another window may go on
+        steps.add(gamePadPlay::dispose);
         steps.add(keyboardCapture::dispose);
         steps.add(this::undoPaneInstallations);
         steps.add(canvasPanes::dispose);
@@ -1091,8 +1098,10 @@ public final class EditorView extends JPanel implements CanvasHost {
     @Override
     public boolean takeKey(CircuitCanvas canvas, KeyEvent event) {
         return switch (event.getID()) {
-            case KeyEvent.KEY_PRESSED -> capturedKeys.keyPressed(event);
-            case KeyEvent.KEY_TYPED -> capturedKeys.keyTyped(event);
+            case KeyEvent.KEY_PRESSED -> gamePadPlay.keyPressed(event)
+                    || !gamePadPlay.isPlaying() && capturedKeys.keyPressed(event);
+            case KeyEvent.KEY_TYPED -> gamePadPlay.keyTyped() || capturedKeys.keyTyped(event);
+            case KeyEvent.KEY_RELEASED -> gamePadPlay.keyReleased(event);
             default -> false;
         };
     }
@@ -1102,6 +1111,7 @@ public final class EditorView extends JPanel implements CanvasHost {
     public void canvasFocusLost(CircuitCanvas canvas, Optional<java.awt.Component> opposite) {
         if (opposite.isEmpty() || !panes().contains(opposite.get())) {
             keyboardCapture.release();
+            gamePadPlay.focusLost();
         }
     }
 
