@@ -4,12 +4,14 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.WordWrap;
 import cl.almejo.vsim.ui.panels.CanvasNotice;
 import cl.almejo.vsim.ui.panels.CardLook;
+import cl.almejo.vsim.ui.panels.ComponentEvents;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
 import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -18,9 +20,9 @@ import java.awt.Insets;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
+import java.awt.event.HierarchyEvent;
+import java.awt.event.HierarchyListener;
 import java.util.List;
 import java.util.Objects;
 
@@ -44,13 +46,12 @@ final class SearchStrip {
 
     private final JComponent over;
     private final StripPanel panel = new StripPanel();
-    private final ComponentListener followsTheArea = new ComponentAdapter() {
-        @Override
-        public void componentResized(ComponentEvent event) {
-            reposition();
-        }
-    };
+    private final ComponentListener followsTheArea = ComponentEvents.onResized(this::reposition);
+    private final HierarchyListener followsTheTab = this::hierarchyChanged;
     private Runnable onStop = () -> { };
+    /** Between {@link #show} and {@link #hide}: the strip is wanted, though not shown while its tab is not. */
+    private boolean wanted;
+    /** The layered pane of the window the canvas is in now, while the strip is in it. */
     private JLayeredPane layers;
 
     /** A strip for the circuit area {@code over}; nothing is shown until {@link #show}. */
@@ -61,34 +62,30 @@ final class SearchStrip {
 
     /**
      * Shows {@code text} and, on the button, «Detener (Esc)» that runs {@code onStop}; when it is already shown, only
-     * the text and the button's action change. Nothing happens for an area that is not in a window.
+     * the text and the button's action change. It is over the canvas only while the canvas is showing (the window's
+     * layered pane is above every tab) and follows it to another window; nothing happens for an area that is in none.
      */
     void show(String text, Runnable onStop) {
         this.onStop = Objects.requireNonNull(onStop, "onStop");
         panel.label.setText(Objects.requireNonNull(text, "text"));
         panel.stopButton.setText(Messages.text("wireChange.strip.stop"));
-        if (layers == null) {
-            JRootPane rootPane = SwingUtilities.getRootPane(over);
-            if (rootPane == null) {
-                return;
-            }
-            layers = rootPane.getLayeredPane();
-            layers.add(panel, JLayeredPane.POPUP_LAYER);
+        if (!wanted) {
+            wanted = true;
             over.addComponentListener(followsTheArea);
+            over.addHierarchyListener(followsTheTab);
         }
-        reposition();
+        place();
     }
 
     /** Takes the strip away; twice is once. */
     void hide() {
-        if (layers == null) {
+        if (!wanted) {
             return;
         }
+        wanted = false;
         over.removeComponentListener(followsTheArea);
-        Rectangle bounds = panel.getBounds();
-        layers.remove(panel);
-        layers.repaint(bounds);
-        layers = null;
+        over.removeHierarchyListener(followsTheTab);
+        place();
     }
 
     /** The text shown. */
@@ -104,6 +101,44 @@ final class SearchStrip {
     /** The strip itself, where it sits over the area: for the layout and the tests. */
     JComponent component() {
         return panel;
+    }
+
+    private void hierarchyChanged(HierarchyEvent event) {
+        long relevant = HierarchyEvent.SHOWING_CHANGED | HierarchyEvent.PARENT_CHANGED
+                | HierarchyEvent.DISPLAYABILITY_CHANGED;
+        if ((event.getChangeFlags() & relevant) != 0) {
+            place();
+        }
+    }
+
+    /** Puts the strip in the layered pane the canvas has now if it is wanted and shows; else takes it out. */
+    private void place() {
+        JRootPane rootPane = wanted && canvasShows() ? SwingUtilities.getRootPane(over) : null;
+        JLayeredPane target = rootPane == null ? null : rootPane.getLayeredPane();
+        if (target != layers) {
+            if (layers != null) {
+                Rectangle bounds = panel.getBounds();
+                layers.remove(panel);
+                layers.repaint(bounds);
+            }
+            layers = target;
+            if (layers != null) {
+                layers.add(panel, JLayeredPane.POPUP_LAYER);
+            }
+        }
+        if (layers != null) {
+            reposition();
+        }
+    }
+
+    /** Whether the canvas and everything it is in is visible (another tab of the card layout hides it). */
+    private boolean canvasShows() {
+        for (Container ancestor = over; ancestor != null; ancestor = ancestor.getParent()) {
+            if (!ancestor.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Centred at the top of the area, never wider than the area less its margins: the text wraps instead. */

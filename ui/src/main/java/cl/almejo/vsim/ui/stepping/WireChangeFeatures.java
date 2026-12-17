@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.stepping;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.simulation.NetChangeRequest;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
+import cl.almejo.vsim.core.simulation.history.HistorySummary;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.StepReasons;
 import cl.almejo.vsim.ui.actions.StepReasons.WireChoice;
@@ -20,6 +21,7 @@ import javax.swing.JButton;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JToolBar;
+import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.util.Arrays;
 import java.util.Optional;
@@ -91,6 +93,13 @@ public final class WireChangeFeatures {
         teardown.add(() -> view.selection().removeListener(follow));
         openDocument.addChangeListener(follow);
         teardown.add(() -> openDocument.removeChangeListener(follow));
+        Runnable historySwitched = () -> {
+            follow.run();
+            // the published history changes once the simulation thread took the switch: look again then
+            openDocument.requestHistorySummary().thenRun(() -> SwingUtilities.invokeLater(follow));
+        };
+        openDocument.addHistorySwitchListener(historySwitched);
+        teardown.add(() -> openDocument.removeHistorySwitchListener(historySwitched));
         teardown.add(EveryPane.addActivePaneSnapshotListener(view, this::snapshotPublished));
     }
 
@@ -129,7 +138,8 @@ public final class WireChangeFeatures {
     }
 
     private WatchedWire watched() {
-        return WatchedWire.of(view.selection(), lastSearched, openDocument);
+        return WatchedWire.of(view.selection(), lastSearched, openDocument, () -> view.canvas().highlights()
+                .topLevelNets(openDocument.document(), openDocument.netlist()));
     }
 
     /** Called with every snapshot the canvas shows: the search is looked at and the controls follow. */
@@ -150,20 +160,30 @@ public final class WireChangeFeatures {
             return;
         }
         if (snapshot.running()) { // no need to look for the wire while it cannot be asked
-            advance.enableUnless(StepReasons.ofWireAdvance(true, WireChoice.CHOSEN, true, true));
-            rewind.enableUnless(StepReasons.ofWireRewind(true, openDocument.latestHistory(), WireChoice.CHOSEN));
+            advance.enableUnless(StepReasons.ofWireStepWhileRunning());
+            rewind.enableUnless(StepReasons.ofWireStepWhileRunning());
             return;
         }
-        WatchedWire watched = watched();
-        Optional<String> name = watched instanceof WatchedWire.Chosen chosen ? Optional.of(chosen.name())
-                : Optional.empty();
-        WireChoice choice = watched instanceof WatchedWire.Missing missing ? missing.choice() : WireChoice.CHOSEN;
-        boolean driven = !(watched instanceof WatchedWire.Chosen chosen) || chosen.driven();
-        advance.rename(NetChangeText.actionName(false, name));
-        rewind.rename(NetChangeText.actionName(true, name));
-        advance.enableUnless(StepReasons.ofWireAdvance(false, choice, driven,
-                openDocument.latestNextEventTime().isPresent()));
-        rewind.enableUnless(StepReasons.ofWireRewind(false, openDocument.latestHistory(), choice));
+        Look look = Look.of(watched());
+        HistorySummary history = openDocument.latestHistory();
+        advance.rename(NetChangeText.actionName(false, look.name()));
+        rewind.rename(NetChangeText.actionName(true, look.name()));
+        // what a saved future holds (even only logged inputs) is something pending too: the engine finds its change
+        boolean somethingPending = openDocument.latestNextEventTime().isPresent() || history.hasFuture();
+        advance.enableUnless(StepReasons.ofWireAdvance(false, look.choice(), look.driven(), somethingPending));
+        rewind.enableUnless(StepReasons.ofWireRewind(false, history, look.choice()));
+    }
+
+    /** What the controls need of the watched wire: its name for the texts, why there is none, whether it is driven. */
+    private record Look(Optional<String> name, WireChoice choice, boolean driven) {
+
+        static Look of(WatchedWire watched) {
+            return switch (watched) {
+                case WatchedWire.Chosen chosen -> new Look(Optional.of(chosen.name()), WireChoice.CHOSEN,
+                        chosen.driven());
+                case WatchedWire.Missing missing -> new Look(Optional.empty(), missing.choice(), true);
+            };
+        }
     }
 
     Action advanceAction() {

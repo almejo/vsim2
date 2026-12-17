@@ -81,6 +81,11 @@ public final class StepReasons {
         return whileRunning(running).or(() -> ofPlayBackward(history)).or(() -> ofWire(wire));
     }
 
+    /** «Avanzar» and «Retroceder hasta que cambie» while the simulation runs: the same reason, whatever the wire. */
+    public static Optional<String> ofWireStepWhileRunning() {
+        return whileRunning(true);
+    }
+
     private static Optional<String> ofWire(WireChoice wire) {
         return switch (wire) {
             case CHOSEN -> Optional.empty();

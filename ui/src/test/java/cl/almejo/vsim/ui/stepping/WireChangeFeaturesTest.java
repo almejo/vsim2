@@ -10,6 +10,8 @@ import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.NetChangeReport.Outcome;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
+import cl.almejo.vsim.core.simulation.history.RewindKind;
+import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -236,6 +238,58 @@ class WireChangeFeaturesTest {
 
         assertThat(features.advanceAction().isEnabled()).isFalse();
         assertThat(features.advanceButton().getToolTipText()).contains("Elige un cable primero");
+    }
+
+    @Test
+    void aSavedFutureWithOnlyLoggedInputsStillLetsTheKeyGoToTheChange() {
+        Component toggle = place(openDocument, StandardComponentTypes.SWITCH, 0, 0, Map.of("value", "0"));
+        GridPoint pin = openDocument.registry().typeOf(toggle).pinLocation(toggle, 0);
+        Wire wire = addWire(openDocument, pin.x(), pin.y(), pin.x() + 6, pin.y());
+        perform(view.actions().pause());
+        awaitSimulation(openDocument);
+        perform(rewinds.keepHistoryAction());
+        awaitSimulation(openDocument);
+        openDocument.setInputValue(toggle.id(), Value.ONE);
+        openDocument.step(10);
+        awaitSimulation(openDocument);
+        openDocument.setInputValue(toggle.id(), Value.ZERO);
+        openDocument.step(10);
+        awaitSimulation(openDocument);
+        openDocument.rewind(RewindKind.EVENT);
+        awaitSimulation(openDocument);
+        openDocument.rewind(RewindKind.EVENT);
+        awaitSimulation(openDocument);
+        view.selection().select(wire.id());
+        showLatestSnapshot();
+
+        assertThat(openDocument.latestHistory().hasFuture()).isTrue();
+        assertThat(features.advanceAction().isEnabled()).as("the future holds the input").isTrue();
+        perform(features.advanceAction());
+        assertThat(awaitReport(0).outcome()).isEqualTo(Outcome.FOUND);
+    }
+
+    @Test
+    void switchingTheHistoryOnWhilePausedRefreshesTheReasonsWithoutAnotherSnapshot() {
+        Wire wire = pausedClockWire(false);
+        view.selection().select(wire.id());
+        showLatestSnapshot();
+        assertThat(Actions.disabledReason(features.rewindAction())).hasValueSatisfying(
+                reason -> assertThat(reason).doesNotContain("más antiguo"));
+
+        perform(rewinds.keepHistoryAction());
+        awaitSimulation(openDocument); // no snapshot is shown to the features after this
+
+        waitUntil(() -> Actions.disabledReason(features.rewindAction()).filter(reason -> reason.contains("más antiguo"))
+                .isPresent());
+    }
+
+    @Test
+    void disposeTakesTheHistorySwitchListenerBack() {
+        int before = openDocument.historySwitchListenerCount();
+
+        features.dispose();
+
+        assertThat(openDocument.historySwitchListenerCount()).isEqualTo(before - 1);
     }
 
     @Test

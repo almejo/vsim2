@@ -91,10 +91,10 @@ class StepExtensionTest {
         EditorView first = new EditorView(openDocument, services, NO_WINDOW);
         EditorView second = new EditorView(openDocument, services, NO_WINDOW);
         int toolBarItems = second.toolBar().getComponentCount();
-        assertThat(openDocument.historySwitchListenerCount()).isEqualTo(2);
+        assertThat(openDocument.historySwitchListenerCount()).as("rewinds and wire changes").isEqualTo(4);
 
         second.dispose();
-        assertThat(openDocument.historySwitchListenerCount()).isEqualTo(1);
+        assertThat(openDocument.historySwitchListenerCount()).isEqualTo(2);
         assertThat(texts(second.menu(MenuId.SIMULATION)))
                 .startsWith("Iniciar", "Pausar", "Iniciar o pausar", "Reproducir hacia atrás", "Reiniciar",
                 "Avanzar 10 t")

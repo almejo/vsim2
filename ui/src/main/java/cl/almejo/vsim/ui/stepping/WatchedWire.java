@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -45,7 +46,12 @@ public sealed interface WatchedWire {
         }
     }
 
-    static WatchedWire of(Selection selection, Optional<ElementId> lastSearched, OpenDocument openDocument) {
+    /**
+     * @param mergedNets the top-level nets as the canvas keeps them cached ({@code canvas.highlights().topLevelNets});
+     *                   asked only when wires of several nets are selected, because flattening a large circuit is slow
+     */
+    static WatchedWire of(Selection selection, Optional<ElementId> lastSearched, OpenDocument openDocument,
+                          Supplier<TopLevelNets> mergedNets) {
         if (openDocument.isBody() && openDocument.contextPath().isEmpty()) {
             return new Missing(WireChoice.NO_VALUES);
         }
@@ -55,7 +61,7 @@ public sealed interface WatchedWire {
                     .map(id -> chosen(id, openDocument)).orElseGet(() -> new Missing(WireChoice.NO_WIRE));
         }
         Set<String> nets = wires.stream().map(id -> netIdOf(id, openDocument)).collect(Collectors.toSet());
-        if (nets.size() > 1 && !oneNetOfTheSimulation(nets, openDocument)) {
+        if (nets.size() > 1 && !oneNetOfTheSimulation(nets, mergedNets.get())) {
             return new Missing(WireChoice.DIFFERENT_NETS);
         }
         return chosen(wires.get(0), openDocument);
@@ -83,9 +89,7 @@ public sealed interface WatchedWire {
     }
 
     /** Top-level nets a template's pass-through joins are one net to the engine ({@link TopLevelNets}). */
-    private static boolean oneNetOfTheSimulation(Set<String> nets, OpenDocument openDocument) {
-        TopLevelNets merged = TopLevelNets.of(openDocument.document(), openDocument.netlist(),
-                openDocument.registry());
+    private static boolean oneNetOfTheSimulation(Set<String> nets, TopLevelNets merged) {
         return nets.stream().map(merged::rootOf).distinct().count() == 1;
     }
 }

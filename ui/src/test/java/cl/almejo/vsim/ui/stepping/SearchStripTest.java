@@ -16,6 +16,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -78,6 +79,12 @@ class SearchStripTest {
         strip.component().paint(graphics);
         graphics.dispose();
         return image;
+    }
+
+    /** What the toolkit tells a canvas when its tab is hidden, shown or moved (no peer exists in a headless test). */
+    private void hierarchyChanged(long flags) {
+        canvasArea.dispatchEvent(new HierarchyEvent(canvasArea, HierarchyEvent.HIERARCHY_CHANGED, canvasArea,
+                canvasArea.getParent(), flags));
     }
 
     private static void interfaceFont(float size) {
@@ -220,5 +227,50 @@ class SearchStripTest {
         assertThat(strip.component().getX() + strip.component().getWidth()).isLessThanOrEqualTo(300);
         assertThat(strip.stopButton().getX() + strip.stopButton().getWidth()).as("the button stays whole")
                 .isLessThanOrEqualTo(strip.component().getWidth());
+    }
+
+    @Test
+    void itIsOverTheCanvasOnlyWhileItsTabIsShownAndComesBackWithIt() {
+        strip.show(TEXT, () -> { });
+        assertThat(stripsShown()).isEqualTo(1);
+
+        canvasArea.setVisible(false); // another tab was chosen
+        hierarchyChanged(HierarchyEvent.SHOWING_CHANGED);
+        assertThat(stripsShown()).as("not painted over another circuit").isZero();
+
+        canvasArea.setVisible(true);
+        hierarchyChanged(HierarchyEvent.SHOWING_CHANGED);
+        assertThat(stripsShown()).isEqualTo(1);
+        assertThat(strip.text()).isEqualTo(TEXT);
+    }
+
+    @Test
+    void shownForTheFirstTimeWhileItsTabIsHiddenItWaitsForTheTab() {
+        canvasArea.setVisible(false);
+        strip.show(TEXT, () -> { });
+        assertThat(stripsShown()).isZero();
+
+        canvasArea.setVisible(true);
+        hierarchyChanged(HierarchyEvent.SHOWING_CHANGED);
+
+        assertThat(stripsShown()).isEqualTo(1);
+        strip.hide();
+        assertThat(stripsShown()).isZero();
+    }
+
+    @Test
+    void whenItsTabMovesToAnotherWindowTheStripFollowsItsCanvas() {
+        strip.show(TEXT, () -> { });
+        JRootPane otherWindow = new JRootPane();
+        otherWindow.setSize(800, 600);
+        otherWindow.getLayeredPane().setSize(800, 600);
+
+        otherWindow.setContentPane(canvasArea);
+        hierarchyChanged(HierarchyEvent.PARENT_CHANGED);
+
+        assertThat(frame.getLayeredPane().getComponents()).doesNotContain(strip.component());
+        assertThat(otherWindow.getLayeredPane().getComponents()).contains(strip.component());
+        strip.hide();
+        assertThat(otherWindow.getLayeredPane().getComponents()).doesNotContain(strip.component());
     }
 }

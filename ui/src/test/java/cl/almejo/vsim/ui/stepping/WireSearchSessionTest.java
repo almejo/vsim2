@@ -155,12 +155,13 @@ class WireSearchSessionTest {
     }
 
     @Test
-    void aRequestTheEngineIgnoredIsForgottenAndNeverClaimsEsc() {
+    void aRequestTheEngineIgnoredIsForgottenAfterAWhileAndThenNoLongerClaimsEsc() {
         session.start(FULL);
 
-        assertThat(session.going()).isFalse();
+        assertThat(session.going()).as("still queued, for all it is known").isTrue();
         ticker.advance(3_000);
 
+        assertThat(session.going()).isFalse();
         assertThat(ticker.isRunning()).isFalse();
         assertThat(notices).isEmpty();
     }
@@ -202,5 +203,28 @@ class WireSearchSessionTest {
         session.start(back);
 
         assertThat(engine.asked()).containsExactly(FULL);
+    }
+
+    @Test
+    void aRequestStillQueuedIsGoingSoANewOneIsIgnoredUntilItEndsOrExpires() {
+        session.start(FULL);
+
+        assertThat(session.going()).as("the engine has not begun it yet").isTrue();
+        session.start(FULL);
+        assertThat(engine.asked()).hasSize(1);
+
+        ticker.advance(2_500); // the engine ignored it: forgotten
+        assertThat(session.going()).isFalse();
+        session.start(FULL);
+        assertThat(engine.asked()).hasSize(2);
+    }
+
+    @Test
+    void disposeStopsARequestTheEngineHasNotBegunYet() {
+        session.start(FULL);
+
+        session.dispose();
+
+        assertThat(engine.stops()).isEqualTo(1);
     }
 }

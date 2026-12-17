@@ -102,6 +102,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -205,7 +206,7 @@ public final class OpenDocument implements AutoCloseable {
     private final Body body;
     /** A body place's context instance path; empty is «Sin valores» (always empty for a document). */
     private volatile Optional<String> contextPath = Optional.empty();
-    private volatile long pauseRequests;
+    private final AtomicLong userPauses = new AtomicLong();
     private final Listeners<Runnable> refreshListeners = new Listeners<>();
     private final Listeners<Runnable> bodyRemovedListeners = new Listeners<>();
     private final Listeners<Consumer<InsideEditRefusedException>> refusalListeners = new Listeners<>();
@@ -1306,9 +1307,26 @@ public final class OpenDocument implements AutoCloseable {
             body.parent.pause();
             return;
         }
-        pauseRequests++;
         releaseButtons();
         simulationAtRest().pause();
+    }
+
+    /**
+     * The user's «Pausar» (the button, its key, F5, the status bar's run state): {@link #pause()} that also counts, so
+     * a search can tell that it was stopped by the user and not by the AI or the drag of the waveforms.
+     */
+    public void pauseByUser() {
+        if (body != null) {
+            body.parent.pauseByUser();
+            return;
+        }
+        userPauses.incrementAndGet();
+        pause();
+    }
+
+    /** How many times the user paused ({@link #pauseByUser()}); only ever grows. Any thread. */
+    public long userPauses() {
+        return body != null ? body.parent.userPauses() : userPauses.get();
     }
 
     public void step(long duration) {
@@ -1603,11 +1621,6 @@ public final class OpenDocument implements AutoCloseable {
     /** The search for a net's change that goes on and how far it is; empty while there is none. */
     public Optional<NetChangeProgress> netChangeProgress() {
         return simulation.netChangeProgress();
-    }
-
-    /** How many times «Pausar» was asked (by the user's button or key or by the AI); only ever grows. Any thread. */
-    public long pauseRequests() {
-        return body != null ? body.parent.pauseRequests() : pauseRequests;
     }
 
     /**

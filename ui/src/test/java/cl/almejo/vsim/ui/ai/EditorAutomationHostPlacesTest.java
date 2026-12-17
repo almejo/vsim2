@@ -22,6 +22,7 @@ import cl.almejo.vsim.automation.read.MemoryView;
 import cl.almejo.vsim.automation.read.ReadFilter;
 import cl.almejo.vsim.automation.PinReference;
 import cl.almejo.vsim.automation.simulate.InputValue;
+import cl.almejo.vsim.automation.simulate.SimulationReceipt;
 import cl.almejo.vsim.automation.simulate.StepKind;
 import cl.almejo.vsim.core.command.AddElementsCommand;
 import cl.almejo.vsim.core.command.PutDefinitionsCommand;
@@ -30,6 +31,8 @@ import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.document.Wire;
+import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.geometry.Rotation;
@@ -402,6 +405,33 @@ class EditorAutomationHostPlacesTest {
                     assertThat(refusal.error()).isEqualTo(AutomationError.NOT_ALLOWED);
                     assertThat(refusal.getMessage()).contains("no values");
                 });
+    }
+
+    /** A wire between the parts of an instance's body, seen through its place, changes while the clock inside runs. */
+    @Test
+    void aWireChangeStepInAPlaceFindsTheChangeOfAWireInsideTheInstance() throws Exception {
+        Component clock = circuit.registry().require(StandardComponentTypes.CLOCK).newComponent(
+                new ElementId("c2"), new GridPoint(0, 0), Rotation.R0, Map.of("time-up", 3, "time-down", 2), "");
+        GridPoint pin = circuit.registry().typeOf(clock).pinLocation(clock, 0);
+        ComponentDefinition ticking = new ComponentDefinition("reloj-dentro", "Reloj dentro", "", new GridSize(4, 4),
+                List.of(), new CircuitFragment(List.of(clock),
+                List.of(new Wire(new ElementId("w1"), pin, new GridPoint(pin.x() + 6, pin.y()))), List.of()));
+        onEditor(() -> {
+            circuit.execute(new PutDefinitionsCommand(List.of(ticking)));
+            place("c30", "reloj-dentro", 60);
+            return null;
+        });
+        DocumentId inPlace = id.in(new PlaceRef("reloj-dentro", Optional.of("c30")));
+        api.pause(id);
+
+        SimulationReceipt receipt = api.step(inPlace, StepKind.NEXT_WIRE_CHANGE, 1, 0,
+                Optional.of(new PinReference("c2", "out", 0)));
+
+        assertThat(receipt.wireChange()).hasValueSatisfying(change -> {
+            assertThat(change.outcome()).isEqualTo(NetChangeReport.Outcome.FOUND);
+            assertThat(change.found()).isEqualTo(1);
+            assertThat(change.before().bits()).isNotEqualTo(change.after().bits());
+        });
     }
 
     @Test

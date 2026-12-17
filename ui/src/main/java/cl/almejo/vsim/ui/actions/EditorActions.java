@@ -292,7 +292,7 @@ public final class EditorActions {
     }
 
     private void pauseSimulation() {
-        openDocument.pause();
+        openDocument.pauseByUser();
         markTransport(simulation.pause());
     }
 

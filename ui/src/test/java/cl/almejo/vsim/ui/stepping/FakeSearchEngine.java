@@ -16,7 +16,7 @@ final class FakeSearchEngine implements WireSearchSession.Engine {
     private final List<NetChangeRequest> asked = new ArrayList<>();
     private Optional<NetChangeProgress> progress = Optional.empty();
     private Optional<NetChangeReport> latest = Optional.empty();
-    private long pauseRequests;
+    private long userPauses;
     private int stops;
     private long sequence;
 
@@ -41,8 +41,8 @@ final class FakeSearchEngine implements WireSearchSession.Engine {
     }
 
     @Override
-    public long pauseRequests() {
-        return pauseRequests;
+    public long userPauses() {
+        return userPauses;
     }
 
     List<NetChangeRequest> asked() {
@@ -71,6 +71,6 @@ final class FakeSearchEngine implements WireSearchSession.Engine {
 
     /** Somebody pressed «Pausar». */
     void pauseOnce() {
-        pauseRequests++;
+        userPauses++;
     }
 }

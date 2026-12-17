@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.ui.actions.StepReasons.WireChoice;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.Selection;
+import cl.almejo.vsim.ui.canvas.TopLevelNets;
 import cl.almejo.vsim.ui.stepping.WatchedWire.Chosen;
 import cl.almejo.vsim.ui.stepping.WatchedWire.Missing;
 import cl.almejo.vsim.ui.waveform.ProbeNames;
@@ -24,6 +25,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import static cl.almejo.vsim.ui.UiTestSupport.addWire;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
@@ -34,6 +37,12 @@ class WatchedWireTest {
 
     private final OpenDocument openDocument = OpenDocument.createEmpty(StandardComponentTypes.registry());
     private final Selection selection = new Selection();
+    private final AtomicInteger mergedAsked = new AtomicInteger();
+    /** The nets merged through templates, as the canvas keeps them cached: asked for through here, never worked out. */
+    private final Supplier<TopLevelNets> mergedNets = () -> {
+        mergedAsked.incrementAndGet();
+        return TopLevelNets.of(openDocument.document(), openDocument.netlist(), openDocument.registry());
+    };
 
     @AfterEach
     void closeTheDocument() {
@@ -57,7 +66,7 @@ class WatchedWireTest {
     }
 
     private WatchedWire watched(Optional<ElementId> lastSearched) {
-        return WatchedWire.of(selection, lastSearched, openDocument);
+        return WatchedWire.of(selection, lastSearched, openDocument, mergedNets);
     }
 
     @Test
@@ -106,6 +115,19 @@ class WatchedWireTest {
     }
 
     @Test
+    void theNetsMergedThroughTemplatesComeFromTheCacheOnlyWhenSeveralNetsAreSelected() {
+        Wire first = drivenWire();
+        selection.select(first.id());
+        watched(Optional.empty());
+        assertThat(mergedAsked).as("one net needs no merging").hasValue(0);
+
+        selection.set(List.of(first.id(), looseWire().id()));
+        watched(Optional.empty());
+
+        assertThat(mergedAsked).hasValue(1);
+    }
+
+    @Test
     void withNoWireSelectedTheLastSearchedOneStaysWatched() {
         Wire searched = drivenWire();
         Component other = place(openDocument, StandardComponentTypes.LED, 60, 60, Map.of());
@@ -146,11 +168,11 @@ class WatchedWireTest {
             Wire inside = addWire(body, 20, 20, 26, 20);
             selection.select(inside.id());
 
-            Chosen chosen = (Chosen) WatchedWire.of(selection, Optional.empty(), body);
+            Chosen chosen = (Chosen) WatchedWire.of(selection, Optional.empty(), body, mergedNets);
 
             String own = body.netlist().netForWire(inside.id()).orElseThrow().id().value();
             assertThat(chosen.netId()).isEqualTo("c5/" + own);
-            assertThat(WatchedWire.of(selection, Optional.empty(), withoutValues))
+            assertThat(WatchedWire.of(selection, Optional.empty(), withoutValues, mergedNets))
                     .as("a body with no instance chosen simulates nothing")
                     .isEqualTo(new Missing(WireChoice.NO_VALUES));
         } finally {

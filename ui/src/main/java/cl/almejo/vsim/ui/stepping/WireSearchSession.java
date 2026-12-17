@@ -37,8 +37,8 @@ final class WireSearchSession {
 
         Optional<NetChangeProgress> progress();
 
-        /** How many times «Pausar» was asked so far. */
-        long pauseRequests();
+        /** How many times the user paused so far (not the AI, not the drag of the waveforms). */
+        long userPauses();
 
         static Engine of(OpenDocument openDocument) {
             return new Engine() {
@@ -63,8 +63,8 @@ final class WireSearchSession {
                 }
 
                 @Override
-                public long pauseRequests() {
-                    return openDocument.pauseRequests();
+                public long userPauses() {
+                    return openDocument.userPauses();
                 }
             };
         }
@@ -99,14 +99,17 @@ final class WireSearchSession {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    /** Asks the engine for {@code request}; ignored while this view's search goes on (a held key never piles up). */
+    /**
+     * Asks the engine for {@code request}; ignored while this view's last one has neither ended nor expired, also
+     * while the engine has not begun it (a held key never piles up).
+     */
     void start(NetChangeRequest request) {
         if (going()) {
             return;
         }
         issued = request;
         sequenceAtIssue = engine.latest().map(NetChangeReport::sequence).orElse(0L);
-        pausesAtIssue = engine.pauseRequests();
+        pausesAtIssue = engine.userPauses();
         issuedAt = clock.getAsLong();
         started = false;
         stoppedByUser = false;
@@ -114,9 +117,16 @@ final class WireSearchSession {
         ticker.start(this::poll);
     }
 
-    /** Whether this view's search is going on in the engine now (what Esc and the strip are for). */
+    /**
+     * Whether this view's search is going on, or asked and not begun yet by the engine (it is forgotten if the engine
+     * ignores it): what Esc, the strip and a new request look at.
+     */
     boolean going() {
-        return issued != null && mine(engine.progress()).isPresent();
+        return issued != null && (mine(engine.progress()).isPresent() || waitingForTheEngine());
+    }
+
+    private boolean waitingForTheEngine() {
+        return !started && clock.getAsLong() - issuedAt <= IGNORED_AFTER_MILLISECONDS;
     }
 
     /** Esc, the strip's button: the engine stops it, and the end says so. */
@@ -156,7 +166,7 @@ final class WireSearchSession {
     }
 
     private void ended(NetChangeReport report) {
-        boolean byUser = stoppedByUser || engine.pauseRequests() > pausesAtIssue;
+        boolean byUser = stoppedByUser || engine.userPauses() > pausesAtIssue;
         forget(); // the strip goes before the notice: both sit at the top centre
         if (report.outcome() != NetChangeReport.Outcome.STOPPED || byUser) {
             NetChangeText.of(report).ifPresent(notices);
@@ -171,7 +181,7 @@ final class WireSearchSession {
 
     /** Stops a search still going on and takes the strip and the ticker away; twice is once. */
     void dispose() {
-        if (going()) {
+        if (issued != null) {
             engine.stop();
         }
         forget();
