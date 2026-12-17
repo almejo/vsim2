@@ -7,6 +7,17 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 [docs/funciones.md](docs/funciones.md). El primer párrafo de cada versión publicada (bajo su título, antes de
 «Agregado») es su «Resumen» de 2 a 4 líneas: es el texto que `packaging/release-notes.sh` pone en la página de la release.
 
+## Después de la 0.11 (aún sin versión)
+
+Estos cambios son posteriores a todo lo de «Sin publicar», que es la 0.11: no forman parte de ella.
+
+### Agregado
+
+- Pantalla de píxeles (Entrada/Salida, después de la UART): una pantalla en la que dibuja cualquier circuito, de 8 × 8 a 640 × 480 píxeles y hasta 65 536 colores. «Entrada: En orden» escribe como una máquina de escribir (de 1 a 8 píxeles por flanco de `CLK`, con `WE`, `CLR` e `INI`) y «Por coordenadas» escribe un píxel en `X`, `Y`. Seis perfiles («Para empezar» de 32 × 32 en blanco y negro, «CHIP-8», «Game Boy», «16 colores», «256 colores» y «Color directo»), paletas según los bits por píxel, «Paleta propia» con un cuadrito de color por número, «Puntos por cuadrito» y «Mostrar el cursor». Lo que no se esconde: un píxel escrito con Z o en conflicto se dibuja rayado, y lo escrito fuera de la imagen se cuenta en una marca; el globo de cada píxel dice su columna, fila, número y color. Funciona con «Volver atrás» y «Play hacia atrás», no se guarda en el archivo y no se espeja. La IA ve su tamaño, su cursor y sus escrituras, nunca los píxeles.
+- Control de juego (Entrada/Salida, después de la Pantalla de píxeles): cuatro flechas, A, B, Select y Start, cada uno en 1 mientras está apretado, por un bus de 8 bits o un pin por botón. Se juega con el mouse o con el teclado (flechas, X = A, Z = B, Enter = Start, Retroceso = Select, Esc para salir), con varios botones a la vez; Esc, perder el foco, cambiar de pestaña o «Reiniciar» lo sueltan todo. No se espeja, no se exporta a Logisim y la tabla de verdad lo rechaza con su razón. La IA lo aprieta con `vsim_set_inputs`.
+- Ejemplos «Dibujo en la pantalla» (un reloj, un contador y una ROM dibujan una cara en una pantalla de 32 × 32) y «Mueve el punto» (el Control de juego mueve un punto con un registro y un sumador por eje), en Archivo ▸ Ejemplos, después de «Hola, terminal».
+- Consejo del día «Dibuja con la Pantalla de píxeles».
+
 ## Sin publicar
 
 ### Agregado
