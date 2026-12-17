@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.KeyStroke;
 import java.awt.event.KeyEvent;
@@ -97,5 +98,20 @@ class AcceleratorTooltipTest {
 
         configure.putValue(Action.SHORT_DESCRIPTION, "Otra cosa"); // somebody else wrote it
         assertThat(AcceleratorTooltip.toolbarText(configure, Optional.of(key))).isEqualTo("Otra cosa (F8)");
+    }
+
+    @Test
+    void aNewTextReplacesTheFollowerOfTheOldOneInsteadOfAddingAnother() {
+        AbstractAction advance = (AbstractAction) Actions.of("Avanzar", () -> { });
+        Actions.disabledBecause(advance, () -> "Pausa la simulación primero");
+        int listeners = advance.getPropertyChangeListeners().length;
+
+        for (int wire = 0; wire < 20; wire++) {
+            AcceleratorTooltip.retext(advance, "Avanzar hasta que cambie " + wire);
+        }
+
+        assertThat(advance.getPropertyChangeListeners()).hasSize(listeners);
+        advance.setEnabled(false);
+        assertThat(description(advance)).isEqualTo("Avanzar hasta que cambie 19 — Pausa la simulación primero");
     }
 }
