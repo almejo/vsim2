@@ -5,6 +5,7 @@ import cl.almejo.vsim.ui.app.Delay;
 import java.awt.event.KeyEvent;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -17,7 +18,11 @@ import java.util.OptionalInt;
  *
  * <p>Only a key that goes down presses its button. When something else lets go (Esc, «Reiniciar», another click), a key
  * that is still down keeps repeating without pressing it again ({@link #isRepetition}) until it is really released.
- * EDT only.
+ * The same when the focus goes away and returns, but the release may have gone to another window: on Linux a press with
+ * no release before it is then a new one; on Windows and macOS, where a repetition has no release, it is one only for
+ * {@link #RETURN_MILLISECONDS} after the return.
+ *
+ * <p>EDT only.
  */
 public final class GamePadKeys {
 
@@ -26,6 +31,12 @@ public final class GamePadKeys {
      * the same time; nobody lets go of a key and presses it again this fast.
      */
     static final int REPETITION_MILLISECONDS = 10;
+
+    /**
+     * How long after the focus returns a key that was down may still show, on Windows and macOS, that it never went up:
+     * more than one repetition at their usual speed (33 and 90 ms), too short for a hand that comes back and types.
+     */
+    static final int RETURN_MILLISECONDS = 150;
 
     /** The bit each key holds, in the order of {@code GamePadTypes.BUTTON_NAMES}: the arrows, A, B, Select, Start. */
     private static final Map<Integer, Integer> BUTTONS = Map.ofEntries(
@@ -37,6 +48,20 @@ public final class GamePadKeys {
             Map.entry(KeyEvent.VK_BACK_SPACE, 6), Map.entry(KeyEvent.VK_ENTER, 7));
     /** The bits of the four arrows are the first ones. */
     private static final int FIRST_BUTTON_AFTER_THE_ARROWS = 4;
+
+    /** How the system repeats a key held down. */
+    enum Repetition {
+        /** Linux: a release and a press at the same instant. */
+        RELEASES_AND_PRESSES,
+        /** Windows and macOS: one press after another, so a repetition and a key pressed anew look the same. */
+        PRESSES_ONLY;
+
+        /** The repetition of the system this Java runs on. */
+        static Repetition current() {
+            String system = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            return system.startsWith("windows") || system.startsWith("mac") ? PRESSES_ONLY : RELEASES_AND_PRESSES;
+        }
+    }
 
     /** Who is told what the keys hold. */
     interface Buttons {
@@ -54,6 +79,8 @@ public final class GamePadKeys {
         private final int button;
         /** False once everything was let go: the key is down but holds nothing until it is pressed anew. */
         private boolean holds = true;
+        /** The focus went elsewhere with the key down: it may have gone up there, and nothing said so. */
+        private boolean unattended;
         private boolean releaseWaits;
         private long releasedAt;
         private Runnable stopWaiting = () -> { };
@@ -71,6 +98,8 @@ public final class GamePadKeys {
     private final Buttons buttons;
     private final Map<Integer, DownKey> downKeys = new HashMap<>();
     private Delay delay;
+    private Repetition repetition = Repetition.current();
+    private Runnable stopWaitingForRepetitions = () -> { };
 
     GamePadKeys(Buttons buttons, Delay delay) {
         this.buttons = Objects.requireNonNull(buttons, "buttons");
@@ -79,6 +108,10 @@ public final class GamePadKeys {
 
     void useDelay(Delay newDelay) {
         delay = Objects.requireNonNull(newDelay, "newDelay");
+    }
+
+    void useRepetition(Repetition newRepetition) {
+        repetition = Objects.requireNonNull(newRepetition, "newRepetition");
     }
 
     /** The button {@code keyCode} holds; empty for any other key. */
@@ -101,7 +134,7 @@ public final class GamePadKeys {
         if (button.isEmpty() || isRepetition(keyCode, when)) {
             return;
         }
-        endWaitingRelease(keyCode);
+        wentUp(keyCode);
         downKeys.put(keyCode, new DownKey(button.getAsInt()));
         buttons.press(button.getAsInt());
     }
@@ -115,12 +148,13 @@ public final class GamePadKeys {
         if (key == null) {
             return false;
         }
-        if (!key.releaseWaits) {
-            return true;
-        }
-        if (when - key.releasedAt > REPETITION_MILLISECONDS) {
+        boolean wentUp = key.releaseWaits
+                ? when - key.releasedAt > REPETITION_MILLISECONDS
+                : key.unattended && repetition == Repetition.RELEASES_AND_PRESSES;
+        if (wentUp) {
             return false;
         }
+        key.unattended = false;
         key.believeNoRelease();
         return true;
     }
@@ -134,7 +168,7 @@ public final class GamePadKeys {
         key.believeNoRelease();
         key.releaseWaits = true;
         key.releasedAt = when;
-        key.stopWaiting = delay.after(REPETITION_MILLISECONDS, () -> endWaitingRelease(keyCode));
+        key.stopWaiting = delay.after(REPETITION_MILLISECONDS, () -> wentUp(keyCode));
         return true;
     }
 
@@ -144,15 +178,38 @@ public final class GamePadKeys {
         buttons.releaseAll();
     }
 
-    /** Lets go of every button and of the keys: their releases will not arrive (the focus went elsewhere). */
+    /**
+     * The focus went elsewhere: lets go of every button. The keys still down are remembered, holding nothing, so that
+     * their repetition after the return is not taken for new presses.
+     */
+    void focusLost() {
+        stopWaitingForRepetitions.run();
+        for (DownKey key : downKeys.values()) {
+            key.believeNoRelease();
+            key.unattended = true;
+        }
+        releaseAll();
+    }
+
+    /** The focus is back: where a repetition has no release, the keys that stay silent a moment had gone up. */
+    void focusReturned() {
+        stopWaitingForRepetitions.run();
+        if (repetition == Repetition.PRESSES_ONLY && downKeys.values().stream().anyMatch(key -> key.unattended)) {
+            stopWaitingForRepetitions = delay.after(RETURN_MILLISECONDS,
+                    () -> downKeys.values().removeIf(key -> key.unattended));
+        }
+    }
+
+    /** Lets go of every button and of the keys: nothing more will be heard of them. */
     void forget() {
+        stopWaitingForRepetitions.run();
         List.copyOf(downKeys.values()).forEach(DownKey::believeNoRelease);
         downKeys.clear();
         buttons.releaseAll();
     }
 
-    /** The release that waited was real: the button goes up, unless another key of it is down. */
-    private void endWaitingRelease(int keyCode) {
+    /** Key {@code keyCode} did go up, if it was down: its button too, unless another key holds it. */
+    void wentUp(int keyCode) {
         DownKey key = downKeys.remove(keyCode);
         if (key == null) {
             return;

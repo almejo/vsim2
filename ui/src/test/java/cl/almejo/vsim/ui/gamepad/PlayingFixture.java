@@ -79,6 +79,13 @@ final class PlayingFixture {
         }
     }
 
+    static void regainFocus(CircuitCanvas canvas) {
+        FocusEvent event = new FocusEvent(canvas, FocusEvent.FOCUS_GAINED);
+        for (FocusListener listener : canvas.getFocusListeners()) {
+            listener.focusGained(event);
+        }
+    }
+
     /** The circuit gets exactly {@code buttons} held, once everything asked so far was served. */
     static void expectHeld(OpenDocument document, Component pad, int... buttons) {
         long held = 0;

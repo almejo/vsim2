@@ -266,6 +266,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             public void focusGained(FocusEvent event) {
                 keyboardFocusLost = false;
                 publishGesturePhrase();
+                host.canvasFocusGained(CircuitCanvas.this);
             }
 
             @Override

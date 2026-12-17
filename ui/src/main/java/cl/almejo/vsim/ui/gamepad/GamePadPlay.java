@@ -44,6 +44,11 @@ public final class GamePadPlay {
         keys.useDelay(delay);
     }
 
+    /** How the system repeats a held key (tests try each one on any system). */
+    void useRepetition(GamePadKeys.Repetition repetition) {
+        keys.useRepetition(repetition);
+    }
+
     /** Whether a control has the window's keyboard. */
     public boolean isPlaying() {
         return playing.isPresent();
@@ -65,9 +70,17 @@ public final class GamePadPlay {
         return keys.released(event.getKeyCode(), event.getWhen());
     }
 
-    /** The focus went to another window or component: the releases of the keys will not arrive here. */
+    /**
+     * The focus went to another window or component: every button is let go, and a key still down when it returns does
+     * nothing until it is released.
+     */
     public void focusLost() {
-        keys.forget();
+        keys.focusLost();
+    }
+
+    /** The focus is back on a pane. */
+    public void focusReturned() {
+        keys.focusReturned();
     }
 
     /** The user was taken elsewhere (another tab, the AI started a task): the control gives back the keyboard. */
@@ -89,6 +102,7 @@ public final class GamePadPlay {
         if (keys.isRepetition(keyCode, event.getWhen())) {
             return true; // with any modifier, and after playing too: a held X and then Ctrl is not «Cortar»
         }
+        keys.wentUp(keyCode); // this is a new press, whoever takes it
         if (!isPlaying() || isApplicationKey(event)) {
             return false;
         }

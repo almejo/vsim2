@@ -131,6 +131,74 @@ class GamePadKeysTest {
         assertThat(told).containsExactly("press " + UP);
     }
 
+    private void holdUpWhileTheFocusGoesAndReturns(GamePadKeys.Repetition repetition) {
+        keys.useRepetition(repetition);
+        keys.pressed(KeyEvent.VK_UP, 100);
+        keys.focusLost();
+        assertThat(told).containsExactly("press " + UP, "release all");
+        told.clear();
+        keys.focusReturned();
+    }
+
+    @Test
+    void theRepetitionOfAKeyHeldWhileTheFocusWasAwayPressesNothing() {
+        holdUpWhileTheFocusGoesAndReturns(GamePadKeys.Repetition.RELEASES_AND_PRESSES);
+
+        repeat(KeyEvent.VK_UP, 600);
+        repeat(KeyEvent.VK_UP, 630);
+        delay.pass();
+        assertThat(told).isEmpty();
+
+        keys.released(KeyEvent.VK_UP, 700);
+        delay.pass();
+        keys.pressed(KeyEvent.VK_UP, 900);
+        assertThat(told).containsExactly("press " + UP);
+    }
+
+    @Test
+    void onLinuxAPressWithNoReleaseBeforeItIsANewKey() {
+        holdUpWhileTheFocusGoesAndReturns(GamePadKeys.Repetition.RELEASES_AND_PRESSES);
+
+        keys.pressed(KeyEvent.VK_UP, 600);
+
+        assertThat(told).containsExactly("press " + UP);
+    }
+
+    @Test
+    void onWindowsAndMacAPressRightAfterTheReturnIsItsRepetition() {
+        holdUpWhileTheFocusGoesAndReturns(GamePadKeys.Repetition.PRESSES_ONLY);
+
+        keys.pressed(KeyEvent.VK_UP, 600);
+        delay.pass();
+        keys.pressed(KeyEvent.VK_UP, 2_000);
+        assertThat(told).isEmpty();
+
+        keys.released(KeyEvent.VK_UP, 2_100);
+        delay.pass();
+        keys.pressed(KeyEvent.VK_UP, 2_200);
+        assertThat(told).containsExactly("press " + UP);
+    }
+
+    @Test
+    void onWindowsAndMacAKeySilentSinceTheReturnIsNewWhenPressed() {
+        holdUpWhileTheFocusGoesAndReturns(GamePadKeys.Repetition.PRESSES_ONLY);
+
+        delay.pass();
+        keys.pressed(KeyEvent.VK_UP, 2_000);
+
+        assertThat(told).containsExactly("press " + UP);
+    }
+
+    @Test
+    void theFocusLeavingAgainStopsWhatTheReturnWaitedFor() {
+        holdUpWhileTheFocusGoesAndReturns(GamePadKeys.Repetition.PRESSES_ONLY);
+
+        keys.focusLost();
+
+        assertThat(delay.waitingCount()).isZero();
+        assertThat(keys.isRepetition(KeyEvent.VK_UP, 600)).isTrue();
+    }
+
     @Test
     void forgettingTheKeysStopsWhatWaited() {
         keys.pressed(KeyEvent.VK_UP, 100);

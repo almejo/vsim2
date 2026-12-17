@@ -19,6 +19,8 @@ import cl.almejo.vsim.ui.window.panes.CanvasPanes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.swing.JTextField;
 import java.awt.event.InputEvent;
@@ -35,6 +37,7 @@ import static cl.almejo.vsim.ui.gamepad.PlayingFixture.loseFocus;
 import static cl.almejo.vsim.ui.gamepad.PlayingFixture.on;
 import static cl.almejo.vsim.ui.gamepad.PlayingFixture.onTheBody;
 import static cl.almejo.vsim.ui.gamepad.PlayingFixture.press;
+import static cl.almejo.vsim.ui.gamepad.PlayingFixture.regainFocus;
 import static cl.almejo.vsim.ui.gamepad.PlayingFixture.release;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -56,6 +59,7 @@ class GamePadPlayTest {
         openDocument = fixture.openDocument();
         view = fixture.view();
         view.gamePadPlay().useDelay(delay);
+        view.gamePadPlay().useRepetition(GamePadKeys.Repetition.RELEASES_AND_PRESSES);
         pad = UiTestSupport.place(openDocument, StandardComponentTypes.GAME_PAD, 10, 10, Map.of());
         openDocument.history().markSaved();
         expectHeld();
@@ -236,6 +240,68 @@ class GamePadPlayTest {
 
         assertThat(hasTheKeyboard()).isFalse();
         expectHeld();
+    }
+
+    private void leaveAndReturnHolding(int keyCode) {
+        click(view.canvas(), onTheBody(pad));
+        press(view.canvas(), keyCode, 0, 100);
+        loseFocus(view.canvas(), null);
+        regainFocus(view.canvas());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {KeyEvent.VK_BACK_SPACE, KeyEvent.VK_RIGHT, KeyEvent.VK_LEFT, KeyEvent.VK_UP, KeyEvent.VK_DOWN,
+            KeyEvent.VK_KP_RIGHT, KeyEvent.VK_KP_LEFT, KeyEvent.VK_KP_UP, KeyEvent.VK_KP_DOWN, KeyEvent.VK_X,
+            KeyEvent.VK_Z, KeyEvent.VK_ENTER})
+    void aKeyHeldWhileTheFocusLeavesAndReturnsEditsNothing(int keyCode) {
+        leaveAndReturnHolding(keyCode);
+
+        for (int repetition = 0; repetition < 10; repetition++) {
+            release(view.canvas(), keyCode, 600 + repetition * 30L);
+            assertThat(press(view.canvas(), keyCode, 0, 600 + repetition * 30L).isConsumed()).isTrue();
+        }
+
+        assertThat(openDocument.document().component(pad.id())).contains(pad);
+        assertThat(openDocument.isModified()).isFalse();
+        expectHeld();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {KeyEvent.VK_BACK_SPACE, KeyEvent.VK_RIGHT})
+    void onWindowsAndMacTooItsRepetitionEditsNothing(int keyCode) {
+        view.gamePadPlay().useRepetition(GamePadKeys.Repetition.PRESSES_ONLY);
+        leaveAndReturnHolding(keyCode);
+
+        press(view.canvas(), keyCode, 0, 600);
+        delay.pass();
+        press(view.canvas(), keyCode, 0, 900);
+
+        assertThat(openDocument.document().component(pad.id())).contains(pad);
+        assertThat(openDocument.isModified()).isFalse();
+    }
+
+    @Test
+    void aKeyLetGoElsewhereWorksAtOnceWhenPressedAnew() {
+        leaveAndReturnHolding(KeyEvent.VK_RIGHT);
+
+        press(view.canvas(), KeyEvent.VK_RIGHT, 0, 2_000);
+        assertThat(padNow().position()).as("the editor's again").isEqualTo(new GridPoint(11, 10));
+        repeat(KeyEvent.VK_RIGHT, 0, 2_500);
+
+        assertThat(padNow().position()).as("and so is its repetition").isEqualTo(new GridPoint(12, 10));
+    }
+
+    @Test
+    void aKeyHeldWhileTheFocusWasAwayHoldsItsButtonWhenPressedAnewInTheControl() {
+        leaveAndReturnHolding(KeyEvent.VK_RIGHT);
+        click(view.canvas(), onTheBody(pad));
+        repeat(KeyEvent.VK_RIGHT, 0, 600);
+        expectHeld();
+
+        release(view.canvas(), KeyEvent.VK_RIGHT, 700);
+        press(view.canvas(), KeyEvent.VK_RIGHT, 0, 900);
+
+        expectHeld(RIGHT);
     }
 
     @Test

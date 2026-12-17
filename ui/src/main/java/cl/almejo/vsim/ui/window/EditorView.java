@@ -1115,6 +1115,11 @@ public final class EditorView extends JPanel implements CanvasHost {
         }
     }
 
+    @Override
+    public void canvasFocusGained(CircuitCanvas canvas) {
+        gamePadPlay.focusReturned();
+    }
+
     /** A click elsewhere (or any selection without the captured part alone) ends the keyboard capture. */
     private void releaseKeyboardIfDeselected() {
         keyboardCapture.captured()

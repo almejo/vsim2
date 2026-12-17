@@ -112,4 +112,8 @@ public interface CanvasHost {
      */
     default void canvasFocusLost(CircuitCanvas canvas, Optional<java.awt.Component> opposite) {
     }
+
+    /** {@code canvas} has the keyboard focus (again). Ignored by default. */
+    default void canvasFocusGained(CircuitCanvas canvas) {
+    }
 }
