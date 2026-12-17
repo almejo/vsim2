@@ -82,6 +82,14 @@ public final class AcceleratorTooltip {
         follow(action, () -> text);
     }
 
+    /**
+     * Gives {@code action} a new tooltip text (a name that follows what is chosen), keeping the key and the reason it
+     * is disabled after it as before; the follower that wrote the old text is replaced.
+     */
+    public static void retext(Action action, String text) {
+        follow(action, () -> text);
+    }
+
     private static void write(Action action, Written tooltip) {
         action.putValue(WRITTEN, tooltip); // first: who follows the description reads it
         action.putValue(Action.SHORT_DESCRIPTION, tooltip.whole(Optional.empty()));

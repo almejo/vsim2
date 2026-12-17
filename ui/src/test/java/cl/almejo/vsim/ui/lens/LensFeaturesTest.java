@@ -317,15 +317,15 @@ class LensFeaturesTest {
 
     @Test
     void theKeyRebindsToAnotherKeyAndTheOldOneStopsWorking() {
-        new KeyBindings(preferences).assign(LensFeatures.SHORTCUT, KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0));
+        new KeyBindings(preferences).assign(LensFeatures.SHORTCUT, KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
         move(view.canvas(), 100, 100);
         tap(KeyEvent.VK_BACK_QUOTE, 0);
         assertThat(features.state().isOn()).as("the old default").isFalse();
         pressExtended(0x010000BA, 0);
         assertThat(features.state().isOn()).as("an alias of the old default").isFalse();
-        tap(KeyEvent.VK_F9, 0);
+        tap(KeyEvent.VK_F12, 0);
         assertThat(features.state().isShowing()).isTrue();
-        tap(KeyEvent.VK_F9, 0);
+        tap(KeyEvent.VK_F12, 0);
         assertThat(features.state().isShowing()).isFalse();
     }
 

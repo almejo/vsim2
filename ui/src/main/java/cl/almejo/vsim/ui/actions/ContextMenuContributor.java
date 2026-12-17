@@ -16,4 +16,12 @@ import java.util.Optional;
 public interface ContextMenuContributor {
     /** {@code gridPosition} is where the right click happened, in (fractional) grid units. */
     void contribute(JPopupMenu menu, Optional<DocumentElement> target, Selection selection, Point2D gridPosition);
+
+    /**
+     * Whether its items go first, before the basic entries of the element, in a group of their own: the actions of the
+     * wire's right click that the toolbar has too. Contributors that lead run in registration order among themselves.
+     */
+    default boolean leads() {
+        return false;
+    }
 }

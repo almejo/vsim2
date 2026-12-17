@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.stepping;
 
+import cl.almejo.vsim.ui.actions.AcceleratorTooltip;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.StepReasons;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -27,6 +28,14 @@ final class StepControl {
 
     Action action() {
         return action;
+    }
+
+    /** A name that follows what the control is about now («Avanzar hasta que cambie «Lleno»»): menu and tooltip. */
+    void rename(String name) {
+        if (!name.equals(action.getValue(Action.NAME))) {
+            action.putValue(Action.NAME, name);
+            AcceleratorTooltip.retext(action, name);
+        }
     }
 
     /** On when {@code reason} is empty; else off, saying it. */

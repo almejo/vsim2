@@ -1,6 +1,8 @@
 package cl.almejo.vsim.ui.stepping;
 
+import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.simulation.ClockEdgeMode;
+import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.StepReport;
 import cl.almejo.vsim.core.simulation.StepResult;
@@ -37,6 +39,8 @@ import java.util.function.LongSupplier;
  */
 public final class StepFeatures {
 
+    private static final long NO_STEP = -1;
+
     private final EditorView view;
     private final OpenDocument openDocument;
     private final LongSupplier nanoClock;
@@ -62,6 +66,9 @@ public final class StepFeatures {
     private final List<Runnable> removeOverlays;
     private final Runnable removeSnapshotListener;
     private long shownSequence;
+    /** The last search report seen, and the step that came with it when it found a change ({@link #NO_STEP}: none). */
+    private long seenChangeSequence;
+    private long changeStepSequence = NO_STEP;
     /** The time of the last snapshot shown; a smaller one means «Reiniciar» (M6.1-B). */
     private long shownTime;
     private boolean disposed;
@@ -244,13 +251,41 @@ public final class StepFeatures {
     private void showStepText(SimulationSnapshot snapshot, OptionalLong next) {
         Optional<StepResult> step = openDocument.latestStep().map(StepReport::result)
                 .filter(result -> !snapshot.running());
-        String text = step.map(result -> StepStatusText.of(snapshot.time(), result, next)).orElse("");
+        Optional<NetChangeReport> change = foundChange(snapshot);
+        String text = step.map(result -> textOf(change, snapshot, result, next, false)).orElse("");
         if (!text.equals(status.getText())) {
             status.setText(text);
-            status.setToolTipText(step.map(result -> StepStatusText.inFull(snapshot.time(), result, next))
-                    .orElse(null));
+            status.setToolTipText(step.map(result -> textOf(change, snapshot, result, next, true)).orElse(null));
             status.setVisible(!text.isEmpty());
         }
+    }
+
+    private static String textOf(Optional<NetChangeReport> change, SimulationSnapshot snapshot, StepResult step,
+                                 OptionalLong next, boolean inFull) {
+        if (change.isPresent()) {
+            return StepStatusText.ofChange(change.get(), Probe.FORMAT_HEX, step, next);
+        }
+        return inFull ? StepStatusText.inFull(snapshot.time(), step, next)
+                : StepStatusText.of(snapshot.time(), step, next);
+    }
+
+    /**
+     * The change a search found, while the step it ended with is still the latest one (whoever asked for the search,
+     * the AI too): a later step, a click or a rewind goes back to the plain text. A report is tied to the step that
+     * came with it the first time it is seen in a paused snapshot (the search writes its report and its step before the
+     * snapshot that ends it, and says running until then).
+     */
+    private Optional<NetChangeReport> foundChange(SimulationSnapshot snapshot) {
+        Optional<NetChangeReport> report = openDocument.latestNetChange();
+        Optional<StepReport> step = openDocument.latestStep();
+        if (report.isPresent() && !snapshot.running() && report.get().sequence() > seenChangeSequence) {
+            seenChangeSequence = report.get().sequence();
+            boolean found = report.get().outcome() == NetChangeReport.Outcome.FOUND;
+            changeStepSequence = found && step.isPresent() && step.get().result().time() == report.get().time()
+                    ? step.get().sequence() : NO_STEP;
+        }
+        return report.filter(each -> each.sequence() == seenChangeSequence && step.isPresent()
+                && step.get().sequence() == changeStepSequence);
     }
 
     public void dispose() {

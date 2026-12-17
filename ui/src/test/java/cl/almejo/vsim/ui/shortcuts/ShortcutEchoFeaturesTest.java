@@ -285,7 +285,7 @@ class ShortcutEchoFeaturesTest {
     void theBackQuoteAliasOfOtherLayoutsOnlyNamesTheLensNotAnotherActionBoundToBackQuote() {
         withTheLens = true;
         buildAgain();
-        new KeyBindings(preferences).assign("view.lens", KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0));
+        new KeyBindings(preferences).assign("view.lens", KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
         new KeyBindings(preferences).assign("view.zoomTool", KeyStroke.getKeyStroke(KeyEvent.VK_BACK_QUOTE, 0));
         KeyEvent masculine = new KeyEvent(view.canvas(), KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_UNDEFINED,
                 KeyEvent.CHAR_UNDEFINED) {

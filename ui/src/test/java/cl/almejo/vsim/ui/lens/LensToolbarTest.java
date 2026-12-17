@@ -169,8 +169,8 @@ class LensToolbarTest {
         assertThat(features.splitButton().mainButton().getToolTipText())
                 .isEqualTo("Lupa: agranda el trocito bajo el puntero (" + KeyNames.describe(initial) + ")");
         new KeyBindings(preferences).assign("view.lens",
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F9, 0));
-        assertThat(features.splitButton().mainButton().getToolTipText()).contains("F9").doesNotContain("Mayús");
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F12, 0));
+        assertThat(features.splitButton().mainButton().getToolTipText()).contains("F12").doesNotContain("Mayús");
     }
 
     @Test

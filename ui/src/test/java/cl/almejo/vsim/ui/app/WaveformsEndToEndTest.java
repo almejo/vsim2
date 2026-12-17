@@ -150,7 +150,7 @@ class WaveformsEndToEndTest {
         assertThat(waveformsIndex).isPositive();
         assertThat(viewEntries.get(waveformsIndex - 1).id()).isEqualTo("view.memoryMap");
 
-        KeyStroke stroke = KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0);
+        KeyStroke stroke = KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0);
         new KeyBindings(preferences).assign("waveforms.toggle", stroke);
         OpenDocument document = track(OpenDocument.createEmpty(registry));
         EditorView view = new EditorView(document, services, NO_WINDOW);

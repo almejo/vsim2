@@ -34,6 +34,10 @@ class SearchStripTest {
 
     @BeforeEach
     void create() throws Exception {
+        // another test may have left its restored copy of the tooltip colours as a user default: it would win over
+        // the dark theme's own
+        UIManager.put("ToolTip.background", null);
+        UIManager.put("ToolTip.foreground", null);
         UIManager.setLookAndFeel(new FlatLightLaf());
         originalFont = UIManager.getFont("Label.font");
         frame = new JRootPane();
@@ -52,6 +56,7 @@ class SearchStripTest {
         UIManager.put("Label.font", originalFont);
         UIManager.put("Button.font", originalFont);
         UIManager.put("ToolTip.background", null); // the theme's own again, not a copy of it
+        UIManager.put("ToolTip.foreground", null);
     }
 
     private int stripsShown() {

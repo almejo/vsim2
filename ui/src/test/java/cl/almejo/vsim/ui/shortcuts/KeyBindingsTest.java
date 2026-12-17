@@ -123,7 +123,7 @@ class KeyBindingsTest {
         assertThat(bindings.conflictFor(control(KeyEvent.VK_S), "edit.selectAll"))
                 .hasValueSatisfying(entry -> assertThat(entry.id()).isEqualTo("file.save"));
         assertThat(bindings.conflictFor(control(KeyEvent.VK_S), "file.save")).isEmpty();
-        assertThat(bindings.conflictFor(plain(KeyEvent.VK_F9), "file.save")).isEmpty();
+        assertThat(bindings.conflictFor(plain(KeyEvent.VK_F12), "file.save")).isEmpty();
         preferences.addListener(changes::incrementAndGet);
         bindings.assign("edit.selectAll", control(KeyEvent.VK_S));
         assertThat(bindings.strokeFor("edit.selectAll")).contains(control(KeyEvent.VK_S));
@@ -211,7 +211,7 @@ class KeyBindingsTest {
 
     @Test
     void unknownIdsAreRefusedForWriting() {
-        assertThatThrownBy(() -> bindings.assign("not.an.action", plain(KeyEvent.VK_F9)))
+        assertThatThrownBy(() -> bindings.assign("not.an.action", plain(KeyEvent.VK_F12)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> bindings.clear("not.an.action")).isInstanceOf(IllegalArgumentException.class);
     }
