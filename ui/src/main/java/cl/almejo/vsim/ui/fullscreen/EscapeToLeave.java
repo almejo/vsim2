@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.fullscreen;
 
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
+import cl.almejo.vsim.ui.canvas.EscapeClaims;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import javax.swing.JComboBox;
@@ -15,15 +16,17 @@ import java.awt.KeyEventPostProcessor;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Esc leaves presentation mode only when nothing else in the window wants it (agreed 2026-11-08): an open menu or
  * popup, the list of a combo box (the speed selector, which closes), a tool at work on the canvas (placing a part, a
  * wire being drawn, a guide being pulled), something shown over a pane that closes on Esc (the «Mirar adentro»
- * magnifier, {@link CircuitCanvas#addEscapeClaim}), a field or list that uses Esc (the find bar, the inline editor,
- * the palette's tree) and a dialog all get it first. On a canvas with
- * nothing going on, Esc leaves without clearing the selection. With a part that has the keyboard (the Terminal, a
- * Teclado) Esc still leaves, and the part's capture ends as it always does; Mayús+Esc still types the ESC byte.
+ * magnifier, {@link CircuitCanvas#addEscapeClaim}), a search that Esc stops wherever the focus is
+ * ({@link EditorView#addEscapeClaim}), a field or list that uses Esc (the find bar, the inline editor,
+ * the palette's tree) and a dialog all get it first. On a canvas with nothing going on, Esc leaves without clearing
+ * the selection. With a part that has the keyboard (the Terminal, a Teclado) Esc still leaves, unless such a search
+ * goes on, and the part's capture ends as it always does; Mayús+Esc still types the ESC byte.
  * <p>
  * Registered with the focus manager only while the mode is on: as a dispatcher it sees the key before the canvas
  * (the select tool would otherwise take Esc to clear the selection), as a post-processor after everyone else had
@@ -35,6 +38,7 @@ final class EscapeToLeave implements KeyEventDispatcher, KeyEventPostProcessor {
             | InputEvent.ALT_DOWN_MASK | InputEvent.META_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK;
 
     private final JRootPane rootPane;
+    private final Supplier<EscapeClaims> viewClaims;
     private final Runnable leave;
     /**
      * The Esc that found a menu open or a pane's claim when it was dispatched: it was theirs, even if what wanted it
@@ -42,8 +46,10 @@ final class EscapeToLeave implements KeyEventDispatcher, KeyEventPostProcessor {
      */
     private KeyEvent takenEscape;
 
-    EscapeToLeave(JRootPane rootPane, Runnable leave) {
+    /** @param viewClaims who claims Esc anywhere in the view shown now */
+    EscapeToLeave(JRootPane rootPane, Supplier<EscapeClaims> viewClaims, Runnable leave) {
         this.rootPane = Objects.requireNonNull(rootPane, "rootPane");
+        this.viewClaims = Objects.requireNonNull(viewClaims, "viewClaims");
         this.leave = Objects.requireNonNull(leave, "leave");
     }
 
@@ -64,7 +70,7 @@ final class EscapeToLeave implements KeyEventDispatcher, KeyEventPostProcessor {
         if (!(event.getComponent() instanceof CircuitCanvas canvas)) {
             return false; // decided after the others, in postProcessKeyEvent
         }
-        if (hasCapturedKeyboard(canvas)) {
+        if (hasCapturedKeyboard(canvas) && !viewClaims.get().isClaimed()) {
             leave.run();
             return false; // the part's capture still ends with this Esc
         }
@@ -80,7 +86,10 @@ final class EscapeToLeave implements KeyEventDispatcher, KeyEventPostProcessor {
         return true;
     }
 
-    /** After everyone: an Esc nobody used, in this window and with no menu open when it came, leaves. */
+    /**
+     * After everyone: an Esc nobody used, in this window and with no menu open when it came, goes to who claims it in
+     * the view (the focus may be in a bar behind an edge, out of the view), or leaves.
+     */
     @Override
     public boolean postProcessKeyEvent(KeyEvent event) {
         if (!isPlainEscapePress(event) || event.isConsumed() || event == takenEscape
@@ -88,7 +97,9 @@ final class EscapeToLeave implements KeyEventDispatcher, KeyEventPostProcessor {
             return false;
         }
         event.consume();
-        leave.run();
+        if (!viewClaims.get().serve()) {
+            leave.run();
+        }
         return true;
     }
 

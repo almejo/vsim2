@@ -15,17 +15,23 @@ import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.waveform.ProbeActions;
+import cl.almejo.vsim.ui.waveform.WaveformFeatures;
+import cl.almejo.vsim.ui.waveform.WaveformPanel;
+import cl.almejo.vsim.ui.waveform.WaveformsExtension;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.SwingUtilities;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.addWire;
@@ -51,7 +57,9 @@ class WireChangeSearchTest {
     void create() {
         openDocument = OpenDocument.createEmpty(StandardComponentTypes.registry());
         EditorServices services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT),
-                AppPreferences.inMemory(), new ComponentLibrary(), List.of());
+                AppPreferences.inMemory(), new ComponentLibrary(),
+                List.of(new WaveformsExtension((parent, title, message, initialText) -> Optional.empty(),
+                        (parent, message) -> { })));
         view = new EditorView(openDocument, services, NO_WINDOW);
         steps = new StepFeatures(view, () -> 0L);
         rewinds = new RewindFeatures(view, steps, notices::add);
@@ -133,6 +141,58 @@ class WireChangeSearchTest {
         assertThat(engine.stops()).isEqualTo(1);
         assertThat(notices).singleElement().asString().contains("Detuviste la búsqueda en t = 80");
         assertThat(view.selection().contains(wire.id())).isTrue();
+    }
+
+    /** Esc as Swing delivers it once {@code focused}'s key listeners let it by; true when something took it. */
+    private static boolean pressEscapeElsewhere(java.awt.Component focused) {
+        return SwingUtilities.processKeyBindings(new KeyEvent(focused, KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_ESCAPE,
+                KeyEvent.CHAR_UNDEFINED));
+    }
+
+    @Test
+    void escInTheWaveformsStopsTheSearchBeforeDeselectingARow() {
+        String row = new ProbeActions(openDocument).addSelection(List.of(wire.id())).addedIds().getFirst();
+        WaveformPanel panel = WaveformFeatures.of(view).orElseThrow().panel();
+        panel.selectRow(row);
+        NetChangeRequest request = startedSearch();
+
+        assertThat(pressEscapeElsewhere(panel)).isTrue();
+
+        assertThat(engine.stops()).isEqualTo(1);
+        engine.ends(request, Outcome.STOPPED, 80);
+        ticker.advance(200);
+        assertThat(pressEscapeElsewhere(panel)).as("the row was still selected: now it is not").isTrue();
+        assertThat(pressEscapeElsewhere(panel)).as("nothing left for Esc").isFalse();
+        assertThat(engine.stops()).isEqualTo(1);
+    }
+
+    @Test
+    void escInTheWaveformsWithNoRowSelectedStopsTheSearchToo() {
+        startedSearch();
+
+        assertThat(pressEscapeElsewhere(WaveformFeatures.of(view).orElseThrow().panel())).isTrue();
+
+        assertThat(engine.stops()).isEqualTo(1);
+    }
+
+    /** The window hangs the toolbar above its tabs, out of the view. */
+    @Test
+    void escInTheToolbarStopsTheSearchAndWithoutOneIsLeftAlone() {
+        assertThat(pressEscapeElsewhere(view.toolBar())).isFalse();
+        startedSearch();
+
+        assertThat(pressEscapeElsewhere(view.toolBar())).isTrue();
+
+        assertThat(engine.stops()).isEqualTo(1);
+    }
+
+    @Test
+    void escInATreeOfTheLeftColumnStopsTheSearch() {
+        startedSearch();
+
+        view.escapeToCanvas();
+
+        assertThat(engine.stops()).isEqualTo(1);
     }
 
     @Test

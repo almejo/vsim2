@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.KeyDispatchers;
 import cl.almejo.vsim.ui.app.Listeners;
+import cl.almejo.vsim.ui.canvas.EscapeClaims;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.CanvasNotice;
@@ -97,12 +98,17 @@ public final class FullScreenFeatures {
         this.noticeTicker = Objects.requireNonNull(noticeTicker, "noticeTicker");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.edgeBars = new EdgeBars(rootPane, barTicker, clock, () -> Animations.enabled(preferences));
-        this.escape = new EscapeToLeave(rootPane, this::leave);
+        this.escape = new EscapeToLeave(rootPane, this::activeEscapeClaims, this::leave);
         this.anchor = new CircuitAnchor(rootPane, clock);
         this.menuBar = rootPane.getJMenuBar();
         topBar.setOpaque(true);
         topBar.setBorder(EdgeBars.innerLine(EdgeBars.Edge.TOP));
         this.stopFollowingTheTabs = tabs.model().addListener(this::activeTabChanged);
+    }
+
+    /** Who claims Esc in the tab shown now; nobody once the last tab closed. */
+    private EscapeClaims activeEscapeClaims() {
+        return tabs.isEmpty() ? new EscapeClaims() : tabs.activeView().escapeClaims();
     }
 
     /** Whether the window is in presentation mode. */

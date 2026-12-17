@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.actions.Keys;
 import cl.almejo.vsim.ui.actions.ShownAcceleratorItem;
 import cl.almejo.vsim.ui.actions.TextPrompt;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.canvas.EscapeClaims;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
@@ -91,6 +92,7 @@ public final class WaveformPanel extends JPanel {
     private final Timer timer;
     private final Blink rowBlink;
     private BooleanSupplier animations = () -> true;
+    private EscapeClaims escapeClaims = new EscapeClaims();
     private BooleanSupplier showing = this::isShowing;
     private WaveformSnapshot displayed = WaveformSnapshot.EMPTY;
     private final ChannelSelection selection = new ChannelSelection();
@@ -178,6 +180,11 @@ public final class WaveformPanel extends JPanel {
      */
     public void setNotices(Consumer<String> notices, Supplier<Optional<KeyStroke>> advanceKey) {
         travel.setNotices(notices, advanceKey);
+    }
+
+    /** Who gets an Esc pressed in the panel before it: the view's (a search that Esc stops). */
+    public void setEscapeClaims(EscapeClaims escapeClaims) {
+        this.escapeClaims = Objects.requireNonNull(escapeClaims, "escapeClaims");
     }
 
     /** The document's probes changed: rows, plot height and timer follow. */
@@ -547,8 +554,14 @@ public final class WaveformPanel extends JPanel {
         selectionChanged();
     }
 
-    /** Esc in the panel: the drag of now going on is cancelled and nothing else; without one, no row stays chosen. */
+    /**
+     * Esc in the panel does one thing: it goes to who claims it ({@link #setEscapeClaims}), else the drag of now going
+     * on is cancelled, else no row stays chosen.
+     */
     private void escape() {
+        if (escapeClaims.serve()) {
+            return;
+        }
         if (isDraggingNow()) {
             nowDrag().cancel();
         } else {
@@ -557,7 +570,7 @@ public final class WaveformPanel extends JPanel {
     }
 
     private boolean escapeDoesSomething() {
-        return isDraggingNow() || hasSelection();
+        return escapeClaims.isClaimed() || isDraggingNow() || hasSelection();
     }
 
     /** Esc in the panel, and after a remove. */
@@ -575,7 +588,7 @@ public final class WaveformPanel extends JPanel {
 
     /**
      * The panel's own keys, while the names or the plot has the focus (as ← / →, never on the canvas): Supr and
-     * Retroceso remove the selected rows, Ctrl/⌘+A selects every row, Esc cancels a drag of now or selects none.
+     * Retroceso remove the selected rows, Ctrl/⌘+A selects every row, Esc as {@link #escape}.
      */
     private void bindSelectionKeys() {
         Keys.bind(this, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, REMOVE_KEY, REMOVE_SELECTED, this::canRemoveSelected,

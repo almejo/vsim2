@@ -21,6 +21,7 @@ import cl.almejo.vsim.ui.actions.ContextMenuContributor;
 import cl.almejo.vsim.ui.actions.ContextMenuFactory;
 import cl.almejo.vsim.ui.actions.EditorActions;
 import cl.almejo.vsim.ui.actions.KeyboardFocus;
+import cl.almejo.vsim.ui.actions.Keys;
 import cl.almejo.vsim.ui.actions.SelectionActions;
 import cl.almejo.vsim.ui.actions.ShownAcceleratorItem;
 import cl.almejo.vsim.ui.actions.ToolChoice;
@@ -31,6 +32,7 @@ import cl.almejo.vsim.ui.canvas.CanvasHost;
 import cl.almejo.vsim.ui.canvas.CircuitBounds;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.canvas.CircuitRenderer;
+import cl.almejo.vsim.ui.canvas.EscapeClaims;
 import cl.almejo.vsim.ui.canvas.Selection;
 import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.ZoomTargets;
@@ -108,6 +110,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
@@ -168,6 +171,7 @@ public final class EditorView extends JPanel implements CanvasHost {
     private Optional<java.awt.Component> substituteFocus = Optional.empty();
     /** The drafts this view keeps outside its circuit, asked before it is saved, closed or left. */
     private final DraftGuards draftGuards = new DraftGuards();
+    private final EscapeClaims escapeClaims = new EscapeClaims();
     private final BottomDock bottomDock;
     /** Canvas | right panel; the left column | this; both with the strip: rearranged by presentation mode. */
     private final JSplitPane inspectorSplit;
@@ -353,7 +357,7 @@ public final class EditorView extends JPanel implements CanvasHost {
         forEachPane(pane ->
                 pane.addDrawingListener(() -> releaseKeyboardWhileDrawing(pane))); // its keys are the path's
         bindZoomKeys();
-        bindEscapeToTheTool();
+        bindEscape();
     }
 
     /** The palette gets its focus, Esc and file-drop handling, and starts showing the tool the panes have. */
@@ -1219,29 +1223,71 @@ public final class EditorView extends JPanel implements CanvasHost {
     }
 
     /**
-     * Escape reaches the canvas tool wherever the focus is in this view (bug 2026-10-18: after a click in the palette
-     * the focus stayed there and a placement could not be cancelled). Components that use Escape themselves (the
-     * inline editor, a table or combo box, an open menu) get it first; with the default tool it is left alone.
+     * Adds a claim on Esc wherever the focus is in this view: while {@code claim} holds, Esc runs {@code onEscape} and
+     * goes no further, on every pane ({@link CircuitCanvas#addEscapeClaim(BooleanSupplier, Runnable)}) and everywhere
+     * else in the view, before the tool. Presentation mode leaves it the key. The returned runnable removes it.
      */
-    private void bindEscapeToTheTool() {
-        String actionKey = "escapeToTheTool";
+    public Runnable addEscapeClaim(BooleanSupplier claim, Runnable onEscape) {
+        Runnable removeFromTheView = escapeClaims.add(claim, onEscape);
+        Runnable removeFromPanes = forEachPane(pane -> pane.addEscapeClaim(claim, onEscape));
+        return () -> {
+            removeFromPanes.run();
+            removeFromTheView.run();
+        };
+    }
+
+    /**
+     * The claims of {@link #addEscapeClaim}, for what has its own use of Esc or hangs from the window instead of this
+     * view (the waveforms, the toolbar in presentation mode).
+     */
+    public EscapeClaims escapeClaims() {
+        return escapeClaims;
+    }
+
+    /**
+     * Escape reaches who claims it ({@link #addEscapeClaim}), else the canvas tool, wherever the focus is in this view
+     * (bug 2026-10-18: after a click in the palette the focus stayed there and a placement could not be cancelled).
+     * Components that use Escape themselves (the inline editor, a table or combo box, an open menu) get it first; with
+     * no claim and the default tool it is left alone.
+     */
+    private void bindEscape() {
+        String actionKey = "escapeInTheView";
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(StandardKeys.ESCAPE, actionKey);
         // the canvas's own key handler already gave the key to the tool; a disabled action is not fired by Swing
-        getActionMap().put(actionKey, Actions.unnamed(this::escapeGoesToTheTool,
-                () -> canvas().pressKeyOnTool(KeyEvent.VK_ESCAPE, false)));
+        getActionMap().put(actionKey, Actions.unnamed(this::escapeDoesSomething, this::escape));
+        // the window hangs the toolbar out of this view: there Esc is only for who claims it
+        Keys.bind(toolBar, WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, StandardKeys.ESCAPE, actionKey,
+                () -> escapeClaims.isClaimed() && noMenuIsOpen(), escapeClaims::serve);
+    }
+
+    private boolean escapeDoesSomething() {
+        return (escapeClaims.isClaimed() || escapeGoesToTheTool()) && noMenuIsOpen();
+    }
+
+    private static boolean noMenuIsOpen() {
+        return MenuSelectionManager.defaultManager().getSelectedPath().length == 0;
     }
 
     private boolean escapeGoesToTheTool() {
         CircuitCanvas canvas = canvas();
-        return (canvas.tool() != canvas.defaultTool() || canvas.drawsBetweenClicks()) && !canvas.isFocusOwner()
-                && MenuSelectionManager.defaultManager().getSelectedPath().length == 0;
+        return (canvas.tool() != canvas.defaultTool() || canvas.drawsBetweenClicks()) && !canvas.isFocusOwner();
+    }
+
+    private void escape() {
+        if (!escapeClaims.serve()) {
+            canvas().pressKeyOnTool(KeyEvent.VK_ESCAPE, false);
+        }
     }
 
     /**
-     * Esc in a tree of the left column: what Esc does to the canvas's tool wherever the focus is (a placement is
-     * cancelled), and the canvas gets the focus.
+     * Esc in a tree of the left column: it goes to who claims it ({@link #addEscapeClaim}) and nothing else; with no
+     * claim, what Esc does to the canvas's tool wherever the focus is (a placement is cancelled), and the canvas gets
+     * the focus.
      */
     public void escapeToCanvas() {
+        if (escapeClaims.serve()) {
+            return;
+        }
         CircuitCanvas canvas = canvas();
         if (canvas.tool() != canvas.defaultTool() || canvas.drawsBetweenClicks()) {
             canvas.pressKeyOnTool(KeyEvent.VK_ESCAPE, false);
