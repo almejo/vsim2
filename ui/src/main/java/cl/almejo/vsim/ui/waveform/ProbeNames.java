@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.waveform;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.document.ProbeTarget;
 import cl.almejo.vsim.core.library.ComponentDefinition;
@@ -15,6 +16,7 @@ import cl.almejo.vsim.ui.window.InstanceNames;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * The names of waveform channels (M6.1-E). A probe whose stored name is empty shows a default name computed live
@@ -46,6 +48,22 @@ public final class ProbeNames {
                     document.component(state.componentId()).map(component -> shownOwnerName(component, document))
                             .orElse(state.componentId().value()));
         };
+    }
+
+    /**
+     * What the waveforms call the net of {@code wire}: the name the user gave its signal there (the first in channel
+     * order when several watch it), else the live default name.
+     */
+    public static String nameOfNet(ElementId wire, CircuitDocument document, Netlist netlist,
+                                   ComponentTypeRegistry registry) {
+        ProbeTarget target = new ProbeTarget.WireTarget(wire);
+        Optional<String> net = ProbeResolver.netOf(target, document, netlist);
+        return document.probes().stream()
+                .filter(probe -> !probe.name().isBlank())
+                .filter(probe -> net.isPresent() && ProbeResolver.netOf(probe.target(), document, netlist).equals(net))
+                .findFirst()
+                .map(Probe::name)
+                .orElseGet(() -> defaultName(target, document, netlist, registry));
     }
 
     /** The stored name when it is not blank, else the live default name. */

@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.stepping;
 
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.document.ProbeTarget;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.ui.actions.StepReasons.WireChoice;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -26,7 +25,7 @@ public sealed interface WatchedWire {
 
     /**
      * A wire to watch. {@code wire} is the one to remember as the last searched; {@code netId} the net as the
-     * simulation names it (under the instance's path in a body tab); {@code name} what the waveforms would call it;
+     * simulation names it (under the instance's path in a body tab); {@code name} what the waveforms call it, whole;
      * {@code driven} whether an output touches its net.
      */
     record Chosen(ElementId wire, String netId, String name, boolean driven) implements WatchedWire {
@@ -68,8 +67,8 @@ public sealed interface WatchedWire {
     }
 
     private static WatchedWire chosen(ElementId wire, OpenDocument openDocument) {
-        String name = ProbeNames.defaultName(new ProbeTarget.WireTarget(wire), openDocument.document(),
-                openDocument.netlist(), openDocument.registry());
+        String name = ProbeNames.nameOfNet(wire, openDocument.document(), openDocument.netlist(),
+                openDocument.registry());
         return new Chosen(wire, simulationNet(netIdOf(wire, openDocument), openDocument), name,
                 NetSummaries.isDriven(openDocument, wire));
     }

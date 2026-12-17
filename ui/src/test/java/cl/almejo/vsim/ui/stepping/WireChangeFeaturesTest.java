@@ -1,8 +1,10 @@
 package cl.almejo.vsim.ui.stepping;
 
 import cl.almejo.vsim.core.command.RemoveElementsCommand;
+import cl.almejo.vsim.core.command.SetProbesCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.document.ProbeTarget;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
@@ -29,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import javax.swing.Action;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.JToolTip;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -319,5 +322,32 @@ class WireChangeFeaturesTest {
         assertThat(simulation.getMenuComponentCount()).isEqualTo(itemsBefore - 2);
         assertThat(view.shortcutActions()).doesNotContainKeys("simulation.advanceToWireChange",
                 "simulation.rewindToWireChange");
+    }
+
+    /** Renaming the signal in the waveforms reaches the menu at once; a long name is whole only in the tooltip. */
+    @Test
+    void aSignalRenamedInTheWaveformsRenamesBothAndALongNameIsWholeInTheTooltip() {
+        Wire wire = pausedClockWire(false);
+        view.selection().select(wire.id());
+        showLatestSnapshot();
+
+        rename(wire, "Lleno");
+        assertThat(features.advanceAction().getValue(Action.NAME)).isEqualTo("Avanzar hasta que cambie «Lleno»");
+
+        rename(wire, "Pulso" + "x".repeat(200) + "uno.q");
+        String name = (String) features.advanceAction().getValue(Action.NAME);
+        assertThat(name).startsWith("Avanzar hasta que cambie «Pulso").contains("…").endsWith("uno.q»");
+        assertThat(features.advanceButton().getToolTipText()).contains("x".repeat(200));
+
+        JToolTip shown = new JToolTip();
+        shown.setTipText(features.advanceButton().getToolTipText(null));
+        assertThat(shown.getPreferredSize().width).as("wrapped, even with no spaces").isLessThan(500);
+        assertThat(shown.getPreferredSize().height).as("in several lines")
+                .isGreaterThan(3 * shown.getFontMetrics(shown.getFont()).getHeight());
+    }
+
+    private void rename(Wire wire, String name) {
+        openDocument.execute(new SetProbesCommand(openDocument.document().probes(),
+                List.of(new Probe("p1", new ProbeTarget.WireTarget(wire.id()), name)), "rename"));
     }
 }

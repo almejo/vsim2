@@ -40,7 +40,19 @@ final class StepStatusText {
      */
     static String ofChange(NetChangeReport report, String valueFormat, StepResult latestStep,
                            OptionalLong nextEventTime) {
-        String change = Messages.format("wireChange.status", report.request().label(),
+        return ofChange(NetChangeText.shortName(report.request().label()), report, valueFormat, latestStep,
+                nextEventTime);
+    }
+
+    /** As {@link #ofChange}, with the whole name of the wire however long it is: for the tooltip. */
+    static String ofChangeInFull(NetChangeReport report, String valueFormat, StepResult latestStep,
+                                 OptionalLong nextEventTime) {
+        return ofChange(report.request().label(), report, valueFormat, latestStep, nextEventTime);
+    }
+
+    private static String ofChange(String name, NetChangeReport report, String valueFormat, StepResult latestStep,
+                                   OptionalLong nextEventTime) {
+        String change = Messages.format("wireChange.status", name,
                 ChannelRows.valueText(Optional.of(report.before()), valueFormat),
                 ChannelRows.valueText(Optional.of(report.after()), valueFormat));
         return change + SEPARATOR + of(report.time(), latestStep, nextEventTime);

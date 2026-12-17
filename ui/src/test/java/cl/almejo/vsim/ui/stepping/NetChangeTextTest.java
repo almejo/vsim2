@@ -138,4 +138,40 @@ class NetChangeTextTest {
         assertThat(StepStatusText.ofChange(found, Probe.FORMAT_HEX, step(1_000, 2_101), OptionalLong.of(2_200)))
                 .isEqualTo("“Lleno”: 0 → 1 · (+1,101) · next: 2,200");
     }
+
+    @Test
+    void aNameOfThirtyCharactersIsWholeAndALongerOneKeepsItsStartAndItsPin() {
+        String thirty = "a".repeat(28) + ".q";
+        assertThat(NetChangeText.shortName(thirty)).isEqualTo(thirty);
+        assertThat(NetChangeText.shortName("Contador de vueltas de la bomba principal.q"))
+                .isEqualTo("Contador de vue…ba principal.q").hasSize(NetChangeText.LONGEST_NAME);
+        assertThat(NetChangeText.shortName("Contador de vueltas de la bomba.fin de cuenta alta"))
+                .as("a pin name longer than usual stays whole").endsWith(".fin de cuenta alta");
+        assertThat(NetChangeText.shortName("x." + "y".repeat(60))).hasSize(NetChangeText.LONGEST_NAME);
+        assertThat(NetChangeText.shortName("señal larga sin ningún punto en el nombre"))
+                .startsWith("señal larga").endsWith("en el nombre");
+    }
+
+    @Test
+    void shorteningNeverSplitsACharacterOutsideTheBasicPlane() {
+        String shortened = NetChangeText.shortName("🔔".repeat(40));
+
+        assertThat(shortened.replace("🔔", "")).isEqualTo("…");
+    }
+
+    @Test
+    void everyTextShortensALongNameAndTheStatusTooltipSaysItWhole() {
+        String whole = "Contador de vueltas de la bomba principal.q";
+        String shown = "«Contador de vue…ba principal.q»";
+        NetChangeRequest request = new NetChangeRequest("n1", whole, false);
+        NetChangeReport found = new NetChangeReport(1, request, Outcome.FOUND, Value.ZERO, Value.ONE, 1_101);
+
+        assertThat(NetChangeText.searching(new NetChangeProgress(request, 5))).contains(shown);
+        assertThat(NetChangeText.of(report(request, Outcome.STABLE, 5)))
+                .hasValueSatisfying(text -> assertThat(text).startsWith(shown));
+        assertThat(StepStatusText.ofChange(found, Probe.FORMAT_HEX, step(1_000, 1_101), OptionalLong.empty()))
+                .startsWith(shown + ": 0 → 1");
+        assertThat(StepStatusText.ofChangeInFull(found, Probe.FORMAT_HEX, step(1_000, 1_101), OptionalLong.empty()))
+                .startsWith("«" + whole + "»: 0 → 1");
+    }
 }

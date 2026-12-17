@@ -6,7 +6,6 @@ import cl.almejo.vsim.ui.actions.ContextMenuContributor;
 import cl.almejo.vsim.ui.canvas.Selection;
 
 import javax.swing.Action;
-import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import java.awt.geom.Point2D;
 import java.util.Optional;
@@ -36,8 +35,8 @@ final class WireChangeMenuContributor implements ContextMenuContributor {
     public void contribute(JPopupMenu menu, Optional<DocumentElement> target, Selection selection,
                            Point2D gridPosition) {
         if (target.isPresent() && target.get() instanceof Wire) {
-            menu.add(new JMenuItem(advance));
-            menu.add(new JMenuItem(rewind));
+            menu.add(new WireChangeItem(advance));
+            menu.add(new WireChangeItem(rewind));
         }
     }
 }

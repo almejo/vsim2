@@ -11,6 +11,7 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.theme.WrappedToolTip;
 import cl.almejo.vsim.ui.whatsnew.NewsTargets;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -23,6 +24,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JToolBar;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
+import java.awt.event.MouseEvent;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -69,10 +71,10 @@ public final class WireChangeFeatures {
         this.session = new WireSearchSession(engine, new ViewStrip(view), notices, ticker, clock);
         this.advance = new StepControl("action.advanceToWireChange", StepIcons.WIRE_CHANGE, () -> ask(false));
         this.rewind = new StepControl("action.rewindToWireChange", StepIcons.REWIND_WIRE_CHANGE, () -> ask(true));
-        this.advanceItem = new JMenuItem(advance.action());
-        this.rewindItem = new JMenuItem(rewind.action());
-        this.advanceButton = new JButton(advance.action());
-        this.rewindButton = new JButton(rewind.action());
+        this.advanceItem = new WireChangeItem(advance.action());
+        this.rewindItem = new WireChangeItem(rewind.action());
+        this.advanceButton = new WireChangeButton(advance.action());
+        this.rewindButton = new WireChangeButton(rewind.action());
         teardown.add(session::dispose);
         addMenuItems(steps, rewinds);
         addToolbarButtons(steps, rewinds);
@@ -166,8 +168,9 @@ public final class WireChangeFeatures {
         }
         Look look = Look.of(watched());
         HistorySummary history = openDocument.latestHistory();
-        advance.rename(NetChangeText.actionName(false, look.name()));
-        rewind.rename(NetChangeText.actionName(true, look.name()));
+        Optional<String> shortName = look.name().map(NetChangeText::shortName);
+        advance.rename(NetChangeText.actionName(false, shortName), NetChangeText.actionName(false, look.name()));
+        rewind.rename(NetChangeText.actionName(true, shortName), NetChangeText.actionName(true, look.name()));
         // what a saved future holds (even only logged inputs) is something pending too: the engine finds its change
         boolean somethingPending = openDocument.latestNextEventTime().isPresent() || history.hasFuture();
         advance.enableUnless(StepReasons.ofWireAdvance(false, look.choice(), look.driven(), somethingPending));
@@ -217,6 +220,19 @@ public final class WireChangeFeatures {
         }
         disposed = true;
         teardown.run();
+    }
+
+    /** A toolbar button whose tooltip, with the whole name of the wire, wraps when it is long. */
+    private static final class WireChangeButton extends JButton {
+
+        WireChangeButton(Action action) {
+            super(action);
+        }
+
+        @Override
+        public String getToolTipText(MouseEvent event) {
+            return WrappedToolTip.ofLong(getToolTipText());
+        }
     }
 
     /** The strip over the circuit the view shows now (a machine's diagram takes its place too). */

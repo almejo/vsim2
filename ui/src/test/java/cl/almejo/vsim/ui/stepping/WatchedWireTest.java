@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.command.RemoveElementsCommand;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.document.Probe;
 import cl.almejo.vsim.core.document.ProbeTarget;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
@@ -179,5 +180,21 @@ class WatchedWireTest {
             withoutValues.close();
             body.close();
         }
+    }
+
+    @Test
+    void theNameTheUserGaveTheSignalInTheWaveformsIsTheWiresName() {
+        Wire driven = drivenWire();
+        Wire loose = looseWire();
+        ElementId source = openDocument.document().components().iterator().next().id();
+        openDocument.document().setProbes(List.of(
+                new Probe("p1", new ProbeTarget.WireTarget(loose.id()), "Otra"),
+                new Probe("p2", new ProbeTarget.WireTarget(driven.id()), ""),
+                new Probe("p3", new ProbeTarget.PinTarget(source, 0), "Lleno")));
+        selection.select(driven.id());
+
+        assertThat(((Chosen) watched(Optional.empty())).name())
+                .as("the channel watches a pin of the same net; one without a name of its own does not count")
+                .isEqualTo("Lleno");
     }
 }

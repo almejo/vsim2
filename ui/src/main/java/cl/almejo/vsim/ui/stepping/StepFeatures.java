@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.simulation.StepResult;
 import cl.almejo.vsim.ui.actions.StepReasons;
 import cl.almejo.vsim.ui.app.Animations;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.theme.WrappedToolTip;
 import cl.almejo.vsim.ui.waveform.WaveformFeatures;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -252,7 +253,8 @@ public final class StepFeatures {
         String text = step.map(result -> textOf(change, snapshot, result, next, false)).orElse("");
         if (!text.equals(status.getText())) {
             status.setText(text);
-            status.setToolTipText(step.map(result -> textOf(change, snapshot, result, next, true)).orElse(null));
+            status.setToolTipText(step.map(result -> textOf(change, snapshot, result, next, true))
+                    .map(WrappedToolTip::ofLong).orElse(null));
             status.setVisible(!text.isEmpty());
         }
     }
@@ -260,7 +262,8 @@ public final class StepFeatures {
     private static String textOf(Optional<NetChangeReport> change, SimulationSnapshot snapshot, StepResult step,
                                  OptionalLong next, boolean inFull) {
         if (change.isPresent()) {
-            return StepStatusText.ofChange(change.get(), Probe.FORMAT_HEX, step, next);
+            return inFull ? StepStatusText.ofChangeInFull(change.get(), Probe.FORMAT_HEX, step, next)
+                    : StepStatusText.ofChange(change.get(), Probe.FORMAT_HEX, step, next);
         }
         return inFull ? StepStatusText.inFull(snapshot.time(), step, next)
                 : StepStatusText.of(snapshot.time(), step, next);

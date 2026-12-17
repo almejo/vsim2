@@ -14,13 +14,36 @@ import java.util.Optional;
  */
 final class NetChangeText {
 
+    /** The longest name these texts write whole, in characters: a longer one would push the value out of sight. */
+    static final int LONGEST_NAME = 30;
+    /** What a shortened name keeps of its end, at least and at most: there is the pin («….q»). */
+    private static final int SHORTEST_END = 14;
+    private static final int LONGEST_END = 20;
+    private static final String ELLIPSIS = "…";
+
     private NetChangeText() {
+    }
+
+    /**
+     * {@code name} as the texts write it: whole up to {@link #LONGEST_NAME} characters, else its start and its end
+     * around «…», with the whole pin after the last dot unless that alone is too long. Tooltips say the whole name.
+     */
+    static String shortName(String name) {
+        int[] characters = name.codePoints().toArray(); // never half of a character outside the basic plane
+        if (characters.length <= LONGEST_NAME) {
+            return name;
+        }
+        int pin = name.codePointCount(Math.max(0, name.lastIndexOf('.')), name.length());
+        int end = pin > LONGEST_END ? SHORTEST_END : Math.max(SHORTEST_END, pin);
+        int start = LONGEST_NAME - ELLIPSIS.length() - end;
+        return new String(characters, 0, start).stripTrailing() + ELLIPSIS
+                + new String(characters, characters.length - end, end).stripLeading();
     }
 
     /** «Buscando el próximo cambio de «Lleno»… t = 12.345» (the strip), or the previous change backward. */
     static String searching(NetChangeProgress progress) {
         String key = progress.request().backward() ? "wireChange.searching.backward" : "wireChange.searching.forward";
-        return Messages.format(key, progress.request().label(), progress.time());
+        return Messages.format(key, shortName(progress.request().label()), progress.time());
     }
 
     /**
@@ -28,7 +51,7 @@ final class NetChangeText {
      * it, {@link StepStatusText#ofChange}) and for {@code PAUSED} (the part that paused says it, as always).
      */
     static Optional<String> of(NetChangeReport report) {
-        String label = report.request().label();
+        String label = shortName(report.request().label());
         return switch (report.outcome()) {
             case FOUND, PAUSED -> Optional.empty();
             case STABLE -> Optional.of(Messages.format("wireChange.notice.stable", label));
@@ -41,7 +64,7 @@ final class NetChangeText {
         };
     }
 
-    /** «Avanzar hasta que cambie «Lleno»» for the tooltip and the menu; without a wire, the plain name. */
+    /** «Avanzar hasta que cambie «Lleno»» for the menu, {@code wireName} as given; without one, plain. */
     static String actionName(boolean backward, Optional<String> wireName) {
         String plain = backward ? "action.rewindToWireChange" : "action.advanceToWireChange";
         return wireName.map(name -> Messages.format(plain + ".named", name)).orElseGet(() -> Messages.text(plain));
