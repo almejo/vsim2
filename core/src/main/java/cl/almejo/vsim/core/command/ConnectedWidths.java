@@ -57,10 +57,11 @@ public final class ConnectedWidths {
 
     /**
      * Parts with a «width» that never follow: a memory's word width goes with its contents and files, and a bus
-     * splitter's or joiner's with its bit groups.
+     * splitter's or joiner's with its bit groups; a pixel screen's is its image's, in pixels.
      */
     private static final Set<String> NEVER_FOLLOWING = Set.of(StandardComponentTypes.RAM, StandardComponentTypes.ROM,
-            StandardComponentTypes.BUS_SPLITTER, StandardComponentTypes.BUS_JOINER);
+            StandardComponentTypes.BUS_SPLITTER, StandardComponentTypes.BUS_JOINER,
+            StandardComponentTypes.PIXEL_SCREEN);
 
     private static final String WIDTH = StandardComponentTypes.WIDTH;
 

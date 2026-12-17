@@ -252,6 +252,7 @@ public final class StandardComponentTypes {
                 parameters -> ledShape((Integer) parameters.get(WIDTH), (String) parameters.get(MultiBitLayout.SIDE)),
                 parameters -> new LedBehavior()));
         LedMatrixTypes.register(registry);
+        PixelScreenTypes.register(registry);
         registry.register(sevenSegments(SEVEN_SEGMENTS_DISPLAY, 4));
         registry.register(sevenSegments(SEVEN_SEGMENTS_DISPLAY_DOUBLE, 8));
         TerminalTypes.register(registry);
@@ -648,7 +649,7 @@ public final class StandardComponentTypes {
      * A {@link cl.almejo.vsim.core.document.Component} of one of these is always unmirrored, whatever route made it.
      */
     private static final Set<String> NEVER_MIRRORED = Set.of(TERMINAL, KEYBOARD, UART_16550, TIME_DIAGRAM,
-            SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX);
+            SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX, PIXEL_SCREEN);
 
     /** Whether a part of type {@code typeId} can be mirrored (every part but those of {@link #NEVER_MIRRORED}). */
     public static boolean isMirrorable(String typeId) {

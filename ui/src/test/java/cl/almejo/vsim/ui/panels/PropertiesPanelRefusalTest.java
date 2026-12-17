@@ -2,11 +2,13 @@ package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.LedMatrixTypes;
+import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.Selection;
+import cl.almejo.vsim.ui.i18n.Messages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -72,6 +74,21 @@ class PropertiesPanelRefusalTest {
 
         assertThat(panel.error()).isNotBlank();
         assertThat(combo.getSelectedItem()).isEqualTo(LedMatrixTypes.BY_ROWS);
+    }
+
+    @Test
+    void aPixelScreenWhoseValuesDoNotGoTogetherSaysWhyAndChangesNothing() {
+        Component screen = place(openDocument, StandardComponentTypes.PIXEL_SCREEN, 10, 10,
+                Map.of(PixelScreenTypes.BITS, "16"));
+        selection.select(screen.id());
+        @SuppressWarnings("unchecked")
+        JComboBox<Object> pixels = (JComboBox<Object>) panel.parameterForm().editor(PixelScreenTypes.PIXELS_PER_WRITE);
+
+        pixels.setSelectedItem("8");
+
+        assertThat(panel.error()).isEqualTo(Messages.format(PixelScreenTypes.WRITE_TOO_WIDE, 16, 8, 4));
+        assertThat(openDocument.document().component(screen.id()).orElseThrow().parameters())
+                .isEqualTo(screen.parameters());
     }
 
     @Test
