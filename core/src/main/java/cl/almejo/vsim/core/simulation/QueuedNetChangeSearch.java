@@ -21,10 +21,13 @@ final class QueuedNetChangeSearch implements Runnable {
         this.search = Objects.requireNonNull(search, "search");
     }
 
-    /** Whether {@code last} is a search for {@code wanted} still waiting. */
+    /**
+     * Whether {@code last} is a search for {@code wanted} still waiting; it is then the one {@code wanted} asks for,
+     * which is who can stop it ({@link SimulationThread#stopNetChangeSearch}).
+     */
     static boolean joined(Optional<Runnable> last, NetChangeRequest wanted) {
         return last.orElse(null) instanceof QueuedNetChangeSearch waiting && waiting.wanted.equals(wanted)
-                && waiting.request.change(same -> same);
+                && waiting.request.change(asked -> wanted);
     }
 
     @Override

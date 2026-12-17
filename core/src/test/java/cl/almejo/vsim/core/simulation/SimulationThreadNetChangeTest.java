@@ -564,7 +564,8 @@ class SimulationThreadNetChangeTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void stoppingOrPausingEndsItPausedWithNothingLeft(boolean backward) {
-        for (Runnable stop : List.<Runnable>of(thread::stopNetChangeSearch, thread::pause)) {
+        for (Runnable stop : List.<Runnable>of(() -> thread.stopNetChangeSearch(backward ? PREVIOUS : NEXT),
+                thread::pause)) {
             if (backward) {
                 lookingBack();
             } else {
@@ -579,6 +580,33 @@ class SimulationThreadNetChangeTest {
             thread.setHistory(false, HistoryLimits.of(LIMIT));
             thread.restart(circuit(), Map.of());
         }
+    }
+
+    @Test
+    void stoppingAnEqualSearchOfAnotherWindowLeavesThisOneGoingOn() {
+        lookingForward();
+
+        thread.stopNetChangeSearch(new NetChangeRequest(NEXT.netId(), NEXT.label(), NEXT.backward()));
+        thread.tick();
+
+        assertThat(thread.netChangeProgress()).isPresent();
+    }
+
+    @Test
+    void aSearchAskedAgainBeforeItStartsIsStoppedByWhoAskedLast() {
+        paused(circuit());
+        NetChangeRequest again = new NetChangeRequest(NEXT.netId(), NEXT.label(), NEXT.backward());
+        thread.searchNetChange(NEXT);
+        thread.searchNetChange(again);
+        thread.stopNetChangeSearch(NEXT);
+        ticks(2);
+        assertThat(thread.netChangeProgress()).isPresent();
+
+        thread.stopNetChangeSearch(again);
+        thread.tick();
+
+        assertNothingGoesOn();
+        assertThat(report().outcome()).isEqualTo(Outcome.STOPPED);
     }
 
     @ParameterizedTest

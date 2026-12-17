@@ -177,6 +177,18 @@ class WireSearchSessionTest {
     }
 
     @Test
+    void anEqualSearchOfAnotherViewGivesThisOneNeitherAStripNorANotice() {
+        NetChangeRequest anothers = new NetChangeRequest(FULL.netId(), FULL.label(), FULL.backward());
+        session.start(FULL); // ignored by the engine: the other view's goes on
+        engine.goesOn(anothers, 4);
+        ticker.advance(1_000);
+        engine.ends(anothers, Outcome.STABLE, 9);
+        ticker.advance(100);
+
+        assertThat(events).isEmpty();
+    }
+
+    @Test
     void disposingMidSearchStopsItTakesTheStripAndTheTickerAway() {
         session.start(FULL);
         engine.goesOn(FULL, 5);
@@ -214,6 +226,19 @@ class WireSearchSessionTest {
         assertThat(session.going()).isFalse();
         session.start(FULL);
         assertThat(engine.asked()).hasSize(2);
+    }
+
+    @Test
+    void askingAgainForAForgottenSearchThatTheEngineBeginsLateIsTheSameSearch() {
+        session.start(FULL);
+        ticker.advance(2_500); // the engine is busy: forgotten
+        session.start(new NetChangeRequest(FULL.netId(), FULL.label(), FULL.backward()));
+        engine.goesOn(FULL, 5); // the first one begins and the second is ignored
+        ticker.advance(400);
+
+        assertThat(events).contains("strip: Buscando el próximo cambio de «Lleno»… t = 5");
+        session.dispose();
+        assertThat(engine.stopped()).singleElement().isSameAs(FULL);
     }
 
     @Test
