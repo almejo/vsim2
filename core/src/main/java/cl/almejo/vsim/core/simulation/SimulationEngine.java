@@ -31,6 +31,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.function.LongConsumer;
 
 /**
  * Event-driven simulator. Single-threaded: call it only from one thread
@@ -961,18 +962,39 @@ public final class SimulationEngine {
      * {@code Integer.MAX_VALUE} so that only its budget stops a zero-delay loop.
      */
     StepResult advanceToNextEvent(int maximumEvents) {
+        return advanceTo(nextEventTime(), time -> scheduler.runUntil(time, maximumEvents));
+    }
+
+    /**
+     * {@link #advanceToNextEvent(int)} that stops at every instant the history tells apart: over the saved future left
+     * behind by a rewind, the inputs given at a time are a step of their own ({@link EngineHistory#nextInstantTime}).
+     */
+    StepResult advanceToNextInstant(int maximumEvents) {
+        if (history == null) {
+            return advanceToNextEvent(maximumEvents);
+        }
+        return advanceTo(history.nextInstantTime(),
+                time -> history.apart(() -> scheduler.runUntil(time, maximumEvents)));
+    }
+
+    /** Runs up to {@code next} with {@code run}, telling the nets that changed; idle when there is no such time. */
+    private StepResult advanceTo(OptionalLong next, LongConsumer run) {
         long fromTime = now();
-        OptionalLong next = nextEventTime();
         if (next.isEmpty()) {
             return StepResult.idle(fromTime);
         }
         Set<String> changed = startTracking();
         try {
-            scheduler.runUntil(next.getAsLong(), maximumEvents);
+            run.accept(next.getAsLong());
         } finally {
             changedNets = null;
         }
         return new StepResult(fromTime, now(), changed, nextEventTime());
+    }
+
+    /** Whether something is left to happen going forward: an event, or an input of the saved future. */
+    boolean hasNextInstant() {
+        return (history == null ? nextEventTime() : history.nextInstantTime()).isPresent();
     }
 
     private Set<String> startTracking() {
@@ -1040,6 +1062,11 @@ public final class SimulationEngine {
     public Value netValue(String netId) {
         RuntimeNet net = netWithId(netId);
         return net == null ? Value.HIGH_IMPEDANCE : net.value;
+    }
+
+    /** Whether {@code netId} is a net of the circuit, or an alias of one. */
+    boolean hasNet(String netId) {
+        return netWithId(netId) != null;
     }
 
     private RuntimeNet netWithId(String id) {
