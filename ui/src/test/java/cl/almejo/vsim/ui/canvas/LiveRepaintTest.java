@@ -8,7 +8,9 @@ import cl.almejo.vsim.core.component.standard.LedMatrixTypes;
 import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.document.LabelOffset;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
@@ -24,14 +26,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.awt.Rectangle;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The canvas paints again only what a new snapshot changed, and the screen is always the one a whole paint would give:
@@ -263,6 +268,112 @@ class LiveRepaintTest {
             assertLooksAsPaintedWhole(first);
             assertLooksAsPaintedWhole(second);
         }
+    }
+
+    /** A wire that changes under a label dragged far from its part. */
+    @Test
+    void aLabelFarFromItsPartStaysWhole() {
+        Wire live = new Wire(new ElementId("w1"), new GridPoint(4, 1), new GridPoint(60, 1));
+        try (SteppedCircuit circuit = SteppedCircuit.of(List.of(part("c1", StandardComponentTypes.SWITCH, 0, 0), live,
+                FarTexts.gate("c2", 10, 50, "lejos", Optional.of(new LabelOffset(40, -48)))))) {
+            LiveScreen screen = shown(circuit);
+
+            screen.painted.canvas.display(circuit.with(Map.of("c1", false)));
+
+            assertThat(screen.pieces).isNotEmpty();
+            assertLooksAsPaintedWhole(screen);
+        }
+    }
+
+    /** Two fading parts so close that painting one touches the other: only the animation clock keeps them going. */
+    @Test
+    void twoMatricesThatFadeOneOnTheOtherDoNotRepaintEachOther() {
+        try (SteppedCircuit circuit = matricesCloseTogether()) {
+            LiveScreen live = shown(circuit);
+            live.painted.letTimePass();
+            circuit.with(Map.of("c3", false));
+            live.painted.canvas.display(circuit.settled());
+            live.catchUp();
+            live.painted.passTime(30);
+
+            circuit.with(Map.of("c4", false));
+            live.painted.canvas.display(circuit.settled());
+            assertThat(live.pieces).isNotEmpty();
+            assertThat(live.wholes).isZero();
+            live.catchUp();
+
+            assertThat(live.painted.renderer.terminalMotions()).as("both fade").hasSize(2);
+            assertThat(live.turns).isLessThanOrEqualTo(1);
+            live.painted.passTime(33);
+            live.animate();
+            live.catchUp();
+            assertThat(live.turns).as("one tick, one paint and at most one more").isLessThanOrEqualTo(2);
+        }
+    }
+
+    /** Two matrices with a narrow gap between them, each with its switch, all on. */
+    private static SteppedCircuit matricesCloseTogether() {
+        Map<String, Object> parameters = Map.of(LedMatrixTypes.AFTERGLOW, true);
+        ComponentType matrix = StandardComponentTypes.registry().require(StandardComponentTypes.LED_MATRIX);
+        Component first = matrix.newComponent(new ElementId("c1"), new GridPoint(20, 10), Rotation.R0, parameters, "");
+        ComponentType shaped = matrix.forComponent(first);
+        Component second = matrix.newComponent(new ElementId("c2"),
+                new GridPoint(20, 10 + shaped.size().height() + 1), Rotation.R0, parameters, "");
+        return SteppedCircuit.of(List.of(first, second, feeding("c3", shaped.pinLocation(first, 0)),
+                feeding("c4", shaped.pinLocation(second, 0))));
+    }
+
+    private static Component feeding(String id, GridPoint pin) {
+        return StandardComponentTypes.registry().require(StandardComponentTypes.SWITCH)
+                .newComponentWithPinOn(new ElementId(id), pin, Orientation.UPRIGHT,
+                        Map.of(StandardComponentTypes.WIDTH, 8), "");
+    }
+
+    /** Up to eight pieces a frame: none of them may walk the whole circuit. */
+    @Test
+    void aPieceLooksOnlyAtWhatIsNearIt() {
+        List<DocumentElement> elements = new ArrayList<>(List.of(part("c0", StandardComponentTypes.SWITCH, 112, 84)));
+        for (int index = 1; index <= 400; index++) {
+            int x = index % 20 * 12;
+            int y = index / 20 * 8;
+            elements.add(part("c" + index, StandardComponentTypes.AND, x, y));
+            elements.add(new Wire(new ElementId("w" + index), new GridPoint(x + 8, y), new GridPoint(x + 8, y + 4)));
+        }
+        try (SteppedCircuit circuit = SteppedCircuit.of(elements)) {
+            LiveScreen live = shown(circuit);
+            assertThat(live.painted.renderer.elementsLookedAt()).isGreaterThan(150);
+
+            live.painted.canvas.display(circuit.with(Map.of("c0", false)));
+
+            assertThat(live.pieces).hasSize(1);
+            assertThat(live.painted.renderer.elementsLookedAt()).isLessThan(80);
+        }
+    }
+
+    /** A paint that breaks halfway leaves pieces of the old snapshot: all is asked for, and everybody hears. */
+    @Test
+    void aPaintThatFailsHalfwayLeavesTheWholePaneAskedFor() {
+        try (SteppedCircuit circuit = wiresFarApart()) {
+            LiveScreen live = shown(circuit);
+            CircuitCanvas canvas = live.painted.canvas;
+            AtomicReference<SimulationSnapshot> heard = new AtomicReference<>();
+            canvas.addSnapshotListener(heard::set);
+            live.failing = true;
+            SimulationSnapshot next = circuit.with(Map.of("c1", false));
+
+            assertThatThrownBy(() -> canvas.display(next)).isInstanceOf(IllegalStateException.class);
+
+            assertThat(live.wholes).isEqualTo(1);
+            assertThat(heard.get()).isSameAs(next);
+            live.failing = false;
+            assertLooksAsPaintedWhole(live);
+        }
+    }
+
+    /** Taken out of its window (a split made again, a tab that moves) a pane no longer knows what is on the screen. */
+    @Test
+    void aPaneTakenOutForgetsWhatItPainted() {
+        assertAsksForTheWholePane(CircuitCanvas::removeNotify);
     }
 
     /** A component's tab with the values of one piece of the circuit («Valores de»). */

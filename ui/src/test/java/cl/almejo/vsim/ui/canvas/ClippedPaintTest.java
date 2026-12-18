@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -25,6 +26,8 @@ class ClippedPaintTest {
     private static final int PIECES = 40;
     private static final int STEPS = 3;
     private static final double[] ZOOMS = {1, 1.37, 2.6};
+    /** The small ones too: there a text is wider, in the circuit's measures, than its size says. */
+    private static final double[] FAR_ZOOMS = {0.3, 0.6, 1, 2.6};
 
     static Stream<String> examples() {
         return BundledExamples.ids().stream();
@@ -50,9 +53,28 @@ class ClippedPaintTest {
         }
     }
 
+    /** A label goes where the user drags it and is as long as its text: far from its part, it is still drawn. */
+    @Test
+    void aPieceOfALabelFarFromItsPartIsAsInTheWhole() {
+        try (SteppedCircuit circuit = SteppedCircuit.of(FarTexts.labelled())) {
+            assertEveryPieceIsAsInTheWhole(circuit, FAR_ZOOMS, 400);
+        }
+    }
+
+    @Test
+    void aPieceOfATextOutsideAnOwnShapeIsAsInTheWhole() {
+        try (SteppedCircuit circuit = SteppedCircuit.of(List.of(FarTexts.ownShape()), FarTexts.ownShapes())) {
+            assertEveryPieceIsAsInTheWhole(circuit, FAR_ZOOMS, 400);
+        }
+    }
+
     private static void assertEveryPieceIsAsInTheWhole(SteppedCircuit circuit) {
+        assertEveryPieceIsAsInTheWhole(circuit, ZOOMS, PIECES);
+    }
+
+    private static void assertEveryPieceIsAsInTheWhole(SteppedCircuit circuit, double[] zooms, int count) {
         Random random = new Random(7);
-        for (double zoom : ZOOMS) {
+        for (double zoom : zooms) {
             PaintedCanvas whole = new PaintedCanvas(circuit.openDocument());
             PaintedCanvas pieces = new PaintedCanvas(circuit.openDocument());
             SimulationSnapshot snapshot = circuit.now();
@@ -64,7 +86,7 @@ class ClippedPaintTest {
                 painted.show(zoom, 3.3);
                 painted.paintWhole();
             }
-            for (int piece = 0; piece < PIECES; piece++) {
+            for (int piece = 0; piece < count; piece++) {
                 Rectangle area = new Rectangle(random.nextInt(PaintedCanvas.WIDTH),
                         random.nextInt(PaintedCanvas.HEIGHT), 1 + random.nextInt(60), 1 + random.nextInt(60));
                 pieces.paintArea(area);

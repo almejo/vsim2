@@ -60,7 +60,8 @@ final class LiveRepaint {
     /** The frame of the last paint of everything seen; null when there is none to add pieces to. */
     private CanvasFrame paintedWhole;
     private LivePlaces places;
-    private boolean paintingPieces;
+    /** What the pieces being painted show; empty while none is. */
+    private Optional<RenderState> paintingPieces = Optional.empty();
     /** The passing looks before the paint under way. */
     private Map<ElementId, PassingLook> looksBefore = Map.of();
 
@@ -152,18 +153,28 @@ final class LiveRepaint {
             return;
         }
         Map<ElementId, PassingLook> before = renderer.passingLooks();
-        paintingPieces = true;
+        boolean painted = false;
+        paintingPieces = Optional.of(frame.state());
         try {
             pieces.forEach(surface::paintNow);
+            painted = true;
         } finally {
-            paintingPieces = false;
+            paintingPieces = Optional.empty();
+            if (!painted) {
+                repaintWhole(); // a painter failed: the pieces left still show the old snapshot
+            }
         }
         repaintLeftHalfDone(before, pieces, frame);
     }
 
+    /** What the piece being painted shows, worked out once for all of them; empty outside of one. */
+    Optional<RenderState> pieceState() {
+        return paintingPieces;
+    }
+
     /** A paint of the pane starts. */
     void paintStarts() {
-        if (!paintingPieces) {
+        if (paintingPieces.isEmpty()) {
             looksBefore = renderer.passingLooks();
         }
     }
@@ -173,7 +184,7 @@ final class LiveRepaint {
      * what was painted is not the pane on the screen (a capture).
      */
     void painted(CanvasFrame frame, Optional<Rectangle> clip, Rectangle everything) {
-        if (paintingPieces) {
+        if (paintingPieces.isPresent()) {
             return;
         }
         if (clip.isPresent() && !everything.isEmpty() && clip.get().contains(everything)) {

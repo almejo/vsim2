@@ -20,7 +20,7 @@ Estos cambios son posteriores a todo lo de «Sin publicar», que es la 0.11: no 
 
 ### Cambiado
 
-- Mientras la simulación corre, el circuito vuelve a dibujar solo lo que cambió (los cables, las piezas y los valores que se ven distintos; de una Pantalla de píxeles, las filas escritas) y no toda la hoja: los circuitos grandes y los juegos se mueven con menos trabajo del computador. Se sigue dibujando todo cuando hay algo más que se mueve en la hoja, como un problema que late, la lupa o una pieza que se arrastra.
+- Mientras la simulación corre, el circuito vuelve a dibujar solo lo que cambió (los cables, las piezas y los valores que se ven distintos; de una Pantalla de píxeles, las filas escritas) y no toda la hoja. En nuestras mediciones con circuitos grandes, dibujar cada cambio costó en promedio menos de la mitad que dibujar la hoja entera; en los circuitos chicos la ganancia es menor. Se sigue dibujando todo cuando hay algo más que se mueve en la hoja, como un problema que late, la lupa o una pieza que se arrastra.
 
 ## Sin publicar
 

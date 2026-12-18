@@ -788,6 +788,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         terminalTicker.stop();
         watchWindow(null);
         viewTravel.finish();
+        liveRepaint.forget();
         super.removeNotify();
     }
 
@@ -1882,7 +1883,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     @Override
     protected void paintComponent(Graphics graphics) {
         liveRepaint.paintStarts();
-        RenderState state = renderState();
+        RenderState state = liveRepaint.pieceState().orElseGet(this::renderState);
         paintScene(graphics, viewport, state);
         Graphics2D screen = (Graphics2D) graphics.create(); // logical pixels: the device transform only
         try {
@@ -2036,13 +2037,16 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
                 || !latest.problems().equals(displayedSnapshot.problems());
         SimulationSnapshot before = displayedSnapshot;
         displayedSnapshot = latest;
-        if (visibleChange) {
-            updateProblemPulse();
-            RenderState state = renderState();
-            CanvasFrame now = frame(state);
-            liveRepaint.snapshotChanged(now.withSnapshot(before), now, onlyValuesChange(state));
+        try {
+            if (visibleChange) {
+                updateProblemPulse();
+                RenderState state = renderState();
+                CanvasFrame now = frame(state);
+                liveRepaint.snapshotChanged(now.withSnapshot(before), now, onlyValuesChange(state));
+            }
+        } finally {
+            snapshotListeners.forEach(listener -> listener.accept(latest)); // also when a painter fails
         }
-        snapshotListeners.forEach(listener -> listener.accept(latest));
     }
 
     private void documentChanged(DocumentChange change) {

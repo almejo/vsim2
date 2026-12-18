@@ -34,6 +34,8 @@ final class PaintedCanvas {
     final double deviceScale;
     private final BufferedImage screen;
     private long nanos = 1_000_000_000L;
+    /** What each look at the clock takes: a real one never stands still while a pane is painted. */
+    private long nanosPerLook;
 
     PaintedCanvas(OpenDocument openDocument) {
         this(openDocument, 1);
@@ -43,9 +45,9 @@ final class PaintedCanvas {
     PaintedCanvas(OpenDocument openDocument, double deviceScale) {
         this.deviceScale = deviceScale;
         renderer = new CircuitRenderer(openDocument.registry(), PainterRegistry.standard(), ColorScheme.LIGHT);
-        renderer.useMemoryClock(() -> nanos);
-        renderer.useAfterglowClock(() -> nanos);
-        renderer.useTerminalClock(() -> nanos);
+        renderer.useMemoryClock(this::look);
+        renderer.useAfterglowClock(this::look);
+        renderer.useTerminalClock(this::look);
         canvas = new CircuitCanvas(openDocument, renderer, new CanvasHost() {
             @Override
             public void showContextMenu(CircuitCanvas source, Optional<DocumentElement> target,
@@ -77,6 +79,16 @@ final class PaintedCanvas {
                 .ifPresent(bounds -> canvas.viewport().center(bounds, WIDTH, HEIGHT));
         canvas.viewport().zoomAt(WIDTH / 2.0, HEIGHT / 2.0, canvas.viewport().zoom() * zoom);
         canvas.viewport().panBy(shift, shift / 2);
+    }
+
+    /** From now on time passes while the canvas paints. */
+    void letTimePass() {
+        nanosPerLook = 50_000;
+    }
+
+    private long look() {
+        nanos += nanosPerLook;
+        return nanos;
     }
 
     void passTime(long milliseconds) {
