@@ -7,7 +7,11 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 [docs/funciones.md](docs/funciones.md). El primer párrafo de cada versión publicada (bajo su título, antes de
 «Agregado») es su «Resumen» de 2 a 4 líneas: es el texto que `packaging/release-notes.sh` pone en la página de la release.
 
-## Sin publicar
+## Versión 0.11 — 2026-12-18
+
+Volver atrás en la simulación: retroceder por evento, flanco o ciclo, reproducir hacia atrás y arrastrar el «ahora» de
+las formas de onda a cualquier instante guardado. Avanzar o retroceder hasta que cambie un cable (F9 y Mayús+F9).
+Pausar ya es ir paso a paso, con ◀ ⏸ ▶ en la barra.
 
 ### Agregado
 
@@ -29,6 +33,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - La barra de herramientas tiene ◀ ⏸ ▶ en lugar de «Iniciar» y «Pausar»: funcionan como un selector, los tres siempre habilitados (◀ salvo sin historia) y uno marcado según lo que hace la simulación; «Reiniciar» va justo después. F5 sigue iniciando o pausando. Detalle en [Play hacia atrás](docs/funciones/simulacion-y-paso-a-paso.md#play-hacia-atrás).
 - Pausar ya es ir paso a paso: no hay que prender «Paso a paso», que se fue del menú Simulación y de la barra. Con la simulación en pausa (la pauses tú, un «Punto de parada», un Terminal o un cortocircuito) los avances de evento, flanco y ciclo, y los retrocesos si el circuito guarda historia, están habilitados; corriendo quedan deshabilitados y su tooltip dice «Pausa la simulación primero». «Avanzar N t» también lo dice. El texto del paso («(+10) · flanco de subida · próximo: 45», con los miles escritos como en el «t = …» de al lado) aparece después de avanzar o retroceder, ahora en la barra de estado (en la de herramientas no cabía en una ventana de 1280 px), y se va al volver a correr. Si le habías puesto un atajo a «Paso a paso», esa tecla queda libre. Detalle en [Paso a paso](docs/funciones/simulacion-y-paso-a-paso.md#paso-a-paso).
 - El tooltip de un botón deshabilitado de la barra dice primero su tecla y al final la razón: «Retroceder al evento anterior (F4) — Pausa la simulación primero».
+
+### Seguridad
+
+- Las bibliotecas Jackson (2.21.10) y logback (1.5.38) van en sus versiones nuevas: las anteriores tenían fallas de seguridad publicadas.
 
 ## Versión 0.10 — 2026-12-13
 
