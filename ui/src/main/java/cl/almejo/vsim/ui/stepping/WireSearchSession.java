@@ -16,9 +16,9 @@ import java.util.function.LongSupplier;
  * 2026-12-16-hasta-que-cambie-un-cable §3.3, §3.4): the strip over the circuit once it takes more than 0.3 s, and the
  * notice of how it ended. The simulation thread says what happens ({@link Engine}); a ticker polls it, so nothing
  * depends on a snapshot being published (a search backward publishes none). It tells this view's search from the AI's
- * by the request and the report's sequence: only its own get a strip or a notice. The notice of a search that was
- * stopped is said only when the user stopped it (Esc, the button or «Pausar»): an edit or another order that ended it
- * says nothing. EDT only.
+ * and another view's by the request and the report's sequence: only its own get a strip or a notice. The notice of a
+ * search that was stopped is said only when the user stopped it (Esc, the button or «Pausar»): an edit or another
+ * order that ended it says nothing. EDT only.
  */
 final class WireSearchSession {
 
@@ -31,7 +31,8 @@ final class WireSearchSession {
     interface Engine {
         void search(NetChangeRequest request);
 
-        void stop();
+        /** Stops the search {@code request} (that very object) asked for, begun or not, and no other. */
+        void stop(NetChangeRequest request);
 
         Optional<NetChangeReport> latest();
 
@@ -48,8 +49,8 @@ final class WireSearchSession {
                 }
 
                 @Override
-                public void stop() {
-                    openDocument.stopNetChangeSearch();
+                public void stop(NetChangeRequest request) {
+                    openDocument.stopNetChangeSearch(request);
                 }
 
                 @Override
@@ -85,6 +86,8 @@ final class WireSearchSession {
     private final FrameTicker ticker;
     private final LongSupplier clock;
     private NetChangeRequest issued;
+    /** The last one asked for, kept once forgotten: the engine may still begin it. */
+    private NetChangeRequest lastIssued;
     private long sequenceAtIssue;
     private long pausesAtIssue;
     private long issuedAt;
@@ -107,13 +110,15 @@ final class WireSearchSession {
         if (going()) {
             return;
         }
-        issued = request;
+        // the same one again is the same object: the engine may begin the first, forgotten, and ignore the second
+        issued = request.equals(lastIssued) ? lastIssued : request;
+        lastIssued = issued;
         sequenceAtIssue = engine.latest().map(NetChangeReport::sequence).orElse(0L);
         pausesAtIssue = engine.userPauses();
         issuedAt = clock.getAsLong();
         started = false;
         stoppedByUser = false;
-        engine.search(request);
+        engine.search(issued);
         ticker.start(this::poll);
     }
 
@@ -133,7 +138,7 @@ final class WireSearchSession {
     void stopByUser() {
         if (issued != null) {
             stoppedByUser = true;
-            engine.stop();
+            engine.stop(issued);
         }
     }
 
@@ -143,7 +148,7 @@ final class WireSearchSession {
             return;
         }
         Optional<NetChangeReport> report = engine.latest()
-                .filter(latest -> latest.sequence() > sequenceAtIssue && latest.request().equals(issued));
+                .filter(latest -> latest.sequence() > sequenceAtIssue && isMine(latest.request()));
         Optional<NetChangeProgress> progress = mine(engine.progress());
         if (report.isPresent()) {
             ended(report.get());
@@ -156,7 +161,12 @@ final class WireSearchSession {
     }
 
     private Optional<NetChangeProgress> mine(Optional<NetChangeProgress> progress) {
-        return progress.filter(candidate -> candidate.request().equals(issued));
+        return progress.filter(candidate -> isMine(candidate.request()));
+    }
+
+    /** The very request this view asked for: an equal one is another view's on the same wire. */
+    private boolean isMine(NetChangeRequest request) {
+        return request == issued;
     }
 
     private void showStripWhenItLasts(NetChangeProgress progress) {
@@ -179,10 +189,10 @@ final class WireSearchSession {
         strip.hide();
     }
 
-    /** Stops a search still going on and takes the strip and the ticker away; twice is once. */
+    /** Stops its own search, if it still goes on, and takes the strip and the ticker away; twice is once. */
     void dispose() {
         if (issued != null) {
-            engine.stop();
+            engine.stop(issued);
         }
         forget();
     }

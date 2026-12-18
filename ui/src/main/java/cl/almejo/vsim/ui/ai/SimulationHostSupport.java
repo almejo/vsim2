@@ -125,7 +125,10 @@ final class SimulationHostSupport {
         long netlistToken = document.netlistToken();
         Started started = start(document, version, request);
         Pending pending = new Pending(request, document, version, netlistToken, started);
-        started.report().thenComposeAsync(report -> withHistory(pending, report), editorThread)
+        // the wire change comes from the same search as the report but completes apart: wait for both, or the
+        // receipt may be written before it (seen on GitHub with 0.11)
+        started.report().thenCombine(started.wireChange(), (report, change) -> report)
+                .thenComposeAsync(report -> withHistory(pending, report), editorThread)
                 .whenComplete((combined, failure) ->
                         editorThread.execute(() -> completeReceipt(result, pending, combined, failure)));
     }
@@ -168,7 +171,7 @@ final class SimulationHostSupport {
             SimulationReceipt withHistory = combined.history() == null ? receipt
                     : receipt.withHistory(HistoryStatus.of(combined.history(),
                             pending.document().historyLimits()));
-            // the report is in, and the wire change is derived from the same search: it is complete already
+            // startSimulation waited for the wire change too: it is complete already
             Optional<SimulationReceipt.WireChange> wireChange = pending.started().wireChange()
                     .getNow(Optional.empty());
             result.complete(wireChange.map(withHistory::withWireChange).orElse(withHistory));

@@ -67,6 +67,7 @@ public final class WaveformFeatures {
                 () -> Animations.enabled(view.services().preferences()));
         this.panel = new WaveformPanel(openDocument, actions, () -> view.canvas().scheme(), prompt, this::showInCircuit,
                 this::hidePanel);
+        panel.setEscapeClaims(view.escapeClaims());
         panel.setAnimations(() -> Animations.enabled(view.services().preferences()));
         this.historyNotices = view.historyNotices();
         panel.setNotices(historyNotices::show,

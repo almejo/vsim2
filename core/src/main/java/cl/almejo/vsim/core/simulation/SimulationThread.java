@@ -521,7 +521,7 @@ public final class SimulationThread implements AutoCloseable {
      * running and {@link #netChangeProgress()} how far it is; {@link #latestNetChange()} says how it ended, and
      * {@link #latestStep()} what it did when the simulation moved.
      * <p>Meanwhile the requests that only read are served. An input is applied too while looking forward, and the
-     * search goes on from there. Any other request ends it first, as {@link #stopNetChangeSearch()} does, and so does
+     * search goes on from there. Any other request ends it first, as {@link #stopNetChangeSearch} does, and so does
      * an input while looking backward. A backward search shows nothing of the past it looks at: what is published, and
      * what is read meanwhile, is where the simulation stands. «Reiniciar» forgets it; a failure or one of the engine's
      * limits ends it without a report, being told by themselves. Any thread.
@@ -532,11 +532,12 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Stops the search for a net's change, if one goes on: forward the simulation stays where it got, backward it is
-     * where it began. Any thread.
+     * Stops the search {@code request} asked for, if it goes on or still waits: forward the simulation stays where it
+     * got, backward it is where it began. It must be the same object that was asked for: an equal one may be another
+     * window's, whose search goes on. Any thread.
      */
-    public void stopNetChangeSearch() {
-        requests.add(new HarmlessToPlayback(this::stopSearch));
+    public void stopNetChangeSearch(NetChangeRequest request) {
+        requests.add(new HarmlessToPlayback(() -> stopSearchOf(request)));
     }
 
     /**
@@ -596,6 +597,13 @@ public final class SimulationThread implements AutoCloseable {
             settleSearch();
         } else {
             netChangeProgress = search.progress();
+        }
+    }
+
+    /** {@link #stopSearch}, only of the search that very {@code request} asked for, not an equal one's. */
+    private void stopSearchOf(NetChangeRequest request) {
+        if (search.going() && search.progress().request() == request) {
+            stopSearch();
         }
     }
 
@@ -970,7 +978,7 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * «Pausar»: also ends a «Avanzar N t» in progress where it got, published as a step ({@link #step}), and a search
-     * for a net's change ({@link #stopNetChangeSearch()}).
+     * for a net's change ({@link #stopNetChangeSearch}).
      */
     public void pause() {
         requests.add(() -> {

@@ -9,7 +9,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ## Después de la 0.11 (aún sin versión)
 
-Estos cambios son posteriores a todo lo de «Sin publicar», que es la 0.11: no forman parte de ella.
+Estos cambios son posteriores a la 0.11: no forman parte de ella.
 
 ### Agregado
 
@@ -22,11 +22,15 @@ Estos cambios son posteriores a todo lo de «Sin publicar», que es la 0.11: no 
 
 - Mientras la simulación corre, el circuito vuelve a dibujar solo lo que cambió (los cables, las piezas y los valores que se ven distintos; de una Pantalla de píxeles, las filas escritas) y no toda la hoja. En nuestras mediciones con circuitos grandes, dibujar cada cambio costó en promedio menos de la mitad que dibujar la hoja entera; en los circuitos chicos la ganancia es menor. Se sigue dibujando todo cuando hay algo más que se mueve en la hoja, como un problema que late, la lupa o una pieza que se arrastra.
 
-## Sin publicar
+## Versión 0.11 — 2026-12-18
+
+Volver atrás en la simulación: retroceder por evento, flanco o ciclo, reproducir hacia atrás y arrastrar el «ahora» de
+las formas de onda a cualquier instante guardado. Avanzar o retroceder hasta que cambie un cable (F9 y Mayús+F9).
+Pausar ya es ir paso a paso, con ◀ ⏸ ▶ en la barra.
 
 ### Agregado
 
-- Avanzar hasta que cambie un cable: con la simulación en pausa, Simulación ▸ «Avanzar hasta que cambie» (F9) y «Retroceder hasta que cambie» (Mayús+F9), también con clic derecho en un cable y con un botón en cada extremo de los pasos de la barra, simulan hasta el instante en que el cable elegido cambia y se detienen justo después (en un bus, cualquier bit). Si no hay cable elegido sigue vigilado el último que buscaste. Hacia adelante corre por tramos sin congelar la ventana y, si el cable nunca cambia, una franja dice que sigue buscando y Esc, tu ⏸ o su botón la detienen (también se detiene sola tras un millón de instantes con eventos); la franja solo se ve sobre su pestaña y sigue a la pestaña si cambia de ventana; hacia atrás usa la historia y, si no hay un cambio guardado, lo dice y no mueve la simulación. La IA también puede: `vsim_step` con `NEXT_WIRE_CHANGE` y `PREVIOUS_WIRE_CHANGE`, y `wireChange` en la respuesta. Con un consejo del día y una burbuja de «Qué hay de nuevo». Ver [Avanzar hasta que cambie un cable](docs/funciones/simulacion-y-paso-a-paso.md#avanzar-hasta-que-cambie-un-cable).
+- Avanzar hasta que cambie un cable: con la simulación en pausa, Simulación ▸ «Avanzar hasta que cambie» (F9) y «Retroceder hasta que cambie» (Mayús+F9), también con clic derecho en un cable y con un botón en cada extremo de los pasos de la barra, simulan hasta el instante en que el cable elegido cambia y se detienen justo después (en un bus, cualquier bit). Si no hay cable elegido sigue vigilado el último que buscaste. El cable toma el nombre que su señal tiene en las formas de onda, y un nombre largo se acorta con «…» (el completo queda en el tooltip). Hacia adelante corre por tramos sin congelar la ventana y, si el cable nunca cambia, una franja dice que sigue buscando y Esc, tu ⏸ o su botón la detienen (también se detiene sola tras un millón de instantes con eventos); la franja solo se ve sobre su pestaña y sigue a la pestaña si cambia de ventana; hacia atrás usa la historia y, si no hay un cambio guardado, lo dice y no mueve la simulación. La IA también puede: `vsim_step` con `NEXT_WIRE_CHANGE` y `PREVIOUS_WIRE_CHANGE`, y `wireChange` en la respuesta. Con un consejo del día y una burbuja de «Qué hay de nuevo». Ver [Avanzar hasta que cambie un cable](docs/funciones/simulacion-y-paso-a-paso.md#avanzar-hasta-que-cambie-un-cable).
 - Volver atrás en la simulación: Simulación ▸ «Guardar historia para volver atrás», de cada circuito (apagada al abrirlo; no se guarda en el archivo ni la comparten las pestañas) y tres acciones espejo de los avances, en el menú y como botones ◀ en la barra: «Retroceder al evento anterior» (F4), «Retroceder al flanco anterior» (Mayús+F4) y «Retroceder un ciclo de reloj» (Ctrl+Mayús+F4). Como los avances, funcionan con la simulación en pausa; deshabilitadas, nunca escondidas, dicen por qué. Avanzar después vuelve a simular con tus mismas entradas; cambiar una entrada descarta lo posterior y editar el circuito, «Reiniciar» o cambiar una memoria borran la historia, siempre con un aviso en la barra de estado. Mientras la historia está prendida, la barra de estado muestra cuánta memoria usa («Historia», una barrita y «12 / 64 MB»; los pasos guardados en su tooltip), y el límite de cada circuito se elige en Preferencias ▸ Simulación «Memoria para la historia» (64 MB), junto con «Una foto cada 100 000 eventos» (menos eventos: retroceder más rápido, pero más memoria y una simulación más lenta). Las formas de onda atenúan lo que viene después del momento actual. Con un consejo del día y una burbuja de «Qué hay de nuevo». Detalle en [Volver atrás](docs/funciones/simulacion-y-paso-a-paso.md#volver-atrás).
 - La IA también puede volver atrás: `vsim_step` tiene los avances hacia atrás (`PREVIOUS_EVENT`, `PREVIOUS_CLOCK_EDGE`, `PREVIOUS_CLOCK_CYCLE`, con cantidad) y `vsim_simulation` enciende o apaga la historia (con tu límite de memoria) y la informa. Se rechaza con la razón si la historia está apagada, si no hay nada anterior o si la simulación corre. Detalle en [IA (MCP)](docs/funciones/ia-mcp.md#qué-puede-hacer-la-ia).
 - El medidor «Historia» de la barra de estado va a la izquierda, junto al tiempo y la velocidad de la simulación y separado por una línea, en vez de al final junto al estado de la IA.
@@ -44,6 +48,10 @@ Estos cambios son posteriores a todo lo de «Sin publicar», que es la 0.11: no 
 - La barra de herramientas tiene ◀ ⏸ ▶ en lugar de «Iniciar» y «Pausar»: funcionan como un selector, los tres siempre habilitados (◀ salvo sin historia) y uno marcado según lo que hace la simulación; «Reiniciar» va justo después. F5 sigue iniciando o pausando. Detalle en [Play hacia atrás](docs/funciones/simulacion-y-paso-a-paso.md#play-hacia-atrás).
 - Pausar ya es ir paso a paso: no hay que prender «Paso a paso», que se fue del menú Simulación y de la barra. Con la simulación en pausa (la pauses tú, un «Punto de parada», un Terminal o un cortocircuito) los avances de evento, flanco y ciclo, y los retrocesos si el circuito guarda historia, están habilitados; corriendo quedan deshabilitados y su tooltip dice «Pausa la simulación primero». «Avanzar N t» también lo dice. El texto del paso («(+10) · flanco de subida · próximo: 45», con los miles escritos como en el «t = …» de al lado) aparece después de avanzar o retroceder, ahora en la barra de estado (en la de herramientas no cabía en una ventana de 1280 px), y se va al volver a correr. Si le habías puesto un atajo a «Paso a paso», esa tecla queda libre. Detalle en [Paso a paso](docs/funciones/simulacion-y-paso-a-paso.md#paso-a-paso).
 - El tooltip de un botón deshabilitado de la barra dice primero su tecla y al final la razón: «Retroceder al evento anterior (F4) — Pausa la simulación primero».
+
+### Seguridad
+
+- Las bibliotecas Jackson (2.21.10) y logback (1.5.38) van en sus versiones nuevas: las anteriores tenían fallas de seguridad publicadas.
 
 ## Versión 0.10 — 2026-12-13
 

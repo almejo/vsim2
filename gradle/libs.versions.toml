@@ -1,8 +1,9 @@
 [versions]
-# 2.21.1 since IA.1: the MCP SDK's Jackson 2 adapter (mcp-json-jackson2 2.1.0) is built against it; one version for all.
-jackson = "2.21.1"
+# One version for all. The MCP SDK's Jackson 2 adapter (mcp-json-jackson2 2.1.0) is built on 2.21.1: stay on 2.21.x.
+# 2.21.10 and logback 1.5.38 since 2026-12-17: the earlier ones have published vulnerabilities (OSV).
+jackson = "2.21.10"
 slf4j = "2.0.17"
-logback = "1.5.16"
+logback = "1.5.38"
 junit = "5.11.4"
 assertj = "3.27.3"
 flatlaf = "3.5.4"

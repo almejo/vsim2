@@ -836,6 +836,22 @@ class WaveformDragTest {
         });
     }
 
+    @Test
+    void restartingAfterADragAndAStepPutsTheLineAtItsPlaceAtOnce() {
+        onEventThread(() -> {
+            dragTo(660);
+            openDocument.advanceToNextEvent();
+            settle();
+            assertThat(nowX()).as("still on its way").isLessThan(WIDTH / 2.0);
+
+            openDocument.restart();
+            settle();
+
+            assertThat(panel.marks().now()).isZero();
+            assertThat(nowX()).as("at its place, the right edge").isGreaterThan(WIDTH - 10);
+        });
+    }
+
     private void assertFollowsAtTheStart(double viewBefore) {
         settle();
         settle();

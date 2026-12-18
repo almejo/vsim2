@@ -5,6 +5,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyNames;
 
 import javax.swing.Action;
 import javax.swing.KeyStroke;
+import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Objects;
 import java.util.Optional;
@@ -20,7 +21,7 @@ import java.util.function.Supplier;
  */
 public final class AcceleratorTooltip {
 
-    /** The action property holding the refresh of the one follower that writes its tooltip. */
+    /** The action property holding the one {@link Follower} that writes its tooltip. */
     private static final String FOLLOWER = "vsim.tooltipFollower";
     /** The action property holding the {@link Written} tooltip of its follower. */
     private static final String WRITTEN = "vsim.tooltipWritten";
@@ -73,8 +74,8 @@ public final class AcceleratorTooltip {
      * action, or else one that keeps the tooltip it has now (none: only the reason, while disabled).
      */
     static void followReason(Action action) {
-        if (action.getValue(FOLLOWER) instanceof Runnable refresh) {
-            refresh.run();
+        if (action.getValue(FOLLOWER) instanceof Follower follower) {
+            follower.run();
             return;
         }
         Object description = action.getValue(Action.SHORT_DESCRIPTION);
@@ -95,23 +96,42 @@ public final class AcceleratorTooltip {
         action.putValue(Action.SHORT_DESCRIPTION, tooltip.whole(Optional.empty()));
     }
 
-    private static Runnable follow(Action action, Supplier<String> text) {
-        Runnable[] self = new Runnable[1];
-        Runnable refresh = () -> {
-            if (action.getValue(FOLLOWER) == self[0]) {
+    /** Writes the tooltip of {@code action} now and each time what it says changes, until another one replaces it. */
+    private static final class Follower implements Runnable, PropertyChangeListener {
+
+        private final Action action;
+        private final Supplier<String> text;
+
+        Follower(Action action, Supplier<String> text) {
+            this.action = action;
+            this.text = text;
+        }
+
+        /** Does nothing once replaced: who installed it may still ask for a refresh. */
+        @Override
+        public void run() {
+            if (action.getValue(FOLLOWER) == this) {
                 write(action, Written.of(action, text.get()));
             }
-        };
-        self[0] = refresh;
-        action.putValue(FOLLOWER, refresh);
-        PropertyChangeListener listener = event -> {
+        }
+
+        @Override
+        public void propertyChange(PropertyChangeEvent event) {
             if (FOLLOWED.contains(event.getPropertyName())) {
-                refresh.run();
+                run();
             }
-        };
-        action.addPropertyChangeListener(listener);
-        refresh.run();
-        return refresh;
+        }
+    }
+
+    private static Runnable follow(Action action, Supplier<String> text) {
+        if (action.getValue(FOLLOWER) instanceof Follower replaced) {
+            action.removePropertyChangeListener(replaced);
+        }
+        Follower follower = new Follower(action, text);
+        action.putValue(FOLLOWER, follower);
+        action.addPropertyChangeListener(follower);
+        follower.run();
+        return follower;
     }
 
     /**

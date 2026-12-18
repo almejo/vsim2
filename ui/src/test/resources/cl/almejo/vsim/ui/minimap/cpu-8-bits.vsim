@@ -1,6 +1,6 @@
 {
   "format" : "vsim2",
-  "savedWith" : "0.10",
+  "savedWith" : "0.11",
   "formatVersion" : 7,
   "kind" : "circuit",
   "name" : "CPU de 8 bits",

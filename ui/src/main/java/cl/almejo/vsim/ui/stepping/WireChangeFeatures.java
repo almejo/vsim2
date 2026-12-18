@@ -89,7 +89,7 @@ public final class WireChangeFeatures {
         teardown.add(view.registerShortcutAction("simulation.rewindToWireChange", rewind.action()));
         teardown.add(view.addContextMenuContributor(new WireChangeMenuContributor(advance.action(),
                 rewind.action())));
-        teardown.add(view.forEachPane(pane -> pane.addEscapeClaim(session::going, session::stopByUser)));
+        teardown.add(view.addEscapeClaim(session::going, session::stopByUser));
         Runnable follow = () -> refresh(openDocument.latestSnapshot());
         view.selection().addListener(follow);
         teardown.add(() -> view.selection().removeListener(follow));

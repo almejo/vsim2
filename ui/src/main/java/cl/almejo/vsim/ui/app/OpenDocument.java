@@ -1639,9 +1639,9 @@ public final class OpenDocument implements AutoCloseable {
         simulationAtRest().searchNetChange(request);
     }
 
-    /** Stops the search for a net's change that goes on, if any; the simulation is then where the search left it. */
-    public void stopNetChangeSearch() {
-        simulation.stopNetChangeSearch();
+    /** Stops the search {@code request} asked for, and no other ({@link SimulationThread#stopNetChangeSearch}). */
+    public void stopNetChangeSearch(NetChangeRequest request) {
+        simulation.stopNetChangeSearch(request);
     }
 
     /** How the last search for a net's change ended, whoever asked; empty before the first and after «Reiniciar». */
