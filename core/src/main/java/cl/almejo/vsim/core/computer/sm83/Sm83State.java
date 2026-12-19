@@ -1,0 +1,80 @@
+package cl.almejo.vsim.core.computer.sm83;
+
+import java.util.Objects;
+
+/**
+ * Everything the processor is at one instant, between two machine cycles, as an immutable copy: the registers, the
+ * mode, the instruction in progress and how far it went. {@link Sm83Core#restore} of a state taken in the middle of an
+ * instruction goes on exactly where it was («volver atrás»), so the private progress is here too.
+ *
+ * <p>{@code cycleInInstruction} is the cycle of the instruction the last machine cycle did (1 is the opcode's fetch)
+ * out of {@code cyclesOfInstruction}, so the part shows «2/2»; both are 0 after a reset, before the first cycle.
+ * While an interrupt is served (five cycles) {@code opcode} is 0 and {@link #servedInterrupt()} says which one.
+ *
+ * @param a                   the accumulator, 0–255
+ * @param f                   the flags Z N H C in bits 7–4; the low four bits are always 0
+ * @param b                   register B
+ * @param c                   register C
+ * @param d                   register D
+ * @param e                   register E
+ * @param h                   register H
+ * @param l                   register L
+ * @param sp                  the stack pointer, 0–FFFF
+ * @param pc                  the program counter, 0–FFFF
+ * @param ime                 whether interrupts are enabled (the IME flag)
+ * @param mode                running, halted, stopped or stopped by a problem
+ * @param problem             why it stopped, or {@code null} when there is no problem
+ * @param instructionAddress  where the instruction in progress starts
+ * @param opcode              its opcode; with {@code prefixed}, the byte after CB
+ * @param prefixed            whether it is one of the CB instructions
+ * @param cycleInInstruction  the cycle of the instruction done last, 1-based; 0 before the first cycle
+ * @param cyclesOfInstruction how many cycles the instruction takes (a taken condition counts)
+ * @param progress            the private progress needed to resume in the middle of an instruction
+ */
+public record Sm83State(int a, int f, int b, int c, int d, int e, int h, int l, int sp, int pc, boolean ime, Mode mode,
+                        Sm83Problem problem, int instructionAddress, int opcode, boolean prefixed,
+                        int cycleInInstruction, int cyclesOfInstruction, Progress progress) {
+
+    /** What the processor is doing. */
+    public enum Mode {
+        /** Running instructions. */
+        RUNNING,
+        /** After HALT: waiting, without touching the bus, until an interrupt is asked for. */
+        HALTED,
+        /** After STOP: waiting until IRQ bit 4 (the buttons) or a reset. */
+        STOPPED,
+        /** Stopped by a {@link Sm83Problem} until a reset. */
+        STOPPED_BY_PROBLEM
+    }
+
+    /**
+     * The part of the state only the core reads: what it has read so far in the instruction and the flags that act
+     * later.
+     *
+     * @param imeScheduled    EI was run: interrupts are enabled after the next instruction
+     * @param haltBug         HALT met an interrupt with IME off: the next opcode is read twice
+     * @param operand1        the first byte read after the opcode (or popped), -1 when not read yet
+     * @param operand2        the second one, -1 when not read yet
+     * @param data            the byte read from memory that a read-modify-write instruction writes back
+     * @param servedInterrupt the bit (1, 2, 4, 8 or 16) of the interrupt being served, 0 when none
+     * @param lastAccess      the bus access of the last cycle
+     * @param interruptTaken  the bit of the interrupt the last cycle took (for IACK), 0 when none
+     */
+    public record Progress(boolean imeScheduled, boolean haltBug, int operand1, int operand2, int data,
+                           int servedInterrupt, Sm83Access lastAccess, int interruptTaken) {
+
+        public Progress {
+            Objects.requireNonNull(lastAccess, "lastAccess");
+        }
+    }
+
+    public Sm83State {
+        Objects.requireNonNull(mode, "mode");
+        Objects.requireNonNull(progress, "progress");
+    }
+
+    /** The bit of the interrupt whose five cycles are running (1, 2, 4, 8 or 16), 0 when none. */
+    public int servedInterrupt() {
+        return progress.servedInterrupt();
+    }
+}
