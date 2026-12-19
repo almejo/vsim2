@@ -66,6 +66,7 @@ public final class ExampleChecks {
             Map.entry(StandardComponentTypes.TERMINAL, Set.of("CLR")),
             Map.entry(StandardComponentTypes.PIXEL_SCREEN, Set.of("WE", "CLR", "INI")),
             Map.entry(StandardComponentTypes.KEYBOARD, Set.of("CLR")),
+            Map.entry(StandardComponentTypes.GAME_BOY_CORE, Set.of("IRQ")),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
                     Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)));
@@ -201,13 +202,26 @@ public final class ExampleChecks {
             }
             long drivers = net.pins().stream().filter(pin -> spec(document, registry, pin).isDriver()).count();
             boolean hasInput = net.pins().stream().anyMatch(pin -> spec(document, registry, pin).isInput());
-            if (drivers > 1) {
+            if (drivers > 1 && !allSharedBusOutputs(document, registry, net)) {
                 problems.add("short circuit: " + drivers + " drivers on " + describe(document, net.pins()));
             }
             if (hasInput && drivers == 0 && !isRestingPin(document, registry, net.pins())) {
                 problems.add("unconnected input on " + describe(document, net.pins()));
             }
         }
+    }
+
+    /**
+     * The outputs of memories that answer only with their chip select on may share a net: a ROM's and a RAM's Q on the
+     * data bus of a CPU (the others are in Z).
+     */
+    private static boolean allSharedBusOutputs(CircuitDocument document, ComponentTypeRegistry registry, Net net) {
+        return net.pins().stream().filter(pin -> spec(document, registry, pin).isDriver())
+                .allMatch(pin -> {
+                    String typeId = document.component(pin.componentId()).orElseThrow().typeId();
+                    return (StandardComponentTypes.ROM.equals(typeId) || StandardComponentTypes.RAM.equals(typeId))
+                            && "Q".equals(spec(document, registry, pin).name());
+                });
     }
 
     /** A lone block control input with a rest value ({@link #RESTING_PINS}). */

@@ -132,6 +132,18 @@ El **Control de juego** (Entrada/Salida, después de la Pantalla de píxeles) ti
 - **Límites**: no se espeja (su flecha derecha apuntaría a la izquierda); la [tabla de verdad](tabla-de-verdad-karnaugh-y-expresiones.md) se rechaza si el circuito lo tiene, porque sus botones se sostienen a mano y ninguna fila puede ponerlos; y no se exporta a Logisim. La IA lo aprieta con `vsim_set_inputs` (8 bits, en el orden de arriba).
 - **Ejemplo**: «Mueve el punto», en Archivo ▸ Ejemplos; ver [Ejemplos](ejemplos.md).
 
+## Núcleo Game Boy (SM83)
+
+El **Núcleo Game Boy (SM83)** (Computadoras ▸ Game Boy, un nivel nuevo de la paleta) es el núcleo del procesador de la Game Boy: solo el núcleo, no el chip entero, así que la pantalla, los botones y el resto del sistema son otras piezas que armas tú. Hace un ciclo de máquina por cada flanco de subida de `CLK`, con un solo acceso al bus (o ninguno), y tiene las 244 instrucciones de la CPU y las 256 de CB con sus ciclos reales, las interrupciones, `EI` con su retraso, `HALT` con su error y `STOP`.
+
+- **Pines**: a la izquierda `CLK`, `RST`, `DI` (8 bits, el dato que entra) e `IRQ` (5 bits, las interrupciones pedidas y habilitadas, el bit 0 primero); a la derecha `A` (16 bits, la dirección), `DO` (8 bits, el dato que sale), `RD`, `WR`, `HALT` e `IACK` (5 bits, la interrupción que atendió, durante un ciclo). `RST` o `IRQ` sin conectar cuentan como 0.
+- **El bus dura dos flancos**: un instante después de un flanco la pieza pone en `A`, `RD`/`WR` y `DO` lo que hará el ciclo siguiente; el dato de una lectura lo toma de `DI` en el flanco que sigue. Así una RAM, una ROM o una Terminal de VSim con el mismo reloj funcionan sin nada más: en el flanco todavía ven la `A`, la `DO` y el `WR` del ciclo anterior.
+- **Propiedades**: «Arranque» («Desde 0000»: PC 0000 y todo en cero, para una BIOS o un programa propio; «Como después de la BIOS»: PC 0100, AF 01B0, BC 0013, DE 00D8, HL 014D y SP FFFE), «Lectura sin respuesta» («Detener y avisar» o «Leer FF», como muchas máquinas reales), «Mostrar el bus» y «Mostrar registros» (solo cambian lo que se ve: sin registros la pieza es compacta y deja solo la instrucción).
+- **Lo que se ve**: la instrucción en curso, el acceso al bus de este ciclo, los registros, las banderas y los punteros; lo que cambió en el último ciclo se ilumina. El panel del inspector («Estado del núcleo») muestra lo mismo con su leyenda de colores.
+- **Problemas**: lo que está mal la detiene y se avisa en la pieza y en Problemas, con la dirección: un opcode que no existe, o una lectura sin respuesta (`DI` en Z), en conflicto o indefinida; `RST` en 1 en un flanco la hace partir de nuevo. Un `CLK` indefinido nunca es un flanco, y un `RST` o un `IRQ` indefinido no cambia nada y se avisa.
+- **Límites**: no se espeja (sus paneles se leen). No hay BIOS ni cartuchos: el programa lo pones tú en una ROM.
+- **Ejemplo**: «Una CPU que saluda», en Archivo ▸ Ejemplos; ver [Ejemplos](ejemplos.md).
+
 ## Pines de entrada y de salida
 
 - Al pasar el mouse sobre «Pin de entrada» y «Pin de salida» en la paleta, un texto explica que funcionan como interruptor y LED mientras pruebas y que se vuelven los pines del componente; el diálogo de crear o actualizar un componente lo recuerda.

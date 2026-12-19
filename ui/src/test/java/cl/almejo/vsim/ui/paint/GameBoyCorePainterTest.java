@@ -235,7 +235,8 @@ class GameBoyCorePainterTest {
     private static final int LAMP_IMAGE_CENTER = 20;
 
     private static BufferedImage lampImage(boolean changed, ColorScheme scheme) {
-        BufferedImage image = new BufferedImage(2 * LAMP_IMAGE_CENTER, 2 * LAMP_IMAGE_CENTER, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage image = new BufferedImage(2 * LAMP_IMAGE_CENTER, 2 * LAMP_IMAGE_CENTER,
+                BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         try {
             graphics.setColor(scheme.componentFill());

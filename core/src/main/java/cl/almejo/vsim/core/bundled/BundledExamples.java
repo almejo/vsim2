@@ -44,6 +44,7 @@ public final class BundledExamples {
             example("value-formats"),
             example("led-matrix"),
             example("marquee"),
+            example("cpu-que-saluda"),
             example("semaforo"),
             example("detector-de-secuencia"),
             example("detector-11"),
