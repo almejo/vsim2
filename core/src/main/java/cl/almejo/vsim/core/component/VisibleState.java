@@ -111,8 +111,11 @@ public sealed interface VisibleState {
     record GameBoyCoreState(Sm83State state, int changed, boolean clockUndefined, boolean resetUndefined,
                             boolean interruptsUndefined) implements VisibleState {
 
-        /** The registers whose change is lit, in the order of their bit in {@code changed}. */
-        public enum Register { A, F, B, C, D, E, H, L, PC, SP }
+        /**
+         * The registers whose change is lit, in the order of their bit in {@code changed}; the four flags of F
+         * each on their own, so a flag that went out this cycle can be lit too.
+         */
+        public enum Register { A, F, B, C, D, E, H, L, PC, SP, FLAG_Z, FLAG_N, FLAG_H, FLAG_C }
 
         public GameBoyCoreState {
             Objects.requireNonNull(state, "state");

@@ -175,6 +175,11 @@ public final class GameBoyCoreBehavior implements Behavior {
         mask |= bitIf(Register.L, before.l() != after.l());
         mask |= bitIf(Register.PC, before.pc() != after.pc());
         mask |= bitIf(Register.SP, before.sp() != after.sp());
+        int flagsChanged = before.f() ^ after.f();
+        mask |= bitIf(Register.FLAG_Z, (flagsChanged & 0x80) != 0);
+        mask |= bitIf(Register.FLAG_N, (flagsChanged & 0x40) != 0);
+        mask |= bitIf(Register.FLAG_H, (flagsChanged & 0x20) != 0);
+        mask |= bitIf(Register.FLAG_C, (flagsChanged & 0x10) != 0);
         return mask;
     }
 

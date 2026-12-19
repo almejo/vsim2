@@ -107,11 +107,12 @@ final class GameBoyCoreRegisters {
                               boolean running, ColorScheme scheme) {
         GameBoyCorePanels.panel(graphics, new Rectangle2D.Double(left, TOP, width, FLAGS_HEIGHT),
                 Messages.text("gameBoyCore.face.flags"), scheme);
-        boolean changed = running && shown.changed(Register.F);
+        Register[] flagRegisters = {Register.FLAG_Z, Register.FLAG_N, Register.FLAG_H, Register.FLAG_C};
         for (int flag = 0; flag < FLAG_BITS; flag++) {
             double centerX = left + LAMP_FIRST + flag * LAMP_STEP * width / RIGHT_WIDTH;
             boolean set = (shown.state().f() >>> (FIRST_FLAG_BIT - flag) & 1) != 0;
-            GameBoyCorePanels.lamp(graphics, centerX, TOP + LAMP_ROW, set, changed && set, scheme);
+            GameBoyCorePanels.lamp(graphics, centerX, TOP + LAMP_ROW, set,
+                    running && shown.changed(flagRegisters[flag]), scheme);
             GameBoyCorePanels.text(graphics, String.valueOf(FLAG_LETTERS.charAt(flag)), centerX,
                     TOP + LAMP_LETTER_ROW, SMALL_SIZE + 1, set ? scheme.text() : GameBoyCorePanels.dim(scheme),
                     PainterSupport.ALIGN_CENTER, false);
@@ -155,6 +156,10 @@ final class GameBoyCoreRegisters {
             case L -> state.l();
             case PC -> state.pc();
             case SP -> state.sp();
+            case FLAG_Z -> state.f() >>> 7 & 1;
+            case FLAG_N -> state.f() >>> 6 & 1;
+            case FLAG_H -> state.f() >>> 5 & 1;
+            case FLAG_C -> state.f() >>> 4 & 1;
         };
     }
 }

@@ -40,7 +40,9 @@ final class GameBoyCoreSamples {
     private static int changedBetween(Sm83State before, Sm83State after) {
         List<Boolean> changed = List.of(before.a() != after.a(), before.f() != after.f(), before.b() != after.b(),
                 before.c() != after.c(), before.d() != after.d(), before.e() != after.e(), before.h() != after.h(),
-                before.l() != after.l(), before.pc() != after.pc(), before.sp() != after.sp());
+                before.l() != after.l(), before.pc() != after.pc(), before.sp() != after.sp(),
+                ((before.f() ^ after.f()) & 0x80) != 0, ((before.f() ^ after.f()) & 0x40) != 0,
+                ((before.f() ^ after.f()) & 0x20) != 0, ((before.f() ^ after.f()) & 0x10) != 0);
         int mask = 0;
         for (Register register : Register.values()) {
             mask |= changed.get(register.ordinal()) ? 1 << register.ordinal() : 0;

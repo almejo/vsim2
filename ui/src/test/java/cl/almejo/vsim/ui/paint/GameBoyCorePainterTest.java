@@ -217,4 +217,38 @@ class GameBoyCorePainterTest {
         assertThat(texts(FULL, Map.of(), state)).contains("INSTRUCTION", "REGISTERS", "FLAGS", "POINTERS",
                 "reads 0001 → FE");
     }
+
+    @Test
+    void aFlagThatWentOutThisCycleGetsALitRim() {
+        for (ColorScheme scheme : List.of(ColorScheme.LIGHT, ColorSchemes.DARK)) {
+            BufferedImage quiet = lampImage(false, scheme);
+            BufferedImage wentOut = lampImage(true, scheme);
+            Color rim = new Color(wentOut.getRGB(LAMP_IMAGE_CENTER + 7, LAMP_IMAGE_CENTER), true);
+
+            assertThat(wentOut.getRGB(LAMP_IMAGE_CENTER + 7, LAMP_IMAGE_CENTER))
+                    .isNotEqualTo(quiet.getRGB(LAMP_IMAGE_CENTER + 7, LAMP_IMAGE_CENTER));
+            assertThat(distance(rim, GameBoyCorePanels.lit(scheme)))
+                    .isLessThan(distance(rim, GameBoyCorePanels.dim(scheme)));
+        }
+    }
+
+    private static final int LAMP_IMAGE_CENTER = 20;
+
+    private static BufferedImage lampImage(boolean changed, ColorScheme scheme) {
+        BufferedImage image = new BufferedImage(2 * LAMP_IMAGE_CENTER, 2 * LAMP_IMAGE_CENTER, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            graphics.setColor(scheme.componentFill());
+            graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+            GameBoyCorePanels.lamp(graphics, LAMP_IMAGE_CENTER, LAMP_IMAGE_CENTER, false, changed, scheme);
+        } finally {
+            graphics.dispose();
+        }
+        return image;
+    }
+
+    private static int distance(Color first, Color second) {
+        return Math.abs(first.getRed() - second.getRed()) + Math.abs(first.getGreen() - second.getGreen())
+                + Math.abs(first.getBlue() - second.getBlue());
+    }
 }

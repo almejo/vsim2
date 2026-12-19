@@ -29,6 +29,7 @@ final class GameBoyCorePanels {
     private static final int DIM_ALPHA = 150;
     private static final BasicStroke THIN = new BasicStroke(1f);
     private static final BasicStroke LAMP_RIM = new BasicStroke(1.5f);
+    private static final BasicStroke WENT_OUT_RIM = new BasicStroke(2.5f);
     private static final Font MONOSPACED_BOLD = new Font(Font.MONOSPACED, Font.BOLD, 10);
     private static final Font MONOSPACED = new Font(Font.MONOSPACED, Font.PLAIN, 10);
 
@@ -99,7 +100,8 @@ final class GameBoyCorePanels {
 
     /**
      * A flag lamp: a glowing disc when it is 1 (the glow shows it is lit), a dark one when 0, with its
-     * digit inside.
+     * digit inside; {@code changed} (this cycle) lights a lamp that came on and rims in the lit colour one that went
+     * out.
      */
     static void lamp(Graphics2D graphics, double centerX, double centerY, boolean set, boolean changed,
                      ColorScheme scheme) {
@@ -110,8 +112,9 @@ final class GameBoyCorePanels {
         }
         graphics.setColor(set ? on : scheme.background());
         graphics.fill(new Ellipse2D.Double(centerX - 7, centerY - 7, 14, 14));
-        graphics.setColor(set ? scheme.componentStroke() : dim(scheme));
-        graphics.setStroke(LAMP_RIM);
+        boolean wentOut = changed && !set;
+        graphics.setColor(set ? scheme.componentStroke() : wentOut ? lit(scheme) : dim(scheme));
+        graphics.setStroke(wentOut ? WENT_OUT_RIM : LAMP_RIM);
         graphics.draw(new Ellipse2D.Double(centerX - 7, centerY - 7, 14, 14));
         text(graphics, set ? "1" : "0", centerX, centerY, SMALL_SIZE,
                 set ? ReadableColors.readableOn(scheme.text(), on) : dim(scheme), PainterSupport.ALIGN_CENTER, true);
