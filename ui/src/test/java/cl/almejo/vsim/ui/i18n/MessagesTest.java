@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.i18n;
 
 import cl.almejo.vsim.core.component.ComponentCategory;
+import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ParameterSpec;
 import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
@@ -107,6 +108,9 @@ class MessagesTest {
         Set<String> keys = new TreeSet<>();
         for (ComponentCategory category : ComponentCategory.values()) {
             keys.add("category." + category.name());
+        }
+        for (ComponentSubcategory subcategory : ComponentSubcategory.values()) {
+            keys.add("subcategory." + subcategory.name());
         }
         for (ComponentType type : StandardComponentTypes.registry().all()) {
             keys.add("component." + type.id());

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.core.component.ComponentPreset;
+import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -70,11 +71,20 @@ public record PaletteEntry(ComponentType type, Optional<PalettePanel.UserCompone
         return preset.map(found -> Messages.componentName(found.id())).orElseGet(() -> Messages.componentName(type));
     }
 
-    /** The section is also shown in quick-insert results to distinguish similarly named components. */
+    /** The second palette level this entry is in, empty for the parts a category lists directly and for user ones. */
+    public Optional<ComponentSubcategory> subcategory() {
+        return userComponent.isPresent() ? Optional.empty() : type.subcategory();
+    }
+
+    /**
+     * The section is also shown in quick-insert results to distinguish similarly named components: «Computadoras ▸
+     * Game Boy» for a part in a second level.
+     */
     public String category() {
         return userComponent.map(component -> Messages.text(component.inLibrary()
                 ? "palette.section.library" : "palette.section.document"))
-                .orElseGet(() -> Messages.categoryName(type.category()));
+                .orElseGet(() -> subcategory().map(sub -> Messages.categoryName(type.category()) + " ▸ "
+                        + Messages.subcategoryName(sub)).orElseGet(() -> Messages.categoryName(type.category())));
     }
 
     /** What the palette tree holds for this entry: the user component itself, otherwise the entry. */

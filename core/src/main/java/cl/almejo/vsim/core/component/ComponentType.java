@@ -26,14 +26,15 @@ import java.util.function.Function;
  * must fit a width); see {@link #check}. A type with {@linkplain #withProfiles profiles} names the choice parameter
  * that remembers the chosen one ({@code profileParameter}) and the {@code profiles} themselves, their values
  * normalized; see {@link ParameterProfiles}. A type with a {@linkplain #withResize resize} ({@code resize}) can be made
- * wider or taller by dragging an edge on the canvas.
+ * wider or taller by dragging an edge on the canvas. A type {@linkplain #inSubcategory in a subcategory} is listed in
+ * that second palette level, inside its category.
  */
 public record ComponentType(String id, ComponentCategory category, GridSize size, List<PinSpec> pins,
                             List<ParameterSpec> parameters, BehaviorFactory behaviorFactory,
                             ComponentLayout layout,
                             Function<Map<String, Object>, Optional<ParameterProblem>> parameterCheck,
                             Optional<String> profileParameter, List<ParameterProfile> profiles,
-                            Optional<ResizeSpec> resize) {
+                            Optional<ResizeSpec> resize, Optional<ComponentSubcategory> subcategory) {
 
     public ComponentType {
         Objects.requireNonNull(id, "id");
@@ -42,6 +43,10 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         Objects.requireNonNull(behaviorFactory, "behaviorFactory");
         Objects.requireNonNull(profileParameter, "profileParameter");
         Objects.requireNonNull(resize, "resize");
+        Objects.requireNonNull(subcategory, "subcategory");
+        if (subcategory.isPresent() && subcategory.get().category() != category) {
+            throw new IllegalArgumentException(id + ": " + subcategory.get() + " is not inside " + category);
+        }
         pins = List.copyOf(pins);
         parameters = List.copyOf(parameters);
         layout = layout == null ? null : MemoizedLayout.of(layout, parameters);
@@ -53,7 +58,7 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
                          List<ParameterSpec> parameters, BehaviorFactory behaviorFactory, ComponentLayout layout,
                          Function<Map<String, Object>, Optional<ParameterProblem>> parameterCheck) {
         this(id, category, size, pins, parameters, behaviorFactory, layout, parameterCheck, Optional.empty(),
-                List.of(), Optional.empty());
+                List.of(), Optional.empty(), Optional.empty());
     }
 
     public ComponentType(String id, ComponentCategory category, GridSize size, List<PinSpec> pins,
@@ -104,7 +109,7 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         }
         return new ComponentType(id, category, shape.size(), shape.pins(), parameters, behaviorFactory,
                 new SpecializedLayout(SpecializedLayout.baseOf(layout), rawParameters), parameterCheck,
-                profileParameter, profiles, resize);
+                profileParameter, profiles, resize, subcategory);
     }
 
     /**
@@ -117,7 +122,7 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
     public ComponentType withProfiles(String profileParameter, List<ParameterProfile> profiles) {
         Objects.requireNonNull(profileParameter, "profileParameter");
         return new ComponentType(id, category, size, pins, parameters, behaviorFactory, layout, parameterCheck,
-                Optional.of(profileParameter), profiles, resize);
+                Optional.of(profileParameter), profiles, resize, subcategory);
     }
 
     /**
@@ -130,7 +135,18 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         Objects.requireNonNull(resize, "resize");
         resize.checkFor(this);
         return new ComponentType(id, category, size, pins, parameters, behaviorFactory, layout, parameterCheck,
-                profileParameter, profiles, Optional.of(resize));
+                profileParameter, profiles, Optional.of(resize), subcategory);
+    }
+
+    /**
+     * This type inside {@code subcategory} of the palette (the second level, under its category).
+     *
+     * @throws IllegalArgumentException when {@code subcategory} belongs to another category
+     */
+    public ComponentType inSubcategory(ComponentSubcategory subcategory) {
+        Objects.requireNonNull(subcategory, "subcategory");
+        return new ComponentType(id, category, size, pins, parameters, behaviorFactory, layout, parameterCheck,
+                profileParameter, profiles, resize, Optional.of(subcategory));
     }
 
     /** The profile called {@code name}, empty when this type has none by that name. */

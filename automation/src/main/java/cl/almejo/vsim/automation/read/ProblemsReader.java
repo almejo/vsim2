@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
+import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -50,6 +51,7 @@ public final class ProblemsReader {
             case LinkedFileProblem linkedFile -> "LINKED_FILE_" + linkedFile.kind().name();
             case ConnectivityProblem connectivity -> ConnectivityProblemViews.kindOf(connectivity.cause());
             case MachineProblem machine -> MachineProblemViews.kindOf(machine);
+            case GameBoyCoreProblem core -> "GAME_BOY_CORE_" + core.cause().name();
         };
     }
 
@@ -89,6 +91,29 @@ public final class ProblemsReader {
             }
             case ConnectivityProblem connectivity -> ConnectivityProblemViews.view(source, connectivity);
             case MachineProblem machine -> MachineProblemViews.view(source, machine);
+            case GameBoyCoreProblem core -> {
+                references.element(core.componentId());
+                yield references.view(kind, core.isWarning(), problem.netId(), gameBoyCoreMessage(core));
+            }
+        };
+    }
+
+    /** What the AI reads about a Núcleo Game Boy that stopped or read an input it cannot use. */
+    private static String gameBoyCoreMessage(GameBoyCoreProblem problem) {
+        String where = problem.address() < 0 ? "" : String.format(" at address %04X", problem.address());
+        return switch (problem.cause()) {
+            case ILLEGAL_OPCODE -> "A Game Boy core stopped: it met an opcode the SM83 does not have" + where
+                    + "; a reset (RST = 1 at a clock edge) starts it again";
+            case UNANSWERED_READ -> "A Game Boy core stopped: nobody answered its read (DI is Z)" + where
+                    + "; a reset starts it again, or «Leer FF» reads FF instead";
+            case CONFLICT_READ -> "A Game Boy core stopped: two drivers disagree on DI in its read" + where
+                    + "; a reset starts it again";
+            case UNDEFINED_READ -> "A Game Boy core stopped: DI was undefined in its read" + where
+                    + "; a reset starts it again";
+            case UNDEFINED_CLOCK -> "The CLK of a Game Boy core is driven Z or in conflict: it is never a clock edge";
+            case UNDEFINED_RESET -> "The RST of a Game Boy core was not 0 or 1 at the last edge: it did not reset";
+            case UNDEFINED_INTERRUPTS -> "The IRQ of a Game Boy core was not all 0s and 1s at the last edge: no"
+                    + " interrupt was taken";
         };
     }
 

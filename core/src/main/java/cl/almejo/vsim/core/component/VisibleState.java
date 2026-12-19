@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.component;
 
+import cl.almejo.vsim.core.computer.sm83.Sm83Access;
+import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.core.pixels.OutOfRange;
 import cl.almejo.vsim.core.pixels.PixelImage;
 import cl.almejo.vsim.core.terminal.GlyphCache;
@@ -96,6 +98,39 @@ public sealed interface VisibleState {
         @Override
         public int hashCode() {
             return Objects.hash(owner, version);
+        }
+    }
+
+    /**
+     * A «Núcleo Game Boy (SM83)» as its painter shows it: the processor's whole {@code state} after the last machine
+     * cycle (its registers, the instruction in progress and its cycle, the bus access of that cycle in
+     * {@code state.progress().lastAccess()}), which registers that cycle changed ({@code changed}, a bit per
+     * {@link Register}), and what is wrong with the inputs it reads now: {@code clockUndefined} (CLK driven Z or in
+     * conflict), {@code resetUndefined} and {@code interruptsUndefined} (RST or IRQ not 0 or 1 at the last edge).
+     */
+    record GameBoyCoreState(Sm83State state, int changed, boolean clockUndefined, boolean resetUndefined,
+                            boolean interruptsUndefined) implements VisibleState {
+
+        /** The registers whose change is lit, in the order of their bit in {@code changed}. */
+        public enum Register { A, F, B, C, D, E, H, L, PC, SP }
+
+        public GameBoyCoreState {
+            Objects.requireNonNull(state, "state");
+        }
+
+        /** Whether the last cycle changed {@code register}. */
+        public boolean changed(Register register) {
+            return (changed >>> register.ordinal() & 1) != 0;
+        }
+
+        /** The bus access of the last cycle. */
+        public Sm83Access access() {
+            return state.progress().lastAccess();
+        }
+
+        /** The bit of the interrupt the last cycle took, 0 when none. */
+        public int interruptTaken() {
+            return state.progress().interruptTaken();
         }
     }
 

@@ -27,6 +27,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
+import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
@@ -140,6 +141,21 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
         assertThat(problems.get(0).message()).contains("CLK");
         assertThat(problems.get(1).elementIds()).containsExactly(display.id().value());
+    }
+
+    @Test
+    void aStoppedGameBoyCoreIsAnErrorAndAnUndefinedClockAWarning() {
+        Component core = fixture.place(StandardComponentTypes.GAME_BOY_CORE, 0, 0);
+        publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.CONFLICT_READ, 0x0150),
+                GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.UNDEFINED_CLOCK, -1));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("GAME_BOY_CORE_CONFLICT_READ", "GAME_BOY_CORE_UNDEFINED_CLOCK");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(false, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(core.id().value());
+        assertThat(problems.get(0).message()).contains("0150");
     }
 
     @Test

@@ -126,7 +126,53 @@ class PalettePanelTest {
     @Test
     void theNineCategoriesComeInTheAgreedOrder() {
         assertThat(palette.visibleSections()).containsExactly("Compuertas", "Cableado", "Aritmética",
-                "Multiplexores", "Secuenciales", "Memoria", "Entrada/Salida", "Depuración");
+                "Multiplexores", "Secuenciales", "Memoria", "Entrada/Salida", "Computadoras", "Depuración");
+    }
+
+    @Test
+    void computersHasASecondLevelWithTheGameBoyCore() {
+        assertThat(palette.visibleSubsections()).containsExactly("Game Boy");
+        assertThat(palette.subsectionOf(StandardComponentTypes.GAME_BOY_CORE)).contains("Game Boy");
+        assertThat(palette.subsectionOf(StandardComponentTypes.AND)).isEmpty();
+        assertThat(palette.pathOf(StandardComponentTypes.GAME_BOY_CORE).getPathCount())
+                .as("root, category, sub-level and entry").isEqualTo(4);
+        assertThat(palette.pathOf(StandardComponentTypes.AND).getPathCount()).isEqualTo(3);
+        List<String> ids = palette.visibleTypeIds();
+        assertThat(ids.indexOf(StandardComponentTypes.GAME_BOY_CORE))
+                .isGreaterThan(ids.indexOf(StandardComponentTypes.LED))
+                .isLessThan(ids.indexOf(StandardComponentTypes.TIME_DIAGRAM));
+    }
+
+    @Test
+    void theCoreIsCountedUnderComputersAndItsEntryNamesTheSubLevel() {
+        PaletteEntry entry = palette.entries().stream()
+                .filter(candidate -> candidate.id().equals(StandardComponentTypes.GAME_BOY_CORE)).findFirst()
+                .orElseThrow();
+
+        assertThat(entry.type().category()).isEqualTo(ComponentCategory.COMPUTERS);
+        assertThat(entry.category()).isEqualTo("Computadoras ▸ Game Boy");
+        assertThat(entry.name()).isEqualTo("Núcleo Game Boy (SM83)");
+    }
+
+    @Test
+    void aSearchKeepsTheSubLevelOnlyWhileSomethingInsideMatches() {
+        palette.setFilter("núcleo");
+
+        assertThat(palette.visibleTypeIds()).containsExactly(StandardComponentTypes.GAME_BOY_CORE);
+        assertThat(palette.visibleSections()).containsExactly("Computadoras");
+        assertThat(palette.visibleSubsections()).containsExactly("Game Boy");
+
+        palette.setFilter("and");
+
+        assertThat(palette.visibleSubsections()).isEmpty();
+        assertThat(palette.visibleSections()).containsExactly("Compuertas");
+    }
+
+    @Test
+    void choosingTheCoreInTheSubLevelCallsBack() {
+        palette.choose(StandardComponentTypes.GAME_BOY_CORE);
+
+        assertThat(chosen).containsExactly(StandardComponentTypes.GAME_BOY_CORE);
     }
 
     @Test
@@ -262,8 +308,8 @@ class PalettePanelTest {
         palette.setUserComponents(List.of(inverterBundle), List.of(doubleInverterBundle));
 
         assertThat(palette.visibleSections()).containsExactly("Compuertas", "Cableado", "Aritmética",
-                "Multiplexores", "Secuenciales", "Memoria", "Entrada/Salida", "Depuración", "Mis componentes",
-                "Componentes de este circuito");
+                "Multiplexores", "Secuenciales", "Memoria", "Entrada/Salida", "Computadoras", "Depuración",
+                "Mis componentes", "Componentes de este circuito");
         assertThat(palette.visibleTypeIds()).endsWith("subcircuit:inverter", "subcircuit:double-inverter");
         palette.setFilter("inversor");
         assertThat(palette.visibleTypeIds()).containsExactly("inverter-controlled", "subcircuit:inverter",

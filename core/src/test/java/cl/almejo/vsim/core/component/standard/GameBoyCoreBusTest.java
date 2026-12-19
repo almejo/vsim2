@@ -1,0 +1,303 @@
+package cl.almejo.vsim.core.component.standard;
+
+import cl.almejo.vsim.core.computer.sm83.Sm83Access;
+import cl.almejo.vsim.core.computer.sm83.Sm83State;
+import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.value.Value;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The part's bus contract (spec §4) against a real VSim ROM and RAM on the same clock: outputs a unit after the edge,
+ * DI taken at the next edge, RST, IRQ, the clock that is not one and what is wrong.
+ */
+class GameBoyCoreBusTest {
+
+    /** LD A,48 · LD HL,8000 · LD (HL),A · LD A,00 · LD A,(HL) · JR -2. */
+    private static final String PROGRAM = "3E 48 21 00 80 77 3E 00 7E 18 FE";
+
+    /** What the bus pins show: A, RD, WR and DO. */
+    private record Pins(int address, boolean read, boolean write, int data) {
+    }
+
+    private static Pins pins(int address, boolean read, boolean write, int data) {
+        return new Pins(address, read, write, data);
+    }
+
+    private static Pins pinsOf(GameBoyRig rig) {
+        return new Pins((int) rig.net("address").bits(), rig.net("read").equals(Value.ONE),
+                rig.net("write").equals(Value.ONE), (int) rig.net("dataOut").bits());
+    }
+
+    private static GameBoyRig program() {
+        return new GameBoyRig(Map.of(), PROGRAM, true);
+    }
+
+    @Test
+    void theFirstAddressIsOnTheBusBeforeTheFirstEdge() {
+        GameBoyRig rig = program();
+
+        assertThat(pinsOf(rig)).isEqualTo(pins(0x0000, true, false, 0));
+        assertThat(rig.net("halt")).isEqualTo(Value.ZERO);
+        assertThat(rig.net("iack")).isEqualTo(Value.of(5, 0));
+    }
+
+    @Test
+    void eachEdgeLeavesTheNextAccessOnTheBus() {
+        GameBoyRig rig = program();
+        List<Pins> seen = new ArrayList<>();
+        for (int edge = 1; edge <= 11; edge++) {
+            rig.edge();
+            seen.add(pinsOf(rig));
+        }
+
+        assertThat(seen).containsExactly(
+                pins(0x0001, true, false, 0), // LD A,n: its operand
+                pins(0x0002, true, false, 0), // the next opcode
+                pins(0x0003, true, false, 0),
+                pins(0x0004, true, false, 0),
+                pins(0x0005, true, false, 0), // LD (HL),A
+                pins(0x8000, false, true, 0x48), // its write
+                pins(0x0006, true, false, 0),
+                pins(0x0007, true, false, 0),
+                pins(0x0008, true, false, 0),
+                pins(0x8000, true, false, 0), // LD A,(HL): the read of what was written
+                pins(0x0009, true, false, 0));
+    }
+
+    @Test
+    void theProgramRunsThroughTheRamSoTheValueWrittenIsReadBack() {
+        GameBoyRig rig = program();
+
+        rig.edges(11);
+
+        Sm83State state = rig.shown().state();
+        assertThat(state.a()).isEqualTo(0x48);
+        assertThat((state.h() << 8) | state.l()).isEqualTo(0x8000);
+        assertThat(state.pc()).as("the JR is next").isEqualTo(0x0009);
+    }
+
+    @Test
+    void theOutputsMoveAUnitAfterTheEdgeNotAtIt() {
+        GameBoyRig rig = program();
+        rig.engine().setInput("clk", Value.ONE); // edge 1: only the events of this very time ran
+
+        assertThat(pinsOf(rig)).as("at the edge").isEqualTo(pins(0x0000, true, false, 0));
+
+        rig.engine().advance(1);
+
+        assertThat(pinsOf(rig)).as("a unit later").isEqualTo(pins(0x0001, true, false, 0));
+    }
+
+    @Test
+    void theRamTakesTheWriteAtTheEdgeItSeesTheOldAddressAndData() {
+        GameBoyRig rig = program();
+        rig.edges(7); // the write was on the bus after edge 6 and taken at edge 7
+
+        rig.set("clk", Value.ONE); // edge 8
+        rig.set("clk", Value.ZERO);
+        rig.engine().advance(50);
+
+        assertThat(rig.shown().state().a()).isEqualTo(0x48);
+        assertThat(pinsOf(rig).write()).isFalse();
+    }
+
+    @Test
+    void whatTheLastCycleDidIsShownWithItsValue() {
+        GameBoyRig rig = program();
+
+        rig.edges(2);
+
+        assertThat(rig.shown().access()).isEqualTo(new Sm83Access(0x0001, 0x48, Sm83Access.Kind.READ));
+        assertThat(rig.shown().state().cycleInInstruction()).isEqualTo(2);
+        assertThat(rig.shown().state().cyclesOfInstruction()).isEqualTo(2);
+        assertThat(rig.shown().changed(cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register.A))
+                .isTrue();
+        assertThat(rig.shown().changed(cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register.B))
+                .isFalse();
+    }
+
+    @Test
+    void resetInTheMiddleOfAnInstructionStartsAgain() {
+        GameBoyRig rig = program();
+        rig.edges(4); // in the middle of LD HL,8000
+        assertThat(rig.shown().state().cycleInInstruction()).isEqualTo(2);
+
+        rig.set("rst", Value.ONE);
+        rig.edge();
+        rig.set("rst", Value.ZERO);
+
+        Sm83State state = rig.shown().state();
+        assertThat(state.pc()).isZero();
+        assertThat(state.a()).isZero();
+        assertThat(state.cycleInInstruction()).isZero();
+        assertThat(pinsOf(rig)).isEqualTo(pins(0x0000, true, false, 0));
+
+        rig.edges(2);
+
+        assertThat(rig.shown().state().a()).as("it runs the program again").isEqualTo(0x48);
+    }
+
+    @Test
+    void anUndefinedClockIsNeverAnEdge() {
+        GameBoyRig rig = program();
+        rig.edges(2);
+        Sm83State before = rig.shown().state();
+
+        rig.set("clk", Value.HIGH_IMPEDANCE);
+        rig.set("clk", Value.ONE);
+        rig.set("clk", Value.ZERO);
+
+        assertThat(rig.shown().state()).isEqualTo(before);
+        assertThat(rig.engine().snapshot().problems()).filteredOn(GameBoyCoreProblem.class::isInstance)
+                .extracting(problem -> ((GameBoyCoreProblem) problem).cause())
+                .doesNotContain(GameBoyCoreProblem.Cause.UNDEFINED_RESET);
+    }
+
+    @Test
+    void anUndefinedResetChangesNothingAndIsAProblem() {
+        GameBoyRig rig = program();
+        rig.edges(2);
+
+        rig.set("rst", Value.HIGH_IMPEDANCE);
+        rig.edge();
+
+        assertThat(rig.shown().state().pc()).as("it went on").isGreaterThan(2);
+        assertThat(causes(rig)).containsExactly(GameBoyCoreProblem.Cause.UNDEFINED_RESET);
+
+        rig.set("rst", Value.ZERO);
+        rig.edge();
+
+        assertThat(causes(rig)).as("a defined one again, no problem").isEmpty();
+    }
+
+    @Test
+    void anUndefinedInterruptLineChangesNothingAndIsAProblem() {
+        GameBoyRig rig = program();
+
+        rig.set("irq", Value.highImpedance(5));
+        rig.edge();
+
+        assertThat(causes(rig)).containsExactly(GameBoyCoreProblem.Cause.UNDEFINED_INTERRUPTS);
+        assertThat(rig.shown().state().servedInterrupt()).isZero();
+    }
+
+    @Test
+    void anInterruptIsAnsweredWithItsIackForOneCycle() {
+        // EI · NOP · JR -1: with IME on, a request is served: five cycles, IACK shows its bit once
+        GameBoyRig rig = new GameBoyRig(Map.of(), "FB 00 18 FE", true);
+        rig.edges(4);
+
+        rig.set("irq", Value.of(5, 0b00100));
+        List<Long> iack = new ArrayList<>();
+        for (int edge = 0; edge < 8; edge++) {
+            rig.edge();
+            iack.add(rig.net("iack").bits());
+        }
+
+        assertThat(iack.stream().filter(bits -> bits == 0b00100)).hasSize(1);
+        assertThat(rig.shown().state().ime()).isFalse();
+    }
+
+    @Test
+    void haltRaisesTheHaltPinUntilAnInterruptIsAskedFor() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), "76 00 18 FE", true);
+
+        rig.edges(3);
+
+        assertThat(rig.net("halt")).isEqualTo(Value.ONE);
+        assertThat(pinsOf(rig).read()).as("nothing on the bus while halted").isFalse();
+
+        rig.set("irq", Value.of(5, 1));
+        rig.edges(2);
+
+        assertThat(rig.net("halt")).isEqualTo(Value.ZERO);
+    }
+
+    @Test
+    void aReadNobodyAnsweredStopsItAndSaysWhere() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), "", false);
+
+        rig.edges(3);
+
+        Sm83State state = rig.shown().state();
+        assertThat(state.mode()).isEqualTo(Sm83State.Mode.STOPPED_BY_PROBLEM);
+        assertThat(state.problem().kind()).isEqualTo(cl.almejo.vsim.core.computer.sm83.Sm83Problem.Kind
+                .UNANSWERED_READ);
+        assertThat(state.problem().address()).isZero();
+        assertThat(problems(rig)).containsExactly(new GameBoyCoreProblem("game-boy-core:cpu:UNANSWERED_READ", "cpu",
+                GameBoyCoreProblem.Cause.UNANSWERED_READ, 0));
+        assertThat(pinsOf(rig).read()).as("it stopped asking").isFalse();
+    }
+
+    @Test
+    void withReadFFAnUnansweredReadIsAnFFAndNoProblem() {
+        GameBoyRig rig = new GameBoyRig(Map.of(GameBoyCoreTypes.UNANSWERED_READ, GameBoyCoreTypes.READ_FF), "",
+                false);
+
+        rig.edges(3);
+
+        assertThat(rig.shown().state().mode()).isEqualTo(Sm83State.Mode.RUNNING);
+        assertThat(rig.shown().state().opcode()).isEqualTo(0xFF);
+        assertThat(problems(rig)).isEmpty();
+    }
+
+    @Test
+    void aResetBringsAStoppedCoreBack() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), "", false);
+        rig.edges(3);
+
+        rig.set("rst", Value.ONE);
+        rig.edge();
+
+        assertThat(rig.shown().state().mode()).isEqualTo(Sm83State.Mode.RUNNING);
+        assertThat(problems(rig)).isEmpty();
+    }
+
+    @Test
+    void anIllegalOpcodeStopsItWithItsAddress() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), "00 D3", true);
+
+        rig.edges(4);
+
+        assertThat(problems(rig)).containsExactly(new GameBoyCoreProblem("game-boy-core:cpu:ILLEGAL_OPCODE", "cpu",
+                GameBoyCoreProblem.Cause.ILLEGAL_OPCODE, 1));
+    }
+
+    @Test
+    void twoDriversOnDIAreAConflictRead() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), "3E 48", true, 0x55);
+
+        rig.edges(2);
+
+        assertThat(problems(rig)).extracting(GameBoyCoreProblem::cause)
+                .containsExactly(GameBoyCoreProblem.Cause.CONFLICT_READ);
+    }
+
+    @Test
+    void theAfterBiosBootStartsAtTheCartridgeWithTheRegistersTheBiosLeaves() {
+        GameBoyRig rig = new GameBoyRig(Map.of(GameBoyCoreTypes.BOOT, GameBoyCoreTypes.BOOT_AFTER_BIOS), "", false);
+
+        Sm83State state = rig.shown().state();
+
+        assertThat(state.pc()).isEqualTo(0x0100);
+        assertThat(state.sp()).isEqualTo(0xFFFE);
+        assertThat(state.a()).isEqualTo(0x01);
+        assertThat(state.f()).isEqualTo(0xB0);
+        assertThat(pinsOf(rig).address()).isEqualTo(0x0100);
+    }
+
+    private static List<GameBoyCoreProblem.Cause> causes(GameBoyRig rig) {
+        return problems(rig).stream().map(GameBoyCoreProblem::cause).toList();
+    }
+
+    private static List<GameBoyCoreProblem> problems(GameBoyRig rig) {
+        return rig.engine().snapshot().problems().stream().filter(GameBoyCoreProblem.class::isInstance)
+                .map(GameBoyCoreProblem.class::cast).toList();
+    }
+}

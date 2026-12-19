@@ -55,8 +55,8 @@ class LibraryPaletteTest {
         putAndPlace(spare);
 
         assertThat(fixture.view.palette().visibleSections()).containsExactly("Compuertas", "Cableado",
-                "Aritmética", "Multiplexores", "Secuenciales", "Memoria", "Entrada/Salida", "Depuración",
-                "Mis componentes", "Componentes de este circuito");
+                "Aritmética", "Multiplexores", "Secuenciales", "Memoria", "Entrada/Salida", "Computadoras",
+                "Depuración", "Mis componentes", "Componentes de este circuito");
         assertThat(fixture.view.palette().visibleTypeIds())
                 .endsWith("subcircuit:inverter", "subcircuit:spare");
     }

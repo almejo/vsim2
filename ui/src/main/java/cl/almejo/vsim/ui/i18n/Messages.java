@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.i18n;
 
 import cl.almejo.vsim.core.component.ComponentCategory;
+import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.io.CircuitFormatException;
@@ -111,6 +112,11 @@ public final class Messages {
 
     public static String categoryName(ComponentCategory category) {
         return textOr("category." + category.name(), category.name());
+    }
+
+    /** The name of the second palette level {@code subcategory} («Game Boy»). */
+    public static String subcategoryName(ComponentSubcategory subcategory) {
+        return textOr("subcategory." + subcategory.name(), subcategory.name());
     }
 
     public static String parameterName(String parameterName) {

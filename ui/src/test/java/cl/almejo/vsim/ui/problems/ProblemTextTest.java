@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
+import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
 import cl.almejo.vsim.core.simulation.TunnelProblem;
@@ -53,6 +54,41 @@ class ProblemTextTest {
         Messages.initialize(Locale.ENGLISH);
         assertThat(ProblemText.describe(problem, document, registry)).doesNotContain("problem.unsupportedDrawing")
                 .contains("Dibujo");
+    }
+
+    @Test
+    void aStoppedGameBoyCoreIsToldWithItsNameAndTheAddressInSpanishAndEnglish() {
+        Component core = place(StandardComponentTypes.GAME_BOY_CORE, 0, 20, "CPU");
+        GameBoyCoreProblem problem = GameBoyCoreProblem.of(core.id().value(),
+                GameBoyCoreProblem.Cause.UNANSWERED_READ, 0x1234);
+
+        assertThat(ProblemText.describe(problem, document, registry)).isEqualTo("CPU: se detuvo porque nadie "
+                + "respondió su lectura en 1234 (DI en Z). RST = 1 en un flanco la hace partir de nuevo");
+        Messages.initialize(Locale.ENGLISH);
+        assertThat(ProblemText.describe(problem, document, registry)).contains("CPU", "1234", "nobody answered");
+    }
+
+    @Test
+    void everyCauseOfAGameBoyCoreHasItsOwnTextInBothLanguages() {
+        Component core = place(StandardComponentTypes.GAME_BOY_CORE, 0, 20, "CPU");
+        for (Locale locale : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            Messages.initialize(locale);
+            List<String> texts = new ArrayList<>();
+            for (GameBoyCoreProblem.Cause cause : GameBoyCoreProblem.Cause.values()) {
+                texts.add(ProblemText.describe(GameBoyCoreProblem.of(core.id().value(), cause, 0x40), document,
+                        registry));
+            }
+            assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("CPU")
+                    && !text.contains("gameBoyCore."));
+        }
+    }
+
+    @Test
+    void aStoppedCoreSortsBeforeItsWarnings() {
+        GameBoyCoreProblem error = GameBoyCoreProblem.of("c1", GameBoyCoreProblem.Cause.ILLEGAL_OPCODE, 0);
+        GameBoyCoreProblem warning = GameBoyCoreProblem.of("c1", GameBoyCoreProblem.Cause.UNDEFINED_CLOCK, -1);
+
+        assertThat(ProblemText.ordered(List.of(warning, error))).containsExactly(error, warning);
     }
 
     @AfterEach

@@ -18,6 +18,7 @@ import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
+import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -398,7 +399,8 @@ public final class ProblemsController {
 
     /**
      * Errors are the short circuits, the width mismatches, the tunnel errors (what the status bar alarms about) and
-     * the state machines' errors; everything else the list holds is a warning: display, tunnel and machine warnings,
+     * the state machines' errors and a Núcleo Game Boy stopped by itself; everything else the list holds
+     * is a warning: display, tunnel and machine warnings,
      * outdated pieces, linked-file problems and the library files that did not load.
      */
     static Counts countsOf(List<Problem> problems, int libraryProblems) {
@@ -407,7 +409,8 @@ public final class ProblemsController {
         for (Problem problem : problems) {
             boolean isError = problem instanceof ShortCircuit || problem instanceof WidthMismatch
                     || problem instanceof TunnelProblem tunnel && !tunnel.isWarning()
-                    || problem instanceof MachineProblem machine && !machine.isWarning();
+                    || problem instanceof MachineProblem machine && !machine.isWarning()
+                    || problem instanceof GameBoyCoreProblem core && !core.isWarning();
             if (isError) {
                 errors++;
             } else {
