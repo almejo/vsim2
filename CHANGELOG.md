@@ -7,9 +7,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 [docs/funciones.md](docs/funciones.md). El primer párrafo de cada versión publicada (bajo su título, antes de
 «Agregado») es su «Resumen» de 2 a 4 líneas: es el texto que `packaging/release-notes.sh` pone en la página de la release.
 
-## Después de la 0.11 (aún sin versión)
-
-Estos cambios son posteriores a la 0.11: no forman parte de ella.
+## Sin publicar
 
 ### Agregado
 
