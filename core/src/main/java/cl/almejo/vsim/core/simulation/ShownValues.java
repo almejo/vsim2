@@ -131,6 +131,11 @@ final class ShownValues {
         return states.clone();
     }
 
+    /** The visible state part {@code index} had at the last reading. */
+    VisibleState state(int index) {
+        return states[index];
+    }
+
     int netCount() {
         return nets.length;
     }

@@ -73,6 +73,8 @@ public final class StandardComponentTypes {
     public static final String LED = "led";
     /** «Matriz LED»: a grid of one-bit LEDs, by rows or scanned. */
     public static final String LED_MATRIX = "led-matrix";
+    public static final String PIXEL_SCREEN = "pixel-screen";
+    public static final String GAME_PAD = "game-pad";
     public static final String SEVEN_SEGMENTS_DISPLAY = "seven-segments-display";
     public static final String SEVEN_SEGMENTS_DISPLAY_DOUBLE = "seven-segments-display-double";
     /** «Terminal»: a text screen. */
@@ -250,12 +252,14 @@ public final class StandardComponentTypes {
                 parameters -> ledShape((Integer) parameters.get(WIDTH), (String) parameters.get(MultiBitLayout.SIDE)),
                 parameters -> new LedBehavior()));
         LedMatrixTypes.register(registry);
+        PixelScreenTypes.register(registry);
         registry.register(sevenSegments(SEVEN_SEGMENTS_DISPLAY, 4));
         registry.register(sevenSegments(SEVEN_SEGMENTS_DISPLAY_DOUBLE, 8));
         TerminalTypes.register(registry);
         BreakpointTypes.register(registry);
         KeyboardTypes.register(registry);
         UartTypes.register(registry);
+        GamePadTypes.register(registry);
         List<PinSpec> diagramPins = new ArrayList<>();
         for (int index = 0; index < 4; index++) {
             diagramPins.add(PinSpec.input("in" + index, 0, index * 2));
@@ -642,10 +646,12 @@ public final class StandardComponentTypes {
     /**
      * The parts whose body is something to read (a screen, a table, a keyboard, a diagram, a display) and that are
      * never mirrored: they are also the ones the user can resize, and a mirror would grow their box away from the grip.
+     * The game pad is not resized, but its mirrored right arrow would point left.
      * A {@link cl.almejo.vsim.core.document.Component} of one of these is always unmirrored, whatever route made it.
      */
     private static final Set<String> NEVER_MIRRORED = Set.of(TERMINAL, KEYBOARD, UART_16550, TIME_DIAGRAM,
-            SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX);
+            SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX, PIXEL_SCREEN,
+            GAME_PAD);
 
     /** Whether a part of type {@code typeId} can be mirrored (every part but those of {@link #NEVER_MIRRORED}). */
     public static boolean isMirrorable(String typeId) {

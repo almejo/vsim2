@@ -56,17 +56,19 @@ public final class ExampleChecks {
      * block type and pin name, and the 7-segment displays' bus input (the examples feed their displays bit by bit). Any
      * other input alone on its net is a problem.
      */
-    private static final Map<String, Set<String>> RESTING_PINS = Map.of(
-            StandardComponentTypes.ADDER, Set.of("Cin"),
-            StandardComponentTypes.DECODER, Set.of("EN"),
-            StandardComponentTypes.REGISTER, Set.of("EN", "CLR"),
-            StandardComponentTypes.COUNTER, Set.of("D", "LD", "EN", "CLR"),
-            StandardComponentTypes.ROM, Set.of("CS"),
-            StandardComponentTypes.RAM, Set.of("CS"),
-            StandardComponentTypes.TERMINAL, Set.of("CLR"),
-            StandardComponentTypes.KEYBOARD, Set.of("CLR"),
-            StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, Set.of(StandardComponentTypes.DISPLAY_BUS_PIN),
-            StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE, Set.of(StandardComponentTypes.DISPLAY_BUS_PIN));
+    private static final Map<String, Set<String>> RESTING_PINS = Map.ofEntries(
+            Map.entry(StandardComponentTypes.ADDER, Set.of("Cin")),
+            Map.entry(StandardComponentTypes.DECODER, Set.of("EN")),
+            Map.entry(StandardComponentTypes.REGISTER, Set.of("EN", "CLR")),
+            Map.entry(StandardComponentTypes.COUNTER, Set.of("D", "LD", "EN", "CLR")),
+            Map.entry(StandardComponentTypes.ROM, Set.of("CS")),
+            Map.entry(StandardComponentTypes.RAM, Set.of("CS")),
+            Map.entry(StandardComponentTypes.TERMINAL, Set.of("CLR")),
+            Map.entry(StandardComponentTypes.PIXEL_SCREEN, Set.of("WE", "CLR", "INI")),
+            Map.entry(StandardComponentTypes.KEYBOARD, Set.of("CLR")),
+            Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)),
+            Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
+                    Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)));
 
     private ExampleChecks() {
     }
@@ -135,11 +137,25 @@ public final class ExampleChecks {
                 StandardComponentTypes.MUX, StandardComponentTypes.DECODER, StandardComponentTypes.REGISTER,
                 StandardComponentTypes.COUNTER, StandardComponentTypes.ROM);
         for (Component component : document.components()) {
-            if (named.contains(component.typeId()) && component.label().isBlank()) {
+            if (named.contains(component.typeId()) && component.label().isBlank()
+                    && !adderWithWiredCarry(builder, component)) {
                 problems.add(component.typeId() + " " + component.id().value() + " has no label");
             }
         }
         return problems;
+    }
+
+    /**
+     * An adder whose Cin is wired may go without a label: the label sits over its top edge, right on that wire. A free
+     * text near it names it instead.
+     */
+    private static boolean adderWithWiredCarry(CircuitBuilder builder, Component component) {
+        if (!StandardComponentTypes.ADDER.equals(component.typeId())) {
+            return false;
+        }
+        GridPoint carry = builder.pin(component, 2);
+        return builder.document().wires().stream()
+                .anyMatch(wire -> wire.start().equals(carry) || wire.end().equals(carry));
     }
 
     private static void intendedJoins(CircuitBuilder builder, ComponentTypeRegistry registry, Netlist netlist,

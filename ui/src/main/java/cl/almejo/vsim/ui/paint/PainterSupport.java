@@ -14,6 +14,8 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
@@ -50,7 +52,16 @@ public final class PainterSupport {
     /** Opacity of the board-colored backdrop behind a tag. */
     public static final int TAG_BACKDROP_ALPHA = 200;
 
+    private static final double PIXEL_CENTRE = 0.5;
+
     private PainterSupport() {
+    }
+
+    /** The HiDPI scale of the screen {@code graphics} paints on, 1 where it has no device configuration. */
+    public static double screenScale(Graphics2D graphics) {
+        GraphicsConfiguration configuration = graphics.getDeviceConfiguration();
+        double scale = configuration == null ? 1 : configuration.getDefaultTransform().getScaleX();
+        return scale > 0 ? scale : 1;
     }
 
     /** Text on a translucent backdrop of {@code backgroundColor}, so it stays legible over wires. */
@@ -93,6 +104,14 @@ public final class PainterSupport {
         }
         graphics.fill(shape);
         outline(graphics, shape, scheme, stroke);
+    }
+
+    /** The device pixels whose centre is in {@code area}, the ones Java 2D fills without antialiasing. */
+    static Rectangle pixelsOf(Rectangle2D area) {
+        int left = (int) Math.ceil(area.getMinX() - PIXEL_CENTRE);
+        int top = (int) Math.ceil(area.getMinY() - PIXEL_CENTRE);
+        return new Rectangle(left, top, (int) Math.ceil(area.getMaxX() - PIXEL_CENTRE) - left,
+                (int) Math.ceil(area.getMaxY() - PIXEL_CENTRE) - top);
     }
 
     /** The gradient that fills a body of {@code shape}: lighter at its top on screen, darker at its bottom. */

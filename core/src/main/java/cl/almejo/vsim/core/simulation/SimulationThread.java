@@ -239,6 +239,14 @@ public final class SimulationThread implements AutoCloseable {
         driveButton(componentId, Value.ZERO);
     }
 
+    /**
+     * Game pad {@code componentId} holds exactly the buttons of {@code held} (8 bits, bit 0 = right … bit 7 = start;
+     * zero lets everything go). Like {@link #pressButton}, while paused it publishes a {@link #latestStep()}.
+     */
+    public void holdButtons(String componentId, Value held) {
+        driveButton(componentId, held);
+    }
+
     private void driveButton(String componentId, Value value) {
         requests.add(new ServedMeanwhile(() -> driveNow(componentId, value)));
     }

@@ -57,16 +57,19 @@ public record CircuitView(DocumentId document, DocumentVersion version, String n
      * pieza») rather than its definition's. {@code machine}: only for a state machine piece, what it is (its
      * diagram is read whole with the machine reader). {@code mirrored}: only when true (absent means not mirrored),
      * the part is flipped left to right inside its box before the rotation: its box is the same, its pins are where
-     * the flip puts them (the pins list already says where).
+     * the flip puts them (the pins list already says where). {@code pixelScreen}: only for a running «Pantalla de
+     * píxeles», what it shows besides its pixels (those are in its picture, not here).
      */
     public record PartView(String id, String typeId, String label, GridPoint position, String rotation,
                            Map<String, Object> parameters, Bounds bounds, List<PinView> pins,
-                           Optional<Boolean> ownShape, Optional<MachineView> machine, Optional<Boolean> mirrored) {
+                           Optional<Boolean> ownShape, Optional<MachineView> machine, Optional<Boolean> mirrored,
+                           Optional<PixelScreenView> pixelScreen) {
 
         public PartView {
             Objects.requireNonNull(ownShape, "ownShape");
             Objects.requireNonNull(machine, "machine");
             Objects.requireNonNull(mirrored, "mirrored");
+            Objects.requireNonNull(pixelScreen, "pixelScreen");
             parameters = Map.copyOf(parameters);
             pins = List.copyOf(pins);
         }
@@ -87,6 +90,26 @@ public record CircuitView(DocumentId document, DocumentVersion version, String n
             inputs = List.copyOf(inputs);
             outputs = List.copyOf(outputs);
         }
+    }
+
+    /**
+     * What a running pixel screen shows: its size, where the next write lands ({@code cursorColumn} and
+     * {@code cursorRow}, both −1 when that is nowhere), the writes since it was blank and the points written
+     * {@code outside} the image since it was cleared.
+     */
+    public record PixelScreenView(int width, int height, int cursorColumn, int cursorRow, long writes,
+                                  PointsOutsideView outside) {
+
+        public PixelScreenView {
+            Objects.requireNonNull(outside, "outside");
+        }
+    }
+
+    /**
+     * The points written outside a pixel screen's image: how many, and the X and Y of the last one, each −1 when it was
+     * not defined (both without any point).
+     */
+    public record PointsOutsideView(long count, int lastX, int lastY) {
     }
 
     /**

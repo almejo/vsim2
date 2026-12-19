@@ -86,8 +86,8 @@ public interface CanvasHost {
     }
 
     /**
-     * A plain click on {@code component}, a part that takes typing (a Teclado): its window captures the keyboard for
-     * it (decision 5). Hosts without a keyboard capture ignore it.
+     * A plain click on {@code component}, a part that takes the keys (a Teclado, a Control de juego): its window
+     * captures the keyboard for it (decision 5). Hosts without a keyboard capture ignore it.
      */
     default void captureKeyboard(Component component) {
     }
@@ -98,8 +98,8 @@ public interface CanvasHost {
     }
 
     /**
-     * A key pressed or typed on {@code canvas}, before its own handling and any key binding: true when the window
-     * used it (a part has the keyboard), so the canvas consumes it. False by default.
+     * A key pressed, typed or released on {@code canvas}, before its own handling and any key binding: true when the
+     * window used it (a part has the keyboard), so the canvas consumes it. False by default.
      */
     default boolean takeKey(CircuitCanvas canvas, KeyEvent event) {
         return false;
@@ -111,5 +111,9 @@ public interface CanvasHost {
      * default.
      */
     default void canvasFocusLost(CircuitCanvas canvas, Optional<java.awt.Component> opposite) {
+    }
+
+    /** {@code canvas} has the keyboard focus (again). Ignored by default. */
+    default void canvasFocusGained(CircuitCanvas canvas) {
     }
 }

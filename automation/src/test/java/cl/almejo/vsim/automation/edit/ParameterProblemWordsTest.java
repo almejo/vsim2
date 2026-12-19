@@ -64,6 +64,25 @@ class ParameterProblemWordsTest {
     }
 
     @Test
+    void aPixelScreenWhoseValuesDoNotGoTogetherSaysWhyAndWhatWorks() {
+        String screen = StandardComponentTypes.PIXEL_SCREEN;
+        assertThat(refusalOf(screen, Map.of("width", 50, "pixels-per-write", 8))).contains("width 50")
+                .contains("multiple of pixels-per-write (8)").contains("48").contains("56")
+                .doesNotContain("pixelScreen.");
+        assertThat(refusalOf(screen, Map.of("bits", 16, "pixels-per-write", 8))).contains("64 bits")
+                .contains("at most 4").doesNotContain("pixelScreen.");
+        assertThat(refusalOf(screen, Map.of("bits", 4, "palette", "greens"))).contains("1 or 2 bits")
+                .contains("use colors, greys or own").doesNotContain("pixelScreen.");
+        assertThat(refusalOf(screen, Map.of("palette", "colors"))).contains("4 or 8 bits")
+                .contains("use greys, greens or own")
+                .doesNotContain("pixelScreen.");
+        assertThat(refusalOf(screen, Map.of("bits", 8, "palette", "own"))).contains("1, 2 or 4 bits")
+                .contains("use colors or greys")
+                .doesNotContain("pixelScreen.");
+        assertThat(refusalOf(screen, Map.of("own-palette", "red"))).contains("#RRGGBB");
+    }
+
+    @Test
     void groupsThatDoNotFitStillSayWhy() {
         assertThat(refusalOf(StandardComponentTypes.BUS_SPLITTER, Map.of("width", 8, "groups", "0-3|40")))
                 .contains("bit 40 does not exist on a bus of 8 bits");

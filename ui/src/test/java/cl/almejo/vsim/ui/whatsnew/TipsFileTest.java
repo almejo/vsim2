@@ -320,4 +320,19 @@ class TipsFileTest {
         assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.wireChange.title"))
                 .isEqualTo("Salta hasta que cambie un cable");
     }
+
+    @Test
+    void drawingWithThePixelScreenHasABeforeAndAfterTipWithTwoPictures() throws Exception {
+        List<Tip> tips = TipsFile.load();
+        Tip tip = tips.stream().filter(candidate -> candidate.id().equals("pixel-screen")).findFirst().orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.BEFORE_AFTER);
+        assertThat(tip.pictures()).containsExactly("pixel-screen-before.png", "pixel-screen-after.png");
+        for (String picture : tip.pictures()) {
+            assertPictureLoads(picture);
+        }
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.pixelScreen.title"))
+                .isEqualTo("Dibuja con la Pantalla de píxeles");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.pixelScreen.title")).isNotBlank();
+    }
 }

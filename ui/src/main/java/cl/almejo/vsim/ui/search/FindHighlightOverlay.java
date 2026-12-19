@@ -69,6 +69,11 @@ public final class FindHighlightOverlay implements CanvasOverlay {
     }
 
     @Override
+    public boolean changesByItself() {
+        return false;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, RenderState state) {
         Set<ElementId> shown = highlighted;
         if (shown.isEmpty()) {

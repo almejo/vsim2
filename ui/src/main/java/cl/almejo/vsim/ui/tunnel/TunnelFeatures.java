@@ -71,7 +71,7 @@ public final class TunnelFeatures {
     /** On one pane: the pointer that hovers there and the outline, painted in every pane whichever one is hovered. */
     private Runnable installOn(CircuitCanvas pane) {
         PanePointer pointer = new PanePointer(pane);
-        CanvasOverlay overlay = (graphics, state) -> paintHighlight(pane, graphics, state);
+        CanvasOverlay overlay = new HoverOutline(pane);
         pane.addMouseMotionListener(pointer);
         pane.addMouseListener(pointer);
         pane.addOverlay(overlay);
@@ -256,5 +256,25 @@ public final class TunnelFeatures {
 
     private static JMenuItem item(String key, Runnable behavior) {
         return new JMenuItem(Actions.of(Messages.text(key), behavior));
+    }
+
+    /** The outline of the hovered tunnel's family on {@code pane}; the pointer asks for its repaints. */
+    private final class HoverOutline implements CanvasOverlay {
+
+        private final CircuitCanvas pane;
+
+        HoverOutline(CircuitCanvas pane) {
+            this.pane = pane;
+        }
+
+        @Override
+        public void paint(Graphics2D graphics, RenderState state) {
+            paintHighlight(pane, graphics, state);
+        }
+
+        @Override
+        public boolean changesByItself() {
+            return false;
+        }
     }
 }

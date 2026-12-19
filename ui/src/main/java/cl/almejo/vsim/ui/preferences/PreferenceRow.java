@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.preferences;
 
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.HexColor;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import cl.almejo.vsim.ui.theme.ThemeColors;
 
@@ -147,10 +148,10 @@ final class PreferenceRow {
             return plainText;
         }
         boolean enabled = label != null ? label.isEnabled() : checkBox.isEnabled();
-        String style = "background:" + hex(markBackground());
+        String style = "background:" + HexColor.of(markBackground().getRGB());
         StringBuilder html = new StringBuilder("<html>");
         if (!enabled) {
-            html.append("<span style=\"color:").append(hex(disabledText())).append("\">");
+            html.append("<span style=\"color:").append(HexColor.of(disabledText().getRGB())).append("\">");
         }
         int position = 0;
         for (PreferencesSearch.Range range : ranges) {
@@ -176,10 +177,6 @@ final class PreferenceRow {
     private static Color markBackground() {
         Color tint = ThemeColors.ui("Component.warning.focusedBorderColor", new Color(0xE2A53A));
         return ReadableColors.readableTint(tint, ReadableColors.dark() ? 0.6 : 0.5);
-    }
-
-    private static String hex(Color color) {
-        return String.format("#%06X", color.getRGB() & 0xFFFFFF);
     }
 
     private static String escaped(String text) {

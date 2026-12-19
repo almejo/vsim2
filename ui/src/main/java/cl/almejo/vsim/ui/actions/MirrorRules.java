@@ -12,20 +12,22 @@ import java.util.Set;
 /**
  * What the user is told when «Espejar» leaves a part alone. Which parts those are is core's
  * ({@link StandardComponentTypes#isMirrorable}): the ones whose body is something to read (a screen, a table, a
- * keyboard, a time diagram, a display). Every other part, memories included (their frame and pins move, the table
- * stays upright), can be mirrored.
+ * keyboard, a time diagram, a display) and the game pad, whose right arrow would point left. Every other
+ * part, memories included (their frame and pins move, the table stays upright), can be mirrored.
  */
 public final class MirrorRules {
 
     /** The bundle key of the reason each part that cannot be mirrored gives, by its type id (core's list, in words). */
     private static final Map<String, String> REASONS = Map.of(
+            StandardComponentTypes.GAME_PAD, "reason.noMirror.gamePad",
             StandardComponentTypes.TERMINAL, "reason.noMirror.terminal",
             StandardComponentTypes.KEYBOARD, "reason.noMirror.keyboard",
             StandardComponentTypes.UART_16550, "reason.noMirror.uart",
             StandardComponentTypes.TIME_DIAGRAM, "reason.noMirror.timeDiagram",
             StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, "reason.noMirror.sevenSegments",
             StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE, "reason.noMirror.sevenSegments",
-            StandardComponentTypes.LED_MATRIX, "reason.noMirror.ledMatrix");
+            StandardComponentTypes.LED_MATRIX, "reason.noMirror.ledMatrix",
+            StandardComponentTypes.PIXEL_SCREEN, "reason.noMirror.pixelScreen");
 
     /** The reason of a part that cannot be mirrored but has no words of its own (a type added to core's list). */
     private static final String GENERIC_REASON = "reason.noMirror.generic";

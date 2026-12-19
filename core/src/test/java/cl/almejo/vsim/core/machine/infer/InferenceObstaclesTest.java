@@ -137,6 +137,17 @@ class InferenceObstaclesTest {
     }
 
     @Test
+    void aGamePadIsNotReadAsAnInput() {
+        InferenceCircuits circuits = InferenceCircuits.mealyDetector();
+        circuits.place(StandardComponentTypes.GAME_PAD, 4, "");
+
+        List<InferenceObstacle> found = MachineInference.precheck(circuits.document, Set.of(), circuits.registry);
+
+        assertThat(found).containsExactly(new InferenceObstacle(Kind.UNSUPPORTED_PART,
+                List.of(StandardComponentTypes.GAME_PAD)));
+    }
+
+    @Test
     void aPartThatKeepsItsOwnStateIsNotReadAsGates() {
         InferenceCircuits circuits = InferenceCircuits.mealyDetector();
         circuits.place(StandardComponentTypes.REGISTER, 4, "");

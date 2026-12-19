@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.i18n;
 import cl.almejo.vsim.core.component.ComponentCategory;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ParameterSpec;
+import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.library.ExampleDefinitions;
@@ -115,6 +116,11 @@ class MessagesTest {
             }
         }
         assertThat(missing(keys)).isEmpty();
+    }
+
+    @Test
+    void everyRefusalOfThePixelScreenHasAMessage() {
+        assertThat(missing(PixelScreenTypes.MESSAGE_KEYS)).isEmpty();
     }
 
     @Test

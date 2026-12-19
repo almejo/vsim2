@@ -442,11 +442,18 @@ public final class MachineCanvas extends JComponent implements ContentZoom, Lens
     }
 
     @Override
-    public Runnable addScreenOverlay(Consumer<Graphics2D> painter) {
-        screenOverlays.add(Objects.requireNonNull(painter, "painter"));
+    public Runnable addScreenOverlay(BooleanSupplier showing, Consumer<Graphics2D> painter) {
+        Objects.requireNonNull(showing, "showing");
+        Objects.requireNonNull(painter, "painter");
+        Consumer<Graphics2D> overlay = screen -> {
+            if (showing.getAsBoolean()) {
+                painter.accept(screen);
+            }
+        };
+        screenOverlays.add(overlay);
         repaint();
         return () -> {
-            if (screenOverlays.remove(painter)) {
+            if (screenOverlays.remove(overlay)) {
                 repaint();
             }
         };

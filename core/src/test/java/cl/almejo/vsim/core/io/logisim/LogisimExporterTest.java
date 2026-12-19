@@ -325,6 +325,20 @@ class LogisimExporterTest {
     }
 
     @Test
+    void aGamePadIsLeftOutAndNotedLikeAnyPartLogisimLacks() {
+        CircuitBuilder builder = new CircuitBuilder("juego");
+        builder.placeByBox(StandardComponentTypes.GAME_PAD, 10, 10, Rotation.R0, Map.of(), "P1");
+
+        ExportResult result = LogisimExporter.exportDocument(builder.document(), REGISTRY);
+
+        assertThat(result.project().circuits().getFirst().components()).isEmpty();
+        assertThat(result.notes()).singleElement().satisfies(note -> {
+            assertThat(note.messageKey()).isEqualTo(LogisimNotes.EXPORT_UNSUPPORTED_PART);
+            assertThat(note.arguments()).containsExactly(StandardComponentTypes.GAME_PAD, "P1");
+        });
+    }
+
+    @Test
     void aStateMachineIsExportedAsAnEmptyBoxWithItsPinsAndAWarningAndTheRestAsUsual() {
         CircuitBuilder builder = new CircuitBuilder("principal");
         builder.define(MachineDefinitions.create("maquina-abc123", "Máquina 1")

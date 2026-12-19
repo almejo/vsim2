@@ -14,11 +14,13 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * «Terminal» (spec §4, §8.1–§8.5): a title bar with the part's label (its name without one) and a chip with its mode
@@ -148,41 +150,29 @@ public final class TerminalPainter implements ComponentPainter {
      * it next: its gradient is the costliest thing a canvas repaint of a moving screen would draw, all of it hidden.
      * A band of the clip well inside the body (away from its rounded edge, outline and shadow) is just the gradient.
      */
-    private static void paintBodyAround(Graphics2D graphics, Shape outline, ColorScheme scheme, Rectangle2D hidden) {
-        Rectangle clip = Optional.ofNullable(graphics.getClipBounds()).orElseGet(() -> {
-            Rectangle whole = outline.getBounds();
-            whole.grow(BODY_REACH, BODY_REACH);
-            return whole;
-        });
-        if (!clip.intersects(hidden)) {
+    static void paintBodyAround(Graphics2D graphics, Shape outline, ColorScheme scheme, Rectangle2D hidden) {
+        AffineTransform toDevice = graphics.getTransform();
+        Rectangle clip = clipOnDevice(graphics, outline);
+        Rectangle inside = clip.intersection(PainterSupport.pixelsOf(onDevice(toDevice, hidden)));
+        if (inside.isEmpty()) {
             PainterSupport.body(graphics, outline, scheme);
             return;
         }
-        Rectangle2D inside = clip.createIntersection(hidden);
         Rectangle2D outlineBox = outline.getBounds2D();
-        Rectangle2D flat = new Rectangle2D.Double(outlineBox.getX() + BODY_REACH, outlineBox.getY() + BODY_REACH,
-                outlineBox.getWidth() - 2 * BODY_REACH, outlineBox.getHeight() - 2 * BODY_REACH);
-        List<Rectangle2D> bands = List.of(
-                new Rectangle2D.Double(clip.getMinX(), clip.getMinY(), clip.getWidth(),
-                        inside.getMinY() - clip.getMinY()),
-                new Rectangle2D.Double(clip.getMinX(), inside.getMaxY(), clip.getWidth(),
-                        clip.getMaxY() - inside.getMaxY()),
-                new Rectangle2D.Double(clip.getMinX(), inside.getMinY(), inside.getMinX() - clip.getMinX(),
-                        inside.getHeight()),
-                new Rectangle2D.Double(inside.getMaxX(), inside.getMinY(), clip.getMaxX() - inside.getMaxX(),
-                        inside.getHeight()));
-        for (Rectangle2D band : bands) {
-            if (band.getWidth() <= 0 || band.getHeight() <= 0) {
-                continue;
-            }
+        Rectangle2D flat = onDevice(toDevice, new Rectangle2D.Double(outlineBox.getX() + BODY_REACH,
+                outlineBox.getY() + BODY_REACH, outlineBox.getWidth() - 2 * BODY_REACH,
+                outlineBox.getHeight() - 2 * BODY_REACH));
+        for (Rectangle band : bandsAround(inside, clip)) {
             Graphics2D around = (Graphics2D) graphics.create();
             try {
+                around.setTransform(new AffineTransform());
                 around.clip(band);
+                around.setTransform(toDevice);
                 if (flat.contains(band)) {
                     // a plain rectangle of the gradient: its edges are the clip's or under the screen
                     around.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
                     around.setPaint(PainterSupport.bodyGradient(around, outline, scheme));
-                    around.fill(band);
+                    around.fill(outlineBox);
                 } else {
                     PainterSupport.body(around, outline, scheme);
                 }
@@ -190,6 +180,39 @@ public final class TerminalPainter implements ComponentPainter {
                 around.dispose();
             }
         }
+    }
+
+    private static Rectangle2D onDevice(AffineTransform toDevice, Rectangle2D area) {
+        return toDevice.createTransformedShape(area).getBounds2D();
+    }
+
+    /** The clip in device pixels; what the body reaches when there is none. */
+    private static Rectangle clipOnDevice(Graphics2D graphics, Shape outline) {
+        Graphics2D device = (Graphics2D) graphics.create();
+        try {
+            device.setTransform(new AffineTransform());
+            return Optional.ofNullable(device.getClipBounds()).orElseGet(() -> {
+                Rectangle whole = outline.getBounds();
+                whole.grow(BODY_REACH, BODY_REACH);
+                return onDevice(graphics.getTransform(), whole).getBounds();
+            });
+        } finally {
+            device.dispose();
+        }
+    }
+
+    /**
+     * What {@code clip} has around {@code inside}, in whole device pixels: no pixel is in two bands (the outline would
+     * be drawn over itself, darker) or in none, whatever the clip.
+     */
+    private static List<Rectangle> bandsAround(Rectangle inside, Rectangle clip) {
+        int right = inside.x + inside.width;
+        int bottom = inside.y + inside.height;
+        return Stream.of(new Rectangle(clip.x, clip.y, clip.width, inside.y - clip.y),
+                        new Rectangle(clip.x, bottom, clip.width, clip.y + clip.height - bottom),
+                        new Rectangle(clip.x, inside.y, inside.x - clip.x, inside.height),
+                        new Rectangle(right, inside.y, clip.x + clip.width - right, inside.height))
+                .filter(band -> !band.isEmpty()).toList();
     }
 
     /**
@@ -258,7 +281,7 @@ public final class TerminalPainter implements ComponentPainter {
      * Each pin's name inside the part, next to its stub: D beside the left edge, CODE, ROW and PIX (an external
      * character ROM) beside the right edge, the others above the bottom edge.
      */
-    private static void paintPinNames(Graphics2D graphics, ComponentType type, ColorScheme scheme) {
+    static void paintPinNames(Graphics2D graphics, ComponentType type, ColorScheme scheme) {
         int rightEdge = type.size().width();
         for (var pin : type.pins()) {
             double pinX = pin.position().x() * UNIT;

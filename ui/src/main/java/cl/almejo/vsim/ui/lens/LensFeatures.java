@@ -4,6 +4,7 @@ import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.KeyDispatchers;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
+import cl.almejo.vsim.ui.canvas.ScreenOverlay;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -359,11 +361,8 @@ public final class LensFeatures {
         };
         pane.addMouseListener(pointer);
         pane.addMouseMotionListener(pointer);
-        Runnable overlayRemover = surface.addScreenOverlay(screen -> {
-            if (state.isShowingOn(pane)) {
-                LensPainter.paint(screen, surface, state.pointer().orElseThrow(), state.factor(), state.look());
-            }
-        });
+        Runnable overlayRemover = surface.addScreenOverlay(() -> state.isShowingOn(pane), screen ->
+                LensPainter.paint(screen, surface, state.pointer().orElseThrow(), state.factor(), state.look()));
         return () -> stopListeningTo(pane, pointer, overlayRemover);
     }
 
@@ -414,8 +413,20 @@ public final class LensFeatures {
         }
 
         @Override
-        public Runnable addScreenOverlay(Consumer<Graphics2D> painter) {
-            return pane.addScreenOverlay((screen, painted) -> painter.accept(screen));
+        public Runnable addScreenOverlay(BooleanSupplier showing, Consumer<Graphics2D> painter) {
+            return pane.addScreenOverlay(new ScreenOverlay() {
+                @Override
+                public void paint(Graphics2D screen, CircuitCanvas painted) {
+                    if (showing.getAsBoolean()) {
+                        painter.accept(screen);
+                    }
+                }
+
+                @Override
+                public boolean changesByItself() {
+                    return showing.getAsBoolean();
+                }
+            });
         }
 
         @Override

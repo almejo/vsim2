@@ -249,6 +249,14 @@ class TruthTableScopeTest {
     }
 
     @Test
+    void aGamePadIsRefusedBecauseNoRowCanHoldItsButtons() {
+        TruthTableCircuits circuits = TruthTableCircuits.halfAdder();
+        circuits.place(StandardComponentTypes.GAME_PAD, 40, 40, "");
+
+        assertThat(refused(circuits)).isEqualTo(new Preparation.Refused(Preparation.Reason.UNSUPPORTED_PART, 2));
+    }
+
+    @Test
     void registersCountersRamsAndEveryFlipFlopAreRefusedAsSequential() {
         for (String sequential : List.of(StandardComponentTypes.REGISTER, StandardComponentTypes.COUNTER,
                 StandardComponentTypes.RAM, SequentialTypes.FLIP_FLOP_JK, SequentialTypes.FLIP_FLOP_T,

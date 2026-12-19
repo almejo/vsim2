@@ -989,6 +989,7 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         Optional<String> problem = form.validationError();
         if (problem.isPresent()) {
             error.setText(problem.get());
+            form.takeNotice();
             return Optional.empty();
         }
         error.setText(" ");
@@ -1008,7 +1009,8 @@ public final class PropertiesPanel extends VerticalScrollPanel {
             return Optional.empty();
         }
         form.showTexts(values);
-        directionNotice = directionNotice(component.get(), values);
+        Optional<String> formNotice = form.takeNotice();
+        directionNotice = directionNotice(component.get(), values).or(() -> formNotice);
         if (!form.commitDescription().equals(ParameterForm.CONFIGURE)) {
             // a profile chosen or a «↺»: its own name in «Deshacer …» (a profiled part is never a tunnel)
             return Optional.of(ChangeParametersWithWiresCommand.of(openDocument.document(), openDocument.registry(),

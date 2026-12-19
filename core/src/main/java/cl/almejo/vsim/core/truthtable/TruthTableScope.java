@@ -47,6 +47,10 @@ public final class TruthTableScope {
             StandardComponentTypes.CLOCK, StandardComponentTypes.REGISTER, StandardComponentTypes.COUNTER,
             StandardComponentTypes.RAM, SequentialTypes.FLIP_FLOP_JK, SequentialTypes.FLIP_FLOP_T,
             SequentialTypes.FLIP_FLOP_SR);
+    /**
+     * Parts held by hand with many outputs that are no column of a table: left alone they would read as 0 in every row.
+     */
+    private static final Set<String> HAND_HELD_TYPES = Set.of(StandardComponentTypes.GAME_PAD);
     /** Top to bottom, then left to right: the order {@code PinOrder} uses. */
     private static final Comparator<Component> BY_POSITION = Comparator
             .comparingInt((Component component) -> component.position().y())
@@ -86,6 +90,10 @@ public final class TruthTableScope {
         if (circuit.components().stream().map(FlatComponent::type)
                 .anyMatch(type -> SEQUENTIAL_TYPES.contains(type.id()))) {
             return new Preparation.Refused(Preparation.Reason.SEQUENTIAL, inputBits);
+        }
+        if (circuit.components().stream().map(FlatComponent::type)
+                .anyMatch(type -> HAND_HELD_TYPES.contains(type.id()))) {
+            return new Preparation.Refused(Preparation.Reason.UNSUPPORTED_PART, inputBits);
         }
         if (inputs.isEmpty()) {
             return new Preparation.Refused(Preparation.Reason.NO_INPUTS, inputBits);

@@ -215,6 +215,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     private Map<String, Integer> tunnelColorsCache = Map.of();
     private CircuitDocument tunnelColorsDocument;
     private long tunnelColorsRevision = -1;
+    private final LiveRepaint liveRepaint;
     private final CanvasViewTravel viewTravel = new CanvasViewTravel(this, viewport, viewTakenListeners);
 
     /** A canvas with a selection of its own (a window that is not split, a canvas outside a window). */
@@ -230,6 +231,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         this.openDocument = openDocument;
         this.selection = Objects.requireNonNull(selection, "selection");
         this.renderer = renderer;
+        this.liveRepaint = new LiveRepaint(this, renderer);
         this.host = host;
         this.selectionMoves = host.selectionMoves();
         this.hitTester = new HitTester(openDocument.registry());
@@ -266,6 +268,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             public void focusGained(FocusEvent event) {
                 keyboardFocusLost = false;
                 publishGesturePhrase();
+                host.canvasFocusGained(CircuitCanvas.this);
             }
 
             @Override
@@ -751,6 +754,8 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             refreshSnapshot();
         } else if (!showing) {
             frameTimer.stop();
+            renderer.viewHidden();
+            liveRepaint.forget();
         }
     }
 
@@ -783,6 +788,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         terminalTicker.stop();
         watchWindow(null);
         viewTravel.finish();
+        liveRepaint.forget();
         super.removeNotify();
     }
 
@@ -1854,7 +1860,9 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
 
     @Override
     protected void paintComponent(Graphics graphics) {
-        paintScene(graphics, viewport);
+        liveRepaint.paintStarts();
+        RenderState state = liveRepaint.pieceState().orElseGet(this::renderState);
+        paintScene(graphics, viewport, state);
         Graphics2D screen = (Graphics2D) graphics.create(); // logical pixels: the device transform only
         try {
             edgeController.paint(screen, isPaintingForPrint());
@@ -1865,7 +1873,35 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         } finally {
             screen.dispose();
         }
+        Rectangle clip = graphics.getClipBounds();
+        liveRepaint.painted(frame(state), isPaintingForPrint() ? Optional.empty()
+                : Optional.of(clip == null ? new Rectangle(getSize()) : clip), getVisibleRect());
         updateTerminalAnimation();
+    }
+
+    /** What this pane paints now: the circuit with the snapshot displayed, the selection and the tools' previews. */
+    private RenderState renderState() {
+        List<CircuitCanvas> sharing = panesSharingAGesture();
+        return new RenderState(openDocument.document(), openDocument.netlist(), openDocument.netlistToken(),
+                displayedSnapshot, selection.ids(), marchingAnts.phase(), problemGlowPhase(), hiddenWires(sharing),
+                PaintPolicy.CANVAS.withBusValues(paintBusValues), host.capturedPart(), previewedParts(sharing),
+                openDocument.pieceMemoryContents());
+    }
+
+    private CanvasFrame frame(RenderState state) {
+        return CanvasFrame.of(state, viewport, getSize(), scheme());
+    }
+
+    /**
+     * Whether a new snapshot changes only what the circuit of {@code state} shows of it: no gesture nor preview under
+     * way, no glow fading and no overlay that changes by itself (one that reads the values, the lens).
+     */
+    private boolean onlyValuesChange(RenderState state) {
+        boolean previewing = tool.holdsGesture() || tool.followsThePointer() || tool.drawsBetweenClicks()
+                || isEdgeGestureActive() || !panesSharingAGesture().isEmpty() || !state.hiddenWires().isEmpty()
+                || !state.previewedParts().isEmpty();
+        return !previewing && !isGlowing() && overlays.stream().noneMatch(CanvasOverlay::changesByItself)
+                && screenOverlays.stream().noneMatch(ScreenOverlay::changesByItself);
     }
 
     /**
@@ -1876,20 +1912,15 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
      * the caller clips {@code screen} to the lens.
      */
     public void paintSceneMagnified(Graphics2D screen, Point2D centre, double factor) {
-        paintScene(screen, viewport.magnifiedAround(centre, factor));
+        paintScene(screen, viewport.magnifiedAround(centre, factor), renderState());
     }
 
-    /** The scene seen through {@code shown}: this pane's viewport, or the lens's enlarged copy of it. */
-    private void paintScene(Graphics graphics, Viewport shown) {
+    /** {@code state}'s scene seen through {@code shown}: this pane's viewport, or the lens's enlarged copy of it. */
+    private void paintScene(Graphics graphics, Viewport shown, RenderState state) {
         Graphics2D local = (Graphics2D) graphics.create();
         try {
             renderer.paintBackground(local, shown, getWidth(), getHeight(), gridStyle, gridLineSpacing);
             local.transform(shown.documentTransform());
-            List<CircuitCanvas> sharing = panesSharingAGesture();
-            RenderState state = new RenderState(openDocument.document(), openDocument.netlist(),
-                    openDocument.netlistToken(), displayedSnapshot, selection.ids(), marchingAnts.phase(),
-                    problemGlowPhase(), hiddenWires(sharing), PaintPolicy.CANVAS.withBusValues(paintBusValues),
-                    host.capturedPart(), previewedParts(sharing), openDocument.pieceMemoryContents());
             renderer.paint(local, state);
             for (CanvasOverlay overlay : overlays) {
                 overlay.paint(local, state);
@@ -1900,7 +1931,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
             }
             canvasDragOut.paintDragOutPreview(local);
             tool.paintOverlay(local, this);
-            for (CircuitCanvas owner : sharing) {
+            for (CircuitCanvas owner : panesSharingAGesture()) {
                 owner.tool.paintOverlay(local, new CrossPaneContext(owner, this));
             }
         } finally {
@@ -1955,6 +1986,11 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         return previewed;
     }
 
+    /** For tests: what changes with the snapshots is painted on {@code surface} instead of the screen. */
+    void useLiveSurface(LiveRepaint.Surface surface) {
+        liveRepaint.useSurface(surface);
+    }
+
     SimulationSnapshot displayedSnapshot() {
         return displayedSnapshot;
     }
@@ -1977,12 +2013,18 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
                 || !latest.netValues().equals(displayedSnapshot.netValues())
                 || !latest.componentStates().equals(displayedSnapshot.componentStates())
                 || !latest.problems().equals(displayedSnapshot.problems());
+        SimulationSnapshot before = displayedSnapshot;
         displayedSnapshot = latest;
-        if (visibleChange) {
-            updateProblemPulse();
-            repaint();
+        try {
+            if (visibleChange) {
+                updateProblemPulse();
+                RenderState state = renderState();
+                CanvasFrame now = frame(state);
+                liveRepaint.snapshotChanged(now.withSnapshot(before), now, onlyValuesChange(state));
+            }
+        } finally {
+            snapshotListeners.forEach(listener -> listener.accept(latest)); // also when a painter fails
         }
-        snapshotListeners.forEach(listener -> listener.accept(latest));
     }
 
     private void documentChanged(DocumentChange change) {
@@ -2264,6 +2306,10 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
 
         @Override
         public void keyReleased(KeyEvent event) {
+            if (host.takeKey(CircuitCanvas.this, event)) {
+                event.consume();
+                return;
+            }
             if (event.getKeyCode() == KeyEvent.VK_SPACE) {
                 boolean tapped = spaceDown && !pannedWithSpace;
                 spaceDown = false;

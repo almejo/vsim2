@@ -7,12 +7,15 @@ import cl.almejo.vsim.core.component.ParameterProfiles;
 import cl.almejo.vsim.core.component.ParameterSpec;
 import cl.almejo.vsim.core.component.standard.KeyboardTypes;
 import cl.almejo.vsim.core.component.standard.MultiBitLayout;
+import cl.almejo.vsim.core.component.standard.PixelScreenTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.SwitchValues;
 import cl.almejo.vsim.core.tunnel.Tunnels;
 import cl.almejo.vsim.ui.clipboard.FragmentRefusingTransferHandler;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.pixels.PixelScreenPaletteBox;
+import cl.almejo.vsim.ui.pixels.PixelScreenPalettes;
 import cl.almejo.vsim.ui.paint.KeyboardPainter;
 import cl.almejo.vsim.ui.paint.LedPainter;
 import cl.almejo.vsim.ui.theme.SwitchBox;
@@ -110,6 +113,10 @@ public final class ParameterForm extends JPanel {
     /** True while the form sets editors itself (a profile, a «↺»): their own commits wait for one at the end. */
     private boolean updatingEditors;
     private String commitDescription = CONFIGURE;
+    /** The pixel screen's palette box, whose offer follows the bits; null for any other type. */
+    private PixelScreenPaletteBox paletteBox;
+    /** What the form chose by itself in the last edit and the user has not been told yet. */
+    private Optional<String> notice = Optional.empty();
 
     /** One row of the form: a group's header, a parameter, or the profile's summary. */
     private sealed interface Row {
@@ -152,6 +159,7 @@ public final class ParameterForm extends JPanel {
                     (JComboBox<?>) editors.get(StandardComponentTypes.SIGNEDNESS));
         }
         type.profileParameter().ifPresent(this::buildProfileChooser);
+        followBitsWithThePalette();
         layOut(this, "width 160::", false);
         if (editors.containsKey(StandardComponentTypes.SIGNEDNESS) && editors.containsKey(StandardComponentTypes.WIDTH)
                 && type.id().equals(StandardComponentTypes.SWITCH)) {
@@ -194,13 +202,20 @@ public final class ParameterForm extends JPanel {
 
     private void buildRow(ParameterSpec parameter, Supplier<ColorScheme> scheme) {
         parameter.group().ifPresent(group -> groupHeaders.computeIfAbsent(group, ParameterForm::groupHeaderFor));
-        JComponent editor = editorFor(type, parameter, initial.get(parameter.name()), scheme);
+        JComponent editor = isPixelScreenPalette(parameter)
+                ? new PixelScreenPaletteBox(PixelScreenTypes.bits(initial),
+                        String.valueOf(initial.get(parameter.name())))
+                : editorFor(type, parameter, initial.get(parameter.name()), scheme);
         editor.setName(parameter.name());
         editors.put(parameter.name(), editor);
-        JLabel label = new JLabel(labelText(parameter.name()), ParameterIcons.labelIcon(parameter.name()),
-                JLabel.LEADING);
+        JLabel label = new JLabel(labelText(type.id(), parameter.name()),
+                ParameterIcons.labelIcon(parameter.name()), JLabel.LEADING);
         label.setLabelFor(editor);
         labels.put(parameter.name(), label);
+        Messages.parameterTip(type.id(), parameter.name()).ifPresent(tip -> {
+            label.setToolTipText(tip);
+            editor.setToolTipText(tip);
+        });
         if (TIME_PARAMETERS.contains(parameter.name())) {
             String tip = Messages.text("form.timeUnitTip");
             label.setToolTipText(tip);
@@ -229,6 +244,53 @@ public final class ParameterForm extends JPanel {
 
     private static SectionHeader groupHeaderFor(String group) {
         return new SectionHeader(Messages.groupName(group));
+    }
+
+    private boolean isPixelScreenPalette(ParameterSpec parameter) {
+        return type.id().equals(StandardComponentTypes.PIXEL_SCREEN)
+                && parameter.name().equals(PixelScreenTypes.PALETTE);
+    }
+
+    /**
+     * The pixel screen's palettes depend on its bits: a change of the bits offers the ones that go with them and, when
+     * the palette chosen does not, chooses another and says so ({@link #takeNotice}), so the edit is never refused
+     * for a value the user did not touch.
+     */
+    private void followBitsWithThePalette() {
+        if (editors.get(PixelScreenTypes.PALETTE) instanceof PixelScreenPaletteBox box
+                && editors.get(PixelScreenTypes.BITS) instanceof JComboBox<?> bitsBox) {
+            paletteBox = box;
+            labels.get(PixelScreenTypes.PALETTE).setToolTipText(box.getToolTipText());
+            bitsBox.addActionListener(event -> paletteFollowsBits());
+        }
+    }
+
+    private void paletteFollowsBits() {
+        int bits = PixelScreenTypes.bits(presentationValues());
+        boolean byTheForm = updatingEditors;
+        Optional<String> given;
+        updatingEditors = true;
+        try {
+            given = paletteBox.follow(bits);
+        } finally {
+            updatingEditors = byTheForm;
+        }
+        labels.get(PixelScreenTypes.PALETTE).setToolTipText(paletteBox.getToolTipText());
+        refreshPresentation();
+        if (given.isPresent() && !byTheForm) {
+            notice = Optional.of(Messages.format("pixelScreen.paletteChanged",
+                    Messages.choiceName(PixelScreenTypes.PALETTE, given.get()), bits,
+                    PixelScreenPalettes.name(String.valueOf(paletteBox.getSelectedItem()), bits)));
+            // the box that heard the bits first may have asked the old palette: ask again with the one chosen
+            fireCommit(CONFIGURE);
+        }
+    }
+
+    /** What the form chose by itself in the last edit, once; empty when it chose nothing since the last call. */
+    public Optional<String> takeNotice() {
+        Optional<String> taken = notice;
+        notice = Optional.empty();
+        return taken;
     }
 
     private boolean isSetByAProfile(ParameterSpec parameter) {
@@ -391,6 +453,8 @@ public final class ParameterForm extends JPanel {
         if (profileSummary != null) {
             profileSummary.text().setText(differences.isEmpty() ? Messages.text("profile.same")
                     : Messages.format("profile.differences", differences.size()));
+            // a narrow inspector cuts the sentence: the whole of it is in the tooltip
+            profileSummary.text().setToolTipText(profileSummary.text().getText());
             profileSummary.restoreAll().setVisible(!differences.isEmpty());
         }
         type.profileParameter().map(editors::get).ifPresent(JComponent::repaint);
@@ -415,8 +479,8 @@ public final class ParameterForm extends JPanel {
         groupShown.forEach((group, shown) -> groupHeaders.get(group).setVisible(shown));
     }
 
-    private static void markDifference(String name, JLabel label, boolean different) {
-        String text = labelText(name);
+    private void markDifference(String name, JLabel label, boolean different) {
+        String text = labelText(type.id(), name);
         label.setText(different ? Messages.format("profile.changedLabel", text) : text);
         Font plain = UIManager.getFont("Label.font");
         if (plain == null) {
@@ -557,8 +621,8 @@ public final class ParameterForm extends JPanel {
     }
 
     /** The label of a parameter: its name, plus « (t)» for a time parameter. Error messages use the plain name. */
-    static String labelText(String parameterName) {
-        String name = Messages.parameterName(parameterName);
+    static String labelText(String typeId, String parameterName) {
+        String name = Messages.parameterName(typeId, parameterName);
         return TIME_PARAMETERS.contains(parameterName) ? Messages.format("form.timeUnit", name) : name;
     }
 
@@ -709,8 +773,8 @@ public final class ParameterForm extends JPanel {
         }
     }
 
-    private static String invalidMessage(ParameterSpec parameter) {
-        String name = Messages.parameterName(parameter.name());
+    private String invalidMessage(ParameterSpec parameter) {
+        String name = Messages.parameterName(type.id(), parameter.name());
         return parameter.kind() == ParameterKind.INTEGER
                 ? Messages.format("dialog.invalidInteger", name, parameter.minimum(), parameter.maximum())
                 : Messages.format("dialog.invalidValue", name);

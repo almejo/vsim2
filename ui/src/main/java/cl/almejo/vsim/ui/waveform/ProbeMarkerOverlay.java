@@ -75,6 +75,11 @@ final class ProbeMarkerOverlay implements CanvasOverlay {
     }
 
     @Override
+    public boolean changesByItself() {
+        return false;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, RenderState state) {
         List<ProbeMarker> markers = markers(state.document(), state.netlist(), state.netlistToken());
         if (markers.isEmpty()) {

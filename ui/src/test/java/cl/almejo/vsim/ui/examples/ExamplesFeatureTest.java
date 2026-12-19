@@ -102,7 +102,8 @@ class ExamplesFeatureTest {
                 "Decodificador 2 a 4", "Paridad de 3 bits", "Multiplicador 2×2", "Registro de 4 bits",
                 "Registro de desplazamiento", "Contador de 4 bits", "Contador Johnson", "Bus de 8 bits",
                 "ALU de 4 bits", "Mini ALU", "Acumulador", "Programa en ROM", "RAM que se llena", "Hola, terminal",
-                "Punto de parada", "Formatos de valor", "Matriz LED", "Marquesina", "Máquinas de estado");
+                "Dibujo en la pantalla", "Mueve el punto", "Punto de parada", "Formatos de valor", "Matriz LED",
+                "Marquesina", "Máquinas de estado");
         assertThat(item(examples, "Sumador completo").getToolTipText())
                 .isEqualTo("Suma A, B y el acarreo de entrada con dos XOR, dos AND y una OR");
         assertThat(item(examples, "Sumador completo").getClientProperty(Actions.SEARCH_TERMS))

@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.appearance;
 
-import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
@@ -23,7 +22,9 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
+import java.util.LinkedHashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -85,19 +86,23 @@ public final class OwnShapeMark implements CanvasOverlay {
     }
 
     @Override
+    public boolean changesByItself() {
+        return false;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, RenderState state) {
         ColorScheme colors = scheme.get();
         Graphics2D dot = (Graphics2D) graphics.create();
         try {
             dot.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             dot.setStroke(new BasicStroke(1f));
-            for (Component piece : state.document().components()) {
-                boolean shown = piece.appearance().isPresent()
-                        && (state.selection().contains(piece.id()) || hovered.filter(piece.id()::equals).isPresent());
-                Optional<ComponentType> type = shown ? openDocument.registry().findTypeOf(piece) : Optional.empty();
-                if (type.isPresent()) {
-                    paintDot(dot, ComponentDrawing.documentBounds(type.get(), piece), colors);
-                }
+            Set<ElementId> marked = new LinkedHashSet<>(state.selection());
+            hovered.ifPresent(marked::add);
+            for (ElementId id : marked) {
+                state.document().component(id).filter(piece -> piece.appearance().isPresent())
+                        .ifPresent(piece -> openDocument.registry().findTypeOf(piece).ifPresent(type ->
+                                paintDot(dot, ComponentDrawing.documentBounds(type, piece), colors)));
             }
         } finally {
             dot.dispose();

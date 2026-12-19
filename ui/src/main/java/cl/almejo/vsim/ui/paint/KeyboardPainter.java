@@ -42,7 +42,7 @@ public final class KeyboardPainter implements ComponentPainter {
 
     private static final double UNIT = GridPoint.PIXELS_PER_UNIT;
     private static final double CORNER_RADIUS = 3;
-    private static final double TITLE_HEIGHT = 2 * UNIT;
+    static final double TITLE_HEIGHT = 2 * UNIT;
     private static final double BORDER_WIDTH = 1.5;
     private static final double CAPTURE_BORDER_WIDTH = 2;
     private static final double HALO_WIDTH = 6;
@@ -138,15 +138,8 @@ public final class KeyboardPainter implements ComponentPainter {
                 ? captureColor(scheme, String.valueOf(resolved.get(KeyboardTypes.CAPTURE_COLOR))) : scheme.selection();
         double width = type.size().width() * UNIT;
         double height = type.size().height() * UNIT;
-        Shape outline = new RoundRectangle2D.Double(0, 0, width, height, 2 * CORNER_RADIUS, 2 * CORNER_RADIUS);
-
-        if (capturing) {
-            graphics.setColor(PainterSupport.withAlpha(accent, HALO_ALPHA));
-            graphics.setStroke(new BasicStroke((float) HALO_WIDTH));
-            graphics.draw(outline);
-        }
         Capture capture = new Capture(accent, capturing);
-        paintBody(graphics, outline, width, scheme, capture);
+        paintFrame(graphics, width, height, scheme, capture);
         paintTitle(graphics, type, keyboard, capacity, width, scheme, capture, label);
         paintKeys(graphics, keyboard, utf8, visibleKeys(type.size().width()), scheme, capture);
         paintFillBar(graphics, keyboard.size(), capacity, width, scheme);
@@ -230,7 +223,18 @@ public final class KeyboardPainter implements ComponentPainter {
     }
 
     /** The capture look of one paint: the accent colour, and whether the window's keyboard is captured for the part. */
-    private record Capture(Color accent, boolean capturing) {
+    record Capture(Color accent, boolean capturing) {
+    }
+
+    /** The body and its title bar, without its text; with a halo and the accent colour while capturing. */
+    static void paintFrame(Graphics2D graphics, double width, double height, ColorScheme scheme, Capture capture) {
+        Shape outline = new RoundRectangle2D.Double(0, 0, width, height, 2 * CORNER_RADIUS, 2 * CORNER_RADIUS);
+        if (capture.capturing()) {
+            graphics.setColor(PainterSupport.withAlpha(capture.accent(), HALO_ALPHA));
+            graphics.setStroke(new BasicStroke((float) HALO_WIDTH));
+            graphics.draw(outline);
+        }
+        paintBody(graphics, outline, width, scheme, capture);
     }
 
     private static void paintBody(Graphics2D graphics, Shape outline, double width, ColorScheme scheme,

@@ -37,7 +37,8 @@ final class ParameterProblemWords {
             default -> name.equals(StandardComponentTypes.GROUPS)
                     ? "the groups \"" + given + "\" are not valid: "
                     + BusGroupsProblems.describe(problem.messageKey(), problem.arguments())
-                    : "parameter " + name + ": " + problem.messageKey() + " " + problem.arguments();
+                    : PixelScreenProblems.describe(problem.messageKey(), problem.arguments()).orElseGet(
+                    () -> "parameter " + name + ": " + problem.messageKey() + " " + problem.arguments());
         };
     }
 

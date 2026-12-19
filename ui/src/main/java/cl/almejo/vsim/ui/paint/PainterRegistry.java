@@ -45,11 +45,13 @@ public final class PainterRegistry {
         registry.register(StandardComponentTypes.CONSTANT, new ConstantPainter());
         registry.register(StandardComponentTypes.LED, new LedPainter());
         registry.register(StandardComponentTypes.LED_MATRIX, new LedMatrixPainter());
+        registry.register(StandardComponentTypes.PIXEL_SCREEN, new PixelScreenPainter());
         SevenSegmentsPainter display = new SevenSegmentsPainter();
         registry.register(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, display);
         registry.register(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE, display);
         registry.register(StandardComponentTypes.TERMINAL, new TerminalPainter());
         registry.register(StandardComponentTypes.KEYBOARD, new KeyboardPainter());
+        registry.register(StandardComponentTypes.GAME_PAD, new GamePadPainter());
         registry.register(StandardComponentTypes.UART_16550, new UartPainter());
         registry.register(StandardComponentTypes.TIME_DIAGRAM, new TimeDiagramPainter());
         registry.register(BreakpointTypes.BREAKPOINT, new BreakpointPainter());

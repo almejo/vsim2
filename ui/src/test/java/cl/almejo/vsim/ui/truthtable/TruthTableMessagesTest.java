@@ -38,6 +38,8 @@ class TruthTableMessagesTest {
         assertThat(TruthTableMessages.refusal(new Preparation.Refused(Preparation.Reason.SEQUENTIAL, 1)))
                 .isEqualTo("La tabla de verdad es para circuitos combinacionales: este tiene flip-flops o relojes. "
                         + "Prueba las formas de onda.");
+        assertThat(TruthTableMessages.refusal(new Preparation.Refused(Preparation.Reason.UNSUPPORTED_PART, 1)))
+                .startsWith("La tabla de verdad no puede incluir un Control de juego");
     }
 
     @Test

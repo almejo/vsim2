@@ -225,6 +225,8 @@ public final class SimulationOperations {
         return switch (refused.reason()) {
             case SEQUENTIAL -> "A truth table is only for combinational circuits: this scope has flip-flops, "
                     + "registers, counters or clocks";
+            case UNSUPPORTED_PART -> "A truth table cannot cover a game pad: its buttons are held by hand, no row "
+                    + "can set them";
             case NO_INPUTS -> "There is no switch or input pin in scope";
             case NO_OUTPUTS -> "There is no LED or output pin in scope";
             case TOO_MANY_INPUT_BITS -> "The scope has " + refused.inputBits() + " input bits; a table takes at most "

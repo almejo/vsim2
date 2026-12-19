@@ -41,6 +41,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.NetId;
 import cl.almejo.vsim.core.netlist.PinRef;
+import cl.almejo.vsim.core.pixels.OutOfRange;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -176,7 +177,20 @@ public final class CircuitReader {
                 component.rotation().name(), parameters, boundsOf(component, source), pins,
                 SubcircuitTypes.definitionIdOf(component.typeId())
                 .map(definition -> component.appearance().isPresent()),
-                machine(source, component), component.mirrored() ? Optional.of(true) : Optional.empty());
+                machine(source, component), component.mirrored() ? Optional.of(true) : Optional.empty(),
+                pixelScreen(source, component));
+    }
+
+    /** What a running pixel screen shows, for the AI; empty for every other part and while nothing runs. */
+    private static Optional<CircuitView.PixelScreenView> pixelScreen(ReadSource source, Component component) {
+        VisibleState shown = source.snapshot().componentState(component.id().value());
+        if (!(shown instanceof VisibleState.PixelScreenState state)) {
+            return Optional.empty();
+        }
+        OutOfRange outside = state.outOfRange();
+        return Optional.of(new CircuitView.PixelScreenView(state.image().width(), state.image().height(),
+                state.cursorColumn(), state.cursorRow(), state.writes(),
+                new CircuitView.PointsOutsideView(outside.count(), outside.lastX(), outside.lastY())));
     }
 
     /** What a state machine piece is, for the AI; empty for every other part. */

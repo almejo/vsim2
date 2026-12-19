@@ -40,7 +40,7 @@ class BehaviorStateCompletenessTest {
                 StandardComponentTypes.COUNTER, StandardComponentTypes.REGISTER, StandardComponentTypes.LED,
                 StandardComponentTypes.TIME_DIAGRAM, StandardComponentTypes.AND,
                 StandardComponentTypes.RAM, StandardComponentTypes.KEYBOARD, StandardComponentTypes.TERMINAL,
-                StandardComponentTypes.UART_16550);
+                StandardComponentTypes.UART_16550, StandardComponentTypes.PIXEL_SCREEN);
     }
 
     private static boolean canBeBuiltWithDefaults(ComponentType type) {
@@ -81,6 +81,8 @@ class BehaviorStateCompletenessTest {
             case VisibleState.KeyboardState keyboard -> new VisibleState.KeyboardState(0, keyboard.queue(),
                     keyboard.size(), keyboard.cursor());
             case VisibleState.TerminalState terminal -> shownScreen(terminal);
+            case VisibleState.PixelScreenState screen -> List.of(screen.image(), screen.cursorColumn(),
+                    screen.cursorRow(), screen.outOfRange(), screen.writes());
             case VisibleState.UartState uart -> List.of(uart.registers(), uart.received(),
                     uart.screen().map(BehaviorStateCompletenessTest::shownScreen));
             default -> state;

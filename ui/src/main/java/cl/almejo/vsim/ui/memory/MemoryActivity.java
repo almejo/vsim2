@@ -58,6 +58,11 @@ public final class MemoryActivity {
             }
             return lit;
         }
+
+        /** Whether the light is on and the next frame, at {@code simulationTime}, puts it out. */
+        boolean isOver(long nowNanos, long simulationTime) {
+            return lit && nowNanos - litUntilNanos >= 0 && simulationTime != litAtSimulationTime;
+        }
     }
 
     private record Remembered(Hold reads, Hold writes) {
@@ -97,5 +102,13 @@ public final class MemoryActivity {
         boolean reading = known.reads().update(read.count(), read.time(), read.address(), now, simulationTime);
         boolean writing = known.writes().update(write.count(), write.time(), write.address(), now, simulationTime);
         return new MemoryLights(reading, reading ? read.address() : -1, writing, writing ? write.address() : -1);
+    }
+
+    /** Whether a light of memory {@code componentId} is on only until it is painted at {@code simulationTime}. */
+    public boolean isOver(String componentId, long simulationTime) {
+        Remembered known = remembered.get(componentId);
+        long now = nanoClock.getAsLong();
+        return known != null && (known.reads().isOver(now, simulationTime)
+                || known.writes().isOver(now, simulationTime));
     }
 }

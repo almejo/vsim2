@@ -113,6 +113,8 @@ class ReversePlaybackTest {
             case VisibleState.UartState uart -> List.of(uart.registers(), uart.received(),
                     uart.screen().map(screen -> text(screen.frame())).orElse(List.of()));
             case VisibleState.KeyboardState keyboard -> List.of(keyboard.queue(), keyboard.size(), keyboard.cursor());
+            case VisibleState.PixelScreenState screen -> List.of(screen.image(), screen.cursorColumn(),
+                    screen.cursorRow(), screen.outOfRange(), screen.writes());
             default -> state;
         };
     }
