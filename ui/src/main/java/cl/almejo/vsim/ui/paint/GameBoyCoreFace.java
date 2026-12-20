@@ -6,7 +6,6 @@ import cl.almejo.vsim.core.computer.sm83.Sm83Core;
 import cl.almejo.vsim.core.computer.sm83.Sm83Disassembler;
 import cl.almejo.vsim.core.computer.sm83.Sm83Options;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
-import cl.almejo.vsim.ui.gameboy.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.awt.BasicStroke;

@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
-import cl.almejo.vsim.ui.gameboy.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.awt.Color;

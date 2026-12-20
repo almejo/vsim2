@@ -56,18 +56,19 @@ final class PaletteRowRenderer extends DefaultTreeCellRenderer {
             });
             setToolTipText(null);
         } else if (item instanceof UserSection section) {
-            setText(section.title());
-            setIcon(null);
-            setToolTipText(null);
+            plainHeading(section.title());
         } else if (item instanceof ComponentSubcategory subcategory) {
-            setText(Messages.subcategoryName(subcategory));
-            setIcon(null);
-            setToolTipText(null);
+            plainHeading(Messages.subcategoryName(subcategory));
         } else if (item instanceof ComponentCategory category) {
-            setText(Messages.categoryName(category));
-            setIcon(null);
-            setToolTipText(null);
+            plainHeading(Messages.categoryName(category));
         }
         return this;
+    }
+
+    /** A heading row: its text alone, with no icon and no tooltip. */
+    private void plainHeading(String text) {
+        setText(text);
+        setIcon(null);
+        setToolTipText(null);
     }
 }

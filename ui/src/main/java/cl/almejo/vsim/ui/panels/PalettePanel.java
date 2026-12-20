@@ -108,6 +108,8 @@ public final class PalettePanel extends JPanel {
             ComponentCategory.SEQUENTIAL, ComponentCategory.MEMORY, ComponentCategory.INPUT_OUTPUT,
             ComponentCategory.COMPUTERS, ComponentCategory.DEBUG);
     static final int ICON_SIZE = 24;
+    /** An entry under a second-level heading has this many nodes in its path: root, category, heading, entry. */
+    private static final int SUBSECTION_PATH_DEPTH = 4;
 
     /**
      * The sections above the categories, «Favoritos» and «Recientes», and the empty hint row of «Favoritos» and the «no
@@ -795,7 +797,7 @@ public final class PalettePanel extends JPanel {
                 .forEach(entry -> categoryNode.add(new DefaultMutableTreeNode(entry.treeItem(), false)));
         for (ComponentSubcategory subcategory : ComponentSubcategory.values()) {
             DefaultMutableTreeNode subcategoryNode = new DefaultMutableTreeNode(subcategory);
-            matching.stream().filter(entry -> entry.subcategory().filter(subcategory::equals).isPresent())
+            matching.stream().filter(entry -> entry.subcategory().equals(Optional.of(subcategory)))
                     .forEach(entry -> subcategoryNode.add(new DefaultMutableTreeNode(entry.treeItem(), false)));
             if (subcategoryNode.getChildCount() > 0) {
                 categoryNode.add(subcategoryNode);
@@ -896,7 +898,7 @@ public final class PalettePanel extends JPanel {
     /** The title of the second-level heading the visible entry {@code typeId} is under, empty for a first-level row. */
     Optional<String> subsectionOf(String typeId) {
         TreePath path = pathOf(typeId);
-        if (path == null || path.getPathCount() < 4) {
+        if (path == null || path.getPathCount() < SUBSECTION_PATH_DEPTH) {
             return Optional.empty();
         }
         Object heading = ((DefaultMutableTreeNode) path.getPathComponent(path.getPathCount() - 2)).getUserObject();

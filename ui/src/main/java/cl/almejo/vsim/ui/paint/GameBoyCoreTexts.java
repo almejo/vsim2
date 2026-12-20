@@ -1,4 +1,4 @@
-package cl.almejo.vsim.ui.gameboy;
+package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Problem;

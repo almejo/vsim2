@@ -81,11 +81,13 @@ public record PaletteEntry(ComponentType type, Optional<PalettePanel.UserCompone
      * Game Boy» for a part in a second level.
      */
     public String category() {
-        return userComponent.map(component -> Messages.text(component.inLibrary()
-                ? "palette.section.library" : "palette.section.document"))
-                .orElseGet(() -> subcategory().map(subcategory -> Messages.categoryName(type.category()) + " ▸ "
-                        + Messages.subcategoryName(subcategory))
-                        .orElseGet(() -> Messages.categoryName(type.category())));
+        if (userComponent.isPresent()) {
+            return Messages.text(userComponent.get().inLibrary() ? "palette.section.library"
+                    : "palette.section.document");
+        }
+        String category = Messages.categoryName(type.category());
+        return subcategory().map(subcategory -> Messages.format("category.withSubcategory", category,
+                Messages.subcategoryName(subcategory))).orElse(category);
     }
 
     /** What the palette tree holds for this entry: the user component itself, otherwise the entry. */
