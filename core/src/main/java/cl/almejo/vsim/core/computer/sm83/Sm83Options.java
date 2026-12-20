@@ -3,8 +3,8 @@ package cl.almejo.vsim.core.computer.sm83;
 import java.util.Objects;
 
 /**
- * The properties of the processor that change how it starts and reads: the part's «Dirección inicial», «Registros al
- * partir» and «Lectura sin respuesta».
+ * The properties of the processor that change how it starts and reads: the part's «Arranque» (where the program counter
+ * starts and which registers it starts with, one choice in the part) and «Lectura sin respuesta».
  *
  * @param startAddress      where the program counter starts after a reset, 0–FFFF
  * @param startRegisters    the other registers after a reset

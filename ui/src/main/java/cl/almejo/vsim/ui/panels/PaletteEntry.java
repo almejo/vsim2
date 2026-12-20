@@ -83,8 +83,9 @@ public record PaletteEntry(ComponentType type, Optional<PalettePanel.UserCompone
     public String category() {
         return userComponent.map(component -> Messages.text(component.inLibrary()
                 ? "palette.section.library" : "palette.section.document"))
-                .orElseGet(() -> subcategory().map(sub -> Messages.categoryName(type.category()) + " ▸ "
-                        + Messages.subcategoryName(sub)).orElseGet(() -> Messages.categoryName(type.category())));
+                .orElseGet(() -> subcategory().map(subcategory -> Messages.categoryName(type.category()) + " ▸ "
+                        + Messages.subcategoryName(subcategory))
+                        .orElseGet(() -> Messages.categoryName(type.category())));
     }
 
     /** What the palette tree holds for this entry: the user component itself, otherwise the entry. */
