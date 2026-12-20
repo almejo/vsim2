@@ -20,6 +20,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import java.awt.Component;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -67,17 +68,22 @@ public final class ExamplesFeature implements EditorExtension {
         JMenu file = view.menu(MenuId.FILE);
         JMenu examples = new JMenu(Messages.text("menu.file.examples"));
         for (String id : BundledExamples.ids()) {
-            if (!BundledExamples.stateMachineIds().contains(id)) {
+            if (!BundledExamples.computerIds().contains(id) && !BundledExamples.stateMachineIds().contains(id)) {
                 examples.add(item(id, view));
             }
         }
-        JMenu machines = new JMenu(Messages.text("menu.file.examples.machines"));
-        for (String id : BundledExamples.stateMachineIds()) {
-            machines.add(item(id, view));
-        }
-        examples.add(machines);
+        examples.add(submenu("menu.file.examples.computers", BundledExamples.computerIds(), view));
+        examples.add(submenu("menu.file.examples.machines", BundledExamples.stateMachineIds(), view));
         file.add(examples, position(file, view));
         return () -> file.remove(examples);
+    }
+
+    private JMenu submenu(String nameKey, List<String> ids, EditorView view) {
+        JMenu submenu = new JMenu(Messages.text(nameKey));
+        for (String id : ids) {
+            submenu.add(item(id, view));
+        }
+        return submenu;
     }
 
     private JMenuItem item(String id, EditorView view) {

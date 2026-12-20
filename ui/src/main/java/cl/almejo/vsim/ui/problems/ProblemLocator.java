@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
+import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -171,6 +172,7 @@ public final class ProblemLocator {
             case ConnectivityProblem connectivity -> ids.add(connectivity.elementId());
             case LinkedFileProblem linkedFile -> ids.add(linkedFile.elementId());
             case MachineProblem machine -> machine.instancePath().ifPresent(ids::add);
+            case GameBoyCoreProblem core -> ids.add(core.componentId());
         }
         List<Component> instances = ids.stream()
                 .filter(InstancePath::isNested)

@@ -1,5 +1,8 @@
 package cl.almejo.vsim.core.component;
 
+import cl.almejo.vsim.core.computer.sm83.Sm83Access;
+import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
+import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.core.pixels.OutOfRange;
 import cl.almejo.vsim.core.pixels.PixelImage;
 import cl.almejo.vsim.core.terminal.GlyphCache;
@@ -96,6 +99,88 @@ public sealed interface VisibleState {
         @Override
         public int hashCode() {
             return Objects.hash(owner, version);
+        }
+    }
+
+    /**
+     * A «Núcleo Game Boy (SM83)» as its painter shows it: the processor's whole {@code state} after the last machine
+     * cycle (its registers, the instruction in progress and its cycle, the bus access of that cycle in
+     * {@code state.progress().lastAccess()}), which registers that cycle changed ({@code changed}, a bit per
+     * {@link Register}), the access the pins announce for the next cycle ({@code next}; a read's value is not known
+     * yet, so 0), and what is wrong with the inputs it reads now: {@code clockUndefined} (CLK driven Z or in
+     * conflict), {@code resetUndefined} and {@code interruptsUndefined} (RST or IRQ not 0 or 1 at the last edge).
+     */
+    record GameBoyCoreState(Sm83State state, int changed, Sm83Access next, boolean clockUndefined,
+                            boolean resetUndefined, boolean interruptsUndefined) implements VisibleState {
+
+        /**
+         * The registers whose change is lit, in the order of their bit in {@code changed}; the four flags of F
+         * each on their own, so a flag that went out this cycle can be lit too.
+         */
+        public enum Register { A, F, B, C, D, E, H, L, PC, SP, FLAG_Z, FLAG_N, FLAG_H, FLAG_C }
+
+        public GameBoyCoreState {
+            Objects.requireNonNull(state, "state");
+            Objects.requireNonNull(next, "next");
+        }
+
+        /**
+         * The value of {@code register} in {@code state}: the byte or word of a register, 0 or 1 for a flag. The one
+         * mapping from {@link Register} to the core's state, for the part's «changed» marks and the painter.
+         */
+        public static int value(Sm83State state, Register register) {
+            Sm83State.Registers registers = state.registers();
+            return switch (register) {
+                case A -> registers.a();
+                case F -> registers.f();
+                case B -> registers.b();
+                case C -> registers.c();
+                case D -> registers.d();
+                case E -> registers.e();
+                case H -> registers.h();
+                case L -> registers.l();
+                case PC -> registers.pc();
+                case SP -> registers.sp();
+                case FLAG_Z -> flagBit(registers, Sm83Flags.ZERO);
+                case FLAG_N -> flagBit(registers, Sm83Flags.SUBTRACT);
+                case FLAG_H -> flagBit(registers, Sm83Flags.HALF_CARRY);
+                case FLAG_C -> flagBit(registers, Sm83Flags.CARRY);
+            };
+        }
+
+        private static int flagBit(Sm83State.Registers registers, int mask) {
+            return registers.flag(mask) ? 1 : 0;
+        }
+
+        /** The {@code changed} mask for the cycle that took the core from {@code before} to {@code after}. */
+        public static int changedBetween(Sm83State before, Sm83State after) {
+            int mask = 0;
+            for (Register register : Register.values()) {
+                if (value(before, register) != value(after, register)) {
+                    mask |= 1 << register.ordinal();
+                }
+            }
+            return mask;
+        }
+
+        /** The value of {@code register} in this state; see {@link #value(Sm83State, Register)}. */
+        public int value(Register register) {
+            return value(state, register);
+        }
+
+        /** Whether the last cycle changed {@code register}. */
+        public boolean changed(Register register) {
+            return (changed >>> register.ordinal() & 1) != 0;
+        }
+
+        /** The bus access of the last cycle. */
+        public Sm83Access access() {
+            return state.progress().lastAccess();
+        }
+
+        /** The bit of the interrupt the last cycle took, 0 when none. */
+        public int interruptTaken() {
+            return state.progress().interruptTaken();
         }
     }
 

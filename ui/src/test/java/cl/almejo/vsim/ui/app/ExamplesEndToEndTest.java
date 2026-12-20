@@ -135,15 +135,15 @@ class ExamplesEndToEndTest {
     }
 
     @Test
-    void theExamplesMenuListsTheTwentyOneExamplesAndTheStateMachinesSubmenu() {
+    void theExamplesMenuListsTheExamplesAndItsTwoSubmenus() {
         OpenDocument empty = track(OpenDocument.createEmpty(registry));
         EditorView view = new EditorView(empty, services, NO_WINDOW);
         try {
-            assertThat(texts(examplesMenu(view))).hasSize(24)
+            assertThat(texts(examplesMenu(view))).hasSize(25)
                     .contains("Sumador de 4 bits", "ALU de 4 bits", "Mini ALU", "Acumulador", "Programa en ROM",
                             "RAM que se llena", "Hola, terminal", "Dibujo en la pantalla", "Mueve el punto",
                             "Punto de parada", "Formatos de valor",
-                            "Matriz LED", "Marquesina", "Máquinas de estado");
+                            "Matriz LED", "Marquesina", "Computadoras de 8 bits", "Máquinas de estado");
         } finally {
             view.dispose();
         }

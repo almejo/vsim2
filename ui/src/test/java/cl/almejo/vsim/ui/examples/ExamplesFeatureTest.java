@@ -103,7 +103,7 @@ class ExamplesFeatureTest {
                 "Registro de desplazamiento", "Contador de 4 bits", "Contador Johnson", "Bus de 8 bits",
                 "ALU de 4 bits", "Mini ALU", "Acumulador", "Programa en ROM", "RAM que se llena", "Hola, terminal",
                 "Dibujo en la pantalla", "Mueve el punto", "Punto de parada", "Formatos de valor", "Matriz LED",
-                "Marquesina", "Máquinas de estado");
+                "Marquesina", "Computadoras de 8 bits", "Máquinas de estado");
         assertThat(item(examples, "Sumador completo").getToolTipText())
                 .isEqualTo("Suma A, B y el acarreo de entrada con dos XOR, dos AND y una OR");
         assertThat(item(examples, "Sumador completo").getClientProperty(Actions.SEARCH_TERMS))
@@ -136,6 +136,23 @@ class ExamplesFeatureTest {
     }
 
     @Test
+    void theEightBitComputerExamplesAreInTheirOwnSubmenuBeforeTheStateMachines() {
+        Runnable disposer = feature().install(view);
+        JMenu examples = examplesMenu(view.menu(MenuId.FILE));
+
+        JMenu computers = (JMenu) examples.getMenuComponent(examples.getMenuComponentCount() - 2);
+        assertThat(computers.getText()).isEqualTo("Computadoras de 8 bits");
+        assertThat(texts(computers)).containsExactly("Una CPU que saluda");
+        assertThat(item(computers, "Una CPU que saluda").getToolTipText()).isNotBlank();
+        assertThat(texts(examples)).as("no computer example outside the submenu").doesNotContain("Una CPU que saluda");
+
+        item(computers, "Una CPU que saluda").doClick(0);
+        assertThat(untitled).singleElement().satisfies(document ->
+                assertThat(document.name()).isEqualTo("Una CPU que saluda"));
+        disposer.run();
+    }
+
+    @Test
     void withoutRecientesTheExamplesFollowAbrir() {
         JMenu file = view.menu(MenuId.FILE);
         Runnable disposer = feature().install(view);
@@ -150,6 +167,7 @@ class ExamplesFeatureTest {
             ResourceBundle bundle = Messages.bundle(locale);
             assertThat(bundle.containsKey("menu.file.examples")).as("%s menu.file.examples", locale).isTrue();
             assertThat(bundle.containsKey("menu.file.examples.machines")).as("%s machines", locale).isTrue();
+            assertThat(bundle.containsKey("menu.file.examples.computers")).as("%s computers", locale).isTrue();
             assertThat(bundle.containsKey("example.openFailed")).as("%s example.openFailed", locale).isTrue();
             for (String id : BundledExamples.ids()) {
                 assertThat(bundle.getString("example." + id)).as("%s %s", locale, id).isNotBlank();

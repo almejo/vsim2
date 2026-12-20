@@ -67,3 +67,4 @@ rewind              | circuit      | tip.rewind.title            | tip.rewind.te
 dragNow             | circuit      | tip.dragNow.title           | tip.dragNow.text           | drag-now.vsim                                     | -                    | circuit
 wire-change         | circuit      | tip.wireChange.title        | tip.wireChange.text        | wire-change.vsim                                  | simulation.advanceToWireChange | circuit
 pixel-screen         | before-after | tip.pixelScreen.title       | tip.pixelScreen.text       | pixel-screen-before.png, pixel-screen-after.png   | -                    | -
+game-boy-core        | circuit      | tip.gameBoyCore.title       | tip.gameBoyCore.text       | game-boy-core.vsim                                | -                    | circuit

@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.simulation;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalBehavior;
@@ -1176,6 +1177,9 @@ public final class SimulationEngine {
         problems.addAll(connectivityProblems);
         for (ComponentInstance instance : instances.values()) {
             displayBusOverride(instance).ifPresent(problems::add);
+            if (instance.behavior instanceof GameBoyCoreBehavior core) {
+                problems.addAll(core.problems(instance.id));
+            }
         }
         return problems;
     }

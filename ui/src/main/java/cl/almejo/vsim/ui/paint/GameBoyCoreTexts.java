@@ -1,0 +1,57 @@
+package cl.almejo.vsim.ui.paint;
+
+import cl.almejo.vsim.core.computer.sm83.Sm83Access;
+import cl.almejo.vsim.core.computer.sm83.Sm83Problem;
+import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.ui.i18n.Messages;
+
+import java.util.Locale;
+
+/**
+ * The words the «Núcleo Game Boy (SM83)» says about what it did and why it stopped, shared by its
+ * drawing and its lists.
+ */
+public final class GameBoyCoreTexts {
+
+    /** A key of the bundles is its prefix and the name of the enum constant (MessagesTest finds a missing one). */
+    private static final String REASON_PREFIX = "gameBoyCore.reason.";
+    private static final String PROBLEM_PREFIX = "gameBoyCore.problem.";
+
+    private GameBoyCoreTexts() {
+    }
+
+    /** {@code value} as {@code digits} hexadecimal digits, capitals: «0006», «48». */
+    public static String hex(int value, int digits) {
+        return String.format(Locale.ROOT, "%0" + digits + "X", value);
+    }
+
+    /** What the bus did in the cycle: «RD 0006 → 48», «WR FFFC ← 0A», or the internal cycle. */
+    public static String access(Sm83Access access) {
+        return switch (access.kind()) {
+            case READ -> Messages.format("gameBoyCore.bus.read", hex(access.address(), 4), hex(access.value(), 2));
+            case WRITE -> Messages.format("gameBoyCore.bus.write", hex(access.address(), 4), hex(access.value(), 2));
+            case NONE -> Messages.text("gameBoyCore.bus.internal");
+        };
+    }
+
+    /** What the pins announce for the next cycle: «sigue: RD 0007», «sigue: WR FFFC ← 0A» or the internal cycle. */
+    public static String next(Sm83Access access) {
+        return switch (access.kind()) {
+            case READ -> Messages.format("gameBoyCore.bus.nextRead", hex(access.address(), 4));
+            case WRITE -> Messages.format("gameBoyCore.bus.nextWrite", hex(access.address(), 4),
+                    hex(access.value(), 2));
+            case NONE -> Messages.text("gameBoyCore.bus.nextInternal");
+        };
+    }
+
+    /** Why the core stopped, short, for the instruction panel: «lectura sin respuesta en C000». */
+    public static String reason(Sm83Problem problem) {
+        return Messages.format(REASON_PREFIX + problem.kind().name(), hex(problem.address(), 4));
+    }
+
+    /** The sentence of a row of Problemas, about the part called {@code name}. */
+    public static String sentence(GameBoyCoreProblem problem, String name) {
+        String address = problem.hasAddress() ? hex(problem.address(), 4) : "";
+        return Messages.format(PROBLEM_PREFIX + problem.cause().name(), name, address);
+    }
+}

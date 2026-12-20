@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,6 +67,7 @@ public final class ExampleChecks {
             Map.entry(StandardComponentTypes.TERMINAL, Set.of("CLR")),
             Map.entry(StandardComponentTypes.PIXEL_SCREEN, Set.of("WE", "CLR", "INI")),
             Map.entry(StandardComponentTypes.KEYBOARD, Set.of("CLR")),
+            Map.entry(StandardComponentTypes.GAME_BOY_CORE, Set.of("IRQ")),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
                     Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)));
@@ -201,13 +203,47 @@ public final class ExampleChecks {
             }
             long drivers = net.pins().stream().filter(pin -> spec(document, registry, pin).isDriver()).count();
             boolean hasInput = net.pins().stream().anyMatch(pin -> spec(document, registry, pin).isInput());
-            if (drivers > 1) {
+            if (drivers > 1 && !allSharedBusOutputs(document, registry, netlist, net)) {
                 problems.add("short circuit: " + drivers + " drivers on " + describe(document, net.pins()));
             }
             if (hasInput && drivers == 0 && !isRestingPin(document, registry, net.pins())) {
                 problems.add("unconnected input on " + describe(document, net.pins()));
             }
         }
+    }
+
+    /**
+     * The outputs of memories that answer only with their chip select on may share a net, a ROM's and a RAM's Q on
+     * the data bus of a CPU (the others are in Z), when each memory's CS is wired to a net with a driver of its own:
+     * an unconnected CS counts as 1, and two memories on one signal are selected together, so both would be a
+     * permanent short. Signals that overlap while being different nets are for the example's own run to catch.
+     */
+    private static boolean allSharedBusOutputs(CircuitDocument document, ComponentTypeRegistry registry,
+                                               Netlist netlist, Net net) {
+        List<PinRef> outputs = net.pins().stream().filter(pin -> spec(document, registry, pin).isDriver()).toList();
+        boolean allMemories = outputs.stream().allMatch(pin -> {
+            String typeId = document.component(pin.componentId()).orElseThrow().typeId();
+            return (StandardComponentTypes.ROM.equals(typeId) || StandardComponentTypes.RAM.equals(typeId))
+                    && "Q".equals(spec(document, registry, pin).name());
+        });
+        if (!allMemories) {
+            return false;
+        }
+        List<Optional<Net>> selects = outputs.stream()
+                .map(pin -> chipSelectNet(document, registry, netlist, pin)).toList();
+        return selects.stream().allMatch(Optional::isPresent) && selects.stream().distinct().count() == outputs.size();
+    }
+
+    /** The net of the CS pin of the memory that {@code dataOutput} belongs to, when something drives it. */
+    private static Optional<Net> chipSelectNet(CircuitDocument document, ComponentTypeRegistry registry,
+                                               Netlist netlist, PinRef dataOutput) {
+        Component memory = document.component(dataOutput.componentId()).orElseThrow();
+        int selectPin = registry.typeOf(memory).pinIndexOf("CS").orElseThrow();
+        PinRef select = new PinRef(memory.id(), selectPin);
+        return netlist.nets().stream().filter(candidate -> candidate.pins().contains(select))
+                .filter(candidate -> candidate.pins().stream()
+                        .anyMatch(pin -> spec(document, registry, pin).isDriver()))
+                .findFirst();
     }
 
     /** A lone block control input with a rest value ({@link #RESTING_PINS}). */

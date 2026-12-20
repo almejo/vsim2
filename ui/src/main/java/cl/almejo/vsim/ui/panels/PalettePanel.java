@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.core.component.ComponentCategory;
+import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.core.component.ComponentPreset;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
@@ -105,8 +106,10 @@ public final class PalettePanel extends JPanel {
     private static final List<ComponentCategory> ORDER = List.of(ComponentCategory.GATES,
             ComponentCategory.WIRING, ComponentCategory.ARITHMETIC, ComponentCategory.PLEXERS,
             ComponentCategory.SEQUENTIAL, ComponentCategory.MEMORY, ComponentCategory.INPUT_OUTPUT,
-            ComponentCategory.DEBUG);
+            ComponentCategory.COMPUTERS, ComponentCategory.DEBUG);
     static final int ICON_SIZE = 24;
+    /** An entry under a second-level heading has this many nodes in its path: root, category, heading, entry. */
+    private static final int SUBSECTION_PATH_DEPTH = 4;
 
     /**
      * The sections above the categories, «Favoritos» and «Recientes», and the empty hint row of «Favoritos» and the «no
@@ -243,8 +246,7 @@ public final class PalettePanel extends JPanel {
     private Optional<TreePath> pathOfItem(Object preferred, Object item) {
         Optional<TreePath> first = Optional.empty();
         for (DefaultMutableTreeNode section : sections()) {
-            for (Object leaf : Collections.list(section.children())) {
-                DefaultMutableTreeNode node = (DefaultMutableTreeNode) leaf;
+            for (DefaultMutableTreeNode node : leavesOf(section)) {
                 if (node.getUserObject().equals(item)) {
                     if (section.getUserObject() == preferred) {
                         return Optional.of(new TreePath(node.getPath()));
@@ -724,8 +726,8 @@ public final class PalettePanel extends JPanel {
     public List<String> visibleTypeIds() {
         List<String> ids = new ArrayList<>();
         for (DefaultMutableTreeNode section : sections()) {
-            for (Object leaf : Collections.list(section.children())) {
-                Object item = ((DefaultMutableTreeNode) leaf).getUserObject();
+            for (DefaultMutableTreeNode leaf : leavesOf(section)) {
+                Object item = leaf.getUserObject();
                 if (isEntryItem(item)) {
                     ids.add(idOf(item));
                 }
@@ -762,10 +764,7 @@ public final class PalettePanel extends JPanel {
         addSection(root, favoritesSection(query));
         addSection(root, recentSection(query));
         for (ComponentCategory category : ORDER) {
-            DefaultMutableTreeNode categoryNode = new DefaultMutableTreeNode(category);
-            standardEntries(category).stream()
-                    .filter(entry -> PaletteFilter.matches(entry, query))
-                    .forEach(entry -> categoryNode.add(new DefaultMutableTreeNode(entry.treeItem(), false)));
+            DefaultMutableTreeNode categoryNode = categoryNode(category, query);
             if (categoryNode.getChildCount() > 0) {
                 root.add(categoryNode);
             }
@@ -784,6 +783,27 @@ public final class PalettePanel extends JPanel {
         } finally {
             updating = false;
         }
+    }
+
+    /**
+     * The category's heading with the entries of it that match {@code query}: first those it lists directly, then one
+     * heading for each second level it has (only when something inside matches), with its entries.
+     */
+    private DefaultMutableTreeNode categoryNode(ComponentCategory category, String query) {
+        DefaultMutableTreeNode categoryNode = new DefaultMutableTreeNode(category);
+        List<PaletteEntry> matching = standardEntries(category).stream()
+                .filter(entry -> PaletteFilter.matches(entry, query)).toList();
+        matching.stream().filter(entry -> entry.subcategory().isEmpty())
+                .forEach(entry -> categoryNode.add(new DefaultMutableTreeNode(entry.treeItem(), false)));
+        for (ComponentSubcategory subcategory : ComponentSubcategory.values()) {
+            DefaultMutableTreeNode subcategoryNode = new DefaultMutableTreeNode(subcategory);
+            matching.stream().filter(entry -> entry.subcategory().equals(Optional.of(subcategory)))
+                    .forEach(entry -> subcategoryNode.add(new DefaultMutableTreeNode(entry.treeItem(), false)));
+            if (subcategoryNode.getChildCount() > 0) {
+                categoryNode.add(subcategoryNode);
+            }
+        }
+        return categoryNode;
     }
 
     /** The standard entry (a type or a preset) highlighted now; empty for a user component or none. */
@@ -845,6 +865,47 @@ public final class PalettePanel extends JPanel {
         return value instanceof UserComponent component ? Optional.of(component) : Optional.empty();
     }
 
+    /**
+     * The rows under {@code section} that are not headings, in the order they are shown: its own and those of the
+     * sub-levels it holds (a category's second level).
+     */
+    private static List<DefaultMutableTreeNode> leavesOf(DefaultMutableTreeNode section) {
+        List<DefaultMutableTreeNode> leaves = new ArrayList<>();
+        for (Object child : Collections.list(section.children())) {
+            DefaultMutableTreeNode node = (DefaultMutableTreeNode) child;
+            if (node.getUserObject() instanceof ComponentSubcategory) {
+                leaves.addAll(leavesOf(node));
+            } else {
+                leaves.add(node);
+            }
+        }
+        return leaves;
+    }
+
+    /** Titles of the visible second-level headings, top to bottom. */
+    List<String> visibleSubsections() {
+        List<String> titles = new ArrayList<>();
+        for (DefaultMutableTreeNode section : sections()) {
+            for (Object child : Collections.list(section.children())) {
+                if (((DefaultMutableTreeNode) child).getUserObject() instanceof ComponentSubcategory subcategory) {
+                    titles.add(Messages.subcategoryName(subcategory));
+                }
+            }
+        }
+        return titles;
+    }
+
+    /** The title of the second-level heading the visible entry {@code typeId} is under, empty for a first-level row. */
+    Optional<String> subsectionOf(String typeId) {
+        TreePath path = pathOf(typeId);
+        if (path == null || path.getPathCount() < SUBSECTION_PATH_DEPTH) {
+            return Optional.empty();
+        }
+        Object heading = ((DefaultMutableTreeNode) path.getPathComponent(path.getPathCount() - 2)).getUserObject();
+        return heading instanceof ComponentSubcategory subcategory ? Optional.of(Messages.subcategoryName(subcategory))
+                : Optional.empty();
+    }
+
     private List<DefaultMutableTreeNode> sections() {
         DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree.getModel().getRoot();
         return Collections.list(root.children()).stream().map(DefaultMutableTreeNode.class::cast).toList();
@@ -853,8 +914,7 @@ public final class PalettePanel extends JPanel {
     /** The tree path of the visible entry with {@code typeId}, or null. Package-private for tests. */
     TreePath pathOf(String typeId) {
         for (DefaultMutableTreeNode section : sections()) {
-            for (Object leaf : Collections.list(section.children())) {
-                DefaultMutableTreeNode node = (DefaultMutableTreeNode) leaf;
+            for (DefaultMutableTreeNode node : leavesOf(section)) {
                 if (isEntryItem(node.getUserObject()) && idOf(node.getUserObject()).equals(typeId)) {
                     return new TreePath(node.getPath());
                 }

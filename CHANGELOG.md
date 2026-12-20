@@ -11,6 +11,8 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Agregado
 
+- Núcleo Game Boy (SM83), en Computadoras ▸ Game Boy: el núcleo del procesador de la Game Boy, con sus instrucciones y ciclos reales, un acceso al bus por flanco de reloj (una RAM de VSim que escribe por flanco, de subida o de bajada, una ROM o una Terminal con el mismo reloj funcionan sin más), «Arranque», «Lectura sin respuesta», un panel con la instrucción, el acceso al bus de este ciclo (`RD 0006 → 48`, `WR FFFC ← 0A`) y el que sigue (`sigue: RD 0007`), los registros y las banderas, que se lee derecho también con la pieza girada (los paneles se apilan en el cuerpo alto), y problemas con la dirección. Ver [Núcleo Game Boy](docs/funciones/componentes.md#núcleo-game-boy-sm83).
+- Ejemplo «Una CPU que saluda» (Archivo ▸ Ejemplos ▸ «Computadoras de 8 bits»): un Núcleo Game Boy con una ROM, una RAM y una Terminal, un decodificador de direcciones y un programa propio que escribe «HOLA» con una subrutina (la pila se ve en la RAM) y cuenta de 0 a 9. Y un consejo del día, «Mira una CPU pensar».
 - Pantalla de píxeles (Entrada/Salida, después de la UART): una pantalla en la que dibuja cualquier circuito, de 8 × 8 a 640 × 480 píxeles y hasta 65 536 colores. «Entrada: En orden» escribe como una máquina de escribir (de 1 a 8 píxeles por flanco de `CLK`, con `WE`, `CLR` e `INI`) y «Por coordenadas» escribe un píxel en `X`, `Y`. Seis perfiles («Para empezar» de 32 × 32 en blanco y negro, «CHIP-8», «Game Boy», «16 colores», «256 colores» y «Color directo»), paletas según los bits por píxel, «Paleta propia» con un cuadrito de color por número, «Tamaño en la hoja» (de «Chica» a «Muy grande») y «Mostrar el cursor». Lo que no se esconde: un píxel escrito con Z o en conflicto se dibuja rayado, y lo escrito fuera de la imagen se cuenta en una marca; el globo de cada píxel dice su columna, fila, número y color. Funciona con «Volver atrás» y «Play hacia atrás», no se guarda en el archivo y no se espeja. La IA lee su tamaño, su cursor, sus escrituras y los puntos fuera; los píxeles los ve si pide una imagen.
 - Control de juego (Entrada/Salida, después de la Pantalla de píxeles): cuatro flechas, A, B, Select y Start, cada uno en 1 mientras está apretado, por un bus de 8 bits o un pin por botón. Se juega con el mouse o con el teclado (flechas, X = A, Z = B, Enter = Start, Retroceso = Select, Esc para salir), con varios botones a la vez; Esc, perder el foco, cambiar de pestaña o «Reiniciar» lo sueltan todo. No se espeja, no se exporta a Logisim y la tabla de verdad lo rechaza con su razón. La IA lo aprieta con `vsim_set_inputs`.
 - Ejemplos «Dibujo en la pantalla» (un reloj, un contador y una ROM dibujan una cara en una pantalla de 32 × 32) y «Mueve el punto» (el Control de juego mueve un punto con un registro y un sumador por eje), en Archivo ▸ Ejemplos, después de «Hola, terminal».
@@ -18,7 +20,12 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Cambiado
 
+- En Propiedades, la cara del Núcleo Game Boy sigue el tamaño de la interfaz y se achica en un panel angosto en vez de cortarse; para un lector de pantalla se llama por el tipo de pieza, tu etiqueta y su estado. Ver [Núcleo Game Boy](docs/funciones/componentes.md#núcleo-game-boy-sm83).
 - Mientras la simulación corre, el circuito vuelve a dibujar solo lo que cambió (los cables, las piezas y los valores que se ven distintos; de una Pantalla de píxeles, las filas escritas) y no toda la hoja. En nuestras mediciones con circuitos grandes, dibujar cada cambio costó en promedio menos de la mitad que dibujar la hoja entera; en los circuitos chicos la ganancia es menor. Se sigue dibujando todo cuando hay algo más que se mueve en la hoja, como un problema que late, la lupa o una pieza que se arrastra.
+
+### Arreglado
+
+- «Play hacia atrás» muestra en Problemas lo que de verdad pasaba en cada instante con un Núcleo Game Boy: si se detuvo porque nadie respondió a una lectura, el aviso aparece y desaparece al pasar por ese momento.
 
 ## Versión 0.11 — 2026-12-18
 

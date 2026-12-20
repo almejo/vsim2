@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.panels;
 
 import cl.almejo.vsim.core.component.ComponentCategory;
+import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.PalettePanel.TopSection;
 import cl.almejo.vsim.ui.panels.PalettePanel.UserComponent;
@@ -55,14 +56,19 @@ final class PaletteRowRenderer extends DefaultTreeCellRenderer {
             });
             setToolTipText(null);
         } else if (item instanceof UserSection section) {
-            setText(section.title());
-            setIcon(null);
-            setToolTipText(null);
+            plainHeading(section.title());
+        } else if (item instanceof ComponentSubcategory subcategory) {
+            plainHeading(Messages.subcategoryName(subcategory));
         } else if (item instanceof ComponentCategory category) {
-            setText(Messages.categoryName(category));
-            setIcon(null);
-            setToolTipText(null);
+            plainHeading(Messages.categoryName(category));
         }
         return this;
+    }
+
+    /** A heading row: its text alone, with no icon and no tooltip. */
+    private void plainHeading(String text) {
+        setText(text);
+        setIcon(null);
+        setToolTipText(null);
     }
 }

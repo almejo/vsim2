@@ -25,7 +25,7 @@ class NonMirrorablePaintersTest {
             StandardComponentTypes.KEYBOARD, StandardComponentTypes.UART_16550, StandardComponentTypes.TIME_DIAGRAM,
             StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
             StandardComponentTypes.LED_MATRIX, StandardComponentTypes.PIXEL_SCREEN,
-            StandardComponentTypes.GAME_PAD);
+            StandardComponentTypes.GAME_PAD, StandardComponentTypes.GAME_BOY_CORE);
 
     private static ComponentType standard(String typeId) {
         return StandardComponentTypes.registry().require(typeId);

@@ -335,4 +335,18 @@ class TipsFileTest {
                 .isEqualTo("Dibuja con la Pantalla de píxeles");
         assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.pixelScreen.title")).isNotBlank();
     }
+
+    @Test
+    void theGameBoyCoreHasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
+        List<Tip> tips = TipsFile.load();
+        Tip tip = tips.stream().filter(candidate -> candidate.id().equals("game-boy-core")).findFirst().orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("game-boy-core.vsim");
+        assertPictureLoads("game-boy-core.vsim");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.gameBoyCore.title"))
+                .isEqualTo("Mira una CPU pensar");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.gameBoyCore.title")).isNotBlank();
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.gameBoyCore.text")).isNotBlank();
+    }
 }

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.command.MirrorElementsCommand;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.BreakpointTypes;
 import cl.almejo.vsim.core.component.standard.ConstantValue;
+import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.WiringTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -106,6 +107,7 @@ final class TipCircuits {
         builders.put("highlight-net.vsim", TipCircuits::highlightNet);
         builders.put("state-machine.vsim", TipCircuits::stateMachine);
         builders.put("state-machine-converted.vsim", TipCircuits::stateMachineConverted);
+        builders.put("game-boy-core.vsim", TipCircuits::gameBoyCore);
         return builders;
     }
 
@@ -821,6 +823,23 @@ final class TipCircuits {
         builder.wire(22, 8, 26, 8, 26, 5);
         builder.ledAt(25, 2, "Lleno");
         builder.text(10, 17, "Prueba: clic derecho en el cable de «Lleno»");
+        return builder.document;
+    }
+
+    /**
+     * «Mira una CPU pensar»: a Núcleo Game Boy and a ROM holding INC A / JR back, on one clock: A counts up in the
+     * core's panel while the bus lines move.
+     */
+    private static CircuitDocument gameBoyCore() {
+        Builder builder = new Builder("Mira una CPU pensar");
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(6, 6), 0, NO_PARAMETERS, "Reloj");
+        builder.placeByPin(StandardComponentTypes.GAME_BOY_CORE, new GridPoint(10, 6), 0, NO_PARAMETERS, "Núcleo");
+        builder.placeByPin(StandardComponentTypes.ROM, new GridPoint(80, 6), 0,
+                Map.of(MemoryTypes.WORDS, "65536", MemoryTypes.CONTENTS, "@0 3C 18 FD"), "ROM");
+        builder.wire(6, 6, 10, 6);
+        builder.wire(68, 6, 80, 6);
+        builder.wire(94, 6, 98, 6, 98, 40, 6, 40, 6, 20, 10, 20);
+        builder.text(10, 44, "Prueba: el programa de la ROM es INC A y volver: mira subir A en el panel del núcleo");
         return builder.document;
     }
 
