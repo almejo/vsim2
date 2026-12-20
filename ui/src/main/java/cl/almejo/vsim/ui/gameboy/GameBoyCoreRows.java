@@ -11,6 +11,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace.Meaning;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
+import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.accessibility.AccessibleContext;
@@ -40,6 +41,10 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
 
     private static final int REFRESH_MILLISECONDS = 200;
     private static final int SWATCH_SIZE = 12;
+    private static final int SWATCH_ARC = 3;
+    /** The width the explanation under the face wraps at, before the interface size. */
+    private static final int NOTE_WIDTH = 220;
+    private static final int UNSCALED_FACE_WIDTH = GameBoyCoreInspectorFace.size().width;
 
     private final OpenDocument openDocument;
     private final Supplier<ColorScheme> scheme;
@@ -63,7 +68,8 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
         }
         rows.addSection(Messages.text("gameBoyCore.inspector.section"));
         rows.addWide(new Face(component.id()));
-        JLabel note = new JLabel("<html><body style='width: 220px'>" + Messages.text("gameBoyCore.inspector.note"));
+        JLabel note = new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>"
+                + Messages.text("gameBoyCore.inspector.note"));
         rows.addWide(note);
         rows.addSection(Messages.text("gameBoyCore.inspector.legend"));
         rows.addWide(legend());
@@ -97,28 +103,52 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
 
         Swatch(Meaning meaning) {
             this.meaning = meaning;
-            setPreferredSize(new Dimension(SWATCH_SIZE, SWATCH_SIZE));
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(UIScale.scale(SWATCH_SIZE), UIScale.scale(SWATCH_SIZE));
         }
 
         @Override
         protected void paintComponent(Graphics graphics) {
             Color color = GameBoyCoreInspectorFace.color(meaning, scheme.get());
             graphics.setColor(color);
-            graphics.fillRoundRect(0, 0, SWATCH_SIZE, SWATCH_SIZE, 3, 3);
+            int size = UIScale.scale(SWATCH_SIZE);
+            graphics.fillRoundRect(0, 0, size, size, UIScale.scale(SWATCH_ARC), UIScale.scale(SWATCH_ARC));
         }
     }
 
     /** The face of the part with the latest state of the simulation, drawn again while it is on screen. */
-    private final class Face extends JComponent {
+    final class Face extends JComponent {
 
         private final transient ElementId componentId;
-        private final Timer refresh = new Timer(REFRESH_MILLISECONDS, event -> repaint());
+        private final Timer refresh = new Timer(REFRESH_MILLISECONDS, event -> tick());
 
         Face(ElementId componentId) {
             this.componentId = componentId;
             setName(FACE_NAME);
-            setPreferredSize(GameBoyCoreInspectorFace.size());
             setOpaque(false);
+            refresh();
+        }
+
+        /** As wide as the face is at the interface's size and as tall as it needs to be at the width it was given. */
+        @Override
+        public Dimension getPreferredSize() {
+            double interfaceScale = UIScale.scale(1f);
+            int width = (int) Math.round(UNSCALED_FACE_WIDTH * interfaceScale);
+            int availableWidth = getWidth() > 0 ? getWidth() : width;
+            double scale = GameBoyCoreInspectorFace.scaleFor(availableWidth, interfaceScale);
+            return new Dimension(width, (int) Math.ceil(GameBoyCoreInspectorFace.size().height * scale));
+        }
+
+        @Override
+        public void setBounds(int x, int y, int width, int height) {
+            boolean widthChanged = width != getWidth();
+            super.setBounds(x, y, width, height);
+            if (widthChanged) {
+                revalidate();
+            }
         }
 
         @Override
@@ -126,9 +156,25 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
             if (accessibleContext == null) {
                 accessibleContext = new AccessibleJComponent() { };
             }
-            accessibleContext.setAccessibleName(Messages.format("gameBoyCore.inspector.accessibleName",
-                    GameBoyCoreInspectorFace.summary(state())));
             return accessibleContext;
+        }
+
+        /**
+         * The accessible name: the part's type, then the label the user gave it (when it has one), then its state. Set
+         * here, by the refresh timer, and not when a reader asks for it.
+         */
+        void refresh() {
+            String typeName = Messages.componentName(StandardComponentTypes.GAME_BOY_CORE);
+            String label = openDocument.document().component(componentId).map(Component::label).orElse("");
+            String summary = GameBoyCoreInspectorFace.summary(state());
+            getAccessibleContext().setAccessibleName(label.isBlank()
+                    ? Messages.format("gameBoyCore.inspector.accessibleName", typeName, summary)
+                    : Messages.format("gameBoyCore.inspector.accessibleNameLabelled", typeName, label, summary));
+        }
+
+        private void tick() {
+            refresh();
+            repaint();
         }
 
         private VisibleState state() {
@@ -153,6 +199,8 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
             painter.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             painter.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             VisibleState shown = state();
+            double scale = GameBoyCoreInspectorFace.scaleFor(getWidth(), UIScale.scale(1f));
+            painter.scale(scale, scale);
             GameBoyCoreInspectorFace.paint(painter, Messages.text("gameBoyCore.inspector.section"), shown,
                     scheme.get());
             painter.dispose();
