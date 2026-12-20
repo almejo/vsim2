@@ -12,6 +12,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.ADDE
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.BUS_JOINER;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.LED;
+import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.ROM;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.SWITCH;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -137,5 +138,65 @@ class ExampleChecksTest {
                 .hasSize(2)
                 .allMatch(problem -> problem.startsWith("unconnected input on [adder"))
                 .noneMatch(problem -> problem.endsWith("#2]"));
+    }
+
+    /** How the chip selects of the two ROMs on one data net are wired. */
+    private enum ChipSelects { UNCONNECTED, ONE_SIGNAL, TWO_SIGNALS }
+
+    private static final int ROM_Q = 2;
+    private static final int ROM_CS = 1;
+
+    /** Two ROMs with their Q on one net, the way a CPU's data bus has them. */
+    private static CircuitBuilder twoMemoriesOnOneBus(ChipSelects chipSelects) {
+        CircuitBuilder builder = new CircuitBuilder("Dos memorias");
+        Map<String, Object> parameters = Map.of("words", "16");
+        Component first = builder.placeByBox(ROM, 10, 8, Rotation.R0, parameters, "Primera");
+        Component second = builder.placeByBox(ROM, 40, 8, Rotation.R0, parameters, "Segunda");
+        GridPoint firstQ = builder.pin(first, ROM_Q);
+        GridPoint secondQ = builder.pin(second, ROM_Q);
+        builder.route(firstQ, new GridPoint(firstQ.x() + 2, firstQ.y()), new GridPoint(firstQ.x() + 2, 4),
+                new GridPoint(secondQ.x() + 6, 4), new GridPoint(secondQ.x() + 6, secondQ.y()), secondQ);
+        builder.link(first, ROM_Q, second, ROM_Q);
+        GridPoint firstSelect = builder.pin(first, ROM_CS);
+        GridPoint secondSelect = builder.pin(second, ROM_CS);
+        switch (chipSelects) {
+            case UNCONNECTED -> { }
+            case ONE_SIGNAL -> {
+                Component source = builder.placeByPin(SWITCH, new GridPoint(firstSelect.x(), 28), 0, Rotation.R0, OFF,
+                        "S");
+                builder.route(firstSelect, new GridPoint(firstSelect.x(), 28));
+                builder.route(new GridPoint(firstSelect.x(), 26), new GridPoint(secondSelect.x(), 26), secondSelect);
+                builder.link(first, ROM_CS, source, 0);
+                builder.link(first, ROM_CS, second, ROM_CS);
+            }
+            case TWO_SIGNALS -> {
+                for (Component memory : new Component[] {first, second}) {
+                    GridPoint select = builder.pin(memory, ROM_CS);
+                    Component source = builder.placeByPin(SWITCH, new GridPoint(select.x(), 28), 0, Rotation.R0, OFF,
+                            "S" + memory.id().value());
+                    builder.route(select, new GridPoint(select.x(), 28));
+                    builder.link(memory, ROM_CS, source, 0);
+                }
+            }
+        }
+        return builder;
+    }
+
+    @Test
+    void twoMemoriesOnOneBusWithTheirChipSelectsUnconnectedAreAShortCircuit() {
+        assertThat(ExampleChecks.wiringProblems(twoMemoriesOnOneBus(ChipSelects.UNCONNECTED)))
+                .anyMatch(problem -> problem.startsWith("short circuit: 2 drivers"));
+    }
+
+    @Test
+    void twoMemoriesOnOneBusSelectedByTheSameSignalAreAShortCircuit() {
+        assertThat(ExampleChecks.wiringProblems(twoMemoriesOnOneBus(ChipSelects.ONE_SIGNAL)))
+                .anyMatch(problem -> problem.startsWith("short circuit: 2 drivers"));
+    }
+
+    @Test
+    void twoMemoriesOnOneBusEachWithItsOwnChipSelectSignalAreNotReported() {
+        assertThat(ExampleChecks.wiringProblems(twoMemoriesOnOneBus(ChipSelects.TWO_SIGNALS)))
+                .noneMatch(problem -> problem.startsWith("short circuit"));
     }
 }
