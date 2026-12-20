@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.Arrays;
@@ -31,6 +32,9 @@ final class ShownValues {
     private final VisibleState[] states;
     private List<Problem> problems;
     private boolean conflict;
+    private boolean conflictBefore;
+    /** A part whose problems follow the simulation, not the wiring, changed what it shows in this reading. */
+    private boolean coreChanged;
     /** The live values after {@link #liveValuesSequence} inputs; only an input changes them. */
     private Map<String, Map<String, Object>> liveValues = Map.of();
     private long liveValuesSequence = -1;
@@ -64,13 +68,16 @@ final class ShownValues {
     Difference read() {
         int netCount = readNets();
         int partCount = readParts();
+        if (conflict || conflictBefore || coreChanged) {
+            readProblems();
+        }
         return new Difference(Arrays.copyOf(changedNets, netCount), Arrays.copyOf(valuesBefore, netCount),
                 Arrays.copyOf(changedParts, partCount), Arrays.copyOf(statesBefore, partCount));
     }
 
     private int readNets() {
         int count = 0;
-        boolean conflictBefore = conflict;
+        conflictBefore = conflict;
         conflict = false;
         for (int index = 0; index < nets.length; index++) {
             Value value = nets[index].value;
@@ -82,18 +89,22 @@ final class ShownValues {
                 count++;
             }
         }
-        if (conflict || conflictBefore) { // the other problems are of the wiring, which stays
-            List<Problem> now = engine.problems();
-            problems = now.equals(problems) ? problems : now;
-        }
         return count;
+    }
+
+    /** Only a conflict or a Game Boy core moves the problems: the others are of the wiring, which stays. */
+    private void readProblems() {
+        List<Problem> now = engine.problems();
+        problems = now.equals(problems) ? problems : now;
     }
 
     private int readParts() {
         int count = 0;
+        coreChanged = false;
         for (int index = 0; index < parts.length; index++) {
             VisibleState state = parts[index].behavior.visibleState();
             if (state != states[index] && !state.equals(states[index])) {
+                coreChanged |= parts[index].behavior instanceof GameBoyCoreBehavior;
                 changedParts[count] = index;
                 statesBefore[count] = states[index];
                 states[index] = state;
