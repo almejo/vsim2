@@ -1,5 +1,9 @@
 package cl.almejo.vsim.core.computer.sm83;
 
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE_BITS;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.WORD;
+
 /**
  * The processor's mutable state while it runs (the registers and the progress of the instruction) and its access to the
  * bus in the current cycle. The instruction families read and change it one cycle at a time; {@link #state()} and
@@ -10,8 +14,6 @@ final class Sm83Machine {
     /** Not read yet: an operand before its cycle. */
     static final int NOT_READ = -1;
 
-    private static final int BYTE = 0xFF;
-    private static final int WORD = 0xFFFF;
     private static final int HIGH_PAGE = 0xFF00;
 
     final Sm83Registers registers = new Sm83Registers();
@@ -111,7 +113,7 @@ final class Sm83Machine {
 
     /** The 16-bit address made of the two operands, low byte first. */
     int operandAddress() {
-        return operand2 << 8 | operand1;
+        return operand2 << BYTE_BITS | operand1;
     }
 
     /** An address in the high page FF00–FFFF (LDH). */

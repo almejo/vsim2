@@ -2,6 +2,16 @@ package cl.almejo.vsim.core.computer.sm83;
 
 import java.util.Set;
 
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.ADD_STACK_POINTER;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.CALL;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.HALT;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.JUMP;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.JUMP_TO_HL;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.LOAD_HL_STACK_POINTER;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.RETURN;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.RETURN_FROM_INTERRUPT;
+
+
 /**
  * Which family runs each base opcode, how many cycles it takes and what each of its cycles does. The families go by
  * the fields of the opcode ({@link Sm83Opcode}); the few one-cycle system instructions (NOP, STOP, HALT, DI, EI) are
@@ -9,20 +19,24 @@ import java.util.Set;
  */
 final class Sm83Decoder {
 
-    /** The opcode that announces a second opcode from the CB table. */
-    static final int PREFIX = 0xCB;
-
     private static final int NOP = 0x00;
     private static final int STOP = 0x10;
-    static final int HALT = 0x76;
     private static final int DISABLE_INTERRUPTS = 0xF3;
     private static final int ENABLE_INTERRUPTS = 0xFB;
     private static final int OPCODES = 256;
+    /** CB and the opcode after it: the fetch of each. */
+    private static final int PREFIX_CYCLES = 2;
+    /** The columns of block 3 that jump conditionally: RET cc, JP cc and CALL cc. */
+    private static final Set<Integer> CONDITIONAL_COLUMNS = Set.of(0, 2, 4);
+    /** The first row of the conditions (NZ Z NC C) in the columns above; the next four rows are the other opcodes. */
+    private static final int CONDITION_ROWS = 4;
+    /** The column of RST in block 3. */
+    private static final int RESTART_COLUMN = 7;
     /** RET, RETI, JP HL, JP nn and CALL nn: the control flow of block 3 outside the conditional and RST columns. */
-    private static final Set<Integer> UNCONDITIONAL_CONTROL_FLOW = Set.of(0xC9, 0xD9, 0xE9, 0xC3, 0xCD);
-    private static final Set<Integer> SYSTEM_OPCODES = Set.of(NOP, STOP, HALT, DISABLE_INTERRUPTS, ENABLE_INTERRUPTS);
-    private static final int ADD_STACK_POINTER = 0xE8;
-    private static final int LOAD_HL_STACK_POINTER = 0xF8;
+    private static final Set<Integer> UNCONDITIONAL_CONTROL_FLOW = Set.of(RETURN,
+            RETURN_FROM_INTERRUPT, JUMP_TO_HL, JUMP, CALL);
+    private static final Set<Integer> SYSTEM_OPCODES = Set.of(NOP, STOP, HALT, DISABLE_INTERRUPTS,
+            ENABLE_INTERRUPTS);
     private static final Set<Integer> ILLEGAL = Set.of(0xD3, 0xDB, 0xDD, 0xE3, 0xE4, 0xEB, 0xEC, 0xED, 0xF4, 0xFC,
             0xFD);
     private static final Family[] FAMILIES = new Family[OPCODES];
@@ -54,7 +68,7 @@ final class Sm83Decoder {
         if (ILLEGAL.contains(opcode)) {
             return Family.ILLEGAL;
         }
-        if (opcode == PREFIX) {
+        if (opcode == Sm83Opcode.PREFIX) {
             return Family.PREFIX;
         }
         if (SYSTEM_OPCODES.contains(opcode)) {
@@ -76,8 +90,8 @@ final class Sm83Decoder {
         if (Sm83Opcode.block(opcode) != 3) {
             return false;
         }
-        boolean conditional = middle < 4 && (low == 0 || low == 2 || low == 4);
-        return conditional || low == 7 || UNCONDITIONAL_CONTROL_FLOW.contains(opcode);
+        boolean conditional = middle < CONDITION_ROWS && CONDITIONAL_COLUMNS.contains(low);
+        return conditional || low == RESTART_COLUMN || UNCONDITIONAL_CONTROL_FLOW.contains(opcode);
     }
 
     /** Block 2, the ALU immediates, ADD SP and LD HL,SP+e, and in block 0 the columns of INC, DEC, ADD HL and A. */
@@ -97,7 +111,7 @@ final class Sm83Decoder {
             case LOAD -> Sm83Loads.cycles(opcode);
             case ARITHMETIC -> Sm83Arithmetic.cycles(opcode);
             case CONTROL_FLOW -> Sm83ControlFlow.cycles(registers, opcode);
-            case PREFIX -> 2;
+            case PREFIX -> PREFIX_CYCLES;
             case SYSTEM, ILLEGAL -> 1;
         };
     }

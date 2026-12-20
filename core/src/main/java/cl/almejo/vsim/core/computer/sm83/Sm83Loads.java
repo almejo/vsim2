@@ -1,5 +1,9 @@
 package cl.almejo.vsim.core.computer.sm83;
 
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE_BITS;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.WORD;
+
 /**
  * The loads: register to register, immediates, through BC, DE and HL, the high page (LDH), absolute addresses, the
  * 16-bit loads, PUSH and POP. One bus access per cycle; the first cycle is the opcode's fetch.
@@ -15,7 +19,12 @@ final class Sm83Loads {
     private static final int STORE_ABSOLUTE = 0xEA;
     private static final int LOAD_ABSOLUTE = 0xFA;
     private static final int LOAD_STACK_POINTER_FROM_HL = 0xF9;
-    private static final int WORD = 0xFFFF;
+    private static final int LOAD_PAIR_COLUMN = 1;
+    private static final int THROUGH_PAIR_COLUMN = 2;
+    private static final int POP_COLUMN = 1;
+    /** The codes of the pairs of column 2: BC and DE, then HL+ and HL- (both through HL). */
+    private static final int HL_INCREMENT_PAIR = 2;
+    private static final int HL_DECREMENT_PAIR = 3;
 
     private Sm83Loads() {
     }
@@ -34,8 +43,8 @@ final class Sm83Loads {
             return 5;
         }
         return switch (low) {
-            case 1 -> 3;
-            case 2 -> 2;
+            case LOAD_PAIR_COLUMN -> 3;
+            case THROUGH_PAIR_COLUMN -> 2;
             default -> Sm83Opcode.middle(opcode) == CODE_MEMORY ? 3 : 2;
         };
     }
@@ -45,7 +54,7 @@ final class Sm83Loads {
             case STORE_HIGH, LOAD_HIGH -> 3;
             case STORE_HIGH_C, LOAD_HIGH_C, LOAD_STACK_POINTER_FROM_HL -> 2;
             case STORE_ABSOLUTE, LOAD_ABSOLUTE -> 4;
-            default -> low == 1 ? 3 : 4;
+            default -> low == POP_COLUMN ? 3 : 4;
         };
     }
 
@@ -63,8 +72,8 @@ final class Sm83Loads {
             return;
         }
         switch (Sm83Opcode.low(opcode)) {
-            case 1 -> loadPair(machine, opcode, cycle);
-            case 2 -> throughPair(machine, opcode, cycle);
+            case LOAD_PAIR_COLUMN -> loadPair(machine, opcode, cycle);
+            case THROUGH_PAIR_COLUMN -> throughPair(machine, opcode, cycle);
             default -> loadImmediate(machine, opcode, cycle);
         }
     }
@@ -75,7 +84,7 @@ final class Sm83Loads {
         if (cycle == 4) {
             machine.write(machine.operandAddress(), machine.registers.sp);
         } else if (cycle == 5) {
-            machine.write(machine.operandAddress() + 1 & WORD, machine.registers.sp >> 8);
+            machine.write(machine.operandAddress() + 1 & WORD, machine.registers.sp >> BYTE_BITS);
         }
     }
 
@@ -94,15 +103,15 @@ final class Sm83Loads {
         }
         Sm83Registers registers = machine.registers;
         int pair = Sm83Opcode.pair(opcode);
-        int address = pair < 2 ? registers.pair(pair) : registers.hl();
+        int address = pair < HL_INCREMENT_PAIR ? registers.pair(pair) : registers.hl();
         if (Sm83Opcode.odd(opcode)) {
             registers.a = machine.read(address);
         } else {
             machine.write(address, registers.a);
         }
-        if (pair == 2) {
+        if (pair == HL_INCREMENT_PAIR) {
             registers.setHl(address + 1 & WORD);
-        } else if (pair == Sm83Registers.CODE_STACK_POINTER) {
+        } else if (pair == HL_DECREMENT_PAIR) {
             registers.setHl(address - 1 & WORD);
         }
     }
@@ -148,10 +157,6 @@ final class Sm83Loads {
         }
     }
 
-    private static void loadAccumulator(Sm83Machine machine, int address) {
-        machine.registers.a = machine.read(address);
-    }
-
     /** LDH (n),A and LDH A,(n): the byte n, then FF00+n. */
     private static void highPage(Sm83Machine machine, boolean load, int cycle) {
         if (cycle == 2) {
@@ -178,7 +183,7 @@ final class Sm83Loads {
 
     private static void accumulatorAt(Sm83Machine machine, int address, boolean load) {
         if (load) {
-            loadAccumulator(machine, address);
+            machine.registers.a = machine.read(address);
         } else {
             machine.write(address, machine.registers.a);
         }
@@ -194,7 +199,7 @@ final class Sm83Loads {
     private static void pushOrPop(Sm83Machine machine, int opcode, int cycle) {
         int pair = Sm83Opcode.pair(opcode);
         Sm83Registers registers = machine.registers;
-        if (Sm83Opcode.low(opcode) == 1) {
+        if (Sm83Opcode.low(opcode) == POP_COLUMN) {
             if (cycle == 2) {
                 machine.operand1 = machine.pop();
             } else if (cycle == 3) {
@@ -204,9 +209,9 @@ final class Sm83Loads {
             return;
         }
         if (cycle == 3) {
-            machine.push(registers.stackPair(pair) >> 8);
+            machine.push(registers.stackPair(pair) >> BYTE_BITS);
         } else if (cycle == 4) {
-            machine.push(registers.stackPair(pair) & 0xFF);
+            machine.push(registers.stackPair(pair) & BYTE);
         }
     }
 }

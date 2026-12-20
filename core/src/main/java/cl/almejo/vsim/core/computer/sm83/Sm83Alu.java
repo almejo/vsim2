@@ -1,5 +1,8 @@
 package cl.almejo.vsim.core.computer.sm83;
 
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.WORD;
+
 /**
  * The arithmetic and its flags, adapted from {@code ALU}, {@code OperationDAA}, {@code OperationCB_aHL} and the 16-bit
  * additions of OSOM, the user's emulator: the same sums and flags, on plain numbers instead of OSOM's registers.
@@ -26,11 +29,11 @@ final class Sm83Alu {
     static final int SWAP = 6;
     static final int SHIFT_RIGHT_LOGICAL = 7;
 
-    private static final int BYTE = 0xFF;
     private static final int NIBBLE = 0x0F;
     private static final int TWELVE_BITS = 0x0FFF;
-    private static final int WORD = 0xFFFF;
     private static final int BIT_SEVEN = 0x80;
+    private static final int LAST_BIT = 7;
+    private static final int NIBBLE_BITS = 4;
     /** In {@code a ^ b ^ (a + b)} the bits that received a carry: the one into bit 4 (H) and into bit 8 (C). */
     private static final int CARRY_INTO_BIT_FOUR = 0x10;
     private static final int CARRY_INTO_BIT_EIGHT = 0x100;
@@ -137,13 +140,13 @@ final class Sm83Alu {
     static int rotateOrShift(Sm83Registers registers, int operation, int value) {
         int carryIn = registers.carry();
         int result = switch (operation) {
-            case ROTATE_LEFT_CIRCULAR -> value << 1 | value >> 7;
-            case ROTATE_RIGHT_CIRCULAR -> value >> 1 | value << 7;
+            case ROTATE_LEFT_CIRCULAR -> value << 1 | value >> LAST_BIT;
+            case ROTATE_RIGHT_CIRCULAR -> value >> 1 | value << LAST_BIT;
             case ROTATE_LEFT -> value << 1 | carryIn;
-            case ROTATE_RIGHT -> value >> 1 | carryIn << 7;
+            case ROTATE_RIGHT -> value >> 1 | carryIn << LAST_BIT;
             case SHIFT_LEFT_ARITHMETIC -> value << 1;
             case SHIFT_RIGHT_ARITHMETIC -> value >> 1 | value & BIT_SEVEN;
-            case SWAP -> value << 4 | value >> 4;
+            case SWAP -> value << NIBBLE_BITS | value >> NIBBLE_BITS;
             case SHIFT_RIGHT_LOGICAL -> value >> 1;
             default -> throw new IllegalArgumentException("Not a rotation: " + operation);
         } & BYTE;

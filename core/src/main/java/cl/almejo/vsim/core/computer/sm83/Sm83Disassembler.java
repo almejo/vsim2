@@ -21,7 +21,6 @@ public final class Sm83Disassembler {
     /** Column 1 of block 3 with bit 3 set: C9 D9 E9 F9. */
     private static final String[] RETURNS_AND_HL = {"RET", "RETI", "JP HL", "LD SP,HL"};
     private static final String UNKNOWN_BYTE = "??";
-    private static final int HALT = 0x76;
 
     private Sm83Disassembler() {
     }
@@ -37,7 +36,7 @@ public final class Sm83Disassembler {
         Operands operands = new Operands(operand1, operand2);
         return switch (Sm83Opcode.block(opcode)) {
             case 0 -> Sm83BlockZeroNames.name(opcode, operands);
-            case 1 -> opcode == HALT ? "HALT" : "LD " + register(Sm83Opcode.middle(opcode)) + ","
+            case 1 -> opcode == Sm83Opcode.HALT ? "HALT" : "LD " + register(Sm83Opcode.middle(opcode)) + ","
                     + register(Sm83Opcode.low(opcode));
             case 2 -> ALU[Sm83Opcode.middle(opcode)] + register(Sm83Opcode.low(opcode));
             default -> blockThree(opcode, operands);
@@ -72,7 +71,7 @@ public final class Sm83Disassembler {
             case 4 -> middle < 4 ? "CALL " + condition(opcode) + "," + operands.word() : dataByte(opcode);
             case 5 -> blockThreeColumnFive(opcode, operands);
             case 6 -> ALU[middle] + operands.firstByte();
-            default -> "RST " + hexByte(middle * 8);
+            default -> "RST " + hexByte(middle * Sm83Opcode.VECTOR_SPACING);
         };
     }
 

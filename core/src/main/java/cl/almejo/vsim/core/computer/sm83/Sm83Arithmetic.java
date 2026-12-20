@@ -1,5 +1,10 @@
 package cl.almejo.vsim.core.computer.sm83;
 
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.ADD_STACK_POINTER;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.LOAD_HL_STACK_POINTER;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.WORD;
+
 /**
  * The arithmetic instructions: the ALU rows on registers, (HL) and immediates, INC and DEC of bytes and pairs,
  * ADD HL,rr, the stack pointer additions, the accumulator rotations, DAA, CPL, SCF and CCF. The sums themselves are in
@@ -8,8 +13,7 @@ package cl.almejo.vsim.core.computer.sm83;
 final class Sm83Arithmetic {
 
     private static final int CODE_MEMORY = Sm83Registers.CODE_MEMORY;
-    private static final int ADD_STACK_POINTER = 0xE8;
-    private static final int LOAD_HL_STACK_POINTER = 0xF8;
+    private static final int ADD_HL_COLUMN = 1;
     private static final int INCREMENT_PAIR_COLUMN = 3;
     private static final int INCREMENT_COLUMN = 4;
     private static final int DECREMENT_COLUMN = 5;
@@ -18,8 +22,6 @@ final class Sm83Arithmetic {
     private static final int COMPLEMENT = 5;
     private static final int SET_CARRY = 6;
     private static final int COMPLEMENT_CARRY = 7;
-    private static final int BYTE = 0xFF;
-    private static final int WORD = 0xFFFF;
 
     private Sm83Arithmetic() {
     }
@@ -39,7 +41,7 @@ final class Sm83Arithmetic {
 
     private static int blockZeroCycles(int opcode, int low) {
         return switch (low) {
-            case 1, INCREMENT_PAIR_COLUMN -> 2;
+            case ADD_HL_COLUMN, INCREMENT_PAIR_COLUMN -> 2;
             case INCREMENT_COLUMN, DECREMENT_COLUMN -> Sm83Opcode.middle(opcode) == CODE_MEMORY ? 3 : 1;
             default -> 1;
         };
@@ -56,7 +58,7 @@ final class Sm83Arithmetic {
     private static void blockZero(Sm83Machine machine, int opcode, int cycle) {
         Sm83Registers registers = machine.registers;
         switch (Sm83Opcode.low(opcode)) {
-            case 1 -> {
+            case ADD_HL_COLUMN -> {
                 if (cycle == 2) {
                     Sm83Alu.addToHl(registers, registers.pair(Sm83Opcode.pair(opcode)));
                 }

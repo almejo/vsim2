@@ -60,7 +60,7 @@ public final class Sm83Core {
     public void reset() {
         Sm83Registers registers = machine.registers;
         boolean gameBoy = options.startRegisters() == Sm83Options.StartRegisters.GAME_BOY;
-        registers.setStackPair(Sm83Registers.CODE_STACK_POINTER, gameBoy ? GAME_BOY_AF : 0);
+        registers.setStackPair(Sm83Registers.CODE_AF, gameBoy ? GAME_BOY_AF : 0);
         registers.setPair(PAIR_BC, gameBoy ? GAME_BOY_BC : 0);
         registers.setPair(PAIR_DE, gameBoy ? GAME_BOY_DE : 0);
         registers.setPair(PAIR_HL, gameBoy ? GAME_BOY_HL : 0);
@@ -137,7 +137,7 @@ public final class Sm83Core {
             case PREFIX -> { }
             default -> Sm83Decoder.step(machine, opcode, 1);
         }
-        if (imeBeginsNow && opcode == Sm83Decoder.HALT && machine.interruptsRequested != 0) {
+        if (imeBeginsNow && opcode == Sm83Opcode.HALT && machine.interruptsRequested != 0) {
             // EI right before HALT with a request: the interrupt is served and returns to the HALT (Pan Docs, HALT bug)
             machine.registers.pc = machine.instructionAddress;
         }
@@ -149,7 +149,7 @@ public final class Sm83Core {
             Sm83ControlFlow.interruptStep(machine, cycle);
         } else if (machine.prefixed) {
             Sm83Prefixed.step(machine, machine.opcode, cycle);
-        } else if (machine.opcode == Sm83Decoder.PREFIX) {
+        } else if (machine.opcode == Sm83Opcode.PREFIX) {
             int opcode = machine.readImmediate();
             machine.opcode = opcode;
             machine.prefixed = true;

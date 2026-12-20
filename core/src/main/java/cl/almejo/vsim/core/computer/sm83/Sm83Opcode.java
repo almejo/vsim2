@@ -7,6 +7,19 @@ package cl.almejo.vsim.core.computer.sm83;
  */
 final class Sm83Opcode {
 
+    /** The opcode that announces a second opcode from the CB table. */
+    static final int PREFIX = 0xCB;
+    static final int HALT = 0x76;
+    static final int JUMP = 0xC3;
+    static final int CALL = 0xCD;
+    static final int RETURN = 0xC9;
+    static final int RETURN_FROM_INTERRUPT = 0xD9;
+    static final int JUMP_TO_HL = 0xE9;
+    static final int ADD_STACK_POINTER = 0xE8;
+    static final int LOAD_HL_STACK_POINTER = 0xF8;
+    /** The vectors of RST and of the interrupts are this far apart: 00 08 10 ... and 40 48 50 ... */
+    static final int VECTOR_SPACING = 8;
+
     private Sm83Opcode() {
     }
 

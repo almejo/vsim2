@@ -13,11 +13,21 @@ final class Sm83Registers {
     static final int FLAG_CARRY = 0x10;
     /** The code of «(HL)» among the 8-bit registers: the byte in memory at HL, not a register. */
     static final int CODE_MEMORY = 6;
-    /** The code of the stack pointer among the pairs (AF for PUSH and POP). */
+    /** The code of the stack pointer among the pairs. */
     static final int CODE_STACK_POINTER = 3;
+    /** The code of AF among the pairs of PUSH and POP, where SP's place is AF's. */
+    static final int CODE_AF = 3;
+    /** Each pair is two consecutive 8-bit codes: BC is B and C (0 and 1), DE is D and E (2 and 3)... */
+    private static final int REGISTERS_PER_PAIR = 2;
+    /** The conditions NZ and Z test the zero flag; NC and C the carry. */
+    private static final int FIRST_CARRY_CONDITION = 2;
 
-    private static final int BYTE = 0xFF;
-    private static final int WORD = 0xFFFF;
+    /** The mask of a byte, the width of every register but the pairs. */
+    static final int BYTE = 0xFF;
+    /** The mask of a 16-bit value: a pair, SP, PC and an address. */
+    static final int WORD = 0xFFFF;
+    /** The bits in a byte: the high half of a pair is shifted this much. */
+    static final int BYTE_BITS = 8;
     /** The low four bits of F do not exist: they always read 0. */
     private static final int FLAGS_MASK = 0xF0;
 
@@ -62,26 +72,27 @@ final class Sm83Registers {
 
     /** The pair of {@code code}: BC, DE, HL or SP. */
     int pair(int code) {
-        return code == CODE_STACK_POINTER ? sp : get(code * 2) << 8 | get(code * 2 + 1);
+        return code == CODE_STACK_POINTER ? sp
+                : get(code * REGISTERS_PER_PAIR) << BYTE_BITS | get(code * REGISTERS_PER_PAIR + 1);
     }
 
     void setPair(int code, int value) {
         if (code == CODE_STACK_POINTER) {
             sp = value & WORD;
         } else {
-            set(code * 2, value >> 8);
-            set(code * 2 + 1, value);
+            set(code * REGISTERS_PER_PAIR, value >> BYTE_BITS);
+            set(code * REGISTERS_PER_PAIR + 1, value);
         }
     }
 
     /** The pair of {@code code} for PUSH and POP: BC, DE, HL or AF. */
     int stackPair(int code) {
-        return code == CODE_STACK_POINTER ? a << 8 | f : pair(code);
+        return code == CODE_AF ? a << BYTE_BITS | f : pair(code);
     }
 
     void setStackPair(int code, int value) {
-        if (code == CODE_STACK_POINTER) {
-            a = value >> 8 & BYTE;
+        if (code == CODE_AF) {
+            a = value >> BYTE_BITS & BYTE;
             f = value & FLAGS_MASK;
         } else {
             setPair(code, value);
@@ -89,11 +100,11 @@ final class Sm83Registers {
     }
 
     int hl() {
-        return h << 8 | l;
+        return h << BYTE_BITS | l;
     }
 
     void setHl(int value) {
-        h = value >> 8 & BYTE;
+        h = value >> BYTE_BITS & BYTE;
         l = value & BYTE;
     }
 
@@ -112,7 +123,7 @@ final class Sm83Registers {
 
     /** Whether the condition of {@code code} holds: NZ, Z, NC or C. */
     boolean condition(int code) {
-        boolean flagSet = flag(code < 2 ? FLAG_ZERO : FLAG_CARRY);
+        boolean flagSet = flag(code < FIRST_CARRY_CONDITION ? FLAG_ZERO : FLAG_CARRY);
         return flagSet == ((code & 1) == 1);
     }
 

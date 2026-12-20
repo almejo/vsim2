@@ -1,5 +1,14 @@
 package cl.almejo.vsim.core.computer.sm83;
 
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.CALL;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.JUMP;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.JUMP_TO_HL;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.RETURN;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Opcode.RETURN_FROM_INTERRUPT;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.BYTE_BITS;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Registers.WORD;
+
 /**
  * What moves the program counter: JR, JP, CALL, RET, RETI, RST, each with or without a condition, and the five cycles
  * of serving an interrupt. A jump to its own address stays there (OSOM took «PC did not move» for «add the length»).
@@ -7,22 +16,14 @@ package cl.almejo.vsim.core.computer.sm83;
 final class Sm83ControlFlow {
 
     private static final int JUMP_RELATIVE = 0x18;
-    private static final int RETURN = 0xC9;
-    private static final int RETURN_FROM_INTERRUPT = 0xD9;
-    private static final int JUMP_TO_HL = 0xE9;
-    private static final int JUMP = 0xC3;
-    private static final int CALL = 0xCD;
     private static final int CONDITIONAL_RETURN_COLUMN = 0;
     private static final int CONDITIONAL_JUMP_COLUMN = 2;
     private static final int CONDITIONAL_CALL_COLUMN = 4;
     private static final int RESTART_COLUMN = 7;
     private static final int RESTART_VECTOR_MASK = 0x38;
     private static final int FIRST_INTERRUPT_VECTOR = 0x40;
-    private static final int INTERRUPT_VECTOR_SPACING = 8;
     /** The five cycles of serving an interrupt: two waits, the two bytes of PC pushed, the jump. */
     static final int INTERRUPT_CYCLES = 5;
-    private static final int BYTE = 0xFF;
-    private static final int WORD = 0xFFFF;
 
     private Sm83ControlFlow() {
     }
@@ -98,7 +99,7 @@ final class Sm83ControlFlow {
     private static void call(Sm83Machine machine, int cycle) {
         machine.readWordOperand(cycle);
         if (cycle == 5) {
-            machine.push(machine.registers.pc >> 8);
+            machine.push(machine.registers.pc >> BYTE_BITS);
         } else if (cycle == 6) {
             machine.push(machine.registers.pc & BYTE);
             machine.registers.pc = machine.operandAddress();
@@ -126,7 +127,7 @@ final class Sm83ControlFlow {
      */
     private static void pushProgramCounterAndJump(Sm83Machine machine, int cycle, int vector) {
         if (cycle == 3) {
-            machine.push(machine.registers.pc >> 8);
+            machine.push(machine.registers.pc >> BYTE_BITS);
         } else if (cycle == 4) {
             machine.push(machine.registers.pc & BYTE);
         }
@@ -155,6 +156,6 @@ final class Sm83ControlFlow {
 
     /** Where the interrupt of {@code bit} (1, 2, 4, 8 or 16) jumps: 40, 48, 50, 58 or 60. */
     static int interruptVector(int bit) {
-        return FIRST_INTERRUPT_VECTOR + INTERRUPT_VECTOR_SPACING * Integer.numberOfTrailingZeros(bit);
+        return FIRST_INTERRUPT_VECTOR + Sm83Opcode.VECTOR_SPACING * Integer.numberOfTrailingZeros(bit);
     }
 }
