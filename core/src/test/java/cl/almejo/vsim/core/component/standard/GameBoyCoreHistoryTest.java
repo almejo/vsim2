@@ -1,7 +1,6 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.VisibleState;
-import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -62,15 +61,5 @@ class GameBoyCoreHistoryTest {
         rig.engine().goToTime(end.time());
 
         assertThat(momentOf(rig)).isEqualTo(end);
-    }
-
-    @Test
-    void aResetOfTheRigStartsFromNothing() {
-        GameBoyRig rig = new GameBoyRig(Map.of(), PROGRAM, true);
-        rig.edges(5);
-        rig.set("rst", Value.ONE);
-        rig.edge();
-
-        assertThat(rig.shown().state().cycleInInstruction()).isZero();
     }
 }

@@ -83,6 +83,9 @@ public final class GameBoyCoreBehavior implements Behavior {
 
     @Override
     public void inputChanged(BehaviorContext context, int pinIndex) {
+        if (pinIndex == RESET) {
+            driveStrobes(context, OUTPUT_DELAY);
+        }
         if (pinIndex != CLOCK) {
             return;
         }
@@ -105,12 +108,9 @@ public final class GameBoyCoreBehavior implements Behavior {
     private void atEdge(BehaviorContext context) {
         int reset = bit(context, RESET);
         int interrupts = (int) bits(context, INTERRUPTS);
-        boolean undefinedReset = reset == UNDEFINED;
         boolean undefinedInterrupts = interrupts == UNDEFINED;
-        if (undefinedReset != resetUndefined || undefinedInterrupts != interruptsUndefined) {
-            resetUndefined = undefinedReset;
-            interruptsUndefined = undefinedInterrupts;
-        }
+        resetUndefined = reset == UNDEFINED;
+        interruptsUndefined = undefinedInterrupts;
         if (reset == 1) {
             core.reset();
             changed = 0;
@@ -143,10 +143,20 @@ public final class GameBoyCoreBehavior implements Behavior {
         boolean waiting = committed.mode() == Sm83State.Mode.HALTED || committed.mode() == Sm83State.Mode.STOPPED;
         context.drive(ADDRESS, Value.of(ADDRESS_WIDTH, access.address()), delay);
         context.drive(DATA_OUT, Value.of(DATA_WIDTH, write ? access.value() : 0), delay);
-        context.drive(READ, Value.of(access.kind() == Sm83Access.Kind.READ), delay);
-        context.drive(WRITE, Value.of(write), delay);
+        driveStrobes(context, delay);
         context.drive(HALT, Value.of(waiting), delay);
         context.drive(ACKNOWLEDGE, Value.of(INTERRUPT_WIDTH, taken), delay);
+    }
+
+    /**
+     * RD and WR of the access announced, unless RST is 1: the core will not run that cycle at the next edge (it
+     * restarts), so a memory on the same clock must not see it. RST has to settle before the edge, as a flip-flop's
+     * input does.
+     */
+    private void driveStrobes(BehaviorContext context, long delay) {
+        boolean resetting = bit(context, RESET) == 1;
+        context.drive(READ, Value.of(!resetting && announced.kind() == Sm83Access.Kind.READ), delay);
+        context.drive(WRITE, Value.of(!resetting && announced.kind() == Sm83Access.Kind.WRITE), delay);
     }
 
     /** A 1-bit input as 0 or 1: unconnected counts as 0, anything else that is not a 0 or a 1 is {@link #UNDEFINED}. */

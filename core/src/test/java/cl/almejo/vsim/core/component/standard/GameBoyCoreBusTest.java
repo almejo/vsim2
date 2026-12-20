@@ -144,6 +144,45 @@ class GameBoyCoreBusTest {
     }
 
     @Test
+    void aResetSeenBeforeTheEdgeDropsTheWriteAnnouncedAndTheRamKeepsNothingOfIt() {
+        // LD A,48 · LD HL,8000 · LD (HL),A: after edge 6 the pins announce the write, the edge 7 is the reset
+        GameBoyRig rig = new GameBoyRig(Map.of(), "3E 48 21 00 80 77 18 FE", true);
+        rig.edges(6);
+        assertThat(pinsOf(rig)).as("the write is announced").isEqualTo(pins(0x8000, false, true, 0x48));
+
+        rig.set("rst", Value.ONE);
+
+        assertThat(pinsOf(rig).write()).as("RST high withdraws the access").isFalse();
+        rig.edge();
+        rig.set("rst", Value.ZERO);
+
+        assertThat(rig.ramWord(0x8000)).as("the RAM took no write").isZero();
+        assertThat(rig.shown().state().pc()).isZero();
+    }
+
+    @Test
+    void aResetThatEndsBeforeTheEdgeLeavesTheAnnouncedWriteWhereItWas() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), "3E 48 21 00 80 77 18 FE", true);
+        rig.edges(6);
+
+        rig.set("rst", Value.ONE);
+        rig.set("rst", Value.ZERO);
+        rig.edge();
+
+        assertThat(rig.ramWord(0x8000)).isEqualTo(0x48);
+    }
+
+    @Test
+    void aVsimRamOnItsDefaultFallingEdgeTakesTheWritesToo() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), PROGRAM, true, -1, Map.of());
+
+        rig.edges(11);
+
+        assertThat(rig.ramWord(0x8000)).isEqualTo(0x48);
+        assertThat(rig.shown().state().a()).isEqualTo(0x48);
+    }
+
+    @Test
     void anUndefinedClockIsNeverAnEdge() {
         GameBoyRig rig = program();
         rig.edges(2);
@@ -154,9 +193,21 @@ class GameBoyCoreBusTest {
         rig.set("clk", Value.ZERO);
 
         assertThat(rig.shown().state()).isEqualTo(before);
-        assertThat(rig.engine().snapshot().problems()).filteredOn(GameBoyCoreProblem.class::isInstance)
-                .extracting(problem -> ((GameBoyCoreProblem) problem).cause())
-                .doesNotContain(GameBoyCoreProblem.Cause.UNDEFINED_RESET);
+    }
+
+    @Test
+    void aClockDrivenUndefinedIsAProblemUntilItIsDefinedAgain() {
+        GameBoyRig rig = program();
+
+        rig.set("clk", Value.HIGH_IMPEDANCE);
+
+        assertThat(causes(rig)).containsExactly(GameBoyCoreProblem.Cause.UNDEFINED_CLOCK);
+        assertThat(rig.shown().clockUndefined()).isTrue();
+
+        rig.set("clk", Value.ZERO);
+
+        assertThat(causes(rig)).isEmpty();
+        assertThat(rig.shown().clockUndefined()).isFalse();
     }
 
     @Test
@@ -178,13 +229,17 @@ class GameBoyCoreBusTest {
 
     @Test
     void anUndefinedInterruptLineChangesNothingAndIsAProblem() {
-        GameBoyRig rig = program();
+        // EI · NOP · JR -2: with IME on, a request would be served; one that is partly Z is not
+        GameBoyRig rig = new GameBoyRig(Map.of(), "FB 00 18 FE", true);
+        rig.edges(4);
+        assertThat(rig.shown().state().ime()).isTrue();
 
         rig.set("irq", Value.highImpedance(5));
-        rig.edge();
+        rig.edges(2);
 
         assertThat(causes(rig)).containsExactly(GameBoyCoreProblem.Cause.UNDEFINED_INTERRUPTS);
         assertThat(rig.shown().state().servedInterrupt()).isZero();
+        assertThat(rig.net("iack")).isEqualTo(Value.of(5, 0));
     }
 
     @Test

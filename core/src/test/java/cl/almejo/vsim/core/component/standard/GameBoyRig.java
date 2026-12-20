@@ -52,6 +52,14 @@ final class GameBoyRig {
 
     /** As the other, and with an input pin driving {@code fighterValue} (0–255, none when negative) on DI too. */
     GameBoyRig(Map<String, Object> cpuParameters, String program, boolean withMemories, int fighterValue) {
+        this(cpuParameters, program, withMemories, fighterValue, Map.of(StandardParameters.EDGE.name(),
+                StandardParameters.RISING));
+    }
+
+    /** As the other, with the RAM's own {@code ramParameters} (its «Flanco» among them) beside its size. */
+    GameBoyRig(Map<String, Object> cpuParameters, String program, boolean withMemories, int fighterValue,
+               Map<String, Object> ramParameters) {
+        this.ramParameters = Map.copyOf(ramParameters);
         List<FlatComponent> components = new ArrayList<>();
         List<FlatNet> nets = new ArrayList<>();
         FlatComponent cpu = holder.part(CPU, StandardComponentTypes.GAME_BOY_CORE, cpuParameters);
@@ -90,6 +98,7 @@ final class GameBoyRig {
         engine.advance(SETTLE);
     }
 
+    private final Map<String, Object> ramParameters;
     private final List<FlatPinRef> extraWrite = new ArrayList<>();
     private final List<FlatPinRef> extraDataOut = new ArrayList<>();
 
@@ -110,8 +119,9 @@ final class GameBoyRig {
                              String program) {
         FlatComponent rom = holder.part("rom", StandardComponentTypes.ROM, Map.of(MemoryTypes.WORDS,
                 String.valueOf(WORDS), MemoryTypes.CONTENTS, "@0 " + program));
-        FlatComponent ram = holder.part("ram", StandardComponentTypes.RAM, Map.of(MemoryTypes.WORDS,
-                String.valueOf(WORDS), StandardParameters.EDGE.name(), StandardParameters.RISING));
+        Map<String, Object> ramProperties = new HashMap<>(ramParameters);
+        ramProperties.put(MemoryTypes.WORDS, String.valueOf(WORDS));
+        FlatComponent ram = holder.part("ram", StandardComponentTypes.RAM, ramProperties);
         FlatComponent selector = holder.part("high", WiringTypes.BIT_SELECTOR, Map.of(WiringTypes.INPUT_WIDTH, 16,
                 WiringTypes.OUTPUT_WIDTH, 1));
         FlatComponent inverter = holder.part("low", StandardComponentTypes.BUFFER, Map.of(
@@ -133,6 +143,11 @@ final class GameBoyRig {
         Map<String, Object> parameters = new HashMap<>(Map.of("value", value, InterfacePins.WIDTH, width));
         return new FlatComponent(id, holder.registry.require(InterfacePins.INPUT_PIN).specializedFor(parameters),
                 parameters);
+    }
+
+    /** The word the RAM holds at {@code address} now. */
+    int ramWord(int address) {
+        return (int) engine.memory("ram").orElseThrow().liveContents().word(address);
     }
 
     SimulationEngine engine() {

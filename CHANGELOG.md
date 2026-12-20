@@ -26,6 +26,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 - «Play hacia atrás» muestra en Problemas lo que de verdad pasaba en cada instante con un Núcleo Game Boy: si se detuvo porque nadie respondió a una lectura, el aviso aparece y desaparece al pasar por ese momento.
 - Núcleo Game Boy: un `EI` seguido de `HALT` con una interrupción pendiente la atiende y la rutina vuelve al `HALT` mismo, como en la Game Boy real.
+- Núcleo Game Boy: con `RST` en 1, la pieza retira el `RD`/`WR` del ciclo anunciado antes del flanco, así una RAM con el mismo reloj ya no guarda la escritura de un ciclo que el reinicio canceló.
 
 ## Versión 0.11 — 2026-12-18
 
