@@ -48,7 +48,7 @@ class GameBoyCoreAnnouncementTest {
 
             assertThat(announcedOf(shown)).as("the access done at edge %d", edge).isEqualTo(announced.access());
             assertThat(shown.interruptTaken()).as("IACK at edge %d", edge).isEqualTo(announced.acknowledged());
-            seen.add(shown.access().kind() + (shown.state().prefixed() ? " CB" : ""));
+            seen.add(shown.access().kind() + (shown.state().instruction().prefixed() ? " CB" : ""));
             interruptServed |= shown.interruptTaken() != 0;
         }
 

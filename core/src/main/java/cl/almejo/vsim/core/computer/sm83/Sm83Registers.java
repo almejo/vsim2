@@ -7,10 +7,6 @@ package cl.almejo.vsim.core.computer.sm83;
  */
 final class Sm83Registers {
 
-    static final int FLAG_ZERO = 0x80;
-    static final int FLAG_SUBTRACT = 0x40;
-    static final int FLAG_HALF_CARRY = 0x20;
-    static final int FLAG_CARRY = 0x10;
     /** The code of «(HL)» among the 8-bit registers: the byte in memory at HL, not a register. */
     static final int CODE_MEMORY = 6;
     /** The code of the stack pointer among the pairs. */
@@ -28,8 +24,6 @@ final class Sm83Registers {
     static final int WORD = 0xFFFF;
     /** The bits in a byte: the high half of a pair is shifted this much. */
     static final int BYTE_BITS = 8;
-    /** The low four bits of F do not exist: they always read 0. */
-    private static final int FLAGS_MASK = 0xF0;
 
     int a;
     int f;
@@ -93,7 +87,7 @@ final class Sm83Registers {
     void setStackPair(int code, int value) {
         if (code == CODE_AF) {
             a = value >> BYTE_BITS & BYTE;
-            f = value & FLAGS_MASK;
+            f = value & Sm83Flags.ALL;
         } else {
             setPair(code, value);
         }
@@ -109,21 +103,21 @@ final class Sm83Registers {
     }
 
     boolean flag(int mask) {
-        return (f & mask) != 0;
+        return Sm83Flags.isSet(f, mask);
     }
 
     int carry() {
-        return flag(FLAG_CARRY) ? 1 : 0;
+        return flag(Sm83Flags.CARRY) ? 1 : 0;
     }
 
     void setFlags(boolean zero, boolean subtract, boolean halfCarry, boolean carry) {
-        f = (zero ? FLAG_ZERO : 0) | (subtract ? FLAG_SUBTRACT : 0) | (halfCarry ? FLAG_HALF_CARRY : 0)
-                | (carry ? FLAG_CARRY : 0);
+        f = (zero ? Sm83Flags.ZERO : 0) | (subtract ? Sm83Flags.SUBTRACT : 0)
+                | (halfCarry ? Sm83Flags.HALF_CARRY : 0) | (carry ? Sm83Flags.CARRY : 0);
     }
 
     /** Whether the condition of {@code code} holds: NZ, Z, NC or C. */
     boolean condition(int code) {
-        boolean flagSet = flag(code < FIRST_CARRY_CONDITION ? FLAG_ZERO : FLAG_CARRY);
+        boolean flagSet = flag(code < FIRST_CARRY_CONDITION ? Sm83Flags.ZERO : Sm83Flags.CARRY);
         return flagSet == ((code & 1) == 1);
     }
 

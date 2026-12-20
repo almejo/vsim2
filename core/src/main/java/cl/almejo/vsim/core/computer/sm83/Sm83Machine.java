@@ -147,30 +147,33 @@ final class Sm83Machine {
     Sm83State state() {
         Sm83State.Progress progress = new Sm83State.Progress(imeScheduled, haltBug, operand1, operand2, data,
                 servedInterrupt, lastAccess, interruptTaken);
-        return new Sm83State(registers.a, registers.f, registers.b, registers.c, registers.d, registers.e,
-                registers.h, registers.l, registers.sp, registers.pc, ime, mode, problem, instructionAddress, opcode,
-                prefixed, cycleInInstruction, cyclesOfInstruction, progress);
+        Sm83State.Registers copy = new Sm83State.Registers(registers.a, registers.f, registers.b, registers.c,
+                registers.d, registers.e, registers.h, registers.l, registers.sp, registers.pc);
+        Sm83State.Instruction instruction = new Sm83State.Instruction(instructionAddress, opcode, prefixed,
+                cycleInInstruction, cyclesOfInstruction);
+        return new Sm83State(copy, ime, mode, problem, instruction, progress);
     }
 
     void restore(Sm83State state) {
-        registers.a = state.a();
-        registers.f = state.f();
-        registers.b = state.b();
-        registers.c = state.c();
-        registers.d = state.d();
-        registers.e = state.e();
-        registers.h = state.h();
-        registers.l = state.l();
-        registers.sp = state.sp();
-        registers.pc = state.pc();
+        Sm83State.Registers saved = state.registers();
+        registers.a = saved.a();
+        registers.f = saved.f();
+        registers.b = saved.b();
+        registers.c = saved.c();
+        registers.d = saved.d();
+        registers.e = saved.e();
+        registers.h = saved.h();
+        registers.l = saved.l();
+        registers.sp = saved.sp();
+        registers.pc = saved.pc();
         ime = state.ime();
         mode = state.mode();
         problem = state.problem();
-        instructionAddress = state.instructionAddress();
-        opcode = state.opcode();
-        prefixed = state.prefixed();
-        cycleInInstruction = state.cycleInInstruction();
-        cyclesOfInstruction = state.cyclesOfInstruction();
+        instructionAddress = state.instruction().address();
+        opcode = state.instruction().opcode();
+        prefixed = state.instruction().prefixed();
+        cycleInInstruction = state.instruction().cycle();
+        cyclesOfInstruction = state.instruction().cycles();
         restoreProgress(state.progress());
     }
 

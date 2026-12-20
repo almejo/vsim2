@@ -1,9 +1,9 @@
 package cl.almejo.vsim.core.computer.sm83;
 
-import static cl.almejo.vsim.core.computer.sm83.Sm83StartState.FLAG_C;
-import static cl.almejo.vsim.core.computer.sm83.Sm83StartState.FLAG_H;
-import static cl.almejo.vsim.core.computer.sm83.Sm83StartState.FLAG_N;
-import static cl.almejo.vsim.core.computer.sm83.Sm83StartState.FLAG_Z;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Flags.CARRY;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Flags.HALF_CARRY;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Flags.SUBTRACT;
+import static cl.almejo.vsim.core.computer.sm83.Sm83Flags.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
@@ -45,7 +45,7 @@ class Sm83ArithmeticTest {
     }
 
     private static int flags(boolean zero, boolean subtract, boolean halfCarry, boolean carry) {
-        return (zero ? FLAG_Z : 0) | (subtract ? FLAG_N : 0) | (halfCarry ? FLAG_H : 0) | (carry ? FLAG_C : 0);
+        return (zero ? ZERO : 0) | (subtract ? SUBTRACT : 0) | (halfCarry ? HALF_CARRY : 0) | (carry ? CARRY : 0);
     }
 
     private static Sm83State run(int accumulator, int flagsBefore, int operandInB, int... program) {
@@ -57,38 +57,39 @@ class Sm83ArithmeticTest {
 
     @Test
     void addAndAddWithCarryMatchARippleCarryAdderOverEveryInput() {
-        int allFlags = FLAG_Z | FLAG_N | FLAG_H | FLAG_C;
-        for (int accumulator = 0; accumulator < 256; accumulator++) {
-            for (int operand = 0; operand < 256; operand++) {
+        int allFlags = ZERO | SUBTRACT | HALF_CARRY | CARRY;
+        for (int accumulator = 0; accumulator < Sm83Bench.BYTE_VALUES; accumulator++) {
+            for (int operand = 0; operand < Sm83Bench.BYTE_VALUES; operand++) {
                 assertSum(accumulator, operand, 0, run(accumulator, allFlags, operand, OPCODE_ADD_B));
-                assertSum(accumulator, operand, 0, run(accumulator, FLAG_Z | FLAG_N, operand, OPCODE_ADC_B));
-                assertSum(accumulator, operand, 1, run(accumulator, FLAG_C, operand, OPCODE_ADC_B));
+                assertSum(accumulator, operand, 0, run(accumulator, ZERO | SUBTRACT, operand, OPCODE_ADC_B));
+                assertSum(accumulator, operand, 1, run(accumulator, CARRY, operand, OPCODE_ADC_B));
             }
         }
     }
 
     private static void assertSum(int accumulator, int operand, int carryIn, Sm83State after) {
         int[] sum = rippleAdd(accumulator, operand, carryIn);
-        assertThat(new int[] {after.a(), after.f()})
+        assertThat(new int[] {after.registers().a(), after.registers().f()})
                 .as("%02X + %02X + %d", accumulator, operand, carryIn)
                 .containsExactly(sum[0], flags(sum[0] == 0, false, sum[1] == 1, sum[2] == 1));
     }
 
     @Test
     void subtractSubtractWithCarryAndCompareMatchTheAdderOfTheComplement() {
-        for (int accumulator = 0; accumulator < 256; accumulator++) {
-            for (int operand = 0; operand < 256; operand++) {
+        for (int accumulator = 0; accumulator < Sm83Bench.BYTE_VALUES; accumulator++) {
+            for (int operand = 0; operand < Sm83Bench.BYTE_VALUES; operand++) {
                 for (int borrowIn = 0; borrowIn < 2; borrowIn++) {
                     int[] sum = rippleAdd(accumulator, ~operand & 0xFF, 1 - borrowIn);
                     int expectedFlags = flags(sum[0] == 0, true, sum[1] == 0, sum[2] == 0);
                     int opcode = borrowIn == 1 ? OPCODE_SBC_B : OPCODE_SUB_B;
-                    Sm83State after = run(accumulator, borrowIn == 1 ? FLAG_C : FLAG_Z | FLAG_H, operand, opcode);
-                    assertThat(new int[] {after.a(), after.f()})
+                    Sm83State after = run(accumulator, borrowIn == 1 ? CARRY : ZERO | HALF_CARRY, operand, opcode);
+                    assertThat(new int[] {after.registers().a(), after.registers().f()})
                             .as("%02X - %02X - %d", accumulator, operand, borrowIn)
                             .containsExactly(sum[0], expectedFlags);
                     if (borrowIn == 0) {
                         Sm83State compared = run(accumulator, 0, operand, OPCODE_CP_B);
-                        assertThat(new int[] {compared.a(), compared.f()}).containsExactly(accumulator, expectedFlags);
+                        assertThat(new int[] {compared.registers().a(), compared.registers().f()})
+                                .containsExactly(accumulator, expectedFlags);
                     }
                 }
             }
@@ -97,20 +98,20 @@ class Sm83ArithmeticTest {
 
     @Test
     void andXorAndOrSetOnlyZeroAndAndSetsHalfCarry() {
-        for (int accumulator = 0; accumulator < 256; accumulator++) {
-            for (int operand = 0; operand < 256; operand++) {
-                int allFlags = FLAG_Z | FLAG_N | FLAG_H | FLAG_C;
+        for (int accumulator = 0; accumulator < Sm83Bench.BYTE_VALUES; accumulator++) {
+            for (int operand = 0; operand < Sm83Bench.BYTE_VALUES; operand++) {
+                int allFlags = ZERO | SUBTRACT | HALF_CARRY | CARRY;
                 int and = accumulator & operand;
                 int xor = accumulator ^ operand;
                 int or = accumulator | operand;
-                assertThat(run(accumulator, allFlags, operand, OPCODE_AND_B))
-                        .extracting(Sm83State::a, Sm83State::f)
+                assertThat(run(accumulator, allFlags, operand, OPCODE_AND_B).registers())
+                        .extracting(Sm83State.Registers::a, Sm83State.Registers::f)
                         .containsExactly(and, flags(and == 0, false, true, false));
-                assertThat(run(accumulator, allFlags, operand, OPCODE_XOR_B))
-                        .extracting(Sm83State::a, Sm83State::f)
+                assertThat(run(accumulator, allFlags, operand, OPCODE_XOR_B).registers())
+                        .extracting(Sm83State.Registers::a, Sm83State.Registers::f)
                         .containsExactly(xor, flags(xor == 0, false, false, false));
-                assertThat(run(accumulator, allFlags, operand, OPCODE_OR_B))
-                        .extracting(Sm83State::a, Sm83State::f)
+                assertThat(run(accumulator, allFlags, operand, OPCODE_OR_B).registers())
+                        .extracting(Sm83State.Registers::a, Sm83State.Registers::f)
                         .containsExactly(or, flags(or == 0, false, false, false));
             }
         }
@@ -118,16 +119,18 @@ class Sm83ArithmeticTest {
 
     @Test
     void incrementAndDecrementKeepTheCarryOverEveryValue() {
-        for (int value = 0; value < 256; value++) {
-            for (int carry : new int[] {0, FLAG_C}) {
+        for (int value = 0; value < Sm83Bench.BYTE_VALUES; value++) {
+            for (int carry : new int[] {0, CARRY}) {
                 int[] plusOne = rippleAdd(value, 1, 0);
                 int[] minusOne = rippleAdd(value, 0xFE, 1);
                 Sm83State incremented = run(0, carry, value, 0x04);
                 Sm83State decremented = run(0, carry, value, 0x05);
-                assertThat(incremented.b()).isEqualTo(plusOne[0]);
-                assertThat(incremented.f()).isEqualTo(flags(plusOne[0] == 0, false, plusOne[1] == 1, false) | carry);
-                assertThat(decremented.b()).isEqualTo(minusOne[0]);
-                assertThat(decremented.f()).isEqualTo(flags(minusOne[0] == 0, true, minusOne[1] == 0, false) | carry);
+                assertThat(incremented.registers().b()).isEqualTo(plusOne[0]);
+                int incrementedFlags = flags(plusOne[0] == 0, false, plusOne[1] == 1, false) | carry;
+                assertThat(incremented.registers().f()).isEqualTo(incrementedFlags);
+                assertThat(decremented.registers().b()).isEqualTo(minusOne[0]);
+                int decrementedFlags = flags(minusOne[0] == 0, true, minusOne[1] == 0, false) | carry;
+                assertThat(decremented.registers().f()).isEqualTo(decrementedFlags);
             }
         }
     }
@@ -154,12 +157,13 @@ class Sm83ArithmeticTest {
 
     @Test
     void decimalAdjustFollowsTheDecimalRuleOverEveryAccumulatorAndFlags() {
-        for (int accumulator = 0; accumulator < 256; accumulator++) {
-            for (int flagsBefore = 0; flagsBefore < 0x100; flagsBefore += 0x10) {
-                int[] expected = decimalAdjust(accumulator, (flagsBefore & FLAG_N) != 0, (flagsBefore & FLAG_H) != 0,
-                        (flagsBefore & FLAG_C) != 0);
+        for (int accumulator = 0; accumulator < Sm83Bench.BYTE_VALUES; accumulator++) {
+            for (int flagsBefore = 0; flagsBefore < Sm83Bench.BYTE_VALUES; flagsBefore += 0x10) {
+                int[] expected = decimalAdjust(accumulator, (flagsBefore & SUBTRACT) != 0,
+                        (flagsBefore & HALF_CARRY) != 0,
+                        (flagsBefore & CARRY) != 0);
                 Sm83State after = run(accumulator, flagsBefore, 0, OPCODE_DAA);
-                assertThat(new int[] {after.a(), after.f()})
+                assertThat(new int[] {after.registers().a(), after.registers().f()})
                         .as("DAA of %02X with flags %02X", accumulator, flagsBefore)
                         .containsExactly(expected);
             }
@@ -172,14 +176,16 @@ class Sm83ArithmeticTest {
             0xABCD};
         for (int hl : samples) {
             for (int bc : samples) {
-                for (int zero : new int[] {0, FLAG_Z}) {
+                for (int zero : new int[] {0, ZERO}) {
                     Sm83Bench bench = new Sm83Bench().start(Sm83StartState.at(START).hl(hl).bc(bc)
-                            .f(zero | FLAG_N)).load(START, 0x09);
+                            .f(zero | SUBTRACT)).load(START, 0x09);
                     bench.instruction();
                     int sum = hl + bc;
                     boolean halfCarry = (hl & 0x0FFF) + (bc & 0x0FFF) > 0x0FFF;
-                    assertThat(bench.state().h() << 8 | bench.state().l()).isEqualTo(sum & 0xFFFF);
-                    assertThat(bench.state().f()).isEqualTo(zero | flags(false, false, halfCarry, sum > 0xFFFF));
+                    assertThat(bench.state().registers().h() << 8 | bench.state().registers().l())
+                            .isEqualTo(sum & 0xFFFF);
+                    int expectedFlags = zero | flags(false, false, halfCarry, sum > 0xFFFF);
+                    assertThat(bench.state().registers().f()).isEqualTo(expectedFlags);
                 }
             }
         }
@@ -188,19 +194,20 @@ class Sm83ArithmeticTest {
     @Test
     void addingASignedByteToTheStackPointerTakesTheFlagsFromItsLowByte() {
         for (int stackPointer : new int[] {0x0000, 0x00FF, 0x0F0F, 0x8080, 0xFFF0, 0xFFFF, 0x1234}) {
-            for (int offset = 0; offset < 256; offset++) {
+            for (int offset = 0; offset < Sm83Bench.BYTE_VALUES; offset++) {
                 int[] lowSum = rippleAdd(stackPointer & 0xFF, offset, 0);
                 int expectedFlags = flags(false, false, lowSum[1] == 1, lowSum[2] == 1);
                 int expected = stackPointer + (byte) offset & 0xFFFF;
                 Sm83Bench added = new Sm83Bench().start(Sm83StartState.at(START).sp(stackPointer).f(0xF0))
                         .load(START, 0xE8, offset);
                 added.instruction();
-                assertThat(added.state()).extracting(Sm83State::sp, Sm83State::f)
+                assertThat(added.state().registers()).extracting(Sm83State.Registers::sp, Sm83State.Registers::f)
                         .containsExactly(expected, expectedFlags);
                 Sm83Bench loaded = new Sm83Bench().start(Sm83StartState.at(START).sp(stackPointer).f(0xF0))
                         .load(START, 0xF8, offset);
                 loaded.instruction();
-                assertThat(loaded.state()).extracting(Sm83State::h, Sm83State::l, Sm83State::sp, Sm83State::f)
+                assertThat(loaded.state().registers()).extracting(Sm83State.Registers::h, Sm83State.Registers::l,
+                        Sm83State.Registers::sp, Sm83State.Registers::f)
                         .containsExactly(expected >> 8, expected & 0xFF, stackPointer, expectedFlags);
             }
         }
@@ -208,7 +215,7 @@ class Sm83ArithmeticTest {
 
     @Test
     void theRotationsAndShiftsOfCbMoveEveryBitWhereTheyShould() {
-        for (int value = 0; value < 256; value++) {
+        for (int value = 0; value < Sm83Bench.BYTE_VALUES; value++) {
             for (int carryIn = 0; carryIn < 2; carryIn++) {
                 int[][] expected = {
                     {(value << 1 | value >> 7) & 0xFF, value >> 7},
@@ -221,10 +228,11 @@ class Sm83ArithmeticTest {
                     {value >> 1, value & 1},
                 };
                 for (int operation = 0; operation < 8; operation++) {
-                    Sm83State after = run(0, carryIn == 1 ? FLAG_C | FLAG_N | FLAG_H : FLAG_Z, value, PREFIX,
+                    Sm83State after = run(0, carryIn == 1 ? CARRY | SUBTRACT | HALF_CARRY : ZERO, value, PREFIX,
                             operation << 3);
                     int result = expected[operation][0];
-                    assertThat(new int[] {after.b(), after.f()}).as("operation %d on %02X", operation, value)
+                    assertThat(new int[] {after.registers().b(), after.registers().f()}).as("operation %d on %02X",
+                            operation, value)
                             .containsExactly(result, flags(result == 0, false, false, expected[operation][1] == 1));
                 }
             }
@@ -233,7 +241,7 @@ class Sm83ArithmeticTest {
 
     @Test
     void theRotationsOfTheAccumulatorAlwaysClearZero() {
-        for (int value = 0; value < 256; value++) {
+        for (int value = 0; value < Sm83Bench.BYTE_VALUES; value++) {
             for (int carryIn = 0; carryIn < 2; carryIn++) {
                 int[][] expected = {
                     {(value << 1 | value >> 7) & 0xFF, value >> 7},
@@ -242,8 +250,9 @@ class Sm83ArithmeticTest {
                     {value >> 1 | carryIn << 7, value & 1},
                 };
                 for (int operation = 0; operation < 4; operation++) {
-                    Sm83State after = run(value, carryIn == 1 ? 0xF0 : FLAG_Z, 0, operation << 3 | 0x07);
-                    assertThat(new int[] {after.a(), after.f()}).as("operation %d on %02X", operation, value)
+                    Sm83State after = run(value, carryIn == 1 ? 0xF0 : ZERO, 0, operation << 3 | 0x07);
+                    assertThat(new int[] {after.registers().a(), after.registers().f()}).as("operation %d on %02X",
+                            operation, value)
                             .containsExactly(expected[operation][0], flags(false, false, false,
                                     expected[operation][1] == 1));
                 }
@@ -253,24 +262,27 @@ class Sm83ArithmeticTest {
 
     @Test
     void bitTestsResetsAndSetsTouchOnlyTheirBit() {
-        for (int value = 0; value < 256; value++) {
+        for (int value = 0; value < Sm83Bench.BYTE_VALUES; value++) {
             for (int bit = 0; bit < 8; bit++) {
-                Sm83State tested = run(0, FLAG_N | FLAG_C, value, PREFIX, 0x40 | bit << 3);
-                assertThat(tested.f()).isEqualTo(flags((value >> bit & 1) == 0, false, true, true));
-                assertThat(run(0, 0xF0, value, PREFIX, 0x80 | bit << 3))
-                        .extracting(Sm83State::b, Sm83State::f).containsExactly(value & ~(1 << bit), 0xF0);
-                assertThat(run(0, 0, value, PREFIX, 0xC0 | bit << 3))
-                        .extracting(Sm83State::b, Sm83State::f).containsExactly(value | 1 << bit, 0);
+                Sm83State tested = run(0, SUBTRACT | CARRY, value, PREFIX, 0x40 | bit << 3);
+                assertThat(tested.registers().f()).isEqualTo(flags((value >> bit & 1) == 0, false, true, true));
+                assertThat(run(0, 0xF0, value, PREFIX, 0x80 | bit << 3).registers())
+                        .extracting(Sm83State.Registers::b, Sm83State.Registers::f)
+                        .containsExactly(value & ~(1 << bit), 0xF0);
+                assertThat(run(0, 0, value, PREFIX, 0xC0 | bit << 3).registers())
+                        .extracting(Sm83State.Registers::b, Sm83State.Registers::f)
+                        .containsExactly(value | 1 << bit, 0);
             }
         }
     }
 
     @Test
     void complementAndTheCarryInstructionsSetTheirFlags() {
-        assertThat(run(0x35, FLAG_Z | FLAG_C, 0, 0x2F)).extracting(Sm83State::a, Sm83State::f)
-                .containsExactly(0xCA, FLAG_Z | FLAG_N | FLAG_H | FLAG_C);
-        assertThat(run(0x35, FLAG_Z | FLAG_N | FLAG_H, 0, 0x37).f()).isEqualTo(FLAG_Z | FLAG_C);
-        assertThat(run(0x35, FLAG_N | FLAG_H | FLAG_C, 0, 0x3F).f()).isZero();
-        assertThat(run(0x35, FLAG_Z, 0, 0x3F).f()).isEqualTo(FLAG_Z | FLAG_C);
+        assertThat(run(0x35, ZERO | CARRY, 0, 0x2F).registers()).extracting(Sm83State.Registers::a,
+                Sm83State.Registers::f)
+                .containsExactly(0xCA, ZERO | SUBTRACT | HALF_CARRY | CARRY);
+        assertThat(run(0x35, ZERO | SUBTRACT | HALF_CARRY, 0, 0x37).registers().f()).isEqualTo(ZERO | CARRY);
+        assertThat(run(0x35, SUBTRACT | HALF_CARRY | CARRY, 0, 0x3F).registers().f()).isZero();
+        assertThat(run(0x35, ZERO, 0, 0x3F).registers().f()).isEqualTo(ZERO | CARRY);
     }
 }

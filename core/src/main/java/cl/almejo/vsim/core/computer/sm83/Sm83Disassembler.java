@@ -48,7 +48,9 @@ public final class Sm83Disassembler {
         if (state.servedInterrupt() != 0) {
             return "INT " + hexByte(Sm83ControlFlow.interruptVector(state.servedInterrupt()));
         }
-        return name(state.opcode(), state.prefixed(), state.progress().operand1(), state.progress().operand2());
+        Sm83State.Instruction instruction = state.instruction();
+        return name(instruction.opcode(), instruction.prefixed(), state.progress().operand1(),
+                state.progress().operand2());
     }
 
     private static String prefixedName(int opcode) {

@@ -95,16 +95,16 @@ final class Sm83Arithmetic {
 
     /** RLCA RRCA RLA RRA DAA CPL SCF CCF, by bits 5–3. */
     private static void accumulator(Sm83Registers registers, int operation) {
-        boolean zero = registers.flag(Sm83Registers.FLAG_ZERO);
+        boolean zero = registers.flag(Sm83Flags.ZERO);
         switch (operation) {
             case DECIMAL_ADJUST -> Sm83Alu.decimalAdjust(registers);
             case COMPLEMENT -> {
                 registers.a = ~registers.a & BYTE;
-                registers.f |= Sm83Registers.FLAG_SUBTRACT | Sm83Registers.FLAG_HALF_CARRY;
+                registers.f |= Sm83Flags.SUBTRACT | Sm83Flags.HALF_CARRY;
             }
             case SET_CARRY -> registers.setFlags(zero, false, false, true);
             case COMPLEMENT_CARRY -> registers.setFlags(zero, false, false,
-                    !registers.flag(Sm83Registers.FLAG_CARRY));
+                    !registers.flag(Sm83Flags.CARRY));
             default -> Sm83Alu.rotateAccumulator(registers, operation);
         }
     }

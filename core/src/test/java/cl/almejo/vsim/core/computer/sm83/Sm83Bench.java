@@ -2,10 +2,18 @@ package cl.almejo.vsim.core.computer.sm83;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** A core on a {@link Sm83TestBus}, run one cycle or one instruction at a time, keeping every bus access. */
 final class Sm83Bench {
 
+    /** How many values a byte has, and how many opcodes the base table and the CB table each have. */
+    static final int BYTE_VALUES = 256;
+    static final int OPCODES = 256;
+    /** The eleven opcodes the SM83 does not have, as the published tables say,
+            listed here on its own so the tests do not borrow the decoder's list. */
+    static final Set<Integer> ILLEGAL_OPCODES = Set.of(0xD3, 0xDB, 0xDD, 0xE3, 0xE4, 0xEB, 0xEC, 0xED, 0xF4, 0xFC,
+            0xFD);
     /** More cycles than any instruction takes: a run that needs them is stuck. */
     private static final int MOST_CYCLES = 64;
 
@@ -63,8 +71,8 @@ final class Sm83Bench {
     }
 
     static boolean atBoundary(Sm83State state) {
-        return state.cycleInInstruction() >= state.cyclesOfInstruction()
-                || state.mode() != Sm83State.Mode.RUNNING;
+        Sm83State.Instruction instruction = state.instruction();
+        return instruction.cycle() >= instruction.cycles() || state.mode() != Sm83State.Mode.RUNNING;
     }
 
     static Sm83Access read(int address, int value) {

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.component;
 
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
+import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.core.pixels.OutOfRange;
 import cl.almejo.vsim.core.pixels.PixelImage;
@@ -121,6 +122,50 @@ public sealed interface VisibleState {
         public GameBoyCoreState {
             Objects.requireNonNull(state, "state");
             Objects.requireNonNull(next, "next");
+        }
+
+        /**
+         * The value of {@code register} in {@code state}: the byte or word of a register, 0 or 1 for a flag. The one
+         * mapping from {@link Register} to the core's state, for the part's «changed» marks and the painter.
+         */
+        public static int value(Sm83State state, Register register) {
+            Sm83State.Registers registers = state.registers();
+            return switch (register) {
+                case A -> registers.a();
+                case F -> registers.f();
+                case B -> registers.b();
+                case C -> registers.c();
+                case D -> registers.d();
+                case E -> registers.e();
+                case H -> registers.h();
+                case L -> registers.l();
+                case PC -> registers.pc();
+                case SP -> registers.sp();
+                case FLAG_Z -> flagBit(registers, Sm83Flags.ZERO);
+                case FLAG_N -> flagBit(registers, Sm83Flags.SUBTRACT);
+                case FLAG_H -> flagBit(registers, Sm83Flags.HALF_CARRY);
+                case FLAG_C -> flagBit(registers, Sm83Flags.CARRY);
+            };
+        }
+
+        private static int flagBit(Sm83State.Registers registers, int mask) {
+            return registers.flag(mask) ? 1 : 0;
+        }
+
+        /** The {@code changed} mask for the cycle that took the core from {@code before} to {@code after}. */
+        public static int changedBetween(Sm83State before, Sm83State after) {
+            int mask = 0;
+            for (Register register : Register.values()) {
+                if (value(before, register) != value(after, register)) {
+                    mask |= 1 << register.ordinal();
+                }
+            }
+            return mask;
+        }
+
+        /** The value of {@code register} in this state; see {@link #value(Sm83State, Register)}. */
+        public int value(Register register) {
+            return value(state, register);
         }
 
         /** Whether the last cycle changed {@code register}. */

@@ -37,6 +37,14 @@ class Sm83StateTest {
         0xC9,                   // 0028 RET
     };
     private static final int CYCLES = 600;
+    /** The timer interrupt (bit 2) is asked for in the cycles between these two, in the middle of the program. */
+    private static final int TIMER_INTERRUPT = 0b00100;
+    private static final int TIMER_REQUEST_AFTER = 300;
+    private static final int TIMER_REQUEST_BEFORE = 320;
+    /** The seeded rewinding run goes back one cycle in this many, from 1 up to this many cycles. */
+    private static final int REWIND_ONE_IN = 7;
+    private static final int MOST_CYCLES_BACK = 12;
+    private static final long SEED = 83;
 
     private static final int INTERRUPT_HANDLER = 0x50;
     private static final int RETI = 0xD9;
@@ -56,26 +64,27 @@ class Sm83StateTest {
     }
 
     private static int requestsAt(int cycle) {
-        return cycle > 300 && cycle < 320 ? 0b00100 : 0;
+        return cycle > TIMER_REQUEST_AFTER && cycle < TIMER_REQUEST_BEFORE ? TIMER_INTERRUPT : 0;
     }
 
     @Test
     void aResetWithRegistersAtZeroStartsAtTheStartAddress() {
         Sm83Core core = new Sm83Core(new Sm83Options(0x0150, Sm83Options.StartRegisters.ZERO, false));
         core.reset();
-        assertThat(core.state()).extracting(Sm83State::a, Sm83State::f, Sm83State::sp, Sm83State::pc, Sm83State::ime,
-                Sm83State::mode, Sm83State::cycleInInstruction).containsExactly(0, 0, 0, 0x0150, false,
-                Sm83State.Mode.RUNNING, 0);
+        Sm83State state = core.state();
+        assertThat(state.registers()).extracting(Sm83State.Registers::a, Sm83State.Registers::f,
+                Sm83State.Registers::sp, Sm83State.Registers::pc).containsExactly(0, 0, 0, 0x0150);
+        assertThat(state.ime()).isFalse();
+        assertThat(state.mode()).isEqualTo(Sm83State.Mode.RUNNING);
+        assertThat(state.instruction().cycle()).isZero();
     }
 
     @Test
     void aResetLikeAGameBoyLeavesItsRegisters() {
         Sm83Core core = new Sm83Core(new Sm83Options(0x0100, Sm83Options.StartRegisters.GAME_BOY, false));
         core.reset();
-        Sm83State state = core.state();
-        assertThat(new int[] {state.a(), state.f(), state.b(), state.c(), state.d(), state.e(), state.h(), state.l(),
-                state.sp(), state.pc()}).containsExactly(0x01, 0xB0, 0x00, 0x13, 0x00, 0xD8, 0x01, 0x4D, 0xFFFE,
-                0x0100);
+        assertThat(core.state().registers()).isEqualTo(new Sm83State.Registers(0x01, 0xB0, 0x00, 0x13, 0x00, 0xD8,
+                0x01, 0x4D, 0xFFFE, 0x0100));
     }
 
     @Test
@@ -89,7 +98,7 @@ class Sm83StateTest {
     @Test
     void aNewCoreIsAlreadyReset() {
         Sm83Core core = new Sm83Core(new Sm83Options(0x0100, Sm83Options.StartRegisters.GAME_BOY, false));
-        assertThat(core.state().pc()).isEqualTo(0x0100);
+        assertThat(core.state().registers().pc()).isEqualTo(0x0100);
         assertThat(core.lastAccess().kind()).isEqualTo(Sm83Access.Kind.NONE);
     }
 
@@ -148,7 +157,7 @@ class Sm83StateTest {
         }
         Sm83Bench rewinding = programBench();
         rewinding.core.reset();
-        Random random = new Random(83);
+        Random random = new Random(SEED);
         List<Sm83State> history = new ArrayList<>();
         List<int[]> memories = new ArrayList<>();
         while (history.size() < CYCLES) {
@@ -156,8 +165,8 @@ class Sm83StateTest {
             memories.add(snapshot(rewinding.bus));
             rewinding.interruptsRequested = requestsAt(history.size() - 1);
             rewinding.cycle();
-            if (random.nextInt(7) == 0) {
-                int back = Math.min(history.size(), 1 + random.nextInt(12));
+            if (random.nextInt(REWIND_ONE_IN) == 0) {
+                int back = Math.min(history.size(), 1 + random.nextInt(MOST_CYCLES_BACK));
                 int target = history.size() - back;
                 rewinding.core.restore(history.get(target));
                 rewinding.bus.load(DATA, memories.get(target));

@@ -84,14 +84,14 @@ final class Sm83Alu {
     /** INC of an 8-bit value: the carry stays. */
     static int increment(Sm83Registers registers, int value) {
         int result = value + 1 & BYTE;
-        registers.setFlags(result == 0, false, (value & NIBBLE) == NIBBLE, registers.flag(Sm83Registers.FLAG_CARRY));
+        registers.setFlags(result == 0, false, (value & NIBBLE) == NIBBLE, registers.flag(Sm83Flags.CARRY));
         return result;
     }
 
     /** DEC of an 8-bit value: the carry stays. */
     static int decrement(Sm83Registers registers, int value) {
         int result = value - 1 & BYTE;
-        registers.setFlags(result == 0, true, (value & NIBBLE) == 0, registers.flag(Sm83Registers.FLAG_CARRY));
+        registers.setFlags(result == 0, true, (value & NIBBLE) == 0, registers.flag(Sm83Flags.CARRY));
         return result;
     }
 
@@ -99,7 +99,7 @@ final class Sm83Alu {
     static void addToHl(Sm83Registers registers, int value) {
         int before = registers.hl();
         int result = before + value;
-        registers.setFlags(registers.flag(Sm83Registers.FLAG_ZERO), false,
+        registers.setFlags(registers.flag(Sm83Flags.ZERO), false,
                 (value & TWELVE_BITS) + (before & TWELVE_BITS) > TWELVE_BITS, result > WORD);
         registers.setHl(result & WORD);
     }
@@ -117,9 +117,9 @@ final class Sm83Alu {
     /** DAA: turns A, the binary result of adding or subtracting two decimal bytes, into their decimal result. */
     static void decimalAdjust(Sm83Registers registers) {
         int value = registers.a;
-        boolean carry = registers.flag(Sm83Registers.FLAG_CARRY);
-        boolean halfCarry = registers.flag(Sm83Registers.FLAG_HALF_CARRY);
-        boolean subtract = registers.flag(Sm83Registers.FLAG_SUBTRACT);
+        boolean carry = registers.flag(Sm83Flags.CARRY);
+        boolean halfCarry = registers.flag(Sm83Flags.HALF_CARRY);
+        boolean subtract = registers.flag(Sm83Flags.SUBTRACT);
         if (subtract) {
             value -= halfCarry ? LOW_DIGIT_CORRECTION : 0;
             value -= carry ? HIGH_DIGIT_CORRECTION : 0;
@@ -162,11 +162,11 @@ final class Sm83Alu {
     /** RLCA, RRCA, RLA and RRA: the rotation of CB on A, but Z always 0. */
     static void rotateAccumulator(Sm83Registers registers, int operation) {
         registers.a = rotateOrShift(registers, operation, registers.a);
-        registers.f &= ~Sm83Registers.FLAG_ZERO;
+        registers.f &= ~Sm83Flags.ZERO;
     }
 
     /** BIT: Z says whether {@code bit} of {@code value} is 0; H is 1 and the carry stays. */
     static void testBit(Sm83Registers registers, int bit, int value) {
-        registers.setFlags((value >> bit & 1) == 0, false, true, registers.flag(Sm83Registers.FLAG_CARRY));
+        registers.setFlags((value >> bit & 1) == 0, false, true, registers.flag(Sm83Flags.CARRY));
     }
 }

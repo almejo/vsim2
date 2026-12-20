@@ -4,7 +4,7 @@ import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
-import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register;
+import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Bus;
 import cl.almejo.vsim.core.computer.sm83.Sm83Core;
@@ -71,7 +71,7 @@ public final class GameBoyCoreBehavior implements Behavior {
 
     GameBoyCoreBehavior(Map<String, Object> parameters) {
         core = new Sm83Core(GameBoyCoreTypes.options(parameters));
-        announced = Sm83Access.none(core.state().pc());
+        announced = Sm83Access.none(core.state().registers().pc());
     }
 
     @Override
@@ -117,7 +117,7 @@ public final class GameBoyCoreBehavior implements Behavior {
         } else {
             Sm83State before = core.state();
             core.cycle(new InputBus(context.input(DATA_IN)), announcedInterrupts);
-            changed = changedRegisters(before, core.state());
+            changed = GameBoyCoreState.changedBetween(before, core.state());
         }
         visibleState = null;
         announce(context, OUTPUT_DELAY, undefinedInterrupts ? 0 : interrupts);
@@ -171,30 +171,6 @@ public final class GameBoyCoreBehavior implements Behavior {
             return value.bits();
         }
         return value.isFullyHighImpedance() && !context.isDriven(pinIndex) ? 0 : UNDEFINED;
-    }
-
-    private static int changedRegisters(Sm83State before, Sm83State after) {
-        int mask = 0;
-        mask |= bitIf(Register.A, before.a() != after.a());
-        mask |= bitIf(Register.F, before.f() != after.f());
-        mask |= bitIf(Register.B, before.b() != after.b());
-        mask |= bitIf(Register.C, before.c() != after.c());
-        mask |= bitIf(Register.D, before.d() != after.d());
-        mask |= bitIf(Register.E, before.e() != after.e());
-        mask |= bitIf(Register.H, before.h() != after.h());
-        mask |= bitIf(Register.L, before.l() != after.l());
-        mask |= bitIf(Register.PC, before.pc() != after.pc());
-        mask |= bitIf(Register.SP, before.sp() != after.sp());
-        int flagsChanged = before.f() ^ after.f();
-        mask |= bitIf(Register.FLAG_Z, (flagsChanged & 0x80) != 0);
-        mask |= bitIf(Register.FLAG_N, (flagsChanged & 0x40) != 0);
-        mask |= bitIf(Register.FLAG_H, (flagsChanged & 0x20) != 0);
-        mask |= bitIf(Register.FLAG_C, (flagsChanged & 0x10) != 0);
-        return mask;
-    }
-
-    private static int bitIf(Register register, boolean changed) {
-        return changed ? 1 << register.ordinal() : 0;
     }
 
     /** What DI is at the edge, as the core's bus answers it: a byte or one of the negative failures. */

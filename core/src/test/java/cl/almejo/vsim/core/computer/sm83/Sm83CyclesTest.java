@@ -5,7 +5,6 @@ import static cl.almejo.vsim.core.computer.sm83.Sm83Bench.write;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,8 +40,6 @@ class Sm83CyclesTest {
         {0xC2, 4}, {0xCA, 4}, {0xD2, 4}, {0xDA, 4},
         {0xC4, 6}, {0xCC, 6}, {0xD4, 6}, {0xDC, 6},
     };
-    private static final Set<Integer> ILLEGAL = Set.of(0xD3, 0xDB, 0xDD, 0xE3, 0xE4, 0xEB, 0xEC, 0xED, 0xF4, 0xFC,
-            0xFD);
 
     private static int cyclesOf(int opcode, int flags) {
         Sm83Bench bench = new Sm83Bench().start(Sm83StartState.at(START).f(flags).sp(0xD000).hl(0xD100))
@@ -52,15 +49,16 @@ class Sm83CyclesTest {
 
     private static boolean conditionHolds(int opcode, int flags) {
         int condition = opcode >> 3 & 3;
-        int flag = condition < 2 ? Sm83StartState.FLAG_Z : Sm83StartState.FLAG_C;
+        int flag = condition < 2 ? Sm83Flags.ZERO : Sm83Flags.CARRY;
         return ((flags & flag) != 0) == ((condition & 1) == 1);
     }
 
     @Test
     void everyLegalOpcodeTakesTheCyclesOfTheTablesWithTheConditionHoldingOrNot() {
-        for (int opcode = 0; opcode < 256; opcode++) {
+        for (int opcode = 0; opcode < Sm83Bench.OPCODES; opcode++) {
             char expected = CYCLES[opcode >> 4].charAt(opcode & 0x0F);
-            assertThat(ILLEGAL.contains(opcode)).as("illegal %02X", opcode).isEqualTo(expected == '-');
+            assertThat(Sm83Bench.ILLEGAL_OPCODES.contains(opcode)).as("illegal %02X", opcode)
+                    .isEqualTo(expected == '-');
             if (expected == '-' || expected == 'P') {
                 continue;
             }
@@ -79,15 +77,16 @@ class Sm83CyclesTest {
 
     @Test
     void theCbInstructionsTakeTwoCyclesThreeToTestABitInMemoryAndFourToChangeIt() {
-        for (int opcode = 0; opcode < 256; opcode++) {
+        for (int opcode = 0; opcode < Sm83Bench.OPCODES; opcode++) {
             Sm83Bench bench = new Sm83Bench().start(Sm83StartState.at(START).hl(0xD100)).load(START, 0xCB, opcode);
             int expected = 2;
             if ((opcode & 7) == 6) {
                 expected = opcode >= 0x40 && opcode < 0x80 ? 3 : 4;
             }
             assertThat(bench.instruction()).as("CB %02X", opcode).isEqualTo(expected);
-            assertThat(bench.state()).extracting(Sm83State::prefixed, Sm83State::opcode,
-                    Sm83State::cyclesOfInstruction).containsExactly(true, opcode, expected);
+            assertThat(bench.state().instruction()).extracting(Sm83State.Instruction::prefixed,
+                    Sm83State.Instruction::opcode,
+                    Sm83State.Instruction::cycles).containsExactly(true, opcode, expected);
         }
     }
 
@@ -111,12 +110,13 @@ class Sm83CyclesTest {
         bench.instruction();
         assertThat(bench.accesses).containsExactly(read(START, 0xC9), read(0xD000, 0x50), read(0xD001, 0x01),
                 Sm83Access.none(0xD001));
-        assertThat(bench.state()).extracting(Sm83State::pc, Sm83State::sp).containsExactly(0x0150, 0xD002);
+        assertThat(bench.state().registers()).extracting(Sm83State.Registers::pc,
+                Sm83State.Registers::sp).containsExactly(0x0150, 0xD002);
     }
 
     @Test
     void aConditionalReturnSpendsACycleOnTheCondition() {
-        assertThat(accessesOf(Sm83StartState.at(START).sp(0xD000).f(Sm83StartState.FLAG_Z), 0xC0))
+        assertThat(accessesOf(Sm83StartState.at(START).sp(0xD000).f(Sm83Flags.ZERO), 0xC0))
                 .containsExactly(read(START, 0xC0), Sm83Access.none(START));
     }
 
@@ -162,8 +162,8 @@ class Sm83CyclesTest {
 
     @Test
     void eachCycleDoesAtMostOneAccessOnTheBus() {
-        for (int opcode = 0; opcode < 256; opcode++) {
-            if (ILLEGAL.contains(opcode)) {
+        for (int opcode = 0; opcode < Sm83Bench.OPCODES; opcode++) {
+            if (Sm83Bench.ILLEGAL_OPCODES.contains(opcode)) {
                 continue;
             }
             Sm83Bench bench = new Sm83Bench().start(Sm83StartState.at(START).sp(0xD000).hl(0xD100))

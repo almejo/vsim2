@@ -181,7 +181,7 @@ class GameBoyCorePainterTest {
     void aFlagAtOneIsALampAndAFlagAtZeroIsDark() {
         // CP 48 with A = 48: Z and N set
         GameBoyCoreState state = GameBoyCoreSamples.after(7, GameBoyCoreSamples.MOCKUP_PROGRAM);
-        assertThat(state.state().f()).isEqualTo(0xC0);
+        assertThat(state.state().registers().f()).isEqualTo(0xC0);
         ColorScheme scheme = ColorScheme.LIGHT;
         GameBoyCoreState quiet = new GameBoyCoreState(state.state(), 0, state.next(), false, false, false);
 

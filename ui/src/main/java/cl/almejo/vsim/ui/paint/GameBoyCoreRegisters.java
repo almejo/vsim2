@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register;
-import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.ui.gameboy.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.i18n.Messages;
 
@@ -51,7 +50,6 @@ final class GameBoyCoreRegisters {
     private static final int BYTE_DIGITS = 2;
     private static final int WORD_DIGITS = 4;
     private static final int FLAG_BITS = 4;
-    private static final int FIRST_FLAG_BIT = 7;
     private static final String FLAG_LETTERS = "ZNHC";
     /** The pairs of the registers panel: the registers of the left and of the right half. */
     private static final List<List<Register>> PAIRS = List.of(List.of(Register.A, Register.F),
@@ -108,7 +106,7 @@ final class GameBoyCoreRegisters {
             graphics.setColor(GameBoyCorePanels.dim(scheme));
             graphics.draw(new Line2D.Double(left + CELL_LEFT + halfWidth, top + 3, left + CELL_LEFT + halfWidth,
                     top + CELL_HEIGHT - 3));
-            int pair = value(shown.state(), high) << 8 | value(shown.state(), low);
+            int pair = shown.value(high) << Byte.SIZE | shown.value(low);
             GameBoyCorePanels.quietText(graphics, "0x" + GameBoyCoreTexts.hex(pair, WORD_DIGITS),
                     left + CELL_LEFT + 2 * halfWidth + LONG_VALUE_GAP, top + CELL_HEIGHT / 2, SMALL_SIZE + 1,
                     GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT);
@@ -123,7 +121,7 @@ final class GameBoyCoreRegisters {
         GameBoyCorePanels.text(graphics, register.name(), cell.getX() + LETTER_INSET, cell.getCenterY(),
                 SMALL_SIZE - 1, lit ? GameBoyCorePanels.textOn(true, scheme) : GameBoyCorePanels.dim(scheme),
                 PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(value(shown.state(), register), BYTE_DIGITS),
+        GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), BYTE_DIGITS),
                 cell.getMaxX() - VALUE_INSET, cell.getCenterY(), VALUE_SIZE,
                 GameBoyCorePanels.textOn(lit, scheme), PainterSupport.ALIGN_RIGHT, true);
     }
@@ -137,7 +135,7 @@ final class GameBoyCoreRegisters {
         Register[] flagRegisters = {Register.FLAG_Z, Register.FLAG_N, Register.FLAG_H, Register.FLAG_C};
         for (int flag = 0; flag < FLAG_BITS; flag++) {
             double centerX = left + LAMP_FIRST + flag * LAMP_STEP * width / RIGHT_WIDTH;
-            boolean set = (shown.state().f() >>> (FIRST_FLAG_BIT - flag) & 1) != 0;
+            boolean set = shown.value(flagRegisters[flag]) != 0;
             GameBoyCorePanels.lamp(graphics, centerX, top + LAMP_ROW, set,
                     running && shown.changed(flagRegisters[flag]), scheme);
             GameBoyCorePanels.text(graphics, String.valueOf(FLAG_LETTERS.charAt(flag)), centerX,
@@ -166,28 +164,8 @@ final class GameBoyCoreRegisters {
         GameBoyCorePanels.text(graphics, register.name(), area.getX() + LETTER_INSET, area.getCenterY(),
                 SMALL_SIZE, lit ? GameBoyCorePanels.textOn(true, scheme) : GameBoyCorePanels.dim(scheme),
                 PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(value(shown.state(), register), WORD_DIGITS),
+        GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), WORD_DIGITS),
                 area.getMaxX() - VALUE_INSET, area.getCenterY(), VALUE_SIZE, GameBoyCorePanels.textOn(lit, scheme),
                 PainterSupport.ALIGN_RIGHT, true);
-    }
-
-    /** The value of {@code register} in {@code state}. */
-    static int value(Sm83State state, Register register) {
-        return switch (register) {
-            case A -> state.a();
-            case F -> state.f();
-            case B -> state.b();
-            case C -> state.c();
-            case D -> state.d();
-            case E -> state.e();
-            case H -> state.h();
-            case L -> state.l();
-            case PC -> state.pc();
-            case SP -> state.sp();
-            case FLAG_Z -> state.f() >>> 7 & 1;
-            case FLAG_N -> state.f() >>> 6 & 1;
-            case FLAG_H -> state.f() >>> 5 & 1;
-            case FLAG_C -> state.f() >>> 4 & 1;
-        };
     }
 }

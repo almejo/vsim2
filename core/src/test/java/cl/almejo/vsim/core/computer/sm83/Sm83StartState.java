@@ -3,11 +3,6 @@ package cl.almejo.vsim.core.computer.sm83;
 /** A test's registers before an instruction: a state between two instructions, with interrupts off. */
 final class Sm83StartState {
 
-    static final int FLAG_Z = 0x80;
-    static final int FLAG_N = 0x40;
-    static final int FLAG_H = 0x20;
-    static final int FLAG_C = 0x10;
-
     private int accumulator;
     private int flags;
     private int registerB;
@@ -67,8 +62,9 @@ final class Sm83StartState {
     Sm83State build() {
         Sm83State.Progress progress = new Sm83State.Progress(false, false, -1, -1, 0, 0,
                 Sm83Access.none(programCounter), 0);
-        return new Sm83State(accumulator, flags, registerB, registerC, registerD, registerE, registerH, registerL,
-                stackPointer, programCounter, interruptsEnabled, Sm83State.Mode.RUNNING, null, programCounter, 0,
-                false, 0, 0, progress);
+        Sm83State.Registers registers = new Sm83State.Registers(accumulator, flags, registerB, registerC, registerD,
+                registerE, registerH, registerL, stackPointer, programCounter);
+        Sm83State.Instruction instruction = new Sm83State.Instruction(programCounter, 0, false, 0, 0);
+        return new Sm83State(registers, interruptsEnabled, Sm83State.Mode.RUNNING, null, instruction, progress);
     }
 }

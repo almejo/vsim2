@@ -82,11 +82,11 @@ class Sm83DisassemblerTest {
     @Test
     void everyOpcodeHasANameAndTheLegalOnesAreAllDifferent() {
         Set<String> names = new HashSet<>();
-        for (int opcode = 0; opcode < 256; opcode++) {
+        for (int opcode = 0; opcode < Sm83Bench.OPCODES; opcode++) {
             names.add(name(opcode, 0x12, 0x34));
             assertThat(Sm83Disassembler.name(opcode, true, 0, 0)).isNotBlank();
         }
-        assertThat(names).hasSize(256);
+        assertThat(names).hasSize(Sm83Bench.OPCODES);
     }
 
     @Test

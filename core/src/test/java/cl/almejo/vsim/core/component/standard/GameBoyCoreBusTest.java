@@ -77,9 +77,9 @@ class GameBoyCoreBusTest {
         rig.edges(11);
 
         Sm83State state = rig.shown().state();
-        assertThat(state.a()).isEqualTo(0x48);
-        assertThat((state.h() << 8) | state.l()).isEqualTo(0x8000);
-        assertThat(state.pc()).as("the JR is next").isEqualTo(0x0009);
+        assertThat(state.registers().a()).isEqualTo(0x48);
+        assertThat((state.registers().h() << 8) | state.registers().l()).isEqualTo(0x8000);
+        assertThat(state.registers().pc()).as("the JR is next").isEqualTo(0x0009);
     }
 
     @Test
@@ -103,7 +103,7 @@ class GameBoyCoreBusTest {
         rig.set("clk", Value.ZERO);
         rig.engine().advance(50);
 
-        assertThat(rig.shown().state().a()).isEqualTo(0x48);
+        assertThat(rig.shown().state().registers().a()).isEqualTo(0x48);
         assertThat(pinsOf(rig).write()).isFalse();
     }
 
@@ -114,8 +114,8 @@ class GameBoyCoreBusTest {
         rig.edges(2);
 
         assertThat(rig.shown().access()).isEqualTo(new Sm83Access(0x0001, 0x48, Sm83Access.Kind.READ));
-        assertThat(rig.shown().state().cycleInInstruction()).isEqualTo(2);
-        assertThat(rig.shown().state().cyclesOfInstruction()).isEqualTo(2);
+        assertThat(rig.shown().state().instruction().cycle()).isEqualTo(2);
+        assertThat(rig.shown().state().instruction().cycles()).isEqualTo(2);
         assertThat(rig.shown().changed(cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register.A))
                 .isTrue();
         assertThat(rig.shown().changed(cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register.B))
@@ -126,21 +126,21 @@ class GameBoyCoreBusTest {
     void resetInTheMiddleOfAnInstructionStartsAgain() {
         GameBoyRig rig = program();
         rig.edges(4); // in the middle of LD HL,8000
-        assertThat(rig.shown().state().cycleInInstruction()).isEqualTo(2);
+        assertThat(rig.shown().state().instruction().cycle()).isEqualTo(2);
 
         rig.set("rst", Value.ONE);
         rig.edge();
         rig.set("rst", Value.ZERO);
 
         Sm83State state = rig.shown().state();
-        assertThat(state.pc()).isZero();
-        assertThat(state.a()).isZero();
-        assertThat(state.cycleInInstruction()).isZero();
+        assertThat(state.registers().pc()).isZero();
+        assertThat(state.registers().a()).isZero();
+        assertThat(state.instruction().cycle()).isZero();
         assertThat(pinsOf(rig)).isEqualTo(pins(0x0000, true, false, 0));
 
         rig.edges(2);
 
-        assertThat(rig.shown().state().a()).as("it runs the program again").isEqualTo(0x48);
+        assertThat(rig.shown().state().registers().a()).as("it runs the program again").isEqualTo(0x48);
     }
 
     @Test
@@ -157,7 +157,7 @@ class GameBoyCoreBusTest {
         rig.set("rst", Value.ZERO);
 
         assertThat(rig.ramWord(0x8000)).as("the RAM took no write").isZero();
-        assertThat(rig.shown().state().pc()).isZero();
+        assertThat(rig.shown().state().registers().pc()).isZero();
     }
 
     @Test
@@ -179,7 +179,7 @@ class GameBoyCoreBusTest {
         rig.edges(11);
 
         assertThat(rig.ramWord(0x8000)).isEqualTo(0x48);
-        assertThat(rig.shown().state().a()).isEqualTo(0x48);
+        assertThat(rig.shown().state().registers().a()).isEqualTo(0x48);
     }
 
     @Test
@@ -218,7 +218,7 @@ class GameBoyCoreBusTest {
         rig.set("rst", Value.HIGH_IMPEDANCE);
         rig.edge();
 
-        assertThat(rig.shown().state().pc()).as("it went on").isGreaterThan(2);
+        assertThat(rig.shown().state().registers().pc()).as("it went on").isGreaterThan(2);
         assertThat(causes(rig)).containsExactly(GameBoyCoreProblem.Cause.UNDEFINED_RESET);
 
         rig.set("rst", Value.ZERO);
@@ -298,7 +298,7 @@ class GameBoyCoreBusTest {
         rig.edges(3);
 
         assertThat(rig.shown().state().mode()).isEqualTo(Sm83State.Mode.RUNNING);
-        assertThat(rig.shown().state().opcode()).isEqualTo(0xFF);
+        assertThat(rig.shown().state().instruction().opcode()).isEqualTo(0xFF);
         assertThat(problems(rig)).isEmpty();
     }
 
@@ -340,10 +340,10 @@ class GameBoyCoreBusTest {
 
         Sm83State state = rig.shown().state();
 
-        assertThat(state.pc()).isEqualTo(0x0100);
-        assertThat(state.sp()).isEqualTo(0xFFFE);
-        assertThat(state.a()).isEqualTo(0x01);
-        assertThat(state.f()).isEqualTo(0xB0);
+        assertThat(state.registers().pc()).isEqualTo(0x0100);
+        assertThat(state.registers().sp()).isEqualTo(0xFFFE);
+        assertThat(state.registers().a()).isEqualTo(0x01);
+        assertThat(state.registers().f()).isEqualTo(0xB0);
         assertThat(pinsOf(rig).address()).isEqualTo(0x0100);
     }
 

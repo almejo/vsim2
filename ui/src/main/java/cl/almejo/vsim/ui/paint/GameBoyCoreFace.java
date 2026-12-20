@@ -148,7 +148,7 @@ final class GameBoyCoreFace {
 
     /** The name of the instruction in progress; «—» before the first cycle. */
     static String nameOf(Sm83State state) {
-        return state.cyclesOfInstruction() == 0 ? "—" : Sm83Disassembler.name(state);
+        return state.instruction().cycles() == 0 ? "—" : Sm83Disassembler.name(state);
     }
 
     /** What the bus line says: the access, or that the core waits for an interrupt (it makes no access then). */
@@ -224,11 +224,11 @@ final class GameBoyCoreFace {
         double left = panel.getX();
         double top = panel.getY();
         Rows rows = content.rows();
-        int address = state.cyclesOfInstruction() == 0 ? state.pc() : state.instructionAddress();
+        int address = state.instruction().cycles() == 0 ? state.registers().pc() : state.instruction().address();
         GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(address, FIRST_ADDRESS_DIGITS), left + ADDRESS_LEFT,
                 top + rows.address(), ADDRESS_SIZE, GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
         double nameLeft = frame.stacked() ? ADDRESS_LEFT : NAME_LEFT;
-        double dotsWidth = frame.stacked() ? 0 : state.cyclesOfInstruction() * DOT_STEP + DOT_RIGHT;
+        double dotsWidth = frame.stacked() ? 0 : state.instruction().cycles() * DOT_STEP + DOT_RIGHT;
         String name = nameOf(state);
         GameBoyCorePanels.text(graphics, name, left + nameLeft, top + rows.name(), GameBoyCorePanels.fitted(graphics,
                         name, NAME_SIZE, true, panel.getWidth() - nameLeft - TEXT_RIGHT_MARGIN - dotsWidth),
@@ -245,15 +245,15 @@ final class GameBoyCoreFace {
      */
     private static void dots(Graphics2D graphics, Rectangle2D panel, Rows rows, Sm83State state,
                              ColorScheme scheme) {
-        int total = state.cyclesOfInstruction();
+        int total = state.instruction().cycles();
         for (int cycle = 1; cycle <= total; cycle++) {
             double centerX = panel.getMaxX() - DOT_RIGHT - (total - cycle) * DOT_STEP;
             Ellipse2D dot = new Ellipse2D.Double(centerX - DOT_RADIUS, panel.getY() + rows.dots() - DOT_RADIUS,
                     2 * DOT_RADIUS, 2 * DOT_RADIUS);
-            Color color = cycle == state.cycleInInstruction() ? GameBoyCorePanels.lit(scheme)
+            Color color = cycle == state.instruction().cycle() ? GameBoyCorePanels.lit(scheme)
                     : GameBoyCorePanels.dim(scheme);
             graphics.setColor(color);
-            if (cycle <= state.cycleInInstruction()) {
+            if (cycle <= state.instruction().cycle()) {
                 graphics.fill(dot);
             }
             graphics.setStroke(DOT_STROKE);
