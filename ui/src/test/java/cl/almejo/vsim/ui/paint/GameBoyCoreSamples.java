@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register;
+import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Bus;
 import cl.almejo.vsim.core.computer.sm83.Sm83Core;
 import cl.almejo.vsim.core.computer.sm83.Sm83Options;
@@ -29,12 +30,22 @@ final class GameBoyCoreSamples {
             before = core.state();
             core.cycle(new ProgramBus(program), 0);
         }
-        return new GameBoyCoreState(core.state(), changedBetween(before, core.state()), false, false, false);
+        return new GameBoyCoreState(core.state(), changedBetween(before, core.state()), nextAccess(core, program),
+                false, false, false);
     }
 
     /** The state after {@code cycles} cycles with nothing to read: it stopped, unanswered, at address 0. */
     static GameBoyCoreState stopped() {
         return after(1);
+    }
+
+    /** What the pins would announce now: the access of the next cycle, found on a probe that is taken back. */
+    private static Sm83Access nextAccess(Sm83Core core, int[] program) {
+        Sm83State committed = core.state();
+        core.cycle(new ProgramBus(program), 0);
+        Sm83Access next = core.lastAccess();
+        core.restore(committed);
+        return next;
     }
 
     private static int changedBetween(Sm83State before, Sm83State after) {

@@ -59,7 +59,7 @@ class GameBoyCorePainterTest {
         List<String> shown = texts(FULL, Map.of(), state);
 
         assertThat(shown).contains("Núcleo Game Boy (SM83)", "INSTRUCCIÓN", "REGISTROS", "BANDERAS", "PUNTEROS", "BUS",
-                "0000", "LD SP,FFFE", "lee 0002 → FF", "SP", "PC");
+                "0000", "LD SP,FFFE", "RD 0002 → FF", "SP", "PC");
     }
 
     @Test
@@ -84,7 +84,7 @@ class GameBoyCorePainterTest {
 
         List<String> shown = texts(COMPACT, Map.of(GameBoyCoreTypes.SHOW_REGISTERS, false), state);
 
-        assertThat(shown).contains("INSTRUCCIÓN", "LD SP,FFFE", "lee 0002 → FF");
+        assertThat(shown).contains("INSTRUCCIÓN", "LD SP,FFFE", "RD 0002 → FF");
         assertThat(shown).doesNotContain("REGISTROS", "BANDERAS", "PUNTEROS");
         assertThat(COMPACT.size().height()).isLessThan(FULL.size().height());
     }
@@ -95,7 +95,7 @@ class GameBoyCorePainterTest {
 
         List<String> shown = texts(FULL, Map.of(GameBoyCoreTypes.SHOW_BUS, false), state);
 
-        assertThat(shown).doesNotContain("BUS", "lee 0002 → FF").contains("LD SP,FFFE");
+        assertThat(shown).doesNotContain("BUS", "RD 0002 → FF").contains("LD SP,FFFE");
     }
 
     @Test
@@ -105,14 +105,46 @@ class GameBoyCorePainterTest {
         GameBoyCoreState write = GameBoyCoreSamples.after(12, GameBoyCoreSamples.MOCKUP_PROGRAM);
 
         assertThat(texts(FULL, Map.of(), internal)).contains("ciclo interno, sin bus");
-        assertThat(texts(FULL, Map.of(), write)).contains("escribe FFFD ← 00");
+        assertThat(texts(FULL, Map.of(), write)).contains("WR FFFD ← 00");
+    }
+
+    @Test
+    void theBusLineUsesThePinNamesAndADimLineSaysWhatTheNextCycleDoes() {
+        GameBoyCoreState reading = GameBoyCoreSamples.after(3, GameBoyCoreSamples.MOCKUP_PROGRAM);
+        GameBoyCoreState beforeAWrite = GameBoyCoreSamples.after(11, GameBoyCoreSamples.MOCKUP_PROGRAM);
+        GameBoyCoreState writing = GameBoyCoreSamples.after(12, GameBoyCoreSamples.MOCKUP_PROGRAM);
+
+        assertThat(texts(FULL, Map.of(), reading)).contains("RD 0002 → FF", "sigue: RD 0003");
+        assertThat(texts(FULL, Map.of(), beforeAWrite)).contains("ciclo interno, sin bus", "sigue: WR FFFD ← 00");
+        assertThat(texts(FULL, Map.of(), writing)).contains("WR FFFD ← 00", "sigue: WR FFFC ← 0A");
+        assertThat(texts(FULL, Map.of(), reading)).noneMatch(text -> text.startsWith("lee ")
+                || text.startsWith("escribe "));
+    }
+
+    @Test
+    void theNextLineIsSaidOnlyWithTheBusAndWhileTheCoreRuns() {
+        GameBoyCoreState running = GameBoyCoreSamples.after(3, GameBoyCoreSamples.MOCKUP_PROGRAM);
+
+        assertThat(texts(FULL, Map.of(GameBoyCoreTypes.SHOW_BUS, false), running))
+                .noneMatch(text -> text.startsWith("sigue"));
+        assertThat(texts(FULL, Map.of(), GameBoyCoreSamples.after(1, 0x76)))
+                .noneMatch(text -> text.startsWith("sigue"));
+        assertThat(texts(FULL, Map.of(), GameBoyCoreSamples.stopped())).noneMatch(text -> text.startsWith("sigue"));
+    }
+
+    @Test
+    void theNextLineIsInEnglishInEnglish() {
+        Messages.initialize(java.util.Locale.ENGLISH);
+
+        assertThat(texts(FULL, Map.of(), GameBoyCoreSamples.after(3, GameBoyCoreSamples.MOCKUP_PROGRAM)))
+                .contains("RD 0002 → FF", "next: RD 0003");
     }
 
     @Test
     void aStoppedCoreSaysItIsStoppedAndWhyAndLightsNothing() {
         List<String> shown = texts(FULL, Map.of(), GameBoyCoreSamples.stopped());
 
-        assertThat(shown).contains("Detenida", "lectura sin respuesta en 0000");
+        assertThat(shown).contains("Detenido", "lectura sin respuesta en 0000");
         assertThat(shown).doesNotContain("BUS");
     }
 
@@ -132,14 +164,14 @@ class GameBoyCorePainterTest {
     @Test
     void aRegisterThatChangedIsLitWithTheSchemesColourAtPaintTime() {
         GameBoyCoreState state = GameBoyCoreSamples.after(5, GameBoyCoreSamples.MOCKUP_PROGRAM);
-        GameBoyCoreState quiet = new GameBoyCoreState(state.state(), 0, false, false, false);
+        GameBoyCoreState quiet = new GameBoyCoreState(state.state(), 0, state.next(), false, false, false);
         for (ColorScheme scheme : List.of(ColorScheme.LIGHT, ColorSchemes.DARK)) {
             BufferedImage lit = draw(FULL, Map.of(), state, scheme);
             BufferedImage dim = draw(FULL, Map.of(), quiet, scheme);
 
             // the cell of A, high half of AF: row 0 of the registers panel
             int x = 62 + 44 + 4;
-            int y = 110 + 24 + 3;
+            int y = (int) GameBoyCoreRegisters.TOP + 24 + 3;
             assertThat(new Color(lit.getRGB(x, y))).isEqualTo(scheme.warning());
             assertThat(new Color(dim.getRGB(x, y))).isEqualTo(scheme.background());
         }
@@ -151,11 +183,11 @@ class GameBoyCorePainterTest {
         GameBoyCoreState state = GameBoyCoreSamples.after(7, GameBoyCoreSamples.MOCKUP_PROGRAM);
         assertThat(state.state().f()).isEqualTo(0xC0);
         ColorScheme scheme = ColorScheme.LIGHT;
-        GameBoyCoreState quiet = new GameBoyCoreState(state.state(), 0, false, false, false);
+        GameBoyCoreState quiet = new GameBoyCoreState(state.state(), 0, state.next(), false, false, false);
 
         BufferedImage image = draw(FULL, Map.of(), quiet, scheme);
 
-        int lampRow = 110 + 34;
+        int lampRow = (int) GameBoyCoreRegisters.TOP + 34;
         int zLamp = 62 + 200 + 24;
         int hLamp = zLamp + 2 * 33;
         assertThat(new Color(image.getRGB(zLamp - 4, lampRow))).isEqualTo(scheme.wireOne());
@@ -175,7 +207,7 @@ class GameBoyCorePainterTest {
     @Test
     void anUndefinedInputIsNamedInTheInstructionPanel() {
         GameBoyCoreState state = GameBoyCoreSamples.after(2, GameBoyCoreSamples.MOCKUP_PROGRAM);
-        GameBoyCoreState undefined = new GameBoyCoreState(state.state(), 0, true, true, false);
+        GameBoyCoreState undefined = new GameBoyCoreState(state.state(), 0, state.next(), true, true, false);
 
         assertThat(texts(FULL, Map.of(), undefined)).anyMatch(text -> text.contains("CLK sin definir")
                 && text.contains("RST sin definir"));
@@ -189,17 +221,17 @@ class GameBoyCorePainterTest {
     }
 
     @Test
-    void turnedAQuarterItIsDrawnFoldedAndNoTextIsEverMirrored() {
+    void turnedAQuarterItKeepsEveryPanelAndNoTextIsEverMirrored() {
         GameBoyCoreState state = GameBoyCoreSamples.after(3, GameBoyCoreSamples.MOCKUP_PROGRAM);
         List<Orientation> unmirrored = Orientation.all().stream().filter(orientation -> !orientation.mirrored())
                 .toList();
 
         assertThat(MirroredPainting.assertTextsReadableIn(PAINTERS, FULL, Map.of(), state, unmirrored)).isPositive();
-        List<String> folded = MirroredPainting.painted(PAINTERS, FULL, Map.of(), state,
+        List<String> turned = MirroredPainting.painted(PAINTERS, FULL, Map.of(), state,
                 Orientation.all().stream().filter(orientation -> !orientation.mirrored()
                         && orientation.rotation().quarterTurns() == 1).findFirst().orElseThrow()).glyphRuns()
                 .stream().map(GlyphRecordingGraphics.GlyphRun::text).toList();
-        assertThat(folded).contains("LD SP,FFFE").doesNotContain("REGISTROS");
+        assertThat(turned).contains("LD SP,FFFE", "INSTRUCCIÓN", "REGISTROS", "BANDERAS", "PUNTEROS");
     }
 
     @Test
@@ -215,7 +247,7 @@ class GameBoyCorePainterTest {
         GameBoyCoreState state = GameBoyCoreSamples.after(2, GameBoyCoreSamples.MOCKUP_PROGRAM);
 
         assertThat(texts(FULL, Map.of(), state)).contains("INSTRUCTION", "REGISTERS", "FLAGS", "POINTERS",
-                "reads 0001 → FE");
+                "RD 0001 → FE");
     }
 
     @Test

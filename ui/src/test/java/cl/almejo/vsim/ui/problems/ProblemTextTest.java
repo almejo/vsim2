@@ -63,7 +63,7 @@ class ProblemTextTest {
                 GameBoyCoreProblem.Cause.UNANSWERED_READ, 0x1234);
 
         assertThat(ProblemText.describe(problem, document, registry)).isEqualTo("CPU: se detuvo porque nadie "
-                + "respondió su lectura en 1234 (DI en Z). RST = 1 en un flanco la hace partir de nuevo");
+                + "respondió a su lectura en 1234 (DI en Z). RST = 1 en un flanco lo hace partir de nuevo");
         Messages.initialize(Locale.ENGLISH);
         assertThat(ProblemText.describe(problem, document, registry)).contains("CPU", "1234", "nobody answered");
     }

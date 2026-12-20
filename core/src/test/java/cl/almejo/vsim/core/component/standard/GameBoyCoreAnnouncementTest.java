@@ -41,6 +41,8 @@ class GameBoyCoreAnnouncementTest {
                 rig.set("irq", Value.of(5, 0));
             }
             Announced announced = announcedOn(rig);
+            assertThat(announcedOf(rig.shown().next())).as("what the face says follows at edge %d", edge)
+                    .isEqualTo(announced.access());
             rig.edge();
             GameBoyCoreState shown = rig.shown();
 
@@ -62,7 +64,10 @@ class GameBoyCoreAnnouncementTest {
 
     /** The access done, as the pins can say it: a read's byte only comes with DI, so it is compared as 0. */
     private static Sm83Access announcedOf(GameBoyCoreState shown) {
-        Sm83Access done = shown.access();
+        return announcedOf(shown.access());
+    }
+
+    private static Sm83Access announcedOf(Sm83Access done) {
         return new Sm83Access(done.address(), done.kind() == Sm83Access.Kind.WRITE ? done.value() : 0, done.kind());
     }
 

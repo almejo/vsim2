@@ -9,6 +9,8 @@ import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The pieces the face of the «Núcleo Game Boy (SM83)» is made of, in local pixels: a titled panel like the memories'
@@ -22,6 +24,8 @@ final class GameBoyCorePanels {
     static final float TITLE_SIZE = 7f;
     static final float VALUE_SIZE = 10f;
     static final float SMALL_SIZE = 8f;
+    /** The smallest a text is shrunk to so that it fits. */
+    static final float SMALLEST_SIZE = 6.5f;
     private static final double PANEL_ARC = 5;
     private static final double CELL_ARC = 3;
     private static final int PANEL_FILL_ALPHA = 26;
@@ -129,6 +133,35 @@ final class GameBoyCorePanels {
         Font font = monospaced ? MONOSPACED_BOLD : PainterSupport.BASE_FONT;
         PainterSupport.uprightText(graphics, text, x, y, size, color, PainterSupport.alongLocalX(graphics, alignment),
                 font);
+    }
+
+    /** The width {@code text} takes at {@code size}, as {@link #text} would draw it. */
+    static double width(Graphics2D graphics, String text, float size, boolean monospaced) {
+        Font font = (monospaced ? MONOSPACED_BOLD : PainterSupport.BASE_FONT).deriveFont(size);
+        return FallbackText.width(graphics.getFontMetrics(font), text, graphics);
+    }
+
+    /** {@code size}, or a smaller one (never under {@link #SMALLEST_SIZE}) so that {@code text} fits {@code room}. */
+    static float fitted(Graphics2D graphics, String text, float size, boolean monospaced, double room) {
+        double needed = width(graphics, text, size, monospaced);
+        return needed <= room ? size : (float) Math.max(SMALLEST_SIZE, size * room / needed);
+    }
+
+    /** {@code text} cut at its spaces into lines that each fit {@code room} (a longer word keeps its own line). */
+    static List<String> wrapped(Graphics2D graphics, String text, float size, boolean monospaced, double room) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            String longer = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && width(graphics, longer, size, monospaced) > room) {
+                lines.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(longer);
+            }
+        }
+        lines.add(line.toString());
+        return lines;
     }
 
     /** The same, in the monospaced font without bold (the 16-bit values, quieter than the halves). */

@@ -105,11 +105,12 @@ public sealed interface VisibleState {
      * A «Núcleo Game Boy (SM83)» as its painter shows it: the processor's whole {@code state} after the last machine
      * cycle (its registers, the instruction in progress and its cycle, the bus access of that cycle in
      * {@code state.progress().lastAccess()}), which registers that cycle changed ({@code changed}, a bit per
-     * {@link Register}), and what is wrong with the inputs it reads now: {@code clockUndefined} (CLK driven Z or in
+     * {@link Register}), the access the pins announce for the next cycle ({@code next}; a read's value is not known
+     * yet, so 0), and what is wrong with the inputs it reads now: {@code clockUndefined} (CLK driven Z or in
      * conflict), {@code resetUndefined} and {@code interruptsUndefined} (RST or IRQ not 0 or 1 at the last edge).
      */
-    record GameBoyCoreState(Sm83State state, int changed, boolean clockUndefined, boolean resetUndefined,
-                            boolean interruptsUndefined) implements VisibleState {
+    record GameBoyCoreState(Sm83State state, int changed, Sm83Access next, boolean clockUndefined,
+                            boolean resetUndefined, boolean interruptsUndefined) implements VisibleState {
 
         /**
          * The registers whose change is lit, in the order of their bit in {@code changed}; the four flags of F
@@ -119,6 +120,7 @@ public sealed interface VisibleState {
 
         public GameBoyCoreState {
             Objects.requireNonNull(state, "state");
+            Objects.requireNonNull(next, "next");
         }
 
         /** Whether the last cycle changed {@code register}. */

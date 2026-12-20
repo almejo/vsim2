@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Core;
 import cl.almejo.vsim.core.computer.sm83.Sm83Options;
 import cl.almejo.vsim.core.document.Component;
@@ -155,8 +156,8 @@ class GameBoyCoreRowsTest {
                 .filter(component -> GameBoyCoreRows.LEGEND_NAME.equals(component.getName())).findFirst()
                 .orElseThrow();
 
-        assertThat(labels(legend)).containsExactly("Cambió en este ciclo", "Lectura del bus", "Escritura al bus",
-                "Bandera en 1", "Detenida por un problema");
+        assertThat(labels(legend)).containsExactly("Cambió en este ciclo", "Lectura del bus (RD)",
+                "Escritura en el bus (WR)", "Bandera en 1", "Detenido por un problema");
     }
 
     @Test
@@ -224,8 +225,8 @@ class GameBoyCoreRowsTest {
         JComponent face = (JComponent) recorder.wide.stream()
                 .filter(component -> GameBoyCoreRows.FACE_NAME.equals(component.getName())).findFirst()
                 .orElseThrow();
-        GameBoyCoreState resting = new GameBoyCoreState(new Sm83Core(Sm83Options.defaults()).state(), 0, false, false,
-                false);
+        GameBoyCoreState resting = new GameBoyCoreState(new Sm83Core(Sm83Options.defaults()).state(), 0,
+                Sm83Access.none(0), false, false, false);
         shown.set(resting);
         BufferedImage before = paint(face);
 
@@ -241,7 +242,7 @@ class GameBoyCoreRowsTest {
                 // nothing to write in this test
             }
         }, 0);
-        shown.set(new GameBoyCoreState(core.state(), 0, false, false, false));
+        shown.set(new GameBoyCoreState(core.state(), 0, Sm83Access.none(0), false, false, false));
         BufferedImage after = paint(face);
 
         assertThat(before.getRGB(10, 10)).isEqualTo(after.getRGB(10, 10));

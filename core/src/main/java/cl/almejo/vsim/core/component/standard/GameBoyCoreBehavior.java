@@ -272,8 +272,8 @@ public final class GameBoyCoreBehavior implements Behavior {
     public VisibleState visibleState() {
         VisibleState shown = visibleState;
         if (shown == null) {
-            shown = new VisibleState.GameBoyCoreState(core.state(), changed, clockUndefined, resetUndefined,
-                    interruptsUndefined);
+            shown = new VisibleState.GameBoyCoreState(core.state(), changed, announced, clockUndefined,
+                    resetUndefined, interruptsUndefined);
             visibleState = shown;
         }
         return shown;

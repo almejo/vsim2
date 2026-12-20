@@ -2,6 +2,8 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
+import cl.almejo.vsim.ui.gameboy.GameBoyCoreTexts;
+import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.awt.Color;
 import java.awt.Dimension;
@@ -38,15 +40,22 @@ public final class GameBoyCoreInspectorFace {
         return new Dimension((int) GameBoyCoreFace.BODY_WIDTH, (int) GameBoyCoreFace.FULL_HEIGHT);
     }
 
-    /** Paints the full face with {@code title} on top, at the graphics' current scale; the bus line is always shown. */
+    /** Paints the full face with {@code title} on top, at the graphics' scale, the bus lines always shown. */
     public static void paint(Graphics2D graphics, String title, VisibleState state, ColorScheme scheme) {
         GameBoyCoreState shown = state instanceof GameBoyCoreState core ? core : GameBoyCoreFace.sample();
-        GameBoyCoreFace.paint(graphics, title, GameBoyCoreFace.FULL_HEIGHT, true, shown, scheme);
+        GameBoyCoreFace.paint(graphics, title, new GameBoyCoreFace.Frame(GameBoyCoreFace.BODY_WIDTH,
+                GameBoyCoreFace.FULL_HEIGHT, true, true), shown, scheme);
     }
 
-    /** The one-line summary of the state (for the accessible name): the instruction and what the bus does. */
+    /**
+     * The one-line summary of the state (for the accessible name): the instruction and what the bus does, or, when the
+     * core stopped, that it did and why (it read nothing, so no byte is said).
+     */
     public static String summary(VisibleState state) {
         GameBoyCoreState shown = state instanceof GameBoyCoreState core ? core : GameBoyCoreFace.sample();
+        if (shown.state().problem() != null) {
+            return Messages.text("gameBoyCore.face.stopped") + ", " + GameBoyCoreTexts.reason(shown.state().problem());
+        }
         return GameBoyCoreFace.nameOf(shown.state()) + ", " + GameBoyCoreFace.busText(shown);
     }
 }
