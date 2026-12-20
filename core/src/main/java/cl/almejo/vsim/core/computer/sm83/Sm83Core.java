@@ -117,6 +117,7 @@ public final class Sm83Core {
 
     /** The first cycle of an instruction: EI's delay ends, the opcode is read and, if it takes one cycle, it runs. */
     private void fetch() {
+        boolean imeBeginsNow = machine.imeScheduled;
         if (machine.imeScheduled) {
             machine.ime = true;
             machine.imeScheduled = false;
@@ -135,6 +136,10 @@ public final class Sm83Core {
                     machine.instructionAddress));
             case PREFIX -> { }
             default -> Sm83Decoder.step(machine, opcode, 1);
+        }
+        if (imeBeginsNow && opcode == Sm83Decoder.HALT && machine.interruptsRequested != 0) {
+            // EI right before HALT with a request: the interrupt is served and returns to the HALT (Pan Docs, HALT bug)
+            machine.registers.pc = machine.instructionAddress;
         }
     }
 

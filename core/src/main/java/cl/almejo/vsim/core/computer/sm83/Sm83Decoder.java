@@ -14,7 +14,7 @@ final class Sm83Decoder {
 
     private static final int NOP = 0x00;
     private static final int STOP = 0x10;
-    private static final int HALT = 0x76;
+    static final int HALT = 0x76;
     private static final int DISABLE_INTERRUPTS = 0xF3;
     private static final int ENABLE_INTERRUPTS = 0xFB;
     private static final int OPCODES = 256;

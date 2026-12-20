@@ -13,6 +13,7 @@ class Sm83InterruptsTest {
     private static final int NOP = 0x00;
     private static final int HALT = 0x76;
     private static final int EI = 0xFB;
+    private static final int RST_08 = 0xCF;
     private static final int DI = 0xF3;
     private static final int STOP = 0x10;
     private static final int INCREMENT_A = 0x3C;
@@ -131,7 +132,7 @@ class Sm83InterruptsTest {
     }
 
     @Test
-    void eiThenHaltWithARequestServesItAtOnceAndReturnsAfterTheHalt() {
+    void eiThenHaltWithARequestServesItAtOnceAndReturnsToTheHalt() {
         Sm83Bench bench = bench(false, EI, HALT, INCREMENT_A);
         bench.interruptsRequested = 1;
         bench.instructions(2);
@@ -139,7 +140,16 @@ class Sm83InterruptsTest {
                 .containsExactly(Sm83State.Mode.RUNNING, true);
         bench.instruction();
         assertThat(bench.state().pc()).isEqualTo(0x40);
-        assertThat(new int[] {bench.bus.at(0xCFFF), bench.bus.at(0xCFFE)}).containsExactly(0xC0, 0x02);
+        assertThat(new int[] {bench.bus.at(0xCFFF), bench.bus.at(0xCFFE)}).containsExactly(0xC0, 0x01);
+    }
+
+    @Test
+    void eiThenHaltThenRstWithARequestStillReturnsToTheHalt() {
+        Sm83Bench bench = bench(false, EI, HALT, RST_08);
+        bench.interruptsRequested = 1;
+        bench.instructions(3);
+        assertThat(bench.state().pc()).isEqualTo(0x40);
+        assertThat(new int[] {bench.bus.at(0xCFFF), bench.bus.at(0xCFFE)}).containsExactly(0xC0, 0x01);
     }
 
     @Test
