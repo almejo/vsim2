@@ -58,6 +58,12 @@ public final class BundledExamples {
     private static final List<String> STATE_MACHINE_IDS = List.of("semaforo", "detector-de-secuencia", "detector-11",
             "porton", "cerradura");
 
+    /**
+     * The examples of the «Computadoras de 8 bits» submenu of Archivo ▸ Ejemplos, in menu order; they are also in
+     * {@link #ids()}.
+     */
+    private static final List<String> COMPUTER_IDS = List.of("cpu-que-saluda");
+
     private BundledExamples() {
     }
 
@@ -69,6 +75,11 @@ public final class BundledExamples {
     /** The ids of the state machine examples (a submenu of its own), a part of {@link #ids()}. */
     public static List<String> stateMachineIds() {
         return STATE_MACHINE_IDS;
+    }
+
+    /** The ids of the 8-bit computer examples (a submenu of its own), a part of {@link #ids()}. */
+    public static List<String> computerIds() {
+        return COMPUTER_IDS;
     }
 
     public static List<String> ids() {

@@ -142,7 +142,7 @@ El **Núcleo Game Boy (SM83)** (Computadoras ▸ Game Boy, un nivel nuevo de la 
 - **Lo que se ve**: la instrucción en curso, el acceso al bus de este ciclo, los registros, las banderas y los punteros; lo que cambió en el último ciclo se ilumina. El panel del inspector («Estado del núcleo») muestra lo mismo con su leyenda de colores.
 - **Problemas**: lo que está mal la detiene y se avisa en la pieza y en Problemas, con la dirección: un opcode que no existe, o una lectura sin respuesta (`DI` en Z), en conflicto o indefinida; `RST` en 1 en un flanco la hace partir de nuevo. Un `CLK` indefinido nunca es un flanco, y un `RST` o un `IRQ` indefinido no cambia nada y se avisa.
 - **Límites**: no se espeja (sus paneles se leen). No hay BIOS ni cartuchos: el programa lo pones tú en una ROM.
-- **Ejemplo**: «Una CPU que saluda», en Archivo ▸ Ejemplos; ver [Ejemplos](ejemplos.md).
+- **Ejemplo**: «Una CPU que saluda», en Archivo ▸ Ejemplos ▸ «Computadoras de 8 bits»; ver [Ejemplos](ejemplos.md).
 
 ## Pines de entrada y de salida
 
