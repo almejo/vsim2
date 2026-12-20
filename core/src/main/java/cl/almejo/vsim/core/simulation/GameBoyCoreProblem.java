@@ -23,23 +23,29 @@ public record GameBoyCoreProblem(String netId, String componentId, Cause cause, 
     /** What is wrong. */
     public enum Cause {
         /** One of the eleven opcodes the SM83 does not have; stops it. */
-        ILLEGAL_OPCODE,
+        ILLEGAL_OPCODE(true),
         /** A read nobody answered (Z), without «Leer FF»; stops it. */
-        UNANSWERED_READ,
+        UNANSWERED_READ(true),
         /** A read two drivers answered with different values; stops it. */
-        CONFLICT_READ,
+        CONFLICT_READ(true),
         /** A read whose data wires were undefined; stops it. */
-        UNDEFINED_READ,
+        UNDEFINED_READ(true),
         /** CLK is driven Z or in conflict, so there is no edge. */
-        UNDEFINED_CLOCK,
+        UNDEFINED_CLOCK(false),
         /** RST was not a 0 or a 1 at the last edge: it did not reset. */
-        UNDEFINED_RESET,
+        UNDEFINED_RESET(false),
         /** IRQ was not all 0s and 1s at the last edge: no interrupt was taken. */
-        UNDEFINED_INTERRUPTS;
+        UNDEFINED_INTERRUPTS(false);
+
+        private final boolean stopsTheCore;
+
+        Cause(boolean stopsTheCore) {
+            this.stopsTheCore = stopsTheCore;
+        }
 
         /** Whether the core stays stopped until RST because of this cause. */
         public boolean stopsTheCore() {
-            return ordinal() <= UNDEFINED_READ.ordinal();
+            return stopsTheCore;
         }
     }
 
@@ -54,8 +60,18 @@ public record GameBoyCoreProblem(String netId, String componentId, Cause cause, 
         return !cause.stopsTheCore();
     }
 
+    /** Whether {@code address} says where: a stopped core knows the address, an undefined input does not. */
+    public boolean hasAddress() {
+        return address != NO_ADDRESS;
+    }
+
     /** The problem {@code cause} of part {@code componentId}. */
     public static GameBoyCoreProblem of(String componentId, Cause cause, int address) {
         return new GameBoyCoreProblem(PREFIX + componentId + ":" + cause.name(), componentId, cause, address);
+    }
+
+    /** The problem {@code cause} of an input of part {@code componentId}: there is no address to give. */
+    public static GameBoyCoreProblem ofInput(String componentId, Cause cause) {
+        return of(componentId, cause, NO_ADDRESS);
     }
 }

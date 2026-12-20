@@ -147,7 +147,8 @@ class ProblemsReaderTest {
     void aStoppedGameBoyCoreIsAnErrorAndAnUndefinedClockAWarning() {
         Component core = fixture.place(StandardComponentTypes.GAME_BOY_CORE, 0, 0);
         publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.CONFLICT_READ, 0x0150),
-                GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.UNDEFINED_CLOCK, -1));
+                GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.UNDEFINED_CLOCK,
+                GameBoyCoreProblem.NO_ADDRESS));
 
         List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
 
@@ -156,6 +157,17 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(false, true);
         assertThat(problems.get(0).elementIds()).containsExactly(core.id().value());
         assertThat(problems.get(0).message()).contains("0150");
+    }
+
+    @Test
+    void anUnansweredReadSaysHowToReadFfInTheAisOwnWords() {
+        Component core = fixture.place(StandardComponentTypes.GAME_BOY_CORE, 0, 0);
+        publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.UNANSWERED_READ, 0xC000));
+
+        ProblemView problem = ProblemsReader.read(fixture.source()).problems().getFirst();
+
+        assertThat(problem.message()).contains("at address C000").contains("\"unanswered-read\"")
+                .contains("\"read-ff\"").doesNotContain("«");
     }
 
     @Test

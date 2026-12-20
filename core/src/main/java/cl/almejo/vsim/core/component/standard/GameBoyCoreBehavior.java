@@ -267,16 +267,13 @@ public final class GameBoyCoreBehavior implements Behavior {
             problems.add(GameBoyCoreProblem.of(componentId, causeOf(stopped.kind()), stopped.address()));
         }
         if (clockUndefined) {
-            problems.add(GameBoyCoreProblem.of(componentId, GameBoyCoreProblem.Cause.UNDEFINED_CLOCK,
-                    GameBoyCoreProblem.NO_ADDRESS));
+            problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_CLOCK));
         }
         if (resetUndefined) {
-            problems.add(GameBoyCoreProblem.of(componentId, GameBoyCoreProblem.Cause.UNDEFINED_RESET,
-                    GameBoyCoreProblem.NO_ADDRESS));
+            problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_RESET));
         }
         if (interruptsUndefined) {
-            problems.add(GameBoyCoreProblem.of(componentId, GameBoyCoreProblem.Cause.UNDEFINED_INTERRUPTS,
-                    GameBoyCoreProblem.NO_ADDRESS));
+            problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_INTERRUPTS));
         }
         return problems;
     }

@@ -13,6 +13,10 @@ import java.util.Locale;
  */
 public final class GameBoyCoreTexts {
 
+    /** A key of the bundles is its prefix and the name of the enum constant (MessagesTest finds a missing one). */
+    private static final String REASON_PREFIX = "gameBoyCore.reason.";
+    private static final String PROBLEM_PREFIX = "gameBoyCore.problem.";
+
     private GameBoyCoreTexts() {
     }
 
@@ -42,27 +46,12 @@ public final class GameBoyCoreTexts {
 
     /** Why the core stopped, short, for the instruction panel: «lectura sin respuesta en C000». */
     public static String reason(Sm83Problem problem) {
-        String key = switch (problem.kind()) {
-            case ILLEGAL_OPCODE -> "gameBoyCore.reason.ILLEGAL_OPCODE";
-            case UNANSWERED_READ -> "gameBoyCore.reason.UNANSWERED_READ";
-            case CONFLICT_READ -> "gameBoyCore.reason.CONFLICT_READ";
-            case UNDEFINED_READ -> "gameBoyCore.reason.UNDEFINED_READ";
-        };
-        return Messages.format(key, hex(problem.address(), 4));
+        return Messages.format(REASON_PREFIX + problem.kind().name(), hex(problem.address(), 4));
     }
 
     /** The sentence of a row of Problemas, about the part called {@code name}. */
     public static String sentence(GameBoyCoreProblem problem, String name) {
-        String address = problem.address() < 0 ? "" : hex(problem.address(), 4);
-        String key = switch (problem.cause()) {
-            case ILLEGAL_OPCODE -> "gameBoyCore.problem.ILLEGAL_OPCODE";
-            case UNANSWERED_READ -> "gameBoyCore.problem.UNANSWERED_READ";
-            case CONFLICT_READ -> "gameBoyCore.problem.CONFLICT_READ";
-            case UNDEFINED_READ -> "gameBoyCore.problem.UNDEFINED_READ";
-            case UNDEFINED_CLOCK -> "gameBoyCore.problem.UNDEFINED_CLOCK";
-            case UNDEFINED_RESET -> "gameBoyCore.problem.UNDEFINED_RESET";
-            case UNDEFINED_INTERRUPTS -> "gameBoyCore.problem.UNDEFINED_INTERRUPTS";
-        };
-        return Messages.format(key, name, address);
+        String address = problem.hasAddress() ? hex(problem.address(), 4) : "";
+        return Messages.format(PROBLEM_PREFIX + problem.cause().name(), name, address);
     }
 }
