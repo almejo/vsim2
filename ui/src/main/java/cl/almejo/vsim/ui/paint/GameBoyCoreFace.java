@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
+import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Core;
 import cl.almejo.vsim.core.computer.sm83.Sm83Disassembler;
@@ -18,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.SMALL_SIZE;
+import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.LETTER_SIZE;
 
 /**
  * What the «Núcleo Game Boy (SM83)» shows inside its body, in local pixels of the face, upright (the approved drawing,
@@ -33,11 +34,11 @@ import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.SMALL_SIZE;
  */
 final class GameBoyCoreFace {
 
-    /** The body's width in local pixels (58 grid units); the panels are centred in it. */
-    static final double BODY_WIDTH = 464;
+    /** The body's width in local pixels; the panels are centred in it. */
+    static final double BODY_WIDTH = GameBoyCoreTypes.WIDTH * PainterSupport.UNIT;
     /** The height of the body with the registers and without them. */
-    static final double FULL_HEIGHT = 264;
-    static final double COMPACT_HEIGHT = 128;
+    static final double FULL_HEIGHT = GameBoyCoreTypes.FULL_HEIGHT * PainterSupport.UNIT;
+    static final double COMPACT_HEIGHT = GameBoyCoreTypes.COMPACT_HEIGHT * PainterSupport.UNIT;
     /** The room the pins' names take along the top and the bottom edge of a stacked face (two lines of names). */
     static final double LABEL_STRIP = 26;
     /** A face narrower than this stacks its panels. */
@@ -49,6 +50,11 @@ final class GameBoyCoreFace {
     private static final double INSTRUCTION_TOP = 26;
     private static final double STACKED_INSTRUCTION_TOP = STACKED_TITLE_ROW + 12;
     private static final double PANEL_GAP = 6;
+    /**
+     * The gap between the instruction panel and the registers in a wide face: two pixels more than between stacked
+     * panels, as in the approved drawing.
+     */
+    private static final double WIDE_PANELS_GAP = PANEL_GAP + 2;
     private static final double ADDRESS_LEFT = 10;
     private static final double NAME_LEFT = 56;
     private static final double TEXT_RIGHT_MARGIN = 10;
@@ -68,6 +74,11 @@ final class GameBoyCoreFace {
     private static final double WIDE_BUS_ROW = 63;
     private static final double WIDE_NEXT_ROW = 77;
     private static final double WIDE_NOTE_ROW = 9;
+    /** Where the registers' panels start in a wide face: under the instruction panel. */
+    static final double WIDE_PANELS_TOP = INSTRUCTION_TOP + WIDE_HEIGHT + WIDE_PANELS_GAP;
+    /** The room the title leaves free of the face's width, and the notes' distance from a wide panel's right edge. */
+    private static final double TITLE_MARGIN = 8;
+    private static final double NOTE_RIGHT_MARGIN = 8;
     /** The same in a stacked one, where each row has its own line: the steps between them. */
     private static final double STACKED_NOTE_ROW = 27;
     private static final double NOTE_STEP = 10;
@@ -76,13 +87,16 @@ final class GameBoyCoreFace {
     private static final double TAG_GAP = 17;
     private static final double ACCESS_GAP = 14;
     private static final double PANEL_BOTTOM = 10;
-    private static final float TITLE_SIZE = 11f;
+    private static final float FACE_TITLE_SIZE = 11f;
     private static final float ADDRESS_SIZE = 12f;
     private static final float NAME_SIZE = 13f;
     private static final float BUS_SIZE = 10.5f;
     private static final float NEXT_SIZE = 8.5f;
     private static final float NOTE_SIZE = 7f;
     private static final int FIRST_ADDRESS_DIGITS = 4;
+    /** The name of the instruction before the first cycle, and what joins the notes of several undefined inputs. */
+    private static final String NO_INSTRUCTION = "—";
+    private static final String NOTES_SEPARATOR = " · ";
     private static final BasicStroke DOT_STROKE = new BasicStroke(1f);
     private static final BasicStroke TAG_STROKE = new BasicStroke(1f);
     private static final GameBoyCoreState SAMPLE = new GameBoyCoreState(
@@ -109,7 +123,7 @@ final class GameBoyCoreFace {
      * the undefined inputs, why it stopped, the bus access of this cycle and the one that follows (one line, shrunk
      * to fit).
      */
-    private record Content(List<String> notes, List<String> reason, List<String> access, List<String> next,
+    private record Content(List<String> notes, List<String> reason, List<String> access, Optional<String> next,
                            Rows rows) {
     }
 
@@ -125,7 +139,8 @@ final class GameBoyCoreFace {
 
     /** Paints the face in {@code frame} for {@code shown}; {@code graphics} is upright, origin at its corner. */
     static void paint(Graphics2D graphics, String title, Frame frame, GameBoyCoreState shown, ColorScheme scheme) {
-        float titleSize = GameBoyCorePanels.fitted(graphics, title, TITLE_SIZE, false, frame.width() - 8);
+        float titleSize = GameBoyCorePanels.fitted(graphics, title, FACE_TITLE_SIZE, false,
+                frame.width() - TITLE_MARGIN);
         GameBoyCorePanels.text(graphics, title, frame.width() / 2, frame.stacked() ? STACKED_TITLE_ROW : TITLE_ROW,
                 titleSize, scheme.text(), PainterSupport.ALIGN_CENTER, false);
         double left = frame.stacked() ? STACKED_SIDE : SIDE_ROOM;
@@ -147,7 +162,7 @@ final class GameBoyCoreFace {
 
     /** The name of the instruction in progress; «—» before the first cycle. */
     static String nameOf(Sm83State state) {
-        return state.instruction().cycles() == 0 ? "—" : Sm83Disassembler.name(state);
+        return state.instruction().cycles() == 0 ? NO_INSTRUCTION : Sm83Disassembler.name(state);
     }
 
     /** What the bus line says: the access, or that the core waits for an interrupt (it makes no access then). */
@@ -174,7 +189,7 @@ final class GameBoyCoreFace {
                 GameBoyCoreTexts.reason(shown.state().problem()), BUS_SIZE, false, room) : List.of();
         List<String> access = frame.bus() && !stopped
                 ? GameBoyCorePanels.wrapped(graphics, busText(shown), BUS_SIZE, true, room) : List.of();
-        List<String> next = frame.bus() && !stopped ? nextText(shown).map(List::of).orElse(List.of()) : List.of();
+        Optional<String> next = frame.bus() && !stopped ? nextText(shown) : Optional.empty();
         Rows rows = stacked ? stackedRows(notes, reason, access, next) : wideRows();
         return new Content(notes, reason, access, next, rows);
     }
@@ -186,14 +201,15 @@ final class GameBoyCoreFace {
 
     /** Every row has its own line, one after the other; a text cut in several lines pushes the rest down. */
     private static Rows stackedRows(List<String> notes, List<String> reason, List<String> access,
-                                    List<String> next) {
+                                    Optional<String> next) {
         double address = STACKED_NOTE_ROW + NOTES_GAP + NOTE_STEP * notes.size();
         double name = address + LINE_GAP;
         double dots = name + LINE_GAP;
         double tag = dots + TAG_GAP;
         double accessTop = tag + ACCESS_GAP;
         double nextTop = accessTop + LINE_STEP * access.size() + 1;
-        double end = reason.isEmpty() ? nextTop + LINE_STEP * next.size() : name + LINE_STEP * reason.size();
+        double nextHeight = next.isPresent() ? LINE_STEP : 0;
+        double end = reason.isEmpty() ? nextTop + nextHeight : name + LINE_STEP * reason.size();
         return new Rows(end + PANEL_BOTTOM, STACKED_NOTE_ROW, address, name, dots, name, tag, accessTop, nextTop);
     }
 
@@ -209,11 +225,12 @@ final class GameBoyCoreFace {
         if (shown.interruptsUndefined()) {
             notes.add(Messages.text("gameBoyCore.face.interruptsUndefined"));
         }
-        String joined = String.join(" · ", notes);
-        boolean oneLine = notes.size() < 2 || GameBoyCorePanels.width(graphics, joined, SMALL_SIZE - 1, false) <= room;
         if (notes.isEmpty()) {
             return List.of();
         }
+        String joined = String.join(NOTES_SEPARATOR, notes);
+        boolean oneLine = notes.size() < 2
+                || GameBoyCorePanels.width(graphics, joined, LETTER_SIZE, false) <= room;
         return oneLine ? List.of(joined) : List.copyOf(notes);
     }
 
@@ -276,12 +293,16 @@ final class GameBoyCoreFace {
             case NONE -> GameBoyCorePanels.dim(scheme);
         };
         lines(graphics, content.access(), textLeft, panel.getY() + rows.access(), BUS_SIZE, color);
-        for (String next : content.next()) {
-            float size = GameBoyCorePanels.fitted(graphics, next, NEXT_SIZE, true,
-                    panel.getMaxX() - textLeft - TEXT_RIGHT_MARGIN);
-            GameBoyCorePanels.text(graphics, next, textLeft, panel.getY() + rows.next() + 1, size,
-                    GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
-        }
+        content.next().ifPresent(next -> nextLine(graphics, next, panel, textLeft, rows, scheme));
+    }
+
+    /** The dim line with what the pins announce next, shrunk to fit the panel. */
+    private static void nextLine(Graphics2D graphics, String next, Rectangle2D panel, double textLeft, Rows rows,
+                                 ColorScheme scheme) {
+        float size = GameBoyCorePanels.fitted(graphics, next, NEXT_SIZE, true,
+                panel.getMaxX() - textLeft - TEXT_RIGHT_MARGIN);
+        GameBoyCorePanels.text(graphics, next, textLeft, panel.getY() + rows.next() + 1, size,
+                GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
     }
 
     /** {@code lines}, monospaced, one under the other from {@code top}. */
@@ -324,10 +345,10 @@ final class GameBoyCoreFace {
             double y = panel.getY() + content.rows().notes() + NOTE_STEP * line;
             String note = content.notes().get(line);
             if (frame.stacked()) {
-                GameBoyCorePanels.text(graphics, note, panel.getX() + ADDRESS_LEFT, y, SMALL_SIZE - 1, color,
+                GameBoyCorePanels.text(graphics, note, panel.getX() + ADDRESS_LEFT, y, LETTER_SIZE, color,
                         PainterSupport.ALIGN_LEFT, false);
             } else {
-                GameBoyCorePanels.text(graphics, note, panel.getMaxX() - 8, y, SMALL_SIZE - 1, color,
+                GameBoyCorePanels.text(graphics, note, panel.getMaxX() - NOTE_RIGHT_MARGIN, y, LETTER_SIZE, color,
                         PainterSupport.ALIGN_RIGHT, false);
             }
         }

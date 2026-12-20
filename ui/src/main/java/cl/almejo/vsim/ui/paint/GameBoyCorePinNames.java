@@ -99,17 +99,10 @@ final class GameBoyCorePinNames {
      */
     private static void alongEdge(Graphics2D graphics, List<Placed> pins, GameBoyCoreFace.Frame frame,
                                   boolean top, ColorScheme scheme) {
-        List<List<double[]>> taken = new ArrayList<>();
-        for (int line = 0; line < LINES; line++) {
-            taken.add(new ArrayList<>());
-        }
+        GameBoyCoreNameLines lines = new GameBoyCoreNameLines(LINES, NAMES_GAP);
         for (Placed placed : pins.stream().sorted(Comparator.comparingDouble(each -> each.at().getX())).toList()) {
             double start = nameStart(placed, frame.width());
-            int line = 0;
-            while (line < LINES - 1 && touches(taken.get(line), start, start + placed.width())) {
-                line++;
-            }
-            taken.get(line).add(new double[] {start, start + placed.width()});
+            int line = lines.place(new GameBoyCoreNameLines.Span(start, start + placed.width()));
             double y = top ? FIRST_LINE + line * LINE_STEP : frame.height() - FIRST_LINE - line * LINE_STEP;
             if (placed.clock()) {
                 triangleOnTopOrBottom(graphics, placed, top, scheme);
@@ -117,11 +110,6 @@ final class GameBoyCorePinNames {
             GameBoyCorePanels.text(graphics, placed.text(), start, y, NAME_SIZE, scheme.text(),
                     PainterSupport.ALIGN_LEFT, false);
         }
-    }
-
-    /** Whether the span from {@code start} to {@code end} is closer than {@link #NAMES_GAP} to one already taken. */
-    private static boolean touches(List<double[]> taken, double start, double end) {
-        return taken.stream().anyMatch(span -> start < span[1] + NAMES_GAP && end + NAMES_GAP > span[0]);
     }
 
     /** Where a name starts along the edge: centred on its pin and inside the body, the clock's beside its triangle. */

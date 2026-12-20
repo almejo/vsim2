@@ -171,7 +171,7 @@ class GameBoyCorePainterTest {
 
             // the cell of A, high half of AF: row 0 of the registers panel
             int x = 62 + 44 + 4;
-            int y = (int) GameBoyCoreRegisters.TOP + 24 + 3;
+            int y = (int) GameBoyCoreFace.WIDE_PANELS_TOP + 24 + 3;
             assertThat(new Color(lit.getRGB(x, y))).isEqualTo(scheme.warning());
             assertThat(new Color(dim.getRGB(x, y))).isEqualTo(scheme.background());
         }
@@ -187,7 +187,7 @@ class GameBoyCorePainterTest {
 
         BufferedImage image = draw(FULL, Map.of(), quiet, scheme);
 
-        int lampRow = (int) GameBoyCoreRegisters.TOP + 34;
+        int lampRow = (int) GameBoyCoreFace.WIDE_PANELS_TOP + 34;
         int zLamp = 62 + 200 + 24;
         int hLamp = zLamp + 2 * 33;
         assertThat(new Color(image.getRGB(zLamp - 4, lampRow))).isEqualTo(scheme.wireOne());
