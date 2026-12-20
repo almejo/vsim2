@@ -91,8 +91,9 @@ final class Sm83Machine {
     }
 
     void write(int address, int value) {
-        bus.write(address, value & BYTE);
-        lastAccess = new Sm83Access(address, value & BYTE, Sm83Access.Kind.WRITE);
+        int written = value & BYTE;
+        bus.write(address, written);
+        lastAccess = new Sm83Access(address, written, Sm83Access.Kind.WRITE);
     }
 
     /** The byte at the program counter, which moves on. */
