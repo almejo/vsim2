@@ -31,7 +31,8 @@ class GameBoyCoreTypesTest {
     void onlyTheGameBoyPartsHaveASubcategory() {
         assertThat(StandardComponentTypes.registry().all().stream()
                 .filter(other -> other.subcategory().isPresent()).map(ComponentType::id))
-                .containsExactly(StandardComponentTypes.GAME_BOY_CORE, StandardComponentTypes.GAME_BOY_VIDEO);
+                .containsExactlyInAnyOrder(StandardComponentTypes.GAME_BOY_CORE,
+                        StandardComponentTypes.GAME_BOY_VIDEO, StandardComponentTypes.GAME_BOY_SYSTEM);
     }
 
     @Test

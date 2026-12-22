@@ -88,6 +88,7 @@ class GameBoySystemTest {
     void timaCountsAtTheRateOfTac() {
         int[] periods = {256, 4, 16, 64};
         for (int rate = 0; rate < periods.length; rate++) {
+            assertThat(GameBoySystem.cyclesPerCount(4 | rate)).isEqualTo(periods[rate]);
             system.reset(false);
             system.step(write(DIV, 0));
             system.step(write(TAC, 4 | rate));

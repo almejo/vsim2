@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component;
 
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
@@ -204,6 +205,20 @@ public sealed interface VisibleState {
         public GameBoyVideoPartState {
             Objects.requireNonNull(last, "last");
             Objects.requireNonNull(video, "video");
+        }
+    }
+
+    /**
+     * A «Sistema Game Boy» as its painter shows it: the registers it keeps after the last cycle, the gamepad's bus
+     * as it is now ({@code buttons}, bit 0 right … bit 7 start, 1 = held) and what is wrong with the inputs:
+     * {@code clockUndefined} (CLK driven Z or in conflict), {@code resetUndefined} (RST at the last edge) and
+     * {@code accessUndefined} (A, RD or WR not 0 or 1 at the last edge: no access was made).
+     */
+    record GameBoySystemState(GameBoySystem.State registers, int buttons, boolean clockUndefined,
+                              boolean resetUndefined, boolean accessUndefined) implements VisibleState {
+
+        public GameBoySystemState {
+            Objects.requireNonNull(registers, "registers");
         }
     }
 

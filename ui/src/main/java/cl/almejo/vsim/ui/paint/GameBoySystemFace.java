@@ -1,0 +1,187 @@
+package cl.almejo.vsim.ui.paint;
+
+import cl.almejo.vsim.core.component.VisibleState.GameBoySystemState;
+import cl.almejo.vsim.core.component.standard.GameBoySystemTypes;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Access;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Kind;
+import cl.almejo.vsim.ui.i18n.Messages;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Rectangle2D;
+import java.util.List;
+
+/**
+ * What the «Sistema Game Boy» shows inside its body, in local pixels, upright (mockup 2026-12-21): the title; the
+ * «Temporizador» panel (DIV, TIMA, TMA and TAC's rate); the five interrupt flags with their names, a lit lamp for each
+ * raised one and «← IACK» beside the flag the core took last; the last access to the system's registers in the bus
+ * lines' words and the buttons held. A block of fixed size, centred in the frame: the part's turn only changes where
+ * the pins' names go around it.
+ */
+final class GameBoySystemFace {
+
+    /** The body's size in local pixels. */
+    static final double BODY_WIDTH = GameBoySystemTypes.WIDTH * PainterSupport.UNIT;
+    static final double BODY_HEIGHT = GameBoySystemTypes.HEIGHT * PainterSupport.UNIT;
+    /** The block the content is drawn in, centred in the frame. */
+    static final double CONTENT_WIDTH = 180;
+    static final double CONTENT_HEIGHT = 232;
+    private static final double TITLE_ROW = 8;
+    private static final float TITLE_SIZE = 11f;
+    private static final double TIMER_TOP = 22;
+    private static final double TIMER_HEIGHT = 58;
+    private static final double FIRST_TIMER_ROW = 38;
+    private static final double TIMER_ROW_STEP = 17;
+    private static final double LEFT_LABEL = 10;
+    private static final double LEFT_VALUE = 46;
+    private static final double RIGHT_LABEL = 96;
+    private static final double RIGHT_VALUE = 134;
+    private static final double FLAGS_TOP = 86;
+    private static final double FLAGS_HEIGHT = 102;
+    private static final double FIRST_FLAG_ROW = 30;
+    private static final double FLAG_STEP = 16;
+    private static final double LAMP_COLUMN = 16;
+    private static final double LAMP_RADIUS = 5;
+    private static final double LAMP_GLOW_RADIUS = 8;
+    private static final int LAMP_GLOW_ALPHA = 70;
+    private static final double FLAG_NAME_COLUMN = 28;
+    private static final double ACKNOWLEDGE_COLUMN = 112;
+    private static final double ACCESS_ROW = 204;
+    private static final double BUTTONS_ROW = 224;
+    private static final double NOTES_ROW = 200;
+    private static final double NOTES_STEP = 10;
+    private static final double ROW_LEFT = 2;
+    private static final BasicStroke LAMP_RIM = new BasicStroke(1.2f);
+    private static final GameBoySystemState SAMPLE = new GameBoySystemState(newSystem().state(), 0, false, false,
+            false);
+
+    private GameBoySystemFace() {
+    }
+
+    private static GameBoySystem newSystem() {
+        GameBoySystem system = new GameBoySystem();
+        system.reset(false);
+        return system;
+    }
+
+    /** What the palette and a part nobody simulates show: the system as it is after a reset. */
+    static GameBoySystemState sample() {
+        return SAMPLE;
+    }
+
+    /** The area a face is painted in. */
+    record Frame(double width, double height) {
+    }
+
+    /** Paints the face in {@code frame} for {@code shown}; {@code graphics} is upright, origin at its corner. */
+    static void paint(Graphics2D graphics, String title, Frame frame, GameBoySystemState shown, ColorScheme scheme) {
+        Graphics2D block = (Graphics2D) graphics.create();
+        try {
+            block.translate((frame.width() - CONTENT_WIDTH) / 2, (frame.height() - CONTENT_HEIGHT) / 2);
+            float titleSize = GameBoyCorePanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
+            GameBoyCorePanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
+                    PainterSupport.ALIGN_CENTER, false);
+            timer(block, shown.registers(), scheme);
+            flags(block, shown.registers(), scheme);
+            bottomLines(block, shown, scheme);
+        } finally {
+            block.dispose();
+        }
+    }
+
+    private static void timer(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
+        GameBoyCorePanels.panel(graphics, new Rectangle2D.Double(0, TIMER_TOP, CONTENT_WIDTH, TIMER_HEIGHT),
+                Messages.text("gameBoySystem.face.timer"), scheme);
+        double first = TIMER_TOP + FIRST_TIMER_ROW;
+        double second = first + TIMER_ROW_STEP;
+        labelled(graphics, "DIV", registers.div(), LEFT_LABEL, LEFT_VALUE, first, scheme);
+        labelled(graphics, "TIMA", registers.tima(), RIGHT_LABEL, RIGHT_VALUE, first, scheme);
+        labelled(graphics, "TMA", registers.tma(), LEFT_LABEL, LEFT_VALUE, second, scheme);
+        GameBoyCorePanels.text(graphics, GameBoySystemTexts.rate(registers.tac()), RIGHT_LABEL, second,
+                GameBoyCorePanels.SMALL_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, false);
+    }
+
+    private static void labelled(Graphics2D graphics, String label, int value, double labelX, double valueX,
+                                 double row, ColorScheme scheme) {
+        GameBoyCorePanels.text(graphics, label, labelX, row, GameBoyCorePanels.SMALL_SIZE,
+                GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        GameBoyCorePanels.text(graphics, GameBoySystemTexts.byteText(value), valueX, row,
+                GameBoyCorePanels.VALUE_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, true);
+    }
+
+    private static void flags(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
+        GameBoyCorePanels.panel(graphics, new Rectangle2D.Double(0, FLAGS_TOP, CONTENT_WIDTH, FLAGS_HEIGHT),
+                Messages.text("gameBoySystem.face.flags"), scheme);
+        for (int bit = 0; bit < GameBoySystem.FLAG_COUNT; bit++) {
+            double row = FLAGS_TOP + FIRST_FLAG_ROW + bit * FLAG_STEP;
+            boolean raised = (registers.flags() >> bit & 1) != 0;
+            lamp(graphics, LAMP_COLUMN, row, raised, scheme);
+            GameBoyCorePanels.text(graphics, bit + " " + GameBoySystemTexts.flagName(bit), FLAG_NAME_COLUMN, row,
+                    GameBoyCorePanels.SMALL_SIZE, raised ? scheme.text() : GameBoyCorePanels.dim(scheme),
+                    PainterSupport.ALIGN_LEFT, false);
+            if (registers.lastAcknowledged() == bit) {
+                GameBoyCorePanels.text(graphics, Messages.text("gameBoySystem.acknowledged"), ACKNOWLEDGE_COLUMN,
+                        row, GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.readable(
+                        GameBoyCorePanels.lit(scheme), scheme), PainterSupport.ALIGN_LEFT, false);
+            }
+        }
+    }
+
+    /** A flag's lamp: a glowing disc in the scheme's «1» colour when raised, a dark one when not. */
+    private static void lamp(Graphics2D graphics, double centerX, double centerY, boolean raised,
+                             ColorScheme scheme) {
+        if (raised) {
+            graphics.setColor(PainterSupport.withAlpha(scheme.wireOne(), LAMP_GLOW_ALPHA));
+            graphics.fill(disc(centerX, centerY, LAMP_GLOW_RADIUS));
+        }
+        graphics.setColor(raised ? scheme.wireOne() : scheme.background());
+        graphics.fill(disc(centerX, centerY, LAMP_RADIUS));
+        graphics.setColor(raised ? scheme.componentStroke() : GameBoyCorePanels.dim(scheme));
+        graphics.setStroke(LAMP_RIM);
+        graphics.draw(disc(centerX, centerY, LAMP_RADIUS));
+    }
+
+    private static Ellipse2D disc(double centerX, double centerY, double radius) {
+        return new Ellipse2D.Double(centerX - radius, centerY - radius, 2 * radius, 2 * radius);
+    }
+
+    private static void bottomLines(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+        List<String> notes = GameBoySystemTexts.notes(shown);
+        if (notes.isEmpty()) {
+            String access = GameBoySystemTexts.access(shown.registers().lastAccess());
+            float size = GameBoyCorePanels.fitted(graphics, access, GameBoyCorePanels.SMALL_SIZE + 1, true,
+                    CONTENT_WIDTH - ROW_LEFT);
+            GameBoyCorePanels.text(graphics, access, ROW_LEFT, ACCESS_ROW, size,
+                    accessColor(shown.registers().lastAccess(), scheme), PainterSupport.ALIGN_LEFT, true);
+        } else {
+            noteLines(graphics, notes, scheme);
+        }
+        String buttons = GameBoySystemTexts.buttons(shown.buttons());
+        GameBoyCorePanels.text(graphics, buttons, ROW_LEFT, BUTTONS_ROW,
+                GameBoyCorePanels.fitted(graphics, buttons, GameBoyCorePanels.SMALL_SIZE, false,
+                        CONTENT_WIDTH - ROW_LEFT), GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+    }
+
+    /** The notes about inputs it cannot read, cut into lines that fit, in the problem colour. */
+    private static void noteLines(Graphics2D graphics, List<String> notes, ColorScheme scheme) {
+        List<String> lines = GameBoyCorePanels.wrapped(graphics, String.join(" · ", notes),
+                GameBoyCorePanels.LETTER_SIZE, false, CONTENT_WIDTH - ROW_LEFT);
+        for (int index = 0; index < lines.size(); index++) {
+            GameBoyCorePanels.text(graphics, lines.get(index), ROW_LEFT, NOTES_ROW + index * NOTES_STEP,
+                    GameBoyCorePanels.LETTER_SIZE, GameBoyCorePanels.stopped(scheme), PainterSupport.ALIGN_LEFT,
+                    false);
+        }
+    }
+
+    /** The colour of the last access: the memories' blue for a read, their orange for a write, plain for none. */
+    private static Color accessColor(Access access, ColorScheme scheme) {
+        if (access.kind() == Kind.NONE) {
+            return GameBoyCorePanels.dim(scheme);
+        }
+        return GameBoyCorePanels.readable(access.kind() == Kind.READ ? GameBoyCorePanels.read(scheme)
+                : GameBoyCorePanels.write(scheme), scheme);
+    }
+}

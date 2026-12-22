@@ -67,6 +67,11 @@ public final class GameBoySystem {
         public State {
             Objects.requireNonNull(lastAccess, "lastAccess");
         }
+
+        /** DIV: the counter's top eight bits. */
+        public int div() {
+            return counter >> DIV_SHIFT & BYTE;
+        }
     }
 
     /** IF bit 2: the timer. */
@@ -85,6 +90,8 @@ public final class GameBoySystem {
     private static final int TAC_RATE_MASK = 0x03;
     /** The counter bit TAC's rate picks: 256, 4, 16 and 64 cycles per count. */
     private static final int[] RATE_BITS = {7, 1, 3, 5};
+    /** How many machine cycles TIMA takes to count once, for TAC's rates 00, 01, 10 and 11. */
+    private static final int[] CYCLES_PER_COUNT = {256, 4, 16, 64};
     private static final int SELECT_MASK = 0x30;
     private static final int SELECT_DIRECTIONS = 0x10;
     private static final int SELECT_BUTTONS = 0x20;
@@ -107,6 +114,11 @@ public final class GameBoySystem {
     private int requested;
     private Access lastAccess = Access.NONE;
     private int lastAcknowledged = -1;
+
+    /** How many machine cycles TIMA takes to count once at the rate {@code tac} (bits 1–0) picks. */
+    public static int cyclesPerCount(int tac) {
+        return CYCLES_PER_COUNT[tac & TAC_RATE_MASK];
+    }
 
     /** Whether the system answers at {@code address}: only its own registers. */
     public static boolean answers(int address) {
@@ -230,7 +242,7 @@ public final class GameBoySystem {
 
     /** DIV: the divider's top eight bits. */
     public int div() {
-        return counter >> DIV_SHIFT & BYTE;
+        return state().div();
     }
 
     /** The timer's counter. */
