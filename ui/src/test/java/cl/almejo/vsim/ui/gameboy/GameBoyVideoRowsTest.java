@@ -34,8 +34,8 @@ import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * What Propiedades shows for a «Video Game Boy»: its face, the legend of its colours and the inspector with only the
- * «Registros» tab (FF40–FF4B, value and meaning; the viewers are a later task), and the face's accessible name.
+ * What Propiedades shows for a «Video Game Boy»: its face, the legend of its colours and the inspector with its
+ * tabs («Registros»: FF40–FF4B, value and meaning; the viewers have their own test), and the face's accessible name.
  */
 class GameBoyVideoRowsTest {
 
@@ -138,13 +138,16 @@ class GameBoyVideoRowsTest {
     }
 
     @Test
-    void theVideoGetsItsFaceTheLegendAndOnlyTheRegistersTab() {
+    void theVideoGetsItsFaceTheLegendAndTheFourTabs() {
         Recorder recorder = rowsOf(video());
 
         assertThat(recorder.sections).containsExactly("Estado del video", "Colores", "Inspector");
         JTabbedPane tabs = named(recorder, GameBoyVideoRows.TABS_NAME, JTabbedPane.class);
-        assertThat(tabs.getTabCount()).isOne();
+        assertThat(tabs.getTabCount()).isEqualTo(4);
         assertThat(tabs.getTitleAt(0)).isEqualTo("Registros");
+        assertThat(tabs.getTitleAt(1)).isEqualTo("Fichas");
+        assertThat(tabs.getTitleAt(2)).isEqualTo("Fondo");
+        assertThat(tabs.getTitleAt(3)).isEqualTo("Sprites");
         assertThat(labels(named(recorder, GameBoyVideoRows.LEGEND_NAME, JComponent.class)))
                 .contains("Línea actual (LY)", "Lectura del bus (RD o DMA)", "Escritura en el bus (WR)",
                         "Acceso bloqueado", "Pedido de interrupción");

@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.VisibleState.GameBoyVideoPartState;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideo;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
+import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
@@ -34,8 +35,8 @@ import java.util.function.Supplier;
 
 /**
  * What «Propiedades» shows for a «Video Game Boy» (mockup 2026-12-21): its face, live and the same as the part draws,
- * the legend of every colour it uses, and the inspector's tabs. Only «Registros» for now (FF40–FF4B, their value and
- * what they mean); the viewers of the tiles, the background and the sprites are a later task.
+ * the legend of every colour it uses, and the inspector's tabs: «Registros» (FF40–FF4B, their value and what they
+ * mean) and the viewers of the tiles, the background and the sprites.
  */
 public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
 
@@ -94,6 +95,11 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         JTabbedPane tabs = new JTabbedPane();
         tabs.setName(TABS_NAME);
         tabs.addTab(Messages.text("gameBoyVideo.inspector.registersTab"), new RegistersTable(component.id()));
+        Supplier<GameBoyVideoState> video = () -> stateOf(component.id()).video();
+        tabs.addTab(Messages.text("gameBoyVideo.inspector.tilesTab"), new GameBoyTilesTab(video, sources.scheme()));
+        tabs.addTab(Messages.text("gameBoyVideo.inspector.mapTab"), new GameBoyBackgroundTab(video, sources.scheme()));
+        tabs.addTab(Messages.text("gameBoyVideo.inspector.spritesTab"), new GameBoySpritesTab(video,
+                sources.scheme()));
         rows.addWide(tabs);
     }
 

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.computer.gameboy;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.function.IntUnaryOperator;
 
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyTiles.TILE_SIZE;
 
@@ -20,10 +21,10 @@ final class GameBoySprites {
     static final int BYTES_EACH = 4;
     static final int Y_OFFSET = 16;
     static final int X_OFFSET = 8;
-    private static final int BEHIND_BACKGROUND = 0x80;
-    private static final int Y_FLIP = 0x40;
-    private static final int X_FLIP = 0x20;
-    private static final int SECOND_PALETTE = 0x10;
+    static final int BEHIND_BACKGROUND = 0x80;
+    static final int Y_FLIP = 0x40;
+    static final int X_FLIP = 0x20;
+    static final int SECOND_PALETTE = 0x10;
     private static final int TALL = 2 * TILE_SIZE;
     private static final int EVEN_TILE = 0xFE;
     private static final int WIDTH = GameBoyLinePixels.WIDTH;
@@ -41,10 +42,15 @@ final class GameBoySprites {
 
     /** The OAM numbers of the sprites on {@code line}, at most ten, in OAM order. */
     static int[] onLine(SharedBytes oam, int line, int height) {
+        return onLine((IntUnaryOperator) oam::get, line, height);
+    }
+
+    /** The same, reading the OAM through {@code oamByte}. */
+    static int[] onLine(IntUnaryOperator oamByte, int line, int height) {
         int[] found = new int[PER_LINE];
         int count = 0;
         for (int sprite = 0; sprite < COUNT && count < PER_LINE; sprite++) {
-            int top = oam.get(sprite * BYTES_EACH) - Y_OFFSET;
+            int top = oamByte.applyAsInt(sprite * BYTES_EACH) - Y_OFFSET;
             if (line >= top && line < top + height) {
                 found[count++] = sprite;
             }
@@ -73,6 +79,22 @@ final class GameBoySprites {
                 .mapToInt(Integer::intValue).toArray();
     }
 
+    /** What decides which tile pixel a sprite pixel shows: the tile byte, the attribute byte and the height (8 or 16). */
+    record Shape(int tile, int attributes, int height) {
+    }
+
+    /**
+     * The colour number (0 = transparent) of the pixel {@code pixel} of row {@code row} of a sprite as it is drawn:
+     * after the flips, and with an 8 × 16 sprite on its even tile and the next one.
+     */
+    static int pixelColour(IntUnaryOperator vramByte, Shape shape, int row, int pixel) {
+        int drawnRow = (shape.attributes() & Y_FLIP) != 0 ? shape.height() - 1 - row : row;
+        int tile = shape.height() == TALL ? shape.tile() & EVEN_TILE : shape.tile();
+        int start = GameBoyTiles.tileStart(tile, true) + (drawnRow / TILE_SIZE) * GameBoyTiles.BYTES_PER_TILE;
+        int tileColumn = (shape.attributes() & X_FLIP) != 0 ? TILE_SIZE - 1 - pixel : pixel;
+        return GameBoyTiles.colour(vramByte, start, drawnRow % TILE_SIZE, tileColumn);
+    }
+
     /**
      * One sprite: a pixel already taken by a sprite in front stays; a non-transparent one takes it, even when it
      * then hides behind the background (so a sprite behind it cannot show through, as on a DMG).
@@ -83,19 +105,15 @@ final class GameBoySprites {
         int left = oam.get(base + 1) - X_OFFSET;
         int attributes = oam.get(base + 3);
         int row = line - (oam.get(base) - Y_OFFSET);
-        if ((attributes & Y_FLIP) != 0) {
-            row = height - 1 - row;
-        }
-        int tile = height == TALL ? oam.get(base + 2) & EVEN_TILE : oam.get(base + 2);
-        int start = GameBoyTiles.tileStart(tile, true) + (row / TILE_SIZE) * GameBoyTiles.BYTES_PER_TILE;
+        Shape shape = new Shape(oam.get(base + 2), attributes, height);
+        IntUnaryOperator vramByte = vram::get;
         int palette = (attributes & SECOND_PALETTE) != 0 ? registers.obp1() : registers.obp0();
         for (int pixel = 0; pixel < TILE_SIZE; pixel++) {
             int column = left + pixel;
             if (column < 0 || column >= WIDTH || layers.taken()[column]) {
                 continue;
             }
-            int tileColumn = (attributes & X_FLIP) != 0 ? TILE_SIZE - 1 - pixel : pixel;
-            int colour = GameBoyTiles.colour(vram, start, row % TILE_SIZE, tileColumn);
+            int colour = pixelColour(vramByte, shape, row, pixel);
             if (colour == TRANSPARENT) {
                 continue;
             }
