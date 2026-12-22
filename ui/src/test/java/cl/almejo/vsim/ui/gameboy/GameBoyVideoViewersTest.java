@@ -411,6 +411,22 @@ class GameBoyVideoViewersTest {
     }
 
     @Test
+    void theSpritesNumbersAreWrittenInTheTextColour() {
+        GameBoySpriteList list = new GameBoySpriteList(shown::get, () -> scheme);
+        list.setSize(list.getPreferredSize());
+
+        BufferedImage image = paint(list);
+
+        boolean written = false;
+        for (int x = list.columnLeft(2); x < list.columnLeft(3); x++) {
+            for (int y = 0; y < list.rowHeight(); y++) {
+                written |= image.getRGB(x, y) == scheme.text().getRGB();
+            }
+        }
+        assertThat(written).isTrue();
+    }
+
+    @Test
     void theSpriteListRedrawsOnlyWhenWhatItShowsChanges() {
         GameBoySpriteList list = new GameBoySpriteList(shown::get, () -> scheme);
         int before = list.redraws();

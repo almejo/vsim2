@@ -134,6 +134,7 @@ final class GameBoySpriteList extends GameBoyRowList {
             painter.setColor(colors.text());
             painter.drawString(String.valueOf(number), columnLeft(0), baseline);
             paintPicture(painter, pictures.get(number), columnLeft(1), top + UIScale.scale(PADDING));
+            painter.setColor(colors.text());
             painter.drawString(String.valueOf(sprite.y()), columnLeft(2), baseline);
             painter.drawString(String.valueOf(sprite.x()), columnLeft(3), baseline);
             painter.drawString(String.format("%02X", sprite.tile()), columnLeft(4), baseline);
