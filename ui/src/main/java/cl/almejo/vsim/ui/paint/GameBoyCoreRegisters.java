@@ -24,7 +24,7 @@ final class GameBoyCoreRegisters {
     /** The panels' top in a wide face (under the instruction panel), the registers' size and the right column's. */
     private static final double TOP = GameBoyCoreFace.WIDE_PANELS_TOP;
     private static final double REGISTERS_WIDTH = 190;
-    private static final double REGISTERS_HEIGHT = 126;
+    static final double REGISTERS_HEIGHT = 126;
     private static final double COLUMN_GAP = 10;
     private static final double RIGHT_WIDTH = 140;
     private static final double FLAGS_HEIGHT = 58;

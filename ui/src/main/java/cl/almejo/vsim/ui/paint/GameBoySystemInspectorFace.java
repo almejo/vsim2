@@ -10,9 +10,10 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 
 /**
- * The face of the «Sistema Game Boy» for «Propiedades»: the very panels the part draws (so what the inspector shows
- * is what the part shows) without the body and the pins, and the colours they use, so the legend can explain each
- * one. Colours come from the scheme each time they are asked for, never kept.
+ * What Propiedades draws of a «Sistema Game Boy»: the chip's contents, the very panels and lines the part draws,
+ * without the chip around them (no body, no pins, no title), the way it draws the video's (the user, 2026-12-22); and
+ * the colours they use, so the legend can explain each one. Colours come from the scheme each time they are asked
+ * for, never kept.
  */
 public final class GameBoySystemInspectorFace {
 
@@ -20,6 +21,11 @@ public final class GameBoySystemInspectorFace {
     public enum Meaning {
         FLAG, ACKNOWLEDGED, READ, WRITE, PROBLEM
     }
+
+    /** The air around the content, so the panels' frames are never cut. */
+    private static final double MARGIN = 2;
+    private static final double WIDTH = GameBoySystemFace.CONTENT_WIDTH + 2 * MARGIN;
+    private static final double HEIGHT = GameBoySystemFace.CONTENT_BOTTOM - GameBoySystemFace.TIMER_TOP + 2 * MARGIN;
 
     private GameBoySystemInspectorFace() {
     }
@@ -35,9 +41,9 @@ public final class GameBoySystemInspectorFace {
         };
     }
 
-    /** The face's size in pixels at scale 1: the part's body. */
+    /** The face's size in pixels at scale 1: the content and a little air around it. */
     public static Dimension size() {
-        return new Dimension((int) GameBoySystemFace.BODY_WIDTH, (int) GameBoySystemFace.BODY_HEIGHT);
+        return new Dimension((int) Math.ceil(WIDTH), (int) Math.ceil(HEIGHT));
     }
 
     /**
@@ -46,7 +52,7 @@ public final class GameBoySystemInspectorFace {
      * whole face, so that it is never cut.
      */
     public static double scaleFor(int availableWidth, double interfaceScale) {
-        return Math.min(interfaceScale, availableWidth / GameBoySystemFace.BODY_WIDTH);
+        return Math.min(interfaceScale, availableWidth / WIDTH);
     }
 
     /** What a part nobody simulates shows: the system as it is after a reset. */
@@ -54,11 +60,16 @@ public final class GameBoySystemInspectorFace {
         return GameBoySystemFace.sample();
     }
 
-    /** Paints the face with {@code title} on top, at the graphics' scale. */
-    public static void paint(Graphics2D graphics, String title, VisibleState state, ColorScheme scheme) {
+    /** Paints the content, at the graphics' scale. */
+    public static void paint(Graphics2D graphics, VisibleState state, ColorScheme scheme) {
         GameBoySystemState shown = state instanceof GameBoySystemState system ? system : GameBoySystemFace.sample();
-        GameBoySystemFace.paint(graphics, title, new GameBoySystemFace.Frame(GameBoySystemFace.BODY_WIDTH,
-                GameBoySystemFace.BODY_HEIGHT), shown, scheme);
+        Graphics2D content = (Graphics2D) graphics.create();
+        try {
+            content.translate(MARGIN, MARGIN - GameBoySystemFace.TIMER_TOP);
+            GameBoySystemFace.paintContent(content, shown, scheme);
+        } finally {
+            content.dispose();
+        }
     }
 
     /**

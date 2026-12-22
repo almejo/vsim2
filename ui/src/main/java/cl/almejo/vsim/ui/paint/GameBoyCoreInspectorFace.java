@@ -10,9 +10,11 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 
 /**
- * The face of the «Núcleo Game Boy (SM83)» for «Propiedades»: the very panels the part draws (so what the inspector
- * shows is what the part shows) without the body and the pins, always in full, and the colours they use, so the legend
- * can explain each one. Colours come from the scheme each time they are asked for, never kept.
+ * What Propiedades draws of a «Núcleo Game Boy (SM83)»: the chip's contents, the very panels the part draws, always
+ * in full, without the chip around them (no body, no pins, no title, no room for the pins' names), the way it draws
+ * the video's (the user, 2026-12-22: «se ve el contenido útil sin el envoltorio, no parece solo una copia»); and the
+ * colours they use, so the legend can explain each one. Colours come from the scheme each time they are asked for,
+ * never kept.
  */
 public final class GameBoyCoreInspectorFace {
 
@@ -21,6 +23,11 @@ public final class GameBoyCoreInspectorFace {
         CHANGED, READ, WRITE, FLAG, STOPPED
     }
 
+    /** The air around the panels, so their frames are never cut. */
+    private static final double MARGIN = 2;
+    private static final double WIDTH = GameBoyCoreFace.BODY_WIDTH - 2 * GameBoyCoreFace.PANELS_LEFT + 2 * MARGIN;
+    private static final double HEIGHT = GameBoyCoreFace.WIDE_PANELS_BOTTOM - GameBoyCoreFace.INSTRUCTION_TOP
+            + 2 * MARGIN;
     private static final int BYTE_DIGITS = 2;
     private static final int WORD_DIGITS = 4;
 
@@ -38,9 +45,9 @@ public final class GameBoyCoreInspectorFace {
         };
     }
 
-    /** The face's size in pixels at scale 1: the part's full body. */
+    /** The face's size in pixels at scale 1: the panels of a full face and a little air around them. */
     public static Dimension size() {
-        return new Dimension((int) GameBoyCoreFace.BODY_WIDTH, (int) GameBoyCoreFace.FULL_HEIGHT);
+        return new Dimension((int) Math.ceil(WIDTH), (int) Math.ceil(HEIGHT));
     }
 
     /**
@@ -49,14 +56,20 @@ public final class GameBoyCoreInspectorFace {
      * whole face, so that it is never cut.
      */
     public static double scaleFor(int availableWidth, double interfaceScale) {
-        return Math.min(interfaceScale, availableWidth / GameBoyCoreFace.BODY_WIDTH);
+        return Math.min(interfaceScale, availableWidth / WIDTH);
     }
 
-    /** Paints the full face with {@code title} on top, at the graphics' scale, the bus lines always shown. */
-    public static void paint(Graphics2D graphics, String title, VisibleState state, ColorScheme scheme) {
+    /** Paints the panels of the full face, at the graphics' scale, the bus lines always shown. */
+    public static void paint(Graphics2D graphics, VisibleState state, ColorScheme scheme) {
         GameBoyCoreState shown = state instanceof GameBoyCoreState core ? core : GameBoyCoreFace.sample();
-        GameBoyCoreFace.paint(graphics, title, new GameBoyCoreFace.Frame(GameBoyCoreFace.BODY_WIDTH,
-                GameBoyCoreFace.FULL_HEIGHT, true, true), shown, scheme);
+        Graphics2D panels = (Graphics2D) graphics.create();
+        try {
+            panels.translate(MARGIN - GameBoyCoreFace.PANELS_LEFT, MARGIN - GameBoyCoreFace.INSTRUCTION_TOP);
+            GameBoyCoreFace.paintPanels(panels, new GameBoyCoreFace.Frame(GameBoyCoreFace.BODY_WIDTH,
+                    GameBoyCoreFace.FULL_HEIGHT, true, true), shown, scheme);
+        } finally {
+            panels.dispose();
+        }
     }
 
     /**

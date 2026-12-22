@@ -51,6 +51,8 @@ final class GameBoySystemFace {
     private static final double ACKNOWLEDGE_COLUMN = 112;
     private static final double ACCESS_ROW = 204;
     private static final double BUTTONS_ROW = 224;
+    /** The bottom of the lowest line, the buttons'. */
+    static final double CONTENT_BOTTOM = BUTTONS_ROW + GameBoyCorePanels.SMALL_SIZE / 2;
     private static final double NOTES_ROW = 200;
     private static final double NOTES_STEP = 10;
     private static final double ROW_LEFT = 2;
@@ -84,12 +86,20 @@ final class GameBoySystemFace {
             float titleSize = GameBoyCorePanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
             GameBoyCorePanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
                     PainterSupport.ALIGN_CENTER, false);
-            timer(block, shown.registers(), scheme);
-            flags(block, shown.registers(), scheme);
-            bottomLines(block, shown, scheme);
+            paintContent(block, shown, scheme);
         } finally {
             block.dispose();
         }
+    }
+
+    /**
+     * Paints what the system holds, without the title: what Propiedades shows. It takes {@link #CONTENT_WIDTH} across
+     * and {@link #TIMER_TOP} … {@link #CONTENT_BOTTOM} down.
+     */
+    static void paintContent(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+        timer(graphics, shown.registers(), scheme);
+        flags(graphics, shown.registers(), scheme);
+        bottomLines(graphics, shown, scheme);
     }
 
     private static void timer(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {

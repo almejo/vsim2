@@ -12,7 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JLabel;
-import javax.swing.JTextArea;
+import javax.swing.JTable;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
@@ -21,7 +21,10 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The inspector's view of the «RAM alta interna»: a hex dump like a memory's and IE with its five bits named. */
+/**
+ * The inspector's view of the «RAM alta interna»: a grid like the memories' (an address column, a header with the
+ * byte columns, a cell per byte), all of it at once, live and read-only, and IE with its five bits named.
+ */
 class GameBoyCoreHighRamPanelTest {
 
     private final AtomicReference<VisibleState> shown = new AtomicReference<>(VisibleState.NONE);
@@ -51,16 +54,55 @@ class GameBoyCoreHighRamPanelTest {
         return texts;
     }
 
+    private static JTable grid(GameBoyCoreHighRamPanel panel) {
+        return (JTable) find(panel, GameBoyCoreHighRamPanel.GRID_NAME);
+    }
+
     @Test
-    void theDumpHasEightBytesARowFromFF80AndTheLastRowStopsBeforeIe() {
-        Sm83HighRam highRam = Sm83HighRam.empty().with(0xFF80, 0x3C).with(0xFF85, 0xAB).with(0xFFFE, 0x77)
-                .with(0xFFFF, 0x1F);
+    void theGridHasEightBytesARowFromFF80AndTheLastRowStopsBeforeIe() {
+        shown.set(withHighRam(Sm83HighRam.empty().with(0xFF80, 0x3C).with(0xFF85, 0xAB).with(0xFFFE, 0x77)
+                .with(0xFFFF, 0x1F)));
 
-        String[] rows = GameBoyCoreHighRamPanel.dumpOf(highRam).split("\n");
+        JTable grid = grid(new GameBoyCoreHighRamPanel(shown::get));
 
-        assertThat(rows).hasSize(16);
-        assertThat(rows[0]).isEqualTo("FF80  3C 00 00 00 00 AB 00 00");
-        assertThat(rows[15]).isEqualTo("FFF8  00 00 00 00 00 00 77");
+        assertThat(grid.getRowCount()).isEqualTo(16);
+        assertThat(grid.getColumnCount()).isEqualTo(9);
+        assertThat(grid.getValueAt(0, 0)).isEqualTo("FF80");
+        assertThat(grid.getValueAt(0, 1)).isEqualTo("3C");
+        assertThat(grid.getValueAt(0, 6)).isEqualTo("AB");
+        assertThat(grid.getValueAt(15, 0)).isEqualTo("FFF8");
+        assertThat(grid.getValueAt(15, 7)).isEqualTo("77");
+        assertThat(grid.getValueAt(15, 8)).isEqualTo("");
+    }
+
+    @Test
+    void theHeaderNamesTheByteColumnsLikeAMemorysGrid() {
+        JTable grid = grid(new GameBoyCoreHighRamPanel(shown::get));
+
+        assertThat(grid.getColumnName(0)).isEmpty();
+        assertThat(grid.getColumnName(1)).isEqualTo("0");
+        assertThat(grid.getColumnName(8)).isEqualTo("7");
+        assertThat(find(new GameBoyCoreHighRamPanel(shown::get), GameBoyCoreHighRamPanel.HEADER_NAME)).isNotNull();
+    }
+
+    @Test
+    void nothingInTheGridCanBeEdited() {
+        JTable grid = grid(new GameBoyCoreHighRamPanel(shown::get));
+
+        for (int row = 0; row < grid.getRowCount(); row++) {
+            for (int column = 0; column < grid.getColumnCount(); column++) {
+                assertThat(grid.isCellEditable(row, column)).isFalse();
+            }
+        }
+    }
+
+    @Test
+    void theWholeGridFitsWithoutScrolling() {
+        GameBoyCoreHighRamPanel panel = new GameBoyCoreHighRamPanel(shown::get);
+        JTable grid = grid(panel);
+
+        assertThat(grid.getPreferredSize().height).isEqualTo(grid.getRowCount() * grid.getRowHeight());
+        assertThat(grid.getParent()).isNotInstanceOf(javax.swing.JViewport.class);
     }
 
     @Test
@@ -68,9 +110,7 @@ class GameBoyCoreHighRamPanelTest {
         shown.set(withHighRam(Sm83HighRam.empty().with(0xFF90, 0x42).with(0xFFFF, 0b00101)));
         GameBoyCoreHighRamPanel panel = new GameBoyCoreHighRamPanel(shown::get);
 
-        JTextArea dump = (JTextArea) find(panel, GameBoyCoreHighRamPanel.DUMP_NAME);
-
-        assertThat(dump.getText()).contains("FF90  42 00");
+        assertThat(grid(panel).getValueAt(2, 1)).isEqualTo("42");
         assertThat(labels(panel)).contains("IE, interrupciones habilitadas (FFFF)", "bit 0 · VBlank: sí",
                 "bit 1 · LCD (STAT): no", "bit 2 · Temporizador: sí", "bit 3 · Serie: no", "bit 4 · Botones: no");
     }
@@ -84,7 +124,7 @@ class GameBoyCoreHighRamPanelTest {
 
         panel.refresh();
 
-        assertThat(((JTextArea) find(panel, GameBoyCoreHighRamPanel.DUMP_NAME)).getText()).contains("FF80  00 09");
+        assertThat(grid(panel).getValueAt(0, 2)).isEqualTo("09");
         assertThat(labels(panel)).contains("bit 4 · Buttons: yes", "bit 0 · VBlank: no");
     }
 
@@ -96,7 +136,7 @@ class GameBoyCoreHighRamPanelTest {
         shown.set(VisibleState.NONE);
         panel.refresh();
 
-        assertThat(((JTextArea) find(panel, GameBoyCoreHighRamPanel.DUMP_NAME)).getText()).contains("FF80  11");
+        assertThat(grid(panel).getValueAt(0, 1)).isEqualTo("11");
     }
 
     private static Component find(Container root, String name) {

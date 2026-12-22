@@ -44,10 +44,12 @@ final class GameBoyCoreFace {
     /** A face narrower than this stacks its panels. */
     private static final double WIDE_FROM = 300;
     private static final double SIDE_ROOM = 62;
+    /** Where the panels start in a wide face: the room for the pins' names is left of it. */
+    static final double PANELS_LEFT = SIDE_ROOM;
     private static final double STACKED_SIDE = 10;
     private static final double TITLE_ROW = 13;
     private static final double STACKED_TITLE_ROW = LABEL_STRIP + 8;
-    private static final double INSTRUCTION_TOP = 26;
+    static final double INSTRUCTION_TOP = 26;
     private static final double STACKED_INSTRUCTION_TOP = STACKED_TITLE_ROW + 12;
     private static final double PANEL_GAP = 6;
     /**
@@ -78,6 +80,8 @@ final class GameBoyCoreFace {
     private static final double NOTES_TITLE_ROOM = 90;
     /** Where the registers' panels start in a wide face: under the instruction panel. */
     static final double WIDE_PANELS_TOP = INSTRUCTION_TOP + WIDE_HEIGHT + WIDE_PANELS_GAP;
+    /** The bottom of the registers' panels in a wide face: the lowest thing it draws. */
+    static final double WIDE_PANELS_BOTTOM = WIDE_PANELS_TOP + GameBoyCoreRegisters.REGISTERS_HEIGHT;
     /** The room the title leaves free of the face's width, and the notes' distance from a wide panel's right edge. */
     private static final double TITLE_MARGIN = 8;
     private static final double NOTE_RIGHT_MARGIN = 8;
@@ -145,6 +149,15 @@ final class GameBoyCoreFace {
                 frame.width() - TITLE_MARGIN);
         GameBoyCorePanels.text(graphics, title, frame.width() / 2, frame.stacked() ? STACKED_TITLE_ROW : TITLE_ROW,
                 titleSize, scheme.text(), PainterSupport.ALIGN_CENTER, false);
+        paintPanels(graphics, frame, shown, scheme);
+    }
+
+    /**
+     * Paints the panels of the face in {@code frame}, without the title: what Propiedades shows. In a wide frame they
+     * take {@link #PANELS_LEFT} … width − {@link #PANELS_LEFT} across and {@link #INSTRUCTION_TOP} …
+     * {@link #WIDE_PANELS_BOTTOM} down.
+     */
+    static void paintPanels(Graphics2D graphics, Frame frame, GameBoyCoreState shown, ColorScheme scheme) {
         double left = frame.stacked() ? STACKED_SIDE : SIDE_ROOM;
         Content content = content(graphics, frame, shown, frame.width() - 2 * left);
         Rectangle2D panel = new Rectangle2D.Double(left, frame.stacked() ? STACKED_INSTRUCTION_TOP : INSTRUCTION_TOP,

@@ -30,8 +30,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * What «Propiedades» shows for a «Núcleo Game Boy (SM83)»: its face in full, the same as the part draws and live, and a
- * legend that says what every colour of it means (changed this cycle, read, write, flag at 1, stopped).
+ * What «Propiedades» shows for a «Núcleo Game Boy (SM83)»: its contents live (the panels the part draws, in full,
+ * without the chip around them), the «RAM alta interna» when it has one, and a legend that says what every colour of
+ * it means (changed this cycle, read, write, flag at 1, stopped).
  */
 public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
 
@@ -208,8 +209,7 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
             VisibleState shown = state();
             double scale = GameBoyCoreInspectorFace.scaleFor(getWidth(), UIScale.scale(1f));
             painter.scale(scale, scale);
-            GameBoyCoreInspectorFace.paint(painter, Messages.text("gameBoyCore.inspector.section"), shown,
-                    scheme.get());
+            GameBoyCoreInspectorFace.paint(painter, shown, scheme.get());
             painter.dispose();
         }
     }

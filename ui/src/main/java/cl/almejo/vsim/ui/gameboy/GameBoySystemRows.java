@@ -38,9 +38,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * What «Propiedades» shows for a «Sistema Game Boy»: its face in full, live, a legend of its colours, the registers
- * (FF00, FF04–FF07, FF0F, FF50) with their value and what it means now, the five flags and a line saying that IE
- * lives in the core.
+ * What «Propiedades» shows for a «Sistema Game Boy»: its contents live (the panels the part draws, without the chip
+ * around them), a legend of its colours, the registers (FF00, FF04–FF07, FF0F, FF50) with their value and what it
+ * means now, the five flags and a line saying that IE lives in the core.
  */
 public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
 
@@ -280,8 +280,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
             painter.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             double scale = GameBoySystemInspectorFace.scaleFor(getWidth(), UIScale.scale(1f));
             painter.scale(scale, scale);
-            GameBoySystemInspectorFace.paint(painter, Messages.text("gameBoySystem.inspector.section"),
-                    stateOf(componentId), scheme.get());
+            GameBoySystemInspectorFace.paint(painter, stateOf(componentId), scheme.get());
             painter.dispose();
         }
     }
