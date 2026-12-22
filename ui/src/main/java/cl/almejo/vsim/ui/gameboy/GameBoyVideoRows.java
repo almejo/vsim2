@@ -77,7 +77,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         rows.addSection(Messages.text("gameBoyVideo.inspector.legend"));
         rows.addWide(legend());
         rows.addSection(Messages.text("gameBoyVideo.inspector.tabs"));
-        JTabbedPane tabs = new JTabbedPane();
+        JTabbedPane tabs = new GameBoyInspectorTabs();
         tabs.setName(TABS_NAME);
         tabs.addTab(Messages.text("gameBoyVideo.inspector.registersTab"), new RegistersTable(component.id()));
         Supplier<GameBoyVideoState> video = () -> stateOf(component.id()).video();
