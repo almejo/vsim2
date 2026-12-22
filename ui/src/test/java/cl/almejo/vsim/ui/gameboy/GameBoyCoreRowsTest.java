@@ -220,7 +220,7 @@ class GameBoyCoreRowsTest {
         Component part = placeLabelled("");
         GameBoyCoreState released = new GameBoyCoreState(after(0x00, 0).state(), 0, Sm83Access.none(1), false, false,
                 false, true, false);
-        GameBoyCoreRows.Face face = faceOf(part, released);
+        GameBoyInspectorFaceView face = faceOf(part, released);
 
         face.refresh();
 
@@ -296,13 +296,13 @@ class GameBoyCoreRowsTest {
     private static final String TYPE_NAME = "Núcleo Game Boy (SM83)";
 
     /** The face of {@code part}, drawn from {@code stateOfPart}. */
-    private GameBoyCoreRows.Face faceOf(Component part, VisibleState stateOfPart) {
+    private GameBoyInspectorFaceView faceOf(Component part, VisibleState stateOfPart) {
         shown.set(stateOfPart);
         rows = new GameBoyCoreRows(openDocument, scheme::get, opened -> new SimulationSnapshot(0, 0, 0, true,
                 Map.of(), Map.of(part.id().value(), shown.get()), List.of(), Optional.empty()));
         Recorder recorder = new Recorder();
         rows.addRows(part, recorder);
-        return (GameBoyCoreRows.Face) recorder.wide.stream()
+        return (GameBoyInspectorFaceView) recorder.wide.stream()
                 .filter(component -> GameBoyCoreRows.FACE_NAME.equals(component.getName())).findFirst()
                 .orElseThrow();
     }
@@ -335,7 +335,7 @@ class GameBoyCoreRowsTest {
     @Test
     void theAccessibleNameSaysTheTypeThenTheLabelThenTheState() {
         Component part = placeLabelled("CPU principal");
-        GameBoyCoreRows.Face face = faceOf(part, after(0x3E, 0x48));
+        GameBoyInspectorFaceView face = faceOf(part, after(0x3E, 0x48));
 
         face.refresh();
 
@@ -347,7 +347,7 @@ class GameBoyCoreRowsTest {
     @Test
     void withoutALabelTheAccessibleNameGoesFromTheTypeToTheState() {
         Component part = placeLabelled("");
-        GameBoyCoreRows.Face face = faceOf(part, after(0x00, 0));
+        GameBoyInspectorFaceView face = faceOf(part, after(0x00, 0));
 
         face.refresh();
 
@@ -357,7 +357,7 @@ class GameBoyCoreRowsTest {
     @Test
     void aStoppedCoreSaysItIsStoppedAndWhy() {
         Component part = placeLabelled("CPU principal");
-        GameBoyCoreRows.Face face = faceOf(part, after(0xD3, 0));
+        GameBoyInspectorFaceView face = faceOf(part, after(0xD3, 0));
 
         face.refresh();
 
@@ -367,7 +367,7 @@ class GameBoyCoreRowsTest {
 
     @Test
     void askingForTheAccessibleContextChangesNothingTheTimerDoes() {
-        GameBoyCoreRows.Face face = faceOf(placeLabelled(""), after(0x00, 0));
+        GameBoyInspectorFaceView face = faceOf(placeLabelled(""), after(0x00, 0));
         face.refresh();
         String atTheTimer = face.getAccessibleContext().getAccessibleName();
 
@@ -382,7 +382,7 @@ class GameBoyCoreRowsTest {
     void theAccessibleNameInEnglishFollowsTheBundle() {
         Messages.initialize(Locale.ENGLISH);
         Component part = placeLabelled("Main CPU");
-        GameBoyCoreRows.Face face = faceOf(part, after(0xD3, 0));
+        GameBoyInspectorFaceView face = faceOf(part, after(0xD3, 0));
 
         face.refresh();
 
@@ -414,8 +414,9 @@ class GameBoyCoreRowsTest {
         face.setSize(narrow, face.getPreferredSize().height);
 
         assertThat(face.getPreferredSize().height).isEqualTo(GameBoyCoreInspectorFace.size().height / 2);
-        assertThat(GameBoyCoreInspectorFace.scaleFor(narrow, 1)).isEqualTo(0.5);
-        assertThat(GameBoyCoreInspectorFace.scaleFor(narrow * 4, 1)).isEqualTo(1);
+        int faceWidth = GameBoyCoreInspectorFace.size().width;
+        assertThat(GameBoyInspectorFaceView.scaleFor(narrow, 1, faceWidth)).isEqualTo(0.5);
+        assertThat(GameBoyInspectorFaceView.scaleFor(narrow * 4, 1, faceWidth)).isEqualTo(1);
     }
 
     @Test

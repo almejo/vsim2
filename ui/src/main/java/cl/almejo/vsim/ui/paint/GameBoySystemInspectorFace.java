@@ -46,15 +46,6 @@ public final class GameBoySystemInspectorFace {
         return new Dimension((int) Math.ceil(WIDTH), (int) Math.ceil(HEIGHT));
     }
 
-    /**
-     * How much the face is scaled in a panel {@code availableWidth} pixels wide when the interface is at
-     * {@code interfaceScale} (1 at 100 %): the interface's own scale, or less when the panel is too narrow for the
-     * whole face, so that it is never cut.
-     */
-    public static double scaleFor(int availableWidth, double interfaceScale) {
-        return Math.min(interfaceScale, availableWidth / WIDTH);
-    }
-
     /** What a part nobody simulates shows: the system as it is after a reset. */
     public static VisibleState sampleState() {
         return GameBoySystemFace.sample();

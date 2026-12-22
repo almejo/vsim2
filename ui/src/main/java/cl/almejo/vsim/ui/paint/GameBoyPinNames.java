@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
-import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
@@ -17,16 +16,18 @@ import java.util.List;
 import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
 
 /**
- * The pins' names of the «Núcleo Game Boy (SM83)» and of the «Video Game Boy» with their width («DI[8]») just inside
+ * The pins' names of the Game Boy parts (the core, the video and the system) with their width («DI[8]») just inside
  * the body, and the clock's triangle on CLK, painted in the face's upright frame wherever the part's turn put each
  * pin: beside it on the left or right edge, along the top or bottom edge of a part turned a quarter, where
  * neighbouring names that would touch go on a second line so that every one reads.
  */
-final class GameBoyCorePinNames {
+final class GameBoyPinNames {
 
     private static final double INSET = 7;
     /** How near an edge of the frame a pin is to be on it, in pixels (the transforms are not exact). */
     private static final double ON_EDGE = 0.5;
+    /** The clock's name, the same in every Game Boy part. */
+    private static final String CLOCK = "CLK";
     private static final double CLOCK_TRIANGLE_HALF = 6;
     private static final double CLOCK_TRIANGLE_DEPTH = 9;
     private static final double CLOCK_LABEL_GAP = 3;
@@ -38,14 +39,14 @@ final class GameBoyCorePinNames {
     private static final float NAME_SIZE = 7.5f;
     private static final BasicStroke CLOCK_STROKE = new BasicStroke(1.5f);
 
-    private GameBoyCorePinNames() {
+    private GameBoyPinNames() {
     }
 
     /** A pin on the face: where, its text and whether it is the clock. */
     private record Placed(PinSpec pin, Point2D at, String text, double width) {
 
         boolean clock() {
-            return GameBoyCoreTypes.PIN_CLK.equals(pin.name());
+            return CLOCK.equals(pin.name());
         }
     }
 
@@ -58,15 +59,9 @@ final class GameBoyCorePinNames {
     }
 
     /**
-     * Paints the names of {@code type}'s pins on {@code graphics}, which is in the face's frame; {@code faceToBody}
-     * is the transform that maps that frame onto the body's local pixels.
+     * Paints the names of {@code type}'s pins on {@code graphics}, which is in the face's upright frame {@code frame};
+     * {@code faceToBody} is the transform that maps that frame onto the body's local pixels.
      */
-    static void paint(Graphics2D graphics, ComponentType type, AffineTransform faceToBody,
-                      GameBoyCoreFace.Frame frame, ColorScheme scheme) {
-        paint(graphics, type, faceToBody, new FaceBox(frame.width(), frame.height()), scheme);
-    }
-
-    /** The same for any part whose face is painted upright in {@code frame} (the «Video Game Boy» too). */
     static void paint(Graphics2D graphics, ComponentType type, AffineTransform faceToBody, FaceBox frame,
                       ColorScheme scheme) {
         AffineTransform bodyToFace;

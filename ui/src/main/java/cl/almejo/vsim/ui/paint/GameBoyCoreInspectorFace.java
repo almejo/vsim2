@@ -50,15 +50,6 @@ public final class GameBoyCoreInspectorFace {
         return new Dimension((int) Math.ceil(WIDTH), (int) Math.ceil(HEIGHT));
     }
 
-    /**
-     * How much the face is scaled in a panel {@code availableWidth} pixels wide when the interface is at
-     * {@code interfaceScale} (1 at 100 %): the interface's own scale, or less when the panel is too narrow for the
-     * whole face, so that it is never cut.
-     */
-    public static double scaleFor(int availableWidth, double interfaceScale) {
-        return Math.min(interfaceScale, availableWidth / WIDTH);
-    }
-
     /** Paints the panels of the full face, at the graphics' scale, the bus lines always shown. */
     public static void paint(Graphics2D graphics, VisibleState state, ColorScheme scheme) {
         GameBoyCoreState shown = state instanceof GameBoyCoreState core ? core : GameBoyCoreFace.sample();

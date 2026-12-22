@@ -9,10 +9,8 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.awt.Graphics2D;
-import java.awt.Shape;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.Map;
 
 import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
@@ -25,7 +23,6 @@ import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
  */
 public final class GameBoyVideoPainter implements ComponentPainter {
 
-    private static final double CORNER = 8;
     private static final double TITLE_ROW = 13;
     /** A part turned a quarter has its pins' names along the top: the title goes under them. */
     private static final double STACKED_TITLE_ROW = GameBoyCoreFace.LABEL_STRIP + 8;
@@ -44,33 +41,21 @@ public final class GameBoyVideoPainter implements ComponentPainter {
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                       ColorScheme scheme) {
         GameBoyVideoPartState shown = state instanceof GameBoyVideoPartState video ? video : SAMPLE;
-        double width = type.size().width() * UNIT;
-        double height = type.size().height() * UNIT;
-        Shape outline = new RoundRectangle2D.Double(0, 0, width, height, CORNER, CORNER);
-        PainterSupport.body(graphics, outline, scheme);
-        boolean sideways = PainterSupport.turnedSideways(graphics);
-        double frameWidth = sideways ? height : width;
-        double frameHeight = sideways ? width : height;
-        AffineTransform faceToBody = PartTransform.uprightAbout(PainterSupport.screenOrientation(graphics),
-                width / 2, height / 2);
-        faceToBody.translate((width - frameWidth) / 2, (height - frameHeight) / 2);
-        Graphics2D face = (Graphics2D) graphics.create();
-        try {
-            face.transform(faceToBody);
-            double titleRow = sideways ? STACKED_TITLE_ROW : TITLE_ROW;
-            GameBoyCorePanels.text(face, Messages.componentName(type.id()), frameWidth / 2, titleRow, TITLE_SIZE,
-                    scheme.text(), PainterSupport.ALIGN_CENTER, false);
-            Graphics2D content = (Graphics2D) face.create();
-            content.translate((frameWidth - GameBoyVideoFace.WIDTH) / 2, titleRow + FACE_BELOW_TITLE);
-            GameBoyVideoFace.paint(content, shown, scheme);
-            content.dispose();
-            PainterSupport.pinDots(graphics, type, scheme);
-            GameBoyCorePinNames.paint(face, type, faceToBody,
-                    new GameBoyCorePinNames.FaceBox(frameWidth, frameHeight), scheme);
-            screenGroup(face, type, faceToBody, sideways, scheme);
-        } finally {
-            face.dispose();
-        }
+        GameBoyPartBody.paint(graphics, type, false, scheme, face -> paintFace(face, type, shown, scheme));
+    }
+
+    /** The title, the face centred under it and «pantalla» over the screen's pins, in the body's upright frame. */
+    private static void paintFace(GameBoyPartBody.Face face, ComponentType type, GameBoyVideoPartState shown,
+                                  ColorScheme scheme) {
+        double frameWidth = face.frame().width();
+        double titleRow = face.sideways() ? STACKED_TITLE_ROW : TITLE_ROW;
+        GameBoyCorePanels.text(face.graphics(), Messages.componentName(type.id()), frameWidth / 2, titleRow,
+                TITLE_SIZE, scheme.text(), PainterSupport.ALIGN_CENTER, false);
+        Graphics2D content = (Graphics2D) face.graphics().create();
+        content.translate((frameWidth - GameBoyVideoFace.WIDTH) / 2, titleRow + FACE_BELOW_TITLE);
+        GameBoyVideoFace.paint(content, shown, scheme);
+        content.dispose();
+        screenGroup(face.graphics(), type, face.faceToBody(), face.sideways(), scheme);
     }
 
     /** «pantalla» over the screen's pins, on the right edge (or along the edge they are on, turned a quarter). */

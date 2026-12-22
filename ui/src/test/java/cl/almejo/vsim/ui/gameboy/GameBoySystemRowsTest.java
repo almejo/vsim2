@@ -271,7 +271,7 @@ class GameBoySystemRowsTest {
     void theAccessibleNameSaysTheTypeThenTheLabelThenTheFlags() {
         Component part = placeLabelled("Sistema principal");
         shown.set(state());
-        GameBoySystemRows.Face face = (GameBoySystemRows.Face) named(rowsOf(part), GameBoySystemRows.FACE_NAME);
+        GameBoyInspectorFaceView face = (GameBoyInspectorFaceView) named(rowsOf(part), GameBoySystemRows.FACE_NAME);
 
         face.refresh();
 
@@ -284,7 +284,7 @@ class GameBoySystemRowsTest {
     void withoutALabelTheAccessibleNameGoesFromTheTypeToTheFlags() {
         Component part = placeLabelled("");
         shown.set(GameBoySystemSamplesForRows.resting());
-        GameBoySystemRows.Face face = (GameBoySystemRows.Face) named(rowsOf(part), GameBoySystemRows.FACE_NAME);
+        GameBoyInspectorFaceView face = (GameBoyInspectorFaceView) named(rowsOf(part), GameBoySystemRows.FACE_NAME);
 
         face.refresh();
 

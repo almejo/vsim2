@@ -29,7 +29,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -57,21 +56,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
     private static final GameBoyVideoPartState RESTING = new GameBoyVideoPartState(GameBoyVideoEvent.NONE, 0,
             new GameBoyVideo().state());
 
-    /**
-     * Where the rows read from: the document (for the part's label), the colours in use each time something is
-     * painted, and the simulation's state to show (a fixed one in a test).
-     */
-    private record Sources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
-                           Function<OpenDocument, SimulationSnapshot> snapshots) {
-
-        Sources {
-            Objects.requireNonNull(openDocument, "openDocument");
-            Objects.requireNonNull(scheme, "scheme");
-            Objects.requireNonNull(snapshots, "snapshots");
-        }
-    }
-
-    private final Sources sources;
+    private final GameBoyRowSources sources;
 
     /**
      * {@code scheme} gives the colours in use each time something is painted; {@code snapshots} the simulation's state
@@ -79,7 +64,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
      */
     public GameBoyVideoRows(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                             Function<OpenDocument, SimulationSnapshot> snapshots) {
-        sources = new Sources(openDocument, scheme, snapshots);
+        sources = new GameBoyRowSources(openDocument, scheme, snapshots);
     }
 
     @Override
@@ -116,7 +101,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
 
     /** The part's state in the latest snapshot, or the resting one. */
     private GameBoyVideoPartState stateOf(ElementId componentId) {
-        VisibleState state = sources.snapshots().apply(sources.openDocument()).componentState(componentId.value());
+        VisibleState state = sources.stateOf(componentId);
         return state instanceof GameBoyVideoPartState video ? video : RESTING;
     }
 
