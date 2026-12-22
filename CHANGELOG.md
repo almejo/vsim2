@@ -24,8 +24,8 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - Mientras la simulación corre, el circuito vuelve a dibujar solo lo que cambió (los cables, las piezas y los valores que se ven distintos; de una Pantalla de píxeles, las filas escritas) y no toda la hoja. En nuestras mediciones con circuitos grandes, dibujar cada cambio costó en promedio menos de la mitad que dibujar la hoja entera; en los circuitos chicos la ganancia es menor. Se sigue dibujando todo cuando hay algo más que se mueve en la hoja, como un problema que late, la lupa o una pieza que se arrastra.
 
 ### Arreglado
-- **Propiedades** parte desde arriba al elegir otra pieza: antes quedaba con el scroll donde estaba la anterior.
 
+- **Propiedades** parte desde arriba al elegir otra pieza: antes quedaba con el scroll donde estaba la anterior.
 - «Play hacia atrás» muestra en Problemas lo que de verdad pasaba en cada instante con un Núcleo Game Boy: si se detuvo porque nadie respondió a una lectura, el aviso aparece y desaparece al pasar por ese momento.
 
 ## Versión 0.11 — 2026-12-18
