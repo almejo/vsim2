@@ -180,8 +180,10 @@ class GameBoySystemRowsTest {
 
         List<String> texts = labels((Container) named(recorder, GameBoySystemRows.REGISTERS_NAME));
 
-        assertThat(texts).contains("FF00  P1", "FF04  DIV", "FF05  TIMA", "FF06  TMA", "FF07  TAC", "FF0F  IF",
-                "FF50  BIOS", "DE", "00", "77", "33", "FF", "F4", "FE");
+        assertThat(texts).containsSubsequence("FF00", "P1", "DE").containsSubsequence("FF04", "DIV", "00")
+                .containsSubsequence("FF05", "TIMA", "77").containsSubsequence("FF06", "TMA", "33")
+                .containsSubsequence("FF07", "TAC", "FF").containsSubsequence("FF0F", "IF", "F4")
+                .containsSubsequence("FF50", "BIOS", "FE");
         assertThat(texts).anyMatch(text -> text.contains("lee A, B, Select y Start (0 = apretado)"));
         assertThat(texts).anyMatch(text -> text.contains("temporizador: 16384 Hz"));
         assertThat(texts).anyMatch(text -> text.contains("banderas pendientes: tiempo, botones"));

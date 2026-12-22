@@ -22,6 +22,7 @@ import net.miginfocom.swing.MigLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
+import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Font;
 import java.util.ArrayList;
@@ -49,6 +50,9 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
     private static final int NOTE_WIDTH = 220;
     private static final int ADDRESS_DIGITS = 4;
     private static final float VALUE_FONT_SIZE = 12f;
+    private static final int MEANING_WIDTH = 200;
+    private static final float MEANING_FONT_SHARE = 0.92f;
+    private static final double DIM_SHARE = 0.4;
     private static final int RGB_MASK = 0xFFFFFF;
     private static final String LEGEND_KEY = "gameBoySystem.legend.";
     private static final String RAISED_DOT = "●";
@@ -115,25 +119,29 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         private final Timer refresh = new Timer(REFRESH_MILLISECONDS, event -> refresh());
 
         Details(ElementId componentId) {
-            super(new MigLayout("insets 0, gap 6 0, wrap 2", "[][grow, right]"));
+            super(new MigLayout("insets 0, gap 8 0, wrap 3", "[][][grow]"));
             this.componentId = componentId;
             setOpaque(false);
             setName(REGISTERS_NAME);
+            Font monospaced = new Font(Font.MONOSPACED, Font.PLAIN, UIScale.scale(Math.round(VALUE_FONT_SIZE)));
             for (Register register : Register.values()) {
-                add(new JLabel(GameBoyCoreTexts.hex(register.address(), ADDRESS_DIGITS) + "  "
-                        + GameBoySystemTexts.registerName(register)));
+                JLabel address = new DimLabel(GameBoyCoreTexts.hex(register.address(), ADDRESS_DIGITS));
+                address.setFont(monospaced);
+                add(address, "gaptop 4");
+                add(new JLabel(GameBoySystemTexts.registerName(register)), "gaptop 4");
                 JLabel value = new JLabel();
-                value.setFont(new Font(Font.MONOSPACED, Font.BOLD, UIScale.scale(Math.round(VALUE_FONT_SIZE))));
+                value.setFont(monospaced.deriveFont(Font.BOLD));
                 values.add(value);
-                add(value);
-                JLabel meaning = new JLabel();
+                add(value, "gaptop 4");
+                JLabel meaning = new DimLabel("");
+                meaning.setFont(meaning.getFont().deriveFont(meaning.getFont().getSize2D() * MEANING_FONT_SHARE));
                 meanings.add(meaning);
-                add(meaning, "span 2, gapbottom 4");
+                add(meaning, "skip 1, span 2");
             }
             for (int bit = 0; bit < GameBoySystem.FLAG_COUNT; bit++) {
                 JLabel flag = new JLabel();
                 flagLabels.add(flag);
-                add(flag, bit == 0 ? "span 2, gaptop 8" : "span 2");
+                add(flag, bit == 0 ? "span 3, gaptop 10" : "span 3");
             }
             refresh();
         }
@@ -147,7 +155,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
             for (int index = 0; index < registers.length; index++) {
                 values.get(index).setText(GameBoySystemTexts.byteText(GameBoySystemTexts.value(registers[index],
                         shown)));
-                meanings.get(index).setText("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>"
+                meanings.get(index).setText("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
                         + GameBoySystemTexts.meaning(registers[index], shown));
             }
             Color raisedColor = sources.colors().wireOne();
@@ -169,6 +177,29 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         public void removeNotify() {
             refresh.stop();
             super.removeNotify();
+        }
+    }
+
+    /** A label in a quieter colour: halfway to the background, read from the look and feel when painted. */
+    private static final class DimLabel extends JLabel {
+
+        DimLabel(String text) {
+            super(text);
+        }
+
+        @Override
+        public Color getForeground() {
+            Color text = UIManager.getColor("Label.foreground");
+            Color background = UIManager.getColor("Panel.background");
+            if (text == null || background == null) {
+                return super.getForeground();
+            }
+            return new Color(mix(text.getRed(), background.getRed()), mix(text.getGreen(), background.getGreen()),
+                    mix(text.getBlue(), background.getBlue()));
+        }
+
+        private static int mix(int text, int background) {
+            return (int) Math.round(text + (background - text) * DIM_SHARE);
         }
     }
 }
