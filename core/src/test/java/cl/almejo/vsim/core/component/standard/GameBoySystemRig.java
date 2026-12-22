@@ -64,7 +64,7 @@ final class GameBoySystemRig {
     }
 
     void set(String input, long value) {
-        int width = (int) net(input).width();
+        int width = net(input).width();
         engine.setInput(input, Value.of(width, value));
         engine.advance(SETTLE);
     }
