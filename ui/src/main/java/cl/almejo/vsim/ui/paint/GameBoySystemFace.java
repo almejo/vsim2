@@ -31,10 +31,10 @@ final class GameBoySystemFace {
     static final double CONTENT_HEIGHT = 232;
     private static final double TITLE_ROW = 8;
     private static final float TITLE_SIZE = 11f;
-    private static final double TIMER_TOP = 22;
-    private static final double TIMER_HEIGHT = 58;
-    private static final double FIRST_TIMER_ROW = 38;
-    private static final double TIMER_ROW_STEP = 17;
+    static final double TIMER_TOP = 22;
+    static final double TIMER_HEIGHT = 58;
+    static final double FIRST_TIMER_ROW = 30;
+    static final double TIMER_ROW_STEP = 16;
     private static final double LEFT_LABEL = 10;
     private static final double LEFT_VALUE = 46;
     private static final double RIGHT_LABEL = 96;
