@@ -404,7 +404,8 @@ class GameBoyVideoViewersTest {
         GameBoyMapView map = new GameBoyMapView(shown::get, () -> scheme, () -> true);
         GameBoySpriteList sprites = new GameBoySpriteList(shown::get, () -> scheme);
 
-        assertThat(grid.getAccessibleContext().getAccessibleName()).isEqualTo("Las 384 fichas de la VRAM, todas juntas");
+        assertThat(grid.getAccessibleContext().getAccessibleName())
+                .isEqualTo("Las 384 fichas de la VRAM, todas juntas");
         assertThat(hex.getAccessibleContext().getAccessibleName()).contains("fichas");
         assertThat(map.getAccessibleContext().getAccessibleName()).contains("columna 0, fila 0");
         assertThat(sprites.getAccessibleContext().getAccessibleName()).startsWith("Los 40 sprites");

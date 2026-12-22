@@ -11,7 +11,9 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.function.Supplier;
 
-/** A viewer of rows of the same height in monospaced text, painting only the rows in view (it sits in a scroll pane). */
+/**
+ * A viewer of rows of the same height in monospaced text, painting only the rows in view (it sits in a scroll pane).
+ */
 abstract class GameBoyRowList extends GameBoyLiveViewer {
 
     GameBoyRowList(Supplier<GameBoyVideoState> source, Supplier<ColorScheme> scheme) {

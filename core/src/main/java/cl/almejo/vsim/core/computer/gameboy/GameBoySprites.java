@@ -79,7 +79,10 @@ final class GameBoySprites {
                 .mapToInt(Integer::intValue).toArray();
     }
 
-    /** What decides which tile pixel a sprite pixel shows: the tile byte, the attribute byte and the height (8 or 16). */
+    /**
+     * What decides which tile pixel a sprite pixel shows: the tile byte, the attribute byte and the height (8 or
+     * 16).
+     */
     record Shape(int tile, int attributes, int height) {
     }
 
