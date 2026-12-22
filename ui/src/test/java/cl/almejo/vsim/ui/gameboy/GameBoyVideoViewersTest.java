@@ -17,6 +17,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -127,7 +128,7 @@ class GameBoyVideoViewersTest {
                 "33333333");
         GameBoyTileGrid grid = new GameBoyTileGrid(shown::get, () -> scheme, tile -> { });
         BufferedImage image = paint(grid);
-        int pixel = grid.cell() / 8;
+        int pixel = grid.tileSide() / 8;
         int left = 5 * grid.cell();
 
         assertThat(image.getRGB(left + 2 * pixel, 0)).isEqualTo(green(2));
@@ -146,10 +147,22 @@ class GameBoyVideoViewersTest {
         BufferedImage image = paint(grid);
         assertThat(image.getRGB(0, 0)).isEqualTo(green(0b00));
         assertThat(image.getRGB(grid.cell(), 0)).isEqualTo(green(0b01));
-        assertThat(grid.getPreferredSize()).isEqualTo(new Dimension(16 * 8 * UIScale.scale(3),
-                24 * 8 * UIScale.scale(3)));
-        assertThat(grid.tileAt(8 * UIScale.scale(3) * 3 + 1, 8 * UIScale.scale(3) * 2 + 1)).isEqualTo(35);
+        int cell = 8 * UIScale.scale(3) + UIScale.scale(1);
+        assertThat(grid.getPreferredSize()).isEqualTo(new Dimension(16 * cell - UIScale.scale(1),
+                24 * cell - UIScale.scale(1)));
+        assertThat(grid.tileAt(cell * 3 + 1, cell * 2 + 1)).isEqualTo(35);
         assertThat(grid.tileAt(-1, 0)).isEqualTo(-1);
+    }
+
+    @Test
+    void aLineSeparatesNeighbouringTiles() {
+        GameBoyTileGrid grid = new GameBoyTileGrid(shown::get, () -> scheme, tile -> { });
+
+        BufferedImage image = paint(grid);
+
+        assertThat(image.getRGB(grid.tileSide(), 0)).isEqualTo(scheme.gridLineMajor().getRGB());
+        assertThat(image.getRGB(0, grid.tileSide())).isEqualTo(scheme.gridLineMajor().getRGB());
+        assertThat(image.getRGB(grid.cell(), grid.cell())).isEqualTo(green(0));
     }
 
     @Test
@@ -380,6 +393,21 @@ class GameBoyVideoViewersTest {
         shown.set(GameBoyVideoSamples.after(10, GameBoyVideoEvent.NONE).video());
         tab.refresh();
         assertThat(tab.status().getText()).startsWith("Línea actual: LY ");
+    }
+
+    @Test
+    void aSpritesPictureSitsOnACheckerboardInAColumnAsWideAsItsHeader() {
+        GameBoySpriteList list = new GameBoySpriteList(shown::get, () -> scheme);
+        list.setSize(list.getPreferredSize());
+        FontMetrics metrics = list.getFontMetrics(list.textFont());
+
+        assertThat(list.columnLeft(2) - list.columnLeft(1))
+                .isGreaterThan(metrics.stringWidth(GameBoySpriteList.headers().get(1)));
+        BufferedImage image = paint(list);
+        int pixel = list.pictureWidth() / 8;
+        int top = UIScale.scale(3);
+        assertThat(image.getRGB(list.columnLeft(1), top)).isEqualTo(green(0));
+        assertThat(image.getRGB(list.columnLeft(1) + pixel, top)).isNotEqualTo(green(0));
     }
 
     @Test

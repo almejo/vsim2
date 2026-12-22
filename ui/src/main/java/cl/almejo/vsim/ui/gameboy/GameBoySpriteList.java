@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoyVideoFace;
 import com.formdev.flatlaf.util.UIScale;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -18,15 +19,18 @@ import java.util.function.Supplier;
 
 /**
  * The 40 entries of the OAM, one per row: number, the tile drawn as on the screen (flipped, with its palette, tone 0
- * transparent, 8 × 16 when LCDC says so), Y, X, tile and options. The ones on the current line (LY) are marked.
+ * transparent over a checkerboard, 8 × 16 when LCDC says so), Y, X, tile and options. The ones on the current
+ * line (LY) are marked.
  * Meant for a scroll pane.
  */
 final class GameBoySpriteList extends GameBoyRowList {
 
     static final String NAME = "gameBoyVideo.sprites.list";
-    private static final int PIXEL = 2;
+    private static final int PIXEL = 3;
     private static final int PADDING = 3;
     private static final int MARK_ALPHA = 60;
+    /** The darker squares of the checkerboard behind a sprite, in percent of the lightest tone. */
+    private static final int CHECKER_SHARE = 88;
     private static final int[] COLUMN_CHARACTERS = {3, 0, 4, 4, 4};
     private static final int OPTIONS_CHARACTERS = 30;
 
@@ -89,10 +93,15 @@ final class GameBoySpriteList extends GameBoyRowList {
         int padding = UIScale.scale(PADDING);
         int left = padding;
         for (int index = 0; index < column; index++) {
-            left += (index == 1 ? GameBoyVideoView.TILE_SIZE * UIScale.scale(PIXEL)
+            left += (index == 1 ? Math.max(pictureWidth(), metrics.stringWidth(headers().get(1)))
                     : metrics.stringWidth("0".repeat(COLUMN_CHARACTERS[index]))) + padding;
         }
         return left;
+    }
+
+    /** The width of a sprite's picture on the screen. */
+    int pictureWidth() {
+        return GameBoyVideoView.TILE_SIZE * UIScale.scale(PIXEL);
     }
 
     @Override
@@ -115,7 +124,6 @@ final class GameBoySpriteList extends GameBoyRowList {
         painter.setFont(textFont());
         FontMetrics metrics = painter.getFontMetrics();
         int[] visible = rowsInView(painter, sprites.size());
-        int side = GameBoyVideoView.TILE_SIZE * UIScale.scale(PIXEL);
         for (int number = visible[0]; number <= visible[1]; number++) {
             GameBoyVideoView.Sprite sprite = sprites.get(number);
             int top = number * rowHeight();
@@ -125,14 +133,33 @@ final class GameBoySpriteList extends GameBoyRowList {
             int baseline = baseline(painter, top);
             painter.setColor(colors.text());
             painter.drawString(String.valueOf(number), columnLeft(0), baseline);
-            painter.drawImage(pictures.get(number), columnLeft(1), top + UIScale.scale(PADDING), side,
-                    height * UIScale.scale(PIXEL), null);
+            paintPicture(painter, pictures.get(number), columnLeft(1), top + UIScale.scale(PADDING));
             painter.drawString(String.valueOf(sprite.y()), columnLeft(2), baseline);
             painter.drawString(String.valueOf(sprite.x()), columnLeft(3), baseline);
             painter.drawString(String.format("%02X", sprite.tile()), columnLeft(4), baseline);
             painter.drawString(options(sprite), columnLeft(5), baseline);
         }
         painter.dispose();
+    }
+
+    /**
+     * A sprite's picture on a checkerboard of the lightest tone, so its transparent pixels read as see-through and
+     * its dark ones stand out from the panel; a thin frame shows its size even when it is empty.
+     */
+    private void paintPicture(Graphics2D painter, BufferedImage picture, int left, int top) {
+        int pixel = UIScale.scale(PIXEL);
+        Color light = GameBoyTones.color(0);
+        Color shade = new Color(light.getRed() * CHECKER_SHARE / 100, light.getGreen() * CHECKER_SHARE / 100,
+                light.getBlue() * CHECKER_SHARE / 100);
+        for (int row = 0; row < height; row++) {
+            for (int column = 0; column < GameBoyVideoView.TILE_SIZE; column++) {
+                painter.setColor((row + column) % 2 == 0 ? light : shade);
+                painter.fillRect(left + column * pixel, top + row * pixel, pixel, pixel);
+            }
+        }
+        painter.drawImage(picture, left, top, pictureWidth(), height * pixel, null);
+        painter.setColor(scheme().gridLineMajor());
+        painter.drawRect(left - 1, top - 1, pictureWidth() + 1, height * pixel + 1);
     }
 
     /** The sprites as last read; for tests. */

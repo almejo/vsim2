@@ -22,6 +22,8 @@ final class GameBoyTileGrid extends GameBoyLiveViewer {
     static final String NAME = "gameBoyVideo.tiles.grid";
     /** Screen pixels to a tile pixel, before the interface size. */
     private static final int PIXEL = 3;
+    /** The line between tiles, so a light tile never melts into its neighbour. */
+    private static final int GAP = 1;
 
     private final transient IntConsumer chosen;
     private transient BufferedImage picture;
@@ -45,8 +47,13 @@ final class GameBoyTileGrid extends GameBoyLiveViewer {
     }
 
     /** The edge of a tile on the screen. */
-    int cell() {
+    int tileSide() {
         return GameBoyVideoView.TILE_SIZE * UIScale.scale(PIXEL);
+    }
+
+    /** From one tile's left edge to the next one's: the tile and the line between them. */
+    int cell() {
+        return tileSide() + UIScale.scale(GAP);
     }
 
     /** The tile under a point, or −1. */
@@ -80,17 +87,29 @@ final class GameBoyTileGrid extends GameBoyLiveViewer {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(GameBoyVideoImages.GRID_COLUMNS * cell(), GameBoyVideoImages.GRID_ROWS * cell());
+        int gap = UIScale.scale(GAP);
+        return new Dimension(GameBoyVideoImages.GRID_COLUMNS * cell() - gap,
+                GameBoyVideoImages.GRID_ROWS * cell() - gap);
     }
 
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D painter = (Graphics2D) graphics.create();
-        painter.drawImage(picture, 0, 0, getPreferredSize().width, getPreferredSize().height, null);
+        painter.setColor(scheme().gridLineMajor());
+        painter.fillRect(0, 0, getPreferredSize().width, getPreferredSize().height);
+        int side = GameBoyVideoView.TILE_SIZE;
+        for (int tile = 0; tile < GameBoyVideoView.TILE_COUNT; tile++) {
+            int column = tile % GameBoyVideoImages.GRID_COLUMNS;
+            int row = tile / GameBoyVideoImages.GRID_COLUMNS;
+            int left = column * cell();
+            int top = row * cell();
+            painter.drawImage(picture, left, top, left + tileSide(), top + tileSide(), column * side, row * side,
+                    (column + 1) * side, (row + 1) * side, null);
+        }
         if (selected >= 0) {
             painter.setColor(GameBoyVideoFace.color(GameBoyVideoFace.Meaning.LINE_MARK, scheme()));
             painter.drawRect(selected % GameBoyVideoImages.GRID_COLUMNS * cell(),
-                    selected / GameBoyVideoImages.GRID_COLUMNS * cell(), cell() - 1, cell() - 1);
+                    selected / GameBoyVideoImages.GRID_COLUMNS * cell(), tileSide() - 1, tileSide() - 1);
         }
         painter.dispose();
     }
