@@ -17,9 +17,9 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The contents of a Game Boy chip in Propiedades (the core's and the system's panels), live: painted again while it is
- * on screen, at the interface's size or smaller when the panel is too narrow, so it is never cut. Its accessible name
- * is set by the refresh, not when a reader asks for it.
+ * The contents of a Game Boy chip in Propiedades (the core's, the system's and the video's panels), live: painted again
+ * while it is on screen, as wide as the panel (never cut in a narrow one, up to {@link #MOST_GROWTH} times bigger in a
+ * wide one). Its accessible name is set by the refresh, not when a reader asks for it.
  */
 final class GameBoyInspectorFaceView extends JComponent {
 

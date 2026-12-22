@@ -15,18 +15,12 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoyVideoFace;
 import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
-import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
-import javax.accessibility.AccessibleContext;
-import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -73,7 +67,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
             return;
         }
         rows.addSection(Messages.text("gameBoyVideo.inspector.section"));
-        rows.addWide(new Face(component.id()));
+        rows.addWide(face(component.id()));
         rows.addSection(Messages.text("gameBoyVideo.inspector.legend"));
         rows.addWide(legend());
         rows.addSection(Messages.text("gameBoyVideo.inspector.tabs"));
@@ -99,71 +93,22 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         return legend;
     }
 
+    /** The part's face with the latest state, at the panel's width; named «LY n, modo m» for a screen reader. */
+    private GameBoyInspectorFaceView face(ElementId componentId) {
+        Dimension size = new Dimension((int) Math.ceil(GameBoyVideoFace.WIDTH) + 2 * FACE_MARGIN,
+                (int) Math.ceil(GameBoyVideoFace.HEIGHT) + 2 * FACE_MARGIN);
+        return new GameBoyInspectorFaceView(FACE_NAME, size, painter -> {
+            painter.translate(FACE_MARGIN, FACE_MARGIN);
+            GameBoyVideoFace.paint(painter, stateOf(componentId), sources.scheme().get());
+        }, () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
+                StandardComponentTypes.GAME_BOY_VIDEO, "gameBoyVideo.inspector.",
+                GameBoyVideoTexts.summary(stateOf(componentId))));
+    }
+
     /** The part's state in the latest snapshot, or the resting one. */
     private GameBoyVideoPartState stateOf(ElementId componentId) {
         VisibleState state = sources.stateOf(componentId);
         return state instanceof GameBoyVideoPartState video ? video : RESTING;
-    }
-
-    /** The face of the part with the latest state of the simulation, drawn again while it is on screen. */
-    final class Face extends JComponent {
-
-        private final transient ElementId componentId;
-
-        Face(ElementId componentId) {
-            this.componentId = componentId;
-            setName(FACE_NAME);
-            setOpaque(false);
-            refresh();
-            RefreshWhileShown.attach(this, REFRESH_MILLISECONDS, this::tick);
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            double scale = UIScale.scale(1f);
-            int margin = 2 * UIScale.scale(FACE_MARGIN);
-            return new Dimension((int) Math.ceil(GameBoyVideoFace.WIDTH * scale) + margin,
-                    (int) Math.ceil(GameBoyVideoFace.HEIGHT * scale) + margin);
-        }
-
-        @Override
-        public AccessibleContext getAccessibleContext() {
-            if (accessibleContext == null) {
-                accessibleContext = new AccessibleJComponent() { };
-            }
-            return accessibleContext;
-        }
-
-        /**
-         * The accessible name: the part's type, the label the user gave it (when it has one), then «LY n, modo m».
-         * Set here, by the refresh timer, and not when a reader asks for it.
-         */
-        void refresh() {
-            String typeName = Messages.componentName(StandardComponentTypes.GAME_BOY_VIDEO);
-            String label = sources.openDocument().document().component(componentId).map(Component::label).orElse("");
-            String summary = GameBoyVideoTexts.summary(stateOf(componentId));
-            getAccessibleContext().setAccessibleName(label.isBlank()
-                    ? Messages.format("gameBoyVideo.inspector.accessibleName", typeName, summary)
-                    : Messages.format("gameBoyVideo.inspector.accessibleNameLabelled", typeName, label, summary));
-        }
-
-        private void tick() {
-            refresh();
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D painter = (Graphics2D) graphics.create();
-            painter.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            painter.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            int margin = UIScale.scale(FACE_MARGIN);
-            painter.translate(margin, margin);
-            double scale = UIScale.scale(1f);
-            painter.scale(scale, scale);
-            GameBoyVideoFace.paint(painter, stateOf(componentId), sources.scheme().get());
-            painter.dispose();
-        }
     }
 
     /** The «Registros» tab: FF40–FF4B as a table of labels, their texts refreshed while it is on screen. */
