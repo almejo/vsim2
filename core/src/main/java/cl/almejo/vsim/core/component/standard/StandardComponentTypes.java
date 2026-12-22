@@ -77,6 +77,8 @@ public final class StandardComponentTypes {
     public static final String GAME_PAD = "game-pad";
     /** «Núcleo Game Boy (SM83)»: the Game Boy's processor core, in «Computadoras ▸ Game Boy». */
     public static final String GAME_BOY_CORE = "game-boy-core";
+    /** «Video Game Boy»: the Game Boy's video (the DMG's PPU) with its VRAM, OAM and sprite DMA. */
+    public static final String GAME_BOY_VIDEO = "game-boy-video";
     public static final String SEVEN_SEGMENTS_DISPLAY = "seven-segments-display";
     public static final String SEVEN_SEGMENTS_DISPLAY_DOUBLE = "seven-segments-display-double";
     /** «Terminal»: a text screen. */
@@ -263,6 +265,7 @@ public final class StandardComponentTypes {
         UartTypes.register(registry);
         GamePadTypes.register(registry);
         GameBoyCoreTypes.register(registry);
+        GameBoyVideoTypes.register(registry);
         List<PinSpec> diagramPins = new ArrayList<>();
         for (int index = 0; index < 4; index++) {
             diagramPins.add(PinSpec.input("in" + index, 0, index * 2));
@@ -654,7 +657,7 @@ public final class StandardComponentTypes {
      */
     private static final Set<String> NEVER_MIRRORED = Set.of(TERMINAL, KEYBOARD, UART_16550, TIME_DIAGRAM,
             SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX, PIXEL_SCREEN,
-            GAME_PAD, GAME_BOY_CORE);
+            GAME_PAD, GAME_BOY_CORE, GAME_BOY_VIDEO);
 
     /** Whether a part of type {@code typeId} can be mirrored (every part but those of {@link #NEVER_MIRRORED}). */
     public static boolean isMirrorable(String typeId) {

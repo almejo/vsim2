@@ -16,6 +16,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 import cl.almejo.vsim.core.simulation.Problem;
@@ -25,6 +26,7 @@ import cl.almejo.vsim.core.simulation.WidthMismatch;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.PinNames;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
+import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
 import cl.almejo.vsim.ui.window.InstanceNames;
 
 import java.util.Comparator;
@@ -60,6 +62,7 @@ public final class ProblemText {
             case TunnelProblem tunnel -> 4;
             case MachineProblem machine -> 4;
             case GameBoyCoreProblem core -> 4;
+            case GameBoyVideoProblem video -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };
@@ -110,6 +113,8 @@ public final class ProblemText {
             case LinkedFileProblem linkedFile -> linkedFile(linkedFile, document);
             case MachineProblem machine -> MachineProblemText.describe(machine, document);
             case GameBoyCoreProblem core -> GameBoyCoreTexts.sentence(core, pieceName(core.componentId(), document));
+            case GameBoyVideoProblem video -> GameBoyVideoTexts.sentence(video,
+                    pieceName(video.componentId(), document));
         };
     }
 

@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -42,6 +43,7 @@ final class ProblemPlaces {
                     .filter(id -> !id.equals(ConnectivityProblem.NO_ELEMENT));
             case LinkedFileProblem linkedFile -> Optional.of(linkedFile.elementId());
             case GameBoyCoreProblem core -> Optional.of(core.componentId());
+            case GameBoyVideoProblem video -> Optional.of(video.componentId());
             case MachineProblem machine -> machine.instancePath()
                     .or(() -> MachineCopies.firstPathOf(root, machine.definitionId()));
         };

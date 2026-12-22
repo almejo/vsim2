@@ -35,6 +35,11 @@ public record GameBoyVideoState(GameBoyVideoRegisters registers, int line, int c
         return registers.has(GameBoyVideoRegisters.LCD_ON);
     }
 
+    /** What the processor reads at register {@code address} (FF40–FF4B) in this state. */
+    public int register(int address) {
+        return registers.read(address, line, mode());
+    }
+
     /** The mode of the cycle this state is in. */
     public GameBoyVideoMode mode() {
         return GameBoyVideo.modeOf(screenOn(), line, cycle);

@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.component;
 
+import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
+import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
@@ -181,6 +183,20 @@ public sealed interface VisibleState {
         /** The bit of the interrupt the last cycle took, 0 when none. */
         public int interruptTaken() {
             return state.progress().interruptTaken();
+        }
+    }
+
+    /**
+     * A «Video Game Boy» as its painter and inspector show it: the video's whole {@code video} state after the last
+     * machine cycle (registers, LY, mode, DMA, VRAM and OAM shared, not copied), the {@code last} thing it did on its
+     * pins, and the interrupt requests of that cycle ({@code interrupts}: bit 0 frame, bit 1 line).
+     */
+    record GameBoyVideoPartState(GameBoyVideoEvent last, int interrupts, GameBoyVideoState video)
+            implements VisibleState {
+
+        public GameBoyVideoPartState {
+            Objects.requireNonNull(last, "last");
+            Objects.requireNonNull(video, "video");
         }
     }
 

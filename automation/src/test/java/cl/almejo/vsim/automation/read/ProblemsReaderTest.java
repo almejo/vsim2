@@ -28,6 +28,7 @@ import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
@@ -141,6 +142,22 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
         assertThat(problems.get(0).message()).contains("CLK");
         assertThat(problems.get(1).elementIds()).containsExactly(display.id().value());
+    }
+
+    @Test
+    void aGameBoyVideosProblemsAreWarningsOnThePartWithTheAddress() {
+        Component video = fixture.place(StandardComponentTypes.GAME_BOY_VIDEO, 0, 0);
+        publish(0, GameBoyVideoProblem.of(video.id().value(), GameBoyVideoProblem.Cause.BLOCKED_ACCESS, 0x8010),
+                GameBoyVideoProblem.of(video.id().value(), GameBoyVideoProblem.Cause.DMA_UNANSWERED, 0xC003));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("GAME_BOY_VIDEO_BLOCKED_ACCESS", "GAME_BOY_VIDEO_DMA_UNANSWERED");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(video.id().value());
+        assertThat(problems.get(0).message()).contains("8010");
+        assertThat(problems.get(1).message()).contains("C003");
     }
 
     @Test

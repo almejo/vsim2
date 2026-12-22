@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
+import cl.almejo.vsim.core.component.standard.GameBoyVideoBehavior;
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalBehavior;
@@ -1179,6 +1180,8 @@ public final class SimulationEngine {
             displayBusOverride(instance).ifPresent(problems::add);
             if (instance.behavior instanceof GameBoyCoreBehavior core) {
                 problems.addAll(core.problems(instance.id));
+            } else if (instance.behavior instanceof GameBoyVideoBehavior video) {
+                problems.addAll(video.problems(instance.id));
             }
         }
         return problems;

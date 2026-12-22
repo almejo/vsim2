@@ -39,9 +39,6 @@ public final class GameBoyVideo {
     private static final int OAM_PAGE = 32;
     private static final int BLOCKED_READ = 0xFF;
     private static final int BYTE_MASK = 0xFF;
-    /** STAT bit 7 is not used and reads 1 (assumption: Pan Docs does not say). */
-    private static final int STAT_UNUSED = 0x80;
-    private static final int STAT_COINCIDENCE = 0x04;
 
     private final SharedBytes vram = new SharedBytes(GameBoyTiles.VRAM_SIZE, VRAM_PAGE);
     private final SharedBytes oam = new SharedBytes(OAM_SIZE, OAM_PAGE);
@@ -110,21 +107,19 @@ public final class GameBoyVideo {
 
     /** What the processor reads at {@code address}, one of the video's: FF when it is blocked. No side effect. */
     public int read(int address) {
-        if (blocks(address)) {
-            return BLOCKED_READ;
-        }
+        return blocks(address) ? BLOCKED_READ : peek(address);
+    }
+
+    /** The byte at {@code address}, one of the video's, blocked or not: what the part's face shows. */
+    public int peek(int address) {
+        requireOwned(address);
         if (isVram(address)) {
             return vram.get(address - GameBoyTiles.VRAM_START);
         }
         if (isOam(address)) {
             return oam.get(address - OAM_START);
         }
-        return switch (address) {
-            case GameBoyVideoRegisters.LY -> line;
-            case GameBoyVideoRegisters.STAT -> STAT_UNUSED | registers.statSelect()
-                    | (line == registers.lyc() ? STAT_COINCIDENCE : 0) | mode().number();
-            default -> registers.value(address);
-        };
+        return registers.read(address, line, mode());
     }
 
     /** The processor writes {@code value} to {@code address}, one of the video's. FF46 starts the DMA. */

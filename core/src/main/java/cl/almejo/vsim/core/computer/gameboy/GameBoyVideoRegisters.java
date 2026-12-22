@@ -55,6 +55,8 @@ public final class GameBoyVideoRegisters {
      */
     public static final GameBoyVideoRegisters AFTER_BIOS = afterBios();
 
+    private static final int STAT_UNUSED = 0x80;
+    private static final int STAT_COINCIDENCE = 0x04;
     private static final int COUNT = LAST - FIRST + 1;
     private static final int BYTE_MASK = 0xFF;
     private static final int AFTER_BIOS_LCDC = 0x91;
@@ -86,6 +88,19 @@ public final class GameBoyVideoRegisters {
             throw new IllegalArgumentException("not a video register: " + Integer.toHexString(address));
         }
         return values[address - FIRST];
+    }
+
+    /**
+     * What the processor reads at {@code address} with the video on {@code line} in {@code mode}: LY is the line;
+     * STAT is its select bits, bit 2 (LY = LYC), the mode in bits 1–0 and bit 7 at 1 (unused: an assumption, Pan Docs
+     * does not say); the rest as written.
+     */
+    public int read(int address, int line, GameBoyVideoMode mode) {
+        return switch (address) {
+            case LY -> line;
+            case STAT -> STAT_UNUSED | statSelect() | (line == lyc() ? STAT_COINCIDENCE : 0) | mode.number();
+            default -> value(address);
+        };
     }
 
     /** These registers after the processor writes {@code value} to {@code address}; LY ignores it. */

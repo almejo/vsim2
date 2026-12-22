@@ -63,6 +63,7 @@ import cl.almejo.vsim.ui.guides.GuidesExtension;
 import cl.almejo.vsim.ui.snap.SnapExtension;
 import cl.almejo.vsim.ui.karnaugh.KarnaughExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCoreExtension;
+import cl.almejo.vsim.ui.gameboy.GameBoyVideoExtension;
 import cl.almejo.vsim.ui.pixels.PixelScreenExtension;
 import cl.almejo.vsim.ui.terminal.TerminalExtension;
 import cl.almejo.vsim.ui.wiring.BusPinMenuExtension;
@@ -396,6 +397,7 @@ public final class Application {
         editorExtensions.add(new MemoryEditorExtension(memoryLauncher, memoryLinks));
         editorExtensions.add(new PixelScreenExtension()); // the pixel screen's tooltips and own palette
         editorExtensions.add(new GameBoyCoreExtension()); // the Game Boy core's face and legend in Propiedades
+        editorExtensions.add(new GameBoyVideoExtension()); // the Game Boy video's face, legend and registers
         editorExtensions.add(new TerminalExtension()); // Terminal windows, menus and sounds, after the memories
         // «Modo presentación»: last in Ver and at the end of the toolbar, before the icons and shortcuts
         editorExtensions.add(new FullScreenExtension());
