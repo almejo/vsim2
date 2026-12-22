@@ -71,9 +71,12 @@ final class MemoryInspectorRows implements PropertiesPanel.ComponentRows {
     private void addContentRows(Component component, PropertiesPanel.Rows rows) {
         String link = MemoryLinkPaths.linkOf(component);
         boolean linked = !link.isBlank();
+        String format = formatName(component);
+        String source = String.valueOf(component.parameters().getOrDefault(MemoryTypes.SOURCE, ""));
         String where = linked
-                ? Messages.format("memory.inspector.linked",
-                MemoryLinkPaths.displayPath(link, view.openDocument().path()))
+                ? withFormat(Messages.format("memory.inspector.linked",
+                MemoryLinkPaths.displayPath(link, view.openDocument().path())), format)
+                : !source.isEmpty() ? withFormat(Messages.format("memory.inspector.copyOf", source), format)
                 : ownPieceName(component.id()).map(piece -> Messages.format("memory.inspector.ownPiece", piece))
                 .orElseGet(() -> Messages.text("memory.inspector.inCircuit"));
         // A long place («Enlazado: …», a wider system font) shortens with «…» instead of widening the panel; the
@@ -89,6 +92,19 @@ final class MemoryInspectorRows implements PropertiesPanel.ComponentRows {
                 () -> links.openExternal(view, id));
         external.setEnabled(linked);
         rows.add("", line(edit, external));
+    }
+
+    /** «texto» or «binario», "" when the memory does not know how its file was read. */
+    private static String formatName(Component component) {
+        return switch (String.valueOf(component.parameters().getOrDefault(MemoryTypes.SOURCE_FORMAT, ""))) {
+            case MemoryTypes.SOURCE_FORMAT_BINARY -> Messages.text("memory.face.format.binary");
+            case MemoryTypes.SOURCE_FORMAT_TEXT -> Messages.text("memory.face.format.text");
+            default -> "";
+        };
+    }
+
+    private static String withFormat(String place, String format) {
+        return format.isEmpty() ? place : Messages.format("memory.inspector.withFormat", place, format);
     }
 
     /**

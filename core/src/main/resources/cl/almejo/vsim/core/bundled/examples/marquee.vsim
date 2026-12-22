@@ -51,6 +51,8 @@
       "delay" : 1,
       "link" : "",
       "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
       "width" : 32,
       "words" : "512"
     }

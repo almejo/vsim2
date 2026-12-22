@@ -50,6 +50,15 @@ public final class MemoryTypes {
     public static final String CONTENTS = "contents";
     /** The linked file's path ("" when not linked), hidden and display only. */
     public static final String LINK = "link";
+    /**
+     * The name of the file the contents were last loaded or linked from ("" when none), hidden and display only: the
+     * face shows it under the title bar, and it survives saving and opening.
+     */
+    public static final String SOURCE = "source";
+    /** How that file was read: {@link #SOURCE_FORMAT_TEXT} or {@link #SOURCE_FORMAT_BINARY} ("" when not known). */
+    public static final String SOURCE_FORMAT = "source-format";
+    public static final String SOURCE_FORMAT_TEXT = "text";
+    public static final String SOURCE_FORMAT_BINARY = "binary";
 
     /** 24 address bits, like Logisim-evolution and Digital (memory spec §5). */
     public static final int MAXIMUM_ADDRESS_BITS = 24;
@@ -71,6 +80,9 @@ public final class MemoryTypes {
     private static final ParameterSpec CONTENTS_PARAMETER = ParameterSpec.text(CONTENTS, "",
             MemoryTypes::canonicalContents).asHidden();
     private static final ParameterSpec LINK_PARAMETER = ParameterSpec.text(LINK, "").asHidden().asDisplayOnly();
+    private static final ParameterSpec SOURCE_PARAMETER = ParameterSpec.text(SOURCE, "").asHidden().asDisplayOnly();
+    private static final ParameterSpec SOURCE_FORMAT_PARAMETER =
+            ParameterSpec.text(SOURCE_FORMAT, "").asHidden().asDisplayOnly();
 
     /**
      * The canonical text of the last few contents seen, so resolving a part's parameters (on every paint) stays cheap.
@@ -92,9 +104,11 @@ public final class MemoryTypes {
     static void register(ComponentTypeRegistry registry) {
         registry.register(memory(MemoryKind.RAM, List.of(WORDS_PARAMETER, WIDTH_PARAMETER, CONNECTION_PARAMETER,
                 DATA_PARAMETER, WRITE_PARAMETER, EDGE_PARAMETER, SHOW_CONTENTS_PARAMETER,
-                StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER)));
+                StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER,
+                SOURCE_PARAMETER, SOURCE_FORMAT_PARAMETER)));
         registry.register(memory(MemoryKind.ROM, List.of(WORDS_PARAMETER, WIDTH_PARAMETER, CONNECTION_PARAMETER,
-                SHOW_CONTENTS_PARAMETER, StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER)));
+                SHOW_CONTENTS_PARAMETER, StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER,
+                SOURCE_PARAMETER, SOURCE_FORMAT_PARAMETER)));
     }
 
     private static ComponentType memory(MemoryKind kind, List<ParameterSpec> parameters) {

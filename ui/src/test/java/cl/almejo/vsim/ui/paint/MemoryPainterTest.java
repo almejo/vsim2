@@ -390,6 +390,68 @@ class MemoryPainterTest {
                 .intersects(glyph)).as("not over the square").isFalse();
     }
 
+    private static final Map<String, Object> BINARY_FILE = Map.of(MemoryTypes.SOURCE, "cartucho.gb",
+            MemoryTypes.SOURCE_FORMAT, MemoryTypes.SOURCE_FORMAT_BINARY);
+
+    @Test
+    void aMemoryWithAFileShowsItsNameUnderTheTitleBarAndOneWithoutShowsNothingNew() {
+        Map<String, Object> folded = Map.of(MemoryTypes.SHOW_CONTENTS, MemoryTypes.SHOW_CONTENTS_NO);
+        Map<String, Object> foldedFile = new HashMap<>(BINARY_FILE);
+        foldedFile.putAll(folded);
+        for (Rotation rotation : List.of(Rotation.R0, Rotation.R90, Rotation.R180)) {
+            BufferedImage plain = draw(StandardComponentTypes.ROM, rotation, Map.of(), READING, SCHEME);
+            assertThat(countDifferences(plain, draw(StandardComponentTypes.ROM, rotation,
+                    Map.of(MemoryTypes.SOURCE, "", MemoryTypes.SOURCE_FORMAT, ""), READING, SCHEME)))
+                    .as(rotation + ": no file, nothing new").isZero();
+            assertThat(countDifferences(plain, draw(StandardComponentTypes.ROM, rotation, BINARY_FILE, READING,
+                    SCHEME))).as(rotation + ": the file line").isGreaterThan(40);
+        }
+        assertThat(countDifferences(draw(StandardComponentTypes.ROM, Rotation.R0, folded, READING, SCHEME),
+                draw(StandardComponentTypes.ROM, Rotation.R0, foldedFile, READING, SCHEME)))
+                .as("folded: the file line").isGreaterThan(40);
+    }
+
+    @Test
+    void theFileLineIsDrawnInTheRowUnderTheTitleBar() {
+        ComponentType type = StandardComponentTypes.registry().require(StandardComponentTypes.ROM)
+                .specializedFor(BINARY_FILE);
+        Rectangle2D row = MemoryPainter.fileRow(type);
+        Rectangle2D titleBar = MemoryPainter.titleBar(type);
+        assertThat(row.getY()).isEqualTo(titleBar.getMaxY());
+        assertThat(row.getWidth()).isLessThanOrEqualTo(titleBar.getWidth());
+        BufferedImage plain = draw(StandardComponentTypes.ROM, Rotation.R0, Map.of(), READING, SCHEME);
+        BufferedImage withFile = draw(StandardComponentTypes.ROM, Rotation.R0, BINARY_FILE, READING, SCHEME);
+        int inRow = 0;
+        for (int x = 0; x < IMAGE_SIZE; x++) {
+            for (int y = 0; y < IMAGE_SIZE; y++) {
+                Point2D local = localOf(Rotation.R0, x, y);
+                if (row.contains(local) && plain.getRGB(x, y) != withFile.getRGB(x, y)) {
+                    inRow++;
+                }
+            }
+        }
+        assertThat(inRow).as("pixels drawn in the file row").isGreaterThan(20);
+    }
+
+    @Test
+    void aLongNameIsElidedWithAnEllipsisAndTheFormatStaysWhole() {
+        BufferedImage image = PaintersTest.blankImage(10, 10);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            double room = 60;
+            String text = MemoryPainter.fileLineText(graphics, "un-nombre-de-archivo-larguisimo.gb",
+                    MemoryTypes.SOURCE_FORMAT_BINARY, room);
+            assertThat(text).contains("…").endsWith("binario");
+            assertThat(MemoryPainter.fileLineText(graphics, "a.gb", MemoryTypes.SOURCE_FORMAT_BINARY, room))
+                    .isEqualTo("a.gb · binario");
+            assertThat(MemoryPainter.fileLineText(graphics, "rom.hex", MemoryTypes.SOURCE_FORMAT_TEXT, room))
+                    .isEqualTo("rom.hex · texto");
+            assertThat(MemoryPainter.fileLineText(graphics, "rom.hex", "", room)).isEqualTo("rom.hex");
+        } finally {
+            graphics.dispose();
+        }
+    }
+
     @Test
     void aDeselectedMemorySaysCsIsZeroInItsTitle() {
         VisibleState idle = new VisibleState.MemoryState(true, VisibleState.MemoryAccess.NONE, 2, 0,

@@ -7,7 +7,7 @@ import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
-import cl.almejo.vsim.core.memory.MemoryFile;
+import cl.almejo.vsim.core.memory.MemoryFileEncoding;
 import cl.almejo.vsim.core.memory.MemoryLinkPaths;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -112,8 +112,9 @@ public final class MemoryLinks implements MemoryLinkActions {
 
     @Override
     public void link(EditorView view, ElementId componentId) {
-        prompts.chooseLinkFile(view).ifPresent(file ->
-                link(view.openDocument(), componentId, file).ifPresent(message -> prompts.inform(view, message)));
+        prompts.chooseLink(view).ifPresent(chosen ->
+                link(view.openDocument(), componentId, chosen.file(), chosen.encoding())
+                        .ifPresent(message -> prompts.inform(view, message)));
     }
 
     /**
@@ -122,18 +123,32 @@ public final class MemoryLinks implements MemoryLinkActions {
      * changes then).
      */
     Optional<String> link(OpenDocument document, ElementId componentId, Path file) {
+        return link(document, componentId, file, MemoryFileEncoding.AUTO);
+    }
+
+    /**
+     * As {@link #link(OpenDocument, ElementId, Path)}, reading the file as {@code encoding} says (a binary file only
+     * goes in a memory of 8-bit words that holds all of it). The memory also remembers the file's name and how it was
+     * read, for its face.
+     */
+    Optional<String> link(OpenDocument document, ElementId componentId, Path file, MemoryFileEncoding encoding) {
         Optional<Component> component = memory(document, componentId);
         if (component.isEmpty()) {
             return Optional.empty();
         }
-        MemoryFile read;
+        MemoryFileIo.Loaded read;
         try {
-            read = MemoryFileIo.read(file);
+            read = MemoryFileIo.load(file, encoding);
+            Map<String, Object> resolved = document.registry().typeOf(component.get())
+                    .resolveParameters(component.get().parameters());
+            read.checkFits(MemoryTypes.words(resolved), (Integer) resolved.get(MemoryTypes.WIDTH));
         } catch (MemoryFileIo.Unreadable problem) {
             return Optional.of(problem.getMessage());
         }
-        document.execute(changing(document, component.get(), Map.of(MemoryTypes.CONTENTS, read.contents().encode(),
-                MemoryTypes.LINK, MemoryLinkPaths.storedLinkPath(file, Optional.empty())), "command.linkMemory"));
+        Map<String, Object> changes = new HashMap<>(read.sourceParameters());
+        changes.put(MemoryTypes.CONTENTS, read.contents().encode());
+        changes.put(MemoryTypes.LINK, MemoryLinkPaths.storedLinkPath(file, Optional.empty()));
+        document.execute(changing(document, component.get(), changes, "command.linkMemory"));
         return Optional.empty();
     }
 

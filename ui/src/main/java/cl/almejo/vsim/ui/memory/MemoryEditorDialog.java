@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.library.PieceMemories;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.memory.MemoryFile;
+import cl.almejo.vsim.core.memory.MemoryFileEncoding;
 import cl.almejo.vsim.core.memory.MemoryHeader;
 import cl.almejo.vsim.core.memory.MemoryKind;
 import cl.almejo.vsim.core.memory.MemoryLinkPaths;
@@ -126,6 +127,8 @@ public final class MemoryEditorDialog {
     private final JButton externalButton;
     private final Timer liveTimer;
     private String link = "";
+    /** The name and format of the file the grid was last loaded from, kept by Aceptar; empty when none. */
+    private Map<String, Object> loadedFrom = Map.of();
     private boolean livePending;
     /** The snapshot revision whose words were last asked for (while paused, each revision is asked once). */
     private long liveRevision = -1;
@@ -508,6 +511,7 @@ public final class MemoryEditorDialog {
             return;
         }
         linkActions.link(view, componentId);
+        loadedFrom = Map.of();
         refreshLink();
         if (!link.isEmpty()) {
             document.document().component(componentId).ifPresent(component -> model.replaceContents(
@@ -548,13 +552,20 @@ public final class MemoryEditorDialog {
         if (!unlinkedForImport()) {
             return;
         }
-        prompts.chooseImport().ifPresent(this::importFile);
+        prompts.chooseImportFile().ifPresent(chosen -> importFile(chosen.file(), chosen.encoding()));
     }
 
     void importFile(Path file) {
+        importFile(file, MemoryFileEncoding.AUTO);
+    }
+
+    /** Loads {@code file} into the grid (a binary one only if it fits); Aceptar then remembers the file's name. */
+    void importFile(Path file, MemoryFileEncoding encoding) {
         try {
-            MemoryFile read = MemoryFileIo.read(file);
+            MemoryFileIo.Loaded read = MemoryFileIo.load(file, encoding);
+            read.checkFits(model.words(), model.width());
             model.replaceContents(read.contents());
+            loadedFrom = read.sourceParameters();
             updateStatus(Optional.empty());
         } catch (MemoryFileIo.Unreadable problem) {
             prompts.inform(problem.getMessage());
@@ -1029,12 +1040,13 @@ public final class MemoryEditorDialog {
         if (component.isEmpty()) {
             return false;
         }
-        if (!model.isReadOnly() && !model.edited().equals(currentContents(component.get()))) {
+        if (!model.isReadOnly() && (!model.edited().equals(currentContents(component.get()))
+                || (!loadedFrom.isEmpty() && piece.isEmpty()))) {
             if (piece.isPresent()) {
                 circuitPlace().execute(SetInstanceMemoryContentsCommand.set(piece.get(), model.edited()));
             } else {
                 ComponentType type = document.registry().typeOf(component.get());
-                document.execute(new EditMemoryContentsCommand(component.get(), type, model.edited()));
+                document.execute(new EditMemoryContentsCommand(component.get(), type, model.edited(), loadedFrom));
             }
         }
         closer.run();

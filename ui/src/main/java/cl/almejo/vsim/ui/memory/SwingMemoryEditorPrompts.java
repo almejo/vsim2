@@ -35,14 +35,14 @@ public final class SwingMemoryEditorPrompts implements MemoryEditorPrompts {
 
     @Override
     public Optional<Path> chooseImport() {
-        JFileChooser chooser = new JFileChooser(lastFolder.toFile());
-        chooser.setDialogTitle(Messages.text("memory.import.title"));
-        if (chooser.showOpenDialog(parent.get()) != JFileChooser.APPROVE_OPTION) {
-            return Optional.empty();
-        }
-        Path chosen = chooser.getSelectedFile().toPath();
-        remember(chosen);
-        return Optional.of(chosen);
+        return chooseImportFile().map(ChosenFile::file);
+    }
+
+    @Override
+    public Optional<ChosenFile> chooseImportFile() {
+        Optional<ChosenFile> chosen = MemoryOpenChooser.choose(parent.get(), lastFolder, "memory.import.title");
+        chosen.ifPresent(file -> remember(file.file()));
+        return chosen;
     }
 
     @Override

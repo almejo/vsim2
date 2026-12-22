@@ -1,19 +1,22 @@
 package cl.almejo.vsim.ui.memory;
 
+import cl.almejo.vsim.core.component.standard.MemoryTypes;
+import cl.almejo.vsim.core.memory.BinaryMemoryFormat;
+import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.memory.MemoryFile;
+import cl.almejo.vsim.core.memory.MemoryFileEncoding;
 import cl.almejo.vsim.core.memory.MemoryFileFormat;
 import cl.almejo.vsim.core.memory.MemoryFileProblem;
 import cl.almejo.vsim.core.memory.MemoryFormats;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Reads and writes memory files in the formats of {@link MemoryFormats}, and words their problems for the user. */
 public final class MemoryFileIo {
@@ -42,25 +45,62 @@ public final class MemoryFileIo {
     }
 
     /**
-     * Reads {@code file} (UTF-8, any line ends, optional BOM) with the format that recognizes it, VSim's by default.
+     * A file read: its contents, the format that read it, how many bytes it had and the name to show on the face.
      */
+    public record Loaded(MemoryFile file, MemoryFileFormat format, int size, String name) {
+
+        public MemoryContents contents() {
+            return file.contents();
+        }
+
+        /** The value of the memory's {@code source-format} parameter: how this file was read. */
+        public String sourceFormat() {
+            return format.binary() ? MemoryTypes.SOURCE_FORMAT_BINARY : MemoryTypes.SOURCE_FORMAT_TEXT;
+        }
+
+        /** The parameters that remember where the contents came from. */
+        public Map<String, Object> sourceParameters() {
+            return Map.of(MemoryTypes.SOURCE, name, MemoryTypes.SOURCE_FORMAT, sourceFormat());
+        }
+
+        /** Refuses a binary file that cannot go in a memory of {@code words} words of {@code width} bits. */
+        public void checkFits(long words, int width) throws Unreadable {
+            if (!format.binary()) {
+                return;
+            }
+            try {
+                BinaryMemoryFormat.checkFits(size, words, width);
+            } catch (MemoryFileProblem problem) {
+                Object[] arguments = problem.arguments().stream().map(String::valueOf).toArray();
+                throw new Unreadable(Messages.format("memory.file.problemNoLine", name,
+                        Messages.format(problem.messageKey(), arguments)),
+                        Messages.format(problem.messageKey(), arguments));
+            }
+        }
+    }
+
+    /** Reads {@code file} with the format that recognizes it ({@link MemoryFileEncoding#AUTO}). */
     public static MemoryFile read(Path file) throws Unreadable {
-        String text;
+        return load(file, MemoryFileEncoding.AUTO).file();
+    }
+
+    /**
+     * Reads {@code file}: text (UTF-8, any line ends, optional BOM) or binary, as {@code encoding} says
+     * ({@link MemoryFormats#forBytes}).
+     */
+    public static Loaded load(Path file, MemoryFileEncoding encoding) throws Unreadable {
+        byte[] bytes;
         try {
-            // a strict decoder: a file that is not UTF-8 is reported, never half-read
-            text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(file))).toString();
-        } catch (CharacterCodingException exception) {
-            throw new Unreadable(Messages.format("memory.file.notUtf8", file.getFileName()));
+            bytes = Files.readAllBytes(file);
         } catch (IOException exception) {
             throw new Unreadable(Messages.format("memory.file.unreadable", file.getFileName(),
                     String.valueOf(exception.getMessage())),
                     Messages.format("memory.file.technical", String.valueOf(exception.getMessage())));
         }
-        String firstLine = text.lines().findFirst().orElse("");
-        MemoryFileFormat format = MemoryFormats.forReading(file.getFileName().toString(), firstLine)
-                .orElse(MemoryFormats.all().get(0));
+        String name = String.valueOf(file.getFileName());
+        MemoryFileFormat format = MemoryFormats.forBytes(name, bytes, encoding);
         try {
-            return format.read(text);
+            return new Loaded(format.read(bytes), format, bytes.length, name);
         } catch (MemoryFileProblem problem) {
             throw new Unreadable(describe(file, problem));
         } catch (RuntimeException exception) {
@@ -82,6 +122,9 @@ public final class MemoryFileIo {
     /** «programa.hex, línea 4: C6G1 no es hexadecimal». */
     public static String describe(Path file, MemoryFileProblem problem) {
         Object[] arguments = problem.arguments().stream().map(String::valueOf).toArray();
+        if (problem.messageKey().equals("memory.file.notText")) {
+            return Messages.format("memory.file.notText", file.getFileName());
+        }
         return Messages.format("memory.file.problem", file.getFileName(), problem.line(),
                 Messages.format(problem.messageKey(), arguments));
     }

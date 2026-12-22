@@ -69,10 +69,10 @@ class MemoryTypesTest {
         assertThat(ram.parameters()).extracting(ParameterSpec::name).containsExactly(MemoryTypes.WORDS,
                 MemoryTypes.WIDTH, MemoryTypes.CONNECTION, MemoryTypes.DATA, MemoryTypes.WRITE,
                 StandardParameters.EDGE.name(), MemoryTypes.SHOW_CONTENTS, "delay", MemoryTypes.CONTENTS,
-                MemoryTypes.LINK);
+                MemoryTypes.LINK, MemoryTypes.SOURCE, MemoryTypes.SOURCE_FORMAT);
         assertThat(rom.parameters()).extracting(ParameterSpec::name).containsExactly(MemoryTypes.WORDS,
                 MemoryTypes.WIDTH, MemoryTypes.CONNECTION, MemoryTypes.SHOW_CONTENTS, "delay", MemoryTypes.CONTENTS,
-                MemoryTypes.LINK);
+                MemoryTypes.LINK, MemoryTypes.SOURCE, MemoryTypes.SOURCE_FORMAT);
         Map<String, Object> defaults = ram.resolveParameters(Map.of());
         assertThat(defaults).containsEntry(MemoryTypes.WORDS, "256").containsEntry(MemoryTypes.WIDTH, 8)
                 .containsEntry(MemoryTypes.CONNECTION, MemoryTypes.CONNECTION_BUS)
@@ -80,11 +80,13 @@ class MemoryTypesTest {
                 .containsEntry(MemoryTypes.WRITE, MemoryTypes.WRITE_CLOCK)
                 .containsEntry(StandardParameters.EDGE.name(), StandardParameters.FALLING)
                 .containsEntry(MemoryTypes.SHOW_CONTENTS, MemoryTypes.SHOW_CONTENTS_YES)
-                .containsEntry(MemoryTypes.CONTENTS, "").containsEntry(MemoryTypes.LINK, "");
+                .containsEntry(MemoryTypes.CONTENTS, "").containsEntry(MemoryTypes.LINK, "")
+                .containsEntry(MemoryTypes.SOURCE, "").containsEntry(MemoryTypes.SOURCE_FORMAT, "");
         assertThat(ram.parameters()).filteredOn(ParameterSpec::hidden).extracting(ParameterSpec::name)
-                .containsExactly(MemoryTypes.CONTENTS, MemoryTypes.LINK);
+                .containsExactly(MemoryTypes.CONTENTS, MemoryTypes.LINK, MemoryTypes.SOURCE, MemoryTypes.SOURCE_FORMAT);
         assertThat(ram.parameters()).filteredOn(ParameterSpec::displayOnly).extracting(ParameterSpec::name)
-                .containsExactly(MemoryTypes.SHOW_CONTENTS, MemoryTypes.LINK);
+                .containsExactly(MemoryTypes.SHOW_CONTENTS, MemoryTypes.LINK, MemoryTypes.SOURCE,
+                        MemoryTypes.SOURCE_FORMAT);
         List<String> words = IntStream.rangeClosed(1, 24).mapToObj(bits -> String.valueOf(1 << bits)).toList();
         assertThat(ram.parameters().getFirst().choices()).isEqualTo(words);
     }

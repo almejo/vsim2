@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.memory.MemoryKind;
+import cl.almejo.vsim.core.memory.MemoryLinkPaths;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
@@ -72,6 +73,11 @@ public final class MemoryPainter implements ComponentPainter {
     private static final double CHAIN_HEIGHT = 5;
     private static final double CHAIN_LINK_SHARE = 0.6;
     private static final double CHAIN_STROKE = 1;
+    /** The line under the title bar that names the file the contents came from. */
+    private static final double FILE_ROW_HEIGHT = 8;
+    private static final float FILE_SIZE = 5f;
+    private static final double FILE_ROW_CENTER_SIDEWAYS = 26;
+    private static final String ELLIPSIS = "…";
     private static final double TOGGLE_SIZE = 8;
     private static final double TOGGLE_FROM_RIGHT = 4;
     /** How far around the square a click still folds (about a pixel and a half at 100 %). */
@@ -180,6 +186,8 @@ public final class MemoryPainter implements ComponentPainter {
         boolean folded = sideways || MemoryTypes.SHOW_CONTENTS_NO.equals(resolved.get(MemoryTypes.SHOW_CONTENTS));
         Decoded decoded = decoded((String) resolved.get(MemoryTypes.CONTENTS));
         boolean linked = !String.valueOf(resolved.getOrDefault(MemoryTypes.LINK, "")).isEmpty();
+        String fileName = fileNameOf(resolved);
+        String fileFormat = String.valueOf(resolved.getOrDefault(MemoryTypes.SOURCE_FORMAT, ""));
 
         Rectangle2D box = bodyBox(shaped);
         Shape outline = new RoundRectangle2D.Double(box.getX(), box.getY(), box.getWidth(), box.getHeight(), 4, 4);
@@ -196,6 +204,9 @@ public final class MemoryPainter implements ComponentPainter {
                 paintSidewaysTitle(clipped, box, subtitle, name, activity, linked, scheme);
             } else {
                 paintTitle(clipped, titleBar(box), subtitle, name, activity, folded, linked, scheme);
+            }
+            if (!fileName.isEmpty()) {
+                paintFileLine(clipped, box, sideways, fileName, fileFormat, scheme);
             }
             if (!folded) {
                 paintWindow(clipped, windowBox(box, resolved), resolved, memory, decoded, activity, scheme);
@@ -345,6 +356,70 @@ public final class MemoryPainter implements ComponentPainter {
         double bottomEdge = bottom ? LEAD : MARGIN;
         return new Rectangle2D.Double(leftEdge, MARGIN, type.size().width() * UNIT - leftEdge - rightEdge,
                 type.size().height() * UNIT - MARGIN - bottomEdge);
+    }
+
+    /**
+     * The name of the file the contents came from: the stored one, else the name of the linked file (a circuit saved
+     * before the name was kept), "" when the memory has no file.
+     */
+    private static String fileNameOf(Map<String, Object> resolved) {
+        String stored = String.valueOf(resolved.getOrDefault(MemoryTypes.SOURCE, ""));
+        return stored.isEmpty()
+                ? MemoryLinkPaths.fileName(String.valueOf(resolved.getOrDefault(MemoryTypes.LINK, ""))) : stored;
+    }
+
+    /** The row under the title bar where the file line goes, in local coordinates (upright). */
+    static Rectangle2D fileRow(ComponentType specialized) {
+        Rectangle2D titleBar = titleBar(specialized);
+        return new Rectangle2D.Double(titleBar.getX() + TEXT_INSET, titleBar.getMaxY(),
+                titleBar.getWidth() - 2 * TEXT_INSET, FILE_ROW_HEIGHT);
+    }
+
+    /**
+     * «cartucho.gb · binario», the name elided with «…» so the whole fits {@code room}; just the name when the format
+     * is not known.
+     */
+    static String fileLineText(Graphics2D graphics, String name, String format, double room) {
+        String formatText = switch (format) {
+            case MemoryTypes.SOURCE_FORMAT_BINARY -> Messages.text("memory.face.format.binary");
+            case MemoryTypes.SOURCE_FORMAT_TEXT -> Messages.text("memory.face.format.text");
+            default -> "";
+        };
+        String suffix = formatText.isEmpty() ? "" : Messages.format("memory.face.file", "", formatText);
+        double nameRoom = room - textWidth(graphics, suffix, FILE_SIZE, Font.BOLD);
+        String shown = name;
+        while (shown.length() > 1 && textWidth(graphics, shown, FILE_SIZE, Font.BOLD) > nameRoom) {
+            name = name.substring(0, name.length() - 1);
+            shown = name + ELLIPSIS;
+        }
+        return formatText.isEmpty() ? shown : Messages.format("memory.face.file", shown, formatText);
+    }
+
+    /** The file line under the title bar (centred in the body when turned a quarter), upright, in quiet text. */
+    private static void paintFileLine(Graphics2D graphics, Rectangle2D box, boolean sideways, String name,
+                                      String format, ColorScheme scheme) {
+        Color color = PainterSupport.withAlpha(scheme.text(), QUIET_ROW_ALPHA);
+        if (sideways) {
+            double across = box.getHeight() - 2 * TEXT_INSET;
+            Graphics2D upright = uprightAbout(graphics, box.getCenterX(), box.getCenterY());
+            try {
+                drawText(upright, fileLineText(upright, name, format, across), box.getCenterX(),
+                        box.getCenterY() + FILE_ROW_CENTER_SIDEWAYS, FILE_SIZE, across, PainterSupport.ALIGN_CENTER,
+                        color);
+            } finally {
+                upright.dispose();
+            }
+            return;
+        }
+        Rectangle2D row = new Rectangle2D.Double(box.getX() + TEXT_INSET, box.getY() + TITLE_HEIGHT,
+                box.getWidth() - 2 * TEXT_INSET, FILE_ROW_HEIGHT);
+        Graphics2D upright = uprightAbout(graphics, row.getCenterX(), row.getCenterY());
+        try {
+            drawText(upright, fileLineText(upright, name, format, row.getWidth()), row.getX(), row.getCenterY(),
+                    FILE_SIZE, row.getWidth(), PainterSupport.ALIGN_LEFT, color);
+        } finally {
+            upright.dispose();
+        }
     }
 
     private static void paintLeads(Graphics2D graphics, ComponentType type, Rectangle2D box, ColorScheme scheme) {
@@ -557,7 +632,8 @@ public final class MemoryPainter implements ComponentPainter {
 
     /** The bordered window under the title bar, between the pin names, as tall as its rows. */
     private static Rectangle2D windowBox(Rectangle2D box, Map<String, Object> resolved) {
-        double top = box.getY() + TITLE_HEIGHT + WINDOW_GAP;
+        double top = box.getY() + TITLE_HEIGHT + WINDOW_GAP
+                + (fileNameOf(resolved).isEmpty() ? 0 : FILE_ROW_HEIGHT);
         double room = box.getMaxY() - BOTTOM_ROOM - top - 2 * WINDOW_PADDING;
         long rows = Math.min(Math.min(WINDOW_ROWS, MemoryTypes.words(resolved)),
                 Math.max(0, (long) Math.floor(room / ROW_HEIGHT)));

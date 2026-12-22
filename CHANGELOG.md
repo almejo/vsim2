@@ -17,6 +17,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - Control de juego (Entrada/Salida, después de la Pantalla de píxeles): cuatro flechas, A, B, Select y Start, cada uno en 1 mientras está apretado, por un bus de 8 bits o un pin por botón. Se juega con el mouse o con el teclado (flechas, X = A, Z = B, Enter = Start, Retroceso = Select, Esc para salir), con varios botones a la vez; Esc, perder el foco, cambiar de pestaña o «Reiniciar» lo sueltan todo. No se espeja, no se exporta a Logisim y la tabla de verdad lo rechaza con su razón. La IA lo aprieta con `vsim_set_inputs`.
 - Ejemplos «Dibujo en la pantalla» (un reloj, un contador y una ROM dibujan una cara en una pantalla de 32 × 32) y «Mueve el punto» (el Control de juego mueve un punto con un registro y un sumador por eje), en Archivo ▸ Ejemplos, después de «Hola, terminal».
 - Consejo del día «Dibuja con la Pantalla de píxeles».
+- Memorias con archivos binarios: una RAM o una ROM de 8 bits puede cargar, enlazar o importar un archivo binario (`.gb`, `.bin`, `.rom`, o cualquiera que no sea texto, detectado solo; se puede elegir «Texto» o «Binario» a mano), un byte por palabra desde la dirección 0. Un archivo que no cabe, o una memoria de otro ancho, es un problema que se explica y nunca se corta. La cara de la memoria muestra bajo el título el nombre de su archivo («cartucho.gb · binario»), que se guarda con el circuito.
 
 ### Cambiado
 
