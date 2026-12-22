@@ -63,4 +63,12 @@ class GameBoyMapTest {
         assertThat(GameBoyMap.rowsAt(0xC123)).extracting(GameBoyMap.Row::decoding)
                 .containsExactly(GameBoyMap.Decoding.OUTSIDE_DECODER);
     }
+
+    @Test
+    void theSystemsRegistersAreExactlyItsAddressesInTheMap() {
+        for (int address = 0; address <= 0xFFFF; address++) {
+            assertThat(GameBoySystem.Register.at(address).isPresent())
+                    .as("address %04X", address).isEqualTo(GameBoyMap.isSystem(address));
+        }
+    }
 }

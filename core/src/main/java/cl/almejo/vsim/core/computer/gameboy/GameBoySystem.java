@@ -20,7 +20,10 @@ import java.util.Optional;
  */
 public final class GameBoySystem {
 
-    /** The system's registers; their addresses move into {@code GameBoyMap} at merge (the one address table). */
+    /**
+     * The system's registers by name. Which addresses the system answers is {@link GameBoyMap}'s (the one address
+     * table); {@code GameBoyMapTest} checks that these registers cover exactly its rows of the system.
+     */
     public enum Register {
         JOYPAD(0xFF00), DIV(0xFF04), TIMA(0xFF05), TMA(0xFF06), TAC(0xFF07), INTERRUPT_FLAGS(0xFF0F),
         BIOS_OFF(0xFF50);
@@ -122,7 +125,7 @@ public final class GameBoySystem {
 
     /** Whether the system answers at {@code address}: only its own registers. */
     public static boolean answers(int address) {
-        return Register.at(address).isPresent();
+        return GameBoyMap.isSystem(address);
     }
 
     /** Power on or RST: everything at its start, the BIOS on only when {@code bootFromBios}. */
