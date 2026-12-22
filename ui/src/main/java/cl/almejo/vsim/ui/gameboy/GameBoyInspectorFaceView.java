@@ -23,6 +23,8 @@ import java.util.function.Supplier;
  */
 final class GameBoyInspectorFaceView extends JComponent {
 
+    /** The most a face grows past the interface's size to fill a wide panel. */
+    static final double MOST_GROWTH = 2;
     private static final int REFRESH_MILLISECONDS = 200;
 
     private final Dimension unscaledSize;
@@ -46,11 +48,11 @@ final class GameBoyInspectorFaceView extends JComponent {
 
     /**
      * How much contents {@code unscaledWidth} pixels wide at 100 % are scaled in a panel {@code availableWidth}
-     * pixels wide when the interface is at {@code interfaceScale} (1 at 100 %): the interface's own scale, or less
-     * when the panel is too narrow for all of it.
+     * pixels wide when the interface is at {@code interfaceScale} (1 at 100 %): as wide as the panel, so its small
+     * texts stay readable in a wide one, but never more than {@value #MOST_GROWTH} times the interface's scale.
      */
     static double scaleFor(int availableWidth, double interfaceScale, int unscaledWidth) {
-        return Math.min(interfaceScale, (double) availableWidth / unscaledWidth);
+        return Math.min(interfaceScale * MOST_GROWTH, (double) availableWidth / unscaledWidth);
     }
 
     /**

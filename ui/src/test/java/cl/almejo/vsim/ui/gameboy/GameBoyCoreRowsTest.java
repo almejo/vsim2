@@ -21,6 +21,7 @@ import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import com.formdev.flatlaf.util.UIScale;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JComponent;
@@ -416,7 +417,20 @@ class GameBoyCoreRowsTest {
         assertThat(face.getPreferredSize().height).isEqualTo(GameBoyCoreInspectorFace.size().height / 2);
         int faceWidth = GameBoyCoreInspectorFace.size().width;
         assertThat(GameBoyInspectorFaceView.scaleFor(narrow, 1, faceWidth)).isEqualTo(0.5);
-        assertThat(GameBoyInspectorFaceView.scaleFor(narrow * 4, 1, faceWidth)).isEqualTo(1);
+    }
+
+    @Test
+    void aFaceInAWidePanelGrowsToItsWidthUpToTwiceItsSize() {
+        JComponent face = named(rowsOf(StandardComponentTypes.GAME_BOY_CORE), GameBoyCoreRows.FACE_NAME);
+        int faceWidth = GameBoyCoreInspectorFace.size().width;
+
+        face.setSize((int) Math.round(faceWidth * 1.5 * UIScale.scale(1f)), 10);
+
+        assertThat(face.getPreferredSize().height)
+                .isCloseTo((int) Math.round(GameBoyCoreInspectorFace.size().height * 1.5 * UIScale.scale(1f)),
+                        org.assertj.core.data.Offset.offset(2));
+        assertThat(GameBoyInspectorFaceView.scaleFor(faceWidth * 3 / 2, 1, faceWidth)).isEqualTo(1.5);
+        assertThat(GameBoyInspectorFaceView.scaleFor(faceWidth * 4, 1, faceWidth)).isEqualTo(2);
     }
 
     @Test
