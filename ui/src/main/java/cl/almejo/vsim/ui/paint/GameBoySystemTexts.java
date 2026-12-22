@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.VisibleState.GameBoySystemState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Access;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Register;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
@@ -11,6 +12,9 @@ import java.util.List;
 
 /** The words the «Sistema Game Boy» says about its registers, flags and buttons, shared by its face and inspector. */
 public final class GameBoySystemTexts {
+
+    /** The start of the Problemas list's sentences, one per cause. */
+    private static final String PROBLEM_PREFIX = "gameBoySystem.problem.";
 
     /** The machine cycles in a second: the core runs one per edge and the divider counts them. */
     private static final int MACHINE_CYCLES_PER_SECOND = 1 << 20;
@@ -146,5 +150,10 @@ public final class GameBoySystemTexts {
             notes.add(Messages.text("gameBoySystem.face.accessUndefined"));
         }
         return notes;
+    }
+
+    /** The Problemas list's sentence about {@code problem}, the part called {@code name}. */
+    public static String sentence(GameBoySystemProblem problem, String name) {
+        return Messages.format(PROBLEM_PREFIX + problem.cause().name(), name);
     }
 }

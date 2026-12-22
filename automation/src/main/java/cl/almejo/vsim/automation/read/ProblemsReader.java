@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
@@ -54,6 +55,7 @@ public final class ProblemsReader {
             case MachineProblem machine -> MachineProblemViews.kindOf(machine);
             case GameBoyCoreProblem core -> GameBoyCoreProblemViews.kindOf(core);
             case GameBoyVideoProblem video -> GameBoyVideoProblemViews.kindOf(video);
+            case GameBoySystemProblem system -> GameBoySystemProblemViews.kindOf(system);
         };
     }
 
@@ -95,6 +97,7 @@ public final class ProblemsReader {
             case MachineProblem machine -> MachineProblemViews.view(source, machine);
             case GameBoyCoreProblem core -> GameBoyCoreProblemViews.view(source, core);
             case GameBoyVideoProblem video -> GameBoyVideoProblemViews.view(source, video);
+            case GameBoySystemProblem system -> GameBoySystemProblemViews.view(source, system);
         };
     }
 

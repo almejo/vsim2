@@ -28,6 +28,7 @@ import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -142,6 +143,21 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
         assertThat(problems.get(0).message()).contains("CLK");
         assertThat(problems.get(1).elementIds()).containsExactly(display.id().value());
+    }
+
+    @Test
+    void aGameBoySystemsProblemsAreWarningsOnThePart() {
+        Component system = fixture.place(StandardComponentTypes.GAME_BOY_SYSTEM, 0, 0);
+        publish(0, GameBoySystemProblem.of(system.id().value(), GameBoySystemProblem.Cause.UNDEFINED_RESET),
+                GameBoySystemProblem.of(system.id().value(), GameBoySystemProblem.Cause.UNDEFINED_ACCESS));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("GAME_BOY_SYSTEM_UNDEFINED_RESET", "GAME_BOY_SYSTEM_UNDEFINED_ACCESS");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(system.id().value());
+        assertThat(problems.get(1).message()).contains("RD or WR");
     }
 
     @Test

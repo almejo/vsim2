@@ -16,6 +16,7 @@ import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -81,6 +82,21 @@ class ProblemTextTest {
             }
             assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("PPU")
                     && text.contains("8123") && !text.contains("gameBoyVideo."));
+        }
+    }
+
+    @Test
+    void everyCauseOfAGameBoySystemHasItsOwnTextWithTheNameInBothLanguages() {
+        Component system = place(StandardComponentTypes.GAME_BOY_SYSTEM, 0, 20, "SYS");
+        for (Locale locale : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            Messages.initialize(locale);
+            List<String> texts = new ArrayList<>();
+            for (GameBoySystemProblem.Cause cause : GameBoySystemProblem.Cause.values()) {
+                texts.add(ProblemText.describe(GameBoySystemProblem.of(system.id().value(), cause), document,
+                        registry));
+            }
+            assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("SYS")
+                    && !text.contains("gameBoySystem."));
         }
     }
 

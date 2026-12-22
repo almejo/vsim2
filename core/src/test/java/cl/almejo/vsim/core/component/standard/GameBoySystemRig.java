@@ -69,6 +69,12 @@ final class GameBoySystemRig {
         engine.advance(SETTLE);
     }
 
+    /** Drives {@code input} with {@code value} as it is (Z, conflict), settled. */
+    void set(String input, Value value) {
+        engine.setInput(input, value);
+        engine.advance(SETTLE);
+    }
+
     Value net(String pin) {
         return engine.snapshot().netValue(pin);
     }

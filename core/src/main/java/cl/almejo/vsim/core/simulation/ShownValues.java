@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
+import cl.almejo.vsim.core.component.standard.GameBoySystemBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyVideoBehavior;
 import cl.almejo.vsim.core.value.Value;
 
@@ -93,7 +94,10 @@ final class ShownValues {
         return count;
     }
 
-    /** Only a conflict or a Game Boy core or video moves the problems: the others are of the wiring, which stays. */
+    /**
+     * Only a conflict or a Game Boy core, video or system moves the problems: the others are of the wiring, which
+     * stays.
+     */
     private void readProblems() {
         List<Problem> now = engine.problems();
         problems = now.equals(problems) ? problems : now;
@@ -106,7 +110,8 @@ final class ShownValues {
             VisibleState state = parts[index].behavior.visibleState();
             if (state != states[index] && !state.equals(states[index])) {
                 coreChanged |= parts[index].behavior instanceof GameBoyCoreBehavior
-                        || parts[index].behavior instanceof GameBoyVideoBehavior;
+                        || parts[index].behavior instanceof GameBoyVideoBehavior
+                        || parts[index].behavior instanceof GameBoySystemBehavior;
                 changedParts[count] = index;
                 statesBefore[count] = states[index];
                 states[index] = state;

@@ -6,7 +6,12 @@ import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Cycle;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.value.Value;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * The «Sistema Game Boy» while simulating: one machine cycle of {@link GameBoySystem} per rising edge of {@code CLK},
@@ -137,12 +142,17 @@ public final class GameBoySystemBehavior implements Behavior {
         driveData(context, OUTPUT_DELAY);
     }
 
-    /** What the pins say at this edge; an undefined A, RD or WR leaves no access. */
+    /**
+     * What the pins say at this edge. RD or WR in Z is no strobe: the core lets the bus go during the DMA, and that is
+     * no access, not a problem. An undefined RD or WR, or an undefined A while one of them asks for an access, leaves
+     * no access and is a problem.
+     */
     private Cycle cycle(BehaviorContext context) {
         long address = bits(context, ADDRESS);
-        int read = bit(context, READ);
-        int write = bit(context, WRITE);
-        accessUndefined = address == UNDEFINED || read == UNDEFINED || write == UNDEFINED;
+        int read = strobe(context, READ);
+        int write = strobe(context, WRITE);
+        boolean strobesUndefined = read == UNDEFINED || write == UNDEFINED;
+        accessUndefined = strobesUndefined || read != write && address == UNDEFINED;
         boolean access = !accessUndefined && read != write;
         return new Cycle(access ? (int) address : NO_ADDRESS, numberOf(context, DATA_OUT),
                 access && read == 1, access && write == 1, numberOf(context, ACKNOWLEDGE),
@@ -166,6 +176,11 @@ public final class GameBoySystemBehavior implements Behavior {
     /** A 1-bit input as 0 or 1: unconnected counts as 0, anything else that is not a 0 or a 1 is {@link #UNDEFINED}. */
     private static int bit(BehaviorContext context, int pinIndex) {
         return (int) bits(context, pinIndex);
+    }
+
+    /** RD or WR: 0 when nobody drives it or it is in Z (a bus let go), else its bit or {@link #UNDEFINED}. */
+    private static int strobe(BehaviorContext context, int pinIndex) {
+        return context.input(pinIndex).isFullyHighImpedance() ? 0 : bit(context, pinIndex);
     }
 
     /** An input pin's number as an int, 0 when it is unconnected or not a defined number. */
@@ -221,5 +236,24 @@ public final class GameBoySystemBehavior implements Behavior {
             visibleState = shown;
         }
         return shown;
+    }
+
+    /**
+     * What is wrong with this part now, for the Problemas list: the inputs it read as something else than a 0 or a 1.
+     * {@code componentId} is the part's id in the flat circuit.
+     */
+    public List<GameBoySystemProblem> problems(String componentId) {
+        Objects.requireNonNull(componentId, "componentId");
+        List<GameBoySystemProblem> problems = new ArrayList<>();
+        if (clockUndefined) {
+            problems.add(GameBoySystemProblem.of(componentId, GameBoySystemProblem.Cause.UNDEFINED_CLOCK));
+        }
+        if (resetUndefined) {
+            problems.add(GameBoySystemProblem.of(componentId, GameBoySystemProblem.Cause.UNDEFINED_RESET));
+        }
+        if (accessUndefined) {
+            problems.add(GameBoySystemProblem.of(componentId, GameBoySystemProblem.Cause.UNDEFINED_ACCESS));
+        }
+        return problems;
     }
 }
