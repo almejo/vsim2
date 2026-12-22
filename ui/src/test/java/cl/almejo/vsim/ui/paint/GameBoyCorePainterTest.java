@@ -5,6 +5,8 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.computer.sm83.Sm83Problem;
+import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.core.geometry.Orientation;
 import cl.almejo.vsim.ui.i18n.Messages;
 import org.junit.jupiter.api.AfterEach;
@@ -75,7 +77,56 @@ class GameBoyCorePainterTest {
     void thePinsAreNamedWithTheirWidthsAndTheClockHasItsTriangle() {
         List<String> shown = texts(FULL, Map.of(), VisibleState.NONE);
 
-        assertThat(shown).contains("CLK", "RST", "DI[8]", "IRQ[5]", "A[16]", "DO[8]", "RD", "WR", "HALT", "IACK[5]");
+        assertThat(shown).contains("CLK", "RST", "DI[8]", "IRQ[5]", "DMA", "A[16]", "DO[8]", "RD", "WR", "HALT",
+                "IACK[5]", "BOOT");
+    }
+
+    @Test
+    void anAccessServedInsideIsSaidAdentroAndSoIsTheNextOne() {
+        GameBoyCoreState writing = GameBoyCoreSamples.afterInside(5, GameBoyCoreSamples.HIGH_RAM_PROGRAM);
+        GameBoyCoreState beforeReading = GameBoyCoreSamples.afterInside(7, GameBoyCoreSamples.HIGH_RAM_PROGRAM);
+
+        assertThat(texts(FULL, Map.of(), writing)).contains("WR FF85 ← 3C (adentro)");
+        assertThat(texts(FULL, Map.of(), beforeReading)).contains("sigue: RD FF85 (adentro)");
+        Messages.initialize(java.util.Locale.ENGLISH);
+        assertThat(texts(FULL, Map.of(), writing)).contains("WR FF85 ← 3C (inside)");
+    }
+
+    @Test
+    void anAccessToTheBusIsNeverSaidAdentro() {
+        GameBoyCoreState state = GameBoyCoreSamples.after(3, GameBoyCoreSamples.MOCKUP_PROGRAM);
+
+        assertThat(texts(FULL, Map.of(), state)).noneMatch(text -> text.contains("adentro"));
+    }
+
+    @Test
+    void theBusIsMarkedReleasedOnlyWhileDmaHoldsIt() {
+        GameBoyCoreState state = GameBoyCoreSamples.after(3, GameBoyCoreSamples.MOCKUP_PROGRAM);
+
+        assertThat(texts(FULL, Map.of(), GameBoyCoreSamples.released(state))).contains("bus suelto: DMA");
+        assertThat(texts(FULL, Map.of(), state)).doesNotContain("bus suelto: DMA");
+        Messages.initialize(java.util.Locale.ENGLISH);
+        assertThat(texts(FULL, Map.of(), GameBoyCoreSamples.released(state))).contains("bus released: DMA");
+    }
+
+    @Test
+    void anAccessLostDuringDmaAndAnUndefinedDmaAreNotedAsWarnings() {
+        GameBoyCoreState state = GameBoyCoreSamples.withDmaWarnings(
+                GameBoyCoreSamples.after(3, GameBoyCoreSamples.MOCKUP_PROGRAM), 0xC000);
+
+        assertThat(texts(FULL, Map.of(), state)).anyMatch(text -> text.contains("DMA sin definir")
+                && text.contains("DMA: acceso perdido en C000"));
+    }
+
+    @Test
+    void aCoreStoppedByTheBusDuringDmaSaysWhere() {
+        GameBoyCoreState state = GameBoyCoreSamples.after(1);
+        Sm83State stopped = state.state();
+        GameBoyCoreState dma = new GameBoyCoreState(new Sm83State(stopped.registers(), false, Sm83State.Mode
+                .STOPPED_BY_PROBLEM, new Sm83Problem(Sm83Problem.Kind.BUS_DURING_DMA, 0xFFFF), stopped.instruction(),
+                stopped.progress()), 0, state.next(), false, false, false);
+
+        assertThat(texts(FULL, Map.of(), dma)).contains("Detenido", "usó el bus durante el DMA en FFFF");
     }
 
     @Test

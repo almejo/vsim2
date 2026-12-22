@@ -14,6 +14,7 @@ final class Sm83StartState {
     private int stackPointer;
     private int programCounter;
     private boolean interruptsEnabled;
+    private Sm83HighRam highRam;
 
     static Sm83StartState at(int programCounter) {
         Sm83StartState state = new Sm83StartState();
@@ -59,12 +60,19 @@ final class Sm83StartState {
         return this;
     }
 
+    /** The high RAM the core starts with (it has one only when its options say so). */
+    Sm83StartState highRam(Sm83HighRam contents) {
+        highRam = contents;
+        return this;
+    }
+
     Sm83State build() {
         Sm83State.Progress progress = new Sm83State.Progress(false, false, -1, -1, 0, 0,
                 Sm83Access.none(programCounter), 0);
         Sm83State.Registers registers = new Sm83State.Registers(accumulator, flags, registerB, registerC, registerD,
                 registerE, registerH, registerL, stackPointer, programCounter);
         Sm83State.Instruction instruction = new Sm83State.Instruction(programCounter, 0, false, 0, 0);
-        return new Sm83State(registers, interruptsEnabled, Sm83State.Mode.RUNNING, null, instruction, progress);
+        return new Sm83State(registers, interruptsEnabled, Sm83State.Mode.RUNNING, null, instruction, progress,
+                highRam, Sm83State.NO_ADDRESS);
     }
 }

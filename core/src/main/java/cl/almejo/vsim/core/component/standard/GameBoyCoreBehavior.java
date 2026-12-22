@@ -29,6 +29,12 @@ import java.util.Objects;
  * ({@link Sm83Core#restore}): the address of a cycle never depends on the byte it reads, and the interrupts it saw (IRQ
  * at the edge it was announced) are kept for the real run, so both runs are the same cycle.
  *
+ * <p>DMA = 1 (the video copies to its OAM and owns the bus) is not an edge event: the core reacts in the very settle
+ * it sees it, with delay 0, letting go of A, DO, RD and WR (Z) and announcing again the cycle the next edge runs,
+ * now as a cycle without the bus; when DMA drops it takes them back the same way. The video raises DMA after an edge
+ * and drives A from then on, so no cycle has two drivers on A. The next edge runs the cycle under the DMA it was
+ * announced with. DMA unconnected counts as 0; one that is not a 0 or a 1 counts as 0 and is shown as a problem.
+ *
  * <p>RST = 1 at an edge restarts the core (registers, PC and a problem: all back to the start). Unconnected RST and IRQ
  * count as 0; one that is not a 0 or a 1 changes nothing (the core goes on, IRQ counts as 0) and is shown as a problem
  * ({@link GameBoyCoreProblem}), as is a CLK driven Z or in conflict (which is never an edge). A read nobody answered
@@ -42,12 +48,14 @@ public final class GameBoyCoreBehavior implements Behavior {
     static final int RESET = 1;
     static final int DATA_IN = 2;
     static final int INTERRUPTS = 3;
-    static final int ADDRESS = 4;
-    static final int DATA_OUT = 5;
-    static final int READ = 6;
-    static final int WRITE = 7;
-    static final int HALT = 8;
-    static final int ACKNOWLEDGE = 9;
+    static final int DMA = 4;
+    static final int ADDRESS = 5;
+    static final int DATA_OUT = 6;
+    static final int READ = 7;
+    static final int WRITE = 8;
+    static final int HALT = 9;
+    static final int ACKNOWLEDGE = 10;
+    static final int BOOT = 11;
 
     /** The outputs move this many units after the edge: a RAM on the same clock still sees the old ones at it. */
     static final long OUTPUT_DELAY = 1;
@@ -67,10 +75,15 @@ public final class GameBoyCoreBehavior implements Behavior {
     private boolean clockUndefined;
     private boolean resetUndefined;
     private boolean interruptsUndefined;
+    /** Whether the cycle announced is one without the bus (DMA was 1 when it was announced). */
+    private boolean announcedReleased;
+    private boolean dmaUndefined;
+    private final boolean bootsFromZero;
     private VisibleState visibleState;
 
     GameBoyCoreBehavior(Map<String, Object> parameters) {
         core = new Sm83Core(GameBoyCoreTypes.options(parameters));
+        bootsFromZero = GameBoyCoreTypes.bootsFromZero(parameters);
         announced = Sm83Access.none(core.state().registers().pc());
     }
 
@@ -78,6 +91,8 @@ public final class GameBoyCoreBehavior implements Behavior {
     public void initialize(BehaviorContext context) {
         edge.start(context.input(CLOCK));
         clockUndefined = isUndefinedClock(context, context.input(CLOCK));
+        dmaUndefined = bit(context, DMA) == UNDEFINED;
+        context.drive(BOOT, Value.of(bootsFromZero), 0);
         announce(context, 0);
     }
 
@@ -85,6 +100,9 @@ public final class GameBoyCoreBehavior implements Behavior {
     public void inputChanged(BehaviorContext context, int pinIndex) {
         if (pinIndex == RESET) {
             driveStrobes(context, OUTPUT_DELAY);
+        }
+        if (pinIndex == DMA) {
+            dmaChanged(context);
         }
         if (pinIndex != CLOCK) {
             return;
@@ -98,6 +116,23 @@ public final class GameBoyCoreBehavior implements Behavior {
         if (edge.step(clock)) {
             atEdge(context);
         }
+    }
+
+    /** DMA moved: if the bus changed hands, the pins follow in this very settle and the cycle is announced again. */
+    private void dmaChanged(BehaviorContext context) {
+        boolean undefined = bit(context, DMA) == UNDEFINED;
+        boolean released = isReleased(context);
+        if (undefined == dmaUndefined && released == announcedReleased) {
+            return;
+        }
+        dmaUndefined = undefined;
+        visibleState = null;
+        announce(context, 0, announcedInterrupts);
+    }
+
+    /** DMA is 1: the bus belongs to the video. Unconnected and undefined count as 0. */
+    private static boolean isReleased(BehaviorContext context) {
+        return bit(context, DMA) == 1;
     }
 
     /** CLK is a problem when something drives it and it is neither 0 nor 1; a pin nobody drives is just free. */
@@ -116,7 +151,7 @@ public final class GameBoyCoreBehavior implements Behavior {
             changed = 0;
         } else {
             Sm83State before = core.state();
-            core.cycle(new InputBus(context.input(DATA_IN)), announcedInterrupts);
+            core.cycle(new InputBus(context.input(DATA_IN)), announcedInterrupts, announcedReleased);
             changed = GameBoyCoreState.changedBetween(before, core.state());
         }
         visibleState = null;
@@ -133,30 +168,39 @@ public final class GameBoyCoreBehavior implements Behavior {
      */
     private void announce(BehaviorContext context, long delay, int interrupts) {
         Sm83State committed = core.state();
-        core.cycle(new ProbeBus(), interrupts);
+        boolean released = isReleased(context);
+        core.cycle(new ProbeBus(), interrupts, released);
         Sm83Access access = core.lastAccess();
         int taken = core.interruptTaken();
         core.restore(committed);
         announced = access;
         announcedInterrupts = interrupts;
+        announcedReleased = released;
         boolean write = access.kind() == Sm83Access.Kind.WRITE;
         boolean waiting = committed.mode() == Sm83State.Mode.HALTED || committed.mode() == Sm83State.Mode.STOPPED;
-        context.drive(ADDRESS, Value.of(ADDRESS_WIDTH, access.address()), delay);
-        context.drive(DATA_OUT, Value.of(DATA_WIDTH, write ? access.value() : 0), delay);
+        context.drive(ADDRESS, released ? Value.highImpedance(ADDRESS_WIDTH)
+                : Value.of(ADDRESS_WIDTH, access.address()), delay);
+        context.drive(DATA_OUT, released ? Value.highImpedance(DATA_WIDTH)
+                : Value.of(DATA_WIDTH, write ? access.value() : 0), delay);
         driveStrobes(context, delay);
         context.drive(HALT, Value.of(waiting), delay);
         context.drive(ACKNOWLEDGE, Value.of(INTERRUPT_WIDTH, taken), delay);
     }
 
     /**
-     * RD and WR of the access announced, unless RST is 1: the core will not run that cycle at the next edge (it
-     * restarts), so a memory on the same clock must not see it. RST has to settle before the edge, as a flip-flop's
-     * input does.
+     * RD and WR of the access announced: Z while DMA owns the bus (a WE in Z reads as 0, no stray write), 0 for an
+     * access served inside (nothing outside may answer or write), and 0 when RST is 1: the core will not run that
+     * cycle at the next edge (it restarts), so a memory on the same clock must not see it. RST has to settle before
+     * the edge, as a flip-flop's input does.
      */
     private void driveStrobes(BehaviorContext context, long delay) {
-        boolean resetting = bit(context, RESET) == 1;
-        context.drive(READ, Value.of(!resetting && announced.kind() == Sm83Access.Kind.READ), delay);
-        context.drive(WRITE, Value.of(!resetting && announced.kind() == Sm83Access.Kind.WRITE), delay);
+        boolean outside = bit(context, RESET) != 1 && !announced.inside();
+        context.drive(READ, strobe(outside && announced.kind() == Sm83Access.Kind.READ), delay);
+        context.drive(WRITE, strobe(outside && announced.kind() == Sm83Access.Kind.WRITE), delay);
+    }
+
+    private Value strobe(boolean active) {
+        return announcedReleased ? Value.HIGH_IMPEDANCE : Value.of(active);
     }
 
     /** A 1-bit input as 0 or 1: unconnected counts as 0, anything else that is not a 0 or a 1 is {@link #UNDEFINED}. */
@@ -215,7 +259,8 @@ public final class GameBoyCoreBehavior implements Behavior {
 
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     record State(Sm83State core, Value previousClock, Sm83Access announced, int announcedInterrupts, int changed,
-                 boolean clockUndefined, boolean resetUndefined, boolean interruptsUndefined)
+                 boolean clockUndefined, boolean resetUndefined, boolean interruptsUndefined,
+                 boolean announcedReleased, boolean dmaUndefined)
             implements BehaviorState {
 
         @Override
@@ -227,7 +272,7 @@ public final class GameBoyCoreBehavior implements Behavior {
     @Override
     public BehaviorState saveState() {
         return new State(core.state(), edge.previousClock(), announced, announcedInterrupts, changed,
-                clockUndefined, resetUndefined, interruptsUndefined);
+                clockUndefined, resetUndefined, interruptsUndefined, announcedReleased, dmaUndefined);
     }
 
     @Override
@@ -241,6 +286,8 @@ public final class GameBoyCoreBehavior implements Behavior {
         clockUndefined = state.clockUndefined();
         resetUndefined = state.resetUndefined();
         interruptsUndefined = state.interruptsUndefined();
+        announcedReleased = state.announcedReleased();
+        dmaUndefined = state.dmaUndefined();
         visibleState = null;
     }
 
@@ -249,7 +296,7 @@ public final class GameBoyCoreBehavior implements Behavior {
         VisibleState shown = visibleState;
         if (shown == null) {
             shown = new VisibleState.GameBoyCoreState(core.state(), changed, announced, clockUndefined,
-                    resetUndefined, interruptsUndefined);
+                    resetUndefined, interruptsUndefined, announcedReleased, dmaUndefined);
             visibleState = shown;
         }
         return shown;
@@ -266,6 +313,10 @@ public final class GameBoyCoreBehavior implements Behavior {
         if (stopped != null) {
             problems.add(GameBoyCoreProblem.of(componentId, causeOf(stopped.kind()), stopped.address()));
         }
+        if (core.state().busDuringDmaAddress() != Sm83State.NO_ADDRESS) {
+            problems.add(GameBoyCoreProblem.of(componentId, GameBoyCoreProblem.Cause.BUS_DURING_DMA_LOST,
+                    core.state().busDuringDmaAddress()));
+        }
         if (clockUndefined) {
             problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_CLOCK));
         }
@@ -274,6 +325,9 @@ public final class GameBoyCoreBehavior implements Behavior {
         }
         if (interruptsUndefined) {
             problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_INTERRUPTS));
+        }
+        if (dmaUndefined) {
+            problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_DMA));
         }
         return problems;
     }
@@ -284,6 +338,7 @@ public final class GameBoyCoreBehavior implements Behavior {
             case UNANSWERED_READ -> GameBoyCoreProblem.Cause.UNANSWERED_READ;
             case CONFLICT_READ -> GameBoyCoreProblem.Cause.CONFLICT_READ;
             case UNDEFINED_READ -> GameBoyCoreProblem.Cause.UNDEFINED_READ;
+            case BUS_DURING_DMA -> GameBoyCoreProblem.Cause.BUS_DURING_DMA;
         };
     }
 }

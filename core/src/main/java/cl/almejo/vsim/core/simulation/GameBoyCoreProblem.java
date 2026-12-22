@@ -4,8 +4,9 @@ import java.util.Objects;
 
 /**
  * Something wrong with a «Núcleo Game Boy (SM83)» in the Problemas list: it stopped by itself (an opcode that does not
- * exist, a read nobody answered, in conflict or undefined; it stays stopped until RST) or an input it reads is not a
- * 0 or a 1 (the clock, RST, IRQ: shown while it lasts, the core went on as if they were 0 or nothing). {@code netId}
+ * exist, a read nobody answered, in conflict or undefined, an access that needed the bus during DMA; it stays stopped
+ * until RST), it lost an access during DMA and went on, or an input it reads is not a 0 or a 1 (the clock, RST, IRQ,
+ * DMA: shown while it lasts, the core went on as if they were 0 or nothing). {@code netId}
  * is no net: a stable key made of the part and the cause, so the list keeps its place across refreshes.
  *
  * @param netId       {@code game-boy-core:<componentId>:<cause>}
@@ -30,12 +31,18 @@ public record GameBoyCoreProblem(String netId, String componentId, Cause cause, 
         CONFLICT_READ(true),
         /** A read whose data wires were undefined; stops it. */
         UNDEFINED_READ(true),
+        /** An access that needed the bus while the video's DMA owned it, without «Leer FF»; stops it. */
+        BUS_DURING_DMA(true),
+        /** The same with «Leer FF»: the read gave FF or the write was lost; it went on (a warning). */
+        BUS_DURING_DMA_LOST(false),
         /** CLK is driven Z or in conflict, so there is no edge. */
         UNDEFINED_CLOCK(false),
         /** RST was not a 0 or a 1 at the last edge: it did not reset. */
         UNDEFINED_RESET(false),
         /** IRQ was not all 0s and 1s at the last edge: no interrupt was taken. */
-        UNDEFINED_INTERRUPTS(false);
+        UNDEFINED_INTERRUPTS(false),
+        /** DMA was not a 0 or a 1: the core went on as if it were 0. */
+        UNDEFINED_DMA(false);
 
         private final boolean stopsTheCore;
 

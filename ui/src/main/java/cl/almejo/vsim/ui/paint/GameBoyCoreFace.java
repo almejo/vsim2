@@ -74,6 +74,8 @@ final class GameBoyCoreFace {
     private static final double WIDE_BUS_ROW = 63;
     private static final double WIDE_NEXT_ROW = 77;
     private static final double WIDE_NOTE_ROW = 9;
+    /** The room a wide panel's title takes from its notes' line, which are right-aligned. */
+    private static final double NOTES_TITLE_ROOM = 90;
     /** Where the registers' panels start in a wide face: under the instruction panel. */
     static final double WIDE_PANELS_TOP = INSTRUCTION_TOP + WIDE_HEIGHT + WIDE_PANELS_GAP;
     /** The room the title leaves free of the face's width, and the notes' distance from a wide panel's right edge. */
@@ -123,8 +125,8 @@ final class GameBoyCoreFace {
      * the undefined inputs, why it stopped, the bus access of this cycle and the one that follows (one line, shrunk
      * to fit).
      */
-    private record Content(List<String> notes, List<String> reason, List<String> access, Optional<String> next,
-                           Rows rows) {
+    private record Content(List<String> notes, Optional<String> mark, List<String> reason, List<String> access,
+                           Optional<String> next, Rows rows) {
     }
 
     /** Where each row of the instruction panel is, from its top, and how tall the panel is. */
@@ -183,26 +185,29 @@ final class GameBoyCoreFace {
     private static Content content(Graphics2D graphics, Frame frame, GameBoyCoreState shown, double panelWidth) {
         boolean stacked = frame.stacked();
         double room = stacked ? panelWidth - ADDRESS_LEFT - TEXT_RIGHT_MARGIN : Double.MAX_VALUE;
-        List<String> notes = notes(graphics, shown, stacked ? panelWidth - 2 * STACKED_SIDE : Double.MAX_VALUE);
+        Optional<String> mark = shown.busReleased() ? Optional.of(Messages.text("gameBoyCore.face.busReleased"))
+                : Optional.empty();
+        List<String> notes = notes(graphics, shown, stacked ? mark : Optional.empty(),
+                stacked ? panelWidth - 2 * STACKED_SIDE : panelWidth - NOTES_TITLE_ROOM);
         boolean stopped = shown.state().problem() != null;
         List<String> reason = stopped ? GameBoyCorePanels.wrapped(graphics,
                 GameBoyCoreTexts.reason(shown.state().problem()), BUS_SIZE, false, room) : List.of();
         List<String> access = frame.bus() && !stopped
                 ? GameBoyCorePanels.wrapped(graphics, busText(shown), BUS_SIZE, true, room) : List.of();
         Optional<String> next = frame.bus() && !stopped ? nextText(shown) : Optional.empty();
-        Rows rows = stacked ? stackedRows(notes, reason, access, next) : wideRows();
-        return new Content(notes, reason, access, next, rows);
+        Rows rows = stacked ? stackedRows(notes.size(), reason, access, next) : wideRows();
+        return new Content(notes, stacked ? Optional.empty() : mark, reason, access, next, rows);
     }
 
     private static Rows wideRows() {
-        return new Rows(WIDE_HEIGHT, WIDE_NOTE_ROW, WIDE_LINE_ROW, WIDE_LINE_ROW, WIDE_DOT_ROW, WIDE_REASON_ROW,
-                WIDE_BUS_ROW, WIDE_BUS_ROW, WIDE_NEXT_ROW);
+        return new Rows(WIDE_HEIGHT, WIDE_NOTE_ROW, WIDE_LINE_ROW, WIDE_LINE_ROW, WIDE_DOT_ROW,
+                WIDE_REASON_ROW, WIDE_BUS_ROW, WIDE_BUS_ROW, WIDE_NEXT_ROW);
     }
 
     /** Every row has its own line, one after the other; a text cut in several lines pushes the rest down. */
-    private static Rows stackedRows(List<String> notes, List<String> reason, List<String> access,
+    private static Rows stackedRows(int noteLines, List<String> reason, List<String> access,
                                     Optional<String> next) {
-        double address = STACKED_NOTE_ROW + NOTES_GAP + NOTE_STEP * notes.size();
+        double address = STACKED_NOTE_ROW + NOTES_GAP + NOTE_STEP * noteLines;
         double name = address + LINE_GAP;
         double dots = name + LINE_GAP;
         double tag = dots + TAG_GAP;
@@ -213,9 +218,14 @@ final class GameBoyCoreFace {
         return new Rows(end + PANEL_BOTTOM, STACKED_NOTE_ROW, address, name, dots, name, tag, accessTop, nextTop);
     }
 
-    /** The undefined inputs, in one line when they fit {@code room}, else each in its own. */
-    private static List<String> notes(Graphics2D graphics, GameBoyCoreState shown, double room) {
+    /**
+     * The notes about undefined inputs and lost accesses, as many to a line as fit {@code room}; {@code mark} (the
+     * released bus, in a stacked face, where there is no spare corner for it) goes first.
+     */
+    private static List<String> notes(Graphics2D graphics, GameBoyCoreState shown, Optional<String> mark,
+                                      double room) {
         List<String> notes = new ArrayList<>();
+        mark.ifPresent(notes::add);
         if (shown.clockUndefined()) {
             notes.add(Messages.text("gameBoyCore.face.clockUndefined"));
         }
@@ -225,13 +235,34 @@ final class GameBoyCoreFace {
         if (shown.interruptsUndefined()) {
             notes.add(Messages.text("gameBoyCore.face.interruptsUndefined"));
         }
+        if (shown.dmaUndefined()) {
+            notes.add(Messages.text("gameBoyCore.face.dmaUndefined"));
+        }
+        if (shown.state().busDuringDmaAddress() != Sm83State.NO_ADDRESS) {
+            notes.add(Messages.format("gameBoyCore.face.busLost", GameBoyCoreTexts.hex(
+                    shown.state().busDuringDmaAddress(), FIRST_ADDRESS_DIGITS)));
+        }
         if (notes.isEmpty()) {
             return List.of();
         }
-        String joined = String.join(NOTES_SEPARATOR, notes);
-        boolean oneLine = notes.size() < 2
-                || GameBoyCorePanels.width(graphics, joined, LETTER_SIZE, false) <= room;
-        return oneLine ? List.of(joined) : List.copyOf(notes);
+        return packed(graphics, notes, room);
+    }
+
+    /** {@code notes} joined with a separator, starting a new line when the next one would pass {@code room}. */
+    private static List<String> packed(Graphics2D graphics, List<String> notes, double room) {
+        List<String> lines = new ArrayList<>();
+        String current = "";
+        for (String note : notes) {
+            String joined = current.isEmpty() ? note : current + NOTES_SEPARATOR + note;
+            if (!current.isEmpty() && GameBoyCorePanels.width(graphics, joined, LETTER_SIZE, false) > room) {
+                lines.add(current);
+                current = note;
+            } else {
+                current = joined;
+            }
+        }
+        lines.add(current);
+        return lines;
     }
 
     private static void instruction(Graphics2D graphics, Rectangle2D panel, Content content, Frame frame,
@@ -335,11 +366,21 @@ final class GameBoyCoreFace {
     }
 
     /**
+     * «bus suelto: DMA» in a wide face: the video owns the bus now; plain text, it is not a problem. At the right end
+     * of the title's row, where the notes do not reach.
+     */
+    private static void releasedMark(Graphics2D graphics, String mark, Frame frame, ColorScheme scheme) {
+        GameBoyCorePanels.text(graphics, mark, frame.width() - NOTE_RIGHT_MARGIN, TITLE_ROW, LETTER_SIZE,
+                scheme.text(), PainterSupport.ALIGN_RIGHT, false);
+    }
+
+    /**
      * The inputs the core read as something else than a 0 or a 1: at the strip's right end of a wide face, under the
      * strip of a stacked one.
      */
     private static void warnings(Graphics2D graphics, Rectangle2D panel, Content content, Frame frame,
                                  ColorScheme scheme) {
+        content.mark().ifPresent(mark -> releasedMark(graphics, mark, frame, scheme));
         Color color = GameBoyCorePanels.readable(scheme.warning(), scheme);
         for (int line = 0; line < content.notes().size(); line++) {
             double y = panel.getY() + content.rows().notes() + NOTE_STEP * line;

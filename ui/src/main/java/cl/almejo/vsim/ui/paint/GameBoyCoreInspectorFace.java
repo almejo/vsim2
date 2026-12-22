@@ -70,11 +70,12 @@ public final class GameBoyCoreInspectorFace {
             return Messages.text("gameBoyCore.face.stopped") + ", " + GameBoyCoreTexts.reason(shown.state().problem());
         }
         Sm83State.Registers registers = shown.state().registers();
-        return Messages.format("gameBoyCore.inspector.state", word(registers.pc()),
+        String summary = Messages.format("gameBoyCore.inspector.state", word(registers.pc()),
                 GameBoyCoreFace.nameOf(shown.state()), byteOf(registers.a()), byteOf(registers.f()),
                 word(registers.b() << Byte.SIZE | registers.c()), word(registers.d() << Byte.SIZE | registers.e()),
                 word(registers.h() << Byte.SIZE | registers.l()), word(registers.sp()),
                 GameBoyCoreFace.busText(shown));
+        return shown.busReleased() ? summary + ", " + Messages.text("gameBoyCore.inspector.releasedSuffix") : summary;
     }
 
     private static String byteOf(int value) {

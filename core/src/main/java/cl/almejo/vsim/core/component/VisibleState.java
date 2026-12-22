@@ -113,7 +113,14 @@ public sealed interface VisibleState {
      * conflict), {@code resetUndefined} and {@code interruptsUndefined} (RST or IRQ not 0 or 1 at the last edge).
      */
     record GameBoyCoreState(Sm83State state, int changed, Sm83Access next, boolean clockUndefined,
-                            boolean resetUndefined, boolean interruptsUndefined) implements VisibleState {
+                            boolean resetUndefined, boolean interruptsUndefined, boolean busReleased,
+                            boolean dmaUndefined) implements VisibleState {
+
+        /** A state with the bus the core's own (no DMA) and DMA defined. */
+        public GameBoyCoreState(Sm83State state, int changed, Sm83Access next, boolean clockUndefined,
+                                boolean resetUndefined, boolean interruptsUndefined) {
+            this(state, changed, next, clockUndefined, resetUndefined, interruptsUndefined, false, false);
+        }
 
         /**
          * The registers whose change is lit, in the order of their bit in {@code changed}; the four flags of F

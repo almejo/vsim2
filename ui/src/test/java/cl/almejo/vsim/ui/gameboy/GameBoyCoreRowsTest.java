@@ -201,6 +201,33 @@ class GameBoyCoreRowsTest {
     }
 
     @Test
+    void theHighRamViewIsOnlyThereWithThePropertyOn() {
+        Component without = place(openDocument, StandardComponentTypes.GAME_BOY_CORE, 0, 0, Map.of());
+        Recorder withoutRecorder = new Recorder();
+        rows.addRows(without, withoutRecorder);
+        Component inside = place(openDocument, StandardComponentTypes.GAME_BOY_CORE, 0, 40,
+                Map.of(GameBoyCoreTypes.INTERNAL_HIGH_RAM, GameBoyCoreTypes.YES));
+        Recorder insideRecorder = new Recorder();
+        rows.addRows(inside, insideRecorder);
+
+        assertThat(withoutRecorder.sections).doesNotContain("RAM alta interna (FF80–FFFE)");
+        assertThat(insideRecorder.sections).contains("RAM alta interna (FF80–FFFE)");
+        assertThat(insideRecorder.wide).anyMatch(component -> component instanceof GameBoyCoreHighRamPanel);
+    }
+
+    @Test
+    void theAccessibleNameSaysWhenDmaHoldsTheBus() {
+        Component part = placeLabelled("");
+        GameBoyCoreState released = new GameBoyCoreState(after(0x00, 0).state(), 0, Sm83Access.none(1), false, false,
+                false, true, false);
+        GameBoyCoreRows.Face face = faceOf(part, released);
+
+        face.refresh();
+
+        assertThat(face.getAccessibleContext().getAccessibleName()).endsWith(", bus suelto por el DMA");
+    }
+
+    @Test
     void theFaceIsAlwaysTheFullOneEvenWithoutRegistersOnThePart() {
         Component part = place(openDocument, StandardComponentTypes.GAME_BOY_CORE, 0, 0,
                 Map.of(GameBoyCoreTypes.SHOW_REGISTERS, false));

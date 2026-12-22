@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.gameboy;
 
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -71,6 +72,12 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
         JLabel note = new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>"
                 + Messages.text("gameBoyCore.inspector.note"));
         rows.addWide(note);
+        if (GameBoyCoreTypes.YES.equals(openDocument.registry().typeOf(component).resolveParameters(
+                component.parameters()).get(GameBoyCoreTypes.INTERNAL_HIGH_RAM))) {
+            rows.addSection(Messages.text("gameBoyCore.inspector.highRam"));
+            rows.addWide(new GameBoyCoreHighRamPanel(() -> snapshots.apply(openDocument).componentState(
+                    component.id().value())));
+        }
         rows.addSection(Messages.text("gameBoyCore.inspector.legend"));
         rows.addWide(legend());
     }

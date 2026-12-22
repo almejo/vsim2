@@ -188,6 +188,27 @@ class ProblemsReaderTest {
     }
 
     @Test
+    void theBusUsedDuringDmaIsAnErrorWithItsAddressAndALostOneAWarning() {
+        Component core = fixture.place(StandardComponentTypes.GAME_BOY_CORE, 0, 0);
+        publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.BUS_DURING_DMA, 0xFFFF));
+
+        ProblemView stopped = ProblemsReader.read(fixture.source()).problems().getFirst();
+
+        assertThat(stopped.kind()).isEqualTo("GAME_BOY_CORE_BUS_DURING_DMA");
+        assertThat(stopped.warning()).isFalse();
+        assertThat(stopped.message()).contains("at address FFFF").contains("\"internal-high-ram\"")
+                .contains("\"read-ff\"").doesNotContain("«");
+
+        publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.BUS_DURING_DMA_LOST, 0xC000));
+
+        ProblemView lost = ProblemsReader.read(fixture.source()).problems().getFirst();
+
+        assertThat(lost.kind()).isEqualTo("GAME_BOY_CORE_BUS_DURING_DMA_LOST");
+        assertThat(lost.warning()).isTrue();
+        assertThat(lost.message()).contains("at address C000");
+    }
+
+    @Test
     void aLoneTunnelWithoutDirectionIsAWarningThatSaysSo() {
         publish(0, new TunnelProblem("n:5", TunnelProblem.Kind.LONE_TUNNEL, "BUS", List.of("c9")));
 

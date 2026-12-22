@@ -19,9 +19,34 @@ final class GameBoyCoreSamples {
     private GameBoyCoreSamples() {
     }
 
+    /** LD A,3C · LDH (85),A · LDH A,(85): the last two accesses are inside a core with «RAM alta interna». */
+    static final int[] HIGH_RAM_PROGRAM = {0x3E, 0x3C, 0xE0, 0x85, 0xF0, 0x85};
+
     /** The state after {@code cycles} machine cycles of {@code program}, with what the last one changed lit. */
     static GameBoyCoreState after(int cycles, int... program) {
-        Sm83Core core = new Sm83Core(Sm83Options.defaults());
+        return after(Sm83Options.defaults(), cycles, program);
+    }
+
+    /** The same on a core with its high RAM inside. */
+    static GameBoyCoreState afterInside(int cycles, int... program) {
+        return after(new Sm83Options(0, Sm83Options.StartRegisters.ZERO, false, true), cycles, program);
+    }
+
+    /** {@code state} while the video's DMA owns the bus. */
+    static GameBoyCoreState released(GameBoyCoreState state) {
+        return new GameBoyCoreState(state.state(), state.changed(), state.next(), false, false, false, true, false);
+    }
+
+    /** {@code state} with the first access lost during DMA at {@code address} and DMA read as undefined. */
+    static GameBoyCoreState withDmaWarnings(GameBoyCoreState state, int address) {
+        Sm83State lost = new Sm83State(state.state().registers(), state.state().ime(), state.state().mode(),
+                state.state().problem(), state.state().instruction(), state.state().progress(),
+                state.state().highRam(), address);
+        return new GameBoyCoreState(lost, state.changed(), state.next(), false, false, false, false, true);
+    }
+
+    private static GameBoyCoreState after(Sm83Options options, int cycles, int... program) {
+        Sm83Core core = new Sm83Core(options);
         Sm83State before = core.state();
         for (int cycle = 0; cycle < cycles; cycle++) {
             before = core.state();

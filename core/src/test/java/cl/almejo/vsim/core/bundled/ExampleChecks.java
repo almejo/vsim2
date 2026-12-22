@@ -53,9 +53,9 @@ public final class ExampleChecks {
 
     /**
      * The block control inputs that may stay unconnected because they take a rest value (spec M7 §2.1: Cin = 0,
-     * EN = 1, CLR = LD = 0, the D of a counter that never loads, a ROM's CS = 1, a Terminal's or Teclado's CLR = 0), by
-     * block type and pin name, and the 7-segment displays' bus input (the examples feed their displays bit by bit). Any
-     * other input alone on its net is a problem.
+     * EN = 1, CLR = LD = 0, the D of a counter that never loads, a ROM's CS = 1, a Terminal's or Teclado's CLR = 0, a
+     * Game Boy core's IRQ and DMA = 0), by block type and pin name, and the 7-segment displays' bus input (the
+     * examples feed their displays bit by bit). Any other input alone on its net is a problem.
      */
     private static final Map<String, Set<String>> RESTING_PINS = Map.ofEntries(
             Map.entry(StandardComponentTypes.ADDER, Set.of("Cin")),
@@ -67,7 +67,7 @@ public final class ExampleChecks {
             Map.entry(StandardComponentTypes.TERMINAL, Set.of("CLR")),
             Map.entry(StandardComponentTypes.PIXEL_SCREEN, Set.of("WE", "CLR", "INI")),
             Map.entry(StandardComponentTypes.KEYBOARD, Set.of("CLR")),
-            Map.entry(StandardComponentTypes.GAME_BOY_CORE, Set.of("IRQ")),
+            Map.entry(StandardComponentTypes.GAME_BOY_CORE, Set.of("IRQ", "DMA")),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
                     Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)));
