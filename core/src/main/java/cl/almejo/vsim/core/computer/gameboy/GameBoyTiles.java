@@ -1,5 +1,7 @@
 package cl.almejo.vsim.core.computer.gameboy;
 
+import java.util.function.IntUnaryOperator;
+
 /**
  * How the VRAM holds tiles (Pan Docs «Tile Data», «Tile Maps»): 16 bytes a tile, two a row, the first byte the low bit
  * of each pixel and the leftmost pixel in bit 7; maps of 32 × 32 tile numbers at 9800 and 9C00. Indexes are offsets
@@ -38,8 +40,13 @@ final class GameBoyTiles {
 
     /** The colour number (0–3) of pixel {@code column} of row {@code row} of the tile starting at {@code start}. */
     static int colour(SharedBytes vram, int start, int row, int column) {
-        int low = vram.get(start + row * BYTES_PER_ROW);
-        int high = vram.get(start + row * BYTES_PER_ROW + 1);
+        return colour(vram::get, start, row, column);
+    }
+
+    /** The same, reading the VRAM through {@code vramByte} (a {@link SharedBytes.Photo}'s {@code get}, say). */
+    static int colour(IntUnaryOperator vramByte, int start, int row, int column) {
+        int low = vramByte.applyAsInt(start + row * BYTES_PER_ROW);
+        int high = vramByte.applyAsInt(start + row * BYTES_PER_ROW + 1);
         int bit = HIGHEST_BIT - column;
         return (high >> bit & 1) << 1 | low >> bit & 1;
     }

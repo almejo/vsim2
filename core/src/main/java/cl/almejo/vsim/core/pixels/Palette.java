@@ -60,7 +60,8 @@ public final class Palette {
         return colors.length;
     }
 
-    int color(int number) {
+    /** The colour of {@code number}, as {@code 0xRRGGBB}. */
+    public int color(int number) {
         return colors[number];
     }
 
