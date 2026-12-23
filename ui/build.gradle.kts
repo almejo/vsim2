@@ -27,8 +27,13 @@ dependencies {
     testRuntimeOnly(libs.junit.launcher)
 }
 
+// A simulation at full speed makes many objects that die at once and keeps few: the parallel collector runs it about a
+// third faster than the default one (measured 2026-12-23), for a rare longer pause. The packages take it from here.
+val launchJvmArguments by extra(listOf("-XX:+UseParallelGC"))
+
 application {
     mainClass.set("cl.almejo.vsim.ui.app.Main")
+    applicationDefaultJvmArgs = launchJvmArguments
 }
 
 tasks.test {

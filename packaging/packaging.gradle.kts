@@ -20,6 +20,8 @@ val applicationVendor = "Alejandro Vera"
 val applicationDescription = "Simulador de circuitos digitales para enseñar"
 val applicationHomepage = "https://github.com/almejo/vsim2"
 val mainClassName = "cl.almejo.vsim.ui.app.Main"
+/** The JVM options every launcher starts VSim with (ui/build.gradle.kts). */
+val launchJvmArguments: List<String> by extra
 val packagedRuntimeCheckClass = "cl.almejo.vsim.ui.app.PackagedRuntimeCheck"
 val windowsUpgradeUuid = "6b0f3c1e-2d8a-4f57-9a43-0c5e8f1d7a20"
 val packagingDirectory = rootProject.layout.projectDirectory.dir("packaging")
@@ -179,7 +181,7 @@ fun commonJpackageArguments(type: String, format: String, version: String, desti
         "--icon", iconFile().absolutePath,
         "--java-options", "-Dvsim.packageFormat=$format",
         "--dest", destination.absolutePath,
-    )
+    ) + launchJvmArguments.flatMap { argument -> listOf("--java-options", argument) }
 }
 
 fun iconFile(): File = packagingDirectory.file(
