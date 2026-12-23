@@ -27,7 +27,8 @@ import java.util.Objects;
  * So a VSim RAM on the same clock sees, at the edge, the A, DO and WR of the cycle before. To know a cycle's access
  * before DI is there, the part runs it first on a probe bus that answers 0 and goes back
  * ({@link Sm83Core#restore}): the address of a cycle never depends on the byte it reads, and the interrupts it saw (IRQ
- * at the edge it was announced) are kept for the real run, so both runs are the same cycle.
+ * at the edge it was announced) are kept for the real run, so both runs are the same cycle. A cycle that reads
+ * nothing from the bus does not go back: its probe run is the real one, and the edge only takes it.
  *
  * <p>DMA = 1 (the video copies to its OAM and owns the bus) is not an edge event: the core reacts in the very settle
  * it sees it, with delay 0, letting go of A, DO, RD and WR (Z) and announcing again the cycle the next edge runs,
@@ -63,6 +64,8 @@ public final class GameBoyCoreBehavior implements Behavior {
     private static final int DATA_WIDTH = 8;
     private static final int INTERRUPT_WIDTH = 5;
     private static final int UNDEFINED = -1;
+    private static final int UNKNOWN_CHANGES = -1;
+    private static final Sm83Bus PROBE_BUS = new ProbeBus();
     private static final long STATE_BYTES = 400;
 
     private final Sm83Core core;
@@ -71,7 +74,21 @@ public final class GameBoyCoreBehavior implements Behavior {
     private Sm83Access announced;
     /** The interrupts that cycle saw (IRQ at the edge it was announced). */
     private int announcedInterrupts;
+    /**
+     * The state after the last edge: what the part shows and saves. The core itself may be one cycle ahead of it (see
+     * {@link #ahead}).
+     */
+    private Sm83State committed;
+    /** The state before the last edge, to work out {@link #changed} when it is drawn; null once that is known. */
+    private Sm83State previous;
+    /** The registers the last cycle changed, {@link #UNKNOWN_CHANGES} until {@link #changed()} works them out. */
     private int changed;
+    /**
+     * Whether the core already ran the announced cycle: one that reads nothing from the bus (a write, an inside access,
+     * a cycle without access, a halt) does the same on the probe as at the edge, so the probe's run is kept and the
+     * edge only takes it. A read is always run again at the edge, with DI.
+     */
+    private boolean ahead;
     private boolean clockUndefined;
     private boolean resetUndefined;
     private boolean interruptsUndefined;
@@ -84,7 +101,8 @@ public final class GameBoyCoreBehavior implements Behavior {
     GameBoyCoreBehavior(Map<String, Object> parameters) {
         core = new Sm83Core(GameBoyCoreTypes.options(parameters));
         bootsFromZero = GameBoyCoreTypes.bootsFromZero(parameters);
-        announced = Sm83Access.none(core.state().registers().pc());
+        committed = core.state();
+        announced = Sm83Access.none(committed.registers().pc());
     }
 
     @Override
@@ -149,11 +167,16 @@ public final class GameBoyCoreBehavior implements Behavior {
         if (reset == 1) {
             core.reset();
             changed = 0;
+            previous = null;
         } else {
-            Sm83State before = core.state();
-            core.cycle(new InputBus(context.input(DATA_IN)), announcedInterrupts, announcedReleased);
-            changed = GameBoyCoreState.changedBetween(before, core.state());
+            if (!ahead) {
+                core.cycle(new InputBus(context.input(DATA_IN)), announcedInterrupts, announcedReleased);
+            }
+            previous = committed;
+            changed = UNKNOWN_CHANGES;
         }
+        ahead = false;
+        committed = core.state();
         visibleState = null;
         announce(context, OUTPUT_DELAY, undefinedInterrupts ? 0 : interrupts);
     }
@@ -163,16 +186,22 @@ public final class GameBoyCoreBehavior implements Behavior {
     }
 
     /**
-     * Runs the next cycle on a probe bus to learn what it will do on the bus, goes back, and puts that on the pins.
+     * Runs the next cycle on a probe bus to learn what it will do on the bus, goes back when that cycle reads (the edge
+     * runs it again with DI), and puts that on the pins.
      * {@code interrupts} is what IRQ shows now: the real run will see the same.
      */
     private void announce(BehaviorContext context, long delay, int interrupts) {
-        Sm83State committed = core.state();
+        if (ahead) {
+            core.restore(committed);
+        }
         boolean released = isReleased(context);
-        core.cycle(new ProbeBus(), interrupts, released);
+        core.cycle(PROBE_BUS, interrupts, released);
         Sm83Access access = core.lastAccess();
         int taken = core.interruptTaken();
-        core.restore(committed);
+        ahead = access.kind() != Sm83Access.Kind.READ;
+        if (!ahead) {
+            core.restore(committed);
+        }
         announced = access;
         announcedInterrupts = interrupts;
         announcedReleased = released;
@@ -271,7 +300,7 @@ public final class GameBoyCoreBehavior implements Behavior {
 
     @Override
     public BehaviorState saveState() {
-        return new State(core.state(), edge.previousClock(), announced, announcedInterrupts, changed,
+        return new State(committed, edge.previousClock(), announced, announcedInterrupts, changed(),
                 clockUndefined, resetUndefined, interruptsUndefined, announcedReleased, dmaUndefined);
     }
 
@@ -279,6 +308,9 @@ public final class GameBoyCoreBehavior implements Behavior {
     public void restoreState(BehaviorState saved) {
         State state = (State) saved;
         core.restore(state.core());
+        committed = state.core();
+        previous = null;
+        ahead = false;
         edge.restorePreviousClock(state.previousClock());
         announced = state.announced();
         announcedInterrupts = state.announcedInterrupts();
@@ -291,11 +323,20 @@ public final class GameBoyCoreBehavior implements Behavior {
         visibleState = null;
     }
 
+    /** The registers the last cycle changed, worked out the first time they are asked for. */
+    private int changed() {
+        if (changed == UNKNOWN_CHANGES) {
+            changed = GameBoyCoreState.changedBetween(previous, committed);
+            previous = null;
+        }
+        return changed;
+    }
+
     @Override
     public VisibleState visibleState() {
         VisibleState shown = visibleState;
         if (shown == null) {
-            shown = new VisibleState.GameBoyCoreState(core.state(), changed, announced, clockUndefined,
+            shown = new VisibleState.GameBoyCoreState(committed, changed(), announced, clockUndefined,
                     resetUndefined, interruptsUndefined, announcedReleased, dmaUndefined);
             visibleState = shown;
         }
@@ -309,13 +350,13 @@ public final class GameBoyCoreBehavior implements Behavior {
     public List<GameBoyCoreProblem> problems(String componentId) {
         Objects.requireNonNull(componentId, "componentId");
         List<GameBoyCoreProblem> problems = new ArrayList<>();
-        Sm83Problem stopped = core.state().problem();
+        Sm83Problem stopped = committed.problem();
         if (stopped != null) {
             problems.add(GameBoyCoreProblem.of(componentId, causeOf(stopped.kind()), stopped.address()));
         }
-        if (core.state().busDuringDmaAddress() != Sm83State.NO_ADDRESS) {
+        if (committed.busDuringDmaAddress() != Sm83State.NO_ADDRESS) {
             problems.add(GameBoyCoreProblem.of(componentId, GameBoyCoreProblem.Cause.BUS_DURING_DMA_LOST,
-                    core.state().busDuringDmaAddress()));
+                    committed.busDuringDmaAddress()));
         }
         if (clockUndefined) {
             problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_CLOCK));
