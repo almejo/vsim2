@@ -18,11 +18,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SimulationThreadSoundTest {
 
     private static final long MILLISECOND = 1_000_000L;
+    /** Of the clock of five units per cycle, 5 243 units are a real millisecond: this machine does 0.95 of them. */
+    private static final long MACHINE_NANOS_PER_UNIT = 200;
     private static final String CHIP = "chip";
     private static final ComponentTypeRegistry STANDARD = StandardComponentTypes.registry();
 
     private final AtomicLong nanos = new AtomicLong();
-    private final SimulationThread thread = new SimulationThread(new SimulationEngine(), nanos::get);
+    private final SimulationEngine engine = new SimulationEngine();
+    /** What a simulated unit costs of real time: none, so the engine is as fast as it likes, unless a test sets it. */
+    private long nanosPerUnit;
+    private final SimulationThread thread = new SimulationThread(engine,
+            () -> nanos.get() + engine.now() * nanosPerUnit);
     private final List<Map<String, int[]>> heard = new ArrayList<>();
 
     private void chipOnAClock() {
@@ -69,5 +75,67 @@ class SimulationThreadSoundTest {
         tickAfter(10);
 
         assertThat(heard).isEmpty();
+    }
+
+    private void findTheShare() {
+        for (int tick = 0; tick < 1_000 && thread.steadySoundShare().isEmpty(); tick++) {
+            tickAfter(1);
+        }
+    }
+
+    private void runFor(int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            tickAfter(10);
+        }
+    }
+
+    private long unitsIn(int ticks) {
+        long before = thread.latestSnapshot().time();
+        runFor(ticks);
+        return thread.latestSnapshot().time() - before;
+    }
+
+    @Test
+    void theSteadySoundFindsItsShareAndTellsItAndTheChosenSpeedComesBack() {
+        List<Double> shares = new ArrayList<>();
+        chipOnAClock();
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT;
+        thread.setSpeed(100);
+        thread.setSteadySoundListener(shares::add);
+        thread.setSteadySound(true);
+        thread.resume();
+        tickAfter(0);
+        assertThat(thread.steadySoundShare()).isEmpty();
+        findTheShare();
+
+        assertThat(shares).allSatisfy(share -> assertThat(share).isBetween(0.75, 0.85)).hasSize(1);
+        assertThat(thread.steadySoundShare()).hasValue(shares.getFirst());
+        assertThat(thread.speed()).isEqualTo(100);
+
+        thread.setSteadySound(false);
+        runFor(5);
+        assertThat(thread.steadySoundShare()).isEmpty();
+        assertThat(unitsIn(10)).isBetween(9_000L, 11_000L);
+    }
+
+    @Test
+    void aShortReserveLowersTheShareAndTellsIt() {
+        List<Double> shares = new ArrayList<>();
+        chipOnAClock();
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT;
+        thread.setSteadySoundListener(shares::add);
+        thread.setSteadySound(true);
+        thread.resume();
+        findTheShare();
+        runFor(110);
+        shares.clear();
+        double before = thread.steadySoundShare().orElseThrow();
+
+        thread.soundReserveShort();
+        thread.soundReserveShort();
+        runFor(2);
+
+        assertThat(shares).hasSize(1);
+        assertThat(shares.getFirst()).isLessThan(before);
     }
 }

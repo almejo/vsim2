@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -29,6 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -103,6 +105,13 @@ public final class SimulationThread implements AutoCloseable {
     private volatile Consumer<Map<String, int[]>> soundListener = frames -> { };
     /** The tick being run moved the simulation forward by itself (a run), so what the sound chips made is heard. */
     private boolean runThisTick;
+    /** The units the run of this tick advanced. */
+    private long unitsThisTick;
+    /** «Sonido continuo»: the steady speed the simulation aims at instead of the chosen one, while on. */
+    private final SteadySpeed steadySpeed = new SteadySpeed();
+    private volatile OptionalDouble steadySoundShare = OptionalDouble.empty();
+    private volatile DoubleConsumer steadySoundListener = share -> { };
+    private volatile boolean soundReserveShort;
 
     /** The engine's pending components while paused, empty while running (M6.1-B), written with the next event time. */
     private volatile Set<String> latestPendingComponents = Set.of();
@@ -436,6 +445,43 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void setSoundListener(Consumer<Map<String, int[]>> listener) {
         soundListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    /**
+     * «Sonido continuo»: while {@code steady}, the simulation runs at an even share of the real speed of its sound
+     * chips, one this machine holds, which it finds by itself; the speed of {@link #setSpeed} is kept aside and holds
+     * again when this is turned off. Until a chip makes sound the chosen speed goes on; then one second at full speed
+     * finds the share.
+     */
+    public void setSteadySound(boolean steady) {
+        requests.add(new HarmlessToPlayback(() -> {
+            steadySpeed.turn(steady);
+            steadySoundShare = steadySpeed.share();
+        }));
+    }
+
+    /**
+     * The sound's reserve is running short, so the share goes down one step. Any thread, as often as it likes: the
+     * calls of the same second count once.
+     */
+    public void soundReserveShort() {
+        soundReserveShort = true;
+    }
+
+    /**
+     * The share of the real speed aimed at now (0.75); empty while «Sonido continuo» is off or looking for it, also
+     * again when a chip's clock stopped or changed.
+     */
+    public OptionalDouble steadySoundShare() {
+        return steadySoundShare;
+    }
+
+    /**
+     * {@code listener} is told each new share on the simulation thread, after the last sound made at the one before
+     * and before the first made at the new one. Replaces the listener set before.
+     */
+    public void setSteadySoundListener(DoubleConsumer listener) {
+        steadySoundListener = Objects.requireNonNull(listener, "listener");
     }
 
     /**
@@ -1089,7 +1135,10 @@ public final class SimulationThread implements AutoCloseable {
         requests.add(new HarmlessToPlayback(() -> speed = unitsPerMillisecond));
     }
 
-    /** The speed the engine thread is aiming at now (a {@link #setSpeed} request counts once it has been handled). */
+    /**
+     * The chosen speed (a {@link #setSpeed} request counts once it has been handled): what the engine thread aims at,
+     * except while {@link #setSteadySound} is on.
+     */
     public double speed() {
         return speed;
     }
@@ -1666,9 +1715,10 @@ public final class SimulationThread implements AutoCloseable {
         try {
             serveRequests();
             pauseForPart();
+            lowerSteadySound();
             moveOn(elapsedNanos, now);
             publishShown(now);
-            deliverSound();
+            deliverSound(elapsedNanos, now);
         } catch (RuntimeException exception) {
             LOGGER.error("Simulation failed; pausing", exception);
             playback.abandon();
@@ -1684,7 +1734,7 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /** The sound of this tick goes to the listener: forward after a run, reversed in a playback; else it is dropped. */
-    private void deliverSound() {
+    private void deliverSound(long elapsedNanos, long now) {
         Map<String, int[]> sound = Map.of();
         if (playback.playing()) {
             sound = playback.takeSound();
@@ -1695,6 +1745,27 @@ public final class SimulationThread implements AutoCloseable {
         }
         if (!sound.isEmpty()) {
             soundListener.accept(sound);
+        }
+        if (!runThisTick) {
+            steadySpeed.interrupted();
+        } else if (steadySpeed.isOn()) {
+            boolean changed = steadySpeed.ran(elapsedNanos, nanoClock.getAsLong() - now, unitsThisTick,
+                    SteadySpeed.samplesIn(sound));
+            publishSteadySound(changed);
+        }
+    }
+
+    private void lowerSteadySound() {
+        if (soundReserveShort) {
+            soundReserveShort = false;
+            publishSteadySound(steadySpeed.reserveShort());
+        }
+    }
+
+    private void publishSteadySound(boolean changed) {
+        steadySoundShare = steadySpeed.share();
+        if (changed) {
+            steadySoundListener.accept(steadySoundShare.orElseThrow());
         }
     }
 
@@ -1712,7 +1783,9 @@ public final class SimulationThread implements AutoCloseable {
             return;
         }
         if (running) {
-            advanceFor(elapsedNanos);
+            long before = engine.now();
+            advanceFor(elapsedNanos, steadySpeed.aim(speed));
+            unitsThisTick = engine.now() - before;
             runThisTick = true;
             snapshotStale = true;
             pauseForPart();
@@ -1854,19 +1927,19 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Advances the engine by the units owed for {@code elapsedNanos} at the current speed (all it can at an unlimited
-     * one), in slices, until they are done or the tick's real-time budget is spent. What the engine could not run in
-     * time is dropped rather than owed: the simulation then goes as fast as the engine can, and every tick stays
-     * short enough to publish a frame and serve the requests. At an unlimited speed the time jumps from event to event
-     * and does not move while nothing is pending ({@link SimulationEngine#advanceThroughEventsUntilPause}); a finite
-     * one keeps real time, idle or not.
+     * Advances the engine by the units owed for {@code elapsedNanos} at the speed {@code aim} (all it can at an
+     * unlimited one), in slices, until they are done or the tick's real-time budget is spent. What the engine could
+     * not run in time is dropped rather than owed: the simulation then goes as fast as the engine can, and every tick
+     * stays short enough to publish a frame and serve the requests. At an unlimited speed the time jumps from event to
+     * event and does not move while nothing is pending ({@link SimulationEngine#advanceThroughEventsUntilPause}); a
+     * finite one keeps real time, idle or not.
      */
-    private void advanceFor(long elapsedNanos) {
-        boolean unlimited = Double.isInfinite(speed);
+    private void advanceFor(long elapsedNanos, double aim) {
+        boolean unlimited = Double.isInfinite(aim);
         if (!unlimited) {
             double elapsedMilliseconds = Math.min(elapsedNanos / (double) NANOS_PER_MILLISECOND,
                     MAXIMUM_MILLISECONDS_PER_TICK);
-            pendingUnits += elapsedMilliseconds * speed;
+            pendingUnits += elapsedMilliseconds * aim;
         }
         long sliceStart = nanoClock.getAsLong();
         if (!unlimited && Double.isInfinite(achievedUnitsPerMillisecond)) {
