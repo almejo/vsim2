@@ -22,7 +22,6 @@ import net.miginfocom.swing.MigLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
-import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Font;
 import java.util.ArrayList;
@@ -52,7 +51,6 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
     private static final float VALUE_FONT_SIZE = 12f;
     private static final int MEANING_WIDTH = 200;
     private static final float MEANING_FONT_SHARE = 0.92f;
-    private static final double DIM_SHARE = 0.4;
     private static final int RGB_MASK = 0xFFFFFF;
     private static final String LEGEND_KEY = "gameBoySystem.legend.";
     private static final String RAISED_DOT = "●";
@@ -177,29 +175,6 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         public void removeNotify() {
             refresh.stop();
             super.removeNotify();
-        }
-    }
-
-    /** A label in a quieter colour: halfway to the background, read from the look and feel when painted. */
-    private static final class DimLabel extends JLabel {
-
-        DimLabel(String text) {
-            super(text);
-        }
-
-        @Override
-        public Color getForeground() {
-            Color text = UIManager.getColor("Label.foreground");
-            Color background = UIManager.getColor("Panel.background");
-            if (text == null || background == null) {
-                return super.getForeground();
-            }
-            return new Color(mix(text.getRed(), background.getRed()), mix(text.getGreen(), background.getGreen()),
-                    mix(text.getBlue(), background.getBlue()));
-        }
-
-        private static int mix(int text, int background) {
-            return (int) Math.round(text + (background - text) * DIM_SHARE);
         }
     }
 }

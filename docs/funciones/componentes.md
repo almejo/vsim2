@@ -177,6 +177,20 @@ El **Sistema Game Boy** (Computadoras ▸ Game Boy, después del núcleo) es lo 
 - **En Propiedades**: el contenido del chip, vivo: los mismos paneles y líneas de la pieza, sin el chip alrededor (sin contorno, pines ni título), con la leyenda de sus colores; los registros `FF00`, `FF04`–`FF07`, `FF0F` y `FF50` con su valor y lo que significa ahora; las cinco banderas con su significado y una línea que dice que `IE` vive en el núcleo. Sigue el tamaño de la interfaz y, para un lector de pantalla, se llama por el tipo, tu etiqueta (si la hay) y su estado: «Sistema Game Boy, mi sistema. IF tiempo, botones, DIV 3A, …».
 - **Límites**: no se espeja (sus paneles se leen) y no hay puerto serie (la bandera 3 nunca sube). Se guarda entero para «volver atrás».
 
+
+## Cartucho Game Boy
+
+El **Cartucho Game Boy** (Computadoras ▸ Game Boy, después del sistema) es el cartucho entero en una pieza: la ROM del juego, su controlador de bancos (MBC) y su RAM. Decodifica sus propias direcciones, así que no necesita compuertas afuera. Tiene la forma de un cartucho de Game Boy: vertical, con una franja de estrías arriba, una muesca arriba a la derecha, una etiqueta grande y una flecha en relieve hacia abajo; no se espeja.
+
+- **Pines** (todos por el borde de abajo): `CLK`, `RST`, `A` (16 bits), `DI` (8, el `DO` del núcleo), `RD`, `WR` y `DO` (8, el `DI` del núcleo; en Z cuando no responde).
+- **Quién contesta**: las lecturas de `0000`–`7FFF` (la ROM, por bancos) y de `A000`–`BFFF` (la RAM cuando el juego la habilitó; si no, FF), con `RD` = 1. Las escrituras a `0000`–`7FFF` van a los registros del controlador y las de `A000`–`BFFF` a la RAM habilitada, en el flanco de subida de `CLK` con `WR` = 1. `RST` = 1 en un flanco devuelve los registros a su valor inicial (la RAM guarda sus bytes) y pierde la escritura de ese flanco.
+- **Controlador**: sale del byte `0147` de la cabecera de la imagen; el parámetro «Controlador» (Según la cabecera, Sin controlador, MBC1, MBC3, MBC5) deja forzarlo. Se soportan la ROM sola (con o sin RAM), MBC1 (el 0 se lee como 1, el modo simple o avanzado, los 2 bits altos), MBC3 sin reloj (sus registros de reloj leen FF) y MBC5 (el bit 8 por `3000`–`3FFF`, sin vibración). Los números de banco se enmascaran al tamaño de la ROM y de la RAM. Con otro tipo la pieza avisa en Problemas y responde como una ROM simple de 32 KB.
+- **La imagen**: se carga, se enlaza y se vigila como la de una memoria: «Abrir archivo…» en Propiedades (un `.gb` binario, detectado solo), «Desenlazar» y «Abrir en editor externo»; si el archivo cambia, se recarga. Una copia queda en el circuito. VSim nunca escribe el archivo. Una imagen sin ceros al final se lee como ceros más allá de su fin.
+- **La RAM** vive en el estado de la simulación: se vacía al reiniciarla y no se guarda en ningún archivo.
+- **Lo que se ve en la etiqueta**: el título del juego (de la cabecera), el controlador con los tamaños (`MBC1+RAM · ROM 64 KB · RAM 8 KB`), el banco en `0000`–`3FFF` y el que se ve en `4000`–`7FFF` (marcado), la RAM (apagada, o habilitada con su banco), el modo del MBC1, la última escritura a un registro (`WR 2000 ← 03`) y el nombre del archivo enlazado («sin archivo» si no hay).
+- **Propiedades**: la cara viva, el archivo con sus botones, la cabecera (título, tipo, tamaños, controlador en uso), los registros del controlador con su valor y lo que significa ahora, y la leyenda de los colores.
+- **Problemas**: `CLK`, `RST` o un acceso indefinidos, un controlador no soportado, una imagen mucho más corta que lo que dice su cabecera y la falta de imagen se avisan como advertencias; la pieza sigue respondiendo.
+
 ## Pines de entrada y de salida
 
 - Al pasar el mouse sobre «Pin de entrada» y «Pin de salida» en la paleta, un texto explica que funcionan como interruptor y LED mientras pruebas y que se vuelven los pines del componente; el diálogo de crear o actualizar un componente lo recuerda.

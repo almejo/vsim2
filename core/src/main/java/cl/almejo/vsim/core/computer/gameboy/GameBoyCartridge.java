@@ -98,7 +98,8 @@ public final class GameBoyCartridge {
     private static final int RAM_START = 0xA000;
     private static final int RAM_END = 0xBFFF;
     private static final int RAM_BANK_SIZE = 0x2000;
-    private static final int ROM_BANK_SIZE = 0x4000;
+    /** The size of a ROM bank. */
+    public static final int ROM_BANK_BYTES = 0x4000;
     private static final int SWITCHABLE = 0x4000;
     private static final int OPEN_BUS = 0xFF;
     private static final int HEADER_END = 0x150;
@@ -232,7 +233,7 @@ public final class GameBoyCartridge {
         if (address < 0 || address >= ROM_END || image.length == 0) {
             return OPEN_BUS;
         }
-        int offset = romBankAt(address) * ROM_BANK_SIZE + (address & (ROM_BANK_SIZE - 1));
+        int offset = romBankAt(address) * ROM_BANK_BYTES + (address & (ROM_BANK_BYTES - 1));
         return offset < image.length ? image[offset] & 0xFF : 0;
     }
 
@@ -334,7 +335,7 @@ public final class GameBoyCartridge {
 
     /** How many 16 KB banks the ROM has. */
     public int romBanks() {
-        return Math.max(2, romBytes / ROM_BANK_SIZE);
+        return Math.max(2, romBytes / ROM_BANK_BYTES);
     }
 
     /** How many 8 KB banks the RAM has (0 when none). */
