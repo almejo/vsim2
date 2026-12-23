@@ -28,6 +28,7 @@ import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.Problem;
@@ -158,6 +159,21 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
         assertThat(problems.get(0).elementIds()).containsExactly(system.id().value());
         assertThat(problems.get(1).message()).contains("RD or WR");
+    }
+
+    @Test
+    void aGameBoySoundsProblemsAreWarningsOnThePart() {
+        Component sound = fixture.place(StandardComponentTypes.GAME_BOY_SOUND, 0, 0);
+        publish(0, GameBoySoundProblem.of(sound.id().value(), GameBoySoundProblem.Cause.UNDEFINED_DIVIDER),
+                GameBoySoundProblem.of(sound.id().value(), GameBoySoundProblem.Cause.UNDEFINED_ACCESS));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("GAME_BOY_SOUND_UNDEFINED_DIVIDER", "GAME_BOY_SOUND_UNDEFINED_ACCESS");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(sound.id().value());
+        assertThat(problems.get(0).message()).contains("DIV");
     }
 
     @Test

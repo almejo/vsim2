@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
+import cl.almejo.vsim.core.component.standard.GameBoySoundBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoySystemBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyVideoBehavior;
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
@@ -44,6 +45,8 @@ public final class SimulationEngine {
 
     private final Scheduler scheduler = new Scheduler();
     private Map<String, ComponentInstance> instances = new LinkedHashMap<>();
+    /** The parts that make sound frames, in {@link #instances}' order; empty for most circuits. */
+    private List<ComponentInstance> soundInstances = List.of();
     private Map<String, RuntimeNet> nets = new LinkedHashMap<>();
     private long revision;
     private long token;
@@ -187,6 +190,7 @@ public final class SimulationEngine {
             }
         }
         instances = nextInstances;
+        soundInstances = instances.values().stream().filter(instance -> instance.behavior.makesSound()).toList();
         try {
             rewireAndInitialize(circuit, created);
         } catch (RuntimeException exception) {
@@ -290,6 +294,7 @@ public final class SimulationEngine {
             instance.removed = true;
         }
         instances = new LinkedHashMap<>();
+        soundInstances = List.of();
         nets = new LinkedHashMap<>();
         aliasRoots = Map.of();
         scheduler.reset();
@@ -1160,6 +1165,31 @@ public final class SimulationEngine {
         }
     }
 
+    /**
+     * The sound frames the parts that make sound produced since the last call, by part id (none for a part that made
+     * none); empty and free for a circuit without them. Simulation thread only.
+     */
+    public Map<String, int[]> takeSound() {
+        if (soundInstances.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, int[]> taken = new LinkedHashMap<>();
+        for (ComponentInstance instance : soundInstances) {
+            int[] frames = instance.behavior.takeSoundFrames();
+            if (frames.length > 0) {
+                taken.put(instance.id, frames);
+            }
+        }
+        return taken;
+    }
+
+    /** Drops the sound frames nobody takes: a step, a rewind or a search is silent. */
+    void discardSound() {
+        for (ComponentInstance instance : soundInstances) {
+            instance.behavior.discardSoundFrames();
+        }
+    }
+
     /** Every problem of the circuit now: shorts and what is wrong in the wiring. */
     List<Problem> problems() {
         List<Problem> problems = new ArrayList<>();
@@ -1185,6 +1215,8 @@ public final class SimulationEngine {
                 problems.addAll(video.problems(instance.id));
             } else if (instance.behavior instanceof GameBoySystemBehavior system) {
                 problems.addAll(system.problems(instance.id));
+            } else if (instance.behavior instanceof GameBoySoundBehavior sound) {
+                problems.addAll(sound.problems(instance.id));
             }
         }
         return problems;

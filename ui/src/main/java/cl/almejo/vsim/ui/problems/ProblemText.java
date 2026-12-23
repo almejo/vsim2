@@ -16,6 +16,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
@@ -27,6 +28,7 @@ import cl.almejo.vsim.core.simulation.WidthMismatch;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.PinNames;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
+import cl.almejo.vsim.ui.paint.GameBoySoundTexts;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
 import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
 import cl.almejo.vsim.ui.window.InstanceNames;
@@ -66,6 +68,7 @@ public final class ProblemText {
             case GameBoyCoreProblem core -> 4;
             case GameBoyVideoProblem video -> 4;
             case GameBoySystemProblem system -> 4;
+            case GameBoySoundProblem sound -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };
@@ -120,6 +123,8 @@ public final class ProblemText {
                     pieceName(video.componentId(), document));
             case GameBoySystemProblem system -> GameBoySystemTexts.sentence(system,
                     pieceName(system.componentId(), document));
+            case GameBoySoundProblem sound -> GameBoySoundTexts.sentence(sound,
+                    pieceName(sound.componentId(), document));
         };
     }
 

@@ -99,6 +99,10 @@ public final class SimulationThread implements AutoCloseable {
     private long historyNoticeSequence;
     /** Told on this thread the live values a rewind gave back ({@link #setRewoundLiveValuesListener}). */
     private volatile Consumer<Map<String, Map<String, Object>>> rewoundLiveValuesListener = values -> { };
+    /** Hears the sound chips' frames, by part, as the simulation makes them ({@link #setSoundListener}). */
+    private volatile Consumer<Map<String, int[]>> soundListener = frames -> { };
+    /** The tick being run moved the simulation forward by itself (a run), so what the sound chips made is heard. */
+    private boolean runThisTick;
 
     /** The engine's pending components while paused, empty while running (M6.1-B), written with the next event time. */
     private volatile Set<String> latestPendingComponents = Set.of();
@@ -422,6 +426,16 @@ public final class SimulationThread implements AutoCloseable {
      */
     public void setRewoundLiveValuesListener(Consumer<Map<String, Map<String, Object>>> listener) {
         rewoundLiveValuesListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    /**
+     * {@code listener} hears, on the simulation thread and so without ever waiting, the sound frames the sound chips
+     * made in each tick (by part id, packed as {@code GameBoySoundFrame} says): going forward while the simulation
+     * runs, and in reverse order while «Play hacia atrás» goes back through them. A step, a rewind, a jump and a
+     * search are silent. Replaces the listener set before.
+     */
+    public void setSoundListener(Consumer<Map<String, int[]>> listener) {
+        soundListener = Objects.requireNonNull(listener, "listener");
     }
 
     /**
@@ -1648,11 +1662,13 @@ public final class SimulationThread implements AutoCloseable {
         long elapsedNanos = firstTick ? 0 : now - lastTickNanos;
         firstTick = false;
         lastTickNanos = now;
+        runThisTick = false;
         try {
             serveRequests();
             pauseForPart();
             moveOn(elapsedNanos, now);
             publishShown(now);
+            deliverSound();
         } catch (RuntimeException exception) {
             LOGGER.error("Simulation failed; pausing", exception);
             playback.abandon();
@@ -1664,6 +1680,21 @@ public final class SimulationThread implements AutoCloseable {
         }
         if (stepInProgress == null && !search.going()) {
             completePublicationWaiters();
+        }
+    }
+
+    /** The sound of this tick goes to the listener: forward after a run, reversed in a playback; else it is dropped. */
+    private void deliverSound() {
+        Map<String, int[]> sound = Map.of();
+        if (playback.playing()) {
+            sound = playback.takeSound();
+        } else if (runThisTick) {
+            sound = engine.takeSound();
+        } else {
+            engine.discardSound();
+        }
+        if (!sound.isEmpty()) {
+            soundListener.accept(sound);
         }
     }
 
@@ -1682,6 +1713,7 @@ public final class SimulationThread implements AutoCloseable {
         }
         if (running) {
             advanceFor(elapsedNanos);
+            runThisTick = true;
             snapshotStale = true;
             pauseForPart();
             return;

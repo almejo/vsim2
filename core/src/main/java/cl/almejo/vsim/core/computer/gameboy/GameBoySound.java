@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.computer.gameboy;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * The Game Boy's sound chip, one machine cycle at a time and headless: the registers FF10–FF26 with their read-back,
@@ -68,6 +69,22 @@ public final class GameBoySound {
      */
     public record State(int[] registers, byte[] waveRam, boolean power, int frameStep, long fraction,
                         int[][] channelData, int channelFlags, int[] volumes, byte[] scopes, int scopeHead) {
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof State state && power == state.power && frameStep == state.frameStep
+                    && fraction == state.fraction && scopeHead == state.scopeHead
+                    && channelFlags == state.channelFlags && Arrays.equals(registers, state.registers)
+                    && Arrays.equals(waveRam, state.waveRam) && Arrays.deepEquals(channelData, state.channelData)
+                    && Arrays.equals(volumes, state.volumes) && Arrays.equals(scopes, state.scopes);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(power, frameStep, fraction, scopeHead, channelFlags, Arrays.hashCode(registers),
+                    Arrays.hashCode(waveRam), Arrays.deepHashCode(channelData), Arrays.hashCode(volumes),
+                    Arrays.hashCode(scopes));
+        }
 
         /** The register at {@code address} as it was written, 0 beyond FF25. */
         public int register(int address) {

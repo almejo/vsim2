@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
@@ -177,6 +178,7 @@ public final class ProblemLocator {
             case GameBoyCoreProblem core -> ids.add(core.componentId());
             case GameBoyVideoProblem video -> ids.add(video.componentId());
             case GameBoySystemProblem system -> ids.add(system.componentId());
+            case GameBoySoundProblem sound -> ids.add(sound.componentId());
         }
         List<Component> instances = ids.stream()
                 .filter(InstancePath::isNested)

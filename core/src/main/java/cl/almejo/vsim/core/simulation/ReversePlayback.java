@@ -5,6 +5,8 @@ import cl.almejo.vsim.core.simulation.history.StepMark;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -55,6 +57,8 @@ final class ReversePlayback {
     private double playbackTime;
     /** Grows with every instant moved, so the thread knows when there is something new to publish. */
     private long moves;
+    /** The sound of the instants moved back through, each stretch from its last frame to its first, not taken yet. */
+    private final Map<String, List<int[]>> heard = new HashMap<>();
 
     /**
      * Begins at the instant the engine is at, showing {@code shownAtStart}; from here on the engine belongs to the
@@ -134,9 +138,13 @@ final class ReversePlayback {
 
     private Move showTheOneBefore() {
         if (piece != null && index > 0) {
+            hear(piece.frame(index).sound());
             showBefore(piece.frame(index));
             index--;
         } else if (!ahead.isEmpty()) {
+            if (piece != null) {
+                hear(piece.frame(0).sound());
+            }
             piece = ahead.removeFirst();
             index = piece.size() - 1;
             showNewestOf(piece);
@@ -145,6 +153,34 @@ final class ReversePlayback {
         }
         moves++;
         return Move.DONE;
+    }
+
+    /** Going back through a stretch plays what the parts made in it, last frame first. */
+    private void hear(Map<String, int[]> sound) {
+        for (Map.Entry<String, int[]> made : sound.entrySet()) {
+            int[] frames = made.getValue();
+            int[] reversed = new int[frames.length];
+            for (int index = 0; index < frames.length; index++) {
+                reversed[index] = frames[frames.length - 1 - index];
+            }
+            heard.computeIfAbsent(made.getKey(), id -> new ArrayList<>()).add(reversed);
+        }
+    }
+
+    /**
+     * The sound of the instants moved back through since the last call, by part: the frames of each stretch in reverse
+     * order, ready to play. Empty when there is none (a circuit with no sound chip, or a jump that crosses nothing).
+     */
+    Map<String, int[]> takeSound() {
+        if (heard.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, int[]> taken = new HashMap<>();
+        for (Map.Entry<String, List<int[]>> stretches : heard.entrySet()) {
+            taken.put(stretches.getKey(), stretches.getValue().stream().flatMapToInt(Arrays::stream).toArray());
+        }
+        heard.clear();
+        return taken;
     }
 
     /** Whether the next move would have to wait for instants not built yet. */

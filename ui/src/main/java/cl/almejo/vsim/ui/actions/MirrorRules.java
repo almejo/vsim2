@@ -30,7 +30,8 @@ public final class MirrorRules {
             Map.entry(StandardComponentTypes.PIXEL_SCREEN, "reason.noMirror.pixelScreen"),
             Map.entry(StandardComponentTypes.GAME_BOY_CORE, "reason.noMirror.gameBoyCore"),
             Map.entry(StandardComponentTypes.GAME_BOY_VIDEO, "reason.noMirror.gameBoyVideo"),
-            Map.entry(StandardComponentTypes.GAME_BOY_SYSTEM, "reason.noMirror.gameBoySystem"));
+            Map.entry(StandardComponentTypes.GAME_BOY_SYSTEM, "reason.noMirror.gameBoySystem"),
+            Map.entry(StandardComponentTypes.GAME_BOY_SOUND, "reason.noMirror.gameBoySound"));
 
     /** The reason of a part that cannot be mirrored but has no words of its own (a type added to core's list). */
     private static final String GENERIC_REASON = "reason.noMirror.generic";

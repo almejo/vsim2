@@ -187,6 +187,11 @@ final class PlaybackSession {
         return () -> nanoClock.getAsLong() < deadline;
     }
 
+    /** The sound of the instants the playback moved back through since the last call, by part. */
+    Map<String, int[]> takeSound() {
+        return playing() ? playback.takeSound() : Map.of();
+    }
+
     /** Whether the next tick comes at once, instead of leaving the processor alone for a moment. */
     boolean goesOnAtOnce(double speed) {
         return playing() && (Double.isInfinite(speed) || playback.starved());

@@ -119,6 +119,7 @@ final class PlaybackBuilder {
 
     private void gatherFrom(EngineHistory.Checkpoint checkpoint) {
         from = checkpoint;
+        shown.discardSound(); // what the re-simulation made without frames is not part of any frame
         gatherer = new PlaybackPiece.Gatherer(shown);
         indivisible = false;
     }
