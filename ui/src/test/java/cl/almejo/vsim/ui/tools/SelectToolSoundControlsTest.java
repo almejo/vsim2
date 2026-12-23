@@ -43,9 +43,9 @@ class SelectToolSoundControlsTest {
     void theSpeakerSilencesThePartAndAnotherClickLetsItSoundAgain() {
         Component part = place(context.openDocument(), StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of());
 
-        clickFace(155, 28);
+        clickFace(185, 28);
         assertThat(parameters(part)).containsEntry(GameBoySoundTypes.MUTED, true);
-        clickFace(155, 28);
+        clickFace(185, 28);
 
         assertThat(parameters(part)).containsEntry(GameBoySoundTypes.MUTED, false);
     }
@@ -54,7 +54,7 @@ class SelectToolSoundControlsTest {
     void aStepOfTheBarSetsTheVolumeAndUndoGivesItBack() {
         Component part = place(context.openDocument(), StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of());
 
-        clickFace(170 + 3 * 7 + 2, 28);
+        clickFace(200 + 3 * 11 + 4, 28);
 
         assertThat(parameters(part)).containsEntry(GameBoySoundTypes.VOLUME, 57);
         context.openDocument().history().undo();

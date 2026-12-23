@@ -61,17 +61,21 @@ public final class GameBoySoundFace {
     private static final double TITLE_ROW = 8;
     private static final float TITLE_SIZE = 11f;
     static final double STATUS_ROW = 28;
-    private static final double SPEAKER_LEFT = 146;
+    // the speaker, the bar and the number span the scopes' column, from its left edge to its right one
+    private static final double SPEAKER_LEFT = 176;
     private static final double SPEAKER_TOP = 19;
     private static final double SPEAKER_SIZE = 18;
-    private static final double BAR_LEFT = 170;
-    private static final double BAR_STEP = 7;
-    private static final double BAR_WIDTH = 5;
+    private static final double BAR_LEFT = 200;
+    private static final double BAR_STEP = 11;
+    private static final double BAR_WIDTH = 8;
     private static final double BAR_BOTTOM = 37;
     private static final double BAR_SHORTEST = 4;
     private static final double BAR_TALLEST = 16;
-    private static final double VOLUME_NUMBER_LEFT = 222;
-    private static final double SILENCED_RIGHT = CONTENT_WIDTH;
+    private static final double VOLUME_NUMBER_RIGHT = 300;
+    private static final double CONTROLS_GAP = 6;
+    /** «silenciada» ends just before the speaker; the status text gives it this much room then. */
+    private static final double SILENCED_RIGHT = SPEAKER_LEFT - CONTROLS_GAP;
+    private static final double SILENCED_ROOM = 52;
     static final double FIRST_CHANNEL_TOP = 44;
     private static final double CHANNEL_STEP = 46;
     /** The bottom of the whole-part row, below the four channels'. */
@@ -202,15 +206,16 @@ public final class GameBoySoundFace {
     private static void status(Graphics2D graphics, GameBoySoundState shown, Listening listening,
                                ColorScheme scheme) {
         List<String> notes = GameBoySoundTexts.notes(shown);
+        double room = (listening.muted() ? SILENCED_RIGHT - SILENCED_ROOM : SILENCED_RIGHT) - ROW_LEFT;
         if (notes.isEmpty()) {
             String text = GameBoySoundTexts.power(shown.sound()) + " · " + GameBoySoundTexts.step(shown.sound());
             GameBoyCorePanels.text(graphics, text, ROW_LEFT, STATUS_ROW, GameBoyCorePanels.fitted(graphics, text,
-                    GameBoyCorePanels.SMALL_SIZE, false, SPEAKER_LEFT - ROW_LEFT), shown.sound().power()
+                    GameBoyCorePanels.SMALL_SIZE, false, room), shown.sound().power()
                     ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         } else {
             String text = String.join(" · ", notes);
             GameBoyCorePanels.text(graphics, text, ROW_LEFT, STATUS_ROW, GameBoyCorePanels.fitted(graphics, text,
-                    GameBoyCorePanels.LETTER_SIZE, false, SPEAKER_LEFT - ROW_LEFT), GameBoyCorePanels.stopped(scheme),
+                    GameBoyCorePanels.LETTER_SIZE, false, room), GameBoyCorePanels.stopped(scheme),
                     PainterSupport.ALIGN_LEFT, false);
         }
         listeningControls(graphics, listening, scheme);
@@ -250,8 +255,8 @@ public final class GameBoySoundFace {
                 graphics.draw(bar);
             }
         }
-        GameBoyCorePanels.text(graphics, String.valueOf(listening.volume()), VOLUME_NUMBER_LEFT, STATUS_ROW,
-                GameBoyCorePanels.SMALL_SIZE, color, PainterSupport.ALIGN_LEFT, true);
+        GameBoyCorePanels.text(graphics, String.valueOf(listening.volume()), VOLUME_NUMBER_RIGHT, STATUS_ROW,
+                GameBoyCorePanels.SMALL_SIZE, color, PainterSupport.ALIGN_RIGHT, true);
         if (listening.muted()) {
             GameBoyCorePanels.text(graphics, Messages.text("gameBoySound.face.partSilenced"), SILENCED_RIGHT,
                     STATUS_ROW, GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.readable(

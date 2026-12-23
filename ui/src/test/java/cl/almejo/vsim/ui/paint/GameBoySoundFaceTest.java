@@ -131,8 +131,8 @@ class GameBoySoundFaceTest {
 
     @Test
     void theSpeakerAndEachStepOfTheBarAreControlsAndTheRestIsNot() {
-        Point2D speaker = turned(155, 28, Rotation.R0);
-        Point2D lastStep = turned(170 + 6 * 7 + 2, 28, Rotation.R0);
+        Point2D speaker = turned(185, 28, Rotation.R0);
+        Point2D lastStep = turned(200 + 6 * 11 + 4, 28, Rotation.R0);
 
         assertThat(GameBoySoundFace.controlAt(TYPE, new Orientation(Rotation.R0, false), speaker))
                 .contains(Control.SPEAKER);
@@ -145,7 +145,7 @@ class GameBoySoundFaceTest {
     @Test
     void theControlsAreFoundWhateverTheTurn() {
         for (Rotation rotation : Rotation.values()) {
-            Point2D speaker = turned(155, 28, rotation);
+            Point2D speaker = turned(185, 28, rotation);
 
             assertThat(GameBoySoundFace.controlAt(TYPE, new Orientation(rotation, false), speaker))
                     .as("speaker turned %s", rotation).contains(Control.SPEAKER);
