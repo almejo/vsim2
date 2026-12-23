@@ -59,6 +59,9 @@ final class RegisterBehavior implements Behavior {
             loads = context.input(CLOCK).equals(openLevel);
         } else {
             loads = pinIndex == CLOCK && edge.step(context.input(CLOCK));
+            if (pinIndex == CLOCK && !loads) {
+                return; // CLR, the only other pin that acts without an edge, was heard when it moved
+            }
         }
         Optional<Boolean> clear = BlockSignals.control(context.input(CLEAR), false);
         if (clear.isEmpty()) {
