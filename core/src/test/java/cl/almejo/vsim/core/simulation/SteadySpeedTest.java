@@ -176,6 +176,19 @@ class SteadySpeedTest {
     }
 
     @Test
+    void afterManyRisesThatDidNotHoldItStillTriesAgainSoon() {
+        found(0.6);
+        for (int round = 0; round < 8; round++) {
+            runFor(14, 0.7);
+            runFor(3, 0.5);
+        }
+        double low = share();
+
+        runFor(14, 0.87);
+        assertThat(share()).isGreaterThan(low);
+    }
+
+    @Test
     void aChipWithAnotherClockMakesItLookAgain() {
         found(0.87);
         for (int tick = 0; tick < TICKS_PER_SECOND + 1; tick++) {

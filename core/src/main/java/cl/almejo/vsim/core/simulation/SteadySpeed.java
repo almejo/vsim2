@@ -13,9 +13,9 @@ import java.util.OptionalDouble;
  *
  * <p>It waits at the chosen speed until a chip makes sound, runs one second at full speed to see what the machine can
  * do, and settles somewhat below. It goes down when the engine loses time for good, or when the sound's reserve runs
- * short and the machine has no room left. It goes up one step after three seconds with time to spare, and waits twice
- * as long after each rise that did not hold, so the tempo does not wander on its own. It has no clock and no thread:
- * {@link SimulationThread} tells it what each tick did.
+ * short and the machine has no room left. It goes up one step after three seconds with time to spare, and waits
+ * longer, up to twelve, after each rise that did not hold, so the tempo does not wander on its own. It has no clock
+ * and no thread: {@link SimulationThread} tells it what each tick did.
  */
 final class SteadySpeed {
 
@@ -31,7 +31,8 @@ final class SteadySpeed {
     private static final double SAME_PACE = 0.05;
     private static final long SECOND = 1_000_000_000L;
     private static final long FIRST_QUIET_NANOS = 3 * SECOND;
-    private static final long LONGEST_QUIET_NANOS = 384 * SECOND;
+    /** A machine that was slowed for a while, by its heat for one, is not kept slow long after. */
+    private static final long LONGEST_QUIET_NANOS = 12 * SECOND;
     /** A rise that is taken back within this time did not hold. */
     private static final long TRIAL_NANOS = 30 * SECOND;
     private static final double NANOS_PER_MILLISECOND = 1e6;
