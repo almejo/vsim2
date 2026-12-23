@@ -38,7 +38,7 @@ final class GameBoyCartridgeRig {
         List<FlatComponent> components = new ArrayList<>();
         components.add(new FlatComponent(CARTRIDGE, type, parameters));
         List<FlatNet> nets = new ArrayList<>();
-        for (Map.Entry<String, Integer> input : Map.of("CLK", 1, "RST", 1, "A", 16, "DI", 8, "RD", 1, "WR", 1)
+        for (Map.Entry<String, Integer> input : Map.of("CLK", 1, "RST", 1, "A", 16, "DO", 8, "RD", 1, "WR", 1)
                 .entrySet()) {
             Map<String, Object> pinParameters = new HashMap<>(Map.of("value", "0", InterfacePins.WIDTH,
                     input.getValue()));
@@ -46,7 +46,7 @@ final class GameBoyCartridgeRig {
                     .specializedFor(pinParameters), pinParameters));
             nets.add(net(type, input.getKey(), input.getValue(), List.of(new FlatPinRef(input.getKey(), 0))));
         }
-        nets.add(net(type, "DO", 8, List.of()));
+        nets.add(net(type, "DI", 8, List.of()));
         engine.update(new FlatCircuit(components, nets));
         engine.advance(SETTLE);
     }
@@ -95,13 +95,13 @@ final class GameBoyCartridgeRig {
     /** One write cycle: A, DI and WR up, the edge, WR down. */
     void write(int address, int value) {
         set("A", address);
-        set("DI", value);
+        set("DO", value);
         set("WR", 1);
         edge();
         set("WR", 0);
     }
 
-    /** A read cycle's pins: A and RD up, settled; the byte DO shows is in {@code net("DO")}. */
+    /** A read cycle's pins: A and RD up, settled; the byte DI shows is in {@code net("DI")}. */
     void present(int address) {
         set("A", address);
         set("RD", 1);
@@ -110,7 +110,7 @@ final class GameBoyCartridgeRig {
     /** The byte a read of {@code address} gives. */
     long read(int address) {
         present(address);
-        long value = net("DO").bits();
+        long value = net("DI").bits();
         set("RD", 0);
         return value;
     }

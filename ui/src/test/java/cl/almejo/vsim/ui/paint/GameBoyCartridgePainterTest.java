@@ -118,7 +118,7 @@ class GameBoyCartridgePainterTest {
         for (Orientation orientation : Orientation.all().stream().filter(candidate -> !candidate.mirrored())
                 .toList()) {
             assertThat(texts(VisibleState.NONE, Map.of(), orientation)).as(orientation.toString()).contains("CLK",
-                    "RST", "A[16]", "DI[8]", "RD", "WR", "DO[8]");
+                    "RST", "A[16]", "DO[8]", "RD", "WR", "DI[8]");
         }
     }
 

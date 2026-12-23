@@ -30,9 +30,9 @@ class GameBoyCartridgeTypesTest {
     @Test
     void itHasTheContractsPins() {
         ComponentType shaped = type.specializedFor(Map.of());
-        assertThat(shaped.pins()).extracting(PinSpec::name).containsExactly("CLK", "RST", "A", "DI", "RD", "WR", "DO");
+        assertThat(shaped.pins()).extracting(PinSpec::name).containsExactly("CLK", "RST", "A", "DO", "RD", "WR", "DI");
         assertThat(shaped.pins()).extracting(PinSpec::width).containsExactly(1, 1, 16, 8, 1, 1, 8);
-        assertThat(shaped.pins()).filteredOn(pin -> !pin.isInput()).extracting(PinSpec::name).containsExactly("DO");
+        assertThat(shaped.pins()).filteredOn(pin -> !pin.isInput()).extracting(PinSpec::name).containsExactly("DI");
     }
 
     @Test

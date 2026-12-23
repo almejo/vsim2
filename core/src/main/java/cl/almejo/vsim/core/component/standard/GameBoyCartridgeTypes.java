@@ -106,9 +106,9 @@ public final class GameBoyCartridgeTypes {
                 PinSpec.input(PIN_CLK, COLUMNS[0], HEIGHT),
                 PinSpec.input(PIN_RST, COLUMNS[1], HEIGHT),
                 PinSpec.input(PIN_A, COLUMNS[2], HEIGHT, ADDRESS_WIDTH),
-                PinSpec.input(PIN_DI, COLUMNS[3], HEIGHT, DATA_WIDTH),
+                PinSpec.input(PIN_DO, COLUMNS[3], HEIGHT, DATA_WIDTH),
                 PinSpec.input(PIN_RD, COLUMNS[4], HEIGHT),
                 PinSpec.input(PIN_WR, COLUMNS[5], HEIGHT),
-                PinSpec.output(PIN_DO, COLUMNS[6], HEIGHT, DATA_WIDTH)));
+                PinSpec.output(PIN_DI, COLUMNS[6], HEIGHT, DATA_WIDTH)));
     }
 }

@@ -36,22 +36,22 @@ class GameBoyCartridgeBehaviorTest {
         GameBoyCartridgeRig rig = new GameBoyCartridgeRig(mbc1Image(4), HEADER);
 
         rig.set("A", 0x0000);
-        assertThat(rig.net("DO")).as("RD = 0").isEqualTo(Value.highImpedance(8));
+        assertThat(rig.net("DI")).as("RD = 0").isEqualTo(Value.highImpedance(8));
         for (int address : new int[]{0x8000, 0x9FFF, 0xC000, 0xFE00, 0xFF00, 0xFF80, 0xFFFF}) {
             rig.present(address);
-            assertThat(rig.net("DO")).as("address %04X", address).isEqualTo(Value.highImpedance(8));
+            assertThat(rig.net("DI")).as("address %04X", address).isEqualTo(Value.highImpedance(8));
         }
         rig.present(0x4000);
-        assertThat(rig.net("DO")).isEqualTo(Value.of(8, 1));
+        assertThat(rig.net("DI")).isEqualTo(Value.of(8, 1));
         rig.set("RD", 0);
-        assertThat(rig.net("DO")).isEqualTo(Value.highImpedance(8));
+        assertThat(rig.net("DI")).isEqualTo(Value.highImpedance(8));
     }
 
     @Test
     void aWriteTakesTheBankAtTheRisingEdgeOnlyWithWrUp() {
         GameBoyCartridgeRig rig = new GameBoyCartridgeRig(mbc1Image(4), HEADER);
         rig.set("A", 0x2000);
-        rig.set("DI", 2);
+        rig.set("DO", 2);
         rig.edge();
         assertThat(rig.read(0x4000)).as("WR = 0").isEqualTo(1);
 
@@ -63,7 +63,7 @@ class GameBoyCartridgeBehaviorTest {
         assertThat(rig.shown().shown().switchableRomBank()).as("at the rising edge").isEqualTo(2);
         rig.engine().setInput("CLK", Value.ZERO);
         rig.engine().advance(50);
-        rig.set("DI", 3);
+        rig.set("DO", 3);
         rig.engine().setInput("CLK", Value.ONE);
         rig.engine().advance(50);
         rig.engine().setInput("CLK", Value.ZERO);
@@ -76,7 +76,7 @@ class GameBoyCartridgeBehaviorTest {
     void aReadAndAWriteTogetherAreNoAccessAndAProblem() {
         GameBoyCartridgeRig rig = new GameBoyCartridgeRig(mbc1Image(4), HEADER);
         rig.set("A", 0x2000);
-        rig.set("DI", 2);
+        rig.set("DO", 2);
         rig.set("RD", 1);
         rig.set("WR", 1);
         rig.edge();
