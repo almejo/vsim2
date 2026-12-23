@@ -34,12 +34,12 @@ public final class GameBoySoundTypes {
     public static final int MAXIMUM_VOLUME = 100;
 
     /** The size of the part, in grid units. */
-    public static final int WIDTH = 40;
+    public static final int WIDTH = 50;
     public static final int HEIGHT = 32;
 
-    private static final int CLOCK_COLUMN = 12;
-    private static final int RESET_COLUMN = 24;
-    private static final int DIVIDER_COLUMN = 32;
+    private static final int CLOCK_COLUMN = 17;
+    private static final int RESET_COLUMN = 29;
+    private static final int DIVIDER_COLUMN = 37;
 
     private GameBoySoundTypes() {
     }

@@ -56,8 +56,8 @@ public final class GameBoySoundFace {
     /** The block the content is drawn in. */
     static final double CONTENT_WIDTH = 300;
     static final double CONTENT_HEIGHT = 232;
-    /** The scopes show this many of the 256 samples, from a rising crossing. */
-    public static final int SHOWN_SAMPLES = 128;
+    /** The scopes show this many of the 512 samples (about 8.7 ms, a few periods of a note), from a rising crossing. */
+    public static final int SHOWN_SAMPLES = 384;
     private static final double TITLE_ROW = 8;
     private static final float TITLE_SIZE = 11f;
     static final double STATUS_ROW = 28;

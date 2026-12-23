@@ -21,8 +21,8 @@ public final class GameBoySound {
 
     /** The sound rate the samples are made at. */
     public static final int SAMPLE_RATE = 44_100;
-    /** How many samples each channel's scope keeps: about 5.8 ms. */
-    public static final int SCOPE_LENGTH = 256;
+    /** How many samples each channel's scope keeps: about 11.6 ms. */
+    public static final int SCOPE_LENGTH = 512;
     /** Machine cycles per second. */
     public static final int CYCLES_PER_SECOND = 1_048_576;
     /** The most samples held for whoever takes them (about 0.75 s); the rest are dropped. */

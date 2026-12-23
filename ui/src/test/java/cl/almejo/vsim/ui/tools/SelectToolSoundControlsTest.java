@@ -19,8 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SelectToolSoundControlsTest {
 
     private static final double UNIT = GridPoint.PIXELS_PER_UNIT;
-    /** The face's content block is 300 by 232 centred in the 320 by 256 body: its corner. */
-    private static final double LEFT = 10;
+    /** The face's content block is 300 by 232 centred in the 400 by 256 body: its corner. */
+    private static final double LEFT = 50;
     private static final double TOP = 12;
 
     private final TestToolContext context = TestToolContext.withNewDocument();
