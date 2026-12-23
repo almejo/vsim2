@@ -86,7 +86,23 @@ public final class GameBoyMap {
             new Row(0xFF80, 0xFFFE, Owner.CORE, Area.HIGH_RAM, Decoding.INSIDE_THE_CORE),
             new Row(0xFFFF, 0xFFFF, Owner.CORE, Area.INTERRUPT_ENABLE, Decoding.INSIDE_THE_CORE));
 
+    /**
+     * The owners of each address as a mask of {@link Owner} ordinals, worked out once from {@link #ROWS}: the parts ask
+     * on every change of A, so a lookup is one array read instead of a walk through the rows.
+     */
+    private static final byte[] OWNERS = ownersByAddress();
+
     private GameBoyMap() {
+    }
+
+    private static byte[] ownersByAddress() {
+        byte[] owners = new byte[LAST_ADDRESS + 1];
+        for (Row row : ROWS) {
+            for (int address = row.first(); address <= row.last(); address++) {
+                owners[address] |= (byte) (1 << row.owner().ordinal());
+            }
+        }
+        return owners;
     }
 
     /** The rows holding {@code address}, in order: two for 0000–00FF (BIOS, cartridge), else one or none. */
@@ -115,11 +131,6 @@ public final class GameBoyMap {
     }
 
     private static boolean isOwnedBy(int address, Owner owner) {
-        for (Row row : ROWS) {
-            if (row.owner() == owner && row.contains(address)) {
-                return true;
-            }
-        }
-        return false;
+        return address >= 0 && address <= LAST_ADDRESS && (OWNERS[address] >> owner.ordinal() & 1) != 0;
     }
 }

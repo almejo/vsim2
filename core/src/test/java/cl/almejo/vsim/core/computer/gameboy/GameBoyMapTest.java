@@ -91,4 +91,25 @@ class GameBoyMapTest {
                     .isEqualTo(GameBoyMap.isCartridge(address));
         }
     }
+
+    @Test
+    void eachPartsLookupAgreesWithTheRowsAtEveryAddress() {
+        for (int address = 0; address <= 0xFFFF; address++) {
+            List<GameBoyMap.Owner> owners = GameBoyMap.rowsAt(address).stream().map(GameBoyMap.Row::owner).toList();
+            assertThat(GameBoyMap.isVideo(address)).as("video %04X", address)
+                    .isEqualTo(owners.contains(GameBoyMap.Owner.VIDEO));
+            assertThat(GameBoyMap.isSystem(address)).as("system %04X", address)
+                    .isEqualTo(owners.contains(GameBoyMap.Owner.SYSTEM));
+            assertThat(GameBoyMap.isCartridge(address)).as("cartridge %04X", address)
+                    .isEqualTo(owners.contains(GameBoyMap.Owner.CARTRIDGE));
+            assertThat(GameBoyMap.isSound(address)).as("sound %04X", address)
+                    .isEqualTo(owners.contains(GameBoyMap.Owner.SOUND));
+        }
+    }
+
+    @Test
+    void anAddressOutsideTheBusBelongsToNobody() {
+        assertThat(GameBoyMap.isVideo(-1)).isFalse();
+        assertThat(GameBoyMap.isSound(0x10000)).isFalse();
+    }
 }
