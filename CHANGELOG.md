@@ -23,6 +23,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - En Propiedades, la cara del Núcleo Game Boy sigue el tamaño de la interfaz y se achica en un panel angosto en vez de cortarse; para un lector de pantalla se llama por el tipo de pieza, tu etiqueta y su estado. Ver [Núcleo Game Boy](docs/funciones/componentes.md#núcleo-game-boy-sm83).
 - Mientras la simulación corre, el circuito vuelve a dibujar solo lo que cambió (los cables, las piezas y los valores que se ven distintos; de una Pantalla de píxeles, las filas escritas) y no toda la hoja. En nuestras mediciones con circuitos grandes, dibujar cada cambio costó en promedio menos de la mitad que dibujar la hoja entera; en los circuitos chicos la ganancia es menor. Se sigue dibujando todo cuando hay algo más que se mueve en la hoja, como un problema que late, la lupa o una pieza que se arrastra.
 - La simulación a «Máxima» es más rápida en los circuitos con reloj, memorias y buses: en nuestras mediciones sin ventana, un procesador RISC-V hecho con piezas corre cerca de un 15 % más rápido, con los mismos valores en los mismos tiempos.
+- Los instaladores arrancan VSim con otro recolector de memoria de Java (el paralelo): en nuestras mediciones con la ventana abierta, la simulación a «Máxima» corre entre un 20 y un 35 % más rápido. Si abres el jar a mano, la opción está en [Instalar](docs/instalar.md#cualquier-sistema-el-jar).
 
 ### Arreglado
 
