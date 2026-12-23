@@ -67,8 +67,8 @@ class SteadySpeedTest {
     void itSettlesSomewhatBelowWhatTheMachineCanDo() {
         found(0.87);
 
-        assertThat(share()).isEqualTo(0.80);
-        assertThat(steadySpeed.aim(CHOSEN)).isBetween(7_950.0, 8_050.0);
+        assertThat(share()).isEqualTo(0.82);
+        assertThat(steadySpeed.aim(CHOSEN)).isBetween(8_150.0, 8_250.0);
         assertThat(changes).isEqualTo(1);
     }
 
@@ -84,7 +84,7 @@ class SteadySpeedTest {
         found(0.87);
         runFor(600, 0.87);
 
-        assertThat(share()).isEqualTo(0.80);
+        assertThat(share()).isEqualTo(0.82);
         assertThat(changes).isEqualTo(1);
     }
 
@@ -93,43 +93,55 @@ class SteadySpeedTest {
         found(0.87);
         runFor(2, 0.6);
 
-        assertThat(share()).isEqualTo(0.55);
+        assertThat(share()).isEqualTo(0.56);
     }
 
     @Test
-    void aShortReserveLowersOneStepForTheCallsOfTheSameSecond() {
+    void aShortReserveLowersTwoStepsForTheCallsOfTheSameSecond() {
         found(0.87);
         runFor(1, 0.87);
 
         assertThat(steadySpeed.reserveShort()).isTrue();
         assertThat(steadySpeed.reserveShort()).isFalse();
-        assertThat(share()).isEqualTo(0.75);
+        assertThat(share()).isEqualTo(0.78);
         runFor(1, 0.87);
         assertThat(steadySpeed.reserveShort()).isTrue();
-        assertThat(share()).isEqualTo(0.70);
+        assertThat(share()).isEqualTo(0.74);
     }
 
     @Test
-    void itRisesOneStepAfterALongQuietStretch() {
+    void itRisesOneStepAfterAQuietStretch() {
         found(0.6);
-        runFor(8, 0.87);
-        assertThat(share()).isEqualTo(0.55);
+        assertThat(share()).isEqualTo(0.56);
+        runFor(1, 0.87);
+        assertThat(share()).isEqualTo(0.56);
 
-        runFor(4, 0.87);
-        assertThat(share()).isEqualTo(0.60);
+        runFor(3, 0.87);
+        assertThat(share()).isEqualTo(0.58);
+    }
+
+    @Test
+    void aBadSecondIsMadeUpForSoon() {
+        found(0.87);
+        runFor(2, 0.6);
+        assertThat(share()).isEqualTo(0.56);
+        runFor(45, 0.87);
+
+        assertThat(share()).isEqualTo(0.82);
     }
 
     @Test
     void afterARiseThatDidNotHoldItWaitsTwiceAsLong() {
         found(0.6);
-        runFor(12, 0.87);
-        assertThat(steadySpeed.reserveShort()).isTrue();
-        assertThat(share()).isEqualTo(0.55);
-
-        runFor(18, 0.87);
-        assertThat(share()).isEqualTo(0.55);
         runFor(4, 0.87);
-        assertThat(share()).isEqualTo(0.60);
+        assertThat(share()).isEqualTo(0.58);
+        assertThat(steadySpeed.reserveShort()).isTrue();
+        assertThat(share()).isEqualTo(0.54);
+
+        runFor(5, 0.87);
+        assertThat(share()).isEqualTo(0.54);
+        runFor(2, 0.87);
+        assertThat(share()).isEqualTo(0.56);
     }
 
     @Test
@@ -144,8 +156,8 @@ class SteadySpeedTest {
             run(0.87, TICK_NANOS, 2 * REAL_UNITS_PER_MILLISECOND);
         }
 
-        assertThat(share()).isEqualTo(0.80);
-        assertThat(steadySpeed.aim(CHOSEN)).isBetween(15_900.0, 16_100.0);
+        assertThat(share()).isEqualTo(0.82);
+        assertThat(steadySpeed.aim(CHOSEN)).isBetween(16_300.0, 16_500.0);
     }
 
     @Test

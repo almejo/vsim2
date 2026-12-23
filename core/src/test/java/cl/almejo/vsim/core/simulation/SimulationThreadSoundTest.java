@@ -108,7 +108,7 @@ class SimulationThreadSoundTest {
         assertThat(thread.steadySoundShare()).isEmpty();
         findTheShare();
 
-        assertThat(shares).allSatisfy(share -> assertThat(share).isBetween(0.75, 0.85)).hasSize(1);
+        assertThat(shares).allSatisfy(share -> assertThat(share).isBetween(0.85, 0.95)).hasSize(1);
         assertThat(thread.steadySoundShare()).hasValue(shares.getFirst());
         assertThat(thread.speed()).isEqualTo(100);
 

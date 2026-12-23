@@ -7,29 +7,31 @@ import java.util.OptionalDouble;
 
 /**
  * Finds and keeps the speed of «Sonido continuo»: a share of the real speed of the circuit's sound chips that this
- * machine holds, in steps of 0.05 and never over 1, so that the sound can be stretched evenly instead of cut. What is
+ * machine holds, in steps of 0.02 and never over 1, so that the sound can be stretched evenly instead of cut. What is
  * real comes from the chips: they make {@link GameBoySound#SAMPLE_RATE} samples per second of their own time, so the
  * samples made and the units run say how many units a real second has.
  *
  * <p>It waits at the chosen speed until a chip makes sound, runs one second at full speed to see what the machine can
  * do, and settles somewhat below. It goes down when the sound's reserve runs short or the engine falls behind for a
- * whole second. It goes up one step after a long stretch with time to spare, and waits twice as long after a rise that
- * did not hold, so the tempo does not wander on its own. It has no clock and no thread: {@link SimulationThread} tells
- * it what each tick did.
+ * whole second. It goes up one step after three seconds with time to spare, and waits twice as long after each rise
+ * that did not hold, so the tempo does not wander on its own. It has no clock and no thread: {@link SimulationThread}
+ * tells it what each tick did.
  */
 final class SteadySpeed {
 
-    /** The shares are whole multiples of this: 20 of them are the real speed. */
-    private static final int STEPS = 20;
+    /** The shares are whole multiples of this: 50 of them are the real speed. */
+    private static final int STEPS = 50;
+    /** The steps a short reserve takes away: one of them would hardly fill it again. */
+    private static final int SHORT_RESERVE_STEPS = 2;
     /** The part of what the machine can do that is asked of it; the rest takes its ups and downs. */
-    private static final double MARGIN = 0.92;
+    private static final double MARGIN = 0.95;
     /** Below this part of the units asked for, the engine is behind. */
     private static final double BEHIND = 0.97;
     /** A chip whose clock changed this much makes the speed be found again. */
     private static final double SAME_PACE = 0.05;
     private static final long SECOND = 1_000_000_000L;
-    private static final long FIRST_QUIET_NANOS = 10 * SECOND;
-    private static final long LONGEST_QUIET_NANOS = 320 * SECOND;
+    private static final long FIRST_QUIET_NANOS = 3 * SECOND;
+    private static final long LONGEST_QUIET_NANOS = 384 * SECOND;
     /** A rise that is taken back within this time did not hold. */
     private static final long TRIAL_NANOS = 30 * SECOND;
     private static final double NANOS_PER_MILLISECOND = 1e6;
@@ -162,12 +164,12 @@ final class SteadySpeed {
     }
 
     /**
-     * The sound's reserve is running short: one step down, once for the calls of the same second.
+     * The sound's reserve is running short: two steps down, once for the calls of the same second.
      *
      * @return whether the share changed
      */
     boolean reserveShort() {
-        return phase == Phase.STEADY && sinceFallNanos >= SECOND && fallTo(step - 1);
+        return phase == Phase.STEADY && sinceFallNanos >= SECOND && fallTo(step - SHORT_RESERVE_STEPS);
     }
 
     private boolean fallTo(int lower) {
