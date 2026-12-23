@@ -27,7 +27,8 @@ import net.miginfocom.swing.MigLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import java.awt.Font;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
@@ -53,8 +54,6 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
     private static final int NOTE_WIDTH = 220;
     private static final int MEANING_WIDTH = 200;
     private static final int BYTE_DIGITS = 2;
-    private static final float VALUE_FONT_SIZE = 12f;
-    private static final float MEANING_FONT_SHARE = 0.92f;
     private static final String NO_VALUE_TEXT = "--";
 
     private final GameBoyRowSources sources;
@@ -243,20 +242,14 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
                 add(new JLabel("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
                         + GameBoyCartridgeTexts.noRegisters(shown)), "span 3");
             }
-            Font monospaced = new Font(Font.MONOSPACED, Font.PLAIN, UIScale.scale(Math.round(VALUE_FONT_SIZE)));
+            List<JLabel> values = new ArrayList<>();
+            List<JLabel> meanings = new ArrayList<>();
             for (RegisterRow row : GameBoyCartridgeTexts.registerRows(shown)) {
-                JLabel range = new DimLabel(row.range());
-                range.setFont(monospaced);
-                add(range, "gaptop 4");
-                add(new JLabel(row.name()), "gaptop 4");
-                JLabel value = new JLabel(row.value() == RegisterRow.NO_VALUE ? NO_VALUE_TEXT
+                RegisterTableRows.add(this, row.range(), row.name(), values, meanings);
+                values.getLast().setText(row.value() == RegisterRow.NO_VALUE ? NO_VALUE_TEXT
                         : GameBoyCoreTexts.hex(row.value(), BYTE_DIGITS));
-                value.setFont(monospaced.deriveFont(Font.BOLD));
-                add(value, "gaptop 4");
-                JLabel meaning = new DimLabel("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
+                meanings.getLast().setText("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
                         + row.meaning());
-                meaning.setFont(meaning.getFont().deriveFont(meaning.getFont().getSize2D() * MEANING_FONT_SHARE));
-                add(meaning, "skip 1, span 2");
             }
             revalidate();
             repaint();

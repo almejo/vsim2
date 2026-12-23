@@ -36,6 +36,14 @@ class GameBoyMapTest {
     }
 
     @Test
+    void theSoundOwnsItsRegistersAndTheWaveRam() {
+        assertThat(List.of(0xFF10, 0xFF20, 0xFF26, 0xFF30, 0xFF3F)).allMatch(GameBoyMap::isSound);
+        assertThat(List.of(0xFF0F, 0xFF40, 0xFF00)).noneMatch(GameBoyMap::isSound);
+        assertThat(GameBoyMap.rowsAt(0xFF30)).extracting(GameBoyMap.Row::area)
+                .containsExactly(GameBoyMap.Area.SOUND);
+    }
+
+    @Test
     void onlyTheBiosRowOverlapsAnotherOneAndEveryRowIsInOrder() {
         List<GameBoyMap.Row> rows = GameBoyMap.ROWS;
         for (int index = 1; index < rows.size(); index++) {
@@ -54,7 +62,7 @@ class GameBoyMapTest {
     void whatNobodyAnswersReadsFfAndHighRamLivesInTheCore() {
         assertThat(GameBoyMap.rowsAt(0xE000)).extracting(GameBoyMap.Row::decoding)
                 .containsExactly(GameBoyMap.Decoding.READS_FF);
-        assertThat(GameBoyMap.rowsAt(0xFF20)).extracting(GameBoyMap.Row::owner)
+        assertThat(GameBoyMap.rowsAt(0xFEC0)).extracting(GameBoyMap.Row::owner)
                 .containsExactly(GameBoyMap.Owner.NOBODY);
         assertThat(GameBoyMap.rowsAt(0xFFFE)).extracting(GameBoyMap.Row::decoding)
                 .containsExactly(GameBoyMap.Decoding.INSIDE_THE_CORE);

@@ -1042,6 +1042,21 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /**
+     * {@code listener} hears, on the simulation thread (so it never waits), the sound frames the circuit's sound parts
+     * make while the simulation runs, and in reverse while it plays backwards
+     * ({@link SimulationThread#setSoundListener}).
+     * Replaces the one set before; {@link #stopHearing} removes it.
+     */
+    public void setSoundListener(Consumer<Map<String, int[]>> listener) {
+        simulation.setSoundListener(listener);
+    }
+
+    /** Nobody hears the sound parts any more: what they make is dropped. */
+    public void stopHearing() {
+        simulation.setSoundListener(frames -> { });
+    }
+
+    /**
      * A click on an interactive part while simulating: an input event at the current time (also while paused, as a
      * step). On a Switch it is also an edit of its «Valor» (decided 2026-10-28), so Propiedades, the file and the
      * simulation agree: one undo step for a run of clicks on that switch ({@link SetSwitchValueCommand}).

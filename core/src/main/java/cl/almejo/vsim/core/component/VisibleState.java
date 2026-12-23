@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyCartridge;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
@@ -233,6 +234,20 @@ public sealed interface VisibleState {
 
         public GameBoyCartridgeState {
             Objects.requireNonNull(shown, "shown");
+        }
+    }
+
+    /**
+     * A «Sonido Game Boy» as its painter shows it: the chip as the last cycle left it (registers, channels, scopes) and
+     * what is wrong with the inputs: {@code clockUndefined} (CLK driven Z or in conflict), {@code resetUndefined} (RST
+     * at the last edge), {@code dividerUndefined} (DIV driven Z or in conflict) and {@code accessUndefined} (A, RD or
+     * WR not 0 or 1 at the last edge: no access was made).
+     */
+    record GameBoySoundState(GameBoySound.State sound, boolean clockUndefined, boolean resetUndefined,
+                             boolean dividerUndefined, boolean accessUndefined) implements VisibleState {
+
+        public GameBoySoundState {
+            Objects.requireNonNull(sound, "sound");
         }
     }
 

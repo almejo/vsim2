@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.simulation;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.GameBoyCartridgeBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
+import cl.almejo.vsim.core.component.standard.GameBoySoundBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoySystemBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyVideoBehavior;
 import cl.almejo.vsim.core.value.Value;
@@ -67,6 +68,16 @@ final class ShownValues {
         }
     }
 
+    /** The sound the parts made since the last call (see {@link SimulationEngine#takeSound}). */
+    Map<String, int[]> takeSound() {
+        return engine.takeSound();
+    }
+
+    /** Throws away the sound made since the last call: what a walk without frames made. */
+    void discardSound() {
+        engine.discardSound();
+    }
+
     /** Reads the engine as it is now and says what changed since the last reading. */
     Difference read() {
         int netCount = readNets();
@@ -113,7 +124,8 @@ final class ShownValues {
                 coreChanged |= parts[index].behavior instanceof GameBoyCoreBehavior
                         || parts[index].behavior instanceof GameBoyVideoBehavior
                         || parts[index].behavior instanceof GameBoySystemBehavior
-                        || parts[index].behavior instanceof GameBoyCartridgeBehavior;
+                        || parts[index].behavior instanceof GameBoyCartridgeBehavior
+                        || parts[index].behavior instanceof GameBoySoundBehavior;
                 changedParts[count] = index;
                 statesBefore[count] = states[index];
                 states[index] = state;

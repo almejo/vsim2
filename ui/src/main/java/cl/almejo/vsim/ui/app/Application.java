@@ -66,6 +66,8 @@ import cl.almejo.vsim.ui.gameboy.GameBoyCoreExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyVideoExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCartridgeExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySystemExtension;
+import cl.almejo.vsim.ui.gameboy.GameBoySoundExtension;
+import cl.almejo.vsim.ui.sound.PcmSinks;
 import cl.almejo.vsim.ui.pixels.PixelScreenExtension;
 import cl.almejo.vsim.ui.terminal.TerminalExtension;
 import cl.almejo.vsim.ui.wiring.BusPinMenuExtension;
@@ -403,6 +405,7 @@ public final class Application {
         editorExtensions.add(new GameBoySystemExtension()); // the Game Boy system's face and registers in Propiedades
         // the Game Boy cartridge's face, file and registers in Propiedades, after the memories' (their watcher)
         editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
+        editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
         editorExtensions.add(new TerminalExtension()); // Terminal windows, menus and sounds, after the memories
         // «Modo presentación»: last in Ver and at the end of the toolbar, before the icons and shortcuts
         editorExtensions.add(new FullScreenExtension());

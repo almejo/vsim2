@@ -24,6 +24,8 @@ public final class GameBoyMap {
         SYSTEM,
         /** The core itself, with «RAM alta interna». */
         CORE,
+        /** The «Sonido Game Boy». */
+        SOUND,
         /** Nobody in M3: a read gives FF (the core's «Leer FF»). */
         NOBODY
     }
@@ -78,7 +80,7 @@ public final class GameBoyMap {
             new Row(0xFF00, 0xFF00, Owner.SYSTEM, Area.JOYPAD, Decoding.SELF_DECODED),
             new Row(0xFF04, 0xFF07, Owner.SYSTEM, Area.TIMER, Decoding.SELF_DECODED),
             new Row(0xFF0F, 0xFF0F, Owner.SYSTEM, Area.INTERRUPT_FLAGS, Decoding.SELF_DECODED),
-            new Row(0xFF10, 0xFF3F, Owner.NOBODY, Area.SOUND, Decoding.READS_FF),
+            new Row(0xFF10, 0xFF3F, Owner.SOUND, Area.SOUND, Decoding.SELF_DECODED),
             new Row(0xFF40, 0xFF4B, Owner.VIDEO, Area.VIDEO_REGISTERS, Decoding.SELF_DECODED),
             new Row(0xFF50, 0xFF50, Owner.SYSTEM, Area.BIOS_OFF, Decoding.SELF_DECODED),
             new Row(0xFF80, 0xFFFE, Owner.CORE, Area.HIGH_RAM, Decoding.INSIDE_THE_CORE),
@@ -105,6 +107,11 @@ public final class GameBoyMap {
     /** Whether the «Cartucho Game Boy» answers {@code address}: its ROM or its RAM. */
     public static boolean isCartridge(int address) {
         return isOwnedBy(address, Owner.CARTRIDGE);
+    }
+
+    /** Whether the «Sonido Game Boy» answers {@code address}: the sound registers and the wave RAM. */
+    public static boolean isSound(int address) {
+        return isOwnedBy(address, Owner.SOUND);
     }
 
     private static boolean isOwnedBy(int address, Owner owner) {

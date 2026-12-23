@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.geometry.GridSize;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,21 +58,31 @@ public final class GameBoySystemTypes {
 
     /** The pins, in the order {@link GameBoySystemBehavior} numbers them (CLK first, BOOT last). */
     private static List<PinSpec> pins() {
-        return List.of(
-                PinSpec.input(PIN_CLK, CLOCK_COLUMN, HEIGHT),
-                PinSpec.input(PIN_RST, RESET_COLUMN, HEIGHT),
-                PinSpec.input(PIN_A, 0, row(0), ADDRESS_WIDTH),
-                PinSpec.input(PIN_DO, 0, row(1), DATA_WIDTH),
-                PinSpec.input(PIN_RD, 0, row(2)),
-                PinSpec.input(PIN_WR, 0, row(3)),
-                PinSpec.output(PIN_DI, 0, row(4), DATA_WIDTH),
+        List<PinSpec> pins = new ArrayList<>(busPins(HEIGHT, CLOCK_COLUMN, RESET_COLUMN));
+        pins.addAll(List.of(
                 PinSpec.output(PIN_IRQ, WIDTH, row(0), FLAGS_WIDTH),
                 PinSpec.input(PIN_IACK, WIDTH, row(1), FLAGS_WIDTH),
                 PinSpec.input(PIN_INT, WIDTH, row(2), VIDEO_REQUESTS_WIDTH),
                 PinSpec.input(PIN_BOT, WIDTH, row(3), GAMEPAD_WIDTH),
                 PinSpec.output(PIN_DIV, WIDTH, row(4)),
                 PinSpec.output(PIN_BIOS, WIDTH, row(5)),
-                PinSpec.input(PIN_BOOT, WIDTH, row(6)));
+                PinSpec.input(PIN_BOOT, WIDTH, row(6))));
+        return pins;
+    }
+
+    /**
+     * The pins every part on the core's bus starts with, in this order: CLK and RST at the bottom edge (in the columns
+     * given), then on the left edge A, DO (the core's DO), RD, WR and DI (to the core's DI).
+     */
+    static List<PinSpec> busPins(int height, int clockColumn, int resetColumn) {
+        return List.of(
+                PinSpec.input(PIN_CLK, clockColumn, height),
+                PinSpec.input(PIN_RST, resetColumn, height),
+                PinSpec.input(PIN_A, 0, row(0), ADDRESS_WIDTH),
+                PinSpec.input(PIN_DO, 0, row(1), DATA_WIDTH),
+                PinSpec.input(PIN_RD, 0, row(2)),
+                PinSpec.input(PIN_WR, 0, row(3)),
+                PinSpec.output(PIN_DI, 0, row(4), DATA_WIDTH));
     }
 
     private static int row(int index) {

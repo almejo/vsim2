@@ -28,16 +28,19 @@ final class PlaybackPiece {
     private static final long STATE_BYTES = 64;
     /** Rough bytes of one element of a long visible state (a sample, a word, a cell's reference). */
     private static final long ELEMENT_BYTES = 8;
+    /** Rough bytes of a sound chip's visible state: its registers, channel counters and the four scopes. */
+    private static final long SOUND_STATE_BYTES = 2_000;
     /** Rough bytes of a word of a memory's content window (its reference and the boxed number). */
     private static final long WINDOW_WORD_BYTES = 24;
 
     /**
      * One instant: where it is in the history, what the instant before it had where they differ, its problems, the
      * parts' live values and what the other windows show (these three shared with the instant before while they stay
-     * the same).
+     * the same), and the sound the parts made on the way from the instant before to this one (frames of a sound chip,
+     * played from the last to the first when the playback goes back through it).
      */
     record Frame(StepMark mark, ShownValues.Difference before, List<Problem> problems,
-                 Map<String, Map<String, Object>> liveValues, OpenWindows windows) {
+                 Map<String, Map<String, Object>> liveValues, OpenWindows windows, Map<String, int[]> sound) {
 
         long time() {
             return mark.position().time();
@@ -115,13 +118,24 @@ final class PlaybackPiece {
         /** The engine stands at {@code mark}, with {@code windowsNow} in the other windows. */
         void add(StepMark mark, OpenWindows windowsNow) {
             ShownValues.Difference before = shown.read();
-            frames.add(new Frame(mark, before, shown.problems(), shown.liveValues(mark.inputSequence()), windowsNow));
-            bytes += FRAME_BYTES + VALUE_BYTES * before.nets().length;
+            Map<String, int[]> sound = shown.takeSound();
+            frames.add(new Frame(mark, before, shown.problems(), shown.liveValues(mark.inputSequence()), windowsNow,
+                    sound));
+            bytes += FRAME_BYTES + VALUE_BYTES * before.nets().length + soundBytes(sound);
             for (int index = 0; index < before.parts().length; index++) {
                 bytes += bytesNotShared(before.statesBefore()[index], shown.state(before.parts()[index]));
             }
             bytes += bytesNotShared(windowsNow);
             windows = windowsNow;
+        }
+
+        /** The sound frames a piece keeps count in its bytes, so a stretch with much sound splits like any other. */
+        private static long soundBytes(Map<String, int[]> sound) {
+            long total = 0;
+            for (int[] frames : sound.values()) {
+                total += (long) frames.length * Integer.BYTES;
+            }
+            return total;
         }
 
         private long bytesNotShared(OpenWindows windowsNow) {
@@ -165,6 +179,7 @@ final class PlaybackPiece {
                 case VisibleState.TimeDiagramState diagram -> diagram.samples().size() * ELEMENT_BYTES;
                 case VisibleState.MemoryState memory -> memory.window().size() * WINDOW_WORD_BYTES;
                 case VisibleState.LedMatrixState matrix -> matrix.rows().size() * VALUE_BYTES;
+                case VisibleState.GameBoySoundState chip -> SOUND_STATE_BYTES;
                 case VisibleState.TerminalState terminal -> cellBytes(terminal.frame());
                 case VisibleState.UartState uart -> uart.screen().map(screen -> cellBytes(screen.frame())).orElse(0L);
                 default -> 0;

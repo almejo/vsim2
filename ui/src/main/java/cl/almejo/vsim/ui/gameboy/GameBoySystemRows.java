@@ -23,7 +23,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import java.awt.Color;
-import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,9 +47,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
     /** The width the explanations wrap at, before the interface size. */
     private static final int NOTE_WIDTH = 220;
     private static final int ADDRESS_DIGITS = 4;
-    private static final float VALUE_FONT_SIZE = 12f;
     private static final int MEANING_WIDTH = 200;
-    private static final float MEANING_FONT_SHARE = 0.92f;
     private static final int RGB_MASK = 0xFFFFFF;
     private static final String LEGEND_KEY = "gameBoySystem.legend.";
     private static final String RAISED_DOT = "●";
@@ -121,20 +118,9 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
             this.componentId = componentId;
             setOpaque(false);
             setName(REGISTERS_NAME);
-            Font monospaced = new Font(Font.MONOSPACED, Font.PLAIN, UIScale.scale(Math.round(VALUE_FONT_SIZE)));
             for (Register register : Register.values()) {
-                JLabel address = new DimLabel(GameBoyCoreTexts.hex(register.address(), ADDRESS_DIGITS));
-                address.setFont(monospaced);
-                add(address, "gaptop 4");
-                add(new JLabel(GameBoySystemTexts.registerName(register)), "gaptop 4");
-                JLabel value = new JLabel();
-                value.setFont(monospaced.deriveFont(Font.BOLD));
-                values.add(value);
-                add(value, "gaptop 4");
-                JLabel meaning = new DimLabel("");
-                meaning.setFont(meaning.getFont().deriveFont(meaning.getFont().getSize2D() * MEANING_FONT_SHARE));
-                meanings.add(meaning);
-                add(meaning, "skip 1, span 2");
+                RegisterTableRows.add(this, GameBoyCoreTexts.hex(register.address(), ADDRESS_DIGITS),
+                        GameBoySystemTexts.registerName(register), values, meanings);
             }
             for (int bit = 0; bit < GameBoySystem.FLAG_COUNT; bit++) {
                 JLabel flag = new JLabel();

@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
@@ -48,6 +49,7 @@ final class ProblemPlaces {
             case GameBoyVideoProblem video -> Optional.of(video.componentId());
             case GameBoySystemProblem system -> Optional.of(system.componentId());
             case GameBoyCartridgeProblem cartridge -> Optional.of(cartridge.componentId());
+            case GameBoySoundProblem sound -> Optional.of(sound.componentId());
             case MachineProblem machine -> machine.instancePath()
                     .or(() -> MachineCopies.firstPathOf(root, machine.definitionId()));
         };

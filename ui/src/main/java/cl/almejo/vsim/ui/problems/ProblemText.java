@@ -17,6 +17,7 @@ import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
@@ -29,6 +30,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.PinNames;
 import cl.almejo.vsim.ui.paint.GameBoyCartridgeTexts;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
+import cl.almejo.vsim.ui.paint.GameBoySoundTexts;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
 import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
 import cl.almejo.vsim.ui.window.InstanceNames;
@@ -69,6 +71,7 @@ public final class ProblemText {
             case GameBoyVideoProblem video -> 4;
             case GameBoySystemProblem system -> 4;
             case GameBoyCartridgeProblem cartridge -> 4;
+            case GameBoySoundProblem sound -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };
@@ -125,6 +128,8 @@ public final class ProblemText {
                     pieceName(system.componentId(), document));
             case GameBoyCartridgeProblem cartridge -> GameBoyCartridgeTexts.sentence(cartridge,
                     pieceName(cartridge.componentId(), document));
+            case GameBoySoundProblem sound -> GameBoySoundTexts.sentence(sound,
+                    pieceName(sound.componentId(), document));
         };
     }
 
