@@ -12,7 +12,8 @@ import java.util.function.Function;
  * Turns the frames the sound parts made into PCM for a {@link PcmSink}: each part through its own
  * {@link GameBoySoundMixer} (the DC filter keeps its charge) with the listening controls the part has at that moment,
  * the parts added. Called on the simulation thread; the controls come from a function that only reads what the EDT
- * left for it, so a change is heard at the next call. Never touches an audio device.
+ * left for it, so a change is heard at the next call. With «Sonido continuo» on, the sum goes through a
+ * {@link ContinuousSound} (stretched, from a reserve). Never touches an audio device.
  */
 public final class GameBoySoundPlayer {
 
@@ -25,11 +26,20 @@ public final class GameBoySoundPlayer {
     private final Function<String, Listening> listeningOf;
     private final Map<String, GameBoySoundMixer> mixers = new HashMap<>();
     private final Map<String, Listening> mixed = new HashMap<>();
+    private final SteadySound steady;
+    private final ContinuousSound continuous;
 
     /** {@code listeningOf} gives the controls of a part by its id in the simulation (full volume when unknown). */
     public GameBoySoundPlayer(PcmSink sink, Function<String, Listening> listeningOf) {
+        this(sink, listeningOf, SteadySound.NONE);
+    }
+
+    /** As above, and with «Sonido continuo» as {@code steady} says. */
+    public GameBoySoundPlayer(PcmSink sink, Function<String, Listening> listeningOf, SteadySound steady) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.listeningOf = Objects.requireNonNull(listeningOf, "listeningOf");
+        this.steady = Objects.requireNonNull(steady, "steady");
+        continuous = new ContinuousSound(sink, steady);
     }
 
     /** Plays {@code frames}, by part: the sound made since the last call, in the order it is to be heard. */
@@ -49,7 +59,12 @@ public final class GameBoySoundPlayer {
                 sum[index * STEREO + 1] += stereo[1];
             }
         }
-        sink.write(pcm(sum));
+        if (steady.on()) {
+            continuous.play(sum);
+        } else {
+            continuous.reset();
+            sink.write(pcm(sum));
+        }
     }
 
     /** The part's mixer, made again when its controls changed (a new one starts with an empty filter). */
@@ -62,7 +77,7 @@ public final class GameBoySoundPlayer {
         return mixers.get(partId);
     }
 
-    private static byte[] pcm(float[] samples) {
+    static byte[] pcm(float[] samples) {
         byte[] pcm = new byte[samples.length * BYTES_PER_CHANNEL];
         for (int index = 0; index < samples.length; index++) {
             short value = (short) Math.round(Math.max(-1f, Math.min(1f, samples[index])) * FULL_SCALE);

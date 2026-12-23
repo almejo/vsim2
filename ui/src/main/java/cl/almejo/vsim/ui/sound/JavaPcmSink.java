@@ -9,6 +9,7 @@ import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.SourceDataLine;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Plays the Game Boy sound with {@code javax.sound.sampled} on its own daemon thread: {@link #write} only queues (the
@@ -24,8 +25,10 @@ public final class JavaPcmSink implements PcmSink {
     private static final int QUEUE_CAPACITY = 64;
 
     private final BlockingQueue<byte[]> pending = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
+    /** The bytes queued and not yet handed to the line. */
+    private final AtomicLong queuedBytes = new AtomicLong();
     private Thread worker;
-    private SourceDataLine line;
+    private volatile SourceDataLine line;
     private boolean unavailable;
 
     @Override
@@ -38,7 +41,16 @@ public final class JavaPcmSink implements PcmSink {
             worker.setDaemon(true);
             worker.start();
         }
-        pending.offer(pcm);
+        if (pending.offer(pcm)) {
+            queuedBytes.addAndGet(pcm.length);
+        }
+    }
+
+    @Override
+    public int queuedFrames() {
+        SourceDataLine playing = line;
+        long inLine = playing == null ? 0 : playing.getBufferSize() - playing.available();
+        return (int) ((queuedBytes.get() + inLine) / BYTES_PER_SAMPLE);
     }
 
     private void run() {
@@ -47,9 +59,11 @@ public final class JavaPcmSink implements PcmSink {
                 byte[] pcm = pending.take();
                 if (!open()) {
                     pending.clear();
+                    queuedBytes.set(0);
                     return;
                 }
                 line.write(pcm, 0, pcm.length);
+                queuedBytes.addAndGet(-pcm.length);
             } catch (InterruptedException interruption) {
                 Thread.currentThread().interrupt();
                 return;

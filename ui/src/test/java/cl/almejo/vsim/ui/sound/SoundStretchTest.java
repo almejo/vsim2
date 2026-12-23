@@ -62,7 +62,8 @@ class SoundStretchTest {
             SoundStretch stretch = new SoundStretch(WINDOW, SEARCH);
             stretch.setSpeed(0.75);
             float[] output = inChunks(stretch, square(frequency, 2), CHUNK);
-            assertThat(frequencyOf(output, WINDOW)).as("%s Hz", frequency).isCloseTo(frequency, within(frequency / 100));
+            assertThat(frequencyOf(output, WINDOW)).as("%s Hz", frequency)
+                    .isCloseTo(frequency, within(frequency / 100));
         }
     }
 
