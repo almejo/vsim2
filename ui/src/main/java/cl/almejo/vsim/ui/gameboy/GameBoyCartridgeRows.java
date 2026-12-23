@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.memory.MemoryLinkPaths;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.theme.WrappedErrorText;
 import cl.almejo.vsim.ui.memory.LinkedMemoryWatcher;
 import cl.almejo.vsim.ui.memory.MemoryLinkActions;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -125,12 +126,13 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
                 MemoryLinkPaths.displayPath(link, sources.openDocument().path()))
                 : !source.isBlank() ? Messages.format("memory.inspector.copyOf", source)
                 : Messages.text("gameBoyCartridge.face.noFile");
-        JLabel place = new JLabel(where);
+        JLabel place = plainText(where);
         place.setToolTipText(where);
         place.setMinimumSize(new java.awt.Dimension(0, place.getPreferredSize().height));
         panel.add(place, "growx, wmin 0");
+        // the problem names the linked file, which comes from the circuit: plain text, never HTML
         watcher.flatMap(found -> found.problem(component.id())).ifPresent(problem ->
-                panel.add(new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>" + problem)));
+                panel.add(new WrappedErrorText(problem), "growx, wmin 0"));
         ElementId id = component.id();
         panel.add(button("gameBoyCartridge.link", Messages.text("gameBoyCartridge.inspector.link"), true,
                 () -> links.link(view, id)), "growx, wmin 0");
@@ -212,7 +214,8 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
 
         private void fact(String labelKey, String value) {
             add(new DimLabel(Messages.text(labelKey)));
-            add(new JLabel(value), "growx, wmin 0");
+            // the title comes from the ROM's header: plain text, never HTML
+            add(plainText(value), "growx, wmin 0");
         }
 
         private static String controllerInUse(Shown shown) {
@@ -258,5 +261,14 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
             revalidate();
             repaint();
         }
+    }
+
+    /** A label that shows {@code text} as written, even when it starts with «<html>» (a file name, a ROM's title). */
+    static JLabel plainText(String text) {
+        JLabel label = new JLabel();
+        // set before the text: a label reads «<html>» the moment its text is set
+        label.putClientProperty("html.disable", Boolean.TRUE);
+        label.setText(text);
+        return label;
     }
 }

@@ -303,4 +303,12 @@ class GameBoyCartridgeRowsTest {
         assertThat(recorder.sections).containsExactly("Cartridge state", "File", "Header", "Controller registers",
                 "Colors");
     }
+
+    @Test
+    void textsFromTheCircuitOrTheRomAreNeverReadAsHtml() {
+        javax.swing.JLabel label = GameBoyCartridgeRows.plainText("<html><img src='http://example.invalid/x.png'>");
+
+        assertThat(label.getClientProperty("html.disable")).isEqualTo(Boolean.TRUE);
+        assertThat(label.getClientProperty(javax.swing.plaf.basic.BasicHTML.propertyKey)).isNull();
+    }
 }
