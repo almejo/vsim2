@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
+import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
@@ -26,6 +27,7 @@ import cl.almejo.vsim.core.simulation.TunnelProblem;
 import cl.almejo.vsim.core.simulation.WidthMismatch;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.PinNames;
+import cl.almejo.vsim.ui.paint.GameBoyCartridgeTexts;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
 import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
@@ -66,6 +68,7 @@ public final class ProblemText {
             case GameBoyCoreProblem core -> 4;
             case GameBoyVideoProblem video -> 4;
             case GameBoySystemProblem system -> 4;
+            case GameBoyCartridgeProblem cartridge -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };
@@ -120,6 +123,8 @@ public final class ProblemText {
                     pieceName(video.componentId(), document));
             case GameBoySystemProblem system -> GameBoySystemTexts.sentence(system,
                     pieceName(system.componentId(), document));
+            case GameBoyCartridgeProblem cartridge -> GameBoyCartridgeTexts.sentence(cartridge,
+                    pieceName(cartridge.componentId(), document));
         };
     }
 

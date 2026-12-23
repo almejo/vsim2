@@ -77,11 +77,11 @@ public final class MemoryTypes {
             StandardParameters.EDGE_FALLING_BY_DEFAULT.visibleWhen(WRITE, WRITE_CLOCK);
     private static final ParameterSpec SHOW_CONTENTS_PARAMETER = ParameterSpec.choice(SHOW_CONTENTS,
             SHOW_CONTENTS_YES, List.of(SHOW_CONTENTS_YES, SHOW_CONTENTS_NO)).asDisplayOnly();
-    private static final ParameterSpec CONTENTS_PARAMETER = ParameterSpec.text(CONTENTS, "",
+    static final ParameterSpec CONTENTS_PARAMETER = ParameterSpec.text(CONTENTS, "",
             MemoryTypes::canonicalContents).asHidden();
-    private static final ParameterSpec LINK_PARAMETER = ParameterSpec.text(LINK, "").asHidden().asDisplayOnly();
-    private static final ParameterSpec SOURCE_PARAMETER = ParameterSpec.text(SOURCE, "").asHidden().asDisplayOnly();
-    private static final ParameterSpec SOURCE_FORMAT_PARAMETER =
+    static final ParameterSpec LINK_PARAMETER = ParameterSpec.text(LINK, "").asHidden().asDisplayOnly();
+    static final ParameterSpec SOURCE_PARAMETER = ParameterSpec.text(SOURCE, "").asHidden().asDisplayOnly();
+    static final ParameterSpec SOURCE_FORMAT_PARAMETER =
             ParameterSpec.text(SOURCE_FORMAT, "").asHidden().asDisplayOnly();
 
     /**
@@ -129,6 +129,30 @@ public final class MemoryTypes {
             return Optional.of(MemoryKind.ROM);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether a part of type {@code typeId} keeps contents, a link and a source file name like a memory does: the RAM
+     * and ROM, and the «Cartucho Game Boy» (its ROM image). They share the load, link and watch machinery; only the
+     * memories have words and a width.
+     */
+    public static boolean carriesContents(String typeId) {
+        return kindOf(typeId).isPresent() || StandardComponentTypes.GAME_BOY_CARTRIDGE.equals(typeId);
+    }
+
+    /** How many words of how many bits a part keeps contents in: what a file must fit in. */
+    public record Capacity(long words, int width) {
+    }
+
+    /**
+     * What a file must fit in for a part of type {@code typeId} with {@code resolved} parameters: a memory's words and
+     * width, or the biggest ROM image (bytes) for the cartridge.
+     */
+    public static Capacity capacityOf(String typeId, Map<String, Object> resolved) {
+        if (StandardComponentTypes.GAME_BOY_CARTRIDGE.equals(typeId)) {
+            return new Capacity(GameBoyCartridgeTypes.MAXIMUM_IMAGE_BYTES, GameBoyCartridgeTypes.IMAGE_WIDTH);
+        }
+        return new Capacity(words(resolved), (Integer) resolved.get(WIDTH));
     }
 
     /** «Palabras» of resolved parameters. */

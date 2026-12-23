@@ -52,7 +52,7 @@ class GameBoyMapTest {
 
     @Test
     void whatNobodyAnswersReadsFfAndHighRamLivesInTheCore() {
-        assertThat(GameBoyMap.rowsAt(0xA000)).extracting(GameBoyMap.Row::decoding)
+        assertThat(GameBoyMap.rowsAt(0xE000)).extracting(GameBoyMap.Row::decoding)
                 .containsExactly(GameBoyMap.Decoding.READS_FF);
         assertThat(GameBoyMap.rowsAt(0xFF20)).extracting(GameBoyMap.Row::owner)
                 .containsExactly(GameBoyMap.Owner.NOBODY);
@@ -69,6 +69,18 @@ class GameBoyMapTest {
         for (int address = 0; address <= 0xFFFF; address++) {
             assertThat(GameBoySystem.Register.at(address).isPresent())
                     .as("address %04X", address).isEqualTo(GameBoyMap.isSystem(address));
+        }
+    }
+
+    @Test
+    void theCartridgeAnswersItsRomAndItsRamItselfAndNothingElse() {
+        assertThat(GameBoyMap.rowsAt(0x4000)).extracting(GameBoyMap.Row::decoding)
+                .containsExactly(GameBoyMap.Decoding.SELF_DECODED);
+        assertThat(GameBoyMap.rowsAt(0xA000)).extracting(GameBoyMap.Row::owner)
+                .containsExactly(GameBoyMap.Owner.CARTRIDGE);
+        for (int address = 0; address <= 0xFFFF; address++) {
+            assertThat(GameBoyCartridge.answers(address)).as("address %04X", address)
+                    .isEqualTo(GameBoyMap.isCartridge(address));
         }
     }
 }

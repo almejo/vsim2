@@ -71,6 +71,22 @@ public final class GameBoyCartridge {
         public byte[] ram() {
             return ram.clone();
         }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof State state && registers.equals(state.registers)
+                    && Arrays.equals(ram, state.ram);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(registers, Arrays.hashCode(ram));
+        }
+
+        @Override
+        public String toString() {
+            return "State[" + registers + ", ram " + ram.length + " bytes]";
+        }
     }
 
     /** Where the banks are now, for the face and Propiedades. */

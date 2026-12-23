@@ -13,6 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import static cl.almejo.vsim.core.component.standard.GameBoyBusPins.bit;
+import static cl.almejo.vsim.core.component.standard.GameBoyBusPins.bits;
+import static cl.almejo.vsim.core.component.standard.GameBoyBusPins.numberOf;
+
 /**
  * The «Sistema Game Boy» while simulating: one machine cycle of {@link GameBoySystem} per rising edge of {@code CLK},
  * on the bus the core drives (same timing as the core and the memories: after an edge the master puts A, DO, RD and
@@ -51,10 +55,8 @@ public final class GameBoySystemBehavior implements Behavior {
     /** The outputs move this many units after the edge: the core still reads DI of the cycle at it. */
     static final long OUTPUT_DELAY = 1;
     private static final int DATA_WIDTH = 8;
-    private static final int UNDEFINED = -1;
+    private static final int UNDEFINED = GameBoyBusPins.UNDEFINED;
     private static final long STATE_BYTES = 300;
-    /** The address of a cycle that made no access: no register is there. */
-    private static final int NO_ADDRESS = -1;
 
     private final GameBoySystem system = new GameBoySystem();
     private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.RISING);
@@ -107,9 +109,8 @@ public final class GameBoySystemBehavior implements Behavior {
         }
     }
 
-    /** CLK is a problem when something drives it and it is neither 0 nor 1; a pin nobody drives is just free. */
     private static boolean isUndefinedClock(BehaviorContext context) {
-        return !context.input(CLOCK).isFullyDefined() && context.isDriven(CLOCK);
+        return GameBoyBusPins.isUndefinedClock(context, CLOCK);
     }
 
     private void requestsChanged(BehaviorContext context) {
@@ -142,21 +143,11 @@ public final class GameBoySystemBehavior implements Behavior {
         driveData(context, OUTPUT_DELAY);
     }
 
-    /**
-     * What the pins say at this edge. RD or WR in Z is no strobe: the core lets the bus go during the DMA, and that is
-     * no access, not a problem. An undefined RD or WR, or an undefined A while one of them asks for an access, leaves
-     * no access and is a problem.
-     */
     private Cycle cycle(BehaviorContext context) {
-        long address = bits(context, ADDRESS);
-        int read = strobe(context, READ);
-        int write = strobe(context, WRITE);
-        boolean strobesUndefined = read == UNDEFINED || write == UNDEFINED;
-        accessUndefined = strobesUndefined || read != write && address == UNDEFINED;
-        boolean access = !accessUndefined && read != write;
-        return new Cycle(access ? (int) address : NO_ADDRESS, numberOf(context, DATA_OUT),
-                access && read == 1, access && write == 1, numberOf(context, ACKNOWLEDGE),
-                numberOf(context, BUTTONS));
+        GameBoyBusPins.Access access = GameBoyBusPins.access(context, ADDRESS, READ, WRITE);
+        accessUndefined = access.undefined();
+        return new Cycle(access.address(), numberOf(context, DATA_OUT), access.read(), access.write(),
+                numberOf(context, ACKNOWLEDGE), numberOf(context, BUTTONS));
     }
 
     private void driveOutputs(BehaviorContext context, long delay) {
@@ -171,30 +162,6 @@ public final class GameBoySystemBehavior implements Behavior {
         boolean answering = bit(context, READ) == 1 && address != UNDEFINED && GameBoySystem.answers((int) address);
         context.drive(DATA_IN, answering ? Value.of(DATA_WIDTH, system.read((int) address, buttons))
                 : Value.highImpedance(DATA_WIDTH), delay);
-    }
-
-    /** A 1-bit input as 0 or 1: unconnected counts as 0, anything else that is not a 0 or a 1 is {@link #UNDEFINED}. */
-    private static int bit(BehaviorContext context, int pinIndex) {
-        return (int) bits(context, pinIndex);
-    }
-
-    /** RD or WR: 0 when nobody drives it or it is in Z (a bus let go), else its bit or {@link #UNDEFINED}. */
-    private static int strobe(BehaviorContext context, int pinIndex) {
-        return context.input(pinIndex).isFullyHighImpedance() ? 0 : bit(context, pinIndex);
-    }
-
-    /** An input pin's number as an int, 0 when it is unconnected or not a defined number. */
-    private static int numberOf(BehaviorContext context, int pinIndex) {
-        return (int) Math.max(0, bits(context, pinIndex));
-    }
-
-    /** An input pin's number: unconnected counts as 0, a Z, conflict or part-Z value is {@link #UNDEFINED}. */
-    private static long bits(BehaviorContext context, int pinIndex) {
-        Value value = context.input(pinIndex);
-        if (value.isFullyDefined()) {
-            return value.bits();
-        }
-        return value.isFullyHighImpedance() && !context.isDriven(pinIndex) ? 0 : UNDEFINED;
     }
 
     /** What the part keeps between events; the engine restores the pins and the queue itself. */

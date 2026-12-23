@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.simulation;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.GameBoyCartridgeBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoySystemBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyVideoBehavior;
@@ -1185,6 +1186,8 @@ public final class SimulationEngine {
                 problems.addAll(video.problems(instance.id));
             } else if (instance.behavior instanceof GameBoySystemBehavior system) {
                 problems.addAll(system.problems(instance.id));
+            } else if (instance.behavior instanceof GameBoyCartridgeBehavior cartridge) {
+                problems.addAll(cartridge.problems(instance.id));
             }
         }
         return problems;

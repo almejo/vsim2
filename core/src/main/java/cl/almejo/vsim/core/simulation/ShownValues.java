@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.GameBoyCartridgeBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoySystemBehavior;
 import cl.almejo.vsim.core.component.standard.GameBoyVideoBehavior;
@@ -111,7 +112,8 @@ final class ShownValues {
             if (state != states[index] && !state.equals(states[index])) {
                 coreChanged |= parts[index].behavior instanceof GameBoyCoreBehavior
                         || parts[index].behavior instanceof GameBoyVideoBehavior
-                        || parts[index].behavior instanceof GameBoySystemBehavior;
+                        || parts[index].behavior instanceof GameBoySystemBehavior
+                        || parts[index].behavior instanceof GameBoyCartridgeBehavior;
                 changedParts[count] = index;
                 statesBefore[count] = states[index];
                 states[index] = state;

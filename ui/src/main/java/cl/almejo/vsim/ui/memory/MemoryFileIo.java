@@ -1,6 +1,8 @@
 package cl.almejo.vsim.ui.memory;
 
+import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
+import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.memory.BinaryMemoryFormat;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.memory.MemoryFile;
@@ -61,6 +63,13 @@ public final class MemoryFileIo {
         /** The parameters that remember where the contents came from. */
         public Map<String, Object> sourceParameters() {
             return Map.of(MemoryTypes.SOURCE, name, MemoryTypes.SOURCE_FORMAT, sourceFormat());
+        }
+
+        /** Refuses a binary file that cannot go in the part {@code component} of the registry's type {@code type}. */
+        void checkFits(Component component, ComponentType type) throws Unreadable {
+            MemoryTypes.Capacity capacity = MemoryTypes.capacityOf(component.typeId(),
+                    type.resolveParameters(component.parameters()));
+            checkFits(capacity.words(), capacity.width());
         }
 
         /** Refuses a binary file that cannot go in a memory of {@code words} words of {@code width} bits. */

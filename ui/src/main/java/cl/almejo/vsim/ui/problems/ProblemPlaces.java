@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
+import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
@@ -46,6 +47,7 @@ final class ProblemPlaces {
             case GameBoyCoreProblem core -> Optional.of(core.componentId());
             case GameBoyVideoProblem video -> Optional.of(video.componentId());
             case GameBoySystemProblem system -> Optional.of(system.componentId());
+            case GameBoyCartridgeProblem cartridge -> Optional.of(cartridge.componentId());
             case MachineProblem machine -> machine.instancePath()
                     .or(() -> MachineCopies.firstPathOf(root, machine.definitionId()));
         };

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.component;
 
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
+import cl.almejo.vsim.core.computer.gameboy.GameBoyCartridge;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
@@ -219,6 +220,19 @@ public sealed interface VisibleState {
 
         public GameBoySystemState {
             Objects.requireNonNull(registers, "registers");
+        }
+    }
+
+    /**
+     * A «Cartucho Game Boy» as its painter shows it: where its banks are and what its registers hold after the last
+     * cycle, and what is wrong with its inputs ({@code clockUndefined}, {@code resetUndefined} at the last edge,
+     * {@code accessUndefined}: no access was made) or with its image ({@code noImage}: nothing is loaded).
+     */
+    record GameBoyCartridgeState(GameBoyCartridge.Shown shown, boolean clockUndefined, boolean resetUndefined,
+                                 boolean accessUndefined, boolean noImage) implements VisibleState {
+
+        public GameBoyCartridgeState {
+            Objects.requireNonNull(shown, "shown");
         }
     }
 

@@ -36,15 +36,31 @@ final class GameBoyPartBody {
         void paint(Face face);
     }
 
+    /** The outline of a body {@code width} × {@code height} pixels: the chips' rounded rectangle, or another shape. */
+    @FunctionalInterface
+    interface Outline {
+        Shape of(double width, double height);
+    }
+
     /**
      * Paints {@code type}'s body, its face with {@code painting}, then the red outline (when {@code problem}) and the
      * pins.
      */
     static void paint(Graphics2D graphics, ComponentType type, boolean problem, ColorScheme scheme,
                       FacePainting painting) {
+        paint(graphics, type, problem, scheme, GameBoyPartBody::roundedRectangle, painting);
+    }
+
+    private static Shape roundedRectangle(double width, double height) {
+        return new RoundRectangle2D.Double(0, 0, width, height, CORNER, CORNER);
+    }
+
+    /** {@link #paint(Graphics2D, ComponentType, boolean, ColorScheme, FacePainting)} with a body of its own shape. */
+    static void paint(Graphics2D graphics, ComponentType type, boolean problem, ColorScheme scheme, Outline shape,
+                      FacePainting painting) {
         double width = type.size().width() * UNIT;
         double height = type.size().height() * UNIT;
-        Shape outline = new RoundRectangle2D.Double(0, 0, width, height, CORNER, CORNER);
+        Shape outline = shape.of(width, height);
         PainterSupport.body(graphics, outline, scheme);
         boolean sideways = PainterSupport.turnedSideways(graphics);
         GameBoyPinNames.FaceBox frame = new GameBoyPinNames.FaceBox(sideways ? height : width,

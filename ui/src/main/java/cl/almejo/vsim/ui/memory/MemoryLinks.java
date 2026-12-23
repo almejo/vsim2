@@ -139,9 +139,7 @@ public final class MemoryLinks implements MemoryLinkActions {
         MemoryFileIo.Loaded read;
         try {
             read = MemoryFileIo.load(file, encoding);
-            Map<String, Object> resolved = document.registry().typeOf(component.get())
-                    .resolveParameters(component.get().parameters());
-            read.checkFits(MemoryTypes.words(resolved), (Integer) resolved.get(MemoryTypes.WIDTH));
+            read.checkFits(component.get(), document.registry().typeOf(component.get()));
         } catch (MemoryFileIo.Unreadable problem) {
             return Optional.of(problem.getMessage());
         }

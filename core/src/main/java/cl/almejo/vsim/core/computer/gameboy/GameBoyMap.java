@@ -14,7 +14,7 @@ public final class GameBoyMap {
     public enum Owner {
         /** The BIOS ROM, outside, while the system's BIOS pin is 1. */
         BIOS,
-        /** The cartridge ROM, outside. */
+        /** The «Cartucho Game Boy»: its ROM and its RAM. */
         CARTRIDGE,
         /** The «Video Game Boy». */
         VIDEO,
@@ -68,9 +68,9 @@ public final class GameBoyMap {
     /** The table of spec §4, by first address. */
     public static final List<Row> ROWS = List.of(
             new Row(0x0000, 0x00FF, Owner.BIOS, Area.BIOS_ROM, Decoding.OUTSIDE_DECODER),
-            new Row(0x0000, 0x7FFF, Owner.CARTRIDGE, Area.CARTRIDGE_ROM, Decoding.OUTSIDE_DECODER),
+            new Row(0x0000, 0x7FFF, Owner.CARTRIDGE, Area.CARTRIDGE_ROM, Decoding.SELF_DECODED),
             new Row(0x8000, 0x9FFF, Owner.VIDEO, Area.VRAM, Decoding.SELF_DECODED),
-            new Row(0xA000, 0xBFFF, Owner.NOBODY, Area.CARTRIDGE_RAM, Decoding.READS_FF),
+            new Row(0xA000, 0xBFFF, Owner.CARTRIDGE, Area.CARTRIDGE_RAM, Decoding.SELF_DECODED),
             new Row(0xC000, 0xDFFF, Owner.WORK_RAM, Area.WORK_RAM, Decoding.OUTSIDE_DECODER),
             new Row(0xE000, 0xFDFF, Owner.NOBODY, Area.ECHO_RAM, Decoding.READS_FF),
             new Row(0xFE00, 0xFE9F, Owner.VIDEO, Area.OAM, Decoding.SELF_DECODED),
@@ -100,6 +100,11 @@ public final class GameBoyMap {
     /** Whether the «Sistema Game Boy» answers {@code address}. */
     public static boolean isSystem(int address) {
         return isOwnedBy(address, Owner.SYSTEM);
+    }
+
+    /** Whether the «Cartucho Game Boy» answers {@code address}: its ROM or its RAM. */
+    public static boolean isCartridge(int address) {
+        return isOwnedBy(address, Owner.CARTRIDGE);
     }
 
     private static boolean isOwnedBy(int address, Owner owner) {

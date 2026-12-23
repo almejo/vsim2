@@ -61,7 +61,7 @@ public final class LinkedMemoryWatcher {
         Map<ElementId, LinkedFileProblem> before = Map.copyOf(problems);
         Set<ElementId> linked = new HashSet<>();
         for (Component component : document.document().components()) {
-            if (MemoryTypes.kindOf(component.typeId()).isEmpty()) {
+            if (!MemoryTypes.carriesContents(component.typeId())) {
                 continue;
             }
             Optional<Path> file = MemoryLinkPaths.linkedFile(component, document.path());
@@ -133,9 +133,7 @@ public final class LinkedMemoryWatcher {
         seen.put(id, now.get());
         try {
             MemoryFileIo.Loaded read = MemoryFileIo.load(file, encodingOf(component));
-            Map<String, Object> resolved = document.registry().typeOf(component)
-                    .resolveParameters(component.parameters());
-            read.checkFits(MemoryTypes.words(resolved), (Integer) resolved.get(MemoryTypes.WIDTH));
+            read.checkFits(component, document.registry().typeOf(component));
             problems.remove(id);
             reloadIfChanged(component, read);
         } catch (RuntimeException exception) {
