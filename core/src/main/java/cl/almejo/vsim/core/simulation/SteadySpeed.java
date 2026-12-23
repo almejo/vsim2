@@ -12,17 +12,15 @@ import java.util.OptionalDouble;
  * samples made and the units run say how many units a real second has.
  *
  * <p>It waits at the chosen speed until a chip makes sound, runs one second at full speed to see what the machine can
- * do, and settles somewhat below. It goes down when the sound's reserve runs short or the engine loses time
- * for good. It goes up one step after three seconds with time to spare, and waits twice as long after each rise
- * that did not hold, so the tempo does not wander on its own. It has no clock and no thread: {@link SimulationThread}
- * tells it what each tick did.
+ * do, and settles somewhat below. It goes down when the engine loses time for good, or when the sound's reserve runs
+ * short and the machine has no room left. It goes up one step after three seconds with time to spare, and waits twice
+ * as long after each rise that did not hold, so the tempo does not wander on its own. It has no clock and no thread:
+ * {@link SimulationThread} tells it what each tick did.
  */
 final class SteadySpeed {
 
     /** The shares are whole multiples of this: 50 of them are the real speed. */
     private static final int STEPS = 50;
-    /** The steps a short reserve takes away: one of them would hardly fill it again. */
-    private static final int SHORT_RESERVE_STEPS = 2;
     /** The part of what the machine can do that is asked of it; the rest takes its ups and downs. */
     private static final double MARGIN = 0.95;
     /** The engine is behind when it lost more than this part of a second for good. */
@@ -53,11 +51,12 @@ final class SteadySpeed {
     private double windowLost;
     /** The milliseconds at the steady speed still owed: a late tick is made up for in the next ones. */
     private double owed;
-    /** How long there has been time to spare, how long there has to be, and the time since the last rise and fall. */
+    /** The sound's reserve ran short in this window. */
+    private boolean reserveShort;
+    /** How long there has been time to spare, how long there has to be, and the time since the last rise. */
     private long quietNanos;
     private long quietNeededNanos = FIRST_QUIET_NANOS;
     private long sinceRiseNanos = TRIAL_NANOS;
-    private long sinceFallNanos = SECOND;
 
     boolean isOn() {
         return phase != Phase.OFF;
@@ -124,7 +123,6 @@ final class SteadySpeed {
         windowUnits += units;
         windowSamples += samples;
         sinceRiseNanos += elapsedNanos;
-        sinceFallNanos += elapsedNanos;
         if (windowNanos < SECOND) {
             return false;
         }
@@ -147,7 +145,6 @@ final class SteadySpeed {
             step = stepFor(possible);
             owed = 0;
             quietNanos = 0;
-            sinceFallNanos = 0;
             sinceRiseNanos = TRIAL_NANOS;
             return true;
         }
@@ -157,6 +154,9 @@ final class SteadySpeed {
         }
         if (windowLost * NANOS_PER_MILLISECOND > LOST * windowNanos) {
             return fallTo(Math.min(step - 1, stepFor(possible)));
+        }
+        if (reserveShort && stepFor(possible) < step) {
+            return fallTo(stepFor(possible));
         }
         return riseAfterQuiet(possible);
     }
@@ -177,12 +177,11 @@ final class SteadySpeed {
     }
 
     /**
-     * The sound's reserve is running short: two steps down, once for the calls of the same second.
-     *
-     * @return whether the share changed
+     * The sound's reserve is running short: at the end of this second the share goes down if the machine cannot hold it
+     * with some room. If it can, a slower simulation would not fill the reserve, only the stretch does.
      */
-    boolean reserveShort() {
-        return phase == Phase.STEADY && sinceFallNanos >= SECOND && fallTo(step - SHORT_RESERVE_STEPS);
+    void reserveShort() {
+        reserveShort = true;
     }
 
     private boolean fallTo(int lower) {
@@ -191,7 +190,6 @@ final class SteadySpeed {
         }
         sinceRiseNanos = TRIAL_NANOS;
         quietNanos = 0;
-        sinceFallNanos = 0;
         int before = step;
         step = Math.max(1, lower);
         startWindow();
@@ -208,5 +206,6 @@ final class SteadySpeed {
         windowUnits = 0;
         windowSamples = 0;
         windowLost = 0;
+        reserveShort = false;
     }
 }

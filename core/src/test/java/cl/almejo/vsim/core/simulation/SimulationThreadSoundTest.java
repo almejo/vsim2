@@ -126,7 +126,7 @@ class SimulationThreadSoundTest {
     }
 
     @Test
-    void aShortReserveLowersTheShareAndTellsIt() {
+    void aShortReserveLowersTheShareOfAMachineWithoutRoomAndTellsIt() {
         List<Double> shares = new ArrayList<>();
         chipOnAClock();
         nanosPerUnit = MACHINE_NANOS_PER_UNIT;
@@ -134,17 +134,18 @@ class SimulationThreadSoundTest {
         thread.setSteadySound(true);
         thread.resume();
         findTheShare();
-        giveTheMachineTimeToSpare();
-        runFor(110);
-        shares.clear();
         double before = thread.steadySoundShare().orElseThrow();
+        shares.clear();
 
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT + 7; // it can still hold the share, but only just
         thread.soundReserveShort();
-        thread.soundReserveShort();
-        runFor(2);
+        for (int tick = 0; tick < 100_000 && shares.isEmpty(); tick++) {
+            nanos.addAndGet(MILLISECOND / 10);
+            thread.tick();
+        }
 
         assertThat(shares).hasSize(1);
-        assertThat(shares.getFirst()).isLessThan(before);
+        assertThat(shares.getFirst()).isBetween(before - 0.06, before - 0.01);
     }
 
     @Test

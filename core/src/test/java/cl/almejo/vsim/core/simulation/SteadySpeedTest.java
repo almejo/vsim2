@@ -97,16 +97,28 @@ class SteadySpeedTest {
     }
 
     @Test
-    void aShortReserveLowersTwoStepsForTheCallsOfTheSameSecond() {
+    void aShortReserveLowersTheShareOfAMachineWithoutRoom() {
+        found(0.87);
+        runFor(1, 0.83);
+
+        steadySpeed.reserveShort();
+        steadySpeed.reserveShort();
+        runFor(1, 0.83);
+
+        assertThat(share()).isEqualTo(0.78);
+        assertThat(changes).isEqualTo(2);
+    }
+
+    @Test
+    void aShortReserveChangesNothingWhenTheMachineHasRoom() {
         found(0.87);
         runFor(1, 0.87);
 
-        assertThat(steadySpeed.reserveShort()).isTrue();
-        assertThat(steadySpeed.reserveShort()).isFalse();
-        assertThat(share()).isEqualTo(0.78);
-        runFor(1, 0.87);
-        assertThat(steadySpeed.reserveShort()).isTrue();
-        assertThat(share()).isEqualTo(0.74);
+        steadySpeed.reserveShort();
+        runFor(2, 0.87);
+
+        assertThat(share()).isEqualTo(0.82);
+        assertThat(changes).isEqualTo(1);
     }
 
     @Test
@@ -152,13 +164,15 @@ class SteadySpeedTest {
         found(0.6);
         runFor(4, 0.87);
         assertThat(share()).isEqualTo(0.58);
-        assertThat(steadySpeed.reserveShort()).isTrue();
-        assertThat(share()).isEqualTo(0.54);
+        runFor(1, 0.6);
+        steadySpeed.reserveShort();
+        runFor(1, 0.6);
+        assertThat(share()).isEqualTo(0.56);
 
         runFor(5, 0.87);
-        assertThat(share()).isEqualTo(0.54);
-        runFor(2, 0.87);
         assertThat(share()).isEqualTo(0.56);
+        runFor(2, 0.87);
+        assertThat(share()).isEqualTo(0.58);
     }
 
     @Test

@@ -461,8 +461,8 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * The sound's reserve is running short, so the share goes down one step. Any thread, as often as it likes: the
-     * calls of the same second count once.
+     * The sound's reserve is running short: the share goes down if this machine has no room left at it. Any thread, as
+     * often as it likes: the calls of the same second count once.
      */
     public void soundReserveShort() {
         soundReserveShort = true;
@@ -1715,7 +1715,7 @@ public final class SimulationThread implements AutoCloseable {
         try {
             serveRequests();
             pauseForPart();
-            lowerSteadySound();
+            passOnTheShortReserve();
             moveOn(elapsedNanos, now);
             publishShown(now);
             deliverSound(elapsedNanos, now);
@@ -1755,10 +1755,10 @@ public final class SimulationThread implements AutoCloseable {
         }
     }
 
-    private void lowerSteadySound() {
+    private void passOnTheShortReserve() {
         if (soundReserveShort) {
             soundReserveShort = false;
-            publishSteadySound(steadySpeed.reserveShort());
+            steadySpeed.reserveShort();
         }
     }
 
