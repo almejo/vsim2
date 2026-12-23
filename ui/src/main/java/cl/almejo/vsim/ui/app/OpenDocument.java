@@ -96,6 +96,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -193,6 +194,11 @@ public final class OpenDocument implements AutoCloseable {
     private boolean travelling;
     private final Listeners<Runnable> historySwitchListeners = new Listeners<>();
     private final Listeners<Runnable> speedListeners = new Listeners<>();
+    /** «Sonido continuo»: a heard sound part has its switch on. */
+    private volatile boolean steadySoundWanted;
+    /** A speed was picked by hand while «Sonido continuo» was on: it stays off until the switch is turned again. */
+    private volatile boolean steadySoundSetAside;
+    private final Listeners<Runnable> steadySoundListeners = new Listeners<>();
     /** The speed last handed to the engine; on a body place unused (the parent's engine is the one). */
     private double engineSpeedRequested;
     /** The working copies of the bodies opened from this document, by definition id (main document only). */
@@ -267,6 +273,7 @@ public final class OpenDocument implements AutoCloseable {
         this.simulation = new SimulationThread(new SimulationEngine());
         this.playbackFollower = new PlaybackFollower(simulation, this::followPlayback);
         simulation.setRewoundLiveValuesListener(this::followRewoundLiveValuesLater);
+        simulation.setSteadySoundListener(share -> SwingUtilities.invokeLater(this::fireSteadySound));
         document.addListener((changed, change) -> documentChanged(change));
         history.addListener(this::historyChanged);
         document.addProbeListener(() -> simulationAtRest().setProbes(simulationChannels()));
@@ -1389,6 +1396,65 @@ public final class OpenDocument implements AutoCloseable {
         return body != null ? body.parent.simulationSpeed() : document.simulationSpeed();
     }
 
+    /**
+     * «Sonido continuo» wanted or not (the hearing says it on the EDT: the circuit is on screen and a sound part has
+     * its switch on). Turning it off forgets a speed picked by hand, so the next time it is on it holds again.
+     */
+    public void wantSteadySound(boolean wanted) {
+        if (body != null) {
+            body.parent.wantSteadySound(wanted);
+            return;
+        }
+        if (wanted == steadySoundWanted) {
+            return;
+        }
+        steadySoundWanted = wanted;
+        if (!wanted) {
+            steadySoundSetAside = false;
+        }
+        applySteadySound();
+    }
+
+    /** Whether «Sonido continuo» holds the speed now: wanted and not set aside by a speed picked by hand. */
+    public boolean steadySoundOn() {
+        OpenDocument circuit = circuit();
+        return circuit.steadySoundWanted && !circuit.steadySoundSetAside;
+    }
+
+    /** Whether the user picked a speed by hand while «Sonido continuo» was wanted. */
+    public boolean steadySoundSetAside() {
+        OpenDocument circuit = circuit();
+        return circuit.steadySoundWanted && circuit.steadySoundSetAside;
+    }
+
+    /** The share of real speed held now ({@link SimulationThread#steadySoundShare}); empty while off. */
+    public OptionalDouble steadySoundShare() {
+        return steadySoundOn() ? circuit().simulation.steadySoundShare() : OptionalDouble.empty();
+    }
+
+    /** The sound's reserve runs short: the steady share goes a step down. Any thread. */
+    public void soundReserveShort() {
+        circuit().simulation.soundReserveShort();
+    }
+
+    /** {@code listener} hears, on the EDT, each change of «Sonido continuo»: on, off, set aside or a new share. */
+    public void addSteadySoundListener(Runnable listener) {
+        circuit().steadySoundListeners.add(listener);
+    }
+
+    public void removeSteadySoundListener(Runnable listener) {
+        circuit().steadySoundListeners.remove(listener);
+    }
+
+    private void applySteadySound() {
+        simulation.setSteadySound(steadySoundWanted && !steadySoundSetAside);
+        fireSteadySound();
+    }
+
+    private void fireSteadySound() {
+        steadySoundListeners.fire(Runnable::run);
+    }
+
     /** Told after the circuit's speed changes by a choice, an undo or a redo (the speed selector follows it). */
     public void addSpeedListener(Runnable listener) {
         circuit().speedListeners.add(listener);
@@ -1436,6 +1502,10 @@ public final class OpenDocument implements AutoCloseable {
         if (body != null) {
             body.parent.setSpeed(unitsPerMillisecond);
             return;
+        }
+        if (steadySoundWanted && !steadySoundSetAside && unitsPerMillisecond != document.simulationSpeed()) {
+            steadySoundSetAside = true;
+            applySteadySound();
         }
         SetSimulationSpeedCommand.changing(document, unitsPerMillisecond).ifPresent(this::execute);
     }

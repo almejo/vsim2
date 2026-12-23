@@ -1611,7 +1611,7 @@ public final class EditorView extends JPanel implements CanvasHost {
         if (pane == canvas()) {
             statusBar.showSnapshot(snapshot, runStateOf(snapshot));
             statusBar.showPauseNotice(openDocument.latestPauseNotice());
-            statusBar.showSpeed(openDocument.achievedSpeed());
+            statusBar.showSpeed(openDocument.achievedSpeed(), openDocument.steadySoundShare());
             actions.refreshSimulationButtons(snapshot.running());
         }
     }

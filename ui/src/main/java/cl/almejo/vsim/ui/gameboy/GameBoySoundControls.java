@@ -41,18 +41,27 @@ public final class GameBoySoundControls {
                 PartTransform.toLocal(type, component, gridPosition));
     }
 
-    /** A click on {@code control}: the speaker silences or unsilences the part, a step sets its volume. */
+    /**
+     * A click on {@code control}: the speaker silences or unsilences the part, a step sets its volume, the switch turns
+     * «Sonido continuo» on or off.
+     */
     public static void click(OpenDocument openDocument, Component component, Control control) {
-        if (control.speaker()) {
-            setMuted(openDocument, component, !muted(openDocument, component));
-        } else {
-            setVolume(openDocument, component, control.percent());
+        switch (control.kind()) {
+            case SPEAKER -> setMuted(openDocument, component, !flag(openDocument, component, GameBoySoundTypes.MUTED));
+            case STEP -> setVolume(openDocument, component, control.percent());
+            case CONTINUOUS -> setContinuous(openDocument, component,
+                    !flag(openDocument, component, GameBoySoundTypes.CONTINUOUS));
         }
     }
 
-    private static boolean muted(OpenDocument openDocument, Component component) {
+    private static boolean flag(OpenDocument openDocument, Component component, String name) {
         return Boolean.TRUE.equals(openDocument.document().component(component.id()).orElse(component).parameters()
-                .get(GameBoySoundTypes.MUTED));
+                .get(name));
+    }
+
+    /** Turns «Sonido continuo» on or off for the part. */
+    public static void setContinuous(OpenDocument openDocument, Component component, boolean continuous) {
+        change(openDocument, component, GameBoySoundTypes.CONTINUOUS, continuous);
     }
 
     /** Silences or unsilences the whole part. */

@@ -14,11 +14,13 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.NoninvertibleTransformException;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,21 +28,27 @@ import java.util.Optional;
  * What the «Sonido Game Boy» shows inside its body, in local pixels, upright (mockup 2026-12-23): the title; whether
  * the chip is on and the frame sequencer's step; the speaker button and the seven-step volume bar of what the computer
  * plays; and four rows, one per channel, with its note, volume and where it goes, and its scope. A silenced channel's
- * scope is dimmed and says so; a silenced part says «silenciada». The speaker and the bar are the controls a click
- * works ({@link #controlAt}). A block of fixed size, centred in the frame (smaller when the part is turned on its
- * side).
+ * scope is dimmed and says so; a silenced part says «silenciada». Under the scopes, aligned with them, the
+ * «Sonido continuo» switch and what it sounds at ({@link SteadySoundShown}). The speaker, the bar and the switch are
+ * the controls a click works ({@link #controlAt}). A block of fixed size, centred in the frame (smaller when the part
+ * is turned on its side).
  */
 public final class GameBoySoundFace {
 
     /** A control of the face a click works. */
-    public record Control(boolean speaker, int step) {
+    public record Control(Kind kind, int step) {
 
         /** The speaker button: silences the part or lets it sound. */
-        public static final Control SPEAKER = new Control(true, 0);
+        public static final Control SPEAKER = new Control(Kind.SPEAKER, 0);
+        /** The «Sonido continuo» switch. */
+        public static final Control CONTINUOUS = new Control(Kind.CONTINUOUS, 0);
+
+        /** What a control is. */
+        public enum Kind { SPEAKER, STEP, CONTINUOUS }
 
         /** A step, 1 to {@link #STEPS}, of the volume bar. */
         public static Control step(int step) {
-            return new Control(false, step);
+            return new Control(Kind.STEP, step);
         }
 
         /** The listening volume (0–100 %) of a step. */
@@ -77,10 +85,18 @@ public final class GameBoySoundFace {
     private static final double SILENCED_RIGHT = SPEAKER_LEFT - CONTROLS_GAP;
     private static final double SILENCED_ROOM = 52;
     static final double FIRST_CHANNEL_TOP = 44;
-    private static final double CHANNEL_STEP = 46;
+    private static final double CHANNEL_STEP = 40;
     /** The bottom of the whole-part row, below the four channels'. */
     static final double CONTENT_BOTTOM = FIRST_CHANNEL_TOP + 5 * CHANNEL_STEP - 4;
-    private static final double CHANNEL_HEIGHT = 42;
+    private static final double CHANNEL_HEIGHT = 36;
+    private static final double SWITCH_TOP = FIRST_CHANNEL_TOP + 4 * CHANNEL_STEP + 2;
+    private static final double SWITCH_HEIGHT = 26;
+    private static final double TOGGLE_WIDTH = 20;
+    private static final double TOGGLE_HEIGHT = 11;
+    private static final double TOGGLE_MARGIN = 5;
+    private static final double SWITCH_TEXT_LEFT = TOGGLE_MARGIN * 2 + TOGGLE_WIDTH;
+    private static final double SWITCH_FIRST_ROW = 10;
+    private static final double SWITCH_SECOND_ROW = 21;
     private static final double NAME_ROW = 8;
     private static final double LINE_ROW = 24;
     private static final double TEXT_WIDTH = 168;
@@ -128,6 +144,7 @@ public final class GameBoySoundFace {
                     PainterSupport.ALIGN_CENTER, false);
             status(block, shown, listening, scheme);
             channels(block, shown.sound(), listening, scheme);
+            continuousRow(block, listening, scheme);
         } finally {
             block.dispose();
         }
@@ -264,6 +281,44 @@ public final class GameBoySoundFace {
         }
     }
 
+    /** The «Sonido continuo» row: the switch and, when on, the share it sounds at (and where it came down from). */
+    private static void continuousRow(Graphics2D graphics, Listening listening, ColorScheme scheme) {
+        Rectangle2D box = switchBox();
+        boolean on = listening.continuous();
+        Color accent = scheme.wireOne();
+        graphics.setStroke(THIN);
+        graphics.setColor(on ? PainterSupport.withAlpha(accent, SCOPE_FILL_ALPHA) : scheme.background());
+        graphics.fill(box);
+        graphics.setColor(on ? accent : PainterSupport.withAlpha(scheme.text(), DIM_ALPHA));
+        graphics.draw(box);
+        RoundRectangle2D toggle = new RoundRectangle2D.Double(box.getX() + TOGGLE_MARGIN,
+                box.getY() + SWITCH_FIRST_ROW - TOGGLE_HEIGHT / 2, TOGGLE_WIDTH, TOGGLE_HEIGHT, TOGGLE_HEIGHT,
+                TOGGLE_HEIGHT);
+        if (on) {
+            graphics.fill(toggle);
+        } else {
+            graphics.draw(toggle);
+        }
+        double knobX = on ? toggle.getMaxX() - TOGGLE_HEIGHT + 2 : toggle.getX() + 2;
+        graphics.setColor(on ? scheme.background() : PainterSupport.withAlpha(scheme.text(), DIM_ALPHA));
+        graphics.fill(new Ellipse2D.Double(knobX, toggle.getY() + 2, TOGGLE_HEIGHT - 4,
+                TOGGLE_HEIGHT - 4));
+        String first = GameBoySoundTexts.continuous(on);
+        double room = box.getWidth() - SWITCH_TEXT_LEFT - TOGGLE_MARGIN;
+        GameBoyCorePanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + SWITCH_FIRST_ROW,
+                GameBoyCorePanels.fitted(graphics, first, GameBoyCorePanels.SMALL_SIZE, false, room),
+                on ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        Optional<String> second = on ? GameBoySoundTexts.continuousDrop() : Optional.empty();
+        second.ifPresent(text -> GameBoyCorePanels.text(graphics, text, box.getX() + SWITCH_TEXT_LEFT,
+                box.getY() + SWITCH_SECOND_ROW, GameBoyCorePanels.fitted(graphics, text,
+                        GameBoyCorePanels.SMALL_SIZE, false, room), GameBoyCorePanels.readable(scheme.warning(), scheme),
+                PainterSupport.ALIGN_LEFT, false));
+    }
+
+    private static Rectangle2D switchBox() {
+        return new Rectangle2D.Double(SCOPE_LEFT, SWITCH_TOP, SCOPE_WIDTH, SWITCH_HEIGHT);
+    }
+
     private static Rectangle2D speakerBox() {
         return new Rectangle2D.Double(SPEAKER_LEFT, SPEAKER_TOP, SPEAKER_SIZE, SPEAKER_SIZE);
     }
@@ -326,6 +381,9 @@ public final class GameBoySoundFace {
         }
         if (speakerBox().contains(inContent)) {
             return Optional.of(Control.SPEAKER);
+        }
+        if (switchBox().contains(inContent)) {
+            return Optional.of(Control.CONTINUOUS);
         }
         for (int step = 1; step <= STEPS; step++) {
             Rectangle2D bar = stepBox(step);

@@ -70,4 +70,15 @@ class SelectToolSoundControlsTest {
         assertThat(parameters(part)).containsEntry(GameBoySoundTypes.MUTED, false)
                 .containsEntry(GameBoySoundTypes.VOLUME, 100);
     }
+
+    @Test
+    void theSwitchUnderTheScopesTurnsContinuousSoundOnAsOneUndoStep() {
+        Component part = place(context.openDocument(), StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of());
+
+        clickFace(240, 219);
+        assertThat(parameters(part)).containsEntry(GameBoySoundTypes.CONTINUOUS, true);
+        context.openDocument().history().undo();
+
+        assertThat(parameters(part)).containsEntry(GameBoySoundTypes.CONTINUOUS, false);
+    }
 }
