@@ -115,9 +115,9 @@ public final class GameBoyCartridgeBehavior implements Behavior {
 
     /** DO: the byte at A on a read of the cartridge's addresses, Z in every other case. */
     private void driveData(BehaviorContext context, long delay) {
-        long address = bits(context, ADDRESS);
-        boolean answering = bit(context, READ) == 1 && address != UNDEFINED
-                && GameBoyCartridge.answers((int) address);
+        // RD first: it is one bit, and A is read only for a read
+        long address = bit(context, READ) == 1 ? bits(context, ADDRESS) : UNDEFINED;
+        boolean answering = address != UNDEFINED && GameBoyCartridge.answers((int) address);
         context.drive(DATA_OUT, answering ? Value.of(DATA_WIDTH, cartridge.read((int) address))
                 : Value.highImpedance(DATA_WIDTH), delay);
     }

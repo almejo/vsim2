@@ -70,6 +70,11 @@ public final class GameBoyVideoBehavior implements Behavior {
     /** What the pins show since the last edge. */
     private GameBoyVideoOutput output = QUIET;
     private GameBoyVideoEvent last = GameBoyVideoEvent.NONE;
+    /**
+     * The outputs the pins were last given, so an edge drives only those that changed; null when not known (at the
+     * start and after going back), and then every pin is driven. One edge's drives land before the next edge.
+     */
+    private GameBoyVideoOutput driven;
     /** Each warning's first address, until RST. */
     private Map<GameBoyVideoProblem.Cause, Integer> warnings = Map.of();
     private VisibleState visibleState;
@@ -77,6 +82,7 @@ public final class GameBoyVideoBehavior implements Behavior {
     @Override
     public void initialize(BehaviorContext context) {
         edge.start(context.input(CLOCK));
+        driven = null;
         drive(context, 0);
     }
 
@@ -189,21 +195,34 @@ public final class GameBoyVideoBehavior implements Behavior {
 
     /** Every output for the cycle that starts, and DI for the processor's read. */
     private void drive(BehaviorContext context, long delay) {
-        context.drive(DMA, Value.of(output.dmaActive()), delay);
-        context.drive(ADDRESS, output.dmaAddress() == NONE ? Value.highImpedance(ADDRESS_WIDTH)
-                : Value.of(ADDRESS_WIDTH, output.dmaAddress()), delay);
-        boolean writing = output.pixels() != NONE;
-        context.drive(PIXELS, Value.of(PIXELS_WIDTH, writing ? output.pixels() : 0), delay);
-        context.drive(WRITE_ENABLE, Value.of(writing), delay);
-        context.drive(HOME, Value.of(output.frameStart()), delay);
-        context.drive(INTERRUPTS, Value.of(INTERRUPT_WIDTH, output.interrupts()), delay);
+        GameBoyVideoOutput before = driven;
+        driven = output;
+        if (before == null || before.dmaActive() != output.dmaActive()) {
+            context.drive(DMA, Value.of(output.dmaActive()), delay);
+        }
+        if (before == null || before.dmaAddress() != output.dmaAddress()) {
+            context.drive(ADDRESS, output.dmaAddress() == NONE ? Value.highImpedance(ADDRESS_WIDTH)
+                    : Value.of(ADDRESS_WIDTH, output.dmaAddress()), delay);
+        }
+        if (before == null || before.pixels() != output.pixels()) {
+            boolean writing = output.pixels() != NONE;
+            context.drive(PIXELS, Value.of(PIXELS_WIDTH, writing ? output.pixels() : 0), delay);
+            context.drive(WRITE_ENABLE, Value.of(writing), delay);
+        }
+        if (before == null || before.frameStart() != output.frameStart()) {
+            context.drive(HOME, Value.of(output.frameStart()), delay);
+        }
+        if (before == null || before.interrupts() != output.interrupts()) {
+            context.drive(INTERRUPTS, Value.of(INTERRUPT_WIDTH, output.interrupts()), delay);
+        }
         answer(context, delay);
     }
 
     /** DI: the byte while RD = 1 and A is the video's (and the DMA does not have the bus), else Z. */
     private void answer(BehaviorContext context, long delay) {
-        int address = output.dmaActive() ? NONE : ownAddress(context);
-        boolean answering = address != NONE && bit(context, READ);
+        // RD first: it is one bit, and most of the time the address is someone else's anyway
+        int address = output.dmaActive() || !bit(context, READ) ? NONE : ownAddress(context);
+        boolean answering = address != NONE;
         context.drive(DATA_IN, answering ? Value.of(DATA_WIDTH, video.read(address))
                 : Value.highImpedance(DATA_WIDTH), delay);
     }
@@ -235,6 +254,7 @@ public final class GameBoyVideoBehavior implements Behavior {
         video.restore(state.video());
         edge.restorePreviousClock(state.previousClock());
         output = state.output();
+        driven = null;
         last = state.last();
         warnings = state.warnings();
         visibleState = null;

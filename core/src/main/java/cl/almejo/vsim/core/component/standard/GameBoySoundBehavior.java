@@ -136,9 +136,10 @@ public final class GameBoySoundBehavior implements Behavior {
 
     /** DI: the register at A on a read of the part's addresses, Z in every other case. */
     private void driveData(BehaviorContext context, long delay) {
-        long address = GameBoyBusPins.bits(context, ADDRESS);
-        boolean answering = GameBoyBusPins.bit(context, READ) == 1 && address != GameBoyBusPins.UNDEFINED
-                && GameBoySound.answers((int) address);
+        // RD first: it is one bit, and A is read only for a read
+        long address = GameBoyBusPins.bit(context, READ) == 1 ? GameBoyBusPins.bits(context, ADDRESS)
+                : GameBoyBusPins.UNDEFINED;
+        boolean answering = address != GameBoyBusPins.UNDEFINED && GameBoySound.answers((int) address);
         context.drive(DATA_IN, answering ? Value.of(DATA_WIDTH, sound.read((int) address))
                 : Value.highImpedance(DATA_WIDTH), delay);
     }
