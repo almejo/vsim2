@@ -309,10 +309,10 @@ public final class GameBoySoundFace {
                 GameBoyCorePanels.fitted(graphics, first, GameBoyCorePanels.SMALL_SIZE, false, room),
                 on ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         Optional<String> second = on ? GameBoySoundTexts.continuousDrop() : Optional.empty();
+        Color dropColor = GameBoyCorePanels.readable(scheme.warning(), scheme);
         second.ifPresent(text -> GameBoyCorePanels.text(graphics, text, box.getX() + SWITCH_TEXT_LEFT,
                 box.getY() + SWITCH_SECOND_ROW, GameBoyCorePanels.fitted(graphics, text,
-                        GameBoyCorePanels.SMALL_SIZE, false, room), GameBoyCorePanels.readable(scheme.warning(), scheme),
-                PainterSupport.ALIGN_LEFT, false));
+                        GameBoyCorePanels.SMALL_SIZE, false, room), dropColor, PainterSupport.ALIGN_LEFT, false));
     }
 
     private static Rectangle2D switchBox() {
