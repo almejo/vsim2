@@ -14,13 +14,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RuntimeNetTest {
 
     private static PinState output(int width, Value driven) {
-        PinState pin = new PinState(null, 0, PinSpec.output("out", 0, 0, width));
+        PinState pin = new PinState(null, 0, PinSpec.output("out", 0, 0, width), null);
         pin.driven = driven;
         return pin;
     }
 
     private static PinState input(int width) {
-        return new PinState(null, 0, PinSpec.input("in", 0, 0, width));
+        return new PinState(null, 0, PinSpec.input("in", 0, 0, width), null);
     }
 
     private static PinState transitioning(int width, Value driven) {
@@ -237,7 +237,8 @@ class RuntimeNetTest {
     void sortsItsPinsIntoDriversAndInputs() {
         PinState output = output(1, Value.ONE);
         PinState input = input(1);
-        PinState both = new PinState(null, 0, new PinSpec("io", new GridPoint(0, 0), PinDirection.BIDIRECTIONAL, 1));
+        PinState both = new PinState(null, 0,
+                new PinSpec("io", new GridPoint(0, 0), PinDirection.BIDIRECTIONAL, 1), null);
         RuntimeNet net = net(1, output, input, both);
 
         assertThat(net.pins).containsExactly(output, input, both);

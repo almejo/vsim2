@@ -1096,8 +1096,12 @@ public final class SimulationEngine {
                 continue;
             }
             Value seen = net.valueFor(pin);
-            if (!seen.equals(pin.lastSeen)) {
+            Value before = pin.lastSeen;
+            if (!seen.equals(before)) {
                 pin.lastSeen = seen;
+                if (pin.ignoredStep != null && pin.ignoredStep.isFrom(before, seen)) {
+                    continue;
+                }
                 pin.instance.behavior.inputChanged(pin.instance, pin.index);
             }
         }

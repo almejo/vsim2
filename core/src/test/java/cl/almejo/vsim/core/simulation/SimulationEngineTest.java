@@ -3,11 +3,13 @@ package cl.almejo.vsim.core.simulation;
 import cl.almejo.vsim.core.TestComponentTypes;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.ComponentCategory;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -22,8 +24,10 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static cl.almejo.vsim.core.DocumentFixtures.wireId;
@@ -93,6 +97,65 @@ class SimulationEngineTest {
         engine.runUntil(3);
         assertThat(engine.nextEventTime()).isEmpty();
         assertThat(engine.now()).isEqualTo(3);
+    }
+
+    /** Writes down the clock values it is told about; {@code ignored} is the step it has no use for. */
+    private record ClockListener(Optional<ClockStep> ignored, List<Value> told) implements Behavior {
+
+        @Override
+        public void inputChanged(BehaviorContext context, int pinIndex) {
+            told.add(context.input(pinIndex));
+        }
+
+        @Override
+        public Optional<ClockStep> ignoredStep(int pinIndex) {
+            return ignored;
+        }
+    }
+
+    /** What a listener hears of a clock that starts at 0 and takes each value of {@code clock}; null is a short. */
+    private List<Value> toldTo(Optional<ClockStep> ignored, List<Value> clock) {
+        List<Value> told = new ArrayList<>();
+        ComponentTypeRegistry standard = StandardComponentTypes.registry();
+        ComponentType listener = new ComponentType("clock-listener", ComponentCategory.DEBUG, new GridSize(2, 2),
+                List.of(PinSpec.input("CLK", 0, 1)), List.of(), parameters -> new ClockListener(ignored, told));
+        FlatCircuit circuit = new FlatCircuit(
+                List.of(new FlatComponent("source", standard.require(StandardComponentTypes.INPUT_PIN), Map.of()),
+                        new FlatComponent("rival", standard.require(StandardComponentTypes.INPUT_PIN), Map.of()),
+                        new FlatComponent("listener", listener, Map.of())),
+                List.of(new FlatNet("clock", List.of(new FlatPinRef("source", 0), new FlatPinRef("rival", 0),
+                        new FlatPinRef("listener", 0)), 1, false, List.of())));
+        SimulationEngine clocked = new SimulationEngine();
+        clocked.update(circuit);
+        clocked.setInput("source", Value.ZERO);
+        clocked.setInput("rival", Value.HIGH_IMPEDANCE);
+        told.clear();
+        for (Value value : clock) {
+            if (value == null) {
+                clocked.setInput("rival", Value.ZERO);
+            } else {
+                clocked.setInput("source", value);
+                clocked.setInput("rival", Value.HIGH_IMPEDANCE);
+            }
+        }
+        return told;
+    }
+
+    @Test
+    void onlyTheCleanStepAPartIgnoresIsNotToldToIt() {
+        List<Value> clock = Arrays.asList(Value.ONE, Value.ZERO, Value.ONE, Value.HIGH_IMPEDANCE, Value.ZERO,
+                Value.ONE, null, Value.ZERO, Value.HIGH_IMPEDANCE, Value.ONE, Value.ZERO);
+
+        List<Value> everything = toldTo(Optional.empty(), clock);
+        Value conflict = everything.get(6);
+        assertThat(conflict.conflict()).isTrue();
+        assertThat(everything).containsExactly(Value.ONE, Value.ZERO, Value.ONE, Value.HIGH_IMPEDANCE, Value.ZERO,
+                Value.ONE, conflict, Value.ZERO, Value.HIGH_IMPEDANCE, Value.ONE, Value.ZERO);
+        assertThat(toldTo(Optional.of(ClockStep.FALL), clock)).as("without 1 to 0").containsExactly(Value.ONE,
+                Value.ONE, Value.HIGH_IMPEDANCE, Value.ZERO, Value.ONE, conflict, Value.ZERO, Value.HIGH_IMPEDANCE,
+                Value.ONE);
+        assertThat(toldTo(Optional.of(ClockStep.RISE), clock)).as("without 0 to 1").containsExactly(Value.ZERO,
+                Value.HIGH_IMPEDANCE, Value.ZERO, conflict, Value.ZERO, Value.HIGH_IMPEDANCE, Value.ONE, Value.ZERO);
     }
 
     @Test

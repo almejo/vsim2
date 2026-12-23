@@ -30,7 +30,7 @@ final class ComponentInstance implements BehaviorContext {
         this.behavior = type.createBehavior(parameters);
         this.pins = new PinState[type.pinCount()];
         for (int index = 0; index < pins.length; index++) {
-            pins[index] = new PinState(this, index, type.pin(index));
+            pins[index] = new PinState(this, index, type.pin(index), behavior.ignoredStep(index).orElse(null));
         }
     }
 

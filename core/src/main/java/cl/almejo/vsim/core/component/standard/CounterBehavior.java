@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -27,9 +28,9 @@ final class CounterBehavior implements Behavior {
 
     private final int width;
     private final int delay;
+    private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.FALLING);
     private Value count;
     private Value carry = Value.ZERO;
-    private Value previousClock = Value.HIGH_IMPEDANCE;
 
     CounterBehavior(int width, int delay) {
         this.width = width;
@@ -39,7 +40,7 @@ final class CounterBehavior implements Behavior {
 
     @Override
     public void initialize(BehaviorContext context) {
-        previousClock = context.input(CLOCK);
+        edge.start(context.input(CLOCK));
         // Power-on reset, like the flip-flop: Q is 0 before the first edge.
         context.drive(OUTPUT, count, 0);
         carry = carryFor(context);
@@ -47,13 +48,13 @@ final class CounterBehavior implements Behavior {
     }
 
     @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, CLOCK);
+    }
+
+    @Override
     public void inputChanged(BehaviorContext context, int pinIndex) {
-        boolean fallingEdge = false;
-        if (pinIndex == CLOCK) {
-            Value clock = context.input(CLOCK);
-            fallingEdge = previousClock.equals(Value.ONE) && clock.equals(Value.ZERO);
-            previousClock = clock;
-        }
+        boolean fallingEdge = pinIndex == CLOCK && edge.step(context.input(CLOCK));
         Optional<Boolean> clear = BlockSignals.control(context.input(CLEAR), false);
         if (clear.isPresent() && clear.get()) {
             setCount(context, Value.of(width, 0L));
@@ -111,7 +112,7 @@ final class CounterBehavior implements Behavior {
 
     @Override
     public BehaviorState saveState() {
-        return new State(count, carry, previousClock);
+        return new State(count, carry, edge.previousClock());
     }
 
     @Override
@@ -119,7 +120,7 @@ final class CounterBehavior implements Behavior {
         State state = (State) saved;
         count = state.count();
         carry = state.carry();
-        previousClock = state.previousClock();
+        edge.restorePreviousClock(state.previousClock());
     }
 
     @Override

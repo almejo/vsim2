@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.machine;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.ClockEdgeDetector;
 import cl.almejo.vsim.core.machine.MachineEvaluator.MachineStep;
@@ -88,6 +89,11 @@ final class StateMachineBehavior implements Behavior {
             currentStateId = machine.initialStateId();
         }
         driveOutputs(context, true);
+    }
+
+    @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, clockPin);
     }
 
     @Override
