@@ -1,14 +1,20 @@
 package cl.almejo.vsim.core.component.standard;
 
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Sees the clock edge a part acts on ({@link StandardParameters#EDGE}): only a direct step between 0 and 1 counts, as
  * in {@code RegisterBehavior}, so a clock that goes through Z or a conflict makes no edge. A behaviour keeps one,
  * {@linkplain #start starts} it with the clock's value in {@code initialize} and {@linkplain #step steps} it each time
  * the clock pin changes. Called on the simulation thread only.
+ *
+ * <p>The owner may leave out the step back ({@link #ignoredStep}, for {@code Behavior.ignoredStep}). The detector then
+ * hears the edge's end value twice in a row, and that is an edge too: a pin is only told about changes, so the clock
+ * went back in between, and cleanly, because Z or a conflict would have been told.
  */
 public final class ClockEdgeDetector {
 
@@ -38,6 +44,17 @@ public final class ClockEdgeDetector {
                 StandardParameters.EDGE.defaultValue())));
     }
 
+    /**
+     * For {@code Behavior.ignoredStep} of a part with nothing to do on its clock but this edge: on {@code clockPin},
+     * the step that is not the edge; on any other pin, none.
+     */
+    public Optional<ClockStep> ignoredStep(int pinIndex, int clockPin) {
+        if (pinIndex != clockPin) {
+            return Optional.empty();
+        }
+        return Optional.of(rising ? ClockStep.FALL : ClockStep.RISE);
+    }
+
     /** The clock's value when the part starts: what the first step is compared with. */
     public void start(Value clock) {
         previous = clock;
@@ -56,11 +73,13 @@ public final class ClockEdgeDetector {
         previous = clock;
     }
 
-    /** Whether the clock going from its last value to {@code clock} is the chosen edge; remembers {@code clock}. */
+    /**
+     * Whether the clock, which just changed to {@code clock}, made the chosen edge; remembers {@code clock}. Only for
+     * a change: the same value again means that the step back was ignored.
+     */
     public boolean step(Value clock) {
         Value before = previous;
         previous = clock;
-        return rising ? before.equals(Value.ZERO) && clock.equals(Value.ONE)
-                : before.equals(Value.ONE) && clock.equals(Value.ZERO);
+        return clock.equals(rising ? Value.ONE : Value.ZERO) && before.isFullyDefined();
     }
 }

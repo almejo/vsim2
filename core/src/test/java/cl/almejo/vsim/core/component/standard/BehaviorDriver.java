@@ -63,8 +63,11 @@ final class BehaviorDriver implements BehaviorContext {
         return width == PinSpec.ADAPTIVE_WIDTH ? 1 : width;
     }
 
-    /** Sets input {@code pinIndex} and tells the behaviour, as the engine does after a net changes. */
+    /** Sets input {@code pinIndex} and, when it is a change, tells the behaviour, as the engine does. */
     BehaviorDriver set(int pinIndex, Value value) {
+        if (value.equals(inputs[pinIndex])) {
+            return this;
+        }
         inputs[pinIndex] = value;
         behavior.inputChanged(this, pinIndex);
         return this;

@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.component.standard;
 
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.ParameterKind;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,6 @@ class ClockEdgeDetectorTest {
         detector.start(Value.ZERO);
 
         assertThat(detector.step(Value.ONE)).isTrue();
-        assertThat(detector.step(Value.ONE)).as("no change, no edge").isFalse();
         assertThat(detector.step(Value.ZERO)).isFalse();
         assertThat(detector.step(Value.ONE)).isTrue();
     }
@@ -39,6 +39,20 @@ class ClockEdgeDetectorTest {
         assertThat(detector.step(Value.ZERO)).isTrue();
         assertThat(detector.step(Value.ONE)).isFalse();
         assertThat(detector.step(Value.ZERO)).isTrue();
+    }
+
+    @Test
+    void theSameEndValueAgainIsAnEdgeBecauseTheStepBackWasIgnored() {
+        ClockEdgeDetector rising = ClockEdgeDetector.forEdge(StandardParameters.RISING);
+        ClockEdgeDetector falling = ClockEdgeDetector.forEdge(StandardParameters.FALLING);
+        rising.start(Value.ONE);
+        falling.start(Value.ZERO);
+
+        assertThat(rising.ignoredStep(2, 2)).contains(ClockStep.FALL);
+        assertThat(rising.step(Value.ONE)).isTrue();
+        assertThat(falling.ignoredStep(2, 2)).contains(ClockStep.RISE);
+        assertThat(falling.ignoredStep(1, 2)).as("not the clock").isEmpty();
+        assertThat(falling.step(Value.ZERO)).isTrue();
     }
 
     @Test

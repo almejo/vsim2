@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.machine;
 
 import cl.almejo.vsim.core.command.EditMachineCommand;
 import cl.almejo.vsim.core.command.History;
+import cl.almejo.vsim.core.IgnoredStepCheck;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -34,6 +35,11 @@ class StateMachineTypesTest {
     private static final String MACHINE_ID = "maquina-1";
 
     private final StateMachine detector = MachineExamples.twoOnesDetector();
+
+    @Test
+    void aMachineDoesTheSameWithoutTheClockStepItIgnores() {
+        IgnoredStepCheck.assertIgnoredStepsChangeNothing(typeOf(MachineExamples.twoOnesDetector()), Map.of(), 1);
+    }
 
     @Test
     void machinesThatDifferOnlyInTestsNotesColoursOrPlacesHaveEqualTypes() {

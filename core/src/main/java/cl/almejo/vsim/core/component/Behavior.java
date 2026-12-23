@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.terminal.TypingEdit;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.Map;
+import java.util.Optional;
 
 /** Simulation logic of one component instance. Called only from the simulation thread. */
 public interface Behavior {
@@ -15,8 +16,19 @@ public interface Behavior {
     default void initialize(BehaviorContext context) {
     }
 
-    /** Called when the value seen on an input pin changes. */
+    /** Called when the value seen on an input pin changes, but for its {@link #ignoredStep}. */
     void inputChanged(BehaviorContext context, int pinIndex);
+
+    /**
+     * The clean step of input pin {@code pinIndex} that changes nothing in this part, whatever its other pins and its
+     * state are (the fall of the clock, for a part that acts on the rise): the engine does not call
+     * {@link #inputChanged} for it. A change from or to Z or a conflict is always told. The part must then expect the
+     * next change it hears to start from a value it was not told about (see {@code ClockEdgeDetector}). Asked once,
+     * when the instance is built. Default: none, every change is told.
+     */
+    default Optional<ClockStep> ignoredStep(int pinIndex) {
+        return Optional.empty();
+    }
 
     /** Immutable state the UI needs to draw the component (LED on, digits, samples...). */
     default VisibleState visibleState() {

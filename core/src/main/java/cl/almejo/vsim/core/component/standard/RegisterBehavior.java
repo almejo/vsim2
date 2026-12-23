@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
 
@@ -50,6 +51,11 @@ final class RegisterBehavior implements Behavior {
         }
         // Power-on reset, like the flip-flop: Q is 0 before the first edge.
         context.drive(OUTPUT, stored, 0);
+    }
+
+    @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge == null ? Optional.empty() : edge.ignoredStep(pinIndex, CLOCK);
     }
 
     @Override

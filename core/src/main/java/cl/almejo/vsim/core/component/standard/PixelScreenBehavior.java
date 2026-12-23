@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.SharingBehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.PixelScreenState;
@@ -103,6 +104,11 @@ final class PixelScreenBehavior implements Behavior {
         if (BlockSignals.control(context.input(PixelScreenPinout.CLEAR), false).orElse(false)) {
             clear();
         }
+    }
+
+    @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, PixelScreenPinout.CLOCK);
     }
 
     @Override

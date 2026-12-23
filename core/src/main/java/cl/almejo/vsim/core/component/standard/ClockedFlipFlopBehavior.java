@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayList;
@@ -63,7 +64,7 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
     private final int notOutputPin;
     private final AsyncPins asyncPins;
     private final int delay;
-    private Value previousClock = Value.HIGH_IMPEDANCE;
+    private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.FALLING);
     private Outputs current = Outputs.POWER_ON;
 
     ClockedFlipFlopBehavior(int clockPin, int outputPin, int notOutputPin, AsyncPins asyncPins, int delay) {
@@ -119,10 +120,15 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
 
     @Override
     public final void initialize(BehaviorContext context) {
-        previousClock = context.input(clockPin);
+        edge.start(context.input(clockPin));
         // Power-on reset: Q is 0 and Q̅ is 1 before the first falling edge (an unconnected input still reads Z).
         drive(context, current, 0);
         applyAsync(context);
+    }
+
+    @Override
+    public final Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, clockPin);
     }
 
     @Override
@@ -134,9 +140,7 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
         if (pinIndex != clockPin) {
             return;
         }
-        Value clock = context.input(clockPin);
-        boolean fallingEdge = previousClock.equals(Value.ONE) && clock.equals(Value.ZERO);
-        previousClock = clock;
+        boolean fallingEdge = edge.step(context.input(clockPin));
         if (!fallingEdge || isHeld(context, asyncPins.clear()) || isHeld(context, asyncPins.preset())) {
             return;
         }
@@ -157,13 +161,13 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
 
     @Override
     public final BehaviorState saveState() {
-        return new State(previousClock, current);
+        return new State(edge.previousClock(), current);
     }
 
     @Override
     public final void restoreState(BehaviorState saved) {
         State state = (State) saved;
-        previousClock = state.previousClock();
+        edge.restorePreviousClock(state.previousClock());
         current = state.current();
     }
 
