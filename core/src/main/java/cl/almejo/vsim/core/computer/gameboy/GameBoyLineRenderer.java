@@ -48,12 +48,8 @@ final class GameBoyLineRenderer {
     }
 
     private static void background(GameBoyVideoRegisters registers, int line, SharedBytes vram, int[] colours) {
-        int mapY = (line + registers.scy()) & WRAP;
         int map = GameBoyTiles.map(registers.has(BACKGROUND_MAP_HIGH));
-        for (int column = 0; column < WIDTH; column++) {
-            int mapX = (column + registers.scx()) & WRAP;
-            colours[column] = mapPoint(registers, vram, map, mapX, mapY);
-        }
+        mapRow(registers, vram, map, (line + registers.scy()) & WRAP, 0, registers.scx(), colours);
     }
 
     /** Draws the window over the background where it is; whether it was on this line. */
@@ -64,16 +60,34 @@ final class GameBoyLineRenderer {
             return false;
         }
         int map = GameBoyTiles.map(registers.has(WINDOW_MAP_HIGH));
-        for (int column = Math.max(0, left); column < WIDTH; column++) {
-            colours[column] = mapPoint(registers, vram, map, column - left, windowLine);
-        }
+        int first = Math.max(0, left);
+        mapRow(registers, vram, map, windowLine, first, first - left, colours);
         return true;
     }
 
-    /** The colour number of point (x, y), each 0–255, of the map at {@code map}. */
-    private static int mapPoint(GameBoyVideoRegisters registers, SharedBytes vram, int map, int x, int y) {
-        int number = vram.get(map + (y / TILE_SIZE) * MAP_SIDE + x / TILE_SIZE);
-        int start = GameBoyTiles.tileStart(number, registers.has(TILES_UNSIGNED));
-        return GameBoyTiles.colour(vram, start, y % TILE_SIZE, x % TILE_SIZE);
+    /**
+     * The colour numbers of row {@code y} (0–255) of the map at {@code map}, from {@code firstColumn} of the line to
+     * its end, starting at point {@code firstX} of the map and wrapping at its edge. The two bytes of a tile's row are
+     * read once for its eight pixels.
+     */
+    private static void mapRow(GameBoyVideoRegisters registers, SharedBytes vram, int map, int y, int firstColumn,
+                               int firstX, int[] colours) {
+        boolean unsigned = registers.has(TILES_UNSIGNED);
+        int mapRowStart = map + (y / TILE_SIZE) * MAP_SIDE;
+        int rowOffset = (y % TILE_SIZE) * GameBoyTiles.BYTES_PER_ROW;
+        int tile = -1;
+        int low = 0;
+        int high = 0;
+        for (int column = firstColumn; column < WIDTH; column++) {
+            int x = (firstX + column - firstColumn) & WRAP;
+            if (x / TILE_SIZE != tile) {
+                tile = x / TILE_SIZE;
+                int start = GameBoyTiles.tileStart(vram.get(mapRowStart + tile), unsigned) + rowOffset;
+                low = vram.get(start);
+                high = vram.get(start + 1);
+            }
+            int bit = TILE_SIZE - 1 - x % TILE_SIZE;
+            colours[column] = (high >> bit & 1) << 1 | low >> bit & 1;
+        }
     }
 }
