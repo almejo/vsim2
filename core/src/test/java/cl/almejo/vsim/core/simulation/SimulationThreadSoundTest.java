@@ -20,6 +20,7 @@ class SimulationThreadSoundTest {
     private static final long MILLISECOND = 1_000_000L;
     /** Of the clock of five units per cycle, 5 243 units are a real millisecond: this machine does 0.95 of them. */
     private static final long MACHINE_NANOS_PER_UNIT = 200;
+    private static final double REAL_UNITS_PER_MILLISECOND = 5_243;
     private static final String CHIP = "chip";
     private static final ComponentTypeRegistry STANDARD = StandardComponentTypes.registry();
 
@@ -137,5 +138,30 @@ class SimulationThreadSoundTest {
 
         assertThat(shares).hasSize(1);
         assertThat(shares.getFirst()).isLessThan(before);
+    }
+
+    @Test
+    void aLateTickIsMadeUpForSoTheSteadySpeedHolds() {
+        chipOnAClock();
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT;
+        thread.setSteadySound(true);
+        thread.resume();
+        findTheShare();
+        double share = thread.steadySoundShare().orElseThrow();
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT / 2; // the machine has time to spare, but some ticks come late
+        nanos.addAndGet(engine.now() * nanosPerUnit); // the clock goes on from where it was
+        long start = nanos.get() + engine.now() * nanosPerUnit;
+        long before = engine.now();
+        for (int round = 0; round < 100; round++) {
+            tickAfter(25);
+            for (int tick = 0; tick < 20; tick++) {
+                tickAfter(1);
+            }
+        }
+
+        double milliseconds = (nanos.get() + engine.now() * nanosPerUnit - start) / (double) MILLISECOND;
+        double unitsPerMillisecond = (engine.now() - before) / milliseconds;
+        assertThat(thread.steadySoundShare().orElseThrow()).isGreaterThanOrEqualTo(share);
+        assertThat(unitsPerMillisecond).isGreaterThan(0.98 * share * REAL_UNITS_PER_MILLISECOND);
     }
 }

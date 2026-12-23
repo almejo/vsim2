@@ -51,6 +51,8 @@ public final class SimulationThread implements AutoCloseable {
     private static final long MEMORY_MAP_PUBLISH_INTERVAL_NANOS = 16 * NANOS_PER_MILLISECOND;
     /** A running tick advances the engine for at most this long of real time, then publishes and serves requests. */
     private static final long TICK_BUDGET_NANOS = 10 * NANOS_PER_MILLISECOND;
+    /** The steady speed makes up for a delay of at most this long: about what the sound's reserve covers. */
+    private static final double STEADY_DEBT_MILLISECONDS = 100;
     /** While running, the snapshot is rebuilt at most this often (about 60 per second: what a frame can show). */
     private static final long SNAPSHOT_INTERVAL_NANOS = 16 * NANOS_PER_MILLISECOND;
     /** Nor more often than this many times its own cost, so a huge circuit's snapshot takes at most a fifth. */
@@ -1932,7 +1934,8 @@ public final class SimulationThread implements AutoCloseable {
      * not run in time is dropped rather than owed: the simulation then goes as fast as the engine can, and every tick
      * stays short enough to publish a frame and serve the requests. At an unlimited speed the time jumps from event to
      * event and does not move while nothing is pending ({@link SimulationEngine#advanceThroughEventsUntilPause}); a
-     * finite one keeps real time, idle or not.
+     * finite one keeps real time, idle or not. Only the steady speed of «Sonido continuo» owes a little: a late tick
+     * is made up for in the next ones, or the sound would lack what it dropped.
      */
     private void advanceFor(long elapsedNanos, double aim) {
         boolean unlimited = Double.isInfinite(aim);
@@ -1973,7 +1976,9 @@ public final class SimulationThread implements AutoCloseable {
                 break;
             }
         }
-        if (pendingUnits >= 1) {
+        if (steadySpeed.share().isPresent()) {
+            pendingUnits = Math.min(pendingUnits, aim * STEADY_DEBT_MILLISECONDS);
+        } else if (pendingUnits >= 1) {
             pendingUnits -= Math.floor(pendingUnits);
         }
         if (unlimited) {
