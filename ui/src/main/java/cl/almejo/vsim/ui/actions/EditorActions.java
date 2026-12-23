@@ -536,16 +536,28 @@ public final class EditorActions {
         // An undo or a redo changes the speed: the selector shows it (the action listener finds it already set).
         follow[0] = () -> selector.setSelectedItem(openDocument.simulationSpeed());
         openDocument.addSpeedListener(follow[0]); // from now on, not only once shown (removeNotify lets go of it)
-        follow[1] = selector::repaint; // «Sonido continuo» found or changed its share: the closed text says it
+        follow[1] = () -> showSteadySound(selector); // «Sonido continuo» found or changed its share: say it
         openDocument.addSteadySoundListener(follow[1]);
         return selector;
     }
 
-    /** Closed, while «Sonido continuo» holds a share, «Sonido continuo ×0,75»; otherwise the speed's label. */
+    /** Closed, while «Sonido continuo» holds a share, «♪ ×0,75» (it fits the toolbar); otherwise the speed's label. */
     private String steadyOrSpeedLabel(Double speed, boolean closed) {
         OptionalDouble share = openDocument.steadySoundShare();
-        return closed && share.isPresent() ? Messages.format("speed.steadySound", share.getAsDouble())
+        return closed && share.isPresent() ? Messages.format("speed.steadySoundClosed", share.getAsDouble())
                 : speedLabel(speed, closed);
+    }
+
+    /**
+     * While «Sonido continuo» holds, the selector's tooltip says so and why the chosen speed (even «Máxima») waits:
+     * the sound part holds the simulation at most at the Game Boy's real speed. Repaints the closed text.
+     */
+    private void showSteadySound(JComboBox<Double> selector) {
+        OptionalDouble share = openDocument.steadySoundShare();
+        selector.setToolTipText(share.isPresent()
+                ? Messages.format("speed.steadySoundTip", share.getAsDouble())
+                : Messages.text("toolbar.speedTip"));
+        selector.repaint();
     }
 
     /** «×10» in the open list and «Velocidad ×10» when closed; the infinite speed reads «Máxima». */

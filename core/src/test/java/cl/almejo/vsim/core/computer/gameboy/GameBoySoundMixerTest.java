@@ -151,8 +151,8 @@ class GameBoySoundMixerTest {
     }
 
     @Test
-    void continuousSoundIsReadFromTheParametersAndIsOffByDefault() {
-        assertThat(GameBoySoundMixer.Listening.FULL.continuous()).isFalse();
-        assertThat(GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.CONTINUOUS, true)).continuous()).isTrue();
+    void continuousSoundIsOnUnlessThePartSaysOff() {
+        assertThat(GameBoySoundMixer.Listening.FULL.continuous()).isTrue();
+        assertThat(GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.CONTINUOUS, false)).continuous()).isFalse();
     }
 }

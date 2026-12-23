@@ -50,6 +50,8 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
     public static final String CHANNEL_PREFIX = "gameBoySound.channel";
     public static final String PART_PREFIX = "gameBoySound.part";
     public static final String SWITCH_SUFFIX = ".switch";
+    /** The name of the «Sonido continuo» check box under the whole part's row. */
+    public static final String CONTINUOUS_NAME = "gameBoySound.continuous";
     public static final String SLIDER_SUFFIX = ".slider";
 
     private static final int REFRESH_MILLISECONDS = 200;
@@ -128,6 +130,7 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
         private final transient ElementId componentId;
         private final transient List<JCheckBox> switches = new ArrayList<>();
         private final transient List<JSlider> sliders = new ArrayList<>();
+        private final JCheckBox continuous = new JCheckBox(Messages.text(KEY + "continuous"));
         private boolean syncing;
 
         Listen(ElementId componentId) {
@@ -147,6 +150,10 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
                     muted -> GameBoySoundControls.setMuted(sources.openDocument(), currentPart(componentId), muted),
                     percent -> GameBoySoundControls.setVolume(sources.openDocument(), currentPart(componentId),
                             percent));
+            continuous.setName(CONTINUOUS_NAME);
+            continuous.setToolTipText(Messages.text(KEY + "continuousTip"));
+            continuous.addActionListener(event -> continuousClicked());
+            add(continuous, "span 2");
             refresh();
             RefreshWhileShown.attach(this, REFRESH_MILLISECONDS, this::refresh);
         }
@@ -176,6 +183,13 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
             add(volume);
         }
 
+        private void continuousClicked() {
+            if (!syncing) {
+                GameBoySoundControls.setContinuous(sources.openDocument(), currentPart(componentId),
+                        continuous.isSelected());
+            }
+        }
+
         /** Sets every control from what the document holds now (an undo, a click on the part's face). */
         void refresh() {
             Listening listening = listeningOf(componentId);
@@ -190,6 +204,7 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
                 if (!sliders.get(whole).getValueIsAdjusting()) {
                     sliders.get(whole).setValue(listening.volume());
                 }
+                continuous.setSelected(listening.continuous());
             } finally {
                 syncing = false;
             }

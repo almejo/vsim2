@@ -41,7 +41,7 @@ public final class GameBoySoundMixer {
             }
             return new Listening(Boolean.TRUE.equals(parameters.get(GameBoySoundTypes.MUTED)),
                     clampedVolume(parameters.get(GameBoySoundTypes.VOLUME)), muted, volumes,
-                    Boolean.TRUE.equals(parameters.get(GameBoySoundTypes.CONTINUOUS)));
+                    !Boolean.FALSE.equals(parameters.get(GameBoySoundTypes.CONTINUOUS)));
         }
 
         private static int clampedVolume(Object value) {

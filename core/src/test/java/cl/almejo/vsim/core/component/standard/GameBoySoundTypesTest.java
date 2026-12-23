@@ -47,7 +47,7 @@ class GameBoySoundTypesTest {
         assertThat(type.resolveParameters(java.util.Map.of()))
                 .containsEntry(GameBoySoundTypes.MUTED, false)
                 .containsEntry(GameBoySoundTypes.VOLUME, 100)
-                .containsEntry(GameBoySoundTypes.CONTINUOUS, false)
+                .containsEntry(GameBoySoundTypes.CONTINUOUS, true)
                 .containsEntry(GameBoySoundTypes.channelMuted(3), false)
                 .containsEntry(GameBoySoundTypes.channelVolume(2), 100);
         assertThat(type.parameters()).extracting(ParameterSpec::name).contains("channel1-muted", "channel4-volume");
