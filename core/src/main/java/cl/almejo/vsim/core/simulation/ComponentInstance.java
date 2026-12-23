@@ -109,10 +109,10 @@ final class ComponentInstance implements BehaviorContext {
     @Override
     public void drive(int pinIndex, Value value, long delay) {
         PinState pin = pins[pinIndex];
-        if (!pin.spec.isDriver()) {
+        if (!pin.driver) {
             throw new IllegalArgumentException(type.id() + " pin " + pinIndex + " is an input");
         }
-        if (value.width() != pin.spec.width()) {
+        if (value.width() != pin.width) {
             throw new IllegalArgumentException(type.id() + " pin " + pinIndex + " has width " + pin.spec.width()
                     + " but got " + value.width());
         }

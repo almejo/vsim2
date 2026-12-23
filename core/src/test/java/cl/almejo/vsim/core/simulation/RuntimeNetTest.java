@@ -6,6 +6,8 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** How a net resolves the values its pins drive, including a pin whose drive is still on its way. */
@@ -188,6 +190,38 @@ class RuntimeNetTest {
 
         assertThat(net.value).as("it heads to bits 2 and 3 only, which nobody else drives; meanwhile it fills them")
                 .isEqualTo(new Value(4, 0b0101, 0b0000, false));
+    }
+
+    @Test
+    void anyMixOfPinsResolvesAsTheWholeRuleSays() {
+        Random random = new Random(20261223);
+        for (int round = 0; round < 50_000; round++) {
+            int width = 1 + random.nextInt(3);
+            PinState[] pins = new PinState[random.nextInt(4)];
+            for (int index = 0; index < pins.length; index++) {
+                pins[index] = output(width, randomValue(random, width));
+                pins[index].pendingDrives = random.nextInt(2);
+                pins[index].headingTo = randomValue(random, width);
+                pins[index].changedCourse = random.nextBoolean();
+            }
+            RuntimeNet net = net(width, pins);
+            RuntimeNet reference = net(width, pins);
+            for (int time = 0; time < 3; time++) {
+                String situation = "round " + round + ", time " + time;
+                assertThat(net.resolve(time)).as(situation).isEqualTo(reference.resolveSeveral(time));
+                assertThat(net.value).as(situation).isEqualTo(reference.value);
+                assertThat(net.conflictSince).as(situation).isEqualTo(reference.conflictSince);
+                if (pins.length > 0) {
+                    pins[random.nextInt(pins.length)].driven = randomValue(random, width);
+                }
+            }
+        }
+    }
+
+    /** All in Z half of the time, as the pins of a bus; else any bits, some in Z, seldom with the conflict mark. */
+    private static Value randomValue(Random random, int width) {
+        return random.nextBoolean() ? Value.highImpedance(width)
+                : new Value(width, random.nextLong(), random.nextLong() & random.nextLong(), random.nextInt(8) == 0);
     }
 
     @Test
