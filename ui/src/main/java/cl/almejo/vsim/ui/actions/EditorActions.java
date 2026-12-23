@@ -397,7 +397,7 @@ public final class EditorActions {
      */
     public void configure(Component component) {
         ComponentType type = openDocument.registry().typeOf(component);
-        if (type.parameters().isEmpty()) {
+        if (!type.offersParameters(component.parameters())) {
             return;
         }
         ConfigureDialog.show(activePane.get(), type, component, activePane.get()::scheme,
@@ -867,8 +867,8 @@ public final class EditorActions {
             return Optional.empty();
         }
         Component component = components.get(0);
-        return openDocument.registry().typeOf(component).parameters().isEmpty()
-                ? Optional.empty() : Optional.of(component);
+        return openDocument.registry().typeOf(component).offersParameters(component.parameters())
+                ? Optional.of(component) : Optional.empty();
     }
 
 }
