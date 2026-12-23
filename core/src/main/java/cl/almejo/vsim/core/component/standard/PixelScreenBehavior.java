@@ -109,6 +109,9 @@ final class PixelScreenBehavior implements Behavior {
     public void inputChanged(BehaviorContext context, int pinIndex) {
         boolean clockEdge = pinIndex == PixelScreenPinout.CLOCK
                 && edge.step(context.input(PixelScreenPinout.CLOCK));
+        if (pinIndex == PixelScreenPinout.CLOCK && !clockEdge) {
+            return; // every other pin was heard when it moved
+        }
         if (settings.byCoordinates() && (pinIndex == PixelScreenPinout.COLUMN || pinIndex == PixelScreenPinout.ROW)) {
             followCoordinates(context);
         }

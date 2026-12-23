@@ -9,6 +9,9 @@ final class PinState {
     final ComponentInstance instance;
     final int index;
     final PinSpec spec;
+    /** {@link PinSpec#isDriver()} and {@link PinSpec#width()}, at hand for every drive. */
+    final boolean driver;
+    final int width;
     Value driven;
     Value lastSeen;
     int pendingDrives;
@@ -34,6 +37,8 @@ final class PinState {
         this.instance = instance;
         this.index = index;
         this.spec = spec;
+        this.driver = spec.isDriver();
+        this.width = spec.width();
         this.driven = Value.highImpedance(spec.width());
         this.lastSeen = driven;
         this.headingTo = driven;

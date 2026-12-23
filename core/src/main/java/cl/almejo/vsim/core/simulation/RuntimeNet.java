@@ -54,13 +54,42 @@ final class RuntimeNet {
      * Recomputes the value; returns true when it changed. A pin with drives still on its way that is
      * {@linkplain #lettingGo letting go} counts only to fill the bits the other pins leave in high impedance, and
      * never adds a conflict (VSim 1's rule, so a bus handoff shows no false short); any other pin counts with the value
-     * it drives now.
+     * it drives now. With at most one pin driving (most nets, most of the time) all of that comes to the value of that
+     * pin, in flight or not, so it is taken as it is.
      */
     boolean resolve(long now) {
         if (widthMismatch) {
             value = Value.highImpedance(width);
             return false;
         }
+        int driving = 0;
+        PinState single = null;
+        for (int index = 0; index < drivers.size(); index++) {
+            PinState pin = drivers.get(index);
+            if (!pin.driven.isFullyHighImpedance()) {
+                driving++;
+                single = pin;
+            }
+        }
+        if (driving == 0) {
+            return settleWithoutConflict(Value.highImpedance(width));
+        }
+        if (driving == 1 && !single.driven.conflict()) {
+            return settleWithoutConflict(single.driven);
+        }
+        return resolveSeveral(now);
+    }
+
+    /** Takes {@code resolved}, a value no two pins fight over; returns true when it is another one. */
+    private boolean settleWithoutConflict(Value resolved) {
+        conflictSince = -1;
+        boolean changed = !resolved.equals(value);
+        value = resolved;
+        return changed;
+    }
+
+    /** The whole rule of {@link #resolve}, for pins that may disagree; right for any net, only slower. */
+    boolean resolveSeveral(long now) {
         boolean anyInFlight = fillHeadings();
         stable.reset();
         pending.reset();

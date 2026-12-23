@@ -279,6 +279,27 @@ class RamBehaviorTest {
     }
 
     @Test
+    void theClockChangeThatIsNotTheEdgeCountsTheReadAfterAWriteOnceAndNothingElse() {
+        BlockHarness harness = selected(with(ram(16, 8), "edge", "rising"));
+        harness.set(pin(harness, "D"), 9).set(pin(harness, "WE"), 1).set(pin(harness, "A"), 4).settle();
+        MemoryAccessLog log = harness.memory().accessLog();
+        long readsBefore = log.reads(4);
+
+        harness.set(pin(harness, "CLK"), 1).settle();
+        assertThat(log.writes(4)).isEqualTo(1);
+        assertThat(log.reads(4)).as("the write itself is no read").isEqualTo(readsBefore);
+        harness.set(pin(harness, "CLK"), 0).settle();
+        assertThat(log.reads(4)).as("WE still 1: the fall shows the new word").isEqualTo(readsBefore + 1);
+
+        harness.set(pin(harness, "WE"), 0).settle();
+        for (int cycle = 0; cycle < 3; cycle++) {
+            harness.set(pin(harness, "CLK"), 1).settle().set(pin(harness, "CLK"), 0).settle();
+        }
+        assertThat(log.reads(4)).as("the same word shown over idle cycles").isEqualTo(readsBefore + 1);
+        assertThat(harness.output(pin(harness, "Q"))).isEqualTo(Value.of(8, 9));
+    }
+
+    @Test
     void aHugeRamWithAFewWordsIsCheap() {
         Map<String, Object> parameters = with(ram(16_777_216, 64), MemoryTypes.CONTENTS, "@0 1 @800000 2 @FFFFFF 3");
         ComponentType type = StandardComponentTypes.registry().require(StandardComponentTypes.RAM);

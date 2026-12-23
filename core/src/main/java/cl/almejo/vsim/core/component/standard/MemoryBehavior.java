@@ -128,11 +128,23 @@ public final class MemoryBehavior implements Behavior {
 
     @Override
     public void inputChanged(BehaviorContext context, int pinIndex) {
-        boolean clockEdge = pinIndex == pinout.clock() && edgeDetector.step(context.input(pinIndex));
+        boolean clockMoved = pinout.clocked() && pinIndex == pinout.clock();
+        boolean clockEdge = clockMoved && edgeDetector.step(context.input(pinIndex));
+        if (clockMoved && !clockEdge && !readPending()) {
+            return;
+        }
         boolean wrote = pinout.isRam() && writeIfDue(context, clockEdge);
         // While writing «sin reloj» every evaluation is part of the write, never a read.
         boolean levelWriting = pinout.isRam() && !pinout.clocked() && writing(context);
         refresh(context, !wrote && !levelWriting);
+    }
+
+    /**
+     * Whether the memory is selected and the word at A does not count as read yet (after a write, the next change does
+     * it): the only thing a clock change that is not the edge can bring, as every other pin was heard when it moved.
+     */
+    private boolean readPending() {
+        return enabled && lastReadAddress < 0;
     }
 
     @Override
