@@ -113,7 +113,7 @@ final class ComponentInstance implements BehaviorContext {
             throw new IllegalArgumentException(type.id() + " pin " + pinIndex + " is an input");
         }
         if (value.width() != pin.width) {
-            throw new IllegalArgumentException(type.id() + " pin " + pinIndex + " has width " + pin.spec.width()
+            throw new IllegalArgumentException(type.id() + " pin " + pinIndex + " has width " + pin.width
                     + " but got " + value.width());
         }
         if (pin.pendingDrives == 0 && value.equals(pin.driven)) {

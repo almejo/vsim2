@@ -128,8 +128,9 @@ public final class MemoryBehavior implements Behavior {
 
     @Override
     public void inputChanged(BehaviorContext context, int pinIndex) {
-        boolean clockEdge = pinIndex == pinout.clock() && edgeDetector.step(context.input(pinIndex));
-        if (pinIndex == pinout.clock() && pinout.clocked() && !clockEdge && !readPending()) {
+        boolean clockMoved = pinout.clocked() && pinIndex == pinout.clock();
+        boolean clockEdge = clockMoved && edgeDetector.step(context.input(pinIndex));
+        if (clockMoved && !clockEdge && !readPending()) {
             return;
         }
         boolean wrote = pinout.isRam() && writeIfDue(context, clockEdge);
