@@ -86,6 +86,16 @@ public final class GameBoySound {
                     Arrays.hashCode(scopes));
         }
 
+        /** The contents of the arrays, not their identities, so two equal states read the same. */
+        @Override
+        public String toString() {
+            return "State[registers=" + Arrays.toString(registers) + ", waveRam=" + Arrays.toString(waveRam)
+                    + ", power=" + power + ", frameStep=" + frameStep + ", fraction=" + fraction
+                    + ", channelData=" + Arrays.deepToString(channelData) + ", channelFlags=" + channelFlags
+                    + ", volumes=" + Arrays.toString(volumes) + ", scopes=" + Arrays.toString(scopes)
+                    + ", scopeHead=" + scopeHead + "]";
+        }
+
         /** The register at {@code address} as it was written, 0 beyond FF25. */
         public int register(int address) {
             int index = address - FIRST_REGISTER;

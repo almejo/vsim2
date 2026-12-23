@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyMap;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideo;
@@ -18,6 +19,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The «Video Game Boy» while simulating: one machine cycle of {@link GameBoyVideo} per rising edge of {@code CLK},
@@ -84,6 +86,12 @@ public final class GameBoyVideoBehavior implements Behavior {
         edge.start(context.input(CLOCK));
         driven = null;
         drive(context, 0);
+    }
+
+    /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
+    @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, CLOCK);
     }
 
     @Override

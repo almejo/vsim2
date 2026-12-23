@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The «Núcleo Game Boy (SM83)» while simulating: one machine cycle of {@link Sm83Core} per rising edge of {@code CLK},
@@ -112,6 +114,12 @@ public final class GameBoyCoreBehavior implements Behavior {
         dmaUndefined = bit(context, DMA) == UNDEFINED;
         context.drive(BOOT, Value.of(bootsFromZero), 0);
         announce(context, 0);
+    }
+
+    /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
+    @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, CLOCK);
     }
 
     @Override

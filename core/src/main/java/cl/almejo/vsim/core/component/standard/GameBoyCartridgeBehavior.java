@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyCartridge;
 import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
@@ -11,6 +12,7 @@ import cl.almejo.vsim.core.value.Value;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import static cl.almejo.vsim.core.component.standard.GameBoyBusPins.bit;
 import static cl.almejo.vsim.core.component.standard.GameBoyBusPins.bits;
@@ -67,6 +69,12 @@ public final class GameBoyCartridgeBehavior implements Behavior {
         edge.start(context.input(CLOCK));
         clockUndefined = GameBoyBusPins.isUndefinedClock(context, CLOCK);
         driveData(context, 0);
+    }
+
+    /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
+    @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, CLOCK);
     }
 
     @Override

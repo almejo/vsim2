@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
+import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
@@ -11,6 +12,7 @@ import cl.almejo.vsim.core.value.Value;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The «Sonido Game Boy» while simulating: one machine cycle of {@link GameBoySound} per rising edge of {@code CLK}, on
@@ -58,6 +60,12 @@ public final class GameBoySoundBehavior implements Behavior {
         previousDivider = GameBoyBusPins.bit(context, DIVIDER) == 1;
         sound.reset();
         driveData(context, 0);
+    }
+
+    /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
+    @Override
+    public Optional<ClockStep> ignoredStep(int pinIndex) {
+        return edge.ignoredStep(pinIndex, CLOCK);
     }
 
     @Override
