@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.paint.GameBoyCartridgeInspectorFace.Meaning;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 
@@ -133,12 +134,28 @@ final class GameBoyCartridgeFace {
                 : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
     }
 
+    /** A sheet with its top-right corner folded, {@link #FILE_ICON_WIDTH} by {@link #FILE_ICON_HEIGHT}. */
+    private static Path2D.Double fileIcon(double left, double top) {
+        Path2D.Double sheet = new Path2D.Double(Path2D.WIND_EVEN_ODD);
+        double fold = FILE_ICON_WIDTH * 3 / 8;
+        sheet.moveTo(left, top);
+        sheet.lineTo(left + FILE_ICON_WIDTH - fold, top);
+        sheet.lineTo(left + FILE_ICON_WIDTH, top + fold);
+        sheet.lineTo(left + FILE_ICON_WIDTH, top + FILE_ICON_HEIGHT);
+        sheet.lineTo(left, top + FILE_ICON_HEIGHT);
+        sheet.closePath();
+        sheet.moveTo(left + FILE_ICON_WIDTH - fold, top);
+        sheet.lineTo(left + FILE_ICON_WIDTH - fold, top + fold);
+        sheet.lineTo(left + FILE_ICON_WIDTH, top + fold);
+        sheet.closePath();
+        return sheet;
+    }
+
     /** The file's icon and name (or «sin archivo») in the memories' read colour. */
     private static void file(Graphics2D graphics, String fileName, ColorScheme scheme) {
         Color color = GameBoyCartridgeInspectorFace.color(Meaning.FILE, scheme);
         graphics.setColor(color);
-        graphics.fill(new Rectangle2D.Double(LEFT, FILE_ROW - FILE_ICON_HEIGHT / 2, FILE_ICON_WIDTH,
-                FILE_ICON_HEIGHT));
+        graphics.fill(fileIcon(LEFT, FILE_ROW - FILE_ICON_HEIGHT / 2));
         String line = GameBoyCartridgeTexts.fileLine(fileName);
         GameBoyCorePanels.text(graphics, line, FILE_TEXT_COLUMN, FILE_ROW, GameBoyCorePanels.fitted(graphics, line,
                 ROW_SIZE, false, CONTENT_WIDTH - FILE_TEXT_COLUMN - LEFT),

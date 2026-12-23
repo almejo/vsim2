@@ -41,7 +41,7 @@ public final class GameBoyCartridgeTypes {
 
     /** The size of the part, in grid units. */
     public static final int WIDTH = 28;
-    public static final int HEIGHT = 40;
+    public static final int HEIGHT = 36;
 
     /** The biggest ROM a cartridge has (header size code 8): the memory's contents past it are not read. */
     public static final int MAXIMUM_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -53,7 +53,7 @@ public final class GameBoyCartridgeTypes {
     private static final int DATA_WIDTH = 8;
     private static final int BYTE_MASK = 0xFF;
     /** The pins' columns along the bottom edge, in pin order. */
-    private static final int[] COLUMNS = {3, 7, 11, 15, 19, 22, 25};
+    private static final int[] COLUMNS = {3, 9, 13, 17, 20, 23, 26};
 
     private static final List<ParameterSpec> PARAMETERS = List.of(
             ParameterSpec.choice(CONTROLLER, CONTROLLER_HEADER, List.of(CONTROLLER_HEADER, CONTROLLER_NONE,
