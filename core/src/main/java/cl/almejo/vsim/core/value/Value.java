@@ -17,10 +17,12 @@ public record Value(int width, long bits, long highImpedanceMask, boolean confli
     private static final Value[] ONE_BIT = {ZERO, ONE, HIGH_IMPEDANCE, HIGH_IMPEDANCE,
             new Value(1, 0L, 0L, true), new Value(1, 1L, 0L, true), new Value(1, 0L, 1L, true),
             new Value(1, 0L, 1L, true)};
+    /** The value with every bit in high impedance, indexed by width: what a part that lets go of a bus drives. */
+    private static final Value[] FULLY_HIGH_IMPEDANCE = fullyHighImpedanceByWidth();
 
     public Value {
         if (width < 1 || width > MAXIMUM_WIDTH) {
-            throw new IllegalArgumentException("width must be between 1 and 64: " + width);
+            throw widthOutOfRange(width);
         }
         long mask = maskFor(width);
         highImpedanceMask &= mask;
@@ -49,8 +51,25 @@ public record Value(int width, long bits, long highImpedanceMask, boolean confli
         return bit ? ONE : ZERO;
     }
 
+    /** Every bit in high impedance: the shared instance of {@code width}. */
     public static Value highImpedance(int width) {
-        return canonical(width, 0L, -1L, false);
+        if (width < 1 || width > MAXIMUM_WIDTH) {
+            throw widthOutOfRange(width);
+        }
+        return FULLY_HIGH_IMPEDANCE[width];
+    }
+
+    private static Value[] fullyHighImpedanceByWidth() {
+        Value[] values = new Value[MAXIMUM_WIDTH + 1];
+        values[1] = HIGH_IMPEDANCE;
+        for (int width = 2; width <= MAXIMUM_WIDTH; width++) {
+            values[width] = new Value(width, 0L, -1L, false);
+        }
+        return values;
+    }
+
+    private static IllegalArgumentException widthOutOfRange(int width) {
+        return new IllegalArgumentException("width must be between 1 and 64: " + width);
     }
 
     /**
@@ -115,7 +134,7 @@ public record Value(int width, long bits, long highImpedanceMask, boolean confli
         }
 
         public Value value() {
-            return canonical(width, definedBits, ~defined, conflictMask != 0);
+            return defined == 0L ? highImpedance(width) : canonical(width, definedBits, ~defined, conflictMask != 0);
         }
     }
 

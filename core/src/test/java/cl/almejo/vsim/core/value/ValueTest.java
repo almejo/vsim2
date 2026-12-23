@@ -151,6 +151,20 @@ class ValueTest {
     }
 
     @Test
+    void fullyHighImpedanceValuesAreSharedByWidth() {
+        for (int width = 1; width <= Value.MAXIMUM_WIDTH; width++) {
+            Value released = Value.highImpedance(width);
+
+            assertThat(released).isEqualTo(new Value(width, 0L, -1L, false)).isSameAs(Value.highImpedance(width));
+            assertThat(Value.resolve(width, List.of())).isSameAs(released);
+            assertThat(Value.resolve(width, List.of(released, released))).isSameAs(released);
+        }
+        assertThatThrownBy(() -> Value.highImpedance(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Value.highImpedance(Value.MAXIMUM_WIDTH + 1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void filledWithTakesOnlyTheBitsInHighImpedanceAndKeepsTheConflict() {
         Value resolved = new Value(4, 0b0001, 0b1100, true);
         Value filler = new Value(4, 0b1110, 0b0001, false);
