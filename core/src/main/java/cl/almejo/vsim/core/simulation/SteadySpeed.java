@@ -12,8 +12,8 @@ import java.util.OptionalDouble;
  * samples made and the units run say how many units a real second has.
  *
  * <p>It waits at the chosen speed until a chip makes sound, runs one second at full speed to see what the machine can
- * do, and settles somewhat below. It goes down when the sound's reserve runs short or the engine falls behind for a
- * whole second. It goes up one step after three seconds with time to spare, and waits twice as long after each rise
+ * do, and settles somewhat below. It goes down when the sound's reserve runs short or the engine loses time
+ * for good. It goes up one step after three seconds with time to spare, and waits twice as long after each rise
  * that did not hold, so the tempo does not wander on its own. It has no clock and no thread: {@link SimulationThread}
  * tells it what each tick did.
  */
@@ -25,8 +25,10 @@ final class SteadySpeed {
     private static final int SHORT_RESERVE_STEPS = 2;
     /** The part of what the machine can do that is asked of it; the rest takes its ups and downs. */
     private static final double MARGIN = 0.95;
-    /** Below this part of the units asked for, the engine is behind. */
-    private static final double BEHIND = 0.97;
+    /** The engine is behind when it lost more than this part of a second for good. */
+    private static final double LOST = 0.03;
+    /** A delay of at most this long is made up for later, so it is not lost: about what the sound's reserve covers. */
+    static final double DEBT_MILLISECONDS = 100;
     /** A chip whose clock changed this much makes the speed be found again. */
     private static final double SAME_PACE = 0.05;
     private static final long SECOND = 1_000_000_000L;
@@ -47,6 +49,10 @@ final class SteadySpeed {
     private long windowBusyNanos;
     private long windowUnits;
     private long windowSamples;
+    /** The milliseconds at the steady speed that were not run, and could not be made up for, in this window. */
+    private double windowLost;
+    /** The milliseconds at the steady speed still owed: a late tick is made up for in the next ones. */
+    private double owed;
     /** How long there has been time to spare, how long there has to be, and the time since the last rise and fall. */
     private long quietNanos;
     private long quietNeededNanos = FIRST_QUIET_NANOS;
@@ -87,6 +93,7 @@ final class SteadySpeed {
 
     /** The simulation stopped or something else moves it: the window begins again when it runs. */
     void interrupted() {
+        owed = 0;
         startWindow();
     }
 
@@ -106,6 +113,11 @@ final class SteadySpeed {
                 startWindow();
             }
             return false;
+        }
+        if (phase == Phase.STEADY) {
+            owed += elapsedNanos / NANOS_PER_MILLISECOND - units / aim(0);
+            windowLost += Math.max(0, owed - DEBT_MILLISECONDS);
+            owed = Math.clamp(owed, 0, DEBT_MILLISECONDS);
         }
         windowNanos += elapsedNanos;
         windowBusyNanos += Math.min(busyNanos, elapsedNanos);
@@ -133,6 +145,7 @@ final class SteadySpeed {
             realUnitsPerMillisecond = real;
             phase = Phase.STEADY;
             step = stepFor(possible);
+            owed = 0;
             quietNanos = 0;
             sinceFallNanos = 0;
             sinceRiseNanos = TRIAL_NANOS;
@@ -142,8 +155,8 @@ final class SteadySpeed {
             phase = Phase.FINDING;
             return false;
         }
-        if (achieved < BEHIND * step / STEPS) {
-            return fallTo(Math.min(step - 1, stepFor(achieved)));
+        if (windowLost * NANOS_PER_MILLISECOND > LOST * windowNanos) {
+            return fallTo(Math.min(step - 1, stepFor(possible)));
         }
         return riseAfterQuiet(possible);
     }
@@ -194,5 +207,6 @@ final class SteadySpeed {
         windowBusyNanos = 0;
         windowUnits = 0;
         windowSamples = 0;
+        windowLost = 0;
     }
 }

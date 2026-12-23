@@ -121,6 +121,23 @@ class SteadySpeedTest {
     }
 
     @Test
+    void aShortSlowStretchThatIsMadeUpForChangesNothing() {
+        found(0.87);
+        runFor(1, 0.87);
+        for (int round = 0; round < 20; round++) {
+            for (int tick = 0; tick < 20; tick++) {
+                run(0.5, TICK_NANOS, REAL_UNITS_PER_MILLISECOND); // 200 ms at 0.50, 64 ms of delay
+            }
+            for (int tick = 0; tick < 160; tick++) {
+                run(0.87, TICK_NANOS, REAL_UNITS_PER_MILLISECOND);
+            }
+        }
+
+        assertThat(share()).isEqualTo(0.82);
+        assertThat(changes).isEqualTo(1);
+    }
+
+    @Test
     void aBadSecondIsMadeUpForSoon() {
         found(0.87);
         runFor(2, 0.6);

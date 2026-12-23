@@ -84,6 +84,12 @@ class SimulationThreadSoundTest {
         }
     }
 
+    /** The machine is twice as fast from here on, its clock going on from where it was. */
+    private void giveTheMachineTimeToSpare() {
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT / 2;
+        nanos.addAndGet(engine.now() * nanosPerUnit);
+    }
+
     private void runFor(int ticks) {
         for (int tick = 0; tick < ticks; tick++) {
             tickAfter(10);
@@ -128,6 +134,7 @@ class SimulationThreadSoundTest {
         thread.setSteadySound(true);
         thread.resume();
         findTheShare();
+        giveTheMachineTimeToSpare();
         runFor(110);
         shares.clear();
         double before = thread.steadySoundShare().orElseThrow();
@@ -148,8 +155,7 @@ class SimulationThreadSoundTest {
         thread.resume();
         findTheShare();
         double share = thread.steadySoundShare().orElseThrow();
-        nanosPerUnit = MACHINE_NANOS_PER_UNIT / 2; // the machine has time to spare, but some ticks come late
-        nanos.addAndGet(engine.now() * nanosPerUnit); // the clock goes on from where it was
+        giveTheMachineTimeToSpare();
         long start = nanos.get() + engine.now() * nanosPerUnit;
         long before = engine.now();
         for (int round = 0; round < 100; round++) {
