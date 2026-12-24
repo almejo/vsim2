@@ -24,6 +24,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** «Game Boy»: the wired console, with a cartridge that carries no game. */
 class GameBoyConsoleExampleTest {
 
+    /** The jump at 0100, the cartridge's first bytes the DMA copies. */
+    private static final List<Integer> FIRST_BYTES = List.of(0xC3, 0x50, 0x01);
+    /** Simulated time between two looks at the OAM, and how many looks before giving up. */
+    private static final long TIME_PER_LOOK = 1_000;
+    private static final int MOST_LOOKS = 400;
+    /** Longer than what is left of the DMA, so a byte nobody answered would be a problem by then. */
+    private static final long REST_OF_THE_DMA = 20_000;
+
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
 
     private CircuitDocument console() throws CircuitFormatException {
@@ -116,15 +124,15 @@ class GameBoyConsoleExampleTest {
         String video = part(document, StandardComponentTypes.GAME_BOY_VIDEO).id().value();
 
         List<Integer> copied = List.of();
-        for (int step = 0; step < 400 && !copied.equals(List.of(0xC3, 0x50, 0x01)); step++) {
-            simulation.engine().advance(1000);
+        for (int look = 0; look < MOST_LOOKS && !copied.equals(FIRST_BYTES); look++) {
+            simulation.engine().advance(TIME_PER_LOOK);
             VisibleState.GameBoyVideoPartState shown = (VisibleState.GameBoyVideoPartState) simulation.engine()
                     .snapshot().componentState(video);
             copied = List.of(shown.video().oam().get(0), shown.video().oam().get(1), shown.video().oam().get(2));
         }
-        simulation.engine().advance(20_000);
+        simulation.engine().advance(REST_OF_THE_DMA);
 
-        assertThat(copied).containsExactly(0xC3, 0x50, 0x01);
+        assertThat(copied).isEqualTo(FIRST_BYTES);
         assertThat(simulation.engine().snapshot().problems()).noneMatch(GameBoyVideoProblem.class::isInstance);
     }
 

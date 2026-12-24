@@ -26,6 +26,10 @@ class GameBoyVideoPartTest {
     private static final int DMA = 0xFF46;
     private static final int BGP = 0xFF47;
     private static final int CYCLES_PER_LINE = 114;
+    /** DMA = 1: the cycle in which the processor lets go of the bus, then one for each of the 160 bytes. */
+    private static final int DMA_CYCLES = 161;
+    /** Enough edges for a DMA to start, end and leave the bus. */
+    private static final int EDGES_PAST_THE_DMA = 170;
     private static final long HISTORY_LIMIT = 64L * 1024 * 1024;
 
     private static List<GameBoyVideoProblem> problems(GameBoyVideoRig rig) {
@@ -128,36 +132,37 @@ class GameBoyVideoPartTest {
     @ParameterizedTest(name = "from {0}00")
     @ValueSource(strings = {"01", "7F", "A0", "C0", "DF"})
     void theDmaAsksWithRdForEachByteOfTheCartridgeAndTheWorkRamAndThenLetsRdGo(String page) {
-        List<Value> strobes = strobesOfADmaFrom(Integer.parseInt(page, 16));
+        GameBoyVideoRig rig = new GameBoyVideoRig("@0000 11");
 
-        assertThat(strobes).hasSize(161);
+        List<Value> strobes = strobesOfADmaFrom(rig, Integer.parseInt(page, 16));
+
+        assertThat(strobes).hasSize(DMA_CYCLES);
         assertThat(strobes.get(0).isFullyHighImpedance()).as("the free cycle").isTrue();
-        assertThat(strobes.subList(1, 161)).containsOnly(Value.ONE);
+        assertThat(strobes.subList(1, DMA_CYCLES)).containsOnly(Value.ONE);
+        assertThat(rig.net("read").isFullyHighImpedance()).as("RD after the DMA").isTrue();
     }
 
     @ParameterizedTest(name = "from {0}00")
     @ValueSource(strings = {"80", "FE", "E0", "FF"})
     void theDmaLeavesRdAloneForItsOwnBytesAndForAddressesOfNeitherTheCartridgeNorTheWorkRam(String page) {
-        assertThat(strobesOfADmaFrom(Integer.parseInt(page, 16))).hasSize(161)
+        assertThat(strobesOfADmaFrom(new GameBoyVideoRig("@0000 11"), Integer.parseInt(page, 16))).hasSize(DMA_CYCLES)
                 .allSatisfy(strobe -> assertThat(strobe.isFullyHighImpedance()).isTrue());
     }
 
-    /** RD in each cycle with DMA = 1, on a bus the processor let go; it must be in Z again after them. */
-    private static List<Value> strobesOfADmaFrom(int page) {
-        GameBoyVideoRig rig = new GameBoyVideoRig("@0000 11");
+    /** RD in each cycle with DMA = 1, on a bus the processor let go; it runs on until after the DMA. */
+    private static List<Value> strobesOfADmaFrom(GameBoyVideoRig rig, int page) {
         rig.bus(DMA, false, true, page);
         rig.edge();
         rig.idle();
         rig.set("address", Value.highImpedance(16));
         rig.set("read", Value.highImpedance(1));
         List<Value> strobes = new ArrayList<>();
-        for (int cycle = 0; cycle < 170; cycle++) {
+        for (int cycle = 0; cycle < EDGES_PAST_THE_DMA; cycle++) {
             if (rig.net("dma").equals(Value.ONE)) {
                 strobes.add(rig.net("read"));
             }
             rig.edge();
         }
-        assertThat(rig.net("read").isFullyHighImpedance()).as("RD after the DMA").isTrue();
         return strobes;
     }
 
