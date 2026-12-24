@@ -52,95 +52,87 @@ final class AddressesSheet {
 
     static CircuitBuilder body() {
         RoutedDrawing drawing = new RoutedDrawing(Sheet.ADDRESSES.title());
-        drawing.note(0, -6, "Which address leaves and what PC, SP and the intermediate registers Z and W store.");
-        Port clock = drawing.input(Net.CLK, 0, 0);
-        Port clear = drawing.input(Net.CLEAR, 0, 6);
-        Port compute = drawing.input(Net.COMPUTE, 0, 16);
-        Port store = drawing.input(Net.STORE, 0, 30);
-        Port opcode = drawing.input(Net.OPCODE, 0, 46);
-        Port fetching = drawing.input(Net.FETCHING, 0, 54);
-        Port hold = drawing.input(Net.HOLD, 0, 60);
-        Port resultByte = drawing.input(Net.RESULT, 0, 68);
-        Port carry = drawing.input(Net.CARRY, 0, 76);
-        Port pair = drawing.input(Net.PAIR, 0, 84);
-        Port pairHl = drawing.input(Net.PAIR_HL, 0, 92);
-        Port registerC = drawing.input(Net.REGISTER_C, 0, 100);
-        Port vector = drawing.input(Net.VECTOR, 0, 108);
+        drawing.note(0, -26, "PC, SP and WZ keep addresses; the adder takes one of them and adds 0, +1, −1 or Z. "
+                + "At the right leaves the address of this cycle; SUM goes back to PC and SP.");
+        Port compute = drawing.input(Net.COMPUTE, 0, -12);
+        Port hold = drawing.input(Net.HOLD, 0, -7);
+        Port fetching = drawing.input(Net.FETCHING, 0, 0);
+        Port pairHl = drawing.input(Net.PAIR_HL, 0, 15);
+        Port vector = drawing.input(Net.VECTOR, 0, 21);
+        Port opcode = drawing.input(Net.OPCODE, 0, 27);
+        Port store = drawing.input(Net.STORE, 0, 59);
+        Port resultByte = drawing.input(Net.RESULT, 0, 98);
+        Port carry = drawing.input(Net.CARRY, 0, 126);
+        Port pair = drawing.input(Net.PAIR, 0, 138);
+        Port registerC = drawing.input(Net.REGISTER_C, 0, 144);
+        Port clock = drawing.input(Net.CLK, 0, 152);
+        Port clear = drawing.input(Net.CLEAR, 0, 158);
 
-        Component computed = drawing.fields(10, 14, "COMPUTE", MicroField.BASE, MicroField.STEP,
-                MicroField.ADDRESS, MicroField.PAIR_SELECT);
-        Component stored = drawing.fields(10, 28, "STORE", MicroField.PAIR_STORE, MicroField.PAIR_SOURCE,
-                MicroField.STACK_POINTER, MicroField.PROGRAM_COUNTER, MicroField.LATCH_STORE);
-        drawing.wire(compute, new Port(computed, 0));
+        Box counter = drawing.box(counter(), 56, 6, "Counter PC");
+        Box stack = drawing.box(stack(), 56, 50, "Pointer SP");
+        Component low = drawing.register(8, 60, 96, "Z");
+        Component high = drawing.register(8, 60, 110, "W");
+        Component kept = drawing.register(1, 60, 124, "KEPT");
+        Component latches = drawing.joiner(16, "8-15|0-7", 84, 104, "WZ");
+        Box adder = drawing.box(adder(), 112, 30, "Adder");
+        Component chosen = drawing.mux(4, 16, 150, 32, "Address");
+        Component address = drawing.mux(2, 16, 170, 30, "FETCH");
+        Component last = drawing.register(16, 158, 56, "Last");
+
+        Component stored = drawing.fields(20, 59, "STORE", MicroField.PROGRAM_COUNTER, MicroField.PAIR_STORE,
+                MicroField.PAIR_SOURCE, MicroField.STACK_POINTER, MicroField.LATCH_STORE);
         drawing.wire(store, new Port(stored, 0));
-
-        Component latchKind = drawing.place(DECODER, 24, 114, Map.of("inputBits", MicroField.LATCH_STORE.width()),
+        drawing.wire(new Port(stored, 1), counter.pin("LOAD"));
+        drawing.wire(new Port(stored, 2), stack.pin("PAIR"));
+        drawing.wire(new Port(stored, 3), stack.pin("SOURCE"));
+        drawing.wire(new Port(stored, 4), stack.pin("SP_SUM"));
+        Component latchKind = drawing.place(DECODER, 34, 104, Map.of("inputBits", MicroField.LATCH_STORE.width()),
                 "Latch");
         drawing.wire(new Port(stored, 5), new Port(latchKind, 0));
-        Component low = drawing.register(8, 44, 112, "Z");
-        Component high = drawing.register(8, 44, 128, "W");
-        Component kept = drawing.register(1, 44, 144, "KEPT");
-        drawing.wire(resultByte, new Port(low, 0), new Port(high, 0));
-        drawing.wire(carry, new Port(kept, 0));
         drawing.wire(new Port(latchKind, DECODER_OUTPUTS + LatchStore.LOW.ordinal()), new Port(low, 1),
                 new Port(kept, 1));
         drawing.wire(new Port(latchKind, DECODER_OUTPUTS + LatchStore.HIGH.ordinal()), new Port(high, 1));
-        Component latches = drawing.joiner(16, "8-15|0-7", 66, 118, "WZ");
+        drawing.wire(resultByte, new Port(low, 0), new Port(high, 0), stack.pin("RES"));
+        drawing.wire(carry, new Port(kept, 0));
         drawing.wire(new Port(high, 4), new Port(latches, 1));
-        drawing.wire(new Port(low, 4), new Port(latches, 2));
+        drawing.wire(new Port(low, 4), new Port(latches, 2), stack.pin("Z"), adder.pin("Z"));
 
-        Box adder = drawing.box(adder(), 74, 2, "Adder");
-        drawing.wire(new Port(computed, 1), adder.pin("BASE"));
-        drawing.wire(new Port(computed, 2), adder.pin("STEP"));
-        drawing.wire(fetching, adder.pin("FETCH"));
+        Component computed = drawing.fields(94, -12, "COMPUTE", MicroField.ADDRESS, MicroField.BASE, MicroField.STEP);
+        Component which = drawing.fields(20, 48, "COMPUTE", MicroField.PAIR_SELECT);
+        drawing.wire(compute, new Port(computed, 0), new Port(which, 0));
+        drawing.wire(new Port(which, 1), stack.pin("WHICH"));
+        drawing.wire(new Port(computed, 1), select(chosen));
+        drawing.wire(new Port(computed, 2), adder.pin("BASE"));
+        drawing.wire(new Port(computed, 3), adder.pin("STEP"));
+        drawing.wire(fetching, counter.pin("FETCH"), adder.pin("FETCH"), select(address));
         drawing.wire(hold, adder.pin("HOLD"));
-        drawing.wire(new Port(latches, 0), adder.pin("WZ"));
+        drawing.wire(pairHl, counter.pin("HL"));
+        drawing.wire(vector, counter.pin("VECTOR"));
+        drawing.wire(opcode, counter.pin("IR"), stack.pin("IR"));
+
+        drawing.wire(counter.pin("PC"), adder.pin("PC"), data(address, 1));
+        drawing.wire(stack.pin("SP"), adder.pin("SP"));
+        drawing.wire(new Port(latches, 0), adder.pin("WZ"), counter.pin("WZ"));
         drawing.wire(pair, adder.pin("PAIR"));
-        drawing.wire(new Port(low, 4), adder.pin("Z"));
         drawing.wire(registerC, adder.pin("C"));
 
-        Box counter = drawing.box(counter(), 120, 56, "Counter PC");
-        drawing.wire(new Port(stored, 4), counter.pin("LOAD"));
-        drawing.wire(fetching, counter.pin("FETCH"));
-        drawing.wire(adder.pin("SUM"), counter.pin("SUM"));
-        drawing.wire(new Port(latches, 0), counter.pin("WZ"));
-        drawing.wire(pairHl, counter.pin("HL"));
-        drawing.wire(opcode, counter.pin("IR"));
-        drawing.wire(vector, counter.pin("VECTOR"));
-        drawing.wire(counter.pin("PC"), adder.pin("PC"));
-
-        Box stack = drawing.box(stack(), 120, 100, "Pointer SP");
-        drawing.wire(new Port(stored, 3), stack.pin("SP_SUM"));
-        drawing.wire(new Port(stored, 1), stack.pin("PAIR"));
-        drawing.wire(new Port(computed, 4), stack.pin("WHICH"));
-        drawing.wire(new Port(stored, 2), stack.pin("SOURCE"));
-        drawing.wire(opcode, stack.pin("IR"));
-        drawing.wire(adder.pin("SUM"), stack.pin("SUM"));
-        drawing.wire(resultByte, stack.pin("RES"));
-        drawing.wire(new Port(low, 4), stack.pin("Z"));
-        drawing.wire(stack.pin("SP"), adder.pin("SP"));
-        Component chosen = drawing.mux(4, 16, 152, 14, "Address");
-        Component address = drawing.mux(2, 16, 168, 14, "FETCH");
-        Component last = drawing.register(16, 160, 34, "Last");
-        drawing.wire(new Port(last, 4), data(chosen, Address.LAST.ordinal()));
         drawing.wire(adder.pin("BASE_OUT"), data(chosen, Address.BASE.ordinal()), data(chosen, 3));
-        drawing.wire(adder.pin("SUM"), data(chosen, Address.SUM.ordinal()));
-        drawing.wire(new Port(computed, 3), select(chosen));
+        drawing.wire(adder.pin("SUM"), data(chosen, Address.SUM.ordinal()), counter.pin("SUM"), stack.pin("SUM"));
+        drawing.wire(new Port(last, 4), data(chosen, Address.LAST.ordinal()));
         drawing.wire(result(chosen), data(address, 0));
-        drawing.wire(counter.pin("PC"), data(address, 1));
-        drawing.wire(fetching, select(address));
         drawing.wire(result(address), new Port(last, 0));
-        drawing.tunnel("CLK", clock, new Port(low, 3), new Port(high, 3), new Port(kept, 3), counter.pin("CLK"),
+
+        drawing.wire(clock, new Port(low, 3), new Port(high, 3), new Port(kept, 3), counter.pin("CLK"),
                 stack.pin("CLK"), new Port(last, 3));
-        drawing.tunnel("CLR", clear, new Port(low, 2), new Port(high, 2), new Port(kept, 2), counter.pin("CLR"),
+        drawing.wire(clear, new Port(low, 2), new Port(high, 2), new Port(kept, 2), counter.pin("CLR"),
                 stack.pin("CLR"), new Port(last, 2));
 
-        drawing.wire(counter.pin("PC"), drawing.output(Net.PROGRAM_COUNTER, 194, 60));
-        drawing.wire(stack.pin("SP"), drawing.output(Net.STACK_POINTER, 194, 104));
-        drawing.wire(new Port(low, 4), drawing.output(Net.LATCH, 194, 118));
-        drawing.wire(new Port(kept, 4), drawing.output(Net.KEPT_CARRY, 194, 138));
-        drawing.wire(adder.pin("SUM"), drawing.output(Net.SUM, 194, 8));
-        drawing.wire(result(address), drawing.output(Net.ADDRESS, 194, 24));
+        drawing.wire(result(address), drawing.output(Net.ADDRESS, 194, 34));
+        drawing.wire(counter.pin("PC"), drawing.output(Net.PROGRAM_COUNTER, 194, 9));
+        drawing.wire(adder.pin("SUM"), drawing.output(Net.SUM, 194, 70));
+        drawing.wire(stack.pin("SP"), drawing.output(Net.STACK_POINTER, 194, 80));
+        drawing.wire(new Port(low, 4), drawing.output(Net.LATCH, 194, 98));
+        drawing.wire(new Port(kept, 4), drawing.output(Net.KEPT_CARRY, 194, 126));
         return drawing.finish();
     }
 
@@ -205,9 +197,9 @@ final class AddressesSheet {
         drawing.wire(result(fetchBase), drawing.output("BASE_OUT", 16, 102, 14));
         drawing.wire(new Port(sum, ADDER_SUM), drawing.output("SUM", 16, 102, 36));
         return RoutedDrawing.define("sm83-adder", "Address adder",
-                List.of(new Pin("PC", 16), new Pin("SP", 16), new Pin("WZ", 16), new Pin("PAIR", 16), new Pin("Z", 8),
-                        new Pin("C", 8), new Pin("BASE", MicroField.BASE.width()),
-                        new Pin("STEP", MicroField.STEP.width()), new Pin("FETCH", 1), new Pin("HOLD", 1)),
+                List.of(new Pin("BASE", MicroField.BASE.width()), new Pin("STEP", MicroField.STEP.width()),
+                        new Pin("FETCH", 1), new Pin("HOLD", 1), new Pin("PC", 16), new Pin("SP", 16),
+                        new Pin("WZ", 16), new Pin("Z", 8), new Pin("PAIR", 16), new Pin("C", 8)),
                 List.of(new Pin("BASE_OUT", 16), new Pin("SUM", 16)), drawing.finish(), 0,
                 size -> Optional.of(Shapes.adder(size)));
     }
@@ -259,9 +251,9 @@ final class AddressesSheet {
         drawing.wire(clock, new Port(programCounter, 3));
         drawing.wire(new Port(programCounter, 4), drawing.output("PC", 16, 96, 34));
         return RoutedDrawing.define("sm83-counter", "Program counter",
-                List.of(new Pin("CLK", 1), new Pin("CLR", 1), new Pin("LOAD", MicroField.PROGRAM_COUNTER.width()),
-                        new Pin("FETCH", 1), new Pin("SUM", 16), new Pin("WZ", 16), new Pin("HL", 16),
-                        new Pin("IR", 8), new Pin("VECTOR", 8)),
+                List.of(new Pin("FETCH", 1), new Pin("SUM", 16), new Pin("HL", 16), new Pin("VECTOR", 8),
+                        new Pin("IR", 8), new Pin("LOAD", MicroField.PROGRAM_COUNTER.width()), new Pin("WZ", 16),
+                        new Pin("CLR", 1), new Pin("CLK", 1)),
                 List.of(new Pin("PC", 16)), drawing.finish(), 0,
                 size -> Optional.of(Shapes.register(size, "PC")));
     }
@@ -317,10 +309,9 @@ final class AddressesSheet {
         drawing.wire(clock, new Port(stackPointer, 3));
         drawing.wire(new Port(stackPointer, 4), drawing.output("SP", 16, 100, 42));
         return RoutedDrawing.define("sm83-stack", "Stack pointer",
-                List.of(new Pin("CLK", 1), new Pin("CLR", 1), new Pin("SP_SUM", 1),
-                        new Pin("PAIR", MicroField.PAIR_STORE.width()), new Pin("WHICH",
-                                MicroField.PAIR_SELECT.width()), new Pin("SOURCE", 1), new Pin("IR", 8),
-                        new Pin("SUM", 16), new Pin("RES", 8), new Pin("Z", 8)),
+                List.of(new Pin("IR", 8), new Pin("SUM", 16), new Pin("WHICH", MicroField.PAIR_SELECT.width()),
+                        new Pin("PAIR", MicroField.PAIR_STORE.width()), new Pin("SOURCE", 1), new Pin("SP_SUM", 1),
+                        new Pin("RES", 8), new Pin("Z", 8), new Pin("CLR", 1), new Pin("CLK", 1)),
                 List.of(new Pin("SP", 16)), drawing.finish(), 0,
                 size -> Optional.of(Shapes.register(size, "SP")));
     }

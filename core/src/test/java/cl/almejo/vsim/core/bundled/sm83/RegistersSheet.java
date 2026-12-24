@@ -33,9 +33,8 @@ final class RegistersSheet {
     private static final List<String> NAMES = List.of("B", "C", "D", "E", "H", "L", "A");
     /** The code of the opcodes of each name of {@link #NAMES}. */
     private static final int[] CODES = {0, 1, 2, 3, 4, 5, 7};
-    /** The pair that writes each name of {@link #NAMES}, and whether it takes its high byte. */
+    /** The pair each name of {@link #NAMES} belongs to. */
     private static final List<String> PAIRS = List.of("BC", "BC", "DE", "DE", "HL", "HL", "AF");
-    private static final boolean[] HIGH = {true, false, true, false, true, false, true};
     /** The first output of a decoder. */
     private static final int DECODER_OUTPUTS = 2;
     /** How many rows lower the outputs of «Reading» begin, to leave by the middle of its shape. */
@@ -143,9 +142,9 @@ final class RegistersSheet {
         drawing.wire(clock, new Port(kept, 3));
         drawing.wire(new Port(kept, 4), drawing.output("Q", 8, 58, 8));
         return RoutedDrawing.define("sm83-register", "Register with two inputs",
-                List.of(new Pin("CLK", 1), new Pin("CLR", 1), new Pin("FROM_PAIR", 8), new Pin("RES", 8),
-                        new Pin("IF_PAIR", 1), new Pin("IF_RES", 1)),
-                List.of(new Pin("Q", 8)), drawing.finish());
+                List.of(new Pin("FROM_PAIR", 8), new Pin("RES", 8), new Pin("IF_PAIR", 1), new Pin("IF_RES", 1),
+                        new Pin("CLR", 1), new Pin("CLK", 1)),
+                List.of(new Pin("Q", 8)), drawing.finish(), 0, size -> Optional.of(Shapes.register(size, "8 bits")));
     }
 
     /** Which registers the edge writes. */
@@ -228,64 +227,17 @@ final class RegistersSheet {
 
     /** The eight registers. */
     private static Part bank() {
-        RoutedDrawing drawing = new RoutedDrawing("Register bank");
-        drawing.note(0, -8, "Eight registers. F holds the flags Z N H C; with POP AF it takes them from Z.");
-        Port clock = drawing.input("CLK", 1, 0, 0);
-        Port clear = drawing.input("CLR", 1, 0, 6);
-        Port resultByte = drawing.input("RES", 8, 0, 14);
-        Port high = drawing.input("HIGH", 8, 0, 20);
-        Port low = drawing.input("LOW", 8, 0, 26);
         List<Pin> inputs = new ArrayList<>(List.of(new Pin("CLK", 1), new Pin("CLR", 1), new Pin("RES", 8),
                 new Pin("HIGH", 8), new Pin("LOW", 8)));
-        List<Pin> outputs = new ArrayList<>();
-        Part register = register();
-        List<Box> boxes = new ArrayList<>();
-        for (int index = 0; index < NAMES.size(); index++) {
-            boxes.add(drawing.box(register, 40, 2 + 26 * index, NAMES.get(index)));
-        }
-        List<Port> pairSelects = new ArrayList<>();
-        for (int index = 0; index < NAMES.size(); index++) {
-            Port byteWrite = drawing.input("RES_" + NAMES.get(index), 1, 0, 40 + 8 * index);
-            inputs.add(new Pin("RES_" + NAMES.get(index), 1));
-            drawing.wire(byteWrite, boxes.get(index).pin("IF_RES"));
-        }
-        List<String> pairs = List.of("BC", "DE", "HL", "AF");
-        for (int index = 0; index < pairs.size(); index++) {
-            pairSelects.add(drawing.input("PAIR_" + pairs.get(index), 1, 0, 102 + 8 * index));
-            inputs.add(new Pin("PAIR_" + pairs.get(index), 1));
-        }
-        List<Port> clocked = new ArrayList<>();
-        List<Port> cleared = new ArrayList<>();
-        for (int index = 0; index < NAMES.size(); index++) {
-            Box box = boxes.get(index);
-            clocked.add(box.pin("CLK"));
-            cleared.add(box.pin("CLR"));
-            drawing.wire(resultByte, box.pin("RES"));
-            drawing.wire(HIGH[index] ? high : low, box.pin("FROM_PAIR"));
-            drawing.wire(pairSelects.get(pairs.indexOf(PAIRS.get(index))), box.pin("IF_PAIR"));
-            drawing.wire(box.pin("Q"), drawing.output(NAMES.get(index), 8, 74, 8 + 26 * index));
-            outputs.add(new Pin(NAMES.get(index), 8));
-        }
-
-        Port latch = drawing.input("Z", 8, 0, 142);
-        Port newFlags = drawing.input("FLAGS", 4, 0, 150);
+        NAMES.forEach(name -> inputs.add(new Pin("RES_" + name, 1)));
+        List.of("BC", "DE", "HL", "AF").forEach(pair -> inputs.add(new Pin("PAIR_" + pair, 1)));
         inputs.add(new Pin("Z", 8));
         inputs.add(new Pin("FLAGS", 4));
-        Component top = drawing.splitter(8, "4-7", 12, 184, "Z high");
-        Component choose = drawing.mux(2, 4, 26, 182, "POP AF");
-        Component flags = drawing.register(4, 46, 186, "F");
-        drawing.wire(latch, new Port(top, 0));
-        drawing.wire(newFlags, data(choose, 0));
-        drawing.wire(new Port(top, 1), data(choose, 1));
-        drawing.wire(pairSelects.get(pairs.indexOf("AF")), select(choose));
-        drawing.wire(result(choose), new Port(flags, 0));
-        cleared.add(new Port(flags, 2));
-        clocked.add(new Port(flags, 3));
-        drawing.tunnel("CLK", clock, clocked.toArray(Port[]::new));
-        drawing.tunnel("CLR", clear, cleared.toArray(Port[]::new));
-        drawing.wire(new Port(flags, 4), drawing.output("F", 4, 74, 190));
+        List<Pin> outputs = new ArrayList<>();
+        NAMES.forEach(name -> outputs.add(new Pin(name, 8)));
         outputs.add(new Pin("F", 4));
-        return RoutedDrawing.define("sm83-bank", "Register bank", inputs, outputs, drawing.finish());
+        return RoutedDrawing.define("sm83-bank", "Register bank", inputs, outputs,
+                RegisterBankSheet.body(register().bundle()));
     }
 
     /** What leaves the registers: the two registers of the opcode's digits and the pairs. */

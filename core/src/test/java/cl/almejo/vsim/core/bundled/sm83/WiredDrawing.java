@@ -165,8 +165,12 @@ final class WiredDrawing {
 
     /** A box of one of the sheet's own components. */
     Component box(DefinitionBundle bundle, int left, int top) {
+        return box(bundle, left, top, bundle.root().name());
+    }
+
+    Component box(DefinitionBundle bundle, int left, int top, String label) {
         bundle.all().forEach(builder::define);
-        return place(SubcircuitTypes.typeIdOf(bundle.root().id()), left, top, Map.of(), bundle.root().name());
+        return place(SubcircuitTypes.typeIdOf(bundle.root().id()), left, top, Map.of(), label);
     }
 
     End end(Component component, String pinName) {
