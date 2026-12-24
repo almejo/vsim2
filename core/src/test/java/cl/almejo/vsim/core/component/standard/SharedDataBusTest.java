@@ -32,8 +32,13 @@ class SharedDataBusTest {
 
     /** A 16 x 8 shared-bus RAM; A, WE, CS and CLK from input pins, and a «student» driver (all Z) on the bus. */
     private void build(String write, String contents) {
+        build(write, contents, 8, MemoryTypes.BYTE_WRITES_NO);
+    }
+
+    private void build(String write, String contents, int dataWidth, String byteWrites) {
         Map<String, Object> parameters = new HashMap<>(Map.of(MemoryTypes.WORDS, "16", MemoryTypes.DATA,
-                MemoryTypes.DATA_SHARED, MemoryTypes.WRITE, write, MemoryTypes.CONTENTS, contents));
+                MemoryTypes.DATA_SHARED, MemoryTypes.WRITE, write, MemoryTypes.CONTENTS, contents,
+                MemoryTypes.WIDTH, dataWidth, MemoryTypes.BYTE_WRITES, byteWrites));
         ComponentType ram = registry.require(StandardComponentTypes.RAM).specializedFor(parameters);
         List<FlatComponent> components = new ArrayList<>(List.of(new FlatComponent("ram", ram, parameters)));
         List<FlatNet> nets = new ArrayList<>();
@@ -46,9 +51,9 @@ class SharedDataBusTest {
             nets.add(new FlatNet("n-" + input, List.of(new FlatPinRef(input, 0),
                     new FlatPinRef("ram", MemoryTypesTest.pinIndex(ram, input))), width, false));
         }
-        components.add(source("student", 8, "Z"));
+        components.add(source("student", dataWidth, "Z"));
         nets.add(new FlatNet("bus", List.of(new FlatPinRef("ram", MemoryTypesTest.pinIndex(ram, "D")),
-                new FlatPinRef("student", 0)), 8, false));
+                new FlatPinRef("student", 0)), dataWidth, false));
         engine.update(new FlatCircuit(components, nets));
         settle();
     }
@@ -129,6 +134,26 @@ class SharedDataBusTest {
         set("student", Value.highImpedance(8));
         settle();
         assertThat(bus()).isEqualTo(Value.of(8, 0x07));
+        assertQuiet();
+    }
+
+    @Test
+    void withByteWritesTheBusIsDrivenOnlyWhileEveryBitOfWeIsZero() {
+        build(MemoryTypes.WRITE_CLOCK, "@0 11223344", 32, MemoryTypes.BYTE_WRITES_YES);
+        assertThat(bus()).isEqualTo(Value.of(32, 0x11223344L));
+        set("WE", Value.of(4, 0b1000));
+        settle();
+        assertThat(bus()).isEqualTo(Value.highImpedance(32));
+        set("student", Value.of(32, 0xDDCCBBAAL));
+        settle();
+        set("CLK", Value.ONE);
+        settle();
+        set("CLK", Value.ZERO);
+        settle();
+        set("student", Value.highImpedance(32));
+        set("WE", Value.of(4, 0));
+        settle();
+        assertThat(bus()).isEqualTo(Value.of(32, 0xDD223344L));
         assertQuiet();
     }
 

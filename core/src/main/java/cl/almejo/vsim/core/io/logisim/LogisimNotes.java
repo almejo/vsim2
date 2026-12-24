@@ -142,6 +142,8 @@ public final class LogisimNotes {
     public static final String EXPORT_MISSING_PIN = "logisimExport.note.missingPin";
     /** A clock whose times are not whole Logisim ticks: then the ticks high and low it got. */
     public static final String EXPORT_CLOCK_TICKS = "logisimExport.note.clockTicks";
+    /** A RAM that writes single bytes, which Logisim's does not: left out. */
+    public static final String EXPORT_RAM_BYTE_WRITES = "logisimExport.note.ramByteWrites";
     /** A RAM that writes on the falling edge: Logisim's writes on the rising one. */
     public static final String EXPORT_RAM_EDGE = "logisimExport.note.ramEdge";
     /** A RAM that writes while WE is on (level): Logisim's writes on the clock's edge. */
@@ -193,7 +195,8 @@ public final class LogisimNotes {
      * instance is of (never {@code subcircuit:<id>}).
      */
     public static final List<String> EXPORT_PART_KEYS = List.of(EXPORT_UNSUPPORTED_PART, EXPORT_TOO_WIDE,
-            EXPORT_MISSING_PIN, EXPORT_CLOCK_TICKS, EXPORT_RAM_EDGE, EXPORT_RAM_WRITE, EXPORT_MEMORY_CONTENTS,
+            EXPORT_MISSING_PIN, EXPORT_CLOCK_TICKS, EXPORT_RAM_BYTE_WRITES, EXPORT_RAM_EDGE, EXPORT_RAM_WRITE,
+            EXPORT_MEMORY_CONTENTS,
             EXPORT_MEMORY_WORDS, EXPORT_SIGNEDNESS, EXPORT_CHARACTER_WIDTH, EXPORT_SWITCH_AS_CONSTANT,
             EXPORT_SWITCH_VALUE, EXPORT_TERMINAL_SIZE, EXPORT_KEYBOARD_BUFFER, EXPORT_LOOSE_WRITE_ENABLE,
             EXPORT_RAM_WITHOUT_WRITE_ENABLE, EXPORT_COUNTER_LOAD, EXPORT_LOOSE_BUFFER_CONTROL, EXPORT_UNROUTED_PIN,
@@ -210,7 +213,8 @@ public final class LogisimNotes {
             CROWDED_PART, TEXT_OVER_PART, LOOSE_WRITE_ENABLE, RAM_WITHOUT_WRITE_ENABLE, COUNTER_LOAD,
             LOOSE_BUFFER_CONTROL,
             MISSING_CIRCUIT, EXPORT_UNSUPPORTED_PART, EXPORT_TOO_WIDE, EXPORT_MISSING_PIN,
-            EXPORT_CLOCK_TICKS, EXPORT_RAM_EDGE, EXPORT_RAM_WRITE, EXPORT_MEMORY_CONTENTS, EXPORT_MEMORY_WORDS,
+            EXPORT_CLOCK_TICKS, EXPORT_RAM_BYTE_WRITES, EXPORT_RAM_EDGE, EXPORT_RAM_WRITE,
+            EXPORT_MEMORY_CONTENTS, EXPORT_MEMORY_WORDS,
             EXPORT_SIGNEDNESS, EXPORT_CHARACTER_WIDTH, EXPORT_SWITCH_AS_CONSTANT, EXPORT_SWITCH_VALUE,
             EXPORT_TERMINAL_SIZE, EXPORT_KEYBOARD_BUFFER, EXPORT_LOOSE_WRITE_ENABLE, EXPORT_RAM_WITHOUT_WRITE_ENABLE,
             EXPORT_COUNTER_LOAD, EXPORT_LOOSE_BUFFER_CONTROL, EXPORT_UNROUTED_PIN, EXPORT_CROWDED_PART,

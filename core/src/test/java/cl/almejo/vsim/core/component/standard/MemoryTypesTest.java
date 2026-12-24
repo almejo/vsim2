@@ -68,8 +68,8 @@ class MemoryTypesTest {
         assertThat(MemoryTypes.kindOf(StandardComponentTypes.REGISTER)).isEmpty();
         assertThat(ram.parameters()).extracting(ParameterSpec::name).containsExactly(MemoryTypes.WORDS,
                 MemoryTypes.WIDTH, MemoryTypes.CONNECTION, MemoryTypes.DATA, MemoryTypes.WRITE,
-                StandardParameters.EDGE.name(), MemoryTypes.SHOW_CONTENTS, "delay", MemoryTypes.CONTENTS,
-                MemoryTypes.LINK, MemoryTypes.SOURCE, MemoryTypes.SOURCE_FORMAT);
+                StandardParameters.EDGE.name(), MemoryTypes.BYTE_WRITES, MemoryTypes.SHOW_CONTENTS, "delay",
+                MemoryTypes.CONTENTS, MemoryTypes.LINK, MemoryTypes.SOURCE, MemoryTypes.SOURCE_FORMAT);
         assertThat(rom.parameters()).extracting(ParameterSpec::name).containsExactly(MemoryTypes.WORDS,
                 MemoryTypes.WIDTH, MemoryTypes.CONNECTION, MemoryTypes.SHOW_CONTENTS, "delay", MemoryTypes.CONTENTS,
                 MemoryTypes.LINK, MemoryTypes.SOURCE, MemoryTypes.SOURCE_FORMAT);

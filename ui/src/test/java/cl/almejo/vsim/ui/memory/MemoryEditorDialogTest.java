@@ -668,7 +668,7 @@ class MemoryEditorDialogTest {
         List<Long> window = List.of(0L, 0L, 0L, 0L, 0L);
         return new VisibleState.MemoryState(true, VisibleState.MemoryAccess.READ, 3, 1, window, 0,
                 new VisibleState.LastRead(writes, writes * 1000 + 3, 3),
-                new VisibleState.LastWrite(writes, writes * 1000, 2, 0, window, 0));
+                new VisibleState.LastWrite(writes, writes * 1000, 2, 0, window, 0, 0));
     }
 
     @Test
