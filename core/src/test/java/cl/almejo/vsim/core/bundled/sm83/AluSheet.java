@@ -29,9 +29,9 @@ final class AluSheet {
     private final Component operands = drawing.box(OperandsSheet.bundle(), 40, 6, "Operands");
     private final Component correction = drawing.box(DecimalCorrectionSheet.bundle(), 18, 50, "DAA correction");
     private final Component operation = drawing.box(OperationSheet.bundle(), 40, 68, "Which operation");
-    private final Component adder = drawing.box(EightBitsSheet.bundle(), 90, 6, "8 times «One bit»");
-    private final Component rotations = drawing.box(RotationsSheet.bundle(), 90, 36, "Rotations");
-    private final Component bits = drawing.box(BitsSheet.bundle(), 90, 62, "Bits");
+    private final Component adder = drawing.box(EightBitsSheet.bundle(), 90, 19, "8 times «One bit»");
+    private final Component rotations = drawing.box(RotationsSheet.bundle(), 90, 56, "Rotations");
+    private final Component bits = drawing.box(BitsSheet.bundle(), 90, 74, "Bits");
     private final Component result = drawing.mux(Operation.values().length, Net.RESULT.width(), 130, 6, "result");
     private final Component carries = drawing.box(CarriesSheet.bundle(), 130, 76, "Carries");
     private final Component flags = drawing.box(FlagsSheet.bundle(), 168, 72, "Flags");
@@ -83,10 +83,10 @@ final class AluSheet {
     }
 
     private void joinOrders() {
-        drawing.wire(drawing.end(operation, "SUB"), drawing.end(adder, "SUB"), SUBTRACT_LANE);
+        drawing.wire(drawing.end(operation, "SUB"), drawing.end(adder, "SUB"), SUBTRACT_LANE, 45);
         drawing.wire(drawing.end(operation, "SUB"), drawing.end(flags, "SUB"), SUBTRACT_LANE, 106, 154);
-        drawing.wire(drawing.end(operation, "CIN"), drawing.end(adder, "CIN"), 66);
-        drawing.wire(drawing.end(operation, "PICK"), drawing.end(adder, "PICK"), CHOICE_LANE);
+        drawing.wire(drawing.end(operation, "CIN"), drawing.end(adder, "CIN"), 66, 47);
+        drawing.wire(drawing.end(operation, "PICK"), drawing.end(adder, "PICK"), CHOICE_LANE, 49);
         drawing.wire(drawing.end(operation, "PICK"), drawing.end(carries, "PICK"), CHOICE_LANE);
         End code = drawing.end(operation, "OP");
         drawing.wire(code, drawing.end(carries, "OP"), OPERATION_LANE);

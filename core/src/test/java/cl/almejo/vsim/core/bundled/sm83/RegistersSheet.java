@@ -22,6 +22,7 @@ import cl.almejo.vsim.core.library.DefinitionBundle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * «Registers»: A, F, B, C, D, E, H and L. The sheet splits the fields of the word, «Targets» says which register is
@@ -37,6 +38,8 @@ final class RegistersSheet {
     private static final boolean[] HIGH = {true, false, true, false, true, false, true};
     /** The first output of a decoder. */
     private static final int DECODER_OUTPUTS = 2;
+    /** How many rows lower the outputs of «Reading» begin, to leave by the middle of its shape. */
+    private static final int READING_ROWS = 4;
 
     private RegistersSheet() {
     }
@@ -353,6 +356,7 @@ final class RegistersSheet {
         drawing.wire(result(selected), drawing.output("PAIR", 16, 140, 46));
         drawing.wire(new Port(pairs.get(2), 0), drawing.output("HL", 16, 140, 70));
         return RoutedDrawing.define("sm83-reading", "Register reading", inputs,
-                List.of(new Pin("R", 8), new Pin("R2", 8), new Pin("PAIR", 16), new Pin("HL", 16)), drawing.finish());
+                List.of(new Pin("R", 8), new Pin("R2", 8), new Pin("PAIR", 16), new Pin("HL", 16)), drawing.finish(),
+                READING_ROWS, size -> Optional.of(Shapes.selector(size)));
     }
 }

@@ -13,10 +13,10 @@ import java.util.List;
 /** «8 times One bit»: the only adder of the ALU, eight {@link OneBitSheet} in a column with the carry going down. */
 final class EightBitsSheet {
 
-    static final InnerSheet SHEET = new InnerSheet("sm83-eight-bits", "Eight bits", new GridSize(20, 22), List.of(
-            PinSpec.input("A", 0, 3, 8), PinSpec.input("B", 0, 7, 8), PinSpec.input("SUB", 0, 11),
-            PinSpec.input("CIN", 0, 15), PinSpec.input("PICK", 0, 19, 2),
-            PinSpec.output("RES", 20, 3, 8), PinSpec.output("COUT3", 20, 11), PinSpec.output("COUT7", 20, 15)));
+    static final InnerSheet SHEET = new InnerSheet("sm83-eight-bits", "Eight bits", new GridSize(20, 24), List.of(
+            PinSpec.input("A", 0, 5, 8), PinSpec.input("B", 0, 19, 8), PinSpec.input("SUB", 4, 24),
+            PinSpec.input("CIN", 9, 24), PinSpec.input("PICK", 14, 24, 2),
+            PinSpec.output("RES", 20, 8, 8), PinSpec.output("COUT3", 20, 12), PinSpec.output("COUT7", 20, 16)));
 
     private static final int BITS = 8;
     /** The bit whose carry is the half carry. */
@@ -89,6 +89,6 @@ final class EightBitsSheet {
     }
 
     static DefinitionBundle bundle() {
-        return SHEET.define(body());
+        return SHEET.shaped(Shapes.alu(SHEET.size(), SHEET.pins(), "+")).define(body());
     }
 }

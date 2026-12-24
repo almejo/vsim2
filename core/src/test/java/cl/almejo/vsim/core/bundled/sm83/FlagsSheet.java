@@ -133,6 +133,7 @@ final class FlagsSheet {
     }
 
     static DefinitionBundle bundle() {
-        return SHEET.define(body());
+        return SHEET.shaped(Shapes.cells(SHEET.size(), 7, 11, new GridSize(3, 4), 4,
+                List.of("Z", "N", "H", "C"))).define(body());
     }
 }

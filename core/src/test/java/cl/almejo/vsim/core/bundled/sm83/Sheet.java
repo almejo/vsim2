@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.bundled.sm83;
 
 import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.component.PinSpec;
+import cl.almejo.vsim.core.component.appearance.SymbolDrawing;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
@@ -16,6 +17,9 @@ import cl.almejo.vsim.core.library.DefinitionPin;
 import cl.almejo.vsim.core.library.InterfacePins;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * The sheets of the CPU as boxes: which signals enter on the left and leave on the right, in this order. The contract
@@ -50,6 +54,19 @@ enum Sheet {
                     Net.DATA_IN),
             List.of(Net.ADDRESS_PINS, Net.DATA_OUT, Net.READ, Net.WRITE, Net.DATA, Net.INTERRUPT_ENABLE));
 
+    private static final GridSize ALU_SIZE = new GridSize(28, 42);
+    /** The ALU's a above its notch and its b below; orders come from above, the flags from below. */
+    private static final Map<Net, GridPoint> ALU_PINS = Map.ofEntries(
+            Map.entry(Net.ACCUMULATOR, new GridPoint(0, 6)), Map.entry(Net.PAIR_HL, new GridPoint(0, 9)),
+            Map.entry(Net.STACK_POINTER, new GridPoint(0, 12)),
+            Map.entry(Net.DATA, new GridPoint(0, 24)), Map.entry(Net.LATCH, new GridPoint(0, 27)),
+            Map.entry(Net.REGISTER_LOW, new GridPoint(0, 30)), Map.entry(Net.REGISTER_MIDDLE, new GridPoint(0, 33)),
+            Map.entry(Net.PAIR, new GridPoint(0, 36)), Map.entry(Net.PROGRAM_COUNTER, new GridPoint(0, 39)),
+            Map.entry(Net.COMPUTE, new GridPoint(6, 0)), Map.entry(Net.STORE, new GridPoint(14, 0)),
+            Map.entry(Net.OPCODE, new GridPoint(20, 0)),
+            Map.entry(Net.FLAGS, new GridPoint(8, 42)), Map.entry(Net.KEPT_CARRY, new GridPoint(14, 42)),
+            Map.entry(Net.RESULT, new GridPoint(28, 18)), Map.entry(Net.NEW_FLAGS, new GridPoint(28, 21)),
+            Map.entry(Net.CARRY, new GridPoint(28, 24)));
     private static final int BOX_WIDTH = 24;
     private static final int PIN_SPACING = 3;
 
@@ -94,6 +111,9 @@ enum Sheet {
         if (this == CPU) {
             return StandardComponentTypes.registry().require(StandardComponentTypes.GAME_BOY_CORE).size();
         }
+        if (this == ALU) {
+            return ALU_SIZE;
+        }
         return new GridSize(BOX_WIDTH, PIN_SPACING * (Math.max(inputs.size(), outputs.size()) + 1));
     }
 
@@ -104,6 +124,8 @@ enum Sheet {
         if (this == CPU) {
             position = StandardComponentTypes.registry().require(StandardComponentTypes.GAME_BOY_CORE).pin(index)
                     .position();
+        } else if (this == ALU) {
+            position = ALU_PINS.get(net);
         } else {
             int row = input ? index : index - inputs.size();
             position = new GridPoint(input ? 0 : BOX_WIDTH, PIN_SPACING * (row + 1));
@@ -126,8 +148,20 @@ enum Sheet {
                 document.elements().stream().map(DocumentElement::id).toList(), body.registry());
         CircuitFragment plain = new CircuitFragment(drawn.components(), drawn.wires(), drawn.labels(), List.of(),
                 drawn.frames(), drawn.stickyNotes());
-        return new DefinitionBundle(new ComponentDefinition(id, title, "", size(), pinout, plain),
+        return new DefinitionBundle(new ComponentDefinition(id, title, "", size(), pinout, plain, shape(), 1),
                 document.definitions());
+    }
+
+    /** How its box looks, when it is not a plain one. */
+    private Optional<SymbolDrawing> shape() {
+        return switch (this) {
+            case ALU -> Optional.of(Shapes.alu(size(), IntStream.range(0, pins().size()).mapToObj(this::pinSpec)
+                    .toList(), title));
+            case REGISTERS -> Optional.of(Shapes.cells(size(), 8, 6, new GridSize(4, 5), 2,
+                    List.of("A", "F", "B", "C", "D", "E", "H", "L")));
+            case CONTROL -> Optional.of(Shapes.table(size()));
+            default -> Optional.empty();
+        };
     }
 
     private Component pinOf(CircuitDocument document, PinSpec spec) {

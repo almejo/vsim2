@@ -15,6 +15,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDT
 import cl.almejo.vsim.core.bundled.ExampleChecks;
 import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.component.PinSpec;
+import cl.almejo.vsim.core.component.appearance.SymbolDrawing;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.WiringTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -33,6 +34,8 @@ import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.Map;
 
 /**
@@ -223,6 +226,12 @@ final class RoutedDrawing {
      * drawing one pin of the same name and width for each. A drawing with a wiring or layout problem is refused.
      */
     static Part define(String id, String title, List<Pin> inputs, List<Pin> outputs, CircuitBuilder body) {
+        return define(id, title, inputs, outputs, body, 0, size -> Optional.empty());
+    }
+
+    /** The same with a box of its own look, whose outputs begin {@code outputRows} rows lower. */
+    static Part define(String id, String title, List<Pin> inputs, List<Pin> outputs, CircuitBuilder body,
+                       int outputRows, Function<GridSize, Optional<SymbolDrawing>> shape) {
         List<String> problems = ExampleChecks.wiringProblems(body);
         if (!problems.isEmpty()) {
             throw new IllegalStateException(title + ": " + problems);
@@ -231,22 +240,23 @@ final class RoutedDrawing {
         GridSize size = new GridSize(BOX_WIDTH, PIN_SPACING * (Math.max(inputs.size(), outputs.size()) + 1));
         List<DefinitionPin> pinout = new ArrayList<>();
         List<String> names = new ArrayList<>();
-        addPinout(pinout, names, document, inputs, PinDirection.INPUT);
-        addPinout(pinout, names, document, outputs, PinDirection.OUTPUT);
+        addPinout(pinout, names, document, inputs, PinDirection.INPUT, 0);
+        addPinout(pinout, names, document, outputs, PinDirection.OUTPUT, outputRows);
         CircuitFragment drawn = CircuitFragment.of(document,
                 document.elements().stream().map(DocumentElement::id).toList(), body.registry());
         CircuitFragment plain = new CircuitFragment(drawn.components(), drawn.wires(), drawn.labels(), List.of(),
                 drawn.frames(), drawn.stickyNotes());
-        return new Part(new DefinitionBundle(new ComponentDefinition(id, title, "", size, pinout, plain),
+        return new Part(new DefinitionBundle(new ComponentDefinition(id, title, "", size, pinout, plain,
+                        shape.apply(size), 1),
                 document.definitions()), names);
     }
 
     private static void addPinout(List<DefinitionPin> pinout, List<String> names, CircuitDocument document,
-                                  List<Pin> pins, PinDirection direction) {
+                                  List<Pin> pins, PinDirection direction, int firstRow) {
         for (int row = 0; row < pins.size(); row++) {
             Pin pin = pins.get(row);
             GridPoint position = new GridPoint(direction == PinDirection.INPUT ? 0 : BOX_WIDTH,
-                    PIN_SPACING * (row + 1));
+                    PIN_SPACING * (firstRow + row + 1));
             String typeId = direction == PinDirection.INPUT ? InterfacePins.INPUT_PIN : InterfacePins.OUTPUT_PIN;
             Component drawn = document.components().stream()
                     .filter(component -> component.typeId().equals(typeId) && component.label().equals(pin.name()))

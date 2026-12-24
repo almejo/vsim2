@@ -30,21 +30,23 @@ final class PartsCpu {
 
     /** The tracks of each gap from left to right: before the first column, after each one and after the last. */
     private static final List<List<Net>> TRACKS = List.of(
-            List.of(Net.INTERRUPT_ENABLE, Net.WAITING, Net.DATA, Net.FETCHING, Net.STORE, Net.INTERRUPT_READY,
-                    Net.FLAGS),
-            List.of(Net.ACKNOWLEDGE, Net.WAITING, Net.INTERRUPT_READY, Net.VECTOR, Net.HOLD, Net.FETCHING, Net.STORE,
-                    Net.OPCODE, Net.RESULT, Net.COMPUTE, Net.NEW_FLAGS, Net.CARRY, Net.PAIR, Net.PAIR_HL, Net.SUM,
-                    Net.LATCH, Net.REGISTER_C, Net.STACK_POINTER),
-            List.of(Net.SUM, Net.LATCH, Net.PROGRAM_COUNTER, Net.STACK_POINTER, Net.KEPT_CARRY, Net.REGISTER_C,
-                    Net.PAIR_HL, Net.PAIR, Net.FLAGS, Net.COMPUTE, Net.ACCUMULATOR, Net.OPCODE, Net.DMA, Net.RST,
-                    Net.DATA, Net.REGISTER_LOW, Net.ADDRESS, Net.REGISTER_MIDDLE, Net.FETCHING, Net.RESULT,
-                    Net.DATA_IN, Net.STORE),
-            List.of(Net.CARRY, Net.NEW_FLAGS, Net.DATA, Net.RESULT, Net.WAITING, Net.ACKNOWLEDGE,
+            List.of(Net.WAITING, Net.INTERRUPT_ENABLE, Net.STORE, Net.DATA, Net.FLAGS, Net.FETCHING,
+                    Net.INTERRUPT_READY),
+            List.of(Net.ACKNOWLEDGE, Net.INTERRUPT_READY, Net.WAITING, Net.VECTOR, Net.HOLD, Net.FETCHING,
+                    Net.OPCODE, Net.RESULT, Net.CARRY, Net.STORE, Net.COMPUTE, Net.PAIR,
+                    Net.SUM, Net.NEW_FLAGS, Net.LATCH, Net.PAIR_HL, Net.REGISTER_C,
+                    Net.STACK_POINTER),
+            List.of(Net.STACK_POINTER, Net.ADDRESS, Net.ACCUMULATOR, Net.SUM, Net.LATCH, Net.REGISTER_C,
+                    Net.PAIR_HL, Net.PAIR, Net.COMPUTE, Net.FETCHING, Net.REGISTER_MIDDLE,
+                    Net.PROGRAM_COUNTER, Net.FLAGS, Net.KEPT_CARRY, Net.DMA, Net.RST,
+                    Net.REGISTER_LOW, Net.RESULT, Net.DATA, Net.DATA_IN),
+            List.of(Net.NEW_FLAGS, Net.CARRY, Net.RESULT, Net.WAITING, Net.DATA, Net.ACKNOWLEDGE,
                     Net.INTERRUPT_ENABLE));
     /** The lanes from top to bottom, over the boxes, between them and under them. */
-    private static final List<Net> LANES_OVER = List.of(Net.INTERRUPT_ENABLE, Net.DATA, Net.NEW_FLAGS, Net.STORE,
-            Net.FLAGS, Net.OPCODE, Net.COMPUTE);
-    private static final List<Net> LANES_BETWEEN = List.of(Net.STACK_POINTER, Net.LATCH, Net.INTERRUPT_READY, Net.SUM);
+    private static final List<Net> LANES_OVER = List.of(
+            Net.INTERRUPT_ENABLE, Net.DATA, Net.OPCODE, Net.STORE, Net.FLAGS, Net.COMPUTE);
+    private static final List<Net> LANES_BETWEEN = List.of(
+            Net.STACK_POINTER, Net.LATCH, Net.NEW_FLAGS, Net.INTERRUPT_READY, Net.SUM);
     private static final List<Net> LANES_UNDER = List.of(Net.REGISTER_C, Net.PAIR_HL, Net.PAIR, Net.FETCHING,
             Net.CARRY, Net.RESULT, Net.WAITING, Net.ACKNOWLEDGE);
 
@@ -56,6 +58,8 @@ final class PartsCpu {
     private static final int BEFORE_BOX = 11;
     /** From a row of boxes to the lanes next to it, with room for the labels. */
     private static final int BESIDE_LANES = 6;
+    /** The signals that come up to the ALU's lower edge, each on a row of its own under it. */
+    private static final List<Net> UNDER_ALU = List.of(Net.FLAGS, Net.KEPT_CARRY);
     private static final int PIN_ROWS = 4;
     /** Each output of the bus is this much further than the one above, so their labels have room. */
     private static final int OUTPUT_STAIR = 8;
@@ -74,7 +78,8 @@ final class PartsCpu {
 
     private PartsCpu() {
         int upperBottom = ABOVE.stream().mapToInt(sheet -> sheet.size().height()).max().orElseThrow();
-        int lowerTop = laneRows(LANES_BETWEEN, upperBottom + BESIDE_LANES) + BESIDE_LANES;
+        int lowerTop = laneRows(LANES_BETWEEN,
+                upperBottom + BESIDE_LANES + STEP * UNDER_ALU.size()) + BESIDE_LANES;
         laneRows(LANES_OVER, -BESIDE_LANES - STEP * (LANES_OVER.size() - 1));
         int left = 0;
         for (int column = 0; column < ABOVE.size(); column++) {
@@ -128,7 +133,8 @@ final class PartsCpu {
     }
 
     private void place(Sheet sheet, int column, int left, int top) {
-        Component box = drawing.box(bundleOf(sheet), left, top, sheet.title());
+        // the ALU says its name inside, and its upper edge is full of wires
+        Component box = drawing.box(bundleOf(sheet), left, top, sheet == Sheet.ALU ? "" : sheet.title());
         boxes.put(sheet, box);
         for (Net net : sheet.inputs()) {
             End end = new End(box, sheet.pinIndex(net));
@@ -184,10 +190,19 @@ final class PartsCpu {
         sources.put(Net.BOOT, new Place(drawing.constant("1", 1, column - AFTER_BOX, row), gap));
     }
 
-    /** From the source to its track, along the lane and by the target's track; straight if they are level. */
+    /**
+     * From the source to its track, along the lane and by the target's track; straight if they are level. The ALU's
+     * upper pins hang from their lane and its lower ones are reached from below.
+     */
     private void wire(Net net, Place target) {
         Place source = sources.get(net);
-        if (drawing.rowOf(source.end()) == drawing.rowOf(target.end())) {
+        int top = drawing.rowOf(new End(boxes.get(Sheet.ALU), Sheet.ALU.pinIndex(Net.COMPUTE)));
+        if (drawing.rowOf(target.end()) == top) {
+            drawing.wire(source.end(), target.end(), track(net, source.gap()), lanes.get(net));
+        } else if (drawing.rowOf(target.end()) == top + Sheet.ALU.size().height()) {
+            drawing.wire(source.end(), target.end(), track(net, source.gap()),
+                    top + Sheet.ALU.size().height() + STEP * (UNDER_ALU.indexOf(net) + 1));
+        } else if (drawing.rowOf(source.end()) == drawing.rowOf(target.end())) {
             drawing.wire(source.end(), target.end());
         } else if (source.gap() == target.gap()) {
             drawing.wire(source.end(), target.end(), track(net, target.gap()));

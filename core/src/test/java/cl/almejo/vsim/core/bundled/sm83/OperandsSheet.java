@@ -19,7 +19,7 @@ final class OperandsSheet {
             PinSpec.input("R2", 0, 15, 8), PinSpec.input("PAIR", 0, 19, 16), PinSpec.input("HL", 0, 23, 16),
             PinSpec.input("PC", 0, 27, 16), PinSpec.input("SP", 0, 31, 16), PinSpec.input("ACC", 0, 35, 8),
             PinSpec.input("COMPUTE", 0, 39, MicroField.HALF_WIDTH), PinSpec.input("FIX", 0, 47, 8),
-            PinSpec.output("A", 20, 3, 8), PinSpec.output("B", 20, 7, 8)));
+            PinSpec.output("A", 20, 18, 8), PinSpec.output("B", 20, 32, 8)));
 
     private static final String LOW = "0-7";
     private static final String HIGH = "8-15";
@@ -114,6 +114,6 @@ final class OperandsSheet {
     }
 
     static DefinitionBundle bundle() {
-        return SHEET.define(body());
+        return SHEET.shaped(Shapes.selector(SHEET.size())).define(body());
     }
 }

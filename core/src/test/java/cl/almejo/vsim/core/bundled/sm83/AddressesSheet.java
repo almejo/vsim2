@@ -29,6 +29,7 @@ import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * «Addresses»: PC, SP, the latches Z and W, the 16-bit adder and the address of the cycle. The adder, the stack
@@ -207,7 +208,8 @@ final class AddressesSheet {
                 List.of(new Pin("PC", 16), new Pin("SP", 16), new Pin("WZ", 16), new Pin("PAIR", 16), new Pin("Z", 8),
                         new Pin("C", 8), new Pin("BASE", MicroField.BASE.width()),
                         new Pin("STEP", MicroField.STEP.width()), new Pin("FETCH", 1), new Pin("HOLD", 1)),
-                List.of(new Pin("BASE_OUT", 16), new Pin("SUM", 16)), drawing.finish());
+                List.of(new Pin("BASE_OUT", 16), new Pin("SUM", 16)), drawing.finish(), 0,
+                size -> Optional.of(Shapes.adder(size)));
     }
 
     /** PC and everything it can take. */
@@ -260,7 +262,8 @@ final class AddressesSheet {
                 List.of(new Pin("CLK", 1), new Pin("CLR", 1), new Pin("LOAD", MicroField.PROGRAM_COUNTER.width()),
                         new Pin("FETCH", 1), new Pin("SUM", 16), new Pin("WZ", 16), new Pin("HL", 16),
                         new Pin("IR", 8), new Pin("VECTOR", 8)),
-                List.of(new Pin("PC", 16)), drawing.finish());
+                List.of(new Pin("PC", 16)), drawing.finish(), 0,
+                size -> Optional.of(Shapes.register(size, "PC")));
     }
 
     /** SP, which also is the fourth pair of the opcodes. */
@@ -318,6 +321,7 @@ final class AddressesSheet {
                         new Pin("PAIR", MicroField.PAIR_STORE.width()), new Pin("WHICH",
                                 MicroField.PAIR_SELECT.width()), new Pin("SOURCE", 1), new Pin("IR", 8),
                         new Pin("SUM", 16), new Pin("RES", 8), new Pin("Z", 8)),
-                List.of(new Pin("SP", 16)), drawing.finish());
+                List.of(new Pin("SP", 16)), drawing.finish(), 0,
+                size -> Optional.of(Shapes.register(size, "SP")));
     }
 }

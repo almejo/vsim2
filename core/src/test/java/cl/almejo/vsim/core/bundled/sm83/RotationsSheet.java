@@ -116,6 +116,6 @@ final class RotationsSheet {
     }
 
     static DefinitionBundle bundle() {
-        return SHEET.define(body());
+        return SHEET.shaped(Shapes.rotation(SHEET.size())).define(body());
     }
 }
