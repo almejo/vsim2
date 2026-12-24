@@ -28,8 +28,10 @@ enum MicroField {
     NEXT(MicroSignals.Next.values()),
     EFFECT(MicroSignals.Effect.values());
 
-    /** The bits of the whole word. */
-    static final int WORD_WIDTH = widthUpTo(values().length);
+    /** The bits of each half of the word: a bus splitter takes 32 at most, so it is in two ROMs. */
+    static final int HALF_WIDTH = 24;
+    /** The bits of the whole word. The fields leave the top one free. */
+    static final int WORD_WIDTH = 2 * HALF_WIDTH;
 
     private final List<MicroSignals.Signal> signals;
     private final int width;
@@ -59,6 +61,16 @@ enum MicroField {
     /** Its lowest bit in the word. */
     int firstBit() {
         return widthUpTo(ordinal());
+    }
+
+    /** Whether it travels in the first half ({@link Net#COMPUTE}) or in the second one ({@link Net#STORE}). */
+    boolean isInFirstHalf() {
+        return firstBit() < HALF_WIDTH;
+    }
+
+    /** Its lowest bit inside its half. */
+    int firstBitInHalf() {
+        return firstBit() % HALF_WIDTH;
     }
 
     /** The field {@code signal} belongs to. */

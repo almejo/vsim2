@@ -8,7 +8,7 @@ import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.core.memory.MemoryContents;
 
 /**
- * Runs the two control ROMs in plain Java, one machine cycle at a time, doing only what the fields of each word say:
+ * Runs the control ROMs in plain Java, one machine cycle at a time, doing only what the fields of each word say:
  * the paper version of the circuit, to prove the table before any wire is drawn. It reads the ROMs' words, not the
  * table, so it proves their coding too.
  */
@@ -29,7 +29,8 @@ final class MicrocodeInterpreter {
     private static final int BEGIN = -1;
 
     private static final MemoryContents MAP = MicrocodeRoms.map();
-    private static final MemoryContents MICROCODE = MicrocodeRoms.microcode();
+    private static final MemoryContents COMPUTE = MicrocodeRoms.compute();
+    private static final MemoryContents STORE = MicrocodeRoms.store();
 
     /** B C D E H L, nothing at 6, A at 7: the codes of the opcodes. */
     private final int[] bytes = new int[8];
@@ -113,7 +114,7 @@ final class MicrocodeInterpreter {
             opcode = data;
             row = (int) MAP.word((prefixPage ? 256 : 0) + opcode);
         }
-        MicroRow signals = MicroRow.decode(MICROCODE.word(row));
+        MicroRow signals = MicroRow.decode(COMPUTE.word(row), STORE.word(row));
         int base = fetching ? programCounter : base(signals);
         int sum = base + (fetching ? 1 : step(signals)) & WORD;
         int address = address(signals, base, sum);

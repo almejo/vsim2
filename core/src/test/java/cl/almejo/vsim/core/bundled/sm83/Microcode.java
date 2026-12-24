@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * The microcode of the SM83 made of parts: for every family of instructions, one {@link MicroRow} per machine cycle.
- * This table is the source of the two control ROMs ({@link MicrocodeRoms}); nobody writes them by hand.
+ * This table is the source of the control ROMs ({@link MicrocodeRoms}); nobody writes them by hand.
  *
  * <p>The first row of an instruction runs in the cycle that reads its opcode. That cycle always puts PC on the address
  * pins, reads and adds one to PC, whatever its row says, so its row only tells what else happens.

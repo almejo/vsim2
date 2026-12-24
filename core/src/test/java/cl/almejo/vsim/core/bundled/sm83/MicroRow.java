@@ -39,7 +39,7 @@ record MicroRow(Map<MicroField, MicroSignals.Signal> signals) {
         return signals.get(field);
     }
 
-    /** The word of the microcode ROM. */
+    /** The word of the microcode, both halves. */
     long encode() {
         long word = 0;
         for (MicroField field : MicroField.values()) {
@@ -48,8 +48,9 @@ record MicroRow(Map<MicroField, MicroSignals.Signal> signals) {
         return word;
     }
 
-    /** The row of a word of the microcode ROM. */
-    static MicroRow decode(long word) {
+    /** The row whose word has these halves, as the two microcode ROMs give them. */
+    static MicroRow decode(long compute, long store) {
+        long word = store << MicroField.HALF_WIDTH | compute;
         Map<MicroField, MicroSignals.Signal> signals = new EnumMap<>(MicroField.class);
         for (MicroField field : MicroField.values()) {
             int code = (int) (word >> field.firstBit()) & (1 << field.width()) - 1;

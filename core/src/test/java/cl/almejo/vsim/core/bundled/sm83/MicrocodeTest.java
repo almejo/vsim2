@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** The microcode table and its two ROMs: complete, without leftovers, and readable back from their words. */
+/** The microcode table and its ROMs: complete, without leftovers, and readable back from their words. */
 class MicrocodeTest {
 
     private static final int OPCODES = 256;
@@ -76,17 +76,18 @@ class MicrocodeTest {
             long mask = (1L << field.width()) - 1 << field.firstBit();
             assertThat(taken & mask).as(field.name()).isZero();
             assertThat(field.signals().size()).as(field.name()).isLessThanOrEqualTo(1 << field.width());
+            assertThat(field.firstBitInHalf() + field.width()).as(field.name())
+                    .isLessThanOrEqualTo(MicroField.HALF_WIDTH);
             taken |= mask;
         }
-        assertThat(taken).isEqualTo((1L << MicroField.WORD_WIDTH) - 1);
+        assertThat(taken).as("all but the top bit").isEqualTo((1L << MicroField.WORD_WIDTH - 1) - 1);
     }
 
     @Test
     void theRomsHoldTheTable() {
-        MemoryContents microcode = MicrocodeRoms.microcode();
         List<MicroRow> readBack = new ArrayList<>();
         for (int row = 0; row < Microcode.rows().size(); row++) {
-            readBack.add(MicroRow.decode(microcode.word(row)));
+            readBack.add(MicroRow.decode(MicrocodeRoms.compute().word(row), MicrocodeRoms.store().word(row)));
         }
         assertThat(readBack).isEqualTo(Microcode.rows());
         assertThat(Microcode.rows()).hasSizeLessThanOrEqualTo(MicrocodeRoms.MICROCODE_WORDS);
