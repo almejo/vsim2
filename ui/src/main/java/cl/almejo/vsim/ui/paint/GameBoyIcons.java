@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.paint;
 
-import java.awt.BasicStroke;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Arc2D;
@@ -56,7 +55,7 @@ final class GameBoyIcons {
     private static void paintScreen(Graphics2D graphics, ColorScheme scheme) {
         graphics.setColor(scheme.displayBackground());
         graphics.fill(new RoundRectangle2D.Double(5.7, 5.2, 12.6, 13.6, 1.5, 1.5));
-        graphics.setColor(ChipIcon.standingOut(scheme.wireOne(), scheme.displayBackground()));
+        graphics.setColor(IconInk.standingOut(scheme.wireOne(), scheme.displayBackground()));
         Area sprite = new Area();
         for (int row = 0; row < SPRITE.size(); row++) {
             for (int column = 0; column < SPRITE.get(row).length(); column++) {
@@ -79,7 +78,7 @@ final class GameBoyIcons {
             gear.add(shape);
         }
         gear.subtract(new Area(circle(CENTER, CENTER, GEAR_HOLE)));
-        graphics.setColor(ChipIcon.signColor(scheme));
+        graphics.setColor(IconInk.signColor(scheme));
         graphics.fill(gear);
     }
 
@@ -92,9 +91,9 @@ final class GameBoyIcons {
         loudspeaker.lineTo(8.7, 14.3);
         loudspeaker.lineTo(5.9, 14.3);
         loudspeaker.closePath();
-        graphics.setColor(ChipIcon.signColor(scheme));
+        graphics.setColor(IconInk.signColor(scheme));
         graphics.fill(loudspeaker);
-        graphics.setStroke(ChipIcon.OUTLINE);
+        graphics.setStroke(IconInk.OUTLINE);
         for (double radius : WAVE_RADII) {
             graphics.draw(new Arc2D.Double(WAVE_CENTER_X - radius, CENTER - radius, 2 * radius, 2 * radius,
                     -WAVE_ANGLE / 2, WAVE_ANGLE, Arc2D.OPEN));
@@ -113,25 +112,25 @@ final class GameBoyIcons {
         outline.lineTo(5.5, 22);
         outline.quadTo(3.5, 22, 3.5, 20);
         outline.closePath();
-        ChipIcon.paintBody(graphics, outline, scheme);
-        graphics.setColor(ChipIcon.signColor(scheme));
-        graphics.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        IconInk.paintBody(graphics, outline, scheme);
+        graphics.setColor(IconInk.signColor(scheme));
+        graphics.setStroke(IconInk.OUTLINE);
         graphics.draw(new Line2D.Double(6.5, 5.2, 14.5, 5.2));
         graphics.draw(new Line2D.Double(6.5, 7.4, 14.5, 7.4));
         for (int contact = 0; contact < CONTACTS; contact++) {
             double x = 7.5 + contact * CONTACT_STEP;
             graphics.draw(new Line2D.Double(x, 18.8, x, 21.5));
         }
-        graphics.setColor(ChipIcon.standingOut(scheme.memoryRead(), scheme.componentFill()));
+        graphics.setColor(IconInk.standingOut(scheme.memoryRead(), scheme.componentFill()));
         graphics.fill(new RoundRectangle2D.Double(6.2, 9.8, 11.6, 6.4, 1.5, 1.5));
     }
 
     private static void paintGamePad(Graphics2D graphics, ColorScheme scheme) {
-        ChipIcon.paintBody(graphics, new RoundRectangle2D.Double(1.2, 5, 21.6, 14, 9, 9), scheme);
-        graphics.setColor(ChipIcon.signColor(scheme));
+        IconInk.paintBody(graphics, new RoundRectangle2D.Double(1.2, 5, 21.6, 14, 9, 9), scheme);
+        graphics.setColor(IconInk.signColor(scheme));
         graphics.fill(new Rectangle2D.Double(4.4, 10.8, 7.2, 2.4));
         graphics.fill(new Rectangle2D.Double(6.8, 8.4, 2.4, 7.2));
-        graphics.setColor(ChipIcon.standingOut(scheme.segmentOn(), scheme.componentFill()));
+        graphics.setColor(IconInk.standingOut(scheme.segmentOn(), scheme.componentFill()));
         graphics.fill(circle(15.1, 13.5, 1.9));
         graphics.fill(circle(19, 10.5, 1.9));
     }

@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.panels;
 
+import cl.almejo.vsim.ui.paint.VectorIcon;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 
 import javax.swing.UIManager;
@@ -14,8 +15,9 @@ import java.awt.geom.Path2D;
  * «mark this», filled in a warm amber for a favourite, and in the selection's text colour on a selected row. The
  * colours are read from the current theme at paint time, never cached.
  */
-final class FavoriteStar extends PaletteMarkIcon {
+final class FavoriteStar extends VectorIcon {
 
+    private static final int SIZE = 18;
     /** WCAG's minimum contrast for a graphical object (1.4.11): the filled star on the tree's background. */
     static final double MINIMUM_CONTRAST = 3;
     /** 3.5:1 on white; a brighter yellow would vanish on a light theme. */
@@ -31,6 +33,7 @@ final class FavoriteStar extends PaletteMarkIcon {
     private final boolean onSelection;
 
     FavoriteStar(boolean filled, boolean onSelection) {
+        super(SIZE, SIZE);
         this.filled = filled;
         this.onSelection = onSelection;
     }
@@ -45,7 +48,7 @@ final class FavoriteStar extends PaletteMarkIcon {
     }
 
     @Override
-    void paintMark(Component component, Graphics2D graphics) {
+    protected void paintDrawing(Component owner, Graphics2D graphics) {
         graphics.setColor(color(filled, onSelection));
         graphics.setStroke(new BasicStroke(OUTLINE_WIDTH));
         Path2D star = shape();

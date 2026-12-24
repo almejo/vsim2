@@ -44,10 +44,11 @@ class ComponentIconTest {
     void aBigPartsIconHasPlentyOfInkThatStandsOutInEveryScheme(int size) {
         for (String schemeId : ColorSchemes.ids()) {
             ColorScheme scheme = ColorSchemes.byId(schemeId).orElseThrow();
-            boolean themeScheme = scheme.equals(ColorSchemes.LIGHT) || scheme.equals(ColorSchemes.DARK);
+            double enough = List.of(ColorSchemes.LIGHT, ColorSchemes.DARK).contains(scheme) ? RECOGNISABLE_INK
+                    : READABLE_SIGN;
             for (String part : BIG_PARTS) {
                 assertThat(inkShare(image(part, scheme, size), scheme.componentFill()))
-                        .as("%s at %d px in %s", part, size, schemeId).isGreaterThan(themeScheme ? RECOGNISABLE_INK : READABLE_SIGN);
+                        .as("%s at %d px in %s", part, size, schemeId).isGreaterThan(enough);
             }
         }
     }

@@ -1,9 +1,5 @@
 package cl.almejo.vsim.ui.paint;
 
-import cl.almejo.vsim.ui.theme.ReadableColors;
-
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Shape;
@@ -19,9 +15,6 @@ import java.util.List;
  */
 final class ChipIcon implements IconDrawing {
 
-    static final BasicStroke OUTLINE = new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-    /** WCAG's minimum contrast for a graphical object (1.4.11). */
-    private static final double MINIMUM_CONTRAST = 3;
     private static final Shape BODY = new RoundRectangle2D.Double(3.5, 2.5, 17, 19, 3, 3);
     private static final double[] PIN_ROWS = {7, 12, 17};
     private static final double PIN_LENGTH = 2;
@@ -55,37 +48,18 @@ final class ChipIcon implements IconDrawing {
     @Override
     public void paint(Graphics2D graphics, ColorScheme scheme) {
         graphics.setColor(scheme.componentStroke());
-        graphics.setStroke(OUTLINE);
+        graphics.setStroke(IconInk.OUTLINE);
         double right = SIZE - PIN_MARGIN;
         for (double row : PIN_ROWS) {
             graphics.draw(new Line2D.Double(PIN_MARGIN, row, PIN_MARGIN + PIN_LENGTH, row));
             graphics.draw(new Line2D.Double(right - PIN_LENGTH, row, right, row));
         }
-        paintBody(graphics, BODY, scheme);
+        IconInk.paintBody(graphics, BODY, scheme);
         sign.paint(graphics, scheme);
     }
 
-    /** Fills {@code shape} like the parts of the canvas and outlines it. */
-    static void paintBody(Graphics2D graphics, Shape shape, ColorScheme scheme) {
-        graphics.setPaint(PainterSupport.bodyGradient(graphics, shape, scheme));
-        graphics.fill(shape);
-        graphics.setColor(scheme.componentStroke());
-        graphics.setStroke(OUTLINE);
-        graphics.draw(shape);
-    }
-
-    /** What is drawn on a body: the outlines' colour, or the nearest that reads as text where that one is too faint. */
-    static Color signColor(ColorScheme scheme) {
-        return ReadableColors.readableOn(scheme.componentStroke(), scheme.componentFill());
-    }
-
-    /** {@code color}, or the nearest colour that stands out from {@code background} whatever the scheme is. */
-    static Color standingOut(Color color, Color background) {
-        return ReadableColors.readableOn(color, background, MINIMUM_CONTRAST);
-    }
-
     private static void paintName(Graphics2D graphics, List<String> lines, ColorScheme scheme) {
-        graphics.setColor(signColor(scheme));
+        graphics.setColor(IconInk.signColor(scheme));
         if (lines.size() == 1) {
             graphics.fill(letters(graphics, lines.getFirst(), ONE_LINE));
             return;

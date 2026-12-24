@@ -108,8 +108,9 @@ public final class PalettePanel extends JPanel {
             ComponentCategory.WIRING, ComponentCategory.ARITHMETIC, ComponentCategory.PLEXERS,
             ComponentCategory.SEQUENTIAL, ComponentCategory.MEMORY, ComponentCategory.INPUT_OUTPUT,
             ComponentCategory.COMPUTERS, ComponentCategory.DEBUG);
-    /** Before UI scaling, like the gap between two rows' icons. */
+    /** The icons' side, before UI scaling. */
     static final int ICON_SIZE = 24;
+    /** The air a row leaves around its icon, before UI scaling. */
     private static final int ROW_GAP = 4;
     /** An entry under a second-level heading has this many nodes in its path: root, category, heading, entry. */
     private static final int SUBSECTION_PATH_DEPTH = 4;

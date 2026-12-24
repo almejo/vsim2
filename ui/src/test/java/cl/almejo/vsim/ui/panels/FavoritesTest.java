@@ -241,6 +241,21 @@ class FavoritesTest {
         assertThat(chosen).containsExactly("xor");
     }
 
+    /** The star is drawn bigger at 200 %, so its left part must mark too (24 pixels of the edge before). */
+    @Test
+    void theWholeStarMarksWhenTheInterfaceIsBigger() throws Exception {
+        cl.almejo.vsim.ui.UiTestSupport.atDoubleUiScale(() -> {
+            javax.swing.SwingUtilities.updateComponentTreeUI(palette);
+            JTree tree = palette.tree();
+            tree.setSize(600, 4000);
+            Rectangle row = tree.getPathBounds(palette.pathOf("xor"));
+            tree.dispatchEvent(new MouseEvent(tree, MouseEvent.MOUSE_PRESSED, 0, MouseEvent.BUTTON1_DOWN_MASK,
+                    tree.getVisibleRect().x + tree.getVisibleRect().width - 40, row.y + row.height / 2, 1, false,
+                    MouseEvent.BUTTON1));
+            assertThat(preferences.paletteFavorites()).containsExactly("xor");
+        });
+    }
+
     @Test
     void theFilledStarInTheOwnCategoryShowsWithoutHoverAndUnmarks() {
         preferences.setPaletteFavorites(List.of("led"));
