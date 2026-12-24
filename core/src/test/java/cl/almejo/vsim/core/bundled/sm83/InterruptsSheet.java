@@ -1,6 +1,9 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
+import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.REGISTER;
+import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TRIGGER;
+import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TRIGGER_HIGH;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
 import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
@@ -11,7 +14,8 @@ import java.util.Map;
 
 /**
  * «Interrupts»: who asks, which one is served, whether they are allowed and whether the CPU waits for one. IRQ is
- * taken at each edge, so it cannot change in the middle of a cycle that already decided by it.
+ * followed while CLK is 1 and kept while it is 0: a write to IF asks before the next instruction, and the cycle does
+ * not change its mind half way.
  */
 final class InterruptsSheet {
 
@@ -21,6 +25,8 @@ final class InterruptsSheet {
     private final Component priority = drawing.box(PrioritySheet.bundle(), 60, 11);
     private final Component permission = drawing.box(PermissionSheet.bundle(), 60, 42);
     private final Component waiting = drawing.box(WaitingSheet.bundle(), 102, 40);
+
+    private final End clock = drawing.input(Net.CLK, 0, 84);
 
     private InterruptsSheet() {
     }
@@ -39,12 +45,7 @@ final class InterruptsSheet {
         drawing.explain(0, -6, "An interrupt starts when somebody asks for it (" + Net.INTERRUPT_REQUESTS.text()
                 + "), it is enabled (" + Net.INTERRUPT_ENABLE.text() + ") and the general permission (IME) is 1.",
                 "«Priority» chooses which one, «Permission» keeps IME and «Waiting» stops the CPU in HALT and STOP.");
-        drawing.inputByTunnel(Net.CLK, 0, 84);
-        drawing.inputByTunnel(Net.CLEAR, 0, 90);
-        for (Component box : new Component[]{priority, permission, waiting}) {
-            drawing.attachTunnel(drawing.end(box, Net.CLK.text()), Net.CLK);
-            drawing.attachTunnel(drawing.end(box, Net.CLEAR.text()), Net.CLEAR);
-        }
+        clocks();
         End requests = requests();
         drawing.wire(requests, drawing.end(priority, PrioritySheet.REQUESTS));
         drawing.branch(48, 14, requests, drawing.end(waiting, WaitingSheet.REQUESTS), 33, 92);
@@ -59,13 +60,26 @@ final class InterruptsSheet {
         outputs();
     }
 
-    /** IRQ as the last edge took it, only the lines IE lets through. */
+    /** The clock and the clear, to the three boxes. */
+    private void clocks() {
+        End clear = drawing.input(Net.CLEAR, 0, 90);
+        drawing.wire(clock, drawing.end(waiting, Net.CLK.text()), 96);
+        drawing.wire(clear, drawing.end(waiting, Net.CLEAR.text()), 98);
+        drawing.branch(52, 84, clock, drawing.end(priority, Net.CLK.text()));
+        drawing.branch(54, 90, clear, drawing.end(priority, Net.CLEAR.text()));
+        drawing.branch(52, 60, clock, drawing.end(permission, Net.CLK.text()));
+        drawing.branch(54, 63, clear, drawing.end(permission, Net.CLEAR.text()));
+    }
+
+    /** IRQ as the edge left it, only the lines IE lets through. */
     private End requests() {
-        Component taken = drawing.register(Net.INTERRUPT_REQUESTS.width(), 8, 10, "Taken at the edge");
-        drawing.wire(drawing.input(Net.INTERRUPT_REQUESTS, 0, 12), drawing.end(taken, "D"));
+        Component taken = drawing.place(REGISTER, 7, 10, Map.of(WIDTH, Net.INTERRUPT_REQUESTS.width(), TRIGGER,
+                TRIGGER_HIGH), "Taken while CLK is 1");
         Component enabled = drawing.place(AND, 26, 12, Map.of(WIDTH, Net.INTERRUPT_REQUESTS.width()), "Enabled");
+        drawing.wire(drawing.input(Net.INTERRUPT_REQUESTS, 0, 12), drawing.end(taken, "D"));
         drawing.wire(drawing.end(taken, "Q"), drawing.end(enabled, "in0"));
-        drawing.wire(drawing.input(Net.INTERRUPT_ENABLE, 0, 26), drawing.end(enabled, "in1"), 23);
+        drawing.branch(17, 84, clock, drawing.end(taken, "CLK"));
+        drawing.wire(drawing.input(Net.INTERRUPT_ENABLE, 0, 20), drawing.end(enabled, "in1"), 23);
         return drawing.end(enabled, "out");
     }
 
@@ -73,7 +87,7 @@ final class InterruptsSheet {
     private void effects() {
         Component field = drawing.splitter(MicroField.HALF_WIDTH, WiredDrawing.groupOf(MicroField.EFFECT), 6, 36);
         drawing.wire(drawing.input(Net.STORE, 0, 36), drawing.end(field, "bus"));
-        Component effect = drawing.decoder(MicroField.EFFECT.width(), 20, 34, "Effect of the row");
+        Component effect = drawing.decoder(MicroField.EFFECT.width(), 20, 34, "Effect");
         drawing.wire(WiredDrawing.group(field, 0), drawing.end(effect, "A"));
         drawing.wire(line(effect, MicroSignals.Effect.HALT), drawing.end(waiting, WaitingSheet.HALTS), 96);
         drawing.wire(line(effect, MicroSignals.Effect.STOP), drawing.end(waiting, WaitingSheet.STOPS), 48, 36, 94);

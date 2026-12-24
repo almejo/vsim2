@@ -55,8 +55,6 @@ final class PrioritySheet {
         drawing.explain(0, -6,
                 "When several ask at once, the lowest number wins. The encoder prefers its highest input, so the",
                 "lines enter upside down and the number comes out inverted. The vector is 40 + 8 × number.");
-        drawing.inputByTunnel(Net.CLK, 0, 52);
-        drawing.inputByTunnel(Net.CLEAR, 0, 58);
         End takes = drawing.input(TAKES, 1, 0, 40);
         Component encoder = drawing.place("priority-encoder", 24, 6, Map.of("inputs", String.valueOf(ENCODER_INPUTS)),
                 "The lowest");
@@ -95,6 +93,8 @@ final class PrioritySheet {
         drawing.wire(drawing.end(joined, "bus"), drawing.end(kept, "D"));
         drawing.wire(takes, drawing.end(kept, "EN"));
         drawing.wire(drawing.end(kept, "Q"), drawing.output(Net.VECTOR, 96, 7));
+        drawing.wire(drawing.input(Net.CLEAR, 0, 52), drawing.end(kept, "CLR"));
+        drawing.wire(drawing.input(Net.CLK, 0, 58), drawing.end(kept, "CLK"));
     }
 
     /** One line at 1, only in the cycle that takes it. */

@@ -78,7 +78,7 @@ class InterruptsSheetTest {
             return FIRST_VECTOR + VECTOR_STEP * Integer.numberOfTrailingZeros(served);
         }
 
-        /** The rising edge, at which IRQ is {@code lines}. */
+        /** The rising edge, after which IRQ is {@code lines}. */
         void edge(int lines, boolean goesOn) {
             if (waits && row == Microcode.WAIT) {
                 mode = (requests & (mode == Mode.STOPPED ? BUTTONS : ALL)) != 0 ? Mode.RUNNING : mode;
@@ -117,28 +117,35 @@ class InterruptsSheetTest {
             }
         }
 
-        void clear() {
+        /** Clears everything but the lines, which nobody keeps. */
+        void clear(int lines) {
             row = -1;
             mode = Mode.RUNNING;
             enabled = false;
             enableScheduled = false;
             haltBug = false;
-            taken = 0;
+            taken = lines;
         }
     }
 
-    /** One cycle, in which IE is {@code enable}, a fetch reads {@code opcode} and IRQ is {@code lines} at the edge. */
+    /**
+     * One cycle, in which IE is {@code enable}, a fetch reads {@code opcode} and IRQ is {@code lines} after the edge.
+     */
     private void cycle(int enable, int opcode, int lines) {
         expected.begin(enable, opcode);
         bench.set(Net.INTERRUPT_ENABLE, enable).set(Net.FETCHING, expected.fetching)
                 .set(Net.STORE, STORE.word(expected.row)).settle();
         check();
-        // the lines may move until the edge: only what they are at it counts
+        // the lines may move until the edge: only what they are after it counts
         bench.set(Net.INTERRUPT_REQUESTS, random.nextInt(ALL + 1)).settle();
         check();
-        bench.set(Net.INTERRUPT_REQUESTS, lines).settle();
+        if (random.nextBoolean()) {
+            bench.set(Net.INTERRUPT_REQUESTS, lines).settle();
+        }
         expected.edge(lines, random.nextBoolean());
         bench.rise();
+        // what the edge did to IF comes with its outputs, while CLK is still 1
+        bench.set(Net.INTERRUPT_REQUESTS, lines).settle();
         bench.fall();
     }
 
@@ -197,9 +204,10 @@ class InterruptsSheetTest {
     }
 
     private void clear() {
-        bench.set(Net.INTERRUPT_REQUESTS, random.nextInt(ALL + 1)).set(Net.INTERRUPT_ENABLE, 0);
+        int lines = random.nextInt(ALL + 1);
+        bench.set(Net.INTERRUPT_REQUESTS, lines).set(Net.INTERRUPT_ENABLE, 0);
         bench.clearAtEdge();
-        expected.clear();
+        expected.clear(lines);
     }
 
     @Test

@@ -41,6 +41,9 @@ final class ControlSheet {
     /** The nine bits of the map's address: the opcode and, above it, its page. */
     private final Component address = drawing.joiner(Net.OPCODE.width() + 1, "0-7|8", 44, 23);
 
+    private final Component keptOpcode = drawing.register(Net.OPCODE.width(), 22, 8, "Kept opcode");
+    private final Component nextRow = drawing.register(ROW_WIDTH, 114, 60, "Next row");
+
     private ControlSheet() {
     }
 
@@ -55,17 +58,15 @@ final class ControlSheet {
     }
 
     private void draw() {
-        drawing.explain(0, -10,
+        drawing.explain(0, -16,
                 "Every cycle runs one row of the microcode. When an instruction is fetched, «Map» says at which row",
                 "it starts; after that the next row follows, until one says «end». «Compute» and «Store» are the same",
                 "row in two memories: what is done during the cycle and what is stored at the edge.");
-        drawing.inputByTunnel(Net.CLK, 0, 10);
-        drawing.inputByTunnel(Net.CLEAR, 0, 16);
-        End fetching = choice();
-        map(opcode(fetching));
+        map(opcode(choice()));
         fixedRows();
         microcode();
         keptRow();
+        clocks();
         illegal();
     }
 
@@ -96,8 +97,8 @@ final class ControlSheet {
     private End interruptNow() {
         Component base = drawing.not(1, 36, 58, "Not CB");
         End page = following(WhatFollowsSheet.PREFIX_PAGE);
-        drawing.wire(page, WiredDrawing.group(address, 1), 128, 106, 33, 26);
-        drawing.branch(33, 60, page, drawing.end(base, "in"));
+        drawing.wire(page, WiredDrawing.group(address, 1), 128, 106, 34, 26);
+        drawing.branch(34, 60, page, drawing.end(base, "in"));
         Component now = drawing.gate(AND, 2, false, 44, 54, "Interrupt");
         drawing.wire(drawing.input(Net.INTERRUPT_READY, 0, 54), drawing.end(now, "in0"));
         drawing.wire(drawing.end(base, "out"), drawing.end(now, "in1"), 42);
@@ -112,9 +113,8 @@ final class ControlSheet {
         drawing.branch(67, 76, fetching, drawing.output(Net.FETCHING, OUTPUTS, 76));
         End opcode = drawing.end(choice, "Y");
         drawing.wire(opcode, WiredDrawing.group(address, 0));
-        Component kept = drawing.register(Net.OPCODE.width(), 22, 8, "Kept opcode");
-        drawing.branch(21, 24, opcode, drawing.end(kept, "D"));
-        drawing.wire(drawing.end(kept, "Q"), drawing.end(choice, "D0"), 37, 4, 11);
+        drawing.branch(21, 24, opcode, drawing.end(keptOpcode, "D"));
+        drawing.wire(drawing.end(keptOpcode, "Q"), drawing.end(choice, "D0"), 37, 4, 11);
         return opcode;
     }
 
@@ -146,7 +146,7 @@ final class ControlSheet {
         drawing.branch(90, 24, number, drawing.end(store, "A"));
         End stored = drawing.end(store, "Q");
         drawing.wire(stored, drawing.output(Net.STORE, OUTPUTS, 42));
-        drawing.branch(134, 42, stored, following(Net.STORE.text()), 80, 94);
+        drawing.branch(138, 42, stored, following(Net.STORE.text()), 80, 94);
     }
 
     private Component microcodeRom(String contents, int top, String label) {
@@ -161,20 +161,29 @@ final class ControlSheet {
         Component sum = drawing.place(ADDER, 104, 58, Map.of(WIDTH, ROW_WIDTH), "Row + 1");
         drawing.branch(88, 24, drawing.end(row, "Y"), drawing.end(sum, "A"));
         drawing.wire(drawing.end(step, "out"), drawing.end(sum, "B"), 102);
-        Component kept = drawing.register(ROW_WIDTH, 114, 60, "Next row");
-        drawing.wire(drawing.end(sum, "S"), drawing.end(kept, "D"));
-        drawing.wire(drawing.end(kept, "Q"), rowOf(GO_ON), 129, 53, 75);
-        drawing.attachTunnel(following(Net.CLK.text()), Net.CLK);
-        drawing.attachTunnel(following(Net.CLEAR.text()), Net.CLEAR);
+        drawing.wire(drawing.end(sum, "S"), drawing.end(nextRow, "D"));
+        drawing.wire(drawing.end(nextRow, "Q"), rowOf(GO_ON), 129, 53, 75);
+    }
+
+    /** The clock and the clear, along the lower edge and up to the three that remember. */
+    private void clocks() {
+        End clear = drawing.input(Net.CLEAR, 0, 112);
+        End clock = drawing.input(Net.CLK, 0, 118);
+        drawing.wire(clear, drawing.end(nextRow, "CLR"), 132, 68);
+        drawing.wire(clock, drawing.end(nextRow, "CLK"), 134, 66);
+        drawing.branch(30, 112, clear, drawing.end(keptOpcode, "CLR"));
+        drawing.branch(32, 118, clock, drawing.end(keptOpcode, "CLK"));
+        drawing.branch(100, 112, clear, following(Net.CLEAR.text()));
+        drawing.branch(98, 118, clock, following(Net.CLK.text()));
     }
 
     /** The light, and the pause of the simulation: both after the edge, so what passes by before it never stops it. */
     private void illegal() {
         End illegal = following(WhatFollowsSheet.ILLEGAL);
-        Component pause = drawing.place(BreakpointTypes.BREAKPOINT, 148, 95,
+        Component pause = drawing.place(BreakpointTypes.BREAKPOINT, 156, 95,
                 Map.of(WIDTH, 1, StandardComponentTypes.VALUE, "1"), "Pauses the simulation");
         drawing.wire(illegal, drawing.end(pause, "in"));
-        Component light = drawing.place(LED, 137, 91, Map.of(), "Illegal instruction");
-        drawing.branch(138, 96, illegal, drawing.end(light, "in"));
+        Component light = drawing.place(LED, 143, 91, Map.of(), "Illegal instruction");
+        drawing.branch(144, 96, illegal, drawing.end(light, "in"));
     }
 }

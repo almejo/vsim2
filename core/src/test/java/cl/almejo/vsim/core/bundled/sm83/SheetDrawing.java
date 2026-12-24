@@ -5,8 +5,6 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.BUS_
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.CONSTANT;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.GROUPS;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.MUX;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_ENTRANCE;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_EXIT;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.VALUE;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
@@ -18,10 +16,7 @@ import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,11 +25,8 @@ import java.util.Map;
  */
 final class SheetDrawing {
 
-    private static final int TUNNEL_WIRE = 2;
-
     private final CircuitBuilder builder;
     private final Map<End, WireTree> trees = new LinkedHashMap<>();
-    private final Map<Net, List<Component>> exits = new EnumMap<>(Net.class);
 
     /** One pin of one placed part. */
     record End(Component component, int pinIndex) {
@@ -148,20 +140,6 @@ final class SheetDrawing {
 
     int rowOf(End end) {
         return location(end).y();
-    }
-
-    /** The entrance of the tunnel of {@code net}, its wire end at the point, after all its exits. */
-    End tunnelFrom(Net net, int x, int y) {
-        Component entrance = builder.placeByPin(TUNNEL_ENTRANCE, new GridPoint(x, y), 0, Rotation.R0,
-                Map.of("name", net.text()), "");
-        exits.get(net).forEach(exit -> builder.link(entrance, 0, exit, 0));
-        return new End(entrance, 0);
-    }
-
-    /** An exit of the tunnel of {@code net} right at {@code target}. */
-    void tunnelTo(Net net, End target) {
-        exits.computeIfAbsent(net, ignored -> new ArrayList<>()).add(builder.attach(target.component(),
-                target.pinIndex(), TUNNEL_EXIT, Map.of("name", net.text()), "", TUNNEL_WIRE));
     }
 
     private GridPoint location(End end) {

@@ -173,6 +173,27 @@ final class CoreComparison {
         });
     }
 
+    /** A cycle whose edge makes IRQ {@code requests}, as one that writes to IF does: it moves with the outputs. */
+    void cycleThatAsksAtItsEdge(int before, int requests) {
+        this.busReleased = false;
+        driveBoth(Net.INTERRUPT_REQUESTS, before);
+        driveBoth(Net.DMA, 0);
+        driveBoth(Net.RST, 0);
+        settle();
+        compareOutputs();
+        write(core);
+        write(parts);
+        state = null;
+        driveBoth(Net.CLK, 1);
+        engine.runUntil(engine.now() + 1);
+        driveBoth(Net.INTERRUPT_REQUESTS, requests);
+        settle();
+        cycles++;
+        compareRegisters();
+        driveBoth(Net.CLK, 0);
+        settle();
+    }
+
     private void cycle(int requests, boolean busReleased, boolean reset, Runnable whileTheClockIsHigh) {
         this.busReleased = busReleased;
         driveBoth(Net.INTERRUPT_REQUESTS, requests);

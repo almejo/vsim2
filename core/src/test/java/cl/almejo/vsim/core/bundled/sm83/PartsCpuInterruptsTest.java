@@ -136,6 +136,24 @@ class PartsCpuInterruptsTest {
         assertThat(returnAddresses).contains(loop.subroutine(), loop.callReturn(), loop.start());
     }
 
+    /** What a write to IF does: IRQ moves with the outputs of the edge, and counts before the next instruction. */
+    @Test
+    void aRequestThatComesWithTheOutputsOfAnEdgeIsServedBeforeTheNextInstruction() {
+        Loop loop = loadCallLoop();
+        for (int request = 1; request <= ALL_REQUESTS; request <<= 1) {
+            runPast(loop.start());
+            cycles(loop.callReturn() - loop.start());
+            runPast(loop.callReturn());
+            int before = taken.size();
+            COMPARISON.cycleThatAsksAtItsEdge(0, request);
+            assertThat(COMPARISON.state().instruction().address()).isEqualTo(loop.start());
+            pending = request;
+            cycles(DISPATCH_CYCLES);
+            assertThat(taken).as("request %d", request).hasSize(before + 1);
+            assertThat(taken.getLast()).isEqualTo(new Taken(request, loop.start() + 1));
+        }
+    }
+
     @Test
     void aRequestThatLastsOneCycleIsServedOnlyIfAnInstructionBeginsThen() {
         Loop loop = loadCallLoop();

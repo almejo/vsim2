@@ -1,7 +1,5 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_ENTRANCE;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_EXIT;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
 import cl.almejo.vsim.core.component.standard.ConstantValue;
@@ -17,17 +15,18 @@ import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Draws a sheet with its wires in sight: parts placed by their top-left corner and wires that run by the lanes they are
- * given, every one declared as an intended join. Only the clock and the clear reach the registers by tunnels.
+ * given, every one declared as an intended join.
  */
 final class WiredDrawing {
 
-    private static final int TUNNEL_WIRE = 2;
+    /** How far under a register its clear and its clock run. */
+    private static final int CLEAR_DROP = 2;
+    private static final int CLOCK_DROP = 4;
     private static final String REGISTER_CLEAR = "CLR";
     private static final String REGISTER_CLOCK = "CLK";
 
@@ -36,8 +35,6 @@ final class WiredDrawing {
     }
 
     private final CircuitBuilder builder;
-    /** The first tunnel of each name, the one the others are joined to. */
-    private final Map<Net, Component> tunnels = new EnumMap<>(Net.class);
 
     WiredDrawing(String title) {
         builder = new CircuitBuilder(title);
@@ -54,11 +51,6 @@ final class WiredDrawing {
 
     End input(Net net, int x, int y) {
         return input(net.text(), net.width(), x, y);
-    }
-
-    /** An input pin that goes nowhere but into the tunnel of its name. */
-    void inputByTunnel(Net net, int x, int y) {
-        tunnel(input(net, x, y), TUNNEL_ENTRANCE, net);
     }
 
     /** An output pin of the sheet whose wire ends at ({@code x}, {@code y}). */
@@ -104,26 +96,29 @@ final class WiredDrawing {
         return place(StandardComponentTypes.DECODER, left, top, Map.of("inputBits", inputBits), label);
     }
 
-    /** A register on the rising edge, with its clock and its clear by tunnels. */
+    /** A register on the rising edge; {@link #clocks} brings its clock and its clear. */
     Component register(int width, int left, int top, String label) {
-        Component register = place(StandardComponentTypes.REGISTER, left, top,
+        return place(StandardComponentTypes.REGISTER, left, top,
                 Map.of(WIDTH, width, StandardComponentTypes.TRIGGER, StandardParameters.RISING), label);
-        attachTunnel(end(register, REGISTER_CLEAR), Net.CLEAR);
-        attachTunnel(end(register, REGISTER_CLOCK), Net.CLK);
-        return register;
     }
 
-    /** The exit of the tunnel of {@code net} right at a pin. */
-    void attachTunnel(End end, Net net) {
-        tunnel(end, TUNNEL_EXIT, net);
+    /**
+     * Takes the clear and the clock to {@code registers}, one above the other: each goes by a column at their left and
+     * leaves it under every register. The first register is the farthest from the inputs.
+     */
+    void clocks(End clear, int clearColumn, End clock, int clockColumn, Component... registers) {
+        for (int index = 0; index < registers.length; index++) {
+            fromColumn(clear, clearColumn, end(registers[index], REGISTER_CLEAR), CLEAR_DROP, index == 0);
+            fromColumn(clock, clockColumn, end(registers[index], REGISTER_CLOCK), CLOCK_DROP, index == 0);
+        }
     }
 
-    private void tunnel(End end, String typeId, Net net) {
-        Component tunnel = builder.attach(end.component(), end.pin(), typeId, Map.of("name", net.text()), "",
-                TUNNEL_WIRE);
-        Component first = tunnels.computeIfAbsent(net, ignored -> tunnel);
-        if (first != tunnel) {
-            builder.link(first, 0, tunnel, 0);
+    private void fromColumn(End source, int column, End pin, int drop, boolean first) {
+        int row = builder.pin(pin.component(), pin.pin()).y() + drop;
+        if (first) {
+            wire(source, pin, column, row);
+        } else {
+            branch(column, row, source, pin);
         }
     }
 

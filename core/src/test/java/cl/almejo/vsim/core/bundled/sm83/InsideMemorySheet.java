@@ -42,6 +42,8 @@ final class InsideMemorySheet {
     /** The row of the address's wire, straight to the first comparator. */
     private static final int ADDRESS_ROW = 10;
     private static final int OUTPUTS = 130;
+    /** The column of the pin CLK of the RAM. */
+    private static final int MEMORY_CLOCK = 81;
 
     private final WiredDrawing drawing = new WiredDrawing(SHEET.title());
     private final End address = drawing.input(Net.ADDRESS, 0, ADDRESS_ROW);
@@ -64,8 +66,6 @@ final class InsideMemorySheet {
         drawing.explain(0, -4,
                 "FF80 to FFFE is a small RAM inside the CPU, and FFFF is the register that enables each interrupt.",
                 "An access to them never goes out to the bus.");
-        drawing.inputByTunnel(Net.CLK, 0, 94);
-        drawing.inputByTunnel(Net.CLEAR, 0, 100);
         End above = compare(8, LAST_OUTSIDE, "Above FF7F?", "A>B");
         End isEnable = compare(24, Sm83HighRam.INTERRUPT_ENABLE_ADDRESS, "Is it FFFF?", "A=B");
         End inside = inside(above, isEnable);
@@ -74,6 +74,10 @@ final class InsideMemorySheet {
         Component enable = enable(writes, isEnable);
         drawing.branch(64, 68, writes, drawing.end(memory, "WE"));
         answer(memory, enable, isEnable);
+        End clock = drawing.input(Net.CLK, 0, 102);
+        drawing.wire(drawing.input(Net.CLEAR, 0, 96), drawing.end(enable, "CLR"));
+        drawing.wire(clock, drawing.end(enable, "CLK"));
+        drawing.branch(MEMORY_CLOCK, 102, clock, drawing.end(memory, "CLK"));
     }
 
     /** One answer of a comparator between the address and {@code other}. */
@@ -121,7 +125,6 @@ final class InsideMemorySheet {
         drawing.branch(4, ADDRESS_ROW, address, drawing.end(word, "bus"));
         drawing.wire(WiredDrawing.group(word, 0), drawing.end(memory, "A"));
         drawing.wire(result, drawing.end(memory, "D"));
-        drawing.attachTunnel(drawing.end(memory, "CLK"), Net.CLK);
         return memory;
     }
 
@@ -129,7 +132,7 @@ final class InsideMemorySheet {
     private Component enable(End writes, End isEnable) {
         Component enable = drawing.register(Net.DATA.width(), 98, 72, "Interrupt enable");
         drawing.branch(10, 58, result, drawing.end(enable, "D"));
-        Component stores = drawing.gate(AND, 2, false, 80, 86, "Writes FFFF");
+        Component stores = drawing.gate(AND, 2, false, 90, 86, "Writes FFFF");
         drawing.wire(writes, drawing.end(stores, "in0"), 64);
         drawing.branch(31, 28, isEnable, drawing.end(stores, "in1"));
         drawing.wire(drawing.end(stores, "out"), drawing.end(enable, "EN"));

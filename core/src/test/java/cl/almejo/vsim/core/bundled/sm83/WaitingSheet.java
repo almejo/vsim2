@@ -55,17 +55,17 @@ final class WaitingSheet {
         drawing.explain(0, -6, "HALT waits until anybody asks for an interrupt, and STOP until the buttons do.",
                 "If somebody asks already and IME is 0, HALT does not wait and the next fetch does not move PC:"
                 + " the «HALT bug».");
-        drawing.inputByTunnel(Net.CLK, 0, 84);
-        drawing.inputByTunnel(Net.CLEAR, 0, 90);
         Component waits = drawing.gate(OR, 2, false, 82, 14, "Waits");
-        halted(waits);
-        stopped(waits);
+        Component halted = halted(waits);
+        Component stopped = stopped(waits);
         drawing.wire(drawing.end(waits, "out"), drawing.output(Net.WAITING, OUTPUTS, 16));
         End atOnce = haltRightAfterEnabling();
-        holds(bug(), atOnce);
+        Component noted = bug();
+        holds(drawing.end(noted, "Q"), atOnce);
+        drawing.clocks(drawing.input(Net.CLEAR, 0, 84), 52, drawing.input(Net.CLK, 0, 90), 54, halted, stopped, noted);
     }
 
-    private void halted(Component waits) {
+    private Component halted(Component waits) {
         Component wants = drawing.gate(OR, 2, false, 20, 10, "HALT");
         drawing.wire(halts, drawing.end(wants, "in1"));
         Component nobody = drawing.not(1, 24, 20, "Nobody asks");
@@ -78,9 +78,10 @@ final class WaitingSheet {
         End mode = drawing.end(halted, "Q");
         drawing.wire(mode, drawing.end(waits, "in0"));
         drawing.branch(64, 14, mode, drawing.end(wants, "in0"), 6, 16);
+        return halted;
     }
 
-    private void stopped(Component waits) {
+    private Component stopped(Component waits) {
         Component buttons = drawing.splitter(Net.INTERRUPT_REQUESTS.width(), BUTTONS, 6, 32);
         drawing.wire(drawing.input(REQUESTS, Net.INTERRUPT_REQUESTS.width(), 0, 32), drawing.end(buttons, "bus"));
         Component released = drawing.not(1, 16, 31, "No buttons");
@@ -95,6 +96,7 @@ final class WaitingSheet {
         End mode = drawing.end(stopped, "Q");
         drawing.wire(mode, drawing.end(waits, "in1"), 78);
         drawing.branch(72, 33, mode, drawing.end(still, "in0"), 26, 30);
+        return stopped;
     }
 
     /** The fetch of a HALT right after EI with a request waiting holds PC at once. */
@@ -107,7 +109,7 @@ final class WaitingSheet {
     }
 
     /** HALT with somebody asking and IME at 0: one fetch later it holds PC. */
-    private End bug() {
+    private Component bug() {
         Component happens = drawing.gate(AND, 3, false, 44, 50, "HALT bug");
         drawing.branch(10, 50, halts, drawing.end(happens, "in0"));
         drawing.branch(12, 52, any, drawing.end(happens, "in1"));
@@ -116,7 +118,7 @@ final class WaitingSheet {
         drawing.wire(drawing.end(disabled, "out"), drawing.end(happens, "in2"), 40);
         Component noted = drawing.register(1, 56, 50, "Bug noted");
         drawing.wire(drawing.end(happens, "out"), drawing.end(noted, "D"));
-        return drawing.end(noted, "Q");
+        return noted;
     }
 
     private void holds(End bug, End atOnce) {

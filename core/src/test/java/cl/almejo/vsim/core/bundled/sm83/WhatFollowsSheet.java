@@ -58,18 +58,17 @@ final class WhatFollowsSheet {
         drawing.explain(0, -8,
                 "NEXT says what comes after this cycle. A conditional jump goes on only if its condition holds:",
                 "bits 4 and 3 of the opcode choose NZ, Z, NC or C, with the flags as they are before the edge.");
-        drawing.inputByTunnel(Net.CLK, 0, 54);
-        drawing.inputByTunnel(Net.CLEAR, 0, 60);
         End word = drawing.input(Net.STORE, 0, 10);
         Component fields = drawing.splitter(MicroField.HALF_WIDTH,
                 WiredDrawing.groupOf(MicroField.NEXT) + "|" + WiredDrawing.groupOf(MicroField.EFFECT), 6, 10);
         drawing.wire(word, drawing.end(fields, "bus"));
         Component next = drawing.decoder(MicroField.NEXT.width(), 20, 8, "What follows?");
         drawing.wire(WiredDrawing.group(fields, 0), drawing.end(next, "A"));
-        goesOn(next, condition());
-        prefixPage(next);
+        Component goesOn = goesOn(next, condition());
+        Component page = prefixPage(next);
         advances(next);
-        illegal(WiredDrawing.group(fields, 1));
+        Component illegal = illegal(WiredDrawing.group(fields, 1));
+        drawing.clocks(drawing.input(Net.CLEAR, 0, 64), 57, drawing.input(Net.CLK, 0, 70), 59, goesOn, page, illegal);
     }
 
     /** The line of the decoder for one value of NEXT. */
@@ -95,7 +94,7 @@ final class WhatFollowsSheet {
         return drawing.end(holds, "out");
     }
 
-    private void goesOn(Component next, End condition) {
+    private Component goesOn(Component next, End condition) {
         Component conditional = drawing.gate(AND, 2, false, 42, 14, "Jumps");
         drawing.wire(line(next, MicroSignals.Next.END_UNLESS_CONDITION), drawing.end(conditional, "in0"));
         drawing.wire(condition, drawing.end(conditional, "in1"), 39);
@@ -103,18 +102,19 @@ final class WhatFollowsSheet {
         drawing.wire(line(next, MicroSignals.Next.CONTINUE), drawing.end(any, "in0"), 49);
         drawing.wire(drawing.end(conditional, "out"), drawing.end(any, "in1"));
         drawing.wire(line(next, MicroSignals.Next.STAY), drawing.end(any, "in2"), 36, 22, 49);
-        remember(drawing.end(any, "out"), 14, "The instruction goes on", GOES_ON);
+        return remember(drawing.end(any, "out"), 14, "The instruction goes on", GOES_ON);
     }
 
-    private void prefixPage(Component next) {
-        remember(line(next, MicroSignals.Next.PREFIXED_FETCH), 30, "CB page", PREFIX_PAGE, 33, 26, 58);
+    private Component prefixPage(Component next) {
+        return remember(line(next, MicroSignals.Next.PREFIXED_FETCH), 30, "CB page", PREFIX_PAGE, 33, 26, 55);
     }
 
     /** A one-bit register with {@code source}, and the output of its name. */
-    private void remember(End source, int top, String label, String output, int... lanes) {
+    private Component remember(End source, int top, String label, String output, int... lanes) {
         Component register = drawing.register(1, 62, top, label);
         drawing.wire(source, drawing.end(register, "D"), lanes);
         drawing.wire(drawing.end(register, "Q"), drawing.output(output, 1, 80, top + 2));
+        return register;
     }
 
     private void advances(Component next) {
@@ -123,12 +123,12 @@ final class WhatFollowsSheet {
         drawing.wire(drawing.end(moves, "out"), drawing.output(ADVANCES, 1, 80, 45));
     }
 
-    private void illegal(End effect) {
+    private Component illegal(End effect) {
         Component isIllegal = drawing.place(COMPARATOR, 30, 48, Map.of(WIDTH, MicroField.EFFECT.width()), "Illegal?");
         drawing.wire(effect, drawing.end(isIllegal, "A"), 14);
         End illegal = drawing.constant(MicroField.EFFECT.width(), MicroSignals.Effect.ILLEGAL.ordinal(), 26, 54,
                 "Illegal");
         drawing.wire(illegal, drawing.end(isIllegal, "B"));
-        remember(drawing.end(isIllegal, "A=B"), 50, "Illegal instruction", ILLEGAL);
+        return remember(drawing.end(isIllegal, "A=B"), 50, "Illegal instruction", ILLEGAL);
     }
 }

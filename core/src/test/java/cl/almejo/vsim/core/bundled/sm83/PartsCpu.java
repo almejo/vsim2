@@ -17,7 +17,7 @@ import java.util.Map;
  *
  * <p>Its sheet has three boxes above and three below. Each signal has one vertical track in every gap between columns
  * where it has a pin, and one horizontal lane if it goes to more than one gap; the lanes run above, between and below
- * the boxes. The orders of the tracks and the lanes were searched for few crossings. Only CLK and CLR go by tunnels.
+ * the boxes. The orders of the tracks and the lanes were searched for few crossings.
  */
 final class PartsCpu {
 
@@ -31,15 +31,15 @@ final class PartsCpu {
     /** The tracks of each gap from left to right: before the first column, after each one and after the last. */
     private static final List<List<Net>> TRACKS = List.of(
             List.of(Net.WAITING, Net.INTERRUPT_ENABLE, Net.STORE, Net.DATA, Net.FLAGS, Net.FETCHING,
-                    Net.INTERRUPT_READY),
+                    Net.INTERRUPT_READY, Net.CLEAR, Net.CLK),
             List.of(Net.ACKNOWLEDGE, Net.INTERRUPT_READY, Net.WAITING, Net.VECTOR, Net.HOLD, Net.FETCHING,
                     Net.OPCODE, Net.RESULT, Net.CARRY, Net.STORE, Net.COMPUTE, Net.PAIR,
                     Net.SUM, Net.NEW_FLAGS, Net.LATCH, Net.PAIR_HL, Net.REGISTER_C,
-                    Net.STACK_POINTER),
+                    Net.STACK_POINTER, Net.CLEAR, Net.CLK),
             List.of(Net.STACK_POINTER, Net.ADDRESS, Net.ACCUMULATOR, Net.SUM, Net.LATCH, Net.REGISTER_C,
                     Net.PAIR_HL, Net.PAIR, Net.COMPUTE, Net.FETCHING, Net.REGISTER_MIDDLE,
                     Net.PROGRAM_COUNTER, Net.FLAGS, Net.KEPT_CARRY, Net.DMA, Net.RST,
-                    Net.REGISTER_LOW, Net.RESULT, Net.DATA, Net.DATA_IN),
+                    Net.REGISTER_LOW, Net.RESULT, Net.DATA, Net.DATA_IN, Net.CLEAR, Net.CLK),
             List.of(Net.NEW_FLAGS, Net.CARRY, Net.RESULT, Net.WAITING, Net.DATA, Net.ACKNOWLEDGE,
                     Net.INTERRUPT_ENABLE));
     /** The lanes from top to bottom, over the boxes, between them and under them. */
@@ -48,21 +48,21 @@ final class PartsCpu {
     private static final List<Net> LANES_BETWEEN = List.of(
             Net.STACK_POINTER, Net.LATCH, Net.NEW_FLAGS, Net.INTERRUPT_READY, Net.SUM);
     private static final List<Net> LANES_UNDER = List.of(Net.REGISTER_C, Net.PAIR_HL, Net.PAIR, Net.FETCHING,
-            Net.CARRY, Net.RESULT, Net.WAITING, Net.ACKNOWLEDGE);
+            Net.CARRY, Net.RESULT, Net.WAITING, Net.ACKNOWLEDGE, Net.CLEAR, Net.CLK);
 
     /** From one track or lane to the next. */
     private static final int STEP = 2;
     /** From a box to the tracks at its right. */
     private static final int AFTER_BOX = 4;
-    /** From the last track to the box at its right, with room for the tunnels of CLK and CLR. */
-    private static final int BEFORE_BOX = 11;
+    /** From the last track to the box at its right. */
+    private static final int BEFORE_BOX = 6;
     /** From a row of boxes to the lanes next to it, with room for the labels. */
     private static final int BESIDE_LANES = 6;
     /** The signals that come up to the ALU's lower edge, each on a row of its own under it. */
     private static final List<Net> UNDER_ALU = List.of(Net.FLAGS, Net.KEPT_CARRY);
     private static final int PIN_ROWS = 4;
     /** Each output of the bus is this much further than the one above, so their labels have room. */
-    private static final int OUTPUT_STAIR = 8;
+    private static final int OUTPUT_STAIR = 10;
 
     private final SheetDrawing drawing = new SheetDrawing(Sheet.CPU.title());
     private final Map<Sheet, Component> boxes = new EnumMap<>(Sheet.class);
@@ -138,11 +138,7 @@ final class PartsCpu {
         boxes.put(sheet, box);
         for (Net net : sheet.inputs()) {
             End end = new End(box, sheet.pinIndex(net));
-            if (net == Net.CLK || net == Net.CLEAR) {
-                drawing.tunnelTo(net, end);
-            } else {
-                target(net, end, column);
-            }
+            target(net, end, column);
         }
         for (Net net : sheet.outputs()) {
             sources.put(net, new Place(new End(box, sheet.pinIndex(net)), column + 1));
@@ -168,11 +164,9 @@ final class PartsCpu {
         Component clear = drawing.part(AND, column + 12, row + PIN_ROWS * nets.size() - 1, Map.of(), "clears");
         drawing.wire(sources.get(Net.RST).end(), drawing.end(clear, "in0"), column + 6);
         drawing.wire(clock, drawing.end(clear, "in1"), column + 6);
-        drawing.wire(clock, drawing.tunnelFrom(Net.CLK, column + 22, row + PIN_ROWS * (nets.size() + 1) + 3),
-                column + 6);
-        drawing.wire(drawing.end(clear, "out"),
-                drawing.tunnelFrom(Net.CLEAR, column + 22, drawing.rowOf(drawing.end(clear, "out"))));
-        drawing.text(column + 34, row + PIN_ROWS * nets.size() - 1, """
+        sources.put(Net.CLK, new Place(clock, 2));
+        sources.put(Net.CLEAR, new Place(drawing.end(clear, "out"), 2));
+        drawing.text(column, row + PIN_ROWS * (nets.size() + 2), """
                 RST clears the registers while CLK is 1: at once if it
                 is pressed then, at the next edge if CLK is 0.""");
     }

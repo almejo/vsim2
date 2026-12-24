@@ -54,8 +54,6 @@ final class PermissionSheet {
         drawing.explain(0, -6,
                 "IME at 1 lets interrupts start. EI acts one instruction late: it is noted for one cycle, and the next",
                 "fetch is what sets IME. DI and taking an interrupt clear it; RETI sets it.");
-        drawing.inputByTunnel(Net.CLK, 0, 50);
-        drawing.inputByTunnel(Net.CLEAR, 0, 56);
         Component noted = drawing.register(1, 8, 8, "EI noted");
         drawing.wire(drawing.input(ENABLE_LATER, 1, 0, 10), drawing.end(noted, "D"));
         Component acts = drawing.gate(AND, 2, false, 30, 10, "EI acts");
@@ -65,11 +63,17 @@ final class PermissionSheet {
         End justEnabled = drawing.end(acts, "out");
         drawing.wire(justEnabled, drawing.end(now, "in0"));
         drawing.branch(37, 12, justEnabled, drawing.output(JUST_ENABLED, 1, OUTPUTS, 31));
-        stored(drawing.end(now, "out"), drawing.end(now, "in1"));
+        Component stored = stored(drawing.end(now, "out"), drawing.end(now, "in1"));
+        End clear = drawing.input(Net.CLEAR, 0, 50);
+        End clock = drawing.input(Net.CLK, 0, 56);
+        drawing.wire(clear, drawing.end(stored, "CLR"));
+        drawing.wire(clock, drawing.end(stored, "CLK"));
+        drawing.branch(16, 50, clear, drawing.end(noted, "CLR"));
+        drawing.branch(18, 56, clock, drawing.end(noted, "CLK"));
     }
 
     /** IME after the edge; it goes back to {@code previous}, the OR of this cycle's one. */
-    private void stored(End now, End previous) {
+    private Component stored(End now, End previous) {
         Component keeps = drawing.gate(AND, 2, false, 58, 14, "Stays");
         drawing.wire(now, drawing.end(keeps, "in0"));
         drawing.branch(52, 14, now, drawing.output(NOW, 1, OUTPUTS, 7), 7);
@@ -85,5 +89,6 @@ final class PermissionSheet {
         End kept = drawing.end(stored, "Q");
         drawing.wire(kept, drawing.output(STORED, 1, OUTPUTS, 18));
         drawing.branch(100, 18, kept, previous, 4, 40);
+        return stored;
     }
 }

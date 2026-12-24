@@ -7,8 +7,6 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.GROU
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.MUX;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.REGISTER;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TRIGGER;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_ENTRANCE;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_EXIT;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.VALUE;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
@@ -22,7 +20,6 @@ import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
-import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.geometry.Rotation;
@@ -46,7 +43,6 @@ final class RoutedDrawing {
 
     private static final int BOX_WIDTH = 18;
     private static final int PIN_SPACING = 3;
-    private static final int TUNNEL_WIRE = 2;
 
     /** One pin of a part. */
     record Port(Component component, int pin) {
@@ -184,33 +180,6 @@ final class RoutedDrawing {
         for (Port target : targets) {
             router.join(source.component(), source.pin(), target.component(), target.pin());
         }
-    }
-
-    /** Joins by tunnels of {@code name}: for the clock and what else would tangle the sheet. */
-    void tunnel(String name, Port source, Port... targets) {
-        Component entrance = builder.attach(source.component(), source.pin(), TUNNEL_ENTRANCE,
-                Map.of("name", name), "", TUNNEL_WIRE);
-        for (Port target : targets) {
-            builder.link(entrance, 0, exitFor(name, target), 0);
-        }
-    }
-
-    /**
-     * The exit of a tunnel next to {@code target}. Under a part two exits would be squeezed side by side, so there they
-     * lie flat, to the left and one below the other, and a wire reaches the pin.
-     */
-    private Component exitFor(String name, Port target) {
-        GridPoint pin = builder.pin(target.component(), target.pin());
-        Bounds body = builder.registry().typeOf(target.component()).bounds(target.component());
-        if (pin.y() != body.y() + body.height()) {
-            return builder.attach(target.component(), target.pin(), TUNNEL_EXIT, Map.of("name", name), "",
-                    TUNNEL_WIRE);
-        }
-        int drop = name.equals(Net.CLEAR.text()) ? TUNNEL_WIRE : 2 * TUNNEL_WIRE + 1;
-        Component exit = builder.placeByPin(TUNNEL_EXIT, pin.translate(-2 * TUNNEL_WIRE, drop), 0, Rotation.R0,
-                Map.of("name", name), "");
-        router.join(exit, 0, target.component(), target.pin());
-        return exit;
     }
 
     /** Places a sheet of its own. */
