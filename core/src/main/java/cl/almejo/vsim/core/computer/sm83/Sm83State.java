@@ -16,9 +16,15 @@ import java.util.Objects;
  * @param problem     why it stopped, or {@code null} when there is no problem
  * @param instruction the instruction in progress and how far it went
  * @param progress    the private progress needed to resume in the middle of an instruction
+ * @param highRam     the high RAM and IE inside, {@code null} when the core has none («RAM alta interna» off)
+ * @param busDuringDmaAddress the address of the first access that needed the bus during DMA and was lost («Leer FF»),
+ *                    {@link #NO_ADDRESS} when none: a warning, not a stop
  */
 public record Sm83State(Registers registers, boolean ime, Mode mode, Sm83Problem problem, Instruction instruction,
-                        Progress progress) {
+                        Progress progress, Sm83HighRam highRam, int busDuringDmaAddress) {
+
+    /** A {@code busDuringDmaAddress} that means «none». */
+    public static final int NO_ADDRESS = -1;
 
     /**
      * The registers.
@@ -87,6 +93,12 @@ public record Sm83State(Registers registers, boolean ime, Mode mode, Sm83Problem
         public Progress {
             Objects.requireNonNull(lastAccess, "lastAccess");
         }
+    }
+
+    /** A state without high RAM and without a lost access. */
+    public Sm83State(Registers registers, boolean ime, Mode mode, Sm83Problem problem, Instruction instruction,
+                     Progress progress) {
+        this(registers, ime, mode, problem, instruction, progress, null, NO_ADDRESS);
     }
 
     public Sm83State {

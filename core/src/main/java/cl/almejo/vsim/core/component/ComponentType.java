@@ -188,6 +188,14 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
                 .isPresent()).orElse(true);
     }
 
+    /**
+     * Whether the form for values {@code rawValues} shows at least one parameter: a type whose parameters are all
+     * hidden (the Game Boy sound chip's listening controls) has nothing to configure.
+     */
+    public boolean offersParameters(Map<String, Object> rawValues) {
+        return parameters.stream().anyMatch(parameter -> isShown(parameter, rawValues));
+    }
+
     /** The parameter called {@code name}, empty when this type has none. */
     public Optional<ParameterSpec> parameterNamed(String name) {
         return parameters.stream().filter(parameter -> parameter.name().equals(name)).findFirst();

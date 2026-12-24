@@ -43,6 +43,7 @@ import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.netlist.PinRef;
 import cl.almejo.vsim.core.netlist.ProbeResolver;
+import cl.almejo.vsim.core.simulation.ChangeRequest;
 import cl.almejo.vsim.core.simulation.CircuitFlattener;
 import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
@@ -96,6 +97,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -193,6 +195,11 @@ public final class OpenDocument implements AutoCloseable {
     private boolean travelling;
     private final Listeners<Runnable> historySwitchListeners = new Listeners<>();
     private final Listeners<Runnable> speedListeners = new Listeners<>();
+    /** «Sonido continuo»: a heard sound part has its switch on. */
+    private volatile boolean steadySoundWanted;
+    /** A speed was picked by hand while «Sonido continuo» was on: it stays off until the switch is turned again. */
+    private volatile boolean steadySoundSetAside;
+    private final Listeners<Runnable> steadySoundListeners = new Listeners<>();
     /** The speed last handed to the engine; on a body place unused (the parent's engine is the one). */
     private double engineSpeedRequested;
     /** The working copies of the bodies opened from this document, by definition id (main document only). */
@@ -267,6 +274,7 @@ public final class OpenDocument implements AutoCloseable {
         this.simulation = new SimulationThread(new SimulationEngine());
         this.playbackFollower = new PlaybackFollower(simulation, this::followPlayback);
         simulation.setRewoundLiveValuesListener(this::followRewoundLiveValuesLater);
+        simulation.setSteadySoundListener(share -> SwingUtilities.invokeLater(this::fireSteadySound));
         document.addListener((changed, change) -> documentChanged(change));
         history.addListener(this::historyChanged);
         document.addProbeListener(() -> simulationAtRest().setProbes(simulationChannels()));
@@ -579,6 +587,11 @@ public final class OpenDocument implements AutoCloseable {
             }
             refusalListeners.fire(listener -> listener.accept(refusal));
         }
+    }
+
+    /** {@code part} as the simulation names it, for a request about it: under the context path in a body place. */
+    public String flatComponentId(ElementId part) {
+        return flatId(part);
     }
 
     /** {@code id} as the simulation names it: under the context path in a body place, as it is in a document. */
@@ -1042,6 +1055,21 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /**
+     * {@code listener} hears, on the simulation thread (so it never waits), the sound frames the circuit's sound parts
+     * make while the simulation runs, and in reverse while it plays backwards
+     * ({@link SimulationThread#setSoundListener}).
+     * Replaces the one set before; {@link #stopHearing} removes it.
+     */
+    public void setSoundListener(Consumer<Map<String, int[]>> listener) {
+        simulation.setSoundListener(listener);
+    }
+
+    /** Nobody hears the sound parts any more: what they make is dropped. */
+    public void stopHearing() {
+        simulation.setSoundListener(frames -> { });
+    }
+
+    /**
      * A click on an interactive part while simulating: an input event at the current time (also while paused, as a
      * step). On a Switch it is also an edit of its «Valor» (decided 2026-10-28), so Propiedades, the file and the
      * simulation agree: one undo step for a run of clicks on that switch ({@link SetSwitchValueCommand}).
@@ -1374,6 +1402,65 @@ public final class OpenDocument implements AutoCloseable {
         return body != null ? body.parent.simulationSpeed() : document.simulationSpeed();
     }
 
+    /**
+     * «Sonido continuo» wanted or not (the hearing says it on the EDT: the circuit is on screen and a sound part has
+     * its switch on). Turning it off forgets a speed picked by hand, so the next time it is on it holds again.
+     */
+    public void wantSteadySound(boolean wanted) {
+        if (body != null) {
+            body.parent.wantSteadySound(wanted);
+            return;
+        }
+        if (wanted == steadySoundWanted) {
+            return;
+        }
+        steadySoundWanted = wanted;
+        if (!wanted) {
+            steadySoundSetAside = false;
+        }
+        applySteadySound();
+    }
+
+    /** Whether «Sonido continuo» holds the speed now: wanted and not set aside by a speed picked by hand. */
+    public boolean steadySoundOn() {
+        OpenDocument circuit = circuit();
+        return circuit.steadySoundWanted && !circuit.steadySoundSetAside;
+    }
+
+    /** Whether the user picked a speed by hand while «Sonido continuo» was wanted. */
+    public boolean steadySoundSetAside() {
+        OpenDocument circuit = circuit();
+        return circuit.steadySoundWanted && circuit.steadySoundSetAside;
+    }
+
+    /** The share of real speed held now ({@link SimulationThread#steadySoundShare}); empty while off. */
+    public OptionalDouble steadySoundShare() {
+        return steadySoundOn() ? circuit().simulation.steadySoundShare() : OptionalDouble.empty();
+    }
+
+    /** The sound's reserve runs short: the steady share goes a step down. Any thread. */
+    public void soundReserveShort() {
+        circuit().simulation.soundReserveShort();
+    }
+
+    /** {@code listener} hears, on the EDT, each change of «Sonido continuo»: on, off, set aside or a new share. */
+    public void addSteadySoundListener(Runnable listener) {
+        circuit().steadySoundListeners.add(listener);
+    }
+
+    public void removeSteadySoundListener(Runnable listener) {
+        circuit().steadySoundListeners.remove(listener);
+    }
+
+    private void applySteadySound() {
+        simulation.setSteadySound(steadySoundWanted && !steadySoundSetAside);
+        fireSteadySound();
+    }
+
+    private void fireSteadySound() {
+        steadySoundListeners.fire(Runnable::run);
+    }
+
     /** Told after the circuit's speed changes by a choice, an undo or a redo (the speed selector follows it). */
     public void addSpeedListener(Runnable listener) {
         circuit().speedListeners.add(listener);
@@ -1421,6 +1508,10 @@ public final class OpenDocument implements AutoCloseable {
         if (body != null) {
             body.parent.setSpeed(unitsPerMillisecond);
             return;
+        }
+        if (steadySoundWanted && !steadySoundSetAside && unitsPerMillisecond != document.simulationSpeed()) {
+            steadySoundSetAside = true;
+            applySteadySound();
         }
         SetSimulationSpeedCommand.changing(document, unitsPerMillisecond).ifPresent(this::execute);
     }
@@ -1632,7 +1723,7 @@ public final class OpenDocument implements AutoCloseable {
      * while the simulation runs or searches ({@link SimulationThread#searchNetChange}); going back lets go of the held
      * push buttons first, as every rewind does.
      */
-    public void searchNetChange(NetChangeRequest request) {
+    public void searchNetChange(ChangeRequest request) {
         if (request.backward()) {
             releaseButtons();
         }
@@ -1640,7 +1731,7 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /** Stops the search {@code request} asked for, and no other ({@link SimulationThread#stopNetChangeSearch}). */
-    public void stopNetChangeSearch(NetChangeRequest request) {
+    public void stopNetChangeSearch(ChangeRequest request) {
         simulation.stopNetChangeSearch(request);
     }
 

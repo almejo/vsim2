@@ -51,6 +51,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
+import javax.swing.JViewport;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
@@ -59,6 +60,7 @@ import javax.swing.text.JTextComponent;
 import java.awt.Color;
 import java.awt.Container;
 import java.awt.KeyboardFocusManager;
+import java.awt.Point;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseWheelEvent;
@@ -385,6 +387,10 @@ public final class PropertiesPanel extends VerticalScrollPanel {
         }
         commitEdits();
         rebuild();
+        // another element's form starts at its top, not where the last one was scrolled to
+        if (getParent() instanceof JViewport viewport) {
+            viewport.setViewPosition(new Point(0, 0));
+        }
     }
 
     private void documentChanged(CircuitDocument document, DocumentChange change) {

@@ -356,6 +356,8 @@
       "delay" : 1,
       "link" : "",
       "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
       "width" : 8,
       "words" : "256",
       "write" : "clock"

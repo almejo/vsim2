@@ -94,4 +94,16 @@ class PropertiesScrollTest {
         inner.dispatchEvent(wheel);
         assertThat(scroll.getViewport().getViewPosition().y).isGreaterThan(before);
     }
+
+    @Test
+    void choosingAnotherComponentStartsItsFormAtTheTop() {
+        scroll.getViewport().setViewPosition(new java.awt.Point(0, 300));
+        assertThat(scroll.getViewport().getViewPosition().y).isPositive();
+
+        Component other = place(openDocument, StandardComponentTypes.BUFFER, 10, 0, Map.of());
+        selection.select(other.id());
+        layOutTree(scroll);
+
+        assertThat(scroll.getViewport().getViewPosition().y).isZero();
+    }
 }

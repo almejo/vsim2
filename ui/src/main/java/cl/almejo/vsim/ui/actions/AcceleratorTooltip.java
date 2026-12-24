@@ -156,7 +156,10 @@ public final class AcceleratorTooltip {
         return key == null ? "" : KeyNames.describe(key);
     }
 
-    private static String withKey(Action action, String text) {
+    /**
+     * {@code text} with the key of {@code action} after it, if it has one: for a tooltip that is not the action's own.
+     */
+    public static String withKey(Action action, String text) {
         KeyStroke key = ShownAcceleratorItem.acceleratorOf(action);
         return key == null ? text : Messages.format("tooltip.withKey", text, KeyNames.describe(key));
     }

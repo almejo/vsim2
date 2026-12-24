@@ -17,7 +17,8 @@ import java.util.Map;
 
 /**
  * A Núcleo Game Boy with a real VSim ROM (0000–7FFF) and RAM (8000–FFFF) on its bus and the same clock, driven by hand:
- * the clock, RST and IRQ are input pins the test sets. {@link #edge()} is one machine cycle.
+ * the clock, RST, IRQ and DMA are input pins the test sets, and «videoA» is a second driver on A, in Z until a test
+ * plays the video's DMA with it. {@link #edge()} is one machine cycle.
  */
 final class GameBoyRig {
 
@@ -65,13 +66,17 @@ final class GameBoyRig {
         FlatComponent cpu = holder.part(CPU, StandardComponentTypes.GAME_BOY_CORE, cpuParameters);
         components.add(cpu);
         for (Map.Entry<String, Integer> source : List.of(Map.entry("clk", 1), Map.entry("rst", 1),
-                Map.entry("irq", 5))) {
+                Map.entry("irq", 5),
+                Map.entry("dma", 1))) {
             components.add(input(source.getKey(), source.getValue(), "0"));
         }
         List<FlatPinRef> clock = new ArrayList<>(List.of(new FlatPinRef("clk", 0), holder.pin(cpu, "CLK")));
         nets.add(new FlatNet("rst", List.of(new FlatPinRef("rst", 0), holder.pin(cpu, "RST")), 1, false));
         nets.add(new FlatNet("irq", List.of(new FlatPinRef("irq", 0), holder.pin(cpu, "IRQ")), 5, false));
-        List<FlatPinRef> address = new ArrayList<>(List.of(holder.pin(cpu, "A")));
+        nets.add(new FlatNet("dma", List.of(new FlatPinRef("dma", 0), holder.pin(cpu, "DMA")), 1, false));
+        nets.add(new FlatNet("boot", List.of(holder.pin(cpu, "BOOT")), 1, false));
+        components.add(input("videoA", 16, "0"));
+        List<FlatPinRef> address = new ArrayList<>(List.of(holder.pin(cpu, "A"), new FlatPinRef("videoA", 0)));
         List<FlatPinRef> data = new ArrayList<>(List.of(holder.pin(cpu, "DI")));
         if (withMemories) {
             addMemories(components, nets, cpu, clock, address, data, program);
@@ -95,6 +100,7 @@ final class GameBoyRig {
         if (fighterValue >= 0) {
             engine.setInput("fighter", Value.of(8, fighterValue));
         }
+        engine.setInput("videoA", Value.highImpedance(16));
         engine.advance(SETTLE);
     }
 

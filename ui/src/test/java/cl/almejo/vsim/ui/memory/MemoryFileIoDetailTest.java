@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.memory;
 
+import cl.almejo.vsim.core.memory.MemoryFileEncoding;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,7 +30,8 @@ class MemoryFileIoDetailTest {
     @Test
     void aFailureWithOnlyOneSentenceUsesItAsItsDetail() throws Exception {
         Path notUtf8 = Files.write(directory.resolve("bad.hex"), new byte[]{(byte) 0xC3, (byte) 0x28});
-        assertThatThrownBy(() -> MemoryFileIo.read(notUtf8)).isInstanceOfSatisfying(MemoryFileIo.Unreadable.class,
+        assertThatThrownBy(() -> MemoryFileIo.load(notUtf8, MemoryFileEncoding.TEXT))
+                .isInstanceOfSatisfying(MemoryFileIo.Unreadable.class,
                 unreadable -> assertThat(unreadable.detail()).isEqualTo(unreadable.getMessage()));
     }
 }

@@ -53,9 +53,9 @@ public final class ExampleChecks {
 
     /**
      * The block control inputs that may stay unconnected because they take a rest value (spec M7 §2.1: Cin = 0,
-     * EN = 1, CLR = LD = 0, the D of a counter that never loads, a ROM's CS = 1, a Terminal's or Teclado's CLR = 0), by
-     * block type and pin name, and the 7-segment displays' bus input (the examples feed their displays bit by bit). Any
-     * other input alone on its net is a problem.
+     * EN = 1, CLR = LD = 0, the D of a counter that never loads, a ROM's CS = 1, a Terminal's or Teclado's CLR = 0, a
+     * Game Boy core's IRQ and DMA = 0), by block type and pin name, and the 7-segment displays' bus input (the
+     * examples feed their displays bit by bit). Any other input alone on its net is a problem.
      */
     private static final Map<String, Set<String>> RESTING_PINS = Map.ofEntries(
             Map.entry(StandardComponentTypes.ADDER, Set.of("Cin")),
@@ -67,10 +67,21 @@ public final class ExampleChecks {
             Map.entry(StandardComponentTypes.TERMINAL, Set.of("CLR")),
             Map.entry(StandardComponentTypes.PIXEL_SCREEN, Set.of("WE", "CLR", "INI")),
             Map.entry(StandardComponentTypes.KEYBOARD, Set.of("CLR")),
-            Map.entry(StandardComponentTypes.GAME_BOY_CORE, Set.of("IRQ")),
+            Map.entry(StandardComponentTypes.GAME_BOY_CORE, Set.of("IRQ", "DMA")),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)),
             Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE,
                     Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)));
+
+    /**
+     * The Game Boy chips' outputs that let the bus go (Z): what each answers on the core's DI, and A, which the core
+     * releases while the video copies its sprites (DMA) and the video then drives.
+     */
+    private static final Map<String, Set<String>> GAME_BOY_BUS_PINS = Map.of(
+            StandardComponentTypes.GAME_BOY_CORE, Set.of("A"),
+            StandardComponentTypes.GAME_BOY_VIDEO, Set.of("A", "DI"),
+            StandardComponentTypes.GAME_BOY_SYSTEM, Set.of("DI"),
+            StandardComponentTypes.GAME_BOY_SOUND, Set.of("DI"),
+            StandardComponentTypes.GAME_BOY_CARTRIDGE, Set.of("DI"));
 
     private ExampleChecks() {
     }
@@ -221,7 +232,8 @@ public final class ExampleChecks {
     private static boolean allSharedBusOutputs(CircuitDocument document, ComponentTypeRegistry registry,
                                                Netlist netlist, Net net) {
         List<PinRef> outputs = net.pins().stream().filter(pin -> spec(document, registry, pin).isDriver()).toList();
-        boolean allMemories = outputs.stream().allMatch(pin -> {
+        List<PinRef> memories = outputs.stream().filter(pin -> !isGameBoyBusPin(document, registry, pin)).toList();
+        boolean allMemories = memories.stream().allMatch(pin -> {
             String typeId = document.component(pin.componentId()).orElseThrow().typeId();
             return (StandardComponentTypes.ROM.equals(typeId) || StandardComponentTypes.RAM.equals(typeId))
                     && "Q".equals(spec(document, registry, pin).name());
@@ -229,9 +241,15 @@ public final class ExampleChecks {
         if (!allMemories) {
             return false;
         }
-        List<Optional<Net>> selects = outputs.stream()
+        List<Optional<Net>> selects = memories.stream()
                 .map(pin -> chipSelectNet(document, registry, netlist, pin)).toList();
-        return selects.stream().allMatch(Optional::isPresent) && selects.stream().distinct().count() == outputs.size();
+        return selects.stream().allMatch(Optional::isPresent) && selects.stream().distinct().count() == memories.size();
+    }
+
+    /** A Game Boy chip's output on the shared bus: it is in Z unless the chip is the one answering or driving. */
+    private static boolean isGameBoyBusPin(CircuitDocument document, ComponentTypeRegistry registry, PinRef pin) {
+        String typeId = document.component(pin.componentId()).orElseThrow().typeId();
+        return GAME_BOY_BUS_PINS.getOrDefault(typeId, Set.of()).contains(spec(document, registry, pin).name());
     }
 
     /** The net of the CS pin of the memory that {@code dataOutput} belongs to, when something drives it. */

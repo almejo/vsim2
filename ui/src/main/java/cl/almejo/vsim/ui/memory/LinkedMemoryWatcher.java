@@ -5,7 +5,7 @@ import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.memory.MemoryContents;
-import cl.almejo.vsim.core.memory.MemoryFile;
+import cl.almejo.vsim.core.memory.MemoryFileEncoding;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -61,7 +61,7 @@ public final class LinkedMemoryWatcher {
         Map<ElementId, LinkedFileProblem> before = Map.copyOf(problems);
         Set<ElementId> linked = new HashSet<>();
         for (Component component : document.document().components()) {
-            if (MemoryTypes.kindOf(component.typeId()).isEmpty()) {
+            if (!MemoryTypes.carriesContents(component.typeId())) {
                 continue;
             }
             Optional<Path> file = MemoryLinkPaths.linkedFile(component, document.path());
@@ -132,9 +132,10 @@ public final class LinkedMemoryWatcher {
         settling.remove(id);
         seen.put(id, now.get());
         try {
-            MemoryFile read = MemoryFileIo.read(file);
+            MemoryFileIo.Loaded read = MemoryFileIo.load(file, encodingOf(component));
+            read.checkFits(component, document.registry().typeOf(component));
             problems.remove(id);
-            reloadIfChanged(component, read.contents());
+            reloadIfChanged(component, read);
         } catch (RuntimeException exception) {
             // not seen: the file is tried again at the next poll, and the problem shows meanwhile
             LOGGER.warn("Could not reload the memory {} from {}", id.value(), file, exception);
@@ -147,11 +148,21 @@ public final class LinkedMemoryWatcher {
         }
     }
 
-    private void reloadIfChanged(Component component, MemoryContents read) {
+    /** A file is read the way it was when it was linked, so a binary one stays binary and a text one text. */
+    private static MemoryFileEncoding encodingOf(Component component) {
+        return switch (String.valueOf(component.parameters().getOrDefault(MemoryTypes.SOURCE_FORMAT, ""))) {
+            case MemoryTypes.SOURCE_FORMAT_BINARY -> MemoryFileEncoding.BINARY;
+            case MemoryTypes.SOURCE_FORMAT_TEXT -> MemoryFileEncoding.TEXT;
+            default -> MemoryFileEncoding.AUTO;
+        };
+    }
+
+    private void reloadIfChanged(Component component, MemoryFileIo.Loaded read) {
         String stored = String.valueOf(component.parameters().getOrDefault(MemoryTypes.CONTENTS, ""));
-        if (!MemoryContents.decode(stored).equals(read)) {
-            document.execute(MemoryLinks.changing(document, component, Map.of(MemoryTypes.CONTENTS, read.encode()),
-                    "command.reloadMemory"));
+        if (!MemoryContents.decode(stored).equals(read.contents())) {
+            Map<String, Object> changes = new HashMap<>(read.sourceParameters());
+            changes.put(MemoryTypes.CONTENTS, read.contents().encode());
+            document.execute(MemoryLinks.changing(document, component, changes, "command.reloadMemory"));
         }
     }
 

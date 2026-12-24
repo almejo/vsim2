@@ -28,6 +28,9 @@ import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
@@ -144,6 +147,52 @@ class ProblemsReaderTest {
     }
 
     @Test
+    void aGameBoySystemsProblemsAreWarningsOnThePart() {
+        Component system = fixture.place(StandardComponentTypes.GAME_BOY_SYSTEM, 0, 0);
+        publish(0, GameBoySystemProblem.of(system.id().value(), GameBoySystemProblem.Cause.UNDEFINED_RESET),
+                GameBoySystemProblem.of(system.id().value(), GameBoySystemProblem.Cause.UNDEFINED_ACCESS));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("GAME_BOY_SYSTEM_UNDEFINED_RESET", "GAME_BOY_SYSTEM_UNDEFINED_ACCESS");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(system.id().value());
+        assertThat(problems.get(1).message()).contains("RD or WR");
+    }
+
+    @Test
+    void aGameBoySoundsProblemsAreWarningsOnThePart() {
+        Component sound = fixture.place(StandardComponentTypes.GAME_BOY_SOUND, 0, 0);
+        publish(0, GameBoySoundProblem.of(sound.id().value(), GameBoySoundProblem.Cause.UNDEFINED_DIVIDER),
+                GameBoySoundProblem.of(sound.id().value(), GameBoySoundProblem.Cause.UNDEFINED_ACCESS));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("GAME_BOY_SOUND_UNDEFINED_DIVIDER", "GAME_BOY_SOUND_UNDEFINED_ACCESS");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(sound.id().value());
+        assertThat(problems.get(0).message()).contains("DIV");
+    }
+
+    @Test
+    void aGameBoyVideosProblemsAreWarningsOnThePartWithTheAddress() {
+        Component video = fixture.place(StandardComponentTypes.GAME_BOY_VIDEO, 0, 0);
+        publish(0, GameBoyVideoProblem.of(video.id().value(), GameBoyVideoProblem.Cause.BLOCKED_ACCESS, 0x8010),
+                GameBoyVideoProblem.of(video.id().value(), GameBoyVideoProblem.Cause.DMA_UNANSWERED, 0xC003));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("GAME_BOY_VIDEO_BLOCKED_ACCESS", "GAME_BOY_VIDEO_DMA_UNANSWERED");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(video.id().value());
+        assertThat(problems.get(0).message()).contains("8010");
+        assertThat(problems.get(1).message()).contains("C003");
+    }
+
+    @Test
     void aStoppedGameBoyCoreIsAnErrorAndAnUndefinedClockAWarning() {
         Component core = fixture.place(StandardComponentTypes.GAME_BOY_CORE, 0, 0);
         publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.CONFLICT_READ, 0x0150),
@@ -168,6 +217,27 @@ class ProblemsReaderTest {
 
         assertThat(problem.message()).contains("at address C000").contains("\"unanswered-read\"")
                 .contains("\"read-ff\"").doesNotContain("«");
+    }
+
+    @Test
+    void theBusUsedDuringDmaIsAnErrorWithItsAddressAndALostOneAWarning() {
+        Component core = fixture.place(StandardComponentTypes.GAME_BOY_CORE, 0, 0);
+        publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.BUS_DURING_DMA, 0xFFFF));
+
+        ProblemView stopped = ProblemsReader.read(fixture.source()).problems().getFirst();
+
+        assertThat(stopped.kind()).isEqualTo("GAME_BOY_CORE_BUS_DURING_DMA");
+        assertThat(stopped.warning()).isFalse();
+        assertThat(stopped.message()).contains("at address FFFF").contains("\"internal-high-ram\"")
+                .contains("\"read-ff\"").doesNotContain("«");
+
+        publish(0, GameBoyCoreProblem.of(core.id().value(), GameBoyCoreProblem.Cause.BUS_DURING_DMA_LOST, 0xC000));
+
+        ProblemView lost = ProblemsReader.read(fixture.source()).problems().getFirst();
+
+        assertThat(lost.kind()).isEqualTo("GAME_BOY_CORE_BUS_DURING_DMA_LOST");
+        assertThat(lost.warning()).isTrue();
+        assertThat(lost.message()).contains("at address C000");
     }
 
     @Test

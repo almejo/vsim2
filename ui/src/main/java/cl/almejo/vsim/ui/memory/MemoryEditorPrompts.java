@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.memory;
 
+import cl.almejo.vsim.core.memory.MemoryFileEncoding;
 import cl.almejo.vsim.core.memory.MemoryFileFormat;
 
 import java.nio.file.Path;
@@ -18,6 +19,11 @@ public interface MemoryEditorPrompts {
     }
 
     Optional<Path> chooseImport();
+
+    /** {@link #chooseImport} with the format the user picked; the file is detected unless this is overridden. */
+    default Optional<ChosenFile> chooseImportFile() {
+        return chooseImport().map(file -> new ChosenFile(file, MemoryFileEncoding.AUTO));
+    }
 
     /**
      * A file to save and its format, chosen among the formats that can write. {@code titleKey} is the bundle key of

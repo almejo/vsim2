@@ -16,6 +16,9 @@ import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
 import cl.almejo.vsim.core.simulation.TunnelProblem;
@@ -66,6 +69,51 @@ class ProblemTextTest {
                 + "respondió a su lectura en 1234 (DI en Z). RST = 1 en un flanco lo hace partir de nuevo");
         Messages.initialize(Locale.ENGLISH);
         assertThat(ProblemText.describe(problem, document, registry)).contains("CPU", "1234", "nobody answered");
+    }
+
+    @Test
+    void everyCauseOfAGameBoyVideoHasItsOwnTextWithTheNameAndTheAddressInBothLanguages() {
+        Component video = place(StandardComponentTypes.GAME_BOY_VIDEO, 0, 20, "PPU");
+        for (Locale locale : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            Messages.initialize(locale);
+            List<String> texts = new ArrayList<>();
+            for (GameBoyVideoProblem.Cause cause : GameBoyVideoProblem.Cause.values()) {
+                texts.add(ProblemText.describe(GameBoyVideoProblem.of(video.id().value(), cause, 0x8123), document,
+                        registry));
+            }
+            assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("PPU")
+                    && text.contains("8123") && !text.contains("gameBoyVideo."));
+        }
+    }
+
+    @Test
+    void everyCauseOfAGameBoySystemHasItsOwnTextWithTheNameInBothLanguages() {
+        Component system = place(StandardComponentTypes.GAME_BOY_SYSTEM, 0, 20, "SYS");
+        for (Locale locale : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            Messages.initialize(locale);
+            List<String> texts = new ArrayList<>();
+            for (GameBoySystemProblem.Cause cause : GameBoySystemProblem.Cause.values()) {
+                texts.add(ProblemText.describe(GameBoySystemProblem.of(system.id().value(), cause), document,
+                        registry));
+            }
+            assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("SYS")
+                    && !text.contains("gameBoySystem."));
+        }
+    }
+
+    @Test
+    void everyCauseOfAGameBoySoundHasItsOwnTextWithTheNameInBothLanguages() {
+        Component sound = place(StandardComponentTypes.GAME_BOY_SOUND, 0, 20, "SND");
+        for (Locale locale : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            Messages.initialize(locale);
+            List<String> texts = new ArrayList<>();
+            for (GameBoySoundProblem.Cause cause : GameBoySoundProblem.Cause.values()) {
+                texts.add(ProblemText.describe(GameBoySoundProblem.of(sound.id().value(), cause), document,
+                        registry));
+            }
+            assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("SND")
+                    && !text.contains("gameBoySound."));
+        }
     }
 
     @Test

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.ui.stepping.CpuButtonsExtension;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.ActionIcons;
 import cl.almejo.vsim.ui.icons.Icons;
@@ -103,6 +104,12 @@ class ApplicationExtensionsTest {
     void theBusGroupsRowsAreAmongTheExtensions() {
         assertThat(Application.editorExtensions(service, SwingLibraryDialogs.INSTANCE))
                 .hasAtLeastOneElementOfType(GroupsExtension.class);
+    }
+
+    @Test
+    void theCpuPartsButtonsAreAmongTheExtensions() {
+        assertThat(Application.editorExtensions(service, SwingLibraryDialogs.INSTANCE))
+                .hasAtLeastOneElementOfType(CpuButtonsExtension.class);
     }
 
     @Test

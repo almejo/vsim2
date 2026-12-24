@@ -1,0 +1,64 @@
+package cl.almejo.vsim.ui.tools;
+
+import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.ui.canvas.CpuButtons;
+import cl.almejo.vsim.ui.gameboy.GameBoySoundControls;
+import cl.almejo.vsim.ui.paint.CpuButtonsFace;
+import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.GameBoySoundFace;
+
+import java.awt.geom.Point2D;
+import java.util.Optional;
+
+/**
+ * The controls drawn on a part's face that a plain click works: the listening controls of a «Sonido Game Boy» and the
+ * buttons of any CPU part, found by its painter.
+ */
+final class FaceControls {
+
+    /**
+     * The control under the pointer.
+     *
+     * @param works              whether a click on it does something (an off button does not)
+     * @param keepsTheDialogShut whether a quick second click on it is one more click, never the part's dialog
+     * @param click              what a click does
+     */
+    record Face(boolean works, boolean keepsTheDialogShut, Runnable click) {
+    }
+
+    private FaceControls() {
+    }
+
+    /** The control of {@code component}'s face at {@code gridPosition}; empty when there is none. */
+    static Optional<Face> at(ToolContext context, Component component, Point2D gridPosition) {
+        Optional<CpuButtonsPainter> cpu = context.cpuButtonsPainter(component);
+        if (cpu.isPresent()) {
+            return CpuButtons.controlAt(cpu.get(), context.openDocument(), component, gridPosition,
+                    context.viewport().zoom()).map(control -> cpuButton(context, component, cpu.get(), control));
+        }
+        return GameBoySoundControls.controlAt(context, component, gridPosition)
+                .map(control -> soundControl(context, component, control));
+    }
+
+    /** Works the control at {@code gridPosition}; true when there was one, whether it did something or not. */
+    static boolean click(ToolContext context, Component component, Point2D gridPosition) {
+        Optional<Face> face = at(context, component, gridPosition);
+        face.filter(Face::works).ifPresent(found -> found.click().run());
+        return face.isPresent();
+    }
+
+    static boolean keepsTheDialogShut(ToolContext context, Component component, Point2D gridPosition) {
+        return at(context, component, gridPosition).map(Face::keepsTheDialogShut).orElse(false);
+    }
+
+    private static Face cpuButton(ToolContext context, Component component, CpuButtonsPainter painter,
+                                  CpuButtonsFace.Control control) {
+        boolean works = CpuButtons.offReasonOn(painter, context.openDocument(), context.displayedSnapshot(),
+                component, control).isEmpty();
+        return new Face(works, true, () -> context.pressCpuButton(component, control));
+    }
+
+    private static Face soundControl(ToolContext context, Component component, GameBoySoundFace.Control control) {
+        return new Face(true, false, () -> GameBoySoundControls.click(context.openDocument(), component, control));
+    }
+}

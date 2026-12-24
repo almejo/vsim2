@@ -24,11 +24,14 @@ import java.util.Set;
  * Teclado whose «↔» tab is dragged, at its new width); empty but for the canvas during such a drag.
  * {@code pieceContents} are the memory contents a component tab shows for the piece of «Valores de» instead of the
  * component's, by memory id (spec §6.6b); empty but for such a tab's canvas.
+ * {@code cpuButtons} is what the buttons of the CPU parts show; empty (none lit, none off) for exports, printing and
+ * previews, and on a canvas with no CPU part.
  */
 public record RenderState(CircuitDocument document, Netlist netlist, long netlistToken, SimulationSnapshot snapshot,
                           Set<ElementId> selection, double selectionDashPhase, double problemPulsePhase,
                           Set<ElementId> hiddenWires, PaintPolicy policy, Optional<ElementId> capturingPart,
-                          Map<ElementId, Component> previewedParts, Map<ElementId, String> pieceContents) {
+                          Map<ElementId, Component> previewedParts, Map<ElementId, String> pieceContents,
+                          Optional<CpuButtons> cpuButtons) {
 
     /** The {@code problemPulsePhase} of a frame without the glow under problem wires. */
     public static final double NO_PROBLEM_GLOW = Double.NaN;
@@ -39,6 +42,16 @@ public record RenderState(CircuitDocument document, Netlist netlist, long netlis
         Objects.requireNonNull(capturingPart, "capturingPart");
         previewedParts = Map.copyOf(previewedParts);
         pieceContents = Map.copyOf(pieceContents);
+        Objects.requireNonNull(cpuButtons, "cpuButtons");
+    }
+
+    /** A frame that says nothing of the CPU parts' buttons. */
+    public RenderState(CircuitDocument document, Netlist netlist, long netlistToken, SimulationSnapshot snapshot,
+                       Set<ElementId> selection, double selectionDashPhase, double problemPulsePhase,
+                       Set<ElementId> hiddenWires, PaintPolicy policy, Optional<ElementId> capturingPart,
+                       Map<ElementId, Component> previewedParts, Map<ElementId, String> pieceContents) {
+        this(document, netlist, netlistToken, snapshot, selection, selectionDashPhase, problemPulsePhase, hiddenWires,
+                policy, capturingPart, previewedParts, pieceContents, Optional.empty());
     }
 
     /** A frame that shows the component's own memory contents. */
@@ -58,10 +71,16 @@ public record RenderState(CircuitDocument document, Netlist netlist, long netlis
                 policy, capturingPart, Map.of());
     }
 
+    /** This frame with the CPU parts' buttons showing {@code buttons}. */
+    RenderState withCpuButtons(Optional<CpuButtons> buttons) {
+        return new RenderState(document, netlist, netlistToken, snapshot, selection, selectionDashPhase,
+                problemPulsePhase, hiddenWires, policy, capturingPart, previewedParts, pieceContents, buttons);
+    }
+
     /** This frame with the values of {@code other}. */
     RenderState withSnapshot(SimulationSnapshot other) {
         return new RenderState(document, netlist, netlistToken, other, selection, selectionDashPhase,
-                problemPulsePhase, hiddenWires, policy, capturingPart, previewedParts, pieceContents);
+                problemPulsePhase, hiddenWires, policy, capturingPart, previewedParts, pieceContents, cpuButtons);
     }
 
     /**
@@ -74,7 +93,7 @@ public record RenderState(CircuitDocument document, Netlist netlist, long netlis
                 && Double.compare(problemPulsePhase, other.problemPulsePhase) == 0
                 && hiddenWires.equals(other.hiddenWires) && policy.equals(other.policy)
                 && capturingPart.equals(other.capturingPart) && previewedParts.equals(other.previewedParts)
-                && pieceContents.equals(other.pieceContents);
+                && pieceContents.equals(other.pieceContents) && cpuButtons.equals(other.cpuButtons);
     }
 
     /** {@code component} as this frame paints it: its preview when a drag previews it, else itself. */

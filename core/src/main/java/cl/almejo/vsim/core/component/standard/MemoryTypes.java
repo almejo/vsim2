@@ -57,6 +57,15 @@ public final class MemoryTypes {
     public static final String CONTENTS = "contents";
     /** The linked file's path ("" when not linked), hidden and display only. */
     public static final String LINK = "link";
+    /**
+     * The name of the file the contents were last loaded or linked from ("" when none), hidden and display only: the
+     * face shows it under the title bar, and it survives saving and opening.
+     */
+    public static final String SOURCE = "source";
+    /** How that file was read: {@link #SOURCE_FORMAT_TEXT} or {@link #SOURCE_FORMAT_BINARY} ("" when not known). */
+    public static final String SOURCE_FORMAT = "source-format";
+    public static final String SOURCE_FORMAT_TEXT = "text";
+    public static final String SOURCE_FORMAT_BINARY = "binary";
 
     /** 24 address bits, like Logisim-evolution and Digital (memory spec §5). */
     public static final int MAXIMUM_ADDRESS_BITS = 24;
@@ -77,9 +86,12 @@ public final class MemoryTypes {
             List.of(BYTE_WRITES_NO, BYTE_WRITES_YES)).enabledWhen(WIDTH, 16, 32, 64);
     private static final ParameterSpec SHOW_CONTENTS_PARAMETER = ParameterSpec.choice(SHOW_CONTENTS,
             SHOW_CONTENTS_YES, List.of(SHOW_CONTENTS_YES, SHOW_CONTENTS_NO)).asDisplayOnly();
-    private static final ParameterSpec CONTENTS_PARAMETER = ParameterSpec.text(CONTENTS, "",
+    static final ParameterSpec CONTENTS_PARAMETER = ParameterSpec.text(CONTENTS, "",
             MemoryTypes::canonicalContents).asHidden();
-    private static final ParameterSpec LINK_PARAMETER = ParameterSpec.text(LINK, "").asHidden().asDisplayOnly();
+    static final ParameterSpec LINK_PARAMETER = ParameterSpec.text(LINK, "").asHidden().asDisplayOnly();
+    static final ParameterSpec SOURCE_PARAMETER = ParameterSpec.text(SOURCE, "").asHidden().asDisplayOnly();
+    static final ParameterSpec SOURCE_FORMAT_PARAMETER =
+            ParameterSpec.text(SOURCE_FORMAT, "").asHidden().asDisplayOnly();
 
     /**
      * The canonical text of the last few contents seen, so resolving a part's parameters (on every paint) stays cheap.
@@ -101,9 +113,11 @@ public final class MemoryTypes {
     static void register(ComponentTypeRegistry registry) {
         registry.register(memory(MemoryKind.RAM, List.of(WORDS_PARAMETER, WIDTH_PARAMETER, CONNECTION_PARAMETER,
                 DATA_PARAMETER, WRITE_PARAMETER, EDGE_PARAMETER, BYTE_WRITES_PARAMETER, SHOW_CONTENTS_PARAMETER,
-                StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER)));
+                StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER,
+                SOURCE_PARAMETER, SOURCE_FORMAT_PARAMETER)));
         registry.register(memory(MemoryKind.ROM, List.of(WORDS_PARAMETER, WIDTH_PARAMETER, CONNECTION_PARAMETER,
-                SHOW_CONTENTS_PARAMETER, StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER)));
+                SHOW_CONTENTS_PARAMETER, StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER,
+                SOURCE_PARAMETER, SOURCE_FORMAT_PARAMETER)));
     }
 
     private static ComponentType memory(MemoryKind kind, List<ParameterSpec> parameters) {
@@ -124,6 +138,30 @@ public final class MemoryTypes {
             return Optional.of(MemoryKind.ROM);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether a part of type {@code typeId} keeps contents, a link and a source file name like a memory does: the RAM
+     * and ROM, and the «Cartucho Game Boy» (its ROM image). They share the load, link and watch machinery; only the
+     * memories have words and a width.
+     */
+    public static boolean carriesContents(String typeId) {
+        return kindOf(typeId).isPresent() || StandardComponentTypes.GAME_BOY_CARTRIDGE.equals(typeId);
+    }
+
+    /** How many words of how many bits a part keeps contents in: what a file must fit in. */
+    public record Capacity(long words, int width) {
+    }
+
+    /**
+     * What a file must fit in for a part of type {@code typeId} with {@code resolved} parameters: a memory's words and
+     * width, or the biggest ROM image (bytes) for the cartridge.
+     */
+    public static Capacity capacityOf(String typeId, Map<String, Object> resolved) {
+        if (StandardComponentTypes.GAME_BOY_CARTRIDGE.equals(typeId)) {
+            return new Capacity(GameBoyCartridgeTypes.MAXIMUM_IMAGE_BYTES, GameBoyCartridgeTypes.IMAGE_WIDTH);
+        }
+        return new Capacity(words(resolved), (Integer) resolved.get(WIDTH));
     }
 
     /** «Palabras» of resolved parameters. */

@@ -22,6 +22,8 @@ final class Sm83Bench {
     final List<Sm83Access> accesses = new ArrayList<>();
     final List<Integer> interruptsTaken = new ArrayList<>();
     int interruptsRequested;
+    /** DMA: the bus belongs to somebody else, so the core may reach only its own high RAM. */
+    boolean busReleased;
 
     Sm83Bench() {
         this(Sm83Options.defaults());
@@ -42,7 +44,7 @@ final class Sm83Bench {
     }
 
     void cycle() {
-        core.cycle(bus, interruptsRequested);
+        core.cycle(bus, interruptsRequested, busReleased);
         accesses.add(core.lastAccess());
         interruptsTaken.add(core.interruptTaken());
     }

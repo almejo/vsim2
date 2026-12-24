@@ -51,7 +51,8 @@ class LinkedMemoryWatcherTest {
 
     private Component linkedRom(Path file, String contents) {
         return place(document, StandardComponentTypes.ROM, 0, 0,
-                Map.of(MemoryTypes.WORDS, "16", MemoryTypes.CONTENTS, contents, MemoryTypes.LINK, file.toString()));
+                Map.of(MemoryTypes.WORDS, "16", MemoryTypes.CONTENTS, contents, MemoryTypes.LINK, file.toString(),
+                        MemoryTypes.SOURCE_FORMAT, MemoryTypes.SOURCE_FORMAT_TEXT));
     }
 
     private MemoryContents contentsOf(Component component) {

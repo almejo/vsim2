@@ -63,6 +63,11 @@ import cl.almejo.vsim.ui.guides.GuidesExtension;
 import cl.almejo.vsim.ui.snap.SnapExtension;
 import cl.almejo.vsim.ui.karnaugh.KarnaughExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCoreExtension;
+import cl.almejo.vsim.ui.gameboy.GameBoyVideoExtension;
+import cl.almejo.vsim.ui.gameboy.GameBoyCartridgeExtension;
+import cl.almejo.vsim.ui.gameboy.GameBoySystemExtension;
+import cl.almejo.vsim.ui.gameboy.GameBoySoundExtension;
+import cl.almejo.vsim.ui.sound.PcmSinks;
 import cl.almejo.vsim.ui.pixels.PixelScreenExtension;
 import cl.almejo.vsim.ui.terminal.TerminalExtension;
 import cl.almejo.vsim.ui.wiring.BusPinMenuExtension;
@@ -102,6 +107,7 @@ import cl.almejo.vsim.ui.session.WindowState;
 import cl.almejo.vsim.ui.shortcuts.ShortcutEchoExtension;
 import cl.almejo.vsim.ui.shortcuts.ShortcutsExtension;
 import cl.almejo.vsim.ui.shortcuts.sheet.ShortcutSheetExtension;
+import cl.almejo.vsim.ui.stepping.CpuButtonsExtension;
 import cl.almejo.vsim.ui.stepping.StepExtension;
 import cl.almejo.vsim.ui.theme.TextFontManager;
 import cl.almejo.vsim.ui.theme.ThemeManager;
@@ -396,6 +402,12 @@ public final class Application {
         editorExtensions.add(new MemoryEditorExtension(memoryLauncher, memoryLinks));
         editorExtensions.add(new PixelScreenExtension()); // the pixel screen's tooltips and own palette
         editorExtensions.add(new GameBoyCoreExtension()); // the Game Boy core's face and legend in Propiedades
+        editorExtensions.add(new CpuButtonsExtension()); // the buttons on any CPU part's face: clicks, tooltips
+        editorExtensions.add(new GameBoyVideoExtension()); // the Game Boy video's face, legend and registers
+        editorExtensions.add(new GameBoySystemExtension()); // the Game Boy system's face and registers in Propiedades
+        // the Game Boy cartridge's face, file and registers in Propiedades, after the memories' (their watcher)
+        editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
+        editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
         editorExtensions.add(new TerminalExtension()); // Terminal windows, menus and sounds, after the memories
         // «Modo presentación»: last in Ver and at the end of the toolbar, before the icons and shortcuts
         editorExtensions.add(new FullScreenExtension());

@@ -143,7 +143,8 @@ final class LiveRepaint {
         return edge;
     }
 
-    private void repaintWhole() {
+    /** Something the frame shows besides the snapshot changed: everything is painted again. */
+    void repaintWhole() {
         paintedWhole = null; // until it is painted, every change asks for the same
         surface.repaintWhole();
     }

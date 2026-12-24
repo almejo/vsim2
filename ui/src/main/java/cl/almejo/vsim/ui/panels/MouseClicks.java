@@ -1,9 +1,11 @@
 package cl.almejo.vsim.ui.panels;
 
 import javax.swing.SwingUtilities;
+import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.util.function.Consumer;
 
 /** Listeners for «the mouse clicked or pressed here» that only forward to a {@link Runnable}, or only consume it. */
 public final class MouseClicks {
@@ -27,6 +29,16 @@ public final class MouseClicks {
             @Override
             public void mousePressed(MouseEvent event) {
                 listener.run();
+            }
+        };
+    }
+
+    /** Hands {@code listener} the place of each press of a mouse button on the component, whichever it is. */
+    public static MouseListener onPressAt(Consumer<Point> listener) {
+        return new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                listener.accept(event.getPoint());
             }
         };
     }

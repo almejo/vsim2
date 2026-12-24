@@ -1,7 +1,6 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.component.VisibleState;
-import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.Arrays;
@@ -34,7 +33,7 @@ final class ShownValues {
     private boolean conflict;
     private boolean conflictBefore;
     /** A part whose problems follow the simulation, not the wiring, changed what it shows in this reading. */
-    private boolean coreChanged;
+    private boolean problemsMoved;
     /** The live values after {@link #liveValuesSequence} inputs; only an input changes them. */
     private Map<String, Map<String, Object>> liveValues = Map.of();
     private long liveValuesSequence = -1;
@@ -64,11 +63,21 @@ final class ShownValues {
         }
     }
 
+    /** The sound the parts made since the last call (see {@link SimulationEngine#takeSound}). */
+    Map<String, int[]> takeSound() {
+        return engine.takeSound();
+    }
+
+    /** Throws away the sound made since the last call: what a walk without frames made. */
+    void discardSound() {
+        engine.discardSound();
+    }
+
     /** Reads the engine as it is now and says what changed since the last reading. */
     Difference read() {
         int netCount = readNets();
         int partCount = readParts();
-        if (conflict || conflictBefore || coreChanged) {
+        if (conflict || conflictBefore || problemsMoved) {
             readProblems();
         }
         return new Difference(Arrays.copyOf(changedNets, netCount), Arrays.copyOf(valuesBefore, netCount),
@@ -92,7 +101,10 @@ final class ShownValues {
         return count;
     }
 
-    /** Only a conflict or a Game Boy core moves the problems: the others are of the wiring, which stays. */
+    /**
+     * Only a conflict or a part with problems of its own ({@link ProblemSource}) moves the problems: the others are of
+     * the wiring, which stays.
+     */
     private void readProblems() {
         List<Problem> now = engine.problems();
         problems = now.equals(problems) ? problems : now;
@@ -100,11 +112,11 @@ final class ShownValues {
 
     private int readParts() {
         int count = 0;
-        coreChanged = false;
+        problemsMoved = false;
         for (int index = 0; index < parts.length; index++) {
             VisibleState state = parts[index].behavior.visibleState();
             if (state != states[index] && !state.equals(states[index])) {
-                coreChanged |= parts[index].behavior instanceof GameBoyCoreBehavior;
+                problemsMoved |= parts[index].behavior instanceof ProblemSource;
                 changedParts[count] = index;
                 statesBefore[count] = states[index];
                 states[index] = state;

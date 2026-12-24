@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
+import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.machine.MachineCopies;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
@@ -7,7 +8,6 @@ import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
-import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -41,7 +41,7 @@ final class ProblemPlaces {
             case ConnectivityProblem connectivity -> Optional.of(connectivity.elementId())
                     .filter(id -> !id.equals(ConnectivityProblem.NO_ELEMENT));
             case LinkedFileProblem linkedFile -> Optional.of(linkedFile.elementId());
-            case GameBoyCoreProblem core -> Optional.of(core.componentId());
+            case GameBoyPartProblem part -> Optional.of(part.componentId());
             case MachineProblem machine -> machine.instancePath()
                     .or(() -> MachineCopies.firstPathOf(root, machine.definitionId()));
         };

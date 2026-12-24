@@ -1,5 +1,10 @@
 package cl.almejo.vsim.core.component;
 
+import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
+import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
+import cl.almejo.vsim.core.computer.gameboy.GameBoyCartridge;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
@@ -111,7 +116,14 @@ public sealed interface VisibleState {
      * conflict), {@code resetUndefined} and {@code interruptsUndefined} (RST or IRQ not 0 or 1 at the last edge).
      */
     record GameBoyCoreState(Sm83State state, int changed, Sm83Access next, boolean clockUndefined,
-                            boolean resetUndefined, boolean interruptsUndefined) implements VisibleState {
+                            boolean resetUndefined, boolean interruptsUndefined, boolean busReleased,
+                            boolean dmaUndefined) implements VisibleState {
+
+        /** A state with the bus the core's own (no DMA) and DMA defined. */
+        public GameBoyCoreState(Sm83State state, int changed, Sm83Access next, boolean clockUndefined,
+                                boolean resetUndefined, boolean interruptsUndefined) {
+            this(state, changed, next, clockUndefined, resetUndefined, interruptsUndefined, false, false);
+        }
 
         /**
          * The registers whose change is lit, in the order of their bit in {@code changed}; the four flags of F
@@ -181,6 +193,61 @@ public sealed interface VisibleState {
         /** The bit of the interrupt the last cycle took, 0 when none. */
         public int interruptTaken() {
             return state.progress().interruptTaken();
+        }
+    }
+
+    /**
+     * A «Video Game Boy» as its painter and inspector show it: the video's whole {@code video} state after the last
+     * machine cycle (registers, LY, mode, DMA, VRAM and OAM shared, not copied), the {@code last} thing it did on its
+     * pins, and the interrupt requests of that cycle ({@code interrupts}: bit 0 frame, bit 1 line).
+     */
+    record GameBoyVideoPartState(GameBoyVideoEvent last, int interrupts, GameBoyVideoState video)
+            implements VisibleState {
+
+        public GameBoyVideoPartState {
+            Objects.requireNonNull(last, "last");
+            Objects.requireNonNull(video, "video");
+        }
+    }
+
+    /**
+     * A «Sistema Game Boy» as its painter shows it: the registers it keeps after the last cycle, the gamepad's bus
+     * as it is now ({@code buttons}, bit 0 right … bit 7 start, 1 = held) and what is wrong with the inputs:
+     * {@code clockUndefined} (CLK driven Z or in conflict), {@code resetUndefined} (RST at the last edge) and
+     * {@code accessUndefined} (A, RD or WR not 0 or 1 at the last edge: no access was made).
+     */
+    record GameBoySystemState(GameBoySystem.State registers, int buttons, boolean clockUndefined,
+                              boolean resetUndefined, boolean accessUndefined) implements VisibleState {
+
+        public GameBoySystemState {
+            Objects.requireNonNull(registers, "registers");
+        }
+    }
+
+    /**
+     * A «Cartucho Game Boy» as its painter shows it: where its banks are and what its registers hold after the last
+     * cycle, and what is wrong with its inputs ({@code clockUndefined}, {@code resetUndefined} at the last edge,
+     * {@code accessUndefined}: no access was made) or with its image ({@code noImage}: nothing is loaded).
+     */
+    record GameBoyCartridgeState(GameBoyCartridge.Shown shown, boolean clockUndefined, boolean resetUndefined,
+                                 boolean accessUndefined, boolean noImage) implements VisibleState {
+
+        public GameBoyCartridgeState {
+            Objects.requireNonNull(shown, "shown");
+        }
+    }
+
+    /**
+     * A «Sonido Game Boy» as its painter shows it: the chip as the last cycle left it (registers, channels, scopes) and
+     * what is wrong with the inputs: {@code clockUndefined} (CLK driven Z or in conflict), {@code resetUndefined} (RST
+     * at the last edge), {@code dividerUndefined} (DIV driven Z or in conflict) and {@code accessUndefined} (A, RD or
+     * WR not 0 or 1 at the last edge: no access was made).
+     */
+    record GameBoySoundState(GameBoySound.State sound, boolean clockUndefined, boolean resetUndefined,
+                             boolean dividerUndefined, boolean accessUndefined) implements VisibleState {
+
+        public GameBoySoundState {
+            Objects.requireNonNull(sound, "sound");
         }
     }
 

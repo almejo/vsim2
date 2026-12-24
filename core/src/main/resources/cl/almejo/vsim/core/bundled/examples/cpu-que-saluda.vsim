@@ -34,7 +34,9 @@
     "label" : "Núcleo",
     "parameters" : {
       "boot" : "from-zero",
+      "internal-high-ram" : "no",
       "show-bus" : true,
+      "show-buttons" : true,
       "show-registers" : true,
       "unanswered-read" : "stop"
     }
@@ -51,6 +53,8 @@
       "delay" : 1,
       "link" : "",
       "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
       "width" : 8,
       "words" : "65536"
     }
@@ -69,6 +73,8 @@
       "edge" : "rising",
       "link" : "",
       "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
       "width" : 8,
       "words" : "65536",
       "write" : "clock"
