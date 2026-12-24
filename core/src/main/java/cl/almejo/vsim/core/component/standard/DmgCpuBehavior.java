@@ -12,6 +12,7 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoOutput;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Bus;
+import cl.almejo.vsim.core.computer.sm83.Sm83Options;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
@@ -69,6 +70,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     /** Rough bytes of a state besides the VRAM and OAM pages it does not share: most are the sound's scopes. */
     private static final long STATE_BYTES = 3_000;
 
+    private final Sm83Options options;
     private final CoreCycle core;
     private final VideoCycle video = new VideoCycle();
     private final GameBoySystem system = new GameBoySystem();
@@ -77,6 +79,8 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     private final Answer answer = new Answer();
     private int buttons;
     private boolean resetUndefined;
+    /** The chip goes on from the one it replaces ({@link #adoptStateFrom}): it does not start again. */
+    private boolean adopted;
     /** What A, DO and D were last given, so an edge drives only those that changed. */
     private int drivenAddress = UNKNOWN;
     private int drivenDataOut = UNKNOWN;
@@ -84,16 +88,32 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     private VisibleState visibleState;
 
     DmgCpuBehavior(Map<String, Object> parameters) {
-        core = new CoreCycle(DmgCpuTypes.coreOptions(parameters));
+        options = DmgCpuTypes.coreOptions(parameters);
+        core = new CoreCycle(options);
         system.reset(false);
     }
 
     @Override
     public void initialize(BehaviorContext context) {
-        clock.start(context);
+        if (!adopted) {
+            clock.start(context);
+            core.announce(0, false);
+        }
+        adopted = false;
         buttons = GameBoyBusPins.numberOf(context, BUTTONS);
-        core.announce(0, false);
         drive(context, 0);
+    }
+
+    /**
+     * «Cara» changes the part's size and nothing of what it does: the chip goes on where it was. With another
+     * «Lectura sin respuesta» it is another chip, and starts again.
+     */
+    @Override
+    public void adoptStateFrom(Behavior previous) {
+        if (previous instanceof DmgCpuBehavior chip && chip.options.equals(options)) {
+            restoreState(chip.saveState());
+            adopted = true;
+        }
     }
 
     /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */

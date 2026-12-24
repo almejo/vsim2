@@ -198,6 +198,11 @@ final class CrossPaneContext implements ToolContext {
     }
 
     @Override
+    public void showInProperties(Component component, String section) {
+        owner.showInProperties(component, section);
+    }
+
+    @Override
     public void showNotice(String text) {
         owner.showNotice(text);
     }

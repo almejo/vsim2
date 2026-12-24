@@ -8,6 +8,7 @@ import cl.almejo.vsim.ui.canvas.CpuButtons;
 import cl.almejo.vsim.ui.gameboy.GameBoySoundControls;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.FaceChoicePainter;
 import cl.almejo.vsim.ui.paint.FaceChoicePainter.Choice;
 import cl.almejo.vsim.ui.paint.GameBoySoundFace;
 import cl.almejo.vsim.ui.paint.PartTransform;
@@ -19,8 +20,8 @@ import java.util.Optional;
 
 /**
  * The controls drawn on a part's face that a plain click works: the buttons of a CPU part and the listening controls of
- * a part that sounds, and the places of a face that choose something (the rows of the «DMG-CPU»). All are found by the
- * part's painter, and a part may have the three.
+ * a part that sounds, and the places of a face that choose something (the rows of the «DMG-CPU») or show a section of
+ * «Propiedades» (its summaries). All are found by the part's painter, and a part may have them all.
  */
 final class FaceControls {
 
@@ -44,16 +45,23 @@ final class FaceControls {
                         context.viewport().zoom()).map(control -> cpuButton(context, component, painter, control)))
                 .or(() -> GameBoySoundControls.controlAt(context, component, gridPosition)
                         .map(control -> soundControl(context, component, control)))
-                .or(() -> choiceAt(context, component, gridPosition)
-                        .map(choice -> faceChoice(context, component, choice)));
+                .or(() -> placeAt(context, component, gridPosition));
     }
 
-    private static Optional<Choice> choiceAt(ToolContext context, Component component, Point2D gridPosition) {
-        return context.faceChoicePainter(component).flatMap(painter -> {
-            ComponentType type = context.openDocument().registry().typeOf(component);
-            return painter.choiceAt(type, component.parameters(), component.orientation(),
-                    PartTransform.toLocal(type, component, gridPosition));
-        });
+    /** The place of the face at {@code gridPosition} that chooses a value or shows a section of «Propiedades». */
+    private static Optional<Face> placeAt(ToolContext context, Component component, Point2D gridPosition) {
+        return context.faceChoicePainter(component)
+                .flatMap(painter -> placeAt(context, component, painter, gridPosition));
+    }
+
+    private static Optional<Face> placeAt(ToolContext context, Component component, FaceChoicePainter painter,
+                                          Point2D gridPosition) {
+        ComponentType type = context.openDocument().registry().typeOf(component);
+        Point2D local = PartTransform.toLocal(type, component, gridPosition);
+        return painter.choiceAt(type, component.parameters(), component.orientation(), local)
+                .map(choice -> faceChoice(context, component, choice))
+                .or(() -> painter.propertiesSectionAt(type, component.parameters(), component.orientation(), local)
+                        .map(section -> propertiesSection(context, component, section)));
     }
 
     /** Works the control at {@code gridPosition}; true when there was one, whether it did something or not. */
@@ -76,6 +84,13 @@ final class FaceControls {
 
     private static Face faceChoice(ToolContext context, Component component, Choice choice) {
         return new Face(true, true, () -> choose(context.openDocument(), component, choice));
+    }
+
+    private static Face propertiesSection(ToolContext context, Component component, String section) {
+        return new Face(true, true, () -> {
+            context.selection().select(component.id());
+            context.showInProperties(component, section);
+        });
     }
 
     /** One undo step that sets the choice's parameter; none when the part already has that value. */

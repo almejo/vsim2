@@ -5,7 +5,6 @@ import cl.almejo.vsim.core.component.standard.DmgCpuTypes;
 import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.io.CircuitFormat;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;

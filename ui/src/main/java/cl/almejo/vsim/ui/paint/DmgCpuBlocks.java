@@ -13,7 +13,8 @@ import java.awt.geom.Rectangle2D;
 
 /**
  * The four blocks of the «DMG-CPU»'s face, each drawn by the loose part's own face at the block's top left corner,
- * with what the chip adds beside it: IME, the video's twelve registers, IE and the eight buttons.
+ * with what the chip adds beside it: IME, the video's twelve registers, IE and the eight buttons. A narrow video or
+ * system block («Completa») leaves out the column at its right, the registers and the buttons' panel.
  */
 final class DmgCpuBlocks {
 
@@ -39,15 +40,15 @@ final class DmgCpuBlocks {
     }
 
     /** Paints {@code block} of {@code width} pixels with its top left corner at the graphics' origin. */
-    static void paint(Graphics2D graphics, DmgCpuFace.Block block, DmgCpuState shown, Listening listening,
+    static void paint(Graphics2D graphics, DmgCpuBlock block, DmgCpuState shown, Listening listening,
                       double width, ColorScheme scheme) {
         Graphics2D content = (Graphics2D) graphics.create();
         try {
             switch (block) {
                 case CORE -> core(content, shown, width, scheme);
-                case VIDEO -> video(content, shown.video(), scheme);
+                case VIDEO -> video(content, shown.video(), width, scheme);
                 case SOUND -> GameBoySoundFace.paintBlock(content, shown.sound(), listening, width, scheme);
-                case SYSTEM -> system(content, shown, scheme);
+                case SYSTEM -> system(content, shown, width, scheme);
             }
         } finally {
             content.dispose();
@@ -62,8 +63,19 @@ final class DmgCpuBlocks {
                 enabled ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_RIGHT, false);
     }
 
-    private static void video(Graphics2D graphics, GameBoyVideoPartState video, ColorScheme scheme) {
+    /** Whether a block {@code width} pixels across has room for the column at its right. */
+    private static boolean hasSideColumn(double width) {
+        return width >= SIDE_LEFT + SIDE_WIDTH;
+    }
+
+    private static void video(Graphics2D graphics, GameBoyVideoPartState video, double width, ColorScheme scheme) {
         GameBoyVideoFace.paint(graphics, video, scheme);
+        if (hasSideColumn(width)) {
+            registers(graphics, video, scheme);
+        }
+    }
+
+    private static void registers(Graphics2D graphics, GameBoyVideoPartState video, ColorScheme scheme) {
         PartPanels.panel(graphics, new Rectangle2D.Double(SIDE_LEFT, 0, SIDE_WIDTH, VIDEO_PANEL_HEIGHT),
                 Messages.text("gameBoyCore.face.registers"), scheme);
         for (int address = GameBoyVideoRegisters.FIRST; address <= GameBoyVideoRegisters.LAST; address++) {
@@ -76,12 +88,14 @@ final class DmgCpuBlocks {
         }
     }
 
-    private static void system(Graphics2D graphics, DmgCpuState shown, ColorScheme scheme) {
+    private static void system(Graphics2D graphics, DmgCpuState shown, double width, ColorScheme scheme) {
         graphics.translate(0, -GameBoySystemFace.TIMER_TOP);
-        GameBoySystemFace.paintContent(graphics, shown.system(), scheme);
+        GameBoySystemFace.paintContentInBlock(graphics, shown.system(), scheme);
         Sm83HighRam highRam = shown.core().state().highRam();
         GameBoySystemFace.paintEnabledColumn(graphics, highRam == null ? 0 : highRam.interruptEnable(), scheme);
-        control(graphics, shown.system(), scheme);
+        if (hasSideColumn(width)) {
+            control(graphics, shown.system(), scheme);
+        }
     }
 
     private static void control(Graphics2D graphics, GameBoySystemState system, ColorScheme scheme) {

@@ -1855,6 +1855,11 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     }
 
     @Override
+    public void showInProperties(Component component, String section) {
+        host.showInProperties(component, section);
+    }
+
+    @Override
     public void captureKeyboard(Component component) {
         host.captureKeyboard(component);
     }

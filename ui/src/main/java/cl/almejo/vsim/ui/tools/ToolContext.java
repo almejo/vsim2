@@ -196,6 +196,13 @@ public interface ToolContext {
         return Optional.empty();
     }
 
+    /**
+     * Shows the part of «Propiedades» that {@code section} names for {@code component}, already selected, bringing the
+     * panel into sight; hosts without a right panel ignore it.
+     */
+    default void showInProperties(Component component, String section) {
+    }
+
     /** A click on a button of a CPU part's face that works. */
     default void pressCpuButton(Component component, CpuButtonsFace.Control control) {
     }

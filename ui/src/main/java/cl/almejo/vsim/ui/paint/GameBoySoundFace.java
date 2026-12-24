@@ -95,7 +95,7 @@ public final class GameBoySoundFace {
     private static final double TOGGLE_MARGIN = 5;
     private static final double SWITCH_TEXT_LEFT = TOGGLE_MARGIN * 2 + TOGGLE_WIDTH;
     private static final double SWITCH_FIRST_ROW = 10;
-    private static final double SWITCH_SECOND_ROW = 21;
+    private static final double SWITCH_LINE_STEP = 11;
     private static final double NAME_ROW = 8;
     /** A block's switch goes under its five rows: the four channels and the whole part. */
     private static final double BLOCK_SWITCH_TOP = 5 * CHANNEL_STEP;
@@ -146,7 +146,7 @@ public final class GameBoySoundFace {
                     PainterSupport.ALIGN_CENTER, false);
             status(block, shown, listening, scheme);
             channels(block, shown.sound(), listening, CONTENT_WIDTH, scheme);
-            continuousRow(block, switchBox(), listening, scheme);
+            continuousRow(block, switchBox(), SWITCH_FIRST_ROW, listening, scheme);
         } finally {
             block.dispose();
         }
@@ -184,10 +184,19 @@ public final class GameBoySoundFace {
             wholePart(rows, shown.sound(), listening, width, powerLine(shown, scheme), scheme);
             Rectangle2D box = blockSwitch(width);
             box.setRect(box.getX(), box.getY() + FIRST_CHANNEL_TOP, box.getWidth(), box.getHeight());
-            continuousRow(rows, box, listening, scheme);
+            continuousRow(rows, box, blockSwitchRow(listening), listening, scheme);
         } finally {
             rows.dispose();
         }
+    }
+
+    /**
+     * Where the first line of a block's switch goes, from its top: the middle of the row, or above it to leave room for
+     * the second line, the pair then in the middle.
+     */
+    private static double blockSwitchRow(Listening listening) {
+        boolean twoLines = listening.continuous() && GameBoySoundTexts.continuousDrop().isPresent();
+        return twoLines ? (SWITCH_HEIGHT - SWITCH_LINE_STEP) / 2 : SWITCH_HEIGHT / 2;
     }
 
     /** Where the switch of a block {@code width} pixels across is, from the block's top left corner. */
@@ -338,7 +347,7 @@ public final class GameBoySoundFace {
     }
 
     /** The «Sonido continuo» row: the switch and, when on, the share it sounds at (and where it came down from). */
-    private static void continuousRow(Graphics2D graphics, Rectangle2D box, Listening listening,
+    private static void continuousRow(Graphics2D graphics, Rectangle2D box, double firstRow, Listening listening,
                                       ColorScheme scheme) {
         boolean on = listening.continuous();
         Color accent = scheme.wireOne();
@@ -348,7 +357,7 @@ public final class GameBoySoundFace {
         graphics.setColor(on ? accent : PainterSupport.withAlpha(scheme.text(), DIM_ALPHA));
         graphics.draw(box);
         RoundRectangle2D toggle = new RoundRectangle2D.Double(box.getX() + TOGGLE_MARGIN,
-                box.getY() + SWITCH_FIRST_ROW - TOGGLE_HEIGHT / 2, TOGGLE_WIDTH, TOGGLE_HEIGHT, TOGGLE_HEIGHT,
+                box.getY() + firstRow - TOGGLE_HEIGHT / 2, TOGGLE_WIDTH, TOGGLE_HEIGHT, TOGGLE_HEIGHT,
                 TOGGLE_HEIGHT);
         if (on) {
             graphics.fill(toggle);
@@ -361,13 +370,13 @@ public final class GameBoySoundFace {
                 TOGGLE_HEIGHT - 4));
         String first = GameBoySoundTexts.continuous(on);
         double room = box.getWidth() - SWITCH_TEXT_LEFT - TOGGLE_MARGIN;
-        PartPanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + SWITCH_FIRST_ROW,
+        PartPanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + firstRow,
                 PartPanels.fitted(graphics, first, PartPanels.SMALL_SIZE, false, room),
                 on ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         Optional<String> second = on ? GameBoySoundTexts.continuousDrop() : Optional.empty();
         Color dropColor = PartPanels.readable(scheme.warning(), scheme);
         second.ifPresent(text -> PartPanels.text(graphics, text, box.getX() + SWITCH_TEXT_LEFT,
-                box.getY() + SWITCH_SECOND_ROW, PartPanels.fitted(graphics, text,
+                box.getY() + firstRow + SWITCH_LINE_STEP, PartPanels.fitted(graphics, text,
                         PartPanels.SMALL_SIZE, false, room), dropColor, PainterSupport.ALIGN_LEFT, false));
     }
 

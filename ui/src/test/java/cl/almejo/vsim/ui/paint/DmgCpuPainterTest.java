@@ -154,14 +154,4 @@ class DmgCpuPainterTest {
             }
         }
     }
-
-    @Test
-    void theOtherTwoFacesPlaceAndPaintForNow() {
-        for (String form : List.of(DmgCpuTypes.FORM_FULL, DmgCpuTypes.FORM_COMPACT)) {
-            Map<String, Object> parameters = Map.of(DmgCpuTypes.FORM, form);
-            ComponentType shaped = CHIP.specializedFor(parameters);
-            assertThat(MirroredPainting.painted(PAINTERS, shaped, parameters, DmgCpuSamples.running(),
-                    Orientation.UPRIGHT).glyphRuns()).as(form).isNotEmpty();
-        }
-    }
 }

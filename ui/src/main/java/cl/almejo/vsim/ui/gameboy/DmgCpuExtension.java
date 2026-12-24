@@ -9,7 +9,14 @@ public final class DmgCpuExtension implements EditorExtension {
 
     @Override
     public Runnable install(EditorView view) {
-        return view.labelFeatures().properties().addComponentRows(new DmgCpuRows(view.openDocument(),
-                () -> view.services().appearance().scheme(), OpenDocument::latestSnapshot));
+        DmgCpuRows rows = new DmgCpuRows(view.openDocument(), () -> view.services().appearance().scheme(),
+                OpenDocument::latestSnapshot);
+        Runnable removeRows = view.labelFeatures().properties().addComponentRows(rows);
+        // a click on a summary of «Compacta»
+        Runnable removeOpener = view.setPropertiesSectionOpener((chip, block) -> rows.open(chip.id(), block));
+        return () -> {
+            removeOpener.run();
+            removeRows.run();
+        };
     }
 }

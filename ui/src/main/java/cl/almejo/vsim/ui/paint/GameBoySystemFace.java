@@ -99,9 +99,35 @@ final class GameBoySystemFace {
      * and {@link #TIMER_TOP} … {@link #CONTENT_BOTTOM} down.
      */
     static void paintContent(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+        paintAboveButtons(graphics, shown, scheme);
+        buttonsLine(graphics, GameBoySystemTexts.buttons(shown.buttons()), BUTTONS_ROW, scheme);
+    }
+
+    /**
+     * {@link #paintContent} for a part that holds the system beside other things: a line of held buttons too long to
+     * be shrunk into {@link #CONTENT_WIDTH} is cut in several instead of running out of it.
+     */
+    static void paintContentInBlock(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+        paintAboveButtons(graphics, shown, scheme);
+        String buttons = GameBoySystemTexts.buttons(shown.buttons());
+        double room = CONTENT_WIDTH - ROW_LEFT;
+        List<String> lines = PartPanels.width(graphics, buttons, PartPanels.SMALLEST_SIZE, false) <= room
+                ? List.of(buttons) : PartPanels.wrapped(graphics, buttons, PartPanels.SMALL_SIZE, false, room);
+        for (int index = 0; index < lines.size(); index++) {
+            buttonsLine(graphics, lines.get(index), BUTTONS_ROW + index * NOTES_STEP, scheme);
+        }
+    }
+
+    private static void paintAboveButtons(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
         timer(graphics, shown.registers(), scheme);
         flags(graphics, shown.registers(), scheme);
-        bottomLines(graphics, shown, scheme);
+        lastAccessOrNotes(graphics, shown, scheme);
+    }
+
+    private static void buttonsLine(Graphics2D graphics, String text, double row, ColorScheme scheme) {
+        PartPanels.text(graphics, text, ROW_LEFT, row,
+                PartPanels.fitted(graphics, text, PartPanels.SMALL_SIZE, false,
+                        CONTENT_WIDTH - ROW_LEFT), PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
     }
 
     private static void timer(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
@@ -174,7 +200,7 @@ final class GameBoySystemFace {
         return new Ellipse2D.Double(centerX - radius, centerY - radius, 2 * radius, 2 * radius);
     }
 
-    private static void bottomLines(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+    private static void lastAccessOrNotes(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
         List<String> notes = GameBoySystemTexts.notes(shown);
         if (notes.isEmpty()) {
             String access = GameBoySystemTexts.access(shown.registers().lastAccess());
@@ -185,10 +211,6 @@ final class GameBoySystemFace {
         } else {
             noteLines(graphics, notes, scheme);
         }
-        String buttons = GameBoySystemTexts.buttons(shown.buttons());
-        PartPanels.text(graphics, buttons, ROW_LEFT, BUTTONS_ROW,
-                PartPanels.fitted(graphics, buttons, PartPanels.SMALL_SIZE, false,
-                        CONTENT_WIDTH - ROW_LEFT), PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
     }
 
     /** The notes about inputs it cannot read, cut into lines that fit, in the problem colour. */
