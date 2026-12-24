@@ -16,21 +16,28 @@ public abstract class VectorIcon implements Icon {
 
     private final int size;
     private final double units;
+    private final boolean growsWithInterface;
 
     /** An icon {@code size} pixels wide before UI scaling, drawn on a square of {@code units} units. */
     protected VectorIcon(int size, double units) {
+        this(size, units, true);
+    }
+
+    /** As the other one; an owner that lays itself out in fixed pixels asks for one that does not grow. */
+    protected VectorIcon(int size, double units, boolean growsWithInterface) {
         this.size = size;
         this.units = units;
+        this.growsWithInterface = growsWithInterface;
     }
 
     @Override
     public final int getIconWidth() {
-        return UIScale.scale(size);
+        return growsWithInterface ? UIScale.scale(size) : size;
     }
 
     @Override
     public final int getIconHeight() {
-        return UIScale.scale(size);
+        return getIconWidth();
     }
 
     @Override

@@ -111,6 +111,7 @@ final class TipCircuits {
         builders.put("instruction-step.vsim", TipCircuits::instructionStep);
         builders.put("cpu-6502.vsim", TipCircuits::cpu6502);
         builders.put("dmg-cpu.vsim", TipCircuits::dmgCpu);
+        builders.put("runs-alone.vsim", TipCircuits::runsAlone);
         return builders;
     }
 
@@ -814,6 +815,16 @@ final class TipCircuits {
         builder.document.setProbes(List.of(
                 new Probe("p1", new ProbeTarget.PinTarget(clock.id(), 0), "reloj"),
                 new Probe("p2", new ProbeTarget.PinTarget(counter.id(), 5), "cuenta")));
+        return builder.document;
+    }
+
+    /** «Un circuito que sigue solo»: a clock and a counter, something to leave counting behind another tab. */
+    private static CircuitDocument runsAlone() {
+        Builder builder = new Builder("Un circuito que sigue solo");
+        builder.counterAt(10, 3);
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(10, 14), 0, NO_PARAMETERS, "");
+        builder.wire(10, 14, 20, 14, 20, 10);
+        builder.text(10, 17, "Prueba: cambia de pestaña y haz clic en el ⏸ de esta");
         return builder.document;
     }
 

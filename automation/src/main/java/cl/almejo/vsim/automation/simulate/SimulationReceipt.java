@@ -38,6 +38,8 @@ import java.util.function.Function;
  *   <li>{@code wireChange} — for a step to the next or previous change of a wire, how the last search ended, how many
  *   changes were found and the wire's value on each side of the last change (read forward in time); empty
  *   otherwise.</li>
+ *   <li>{@code background} — for a running circuit that no tab in view shows and only the AI keeps going, that it will
+ *   stop and when; empty otherwise.</li>
  * </ul>
  */
 public record SimulationReceipt(DocumentId document, DocumentVersion version, DocumentVersion currentVersion,
@@ -46,7 +48,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                                 boolean running, Optional<String> failure, List<InputResult> inputs,
                                 List<SignalValue> signals, Optional<ClockEdge> clockEdge,
                                 Optional<PartPause> lastPause, Optional<HistoryStatus> history,
-                                Optional<WireChange> wireChange) {
+                                Optional<WireChange> wireChange, Optional<String> background) {
 
     public enum Outcome {
         COMPLETED,
@@ -104,6 +106,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
         Objects.requireNonNull(lastPause, "lastPause");
         Objects.requireNonNull(history, "history");
         Objects.requireNonNull(wireChange, "wireChange");
+        Objects.requireNonNull(background, "background");
     }
 
     /** A receipt of a request that stopped at no clock edge, with no pause a part asked for. */
@@ -114,7 +117,7 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                              List<SignalValue> signals) {
         this(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome, fromTime, time,
                 nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals, Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /**
@@ -157,21 +160,28 @@ public record SimulationReceipt(DocumentId document, DocumentVersion version, Do
                 report.eventsProcessed(), eventBudget, report.snapshot().running(), report.snapshot().failure(),
                 inputs, signals, report.clockEdge(), report.lastPause().map(notice -> new PartPause(
                         notice.componentId(), Long.toString(notice.time()), reasonOf.apply(notice))),
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** This receipt with the status of the history after the request. */
     public SimulationReceipt withHistory(HistoryStatus status) {
         return new SimulationReceipt(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome,
                 fromTime, time, nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals,
-                clockEdge, lastPause, Optional.of(status), wireChange);
+                clockEdge, lastPause, Optional.of(status), wireChange, background);
     }
 
     /** This receipt with how a step to a wire's change ended. */
     public SimulationReceipt withWireChange(WireChange change) {
         return new SimulationReceipt(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome,
                 fromTime, time, nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals,
-                clockEdge, lastPause, history, Optional.of(change));
+                clockEdge, lastPause, history, Optional.of(change), background);
+    }
+
+    /** This receipt of a circuit that {@code stops} when the AI leaves it, said for the AI to read. */
+    public SimulationReceipt withBackground(String stops) {
+        return new SimulationReceipt(document, version, currentVersion, netlistToken, ranOnThatCircuit, outcome,
+                fromTime, time, nextEventTime, eventsProcessed, eventBudget, running, failure, inputs, signals,
+                clockEdge, lastPause, history, wireChange, Optional.of(stops));
     }
 
     private static Outcome outcomeOf(RequestReport.Status status) {

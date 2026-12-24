@@ -31,6 +31,10 @@ import cl.almejo.vsim.ui.ai.present.PresentationControls;
 import cl.almejo.vsim.ui.ai.present.PresentationEvents;
 import cl.almejo.vsim.ui.ai.present.PresentationExtension;
 import cl.almejo.vsim.ui.appearance.AppearanceExtension;
+import cl.almejo.vsim.ui.background.AiCircuits;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
+import cl.almejo.vsim.ui.background.BackgroundExtension;
+import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.examples.ExamplesFeature;
 import cl.almejo.vsim.ui.logisim.LogisimExportExtension;
 import cl.almejo.vsim.ui.logisim.LogisimImportExtension;
@@ -169,6 +173,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class Application {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Application.class);
+    /** How often the tabs look at whether their circuits run: soon enough to answer a click. */
+    private static final int RUN_STATE_MILLISECONDS = 100;
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
     /** Every way of opening a circuit file goes through it, so a file that cannot be read is explained to the user. */
@@ -209,6 +215,10 @@ public final class Application {
     private final Map<CircuitWindow, AppPreferences> windowPreferences = new WeakHashMap<>();
     /** Where the AI works now: the robot on the tabs of every window (fix round D, item 5n). */
     private final AiPlaceMarks placeMarks = new AiPlaceMarks();
+    /** Which open circuits simulate: the ones in view and those with another reason to. */
+    private final BackgroundCircuits background;
+    /** Keeps the circuits the AI works on simulating while they are out of view. */
+    private final AiCircuits aiCircuits;
     /** What «Reabrir pestaña cerrada» brings back, for every window; empty at every start (card «ctrl-t»). */
     private final ClosedTabs closedTabs = new ClosedTabs();
 
@@ -218,6 +228,9 @@ public final class Application {
         // Where each document's print sheets are anchored while some view shows them; one for the whole application.
         SheetAnchors sheetAnchors = new SheetAnchors();
         this.preferences = preferences;
+        this.background = BackgroundCircuits.of(preferences, windows, SwingUtilities::invokeLater);
+        this.aiCircuits = new AiCircuits(background, Delay.swing());
+        followBackgroundCircuits();
         this.libraryService = new LibraryService(preferences, library, registry);
         this.proposals = new PreferenceProposals(preferences);
         this.automationHost = new EditorAutomationHost(windows::documents,
@@ -241,7 +254,7 @@ public final class Application {
                         new OpenFolder(this::initialDirectory, this::rememberDirectory),
                         new AiExtension(aiServer, automationHost::documentId, proposals,
                                 applicationWindows::settingsOverride), presentation, new PrintExtension(sheetAnchors),
-                        sheetAnchors, startHold));
+                        new SharedByWindows(sheetAnchors, startHold, background)));
         // Lives as long as the application: it follows the preferences and is never disposed.
         this.themeManager = ThemeManager.forCurrentPlatform(preferences, appearance);
         this.presentingWindows = new PresentingWindows<>(themeManager::setPresenting);
@@ -251,6 +264,20 @@ public final class Application {
         this.recoveryStore = new RecoveryStore(preferences.dataDirectory().resolve("recovery"));
         this.autosave = AutosaveService.create(recoveryStore, new MachineTestRecovery());
         tellFailedCopies();
+    }
+
+    /** Tells {@link #background} every so often to look at what each circuit's engine does. */
+    private void followBackgroundCircuits() {
+        FrameTicker ticker = FrameTicker.swing(RUN_STATE_MILLISECONDS);
+        windows.addChangeListener(() -> watchRunStates(ticker));
+    }
+
+    private void watchRunStates(FrameTicker ticker) {
+        if (windows.isEmpty()) {
+            ticker.stop();
+        } else if (!ticker.isRunning()) {
+            ticker.start(background::tellRunStateChanges);
+        }
     }
 
     /** What the AI server does with the work that waits in the host when it stops and when it starts again. */
@@ -283,19 +310,24 @@ public final class Application {
             @Override
             public void taskStarted(TaskInfo task) {
                 placeMarks.taskStarted(task);
+                aiCircuits.taskStarted(task);
             }
 
             @Override
             public void taskEnded(TaskInfo task, Set<String> changedElementIds) {
                 placeMarks.taskEnded(task);
+                aiCircuits.taskEnded(task);
             }
 
             @Override
             public void taskStopped(TaskInfo task) {
                 placeMarks.taskEnded(task);
+                aiCircuits.taskEnded(task);
             }
         });
-        automationHost.addPlaceListener(placeMarks::touched); // lives as long as the application
+        automationHost.addPlaceListener(placeMarks::touched); // these live as long as the application
+        automationHost.addPlaceListener((circuitId, circuit, place) -> aiCircuits.touched(circuitId, circuit));
+        automationHost.setRunsOnlyForTheAi(background::runsOnlyForTheAi);
     }
 
     /** The status bars say when a recovery copy can not be made or written, and when it can again. */
@@ -317,7 +349,8 @@ public final class Application {
         return editorExtensions(libraryService, libraryDialogs,
                 new OpenFolder(() -> Path.of(System.getProperty("user.home")), path -> { }), AiExtension.inactive(),
                 PresentationExtension.inactive(),
-                new PrintExtension(PrinterAccess.none(), sheetAnchors), sheetAnchors, new StartupHold());
+                new PrintExtension(PrinterAccess.none(), sheetAnchors),
+                new SharedByWindows(sheetAnchors, new StartupHold(), BackgroundCircuits.holdingNothing()));
     }
 
     /** The folder «Abrir» starts in, and {@code chosen}, which remembers the one the user picks. */
@@ -325,19 +358,24 @@ public final class Application {
     }
 
     /**
+     * What the extensions of every window share: where the shown print sheets of each document are anchored, what keeps
+     * the start's popups back while its recovery question is open, and which circuits simulate.
+     */
+    record SharedByWindows(SheetAnchors sheetAnchors, StartupHold startHold, BackgroundCircuits background) {
+    }
+
+    /**
      * The extensions of every editor view, in install order. Package-private so a test can install them all.
      * {@code folder} is the one of «Abrir», shared with the table import's file chooser. {@code ai} is the AI's panel
      * and status line over the application's server, {@code presentation} its «Presentar» toggle and floating panel,
-     * {@code print} «Imprimir…» over the system's printers or none, {@code sheetAnchors} where the shown print sheets
-     * of each document are anchored, {@code startHold} what keeps the start's popups back while its recovery question
-     * is open. A flat list in install order, which reads worse in pieces: it keeps its length.
+     * {@code print} «Imprimir…» over the system's printers or none. A flat list in install order, which reads worse in
+     * pieces: it keeps its length.
      */
     @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs,
                                                   OpenFolder folder,
                                                   AiExtension ai, PresentationExtension presentation,
-                                                  PrintExtension print, SheetAnchors sheetAnchors,
-                                                  StartupHold startHold) {
+                                                  PrintExtension print, SharedByWindows shared) {
         // A flat list whose order is what it says (each extension finds the menus and buttons of the earlier ones): in
         // pieces that order would be lost.
         List<EditorExtension> editorExtensions = new ArrayList<>();
@@ -351,7 +389,7 @@ public final class Application {
         editorExtensions.add(new StepExtension());
         editorExtensions.add(new TruthTableExtension());
         editorExtensions.add(new ExportImageExtension());
-        editorExtensions.add(new ExportPdfExtension(sheetAnchors));
+        editorExtensions.add(new ExportPdfExtension(shared.sheetAnchors()));
         editorExtensions.add(new LogisimExportExtension()); // after «PDF…» in Archivo ▸ Exportar
         editorExtensions.add(new WindowExportExtension()); // after the other exports: lands right after «Imagen…»
         editorExtensions.add(new CaptureButtonExtension()); // the screenshot button at the end of the toolbar
@@ -374,7 +412,7 @@ public final class Application {
         editorExtensions.add(new GridExtension());
         editorExtensions.add(new SnapExtension());
         editorExtensions.add(new GuidesExtension());
-        editorExtensions.add(new SheetsExtension(sheetAnchors)); // its Ver item right after «Borrar guías»
+        editorExtensions.add(new SheetsExtension(shared.sheetAnchors())); // its Ver item right after «Borrar guías»
         editorExtensions.add(new BusValuesExtension());
         editorExtensions.add(new MagnifierExtension()); // its Ver item right after «Valores de los buses»
         editorExtensions.add(new NetCardExtension()); // «Resaltar la red al pasar» right after «Valores de los buses»
@@ -391,7 +429,7 @@ public final class Application {
         editorExtensions.add(new ShortcutSheetExtension()); // «?»: its Ayuda item after «Buscar una acción…»
         // «Qué hay de nuevo»: its Ayuda item after «Atajos de teclado»; one per application (the first window's
         // bubbles)
-        WhatsNewExtension whatsNew = new WhatsNewExtension(ai.server(), startHold);
+        WhatsNewExtension whatsNew = new WhatsNewExtension(ai.server(), shared.startHold());
         editorExtensions.add(whatsNew);
         // «Consejo del día»: its Ayuda item after «Qué hay de nuevo»; asks the same startup notices (the bubbles win)
         editorExtensions.add(new TipOfTheDayExtension(whatsNew, ai.server()));
@@ -412,7 +450,9 @@ public final class Application {
         editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
         editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
         editorExtensions.add(new DmgCpuExtension()); // the DMG-CPU chip: BIOS and its four blocks in tabs
-        editorExtensions.add(new TerminalExtension()); // Terminal windows, menus and sounds, after the memories
+        editorExtensions.add(new TerminalExtension(shared.background())); // windows, menus, sounds
+        // which circuits are in view; its item ends Simulación, after every step's
+        editorExtensions.add(new BackgroundExtension(shared.background()));
         // «Modo presentación»: last in Ver and at the end of the toolbar, before the icons and shortcuts
         editorExtensions.add(new FullScreenExtension());
         editorExtensions.add(new ActionIcons());
@@ -798,6 +838,11 @@ public final class Application {
         return windows.menuEntries(window -> window.tabEntries(window == current, () -> focus(window)));
     }
 
+    /** Which open circuits simulate, for the tabs of every window. */
+    public BackgroundCircuits backgroundCircuits() {
+        return background;
+    }
+
     /** Where the AI works now, for the tabs of every window. */
     public PlaceMarks placeMarks() {
         return placeMarks;
@@ -1035,6 +1080,7 @@ public final class Application {
         try {
             OpenDocument document = OpenDocument.openRecovered(copy.content(), copy.originalPath().orElse(null),
                     copy.displayName(), registry);
+            document.setHeld(true); // it starts when a tab of it is first seen, as a file read does
             autosave.afterCopied(document, () -> discardQuietly(copy));
             reopened.add(copy);
             return Optional.of(document);

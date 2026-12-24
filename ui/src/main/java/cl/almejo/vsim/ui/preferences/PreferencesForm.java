@@ -92,6 +92,7 @@ public final class PreferencesForm {
     /** «Animaciones»: the same Sí/No switch as the boolean properties. */
     private final SwitchBox animationsSwitch = new SwitchBox(true);
     private final JCheckBox animateViewMovesBox = new JCheckBox(Messages.text("preferences.animateViewMoves"));
+    private final JCheckBox everyOpenCircuitBox = new JCheckBox(Messages.text("preferences.everyOpenCircuit"));
     private final Runnable preferenceListener = this::followPreferences;
     private final JComboBox<Choice<String>> fontFamilyChoice = new JComboBox<>();
     private final JComboBox<Choice<Integer>> interfaceZoomChoice = new JComboBox<>();
@@ -151,6 +152,7 @@ public final class PreferencesForm {
         wireExternalEditor();
         wireTextFont();
         wireInterface();
+        wireEveryOpenCircuit();
         wireHistoryMegabytes();
         wireEventsPerPhoto();
         general = buildGeneral();
@@ -285,9 +287,16 @@ public final class PreferencesForm {
                 .build();
     }
 
-    /** «Simulación»: Volver atrás (the history's memory and photos; each circuit switches it in Simulación). */
+    /**
+     * «Simulación»: Circuitos abiertos, and Volver atrás (the history's memory and photos; each circuit switches it in
+     * Simulación).
+     */
     private PreferencesPage buildSimulation() {
         return PreferencesPage.builder()
+                .section("preferences.section.openCircuits")
+                .row(PreferenceRow.checkBox("everyOpenCircuit", everyOpenCircuitBox, "skip 1",
+                        new PreferenceRow.Placed(new JLabel(Messages.text("preferences.everyOpenCircuit.note")),
+                                "skip 1")))
                 .section("preferences.section.history")
                 .row(PreferenceRow.labeled("historyMegabytes", "preferences.historyMegabytes",
                         historyMegabytesSpinner, "growx 0",
@@ -314,6 +323,13 @@ public final class PreferencesForm {
         eventsPerPhotoSpinner.setToolTipText(WrappedToolTip.of(Messages.text("preferences.eventsPerPhoto.tooltip")));
         eventsPerPhotoSpinner.addChangeListener(
                 event -> preferences.setEventsPerPhoto((Integer) eventsPerPhotoSpinner.getValue()));
+    }
+
+    /** «Simular todos los circuitos abiertos», stored and applied at once. */
+    private void wireEveryOpenCircuit() {
+        everyOpenCircuitBox.setSelected(preferences.simulatesEveryOpenCircuit());
+        everyOpenCircuitBox.addActionListener(
+                event -> preferences.setSimulatesEveryOpenCircuit(everyOpenCircuitBox.isSelected()));
     }
 
     /** 8 to 1024 MB, stored at once: every open circuit's history follows it, a smaller one dropping old steps. */
@@ -344,6 +360,10 @@ public final class PreferencesForm {
 
     PreferencesPage simulation() {
         return simulation;
+    }
+
+    JCheckBox everyOpenCircuitBox() {
+        return everyOpenCircuitBox;
     }
 
     JSpinner historyMegabytesSpinner() {
@@ -664,6 +684,7 @@ public final class PreferencesForm {
         showAnimations();
         showLens();
         showTipAtStartBox.setSelected(preferences.showTipAtStart());
+        everyOpenCircuitBox.setSelected(preferences.simulatesEveryOpenCircuit());
     }
 
     private static String lensShapeName(AppPreferences.LensShape shape) {
