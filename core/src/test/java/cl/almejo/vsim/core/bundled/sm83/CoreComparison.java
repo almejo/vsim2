@@ -25,6 +25,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.value.Value;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -67,9 +68,17 @@ final class CoreComparison {
     /** Whether the video's copy owns the bus, and the byte it has on DI then. */
     private boolean busReleased;
     private int copyData = UNANSWERED;
+    /** Every write outside, to undo them: the memories are not in the engine's history. */
+    private final List<Written> journal = new ArrayList<>();
+    private Runnable instantListener = () -> {
+    };
     private long longestCycle;
     /** The Java core's state since the last edge, read once: a snapshot goes through every part. */
     private Sm83State state;
+
+    /** What a byte of a memory held before it was written. */
+    private record Written(int[] memory, int address, int before) {
+    }
 
     /** Both start with the 64 KB of {@code memory}, everything at zero and PC at 0000. */
     CoreComparison(int[] memory) {
@@ -177,6 +186,38 @@ final class CoreComparison {
         return state;
     }
 
+    SimulationEngine engine() {
+        return engine;
+    }
+
+    /** Has {@code listener} told every time the circuit and the memories are done with an instant. */
+    void onInstant(Runnable listener) {
+        instantListener = listener;
+    }
+
+    /** Every pin of both CPUs and every register of the parts, as they are now. */
+    List<Value> signals() {
+        List<Value> values = new ArrayList<>();
+        Sheet.CPU.outputs().forEach(net -> values.add(output(core, net)));
+        Sheet.CPU.outputs().forEach(net -> values.add(output(parts, net)));
+        registerNets.values().forEach(net -> values.add(engine.netValue(net)));
+        return values;
+    }
+
+    /** How many writes outside there were; {@link #undoWrites} goes back to one of these. */
+    int writes() {
+        return journal.size();
+    }
+
+    /** The memories as they were after {@code count} writes, and the Java core's state read again: for going back. */
+    void undoWrites(int count) {
+        while (journal.size() > count) {
+            Written written = journal.removeLast();
+            written.memory()[written.address()] = written.before();
+        }
+        state = null;
+    }
+
     /** While the bus is released, the copy has {@code value} on DI, which neither CPU may take. */
     void copyPutsOnDataIn(int value) {
         copyData = value;
@@ -234,7 +275,9 @@ final class CoreComparison {
 
     private void write(Side side) {
         if (isOn(side, Net.WRITE)) {
-            side.memory[(int) output(side, Net.ADDRESS_PINS).bits()] = (int) output(side, Net.DATA_OUT).bits();
+            int address = (int) output(side, Net.ADDRESS_PINS).bits();
+            journal.add(new Written(side.memory, address, side.memory[address]));
+            side.memory[address] = (int) output(side, Net.DATA_OUT).bits();
         }
     }
 
@@ -270,6 +313,7 @@ final class CoreComparison {
             engine.runUntil(engine.nextEventTime().getAsLong());
             answer(core);
             answer(parts);
+            instantListener.run();
         }
         return engine.now() - start;
     }
