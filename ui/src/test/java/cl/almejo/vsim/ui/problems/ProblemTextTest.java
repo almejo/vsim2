@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
+import cl.almejo.vsim.core.simulation.Cpu6502Problem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
@@ -129,6 +130,31 @@ class ProblemTextTest {
             assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("CPU")
                     && !text.contains("gameBoyCore."));
         }
+    }
+
+    @Test
+    void everyCauseOfA6502HasItsOwnTextWithItsNameInBothLanguages() {
+        Component cpu = place(StandardComponentTypes.CPU_6502, 0, 20, "CPU");
+        for (Locale locale : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            Messages.initialize(locale);
+            List<String> texts = new ArrayList<>();
+            for (Cpu6502Problem.Cause cause : Cpu6502Problem.Cause.values()) {
+                texts.add(ProblemText.describe(Cpu6502Problem.at(cpu.id().value(), cause, 0x9000), document,
+                        registry));
+            }
+            assertThat(texts).doesNotHaveDuplicates().allMatch(text -> text.startsWith("CPU: ")
+                    && text.contains("9000") && !text.contains("cpu6502."));
+            assertThat(ProblemText.describe(Cpu6502Problem.ofInput(cpu.id().value(),
+                    Cpu6502Problem.Cause.LOOSE_INPUT, "RDY"), document, registry)).startsWith("CPU: RDY ");
+        }
+    }
+
+    @Test
+    void aStopped6502SortsBeforeItsWarnings() {
+        Cpu6502Problem error = Cpu6502Problem.at("c1", Cpu6502Problem.Cause.UNDEFINED_READ, 0);
+        Cpu6502Problem warning = Cpu6502Problem.ofInput("c1", Cpu6502Problem.Cause.LOOSE_INPUT, "RDY");
+
+        assertThat(ProblemText.ordered(List.of(warning, error))).containsExactly(error, warning);
     }
 
     @Test

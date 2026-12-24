@@ -337,6 +337,18 @@ class TipsFileTest {
     }
 
     @Test
+    void the6502HasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("cpu-6502")).findFirst()
+                .orElseThrow();
+
+        assertThat(tip.pictures()).containsExactly("cpu-6502.vsim");
+        assertPictureLoads("cpu-6502.vsim");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.cpu6502.title"))
+                .isEqualTo("Arma un computador con un 6502");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.cpu6502.text")).isNotBlank();
+    }
+
+    @Test
     void theGameBoyCoreHasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
         List<Tip> tips = TipsFile.load();
         Tip tip = tips.stream().filter(candidate -> candidate.id().equals("game-boy-core")).findFirst().orElseThrow();

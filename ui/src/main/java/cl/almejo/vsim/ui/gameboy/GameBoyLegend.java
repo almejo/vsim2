@@ -8,7 +8,7 @@ import java.awt.Color;
 import java.util.function.Function;
 
 /** The legend of the colours a Game Boy part's face uses: a little square and what it says, one a row. */
-final class GameBoyLegend {
+public final class GameBoyLegend {
 
     private GameBoyLegend() {
     }
@@ -17,7 +17,7 @@ final class GameBoyLegend {
      * The legend named {@code name} with a row per meaning; {@code color} is asked each time a square is painted,
      * {@code text} once.
      */
-    static <M> JPanel of(String name, M[] meanings, Function<M, Color> color, Function<M, String> text) {
+    public static <M> JPanel of(String name, M[] meanings, Function<M, Color> color, Function<M, String> text) {
         JPanel legend = new JPanel(new MigLayout("insets 0, gap 6 2, wrap 2", "[][grow]"));
         legend.setOpaque(false);
         legend.setName(name);

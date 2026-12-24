@@ -1,0 +1,561 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.11",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Un computador con 6502",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "cpu-6502",
+    "x" : 40,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "CPU",
+    "parameters" : {
+      "all-pins" : false,
+      "show-bus" : true,
+      "show-buttons" : true,
+      "show-registers" : true
+    }
+  }, {
+    "id" : "c2",
+    "type" : "rom",
+    "x" : 150,
+    "y" : 20,
+    "rotation" : 0,
+    "label" : "ROM",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "@8000 A2 FF 9A 64 10 A2 @8007 BD 40 80 F0 6 20 38 80 E8 80 F5 CB 80 FD @8020 48 E6 10 A5 10 C9 A D0 4 64 10 A9 @802D 9 30 20 38 80 68 40 @8038 8D @803A 40 60 @8040 48 4F 4C 41 D A @FFFA 20 80 @FFFD 80 @FFFF 80",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
+      "width" : 8,
+      "words" : "65536"
+    }
+  }, {
+    "id" : "c3",
+    "type" : "ram",
+    "x" : 150,
+    "y" : 50,
+    "rotation" : 0,
+    "label" : "RAM",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "",
+      "data" : "shared",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
+      "width" : 8,
+      "words" : "65536",
+      "write" : "clock"
+    }
+  }, {
+    "id" : "c4",
+    "type" : "terminal",
+    "x" : 190,
+    "y" : 36,
+    "rotation" : 0,
+    "label" : "Terminal",
+    "parameters" : {
+      "ansi-palette" : "xterm",
+      "backspace-erases" : false,
+      "bell" : "flash",
+      "blink" : true,
+      "columns" : 24,
+      "cursor" : "bar",
+      "data-width" : "8",
+      "edge" : "falling",
+      "effect" : "none",
+      "encoding" : "utf8",
+      "expected" : "none",
+      "expected-file" : "",
+      "expected-text" : "",
+      "font" : "plex",
+      "font-size" : "normal",
+      "form-feed-clears" : true,
+      "glyph-read-time" : 10,
+      "glyphs" : "internal",
+      "line-feed-returns" : true,
+      "mark-last" : true,
+      "mode" : "vt",
+      "output-file" : "",
+      "profile" : "vt",
+      "rows" : 8,
+      "save-output" : "no",
+      "screen-colors" : "white",
+      "scrollback" : 1000,
+      "show" : "canvas",
+      "stop-on" : "",
+      "tab-width" : 8,
+      "teletype-sound" : false,
+      "waveform-format" : "chars",
+      "wrap" : true
+    }
+  }, {
+    "id" : "c5",
+    "type" : "switch",
+    "x" : 26,
+    "y" : 29,
+    "rotation" : 0,
+    "label" : "Reinicio",
+    "parameters" : {
+      "value" : "1"
+    }
+  }, {
+    "id" : "c7",
+    "type" : "push-button",
+    "x" : 12,
+    "y" : 40,
+    "rotation" : 0,
+    "label" : "Botón",
+    "parameters" : { }
+  }, {
+    "id" : "c8",
+    "type" : "buffer",
+    "x" : 22,
+    "y" : 39,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "negate" : true,
+      "width" : 1
+    }
+  }, {
+    "id" : "c11",
+    "type" : "constant",
+    "x" : 26,
+    "y" : 45,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "format" : "auto",
+      "value" : "1",
+      "width" : 1
+    }
+  }, {
+    "id" : "c15",
+    "type" : "clock",
+    "x" : 28,
+    "y" : 22,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 250,
+      "time-up" : 250
+    }
+  }, {
+    "id" : "c32",
+    "type" : "buffer",
+    "x" : 112,
+    "y" : 36,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "negate" : true,
+      "width" : 1
+    }
+  }, {
+    "id" : "c38",
+    "type" : "bit-selector",
+    "x" : 108,
+    "y" : 47,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputWidth" : 16,
+      "outputWidth" : 2
+    }
+  }, {
+    "id" : "c41",
+    "type" : "constant",
+    "x" : 106,
+    "y" : 59,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "format" : "auto",
+      "value" : "7",
+      "width" : 3
+    }
+  }, {
+    "id" : "c43",
+    "type" : "decoder",
+    "x" : 118,
+    "y" : 47,
+    "rotation" : 0,
+    "label" : "Decodificador",
+    "parameters" : {
+      "delay" : 1,
+      "inputBits" : 2
+    }
+  }, {
+    "id" : "c49",
+    "type" : "and",
+    "x" : 130,
+    "y" : 43,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  }, {
+    "id" : "c59",
+    "type" : "or",
+    "x" : 130,
+    "y" : 53,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "inputs" : 2,
+      "negate" : false,
+      "width" : 1
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w6",
+    "x1" : 30,
+    "y1" : 30,
+    "x2" : 40,
+    "y2" : 30
+  }, {
+    "id" : "w9",
+    "x1" : 16,
+    "y1" : 41,
+    "x2" : 22,
+    "y2" : 41
+  }, {
+    "id" : "w10",
+    "x1" : 26,
+    "y1" : 41,
+    "x2" : 40,
+    "y2" : 41
+  }, {
+    "id" : "w12",
+    "x1" : 30,
+    "y1" : 46,
+    "x2" : 40,
+    "y2" : 46
+  }, {
+    "id" : "w13",
+    "x1" : 38,
+    "y1" : 36,
+    "x2" : 38,
+    "y2" : 46
+  }, {
+    "id" : "w14",
+    "x1" : 38,
+    "y1" : 36,
+    "x2" : 40,
+    "y2" : 36
+  }, {
+    "id" : "w16",
+    "x1" : 30,
+    "y1" : 24,
+    "x2" : 40,
+    "y2" : 24
+  }, {
+    "id" : "w17",
+    "x1" : 36,
+    "y1" : 24,
+    "x2" : 36,
+    "y2" : 76
+  }, {
+    "id" : "w18",
+    "x1" : 36,
+    "y1" : 76,
+    "x2" : 192,
+    "y2" : 76
+  }, {
+    "id" : "w19",
+    "x1" : 192,
+    "y1" : 56,
+    "x2" : 192,
+    "y2" : 76
+  }, {
+    "id" : "w20",
+    "x1" : 159,
+    "y1" : 62,
+    "x2" : 159,
+    "y2" : 76
+  }, {
+    "id" : "w21",
+    "x1" : 98,
+    "y1" : 24,
+    "x2" : 150,
+    "y2" : 24
+  }, {
+    "id" : "w22",
+    "x1" : 142,
+    "y1" : 24,
+    "x2" : 142,
+    "y2" : 54
+  }, {
+    "id" : "w23",
+    "x1" : 142,
+    "y1" : 54,
+    "x2" : 150,
+    "y2" : 54
+  }, {
+    "id" : "w24",
+    "x1" : 98,
+    "y1" : 30,
+    "x2" : 102,
+    "y2" : 30
+  }, {
+    "id" : "w25",
+    "x1" : 102,
+    "y1" : 30,
+    "x2" : 102,
+    "y2" : 80
+  }, {
+    "id" : "w26",
+    "x1" : 102,
+    "y1" : 80,
+    "x2" : 174,
+    "y2" : 80
+  }, {
+    "id" : "w27",
+    "x1" : 174,
+    "y1" : 24,
+    "x2" : 174,
+    "y2" : 80
+  }, {
+    "id" : "w28",
+    "x1" : 164,
+    "y1" : 24,
+    "x2" : 174,
+    "y2" : 24
+  }, {
+    "id" : "w29",
+    "x1" : 149,
+    "y1" : 56,
+    "x2" : 149,
+    "y2" : 80
+  }, {
+    "id" : "w30",
+    "x1" : 149,
+    "y1" : 56,
+    "x2" : 150,
+    "y2" : 56
+  }, {
+    "id" : "w31",
+    "x1" : 174,
+    "y1" : 39,
+    "x2" : 190,
+    "y2" : 39
+  }, {
+    "id" : "w33",
+    "x1" : 98,
+    "y1" : 38,
+    "x2" : 112,
+    "y2" : 38
+  }, {
+    "id" : "w34",
+    "x1" : 116,
+    "y1" : 38,
+    "x2" : 144,
+    "y2" : 38
+  }, {
+    "id" : "w35",
+    "x1" : 144,
+    "y1" : 38,
+    "x2" : 144,
+    "y2" : 66
+  }, {
+    "id" : "w36",
+    "x1" : 144,
+    "y1" : 66,
+    "x2" : 155,
+    "y2" : 66
+  }, {
+    "id" : "w37",
+    "x1" : 155,
+    "y1" : 62,
+    "x2" : 155,
+    "y2" : 66
+  }, {
+    "id" : "w39",
+    "x1" : 106,
+    "y1" : 24,
+    "x2" : 106,
+    "y2" : 50
+  }, {
+    "id" : "w40",
+    "x1" : 106,
+    "y1" : 50,
+    "x2" : 108,
+    "y2" : 50
+  }, {
+    "id" : "w42",
+    "x1" : 111,
+    "y1" : 53,
+    "x2" : 111,
+    "y2" : 60
+  }, {
+    "id" : "w44",
+    "x1" : 114,
+    "y1" : 50,
+    "x2" : 118,
+    "y2" : 50
+  }, {
+    "id" : "w45",
+    "x1" : 124,
+    "y1" : 49,
+    "x2" : 146,
+    "y2" : 49
+  }, {
+    "id" : "w46",
+    "x1" : 146,
+    "y1" : 49,
+    "x2" : 146,
+    "y2" : 68
+  }, {
+    "id" : "w47",
+    "x1" : 146,
+    "y1" : 68,
+    "x2" : 157,
+    "y2" : 68
+  }, {
+    "id" : "w48",
+    "x1" : 157,
+    "y1" : 62,
+    "x2" : 157,
+    "y2" : 68
+  }, {
+    "id" : "w50",
+    "x1" : 128,
+    "y1" : 38,
+    "x2" : 128,
+    "y2" : 43
+  }, {
+    "id" : "w51",
+    "x1" : 128,
+    "y1" : 43,
+    "x2" : 130,
+    "y2" : 43
+  }, {
+    "id" : "w52",
+    "x1" : 124,
+    "y1" : 51,
+    "x2" : 126,
+    "y2" : 51
+  }, {
+    "id" : "w53",
+    "x1" : 126,
+    "y1" : 47,
+    "x2" : 126,
+    "y2" : 51
+  }, {
+    "id" : "w54",
+    "x1" : 126,
+    "y1" : 47,
+    "x2" : 130,
+    "y2" : 47
+  }, {
+    "id" : "w55",
+    "x1" : 134,
+    "y1" : 45,
+    "x2" : 148,
+    "y2" : 45
+  }, {
+    "id" : "w56",
+    "x1" : 148,
+    "y1" : 45,
+    "x2" : 148,
+    "y2" : 72
+  }, {
+    "id" : "w57",
+    "x1" : 148,
+    "y1" : 72,
+    "x2" : 194,
+    "y2" : 72
+  }, {
+    "id" : "w58",
+    "x1" : 194,
+    "y1" : 56,
+    "x2" : 194,
+    "y2" : 72
+  }, {
+    "id" : "w60",
+    "x1" : 124,
+    "y1" : 53,
+    "x2" : 130,
+    "y2" : 53
+  }, {
+    "id" : "w61",
+    "x1" : 124,
+    "y1" : 55,
+    "x2" : 127,
+    "y2" : 55
+  }, {
+    "id" : "w62",
+    "x1" : 127,
+    "y1" : 55,
+    "x2" : 127,
+    "y2" : 57
+  }, {
+    "id" : "w63",
+    "x1" : 127,
+    "y1" : 57,
+    "x2" : 130,
+    "y2" : 57
+  }, {
+    "id" : "w64",
+    "x1" : 134,
+    "y1" : 55,
+    "x2" : 138,
+    "y2" : 55
+  }, {
+    "id" : "w65",
+    "x1" : 138,
+    "y1" : 36,
+    "x2" : 138,
+    "y2" : 55
+  }, {
+    "id" : "w66",
+    "x1" : 138,
+    "y1" : 36,
+    "x2" : 157,
+    "y2" : 36
+  }, {
+    "id" : "w67",
+    "x1" : 157,
+    "y1" : 32,
+    "x2" : 157,
+    "y2" : 36
+  } ],
+  "labels" : [ {
+    "id" : "l68",
+    "x" : 8,
+    "y" : 4,
+    "text" : "Un computador con 6502"
+  }, {
+    "id" : "l69",
+    "x" : 8,
+    "y" : 88,
+    "text" : "Prueba: pon a correr el reloj: la CPU lee su programa de la ROM y escribe «HOLA» en la Terminal; después, cada vez que aprietas «Botón» cuenta uno más."
+  }, {
+    "id" : "l70",
+    "x" : 8,
+    "y" : 93,
+    "text" : "Quién responde (lo deciden A15 y A14 en el decodificador):\n0000-3FFF  RAM (la cuenta en 0010, la pila bajo 01FF)\n4000-7FFF  Terminal (solo para escribir)\n8000-FFFF  ROM (el programa y, arriba, dónde partir)\n\nUn solo bus de datos: la CPU lo maneja solo al escribir\ny mientras el reloj está en 1; al leer responde una memoria.\n\n«Reinicio» en 0 detiene la CPU; al volver a 1 parte en la\ndirección que hay en FFFC. El botón entra por NMIB, que actúa\nal bajar: por eso cada apretón cuenta una sola vez."
+  }, {
+    "id" : "l71",
+    "x" : 90,
+    "y" : 93,
+    "text" : "Programa (ensamblado a mano; está en la ROM):\n8000  A2 FF     LDX #$FF\n8002  9A        TXS          ; la pila parte en 01FF\n8003  64 10     STZ $10      ; la cuenta, en la RAM\n8005  A2 00     LDX #$00\n8007  BD 40 80  loop: LDA $8040,X  ; una letra\n800A  F0 06     BEQ wait     ; un 00 termina el texto\n800C  20 38 80  JSR putc     ; guarda 800E en la pila\n800F  E8        INX\n8010  80 F5     BRA loop\n8012  CB        wait: WAI    ; duerme hasta el botón\n8013  80 FD     BRA wait\n8020  48        press: PHA   ; aquí llega NMIB\n8021  E6 10     INC $10\n8023  A5 10     LDA $10\n8025  C9 0A     CMP #$0A     ; ¿llegó a 10?\n8027  D0 04     BNE digit\n8029  64 10     STZ $10      ; vuelve a 0\n802B  A9 00     LDA #$00\n802D  09 30     digit: ORA #$30  ; de número a letra\n802F  20 38 80  JSR putc\n8032  68        PLA\n8033  40        RTI          ; sigue donde estaba\n8038  8D 00 40  putc: STA $4000  ; a la Terminal\n803B  60        RTS\n8040  'HOLA' 0D 0A 00\nFFFA  20 80  00 80  00 80   ; NMIB, RESB, IRQB"
+  } ]
+}

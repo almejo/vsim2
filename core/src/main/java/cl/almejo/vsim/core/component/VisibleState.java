@@ -8,6 +8,9 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
+import cl.almejo.vsim.core.computer.w65c02.W65c02Access;
+import cl.almejo.vsim.core.computer.w65c02.W65c02Flags;
+import cl.almejo.vsim.core.computer.w65c02.W65c02State;
 import cl.almejo.vsim.core.pixels.OutOfRange;
 import cl.almejo.vsim.core.pixels.PixelImage;
 import cl.almejo.vsim.core.terminal.GlyphCache;
@@ -104,6 +107,62 @@ public sealed interface VisibleState {
         @Override
         public int hashCode() {
             return Objects.hash(owner, version);
+        }
+    }
+
+    /**
+     * A «CPU 6502 (W65C02S)» as its painter shows it: the processor's whole {@code state} after the last cycle, what
+     * that cycle changed ({@code changed}, a bit per {@link Register}), the access the pins show for the next one
+     * ({@code next}; the value of a read is not known yet), whether RDY held the last cycle back ({@code held}),
+     * whether BE has let go of the bus ({@code busReleased}) and the names of the inputs that are not a 0 or a 1.
+     */
+    record Cpu6502State(W65c02State state, int changed, W65c02Access next, boolean held, boolean busReleased,
+                        List<String> undefinedInputs) implements VisibleState {
+
+        /** What is lit when it changes, in the order of its bit in {@code changed}: the registers and each flag. */
+        public enum Register { A, X, Y, PC, S, FLAG_N, FLAG_V, FLAG_D, FLAG_I, FLAG_Z, FLAG_C }
+
+        public Cpu6502State {
+            Objects.requireNonNull(state, "state");
+            Objects.requireNonNull(next, "next");
+            undefinedInputs = List.copyOf(undefinedInputs);
+        }
+
+        /** The value of {@code register}: the byte or word of a register, 0 or its bit for a flag. */
+        public int value(Register register) {
+            return value(state.registers(), register);
+        }
+
+        private static int value(W65c02State.Registers registers, Register register) {
+            return switch (register) {
+                case A -> registers.a();
+                case X -> registers.x();
+                case Y -> registers.y();
+                case PC -> registers.pc();
+                case S -> registers.s();
+                case FLAG_N -> registers.status() & W65c02Flags.NEGATIVE;
+                case FLAG_V -> registers.status() & W65c02Flags.OVERFLOW;
+                case FLAG_D -> registers.status() & W65c02Flags.DECIMAL;
+                case FLAG_I -> registers.status() & W65c02Flags.INTERRUPTS_DISABLED;
+                case FLAG_Z -> registers.status() & W65c02Flags.ZERO;
+                case FLAG_C -> registers.status() & W65c02Flags.CARRY;
+            };
+        }
+
+        /** The {@code changed} mask of the cycle that took the CPU from {@code before} to {@code after}. */
+        public static int changedBetween(W65c02State before, W65c02State after) {
+            int mask = 0;
+            for (Register register : Register.values()) {
+                if (value(before.registers(), register) != value(after.registers(), register)) {
+                    mask |= 1 << register.ordinal();
+                }
+            }
+            return mask;
+        }
+
+        /** Whether the last cycle changed {@code register}. */
+        public boolean changed(Register register) {
+            return (changed >>> register.ordinal() & 1) != 0;
         }
     }
 

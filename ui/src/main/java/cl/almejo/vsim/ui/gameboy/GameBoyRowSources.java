@@ -14,22 +14,23 @@ import java.util.function.Supplier;
  * Where the Game Boy parts' rows in Propiedades read from: the document (for a part's label), the colours in use each
  * time something is painted, and the simulation's state to show (a fixed one in a test).
  */
-record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
+public record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                          Function<OpenDocument, SimulationSnapshot> snapshots) {
 
-    GameBoyRowSources {
+    /** Refuses a missing source. */
+    public GameBoyRowSources {
         Objects.requireNonNull(openDocument, "openDocument");
         Objects.requireNonNull(scheme, "scheme");
         Objects.requireNonNull(snapshots, "snapshots");
     }
 
     /** The colours in use now. */
-    ColorScheme colors() {
+    public ColorScheme colors() {
         return scheme.get();
     }
 
     /** Part {@code componentId}'s state in the latest snapshot ({@link VisibleState#NONE} when nobody simulates it). */
-    VisibleState stateOf(ElementId componentId) {
+    public VisibleState stateOf(ElementId componentId) {
         return snapshots.apply(openDocument).componentState(componentId.value());
     }
 }
