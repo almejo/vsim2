@@ -7,7 +7,7 @@ import com.formdev.flatlaf.util.UIScale;
 import javax.swing.JLabel;
 
 /** The texts that wrap in the Game Boy parts' rows of «Propiedades»: a label wraps only when its HTML says how wide. */
-final class GameBoyWrappedText {
+public final class GameBoyWrappedText {
 
     /** The widths, before the interface size, of a note under a section and of a register's meaning. */
     private static final int NOTE_WIDTH = 220;
@@ -17,7 +17,7 @@ final class GameBoyWrappedText {
     }
 
     /** The note of the bundle key {@code key}. */
-    static JLabel note(String key) {
+    public static JLabel note(String key) {
         return new JLabel(wrapped(Messages.text(key), NOTE_WIDTH));
     }
 

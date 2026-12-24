@@ -57,6 +57,7 @@ public final class PainterRegistry {
         registry.register(StandardComponentTypes.GAME_BOY_SYSTEM, new GameBoySystemPainter());
         registry.register(StandardComponentTypes.GAME_BOY_CARTRIDGE, new GameBoyCartridgePainter());
         registry.register(StandardComponentTypes.GAME_BOY_SOUND, new GameBoySoundPainter());
+        registry.register(StandardComponentTypes.RISCV_CORE, new RiscvCorePainter());
         registry.register(StandardComponentTypes.UART_16550, new UartPainter());
         registry.register(StandardComponentTypes.TIME_DIAGRAM, new TimeDiagramPainter());
         registry.register(BreakpointTypes.BREAKPOINT, new BreakpointPainter());

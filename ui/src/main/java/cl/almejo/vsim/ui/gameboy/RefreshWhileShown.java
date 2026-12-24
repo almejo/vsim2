@@ -9,7 +9,7 @@ import javax.swing.event.AncestorListener;
  * Runs a refresh every so many milliseconds while a component is on screen, and stops when it leaves: what keeps an
  * inspector's live face or table following the simulation without a timer left running behind a closed panel.
  */
-final class RefreshWhileShown implements AncestorListener {
+public final class RefreshWhileShown implements AncestorListener {
 
     private final Timer timer;
 
@@ -18,7 +18,7 @@ final class RefreshWhileShown implements AncestorListener {
     }
 
     /** Calls {@code refresh} every {@code milliseconds} on the EDT while {@code component} is shown. */
-    static void attach(JComponent component, int milliseconds, Runnable refresh) {
+    public static void attach(JComponent component, int milliseconds, Runnable refresh) {
         component.addAncestorListener(new RefreshWhileShown(milliseconds, refresh));
     }
 

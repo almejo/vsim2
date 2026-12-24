@@ -67,6 +67,7 @@ import cl.almejo.vsim.ui.gameboy.GameBoyVideoExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCartridgeExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySystemExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySoundExtension;
+import cl.almejo.vsim.ui.riscv.RiscvCoreExtension;
 import cl.almejo.vsim.ui.sound.PcmSinks;
 import cl.almejo.vsim.ui.pixels.PixelScreenExtension;
 import cl.almejo.vsim.ui.terminal.TerminalExtension;
@@ -408,6 +409,7 @@ public final class Application {
         // the Game Boy cartridge's face, file and registers in Propiedades, after the memories' (their watcher)
         editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
         editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
+        editorExtensions.add(new RiscvCoreExtension()); // the RISC-V processor's state and control registers
         editorExtensions.add(new TerminalExtension()); // Terminal windows, menus and sounds, after the memories
         // «Modo presentación»: last in Ver and at the end of the toolbar, before the icons and shortcuts
         editorExtensions.add(new FullScreenExtension());

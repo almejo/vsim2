@@ -21,7 +21,7 @@ import java.util.function.Supplier;
  * while it is on screen, as wide as the panel (never cut in a narrow one, up to {@link #MOST_GROWTH} times bigger in a
  * wide one). Its accessible name is set by the refresh, not when a reader asks for it.
  */
-final class GameBoyInspectorFaceView extends JComponent {
+public final class GameBoyInspectorFaceView extends JComponent {
 
     /** The most a face grows past the interface's size to fill a wide panel. */
     static final double MOST_GROWTH = 2;
@@ -35,7 +35,7 @@ final class GameBoyInspectorFaceView extends JComponent {
      * A view called {@code name} of contents {@code unscaledSize} big at 100 %, which {@code painting} paints at the
      * graphics' scale and {@code accessibleName} names.
      */
-    GameBoyInspectorFaceView(String name, Dimension unscaledSize, Consumer<Graphics2D> painting,
+    public GameBoyInspectorFaceView(String name, Dimension unscaledSize, Consumer<Graphics2D> painting,
                              Supplier<String> accessibleName) {
         this.unscaledSize = new Dimension(Objects.requireNonNull(unscaledSize, "unscaledSize"));
         this.painting = Objects.requireNonNull(painting, "painting");
@@ -60,7 +60,7 @@ final class GameBoyInspectorFaceView extends JComponent {
      * (when it has one), then {@code summary}; the formats are {@code keyPrefix} + «accessibleName» or
      * «accessibleNameLabelled».
      */
-    static String accessibleName(OpenDocument openDocument, ElementId componentId, String typeId, String keyPrefix,
+    public static String accessibleName(OpenDocument openDocument, ElementId componentId, String typeId, String keyPrefix,
                                  String summary) {
         String typeName = Messages.componentName(typeId);
         String label = openDocument.document().component(componentId).map(Component::label).orElse("");
