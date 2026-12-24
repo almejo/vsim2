@@ -31,6 +31,11 @@ import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.LETTER_SIZE;
  * <p>A face is as wide as the body (the part upright) or as tall (the part turned a quarter, which paints it in the
  * frame turned back): a wide face puts the registers beside the flags and the pointers, a narrow one stacks every
  * panel in one column and wraps what does not fit. The inspector paints the wide face, scaled.
+ *
+ * <p>With the CPU buttons ({@link #buttonsRow}) a wide face has the title at the left and the buttons at the right of
+ * its row, and «bus suelto: DMA» moves to the instruction panel's strip; a narrow one gives them a row under the
+ * title and, with the registers, puts the cycle dots on the address's row and the access beside its «BUS» tag so
+ * that everything still fits.
  */
 final class GameBoyCoreFace {
 
@@ -51,6 +56,19 @@ final class GameBoyCoreFace {
     private static final double STACKED_TITLE_ROW = LABEL_STRIP + 8;
     static final double INSTRUCTION_TOP = 26;
     private static final double STACKED_INSTRUCTION_TOP = STACKED_TITLE_ROW + 12;
+    /**
+     * The buttons' row of a wide face and the title beside it. Both stay clear of the pins' names of the top rows,
+     * which reach up to 42 pixels in from the left and 32 from the right when the part is turned half a turn or compact.
+     */
+    private static final double BUTTONS_WIDTH = 236;
+    private static final double BUTTONS_HEIGHT = 20;
+    private static final double BUTTONS_TOP = 3;
+    private static final double BUTTONS_RIGHT_MARGIN = 36;
+    private static final double BUTTONS_TITLE_LEFT = 44;
+    private static final double BUTTONS_TITLE_GAP = 8;
+    /** The buttons' own row in a stacked face, and the room it takes above the instruction panel. */
+    private static final double STACKED_BUTTONS_HEIGHT = 18;
+    private static final double STACKED_BUTTONS_ROOM = STACKED_BUTTONS_HEIGHT + 6;
     private static final double PANEL_GAP = 6;
     /**
      * The gap between the instruction panel and the registers in a wide face: two pixels more than between stacked
@@ -93,6 +111,8 @@ final class GameBoyCoreFace {
     private static final double TAG_GAP = 17;
     private static final double ACCESS_GAP = 14;
     private static final double PANEL_BOTTOM = 10;
+    /** A tight panel ends right under its last line: the room is for the panels below and the pins' names. */
+    private static final double TIGHT_PANEL_BOTTOM = 2;
     private static final float FACE_TITLE_SIZE = 11f;
     private static final float ADDRESS_SIZE = 12f;
     private static final float NAME_SIZE = 13f;
@@ -114,13 +134,25 @@ final class GameBoyCoreFace {
 
     /**
      * The area a face is painted in: {@code width} × {@code height} pixels, with the registers (full) or without
-     * (compact), and with the bus lines or without.
+     * (compact), with the bus lines or without, and with the CPU buttons or without.
      */
-    record Frame(double width, double height, boolean registers, boolean bus) {
+    record Frame(double width, double height, boolean registers, boolean bus, boolean buttons) {
 
         /** Whether the panels are stacked in one column: the face is too narrow for the registers beside the rest. */
         boolean stacked() {
             return width < WIDE_FROM;
+        }
+
+        /** Whether the instruction panel saves rows so that the buttons and the registers both fit (spec §4). */
+        boolean tight() {
+            return stacked() && buttons && registers;
+        }
+
+        double instructionTop() {
+            if (!stacked()) {
+                return INSTRUCTION_TOP;
+            }
+            return buttons ? STACKED_INSTRUCTION_TOP + STACKED_BUTTONS_ROOM : STACKED_INSTRUCTION_TOP;
         }
     }
 
@@ -129,8 +161,14 @@ final class GameBoyCoreFace {
      * the undefined inputs, why it stopped, the bus access of this cycle and the one that follows (one line, shrunk
      * to fit).
      */
-    private record Content(List<String> notes, Optional<String> mark, List<String> reason, List<String> access,
-                           Optional<String> next, Rows rows) {
+    private record Content(Notes notes, List<String> reason, List<String> access, Optional<String> next, Rows rows) {
+    }
+
+    /**
+     * The lines of the notes; {@code plainStart} is the released bus mark that starts the first one in plain text (a
+     * wide face with buttons), and {@code titleMark} the same mark where it goes on the title's row.
+     */
+    private record Notes(List<String> lines, Optional<String> plainStart, Optional<String> titleMark) {
     }
 
     /** Where each row of the instruction panel is, from its top, and how tall the panel is. */
@@ -143,13 +181,30 @@ final class GameBoyCoreFace {
         return SAMPLE;
     }
 
+    /** The row of the CPU buttons on a face {@code width} pixels wide. */
+    static Rectangle2D buttonsRow(double width) {
+        if (width < WIDE_FROM) {
+            return new Rectangle2D.Double(STACKED_SIDE, STACKED_INSTRUCTION_TOP, width - 2 * STACKED_SIDE,
+                    STACKED_BUTTONS_HEIGHT);
+        }
+        return new Rectangle2D.Double(width - BUTTONS_RIGHT_MARGIN - BUTTONS_WIDTH, BUTTONS_TOP, BUTTONS_WIDTH, BUTTONS_HEIGHT);
+    }
+
     /** Paints the face in {@code frame} for {@code shown}; {@code graphics} is upright, origin at its corner. */
     static void paint(Graphics2D graphics, String title, Frame frame, GameBoyCoreState shown, ColorScheme scheme) {
-        float titleSize = GameBoyCorePanels.fitted(graphics, title, FACE_TITLE_SIZE, false,
-                frame.width() - TITLE_MARGIN);
-        GameBoyCorePanels.text(graphics, title, frame.width() / 2, frame.stacked() ? STACKED_TITLE_ROW : TITLE_ROW,
-                titleSize, scheme.text(), PainterSupport.ALIGN_CENTER, false);
+        title(graphics, title, frame, scheme);
         paintPanels(graphics, frame, shown, scheme);
+    }
+
+    /** Centred, or at the left of its row when the buttons share it. */
+    private static void title(Graphics2D graphics, String title, Frame frame, ColorScheme scheme) {
+        boolean beside = frame.buttons() && !frame.stacked();
+        double room = beside ? buttonsRow(frame.width()).getX() - BUTTONS_TITLE_LEFT - BUTTONS_TITLE_GAP
+                : frame.width() - TITLE_MARGIN;
+        float titleSize = GameBoyCorePanels.fitted(graphics, title, FACE_TITLE_SIZE, false, room);
+        GameBoyCorePanels.text(graphics, title, beside ? BUTTONS_TITLE_LEFT : frame.width() / 2,
+                frame.stacked() ? STACKED_TITLE_ROW : TITLE_ROW, titleSize, scheme.text(),
+                beside ? PainterSupport.ALIGN_LEFT : PainterSupport.ALIGN_CENTER, false);
     }
 
     /**
@@ -160,8 +215,8 @@ final class GameBoyCoreFace {
     static void paintPanels(Graphics2D graphics, Frame frame, GameBoyCoreState shown, ColorScheme scheme) {
         double left = frame.stacked() ? STACKED_SIDE : SIDE_ROOM;
         Content content = content(graphics, frame, shown, frame.width() - 2 * left);
-        Rectangle2D panel = new Rectangle2D.Double(left, frame.stacked() ? STACKED_INSTRUCTION_TOP : INSTRUCTION_TOP,
-                frame.width() - 2 * left, content.rows().height());
+        Rectangle2D panel = new Rectangle2D.Double(left, frame.instructionTop(), frame.width() - 2 * left,
+                content.rows().height());
         GameBoyCorePanels.panel(graphics, panel, Messages.text("gameBoyCore.face.instruction"), scheme);
         warnings(graphics, panel, content, frame, scheme);
         if (shown.state().problem() != null) {
@@ -198,18 +253,17 @@ final class GameBoyCoreFace {
     private static Content content(Graphics2D graphics, Frame frame, GameBoyCoreState shown, double panelWidth) {
         boolean stacked = frame.stacked();
         double room = stacked ? panelWidth - ADDRESS_LEFT - TEXT_RIGHT_MARGIN : Double.MAX_VALUE;
-        Optional<String> mark = shown.busReleased() ? Optional.of(Messages.text("gameBoyCore.face.busReleased"))
-                : Optional.empty();
-        List<String> notes = notes(graphics, shown, stacked ? mark : Optional.empty(),
-                stacked ? panelWidth - 2 * STACKED_SIDE : panelWidth - NOTES_TITLE_ROOM);
+        double accessRoom = frame.tight() ? panelWidth - BUS_TEXT_LEFT - TEXT_RIGHT_MARGIN : room;
+        Notes notes = notes(graphics, frame, shown, stacked ? panelWidth - 2 * STACKED_SIDE
+                : panelWidth - NOTES_TITLE_ROOM);
         boolean stopped = shown.state().problem() != null;
         List<String> reason = stopped ? GameBoyCorePanels.wrapped(graphics,
                 GameBoyCoreTexts.reason(shown.state().problem()), BUS_SIZE, false, room) : List.of();
         List<String> access = frame.bus() && !stopped
-                ? GameBoyCorePanels.wrapped(graphics, busText(shown), BUS_SIZE, true, room) : List.of();
+                ? GameBoyCorePanels.wrapped(graphics, busText(shown), BUS_SIZE, true, accessRoom) : List.of();
         Optional<String> next = frame.bus() && !stopped ? nextText(shown) : Optional.empty();
-        Rows rows = stacked ? stackedRows(notes.size(), reason, access, next) : wideRows();
-        return new Content(notes, stacked ? Optional.empty() : mark, reason, access, next, rows);
+        Rows rows = stacked ? stackedRows(frame, notes.lines().size(), reason, access, next) : wideRows();
+        return new Content(notes, reason, access, next, rows);
     }
 
     private static Rows wideRows() {
@@ -217,28 +271,36 @@ final class GameBoyCoreFace {
                 WIDE_REASON_ROW, WIDE_BUS_ROW, WIDE_BUS_ROW, WIDE_NEXT_ROW);
     }
 
-    /** Every row has its own line, one after the other; a text cut in several lines pushes the rest down. */
-    private static Rows stackedRows(int noteLines, List<String> reason, List<String> access,
+    /**
+     * Every row has its own line, one after the other; a text cut in several lines pushes the rest down. A tight panel
+     * puts the dots on the address's row and the access beside its tag.
+     */
+    private static Rows stackedRows(Frame frame, int noteLines, List<String> reason, List<String> access,
                                     Optional<String> next) {
         double address = STACKED_NOTE_ROW + NOTES_GAP + NOTE_STEP * noteLines;
         double name = address + LINE_GAP;
-        double dots = name + LINE_GAP;
-        double tag = dots + TAG_GAP;
-        double accessTop = tag + ACCESS_GAP;
+        double dots = frame.tight() ? address : name + LINE_GAP;
+        double tag = (frame.tight() ? name : dots) + TAG_GAP;
+        double accessTop = frame.tight() ? tag : tag + ACCESS_GAP;
         double nextTop = accessTop + LINE_STEP * access.size() + 1;
         double nextHeight = next.isPresent() ? LINE_STEP : 0;
         double end = reason.isEmpty() ? nextTop + nextHeight : name + LINE_STEP * reason.size();
-        return new Rows(end + PANEL_BOTTOM, STACKED_NOTE_ROW, address, name, dots, name, tag, accessTop, nextTop);
+        return new Rows(end + (frame.tight() ? TIGHT_PANEL_BOTTOM : PANEL_BOTTOM), STACKED_NOTE_ROW, address, name, dots, name, tag, accessTop, nextTop);
     }
 
     /**
-     * The notes about undefined inputs and lost accesses, as many to a line as fit {@code room}; {@code mark} (the
-     * released bus, in a stacked face, where there is no spare corner for it) goes first.
+     * The notes about undefined inputs and lost accesses, as many to a line as fit {@code room}. The released bus
+     * mark goes first among them in a stacked face, where there is no spare corner for it, and in a wide one whose
+     * title row has the buttons; else it goes on that row.
      */
-    private static List<String> notes(Graphics2D graphics, GameBoyCoreState shown, Optional<String> mark,
-                                      double room) {
+    private static Notes notes(Graphics2D graphics, Frame frame, GameBoyCoreState shown, double room) {
+        Optional<String> mark = shown.busReleased() ? Optional.of(Messages.text("gameBoyCore.face.busReleased"))
+                : Optional.empty();
+        boolean amongNotes = frame.stacked() || frame.buttons();
         List<String> notes = new ArrayList<>();
-        mark.ifPresent(notes::add);
+        if (amongNotes) {
+            mark.ifPresent(notes::add);
+        }
         if (shown.clockUndefined()) {
             notes.add(Messages.text("gameBoyCore.face.clockUndefined"));
         }
@@ -255,10 +317,9 @@ final class GameBoyCoreFace {
             notes.add(Messages.format("gameBoyCore.face.busLost", GameBoyCoreTexts.hex(
                     shown.state().busDuringDmaAddress(), FIRST_ADDRESS_DIGITS)));
         }
-        if (notes.isEmpty()) {
-            return List.of();
-        }
-        return packed(graphics, notes, room);
+        return new Notes(notes.isEmpty() ? List.of() : packed(graphics, notes, room),
+                frame.stacked() ? Optional.empty() : mark.filter(text -> amongNotes),
+                amongNotes ? Optional.empty() : mark);
     }
 
     /** {@code notes} joined with a separator, starting a new line when the next one would pass {@code room}. */
@@ -324,13 +385,13 @@ final class GameBoyCoreFace {
     /**
      * «BUS» in a small tag, then «RD 0006 → 48» in the read colour, «WR FFFC ← 0A» in the write one, or the internal
      * cycle, and under it, dim, what the pins announce next («sigue: RD 0007»). The tag sits beside the text in a wide
-     * face and above it in a stacked one.
+     * or tight face and above it in a stacked one.
      */
     private static void busLines(Graphics2D graphics, Rectangle2D panel, Content content, Frame frame,
                                  GameBoyCoreState shown, ColorScheme scheme) {
         Rows rows = content.rows();
         busTag(graphics, panel.getX() + BUS_TAG_LEFT, panel.getY() + rows.tag(), scheme);
-        double textLeft = panel.getX() + (frame.stacked() ? ADDRESS_LEFT : BUS_TEXT_LEFT);
+        double textLeft = panel.getX() + (frame.stacked() && !frame.tight() ? ADDRESS_LEFT : BUS_TEXT_LEFT);
         Color color = switch (shown.access().kind()) {
             case READ -> GameBoyCorePanels.readable(GameBoyCorePanels.read(scheme), scheme);
             case WRITE -> GameBoyCorePanels.readable(GameBoyCorePanels.write(scheme), scheme);
@@ -393,18 +454,26 @@ final class GameBoyCoreFace {
      */
     private static void warnings(Graphics2D graphics, Rectangle2D panel, Content content, Frame frame,
                                  ColorScheme scheme) {
-        content.mark().ifPresent(mark -> releasedMark(graphics, mark, frame, scheme));
+        content.notes().titleMark().ifPresent(mark -> releasedMark(graphics, mark, frame, scheme));
         Color color = GameBoyCorePanels.readable(scheme.warning(), scheme);
-        for (int line = 0; line < content.notes().size(); line++) {
+        List<String> lines = content.notes().lines();
+        for (int line = 0; line < lines.size(); line++) {
             double y = panel.getY() + content.rows().notes() + NOTE_STEP * line;
-            String note = content.notes().get(line);
             if (frame.stacked()) {
-                GameBoyCorePanels.text(graphics, note, panel.getX() + ADDRESS_LEFT, y, LETTER_SIZE, color,
+                GameBoyCorePanels.text(graphics, lines.get(line), panel.getX() + ADDRESS_LEFT, y, LETTER_SIZE, color,
                         PainterSupport.ALIGN_LEFT, false);
-            } else {
-                GameBoyCorePanels.text(graphics, note, panel.getMaxX() - NOTE_RIGHT_MARGIN, y, LETTER_SIZE, color,
-                        PainterSupport.ALIGN_RIGHT, false);
+                continue;
             }
+            Optional<String> plain = line == 0 ? content.notes().plainStart() : Optional.empty();
+            String note = lines.get(line).substring(plain.map(String::length).orElse(0));
+            double right = panel.getMaxX() - NOTE_RIGHT_MARGIN;
+            if (!note.isEmpty()) {
+                GameBoyCorePanels.text(graphics, note, right, y, LETTER_SIZE, color, PainterSupport.ALIGN_RIGHT,
+                        false);
+            }
+            plain.ifPresent(mark -> GameBoyCorePanels.text(graphics, mark,
+                    right - GameBoyCorePanels.width(graphics, note, LETTER_SIZE, false), y, LETTER_SIZE,
+                    scheme.text(), PainterSupport.ALIGN_RIGHT, false));
         }
     }
 }
