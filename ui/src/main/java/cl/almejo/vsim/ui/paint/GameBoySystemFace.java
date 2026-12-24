@@ -49,6 +49,8 @@ final class GameBoySystemFace {
     private static final int LAMP_GLOW_ALPHA = 70;
     private static final double FLAG_NAME_COLUMN = 28;
     private static final double ACKNOWLEDGE_COLUMN = 112;
+    /** Where a part that holds the interrupt enables shows them, between the names and «← IACK». */
+    private static final double ENABLED_COLUMN = 88;
     private static final double ACCESS_ROW = 204;
     private static final double BUTTONS_ROW = 224;
     /** The bottom of the lowest line, the buttons'. */
@@ -122,6 +124,20 @@ final class GameBoySystemFace {
                 PartPanels.VALUE_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, true);
     }
 
+    /**
+     * A second column of lamps in the flags' panel with its «IE» heading, one per bit of {@code enabled}, over what
+     * {@link #paintContent} drew.
+     */
+    static void paintEnabledColumn(Graphics2D graphics, int enabled, ColorScheme scheme) {
+        PartPanels.text(graphics, Messages.text("dmgCpu.face.enabled"), ENABLED_COLUMN,
+                FLAGS_TOP + PartPanels.TITLE_STRIP / 2, PartPanels.PANEL_TITLE_SIZE, PartPanels.dim(scheme),
+                PainterSupport.ALIGN_CENTER, false);
+        for (int bit = 0; bit < GameBoySystem.FLAG_COUNT; bit++) {
+            lamp(graphics, ENABLED_COLUMN, FLAGS_TOP + FIRST_FLAG_ROW + bit * FLAG_STEP, (enabled >> bit & 1) != 0,
+                    scheme);
+        }
+    }
+
     private static void flags(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
         PartPanels.panel(graphics, new Rectangle2D.Double(0, FLAGS_TOP, CONTENT_WIDTH, FLAGS_HEIGHT),
                 Messages.text("gameBoySystem.face.flags"), scheme);
@@ -141,7 +157,7 @@ final class GameBoySystemFace {
     }
 
     /** A flag's lamp: a glowing disc in the scheme's «1» colour when raised, a dark one when not. */
-    private static void lamp(Graphics2D graphics, double centerX, double centerY, boolean raised,
+    static void lamp(Graphics2D graphics, double centerX, double centerY, boolean raised,
                              ColorScheme scheme) {
         if (raised) {
             graphics.setColor(PainterSupport.withAlpha(scheme.wireOne(), LAMP_GLOW_ALPHA));

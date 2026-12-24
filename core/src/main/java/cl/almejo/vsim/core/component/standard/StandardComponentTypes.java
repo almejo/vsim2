@@ -669,7 +669,7 @@ public final class StandardComponentTypes {
      */
     private static final Set<String> NEVER_MIRRORED = Set.of(TERMINAL, KEYBOARD, UART_16550, TIME_DIAGRAM,
             SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX, PIXEL_SCREEN,
-            GAME_PAD, GAME_BOY_CORE, GAME_BOY_VIDEO, GAME_BOY_SYSTEM, GAME_BOY_CARTRIDGE, GAME_BOY_SOUND);
+            GAME_PAD, GAME_BOY_CORE, GAME_BOY_VIDEO, GAME_BOY_SYSTEM, GAME_BOY_CARTRIDGE, GAME_BOY_SOUND, DMG_CPU);
 
     /** Whether a part of type {@code typeId} can be mirrored (every part but those of {@link #NEVER_MIRRORED}). */
     public static boolean isMirrorable(String typeId) {

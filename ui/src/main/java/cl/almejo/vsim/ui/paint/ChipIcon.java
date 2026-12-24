@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.paint;
 
+import java.awt.BasicStroke;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Shape;
@@ -21,6 +22,7 @@ final class ChipIcon implements IconDrawing {
     private static final double PIN_MARGIN = 1;
 
     private static final int MAXIMUM_LINES = 2;
+    private static final BasicStroke EMBOLDEN = new BasicStroke(0.9f);
     private static final Rectangle2D ONE_LINE = new Rectangle2D.Double(5.5, 8, 13, 8);
     private static final List<Rectangle2D> TWO_LINES = List.of(new Rectangle2D.Double(6, 4.7, 12, 6.6),
             new Rectangle2D.Double(6, 13.1, 12, 6.6));
@@ -61,7 +63,11 @@ final class ChipIcon implements IconDrawing {
     private static void paintName(Graphics2D graphics, List<String> lines, ColorScheme scheme) {
         graphics.setColor(IconInk.signColor(scheme));
         if (lines.size() == 1) {
-            graphics.fill(letters(graphics, lines.getFirst(), ONE_LINE));
+            // three letters in one line are thin at 16 pixels: their outline is stroked too, to thicken them
+            Shape name = letters(graphics, lines.getFirst(), ONE_LINE);
+            graphics.fill(name);
+            graphics.setStroke(EMBOLDEN);
+            graphics.draw(name);
             return;
         }
         for (int index = 0; index < lines.size(); index++) {

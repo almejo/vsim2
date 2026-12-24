@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.FaceChoicePainter;
 import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.snap.Snapper;
 import cl.almejo.vsim.ui.tools.CanvasCursor;
@@ -96,6 +97,11 @@ final class CrossPaneContext implements ToolContext {
     @Override
     public Optional<SoundControlsPainter> soundControlsPainter(Component component) {
         return over.soundControlsPainter(component);
+    }
+
+    @Override
+    public Optional<FaceChoicePainter> faceChoicePainter(Component component) {
+        return over.faceChoicePainter(component);
     }
 
     @Override

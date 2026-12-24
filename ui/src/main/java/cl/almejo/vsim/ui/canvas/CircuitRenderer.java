@@ -28,6 +28,7 @@ import cl.almejo.vsim.ui.paint.ComponentDrawing;
 import cl.almejo.vsim.ui.paint.ComponentPainter;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.FaceChoicePainter;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.GamePadPainter;
 import cl.almejo.vsim.ui.paint.KeyboardPainter;
@@ -479,6 +480,12 @@ public final class CircuitRenderer {
     /** The painter of {@code component} when it has the listening controls on its face. */
     Optional<SoundControlsPainter> soundControlsPainter(Component component) {
         return painters.painterFor(component.typeId()) instanceof SoundControlsPainter painter
+                ? Optional.of(painter) : Optional.empty();
+    }
+
+    /** The painter of {@code component} when a click on its face may choose something. */
+    Optional<FaceChoicePainter> faceChoicePainter(Component component) {
+        return painters.painterFor(component.typeId()) instanceof FaceChoicePainter painter
                 ? Optional.of(painter) : Optional.empty();
     }
 

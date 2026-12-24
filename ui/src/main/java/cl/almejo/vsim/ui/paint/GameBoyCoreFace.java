@@ -90,6 +90,8 @@ final class GameBoyCoreFace {
     private static final double NOTES_TITLE_ROOM = 90;
     /** Where the registers' panels start in a wide face: under the instruction panel. */
     static final double WIDE_PANELS_TOP = INSTRUCTION_TOP + WIDE_HEIGHT + WIDE_PANELS_GAP;
+    /** Where those panels start under the instruction panel's top, in a block ({@link #paintBlock}). */
+    static final double FLAGS_PANEL_TOP = WIDE_PANELS_TOP - INSTRUCTION_TOP;
     /** The bottom of the registers' panels in a wide face: the lowest thing it draws. */
     static final double WIDE_PANELS_BOTTOM = WIDE_PANELS_TOP + GameBoyCoreRegisters.REGISTERS_HEIGHT;
     /** The room the title leaves free of the face's width, and the notes' distance from a wide panel's right edge. */
@@ -217,6 +219,20 @@ final class GameBoyCoreFace {
         if (frame.registers()) {
             GameBoyCoreRegisters.paint(graphics, panel, frame.stacked() ? panel.getMaxY() + PANEL_GAP : -1, shown,
                     scheme);
+        }
+    }
+
+    /**
+     * The panels of the full wide face with their top left corner at the graphics' origin, {@code width} pixels
+     * across: what the core's block of a part that holds it shows.
+     */
+    static void paintBlock(Graphics2D graphics, GameBoyCoreState shown, double width, ColorScheme scheme) {
+        Graphics2D panels = (Graphics2D) graphics.create();
+        try {
+            panels.translate(-PANELS_LEFT, -INSTRUCTION_TOP);
+            paintPanels(panels, new Frame(width + 2 * PANELS_LEFT, FULL_HEIGHT, true, true, true), shown, scheme);
+        } finally {
+            panels.dispose();
         }
     }
 

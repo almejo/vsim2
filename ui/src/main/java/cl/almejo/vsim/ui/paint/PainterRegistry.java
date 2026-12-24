@@ -52,8 +52,7 @@ public final class PainterRegistry {
         registry.register(StandardComponentTypes.TERMINAL, new TerminalPainter());
         registry.register(StandardComponentTypes.KEYBOARD, new KeyboardPainter());
         registry.register(StandardComponentTypes.GAME_PAD, new GamePadPainter());
-        // provisional: the plain box, until the chip has its own faces
-        registry.register(StandardComponentTypes.DMG_CPU, new GenericBoxPainter());
+        registry.register(StandardComponentTypes.DMG_CPU, new DmgCpuPainter());
         registry.register(StandardComponentTypes.GAME_BOY_CORE, new GameBoyCorePainter());
         registry.register(StandardComponentTypes.GAME_BOY_VIDEO, new GameBoyVideoPainter());
         registry.register(StandardComponentTypes.GAME_BOY_SYSTEM, new GameBoySystemPainter());

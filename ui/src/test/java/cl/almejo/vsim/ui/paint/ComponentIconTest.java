@@ -26,7 +26,7 @@ class ComponentIconTest {
     private static final List<String> BIG_PARTS = List.of(StandardComponentTypes.GAME_BOY_CORE,
             StandardComponentTypes.GAME_BOY_VIDEO, StandardComponentTypes.GAME_BOY_SYSTEM,
             StandardComponentTypes.GAME_BOY_SOUND, StandardComponentTypes.GAME_BOY_CARTRIDGE,
-            StandardComponentTypes.GAME_PAD);
+            StandardComponentTypes.GAME_PAD, StandardComponentTypes.DMG_CPU);
     private static final int PALETTE_SIZE = 24;
     private static final double ICON_PADDING = 3;
     /** WCAG's minimum contrast for a graphical object (1.4.11). */
