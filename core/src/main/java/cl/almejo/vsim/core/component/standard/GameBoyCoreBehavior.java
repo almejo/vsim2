@@ -30,7 +30,7 @@ import java.util.Optional;
  * now as a cycle without the bus; when DMA drops it takes them back the same way. The video raises DMA after an edge
  * and drives A from then on, so no cycle has two drivers on A. The next edge runs the cycle under the DMA it was
  * announced with. DMA unconnected counts as 0; one that is not a 0 or a 1 counts as 0 and is shown as a problem.
- * IRQ is followed the same way: an interrupt asked for by an edge is served in the cycle that starts there.
+ * IRQ is followed the same way, but only as it moves with an edge's outputs ({@link #interruptsChanged}).
  *
  * <p>RST = 1 at an edge restarts the core. Unconnected RST and IRQ count as 0; one that is not a 0 or a 1 changes
  * nothing (the core goes on, IRQ counts as 0) and is shown as a problem ({@link GameBoyCoreProblem}), as is a CLK
@@ -69,6 +69,8 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     private boolean interruptsUndefined;
     private boolean dmaUndefined;
     private final boolean bootsFromZero;
+    /** When the last edge was. */
+    private long edgeTime = EdgeOutputs.NEVER;
     private VisibleState visibleState;
 
     GameBoyCoreBehavior(Map<String, Object> parameters) {
@@ -129,12 +131,14 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     }
 
     /**
-     * IRQ moved: the cycle the next edge runs is announced again with it, in this very settle. The system raises it
-     * after the edge that ran the write to IF, and the interrupt has to come before the instruction that follows.
+     * IRQ moved. When it does with the outputs of an edge, what that edge did to it (a write to IF) has to count
+     * before the instruction that follows, so the cycle the next edge runs is announced again in this very settle. At
+     * any other moment it waits for the next edge: a circuit of its own that clears the request with IACK does not take
+     * back the interrupt that IACK says is being served.
      */
     private void interruptsChanged(BehaviorContext context) {
         int interrupts = requested(context);
-        if (interrupts != cycle.interrupts()) {
+        if (context.now() == edgeTime + OUTPUT_DELAY && interrupts != cycle.interrupts()) {
             visibleState = null;
             announce(context, 0, interrupts);
         }
@@ -156,6 +160,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     }
 
     private void atEdge(BehaviorContext context) {
+        edgeTime = context.now();
         int reset = bit(context, RESET);
         resetUndefined = reset == UNDEFINED;
         interruptsUndefined = bits(context, INTERRUPTS) == UNDEFINED;
@@ -242,7 +247,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
 
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     record State(CoreCycle.Snapshot cycle, Value previousClock, boolean clockUndefined, boolean resetUndefined,
-                 boolean interruptsUndefined, boolean dmaUndefined) implements BehaviorState {
+                 boolean interruptsUndefined, boolean dmaUndefined, long edgeTime) implements BehaviorState {
 
         @Override
         public long estimatedBytes() {
@@ -253,7 +258,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     @Override
     public BehaviorState saveState() {
         return new State(cycle.save(), edge.previousClock(), clockUndefined, resetUndefined, interruptsUndefined,
-                dmaUndefined);
+                dmaUndefined, edgeTime);
     }
 
     @Override
@@ -265,6 +270,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
         resetUndefined = state.resetUndefined();
         interruptsUndefined = state.interruptsUndefined();
         dmaUndefined = state.dmaUndefined();
+        edgeTime = state.edgeTime();
         visibleState = null;
     }
 

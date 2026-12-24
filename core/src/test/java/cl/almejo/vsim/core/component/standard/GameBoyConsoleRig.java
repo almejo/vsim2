@@ -12,6 +12,7 @@ import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -109,10 +110,22 @@ final class GameBoyConsoleRig {
         return rig.start();
     }
 
-    private GameBoyConsoleRig start() {
+    /** Changes the chip's «Cara» now, as the editor does: another part takes the place of the running one. */
+    void changeFace(String form) {
+        Map<String, Object> parameters = new HashMap<>(components.get(CHIP).parameters());
+        parameters.put(DmgCpuTypes.FORM, form);
+        place(CHIP, StandardComponentTypes.DMG_CPU, parameters);
+        updateCircuit();
+    }
+
+    private void updateCircuit() {
         List<FlatNet> nets = new ArrayList<>();
         wires.forEach((name, wire) -> nets.add(new FlatNet(name, wire.pins(), wire.width(), false)));
         engine.update(new FlatCircuit(List.copyOf(components.values()), nets));
+    }
+
+    private GameBoyConsoleRig start() {
+        updateCircuit();
         engine.setInput(OTHER, Value.highImpedance(8));
         engine.advance(SETTLE);
         return this;

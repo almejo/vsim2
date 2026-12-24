@@ -4,10 +4,13 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.DmgCpuState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyMap;
 import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The DMG-CPU chip against the four loose parts: the same cartridge in both consoles ({@link GameBoyConsoleRig}), the
@@ -28,6 +31,9 @@ public final class DmgCpuComparison {
     /** The memories are compared whole every so many edges, and at the end of each run. */
     private static final int EDGES_PER_MEMORY_CHECK = 4096;
     private static final int[] NO_FRAMES = {};
+    private static final Set<Enum<?>> REPEATED_INPUT_CAUSES = Set.of(GameBoySystemProblem.Cause.UNDEFINED_CLOCK,
+            GameBoySystemProblem.Cause.UNDEFINED_RESET, GameBoySoundProblem.Cause.UNDEFINED_CLOCK,
+            GameBoySoundProblem.Cause.UNDEFINED_RESET);
 
     private final GameBoyConsoleRig loose;
     private final GameBoyConsoleRig chip;
@@ -154,13 +160,17 @@ public final class DmgCpuComparison {
         return rig.engine().takeSound().getOrDefault(part, NO_FRAMES);
     }
 
-    /** The Game Boy parts' problems, without the part they are of: the chip is all of them. */
+    /**
+     * The Game Boy parts' problems, without the part they are of: the chip is all of them. It says once, as the core's,
+     * what the loose core, system and sound say each of their own CLK and RST.
+     */
     private static List<String> problems(SimulationSnapshot snapshot) {
         if (snapshot.problems().isEmpty()) {
             return List.of();
         }
         return snapshot.problems().stream().filter(GameBoyPartProblem.class::isInstance)
                 .map(GameBoyPartProblem.class::cast)
+                .filter(problem -> !REPEATED_INPUT_CAUSES.contains(problem.cause()))
                 .map(problem -> problem.toString().replaceAll("(netId|componentId)=[^,\\]]*", problem.block().name()))
                 .sorted().toList();
     }

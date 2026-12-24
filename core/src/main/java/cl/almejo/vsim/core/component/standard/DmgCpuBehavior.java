@@ -15,8 +15,6 @@ import cl.almejo.vsim.core.computer.sm83.Sm83Bus;
 import cl.almejo.vsim.core.computer.sm83.Sm83Options;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
-import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
-import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.ProblemSource;
 import cl.almejo.vsim.core.value.Value;
 
@@ -58,6 +56,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     static final int PIXELS = 9;
     static final int WRITE_ENABLE = 10;
     static final int HOME = 11;
+    private static final int PIN_COUNT = 12;
 
     /** The outputs move this many units after the edge: a memory on the same clock still sees the old ones at it. */
     static final long OUTPUT_DELAY = 1;
@@ -68,7 +67,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     /** A pin whose last value is not known (at the start and after going back): it is driven whatever its value. */
     private static final int UNKNOWN = -2;
     /** Rough bytes of a state besides the VRAM and OAM pages it does not share: most are the sound's scopes. */
-    private static final long STATE_BYTES = 3_000;
+    private static final long STATE_BYTES = 3_300;
 
     private final Sm83Options options;
     private final CoreCycle core;
@@ -77,6 +76,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     private final GameBoySound sound = new GameBoySound();
     private final GameBoyClock clock = new GameBoyClock(CLOCK);
     private final Answer answer = new Answer();
+    private final EdgeOutputs outputs = new EdgeOutputs(PIN_COUNT);
     private int buttons;
     private boolean resetUndefined;
     /** The chip goes on from the one it replaces ({@link #adoptStateFrom}): it does not start again. */
@@ -99,9 +99,10 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
             clock.start(context);
             core.announce(0, false);
         }
-        adopted = false;
         buttons = GameBoyBusPins.numberOf(context, BUTTONS);
-        drive(context, 0);
+        boolean outputsOnTheirWay = adopted && outputs.putBackAtTheEdge(context);
+        adopted = false;
+        drive(context, outputsOnTheirWay ? OUTPUT_DELAY : 0);
     }
 
     /**
@@ -150,10 +151,11 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
      * One machine cycle. The video, the system and the sound run with the access of the cycle that ends; then what one
      * tells another arrives, as over the wire one unit after the edge: the video's new requests (the system counts them
      * at the next edge) and the fall of the divider's tick (the sound's frame sequencer), which a reset can cause too.
-     * The core comes last: it announces its next cycle with the interrupt flags and the bus as this edge leaves them, so
-     * an interrupt asked for by writing IF is served before the instruction that follows.
+     * The core comes last: it announces its next cycle with the interrupt flags and the bus as this edge leaves them,
+     * so an interrupt asked for by writing IF is served before the instruction that follows.
      */
     private void atEdge(BehaviorContext context) {
+        outputs.beginEdge(context);
         int reset = GameBoyBusPins.bit(context, RESET);
         resetUndefined = reset == GameBoyBusPins.UNDEFINED;
         int requestsBefore = video.output().interrupts();
@@ -222,23 +224,23 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
         int address = shownAddress();
         if (address != drivenAddress) {
             drivenAddress = address;
-            context.drive(ADDRESS, Value.of(ADDRESS_WIDTH, address), delay);
-            context.drive(CHIP_SELECT, Value.of(GameBoyMap.isWorkRam(address)), delay);
+            outputs.drive(context, ADDRESS, Value.of(ADDRESS_WIDTH, address), delay);
+            outputs.drive(context, CHIP_SELECT, Value.of(GameBoyMap.isWorkRam(address)), delay);
         }
         Sm83Access access = core.access();
         int dataOut = !core.released() && access.kind() == Sm83Access.Kind.WRITE ? access.value() : 0;
         if (dataOut != drivenDataOut) {
             drivenDataOut = dataOut;
-            context.drive(DATA_OUT, Value.of(DATA_WIDTH, dataOut), delay);
+            outputs.drive(context, DATA_OUT, Value.of(DATA_WIDTH, dataOut), delay);
         }
         driveStrobes(context, delay);
         if (output.pixels() != drivenPixels) {
             drivenPixels = output.pixels();
             boolean writing = output.pixels() != NONE;
-            context.drive(PIXELS, Value.of(PIXELS_WIDTH, writing ? output.pixels() : 0), delay);
-            context.drive(WRITE_ENABLE, Value.of(writing), delay);
+            outputs.drive(context, PIXELS, Value.of(PIXELS_WIDTH, writing ? output.pixels() : 0), delay);
+            outputs.drive(context, WRITE_ENABLE, Value.of(writing), delay);
         }
-        context.drive(HOME, Value.of(output.frameStart()), delay);
+        outputs.drive(context, HOME, Value.of(output.frameStart()), delay);
     }
 
     /** A: the DMA's address while it copies, from inside too, else the core's. */
@@ -255,8 +257,8 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
         boolean resetting = GameBoyBusPins.bit(context, RESET) == 1;
         boolean outside = GameBoyMap.isOutsideTheChip(shownAddress());
         boolean copying = !resetting && video.output().dmaAddress() != NONE;
-        context.drive(READ, Value.of(outside && (copying || core.reads(resetting))), delay);
-        context.drive(WRITE, Value.of(outside && core.writes(resetting)), delay);
+        outputs.drive(context, READ, Value.of(outside && (copying || core.reads(resetting))), delay);
+        outputs.drive(context, WRITE, Value.of(outside && core.writes(resetting)), delay);
     }
 
     /** The bus the core reads at the edge: the answer worked out before the machines moved on. One for all edges. */
@@ -298,7 +300,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     record State(CoreCycle.Snapshot core, VideoCycle.Snapshot video, GameBoySystem.State system,
                  GameBoySound.State sound, int buttons, Value previousClock, boolean clockUndefined,
-                 boolean resetUndefined) implements BehaviorState {
+                 boolean resetUndefined, EdgeOutputs.Snapshot outputs) implements BehaviorState {
 
         @Override
         public long estimatedBytes() {
@@ -309,7 +311,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     @Override
     public BehaviorState saveState() {
         return new State(core.save(), video.save(), system.state(), sound.state(), buttons, clock.previousClock(),
-                clock.undefined(), resetUndefined);
+                clock.undefined(), resetUndefined, outputs.save());
     }
 
     @Override
@@ -322,6 +324,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
         buttons = state.buttons();
         clock.restore(state.previousClock(), state.clockUndefined());
         resetUndefined = state.resetUndefined();
+        outputs.restore(state.outputs());
         drivenAddress = UNKNOWN;
         drivenDataOut = UNKNOWN;
         drivenPixels = UNKNOWN;
@@ -347,7 +350,8 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     }
 
     /**
-     * What is wrong with this part now, for the Problemas list: what each block says, as its loose part does.
+     * What is wrong with this part now, for the Problemas list: what each block says, as its loose part does, but a
+     * CLK or an RST that is not a 0 or a 1, which here is one pin and is said once.
      * {@code componentId} is the part's id in the flat circuit.
      */
     @Override
@@ -357,13 +361,9 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
         problems.addAll(video.problems(componentId));
         if (clock.undefined()) {
             problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_CLOCK));
-            problems.add(GameBoySystemProblem.of(componentId, GameBoySystemProblem.Cause.UNDEFINED_CLOCK));
-            problems.add(GameBoySoundProblem.of(componentId, GameBoySoundProblem.Cause.UNDEFINED_CLOCK));
         }
         if (resetUndefined) {
             problems.add(GameBoyCoreProblem.ofInput(componentId, GameBoyCoreProblem.Cause.UNDEFINED_RESET));
-            problems.add(GameBoySystemProblem.of(componentId, GameBoySystemProblem.Cause.UNDEFINED_RESET));
-            problems.add(GameBoySoundProblem.of(componentId, GameBoySoundProblem.Cause.UNDEFINED_RESET));
         }
         return problems;
     }

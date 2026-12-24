@@ -259,36 +259,64 @@ class GameBoyCoreBusTest {
         assertThat(rig.shown().state().ime()).isFalse();
     }
 
-    /** 31 00 D0 LD SP,D000 · EI · NOP and on: the fifth edge ends the NOP after which EI counts. */
-    private static GameBoyRig readyForAnInterrupt() {
+    /**
+     * 31 00 D0 LD SP,D000 · EI · NOP and on, with the fifth edge run (the NOP after which EI counts) and the simulation
+     * one unit after it, when the parts of the bus put out what that edge did. IRQ is {@code before} until then.
+     */
+    private static GameBoyRig oneUnitAfterTheEdge(int before) {
         GameBoyRig rig = new GameBoyRig(Map.of(), "31 00 D0 FB 00 00 00 00 00 00", true);
-        rig.edges(5);
-        assertThat(rig.shown().state().ime()).isTrue();
-        assertThat(pinsOf(rig).read()).as("the next instruction is announced").isTrue();
+        rig.edges(4);
+        rig.set("irq", Value.of(5, before));
+        rig.engine().setInput("clk", Value.ONE);
+        rig.engine().advance(1);
         return rig;
     }
 
-    @Test
-    void anInterruptAskedForBetweenTwoEdgesIsServedAtTheNextOne() {
-        GameBoyRig rig = readyForAnInterrupt();
-
-        rig.set("irq", Value.of(5, 1));
-
-        assertThat(pinsOf(rig).read()).as("the next instruction is no longer read").isFalse();
-        rig.edge();
-        assertThat(rig.shown().state().servedInterrupt()).isEqualTo(1);
+    private static int servedAfter(GameBoyRig rig, int edges) {
+        rig.set("clk", Value.ZERO);
+        rig.edges(edges);
+        return rig.shown().state().servedInterrupt();
     }
 
     @Test
-    void anInterruptThatComesAndGoesBetweenTwoEdgesIsNotServed() {
-        GameBoyRig rig = readyForAnInterrupt();
-
+    void anInterruptThatComesWithTheOutputsOfAnEdgeIsServedAtTheNextOne() {
+        GameBoyRig rig = oneUnitAfterTheEdge(0);
         rig.set("irq", Value.of(5, 1));
+
+        assertThat(pinsOf(rig).read()).as("the next instruction is no longer read").isFalse();
+        assertThat(servedAfter(rig, 1)).isEqualTo(1);
+    }
+
+    @Test
+    void anInterruptTakenBackWithTheOutputsOfAnEdgeIsNotServed() {
+        GameBoyRig rig = oneUnitAfterTheEdge(1);
         rig.set("irq", Value.of(5, 0));
 
-        assertThat(pinsOf(rig).read()).as("the next instruction is read again").isTrue();
-        rig.edges(3);
-        assertThat(rig.shown().state().servedInterrupt()).isZero();
+        assertThat(pinsOf(rig).read()).as("the next instruction is read").isTrue();
+        assertThat(rig.net("iack")).isEqualTo(Value.of(5, 0));
+        assertThat(servedAfter(rig, 1)).isZero();
+    }
+
+    @Test
+    void aRequestClearedByItsIackBetweenEdgesIsServedAllTheSame() {
+        GameBoyRig rig = oneUnitAfterTheEdge(1);
+        rig.engine().advance(1);
+        assertThat(rig.net("iack")).as("it says which it takes").isEqualTo(Value.of(5, 1));
+
+        rig.set("irq", Value.of(5, 0));
+
+        assertThat(servedAfter(rig, 1)).isEqualTo(1);
+    }
+
+    @Test
+    void anInterruptThatComesLaterWaitsForTheEdgeAfterTheNext() {
+        GameBoyRig rig = oneUnitAfterTheEdge(0);
+        rig.engine().advance(1);
+        rig.set("irq", Value.of(5, 1));
+
+        assertThat(servedAfter(rig, 1)).isZero();
+        rig.edge();
+        assertThat(rig.shown().state().servedInterrupt()).isEqualTo(1);
     }
 
     @Test
