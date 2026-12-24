@@ -24,6 +24,10 @@ final class Rv32Decoder {
         Rv32Operation.MULHSU, Rv32Operation.MULHU, Rv32Operation.DIV, Rv32Operation.DIVU, Rv32Operation.REM,
         Rv32Operation.REMU};
 
+    /** On a control register; the first function is for the instructions without operands. */
+    private static final Rv32Operation[] CONTROLS = {ILLEGAL, Rv32Operation.CSRRW, Rv32Operation.CSRRS,
+        Rv32Operation.CSRRC, ILLEGAL, Rv32Operation.CSRRWI, Rv32Operation.CSRRSI, Rv32Operation.CSRRCI};
+
     private static final int SHIFT_LEFT = 1;
     private static final int SHIFT_RIGHT = 5;
     private static final int FUNCTION_MULTIPLY = 0x01;
@@ -33,6 +37,8 @@ final class Rv32Decoder {
 
     private static final int ECALL = 0x00000073;
     private static final int EBREAK = 0x00100073;
+    private static final int WFI = 0x10500073;
+    private static final int MRET = 0x30200073;
 
     private Rv32Decoder() {
     }
@@ -51,7 +57,7 @@ final class Rv32Decoder {
             case Rv32Word.OPCODE_REGISTERS -> onRegisters(function3, Rv32Word.function7(word));
             case Rv32Word.OPCODE_ATOMIC -> function3 == FUNCTION_WORD ? atomic(word) : ILLEGAL;
             case Rv32Word.OPCODE_FENCE -> fence(function3);
-            case Rv32Word.OPCODE_SYSTEM -> system(word);
+            case Rv32Word.OPCODE_SYSTEM -> function3 == 0 ? withoutOperands(word) : CONTROLS[function3];
             default -> ILLEGAL;
         };
     }
@@ -104,10 +110,12 @@ final class Rv32Decoder {
         };
     }
 
-    private static Rv32Operation system(int word) {
+    private static Rv32Operation withoutOperands(int word) {
         return switch (word) {
             case ECALL -> Rv32Operation.ECALL;
             case EBREAK -> Rv32Operation.EBREAK;
+            case WFI -> Rv32Operation.WFI;
+            case MRET -> Rv32Operation.MRET;
             default -> ILLEGAL;
         };
     }

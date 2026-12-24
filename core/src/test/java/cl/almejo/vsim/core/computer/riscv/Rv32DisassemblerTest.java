@@ -40,6 +40,18 @@ class Rv32DisassemblerTest {
     }
 
     @Test
+    void theInstructionsOfTheMachine() {
+        assertFull(Rv32Assembler.MRET, "mret");
+        assertFull(Rv32Assembler.WFI, "wfi");
+        assertFull(Rv32Assembler.csr(1, 10, Rv32Csr.MSTATUS, 11), "csrrw a0,mstatus,a1");
+        assertFull(Rv32Assembler.csr(2, 10, 0xB9F, 0), "csrrs a0,mhpmcounter31h,zero");
+        assertFull(Rv32Assembler.csr(3, 0, 0x7C0, 11), "csrrc zero,0x7c0,a1");
+        assertFull(Rv32Assembler.csr(5, 0, Rv32Csr.MIE, 31), "csrrwi zero,mie,31");
+        assertFull(Rv32Assembler.csr(6, 10, Rv32Csr.TIME, 0), "csrrsi a0,time,0");
+        assertFull(Rv32Assembler.csr(7, 10, Rv32Csr.MCYCLE, 1), "csrrci a0,mcycle,1");
+    }
+
+    @Test
     void theInstructionsOfMAndA() {
         assertFull(Rv32Assembler.operation(1, 2, 10, 11, 12), "mulhsu a0,a1,a2");
         assertFull(Rv32Assembler.operation(1, 7, 10, 11, 12), "remu a0,a1,a2");

@@ -48,9 +48,39 @@ final class Rv32Bench {
         int[] values = new int[Rv32Registers.COUNT];
         state.registers().copyTo(values);
         values[index] = value;
-        core.restore(new Rv32State(new Rv32Registers(values), state.pc(), state.stage(), state.instruction(),
-                state.access(), state.progress(), state.problem()));
+        replace(new Rv32Registers(values), state.machine());
         return this;
+    }
+
+    /** Writes a control register as a program does, but without running anything of the program. */
+    Rv32Bench csr(int address, int value) {
+        Rv32State state = core.state();
+        int source = 31;
+        register(source, value);
+        Rv32TestBus aside = new Rv32TestBus();
+        aside.load(state.access().address(), Rv32Assembler.csrWrite(address, source));
+        core.step(aside, Rv32Inputs.NONE);
+        Rv32MachineState machine = core.state().machine();
+        core.restore(state);
+        replace(state.registers(), machine);
+        return this;
+    }
+
+    Rv32Bench mode(Rv32MachineState.Mode mode) {
+        Rv32MachineState machine = core.state().machine();
+        replace(core.state().registers(), new Rv32MachineState(mode, machine.mstatus(), machine.interrupts(),
+                machine.handler(), machine.trap(), machine.counters()));
+        return this;
+    }
+
+    private void replace(Rv32Registers registers, Rv32MachineState machine) {
+        Rv32State state = core.state();
+        core.restore(new Rv32State(registers, state.pc(), state.stage(), state.instruction(), state.access(),
+                state.progress(), machine, state.problem()));
+    }
+
+    int readCsr(int address) {
+        return state().csr(address).orElseThrow();
     }
 
     Rv32Bench step() {
@@ -71,7 +101,8 @@ final class Rv32Bench {
         for (int edges = 1; edges <= MOST_EDGES; edges++) {
             step();
             Rv32State state = state();
-            boolean over = state.progress().begun() > before && state.stage() == Rv32State.Stage.FETCH;
+            boolean between = state.stage() == Rv32State.Stage.FETCH || state.stage() == Rv32State.Stage.WAITING;
+            boolean over = state.progress().begun() > before && between;
             if (over || state.problem().isPresent()) {
                 return edges;
             }
@@ -106,6 +137,16 @@ final class Rv32Bench {
                 Rv32Problem.Kind.TRAP_WITHOUT_HANDLER, cause, address, value)));
         assertThat(state().stage()).isEqualTo(Rv32State.Stage.STOPPED);
         assertThat(state().access().kind()).isEqualTo(Rv32Access.Kind.NONE);
+    }
+
+    /** Checks that a trap went to {@code handler} and left its registers. */
+    void assertTrapped(int handler, int cause, int address, int value) {
+        assertThat(state().problem()).isEmpty();
+        assertThat(state().machine().trap()).isEqualTo(new Rv32MachineState.Trap(address, cause, value));
+        assertThat(state().machine().mode()).isEqualTo(Rv32MachineState.Mode.MACHINE);
+        assertThat(pc()).isEqualTo(handler);
+        assertThat(state().access()).isEqualTo(new Rv32Access(handler & ~3, 0, Rv32Access.WHOLE_WORD,
+                Rv32Access.Kind.READ));
     }
 
     void assertUnansweredRead(int cause, int address, int value) {

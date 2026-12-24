@@ -21,6 +21,8 @@ final class Rv32Assembler {
     static final int NOP = 0x00000013;
     static final int ECALL = 0x00000073;
     static final int EBREAK = 0x00100073;
+    static final int MRET = 0x30200073;
+    static final int WFI = 0x10500073;
     static final int FENCE_I = 0x0000100F;
     static final int C_NOP = 0x0001;
     static final int C_EBREAK = 0x9002;
@@ -139,6 +141,19 @@ final class Rv32Assembler {
 
     static int amoadd(int target, int source, int address) {
         return atomic(0, 0, target, source, address);
+    }
+
+    /** CSRRW (1), CSRRS (2), CSRRC (3) and, with a constant of 5 bits as the source, the same plus 4. */
+    static int csr(int function3, int target, int address, int source) {
+        return immediate(address, source, function3, target, 0x73);
+    }
+
+    static int csrWrite(int address, int source) {
+        return csr(1, ZERO, address, source);
+    }
+
+    static int csrRead(int target, int address) {
+        return csr(2, target, address, ZERO);
     }
 
     static int cAddi4spn(int target, int immediate) {

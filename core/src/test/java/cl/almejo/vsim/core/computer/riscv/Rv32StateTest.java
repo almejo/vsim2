@@ -92,7 +92,8 @@ class Rv32StateTest {
             stages.add(straight.state().stage());
         }
         assertThat(restored.bus.contents()).isEqualTo(straight.bus.contents());
-        assertThat(stages).isEqualTo(EnumSet.complementOf(EnumSet.of(Rv32State.Stage.STOPPED)));
+        assertThat(stages).isEqualTo(EnumSet.complementOf(EnumSet.of(Rv32State.Stage.WAITING,
+                Rv32State.Stage.STOPPED)));
         assertThat(straight.register(A3)).isPositive();
     }
 }

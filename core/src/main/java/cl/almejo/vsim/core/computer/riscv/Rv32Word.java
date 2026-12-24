@@ -51,6 +51,11 @@ final class Rv32Word {
         return word >> 20;
     }
 
+    /** The address of the control register, the same bits without sign. */
+    static int control(int word) {
+        return word >>> 20;
+    }
+
     static int storeOffset(int word) {
         return word >> 25 << 5 | target(word);
     }

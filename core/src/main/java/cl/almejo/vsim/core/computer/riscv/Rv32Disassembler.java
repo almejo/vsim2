@@ -21,11 +21,11 @@ public final class Rv32Disassembler {
     private Rv32Disassembler() {
     }
 
-    /** The name of {@code instruction}, empty when there is none. */
+    /** The name of {@code instruction}, empty when there is none or an interrupt took its place. */
     public static String name(Rv32State.Instruction instruction) {
         int bits = instruction.bits();
         return switch (instruction.form()) {
-            case NONE -> "";
+            case NONE, INTERRUPT -> "";
             case FULL -> fullName(instruction.address(), bits);
             case COMPRESSED -> {
                 int word = Rv32Compressed.expand(bits);
@@ -57,6 +57,9 @@ public final class Rv32Disassembler {
             case REGISTERS -> target + "," + first + "," + second;
             case LOAD_RESERVED -> target + ",(" + first + ")";
             case STORE_CONDITIONAL, ATOMIC -> target + "," + second + ",(" + first + ")";
+            case CONTROL -> target + "," + Rv32Csr.name(Rv32Word.control(word)) + "," + first;
+            case CONTROL_IMMEDIATE -> target + "," + Rv32Csr.name(Rv32Word.control(word)) + ","
+                    + Rv32Word.source1(word);
             case FENCE -> fenced(word >>> 24) + "," + fenced(word >>> 20);
             case PLAIN -> "";
             case ILLEGAL -> String.format(Locale.ROOT, "0x%08x", word);

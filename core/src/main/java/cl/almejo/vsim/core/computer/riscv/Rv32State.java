@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.computer.riscv;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Everything the processor is at one instant, between two clock edges, as an immutable copy.
@@ -14,10 +15,11 @@ import java.util.Optional;
  * @param instruction the last instruction that began (it is in progress in the stages of the memory)
  * @param access      what the processor shows on the bus
  * @param progress    what the last edge did and what is kept for later
+ * @param machine     the mode and the control registers
  * @param problem     why it stopped, only in the stage {@code STOPPED}
  */
 public record Rv32State(Rv32Registers registers, int pc, Stage stage, Instruction instruction, Rv32Access access,
-                        Progress progress, Optional<Rv32Problem> problem) {
+                        Progress progress, Rv32MachineState machine, Optional<Rv32Problem> problem) {
 
     /** A {@link Progress#keptHalf()} that means «none». */
     public static final int NO_HALF = -1;
@@ -34,27 +36,31 @@ public record Rv32State(Rv32Registers registers, int pc, Stage stage, Instructio
         MODIFY,
         /** Ends a store, an SC or the write of an AMO. */
         STORE,
+        /** After WFI: waits, with nothing on the bus, until an enabled interrupt is requested. */
+        WAITING,
         /** Nothing: a problem stopped the processor until a reset. */
         STOPPED
     }
 
     /**
-     * An instruction as it is in the memory.
+     * An instruction as it is in the memory, or the interrupt taken in the place of one.
      *
      * @param address where it starts
-     * @param bits    its 16 or 32 bits; 0 with {@code NONE}
+     * @param bits    its 16 or 32 bits; 0 with {@code NONE}; the cause with {@code INTERRUPT} (see {@link Rv32Cause})
      * @param form    how long it is
      */
     public record Instruction(int address, int bits, Form form) {
 
-        /** How long an instruction is. */
+        /** How long an instruction is, or why there is none. */
         public enum Form {
             /** No instruction: nothing ran since the reset, or the word of this one could not be read. */
             NONE,
             /** 16 bits. */
             COMPRESSED,
             /** 32 bits. */
-            FULL
+            FULL,
+            /** The edge took an interrupt: the instruction at that address did not run. */
+            INTERRUPT
         }
 
         public Instruction {
@@ -65,7 +71,7 @@ public record Rv32State(Rv32Registers registers, int pc, Stage stage, Instructio
     /**
      * What the last edge did, and what the processor keeps for later.
      *
-     * @param begun           how many instructions have begun since the reset
+     * @param begun           how many instructions have begun since the reset, an interrupt taken counting as one
      * @param beganAtLastEdge whether the last edge began one
      * @param changedRegister the register the last edge wrote, 0 when none: an edge writes one at most
      * @param keptHalf        the half word at {@code pc} already read with the word before it, or {@link #NO_HALF}
@@ -81,6 +87,17 @@ public record Rv32State(Rv32Registers registers, int pc, Stage stage, Instructio
         Objects.requireNonNull(instruction, "instruction");
         Objects.requireNonNull(access, "access");
         Objects.requireNonNull(progress, "progress");
+        Objects.requireNonNull(machine, "machine");
         Objects.requireNonNull(problem, "problem");
+    }
+
+    /** What a program would read now in the control register at {@code address}, empty when it does not exist. */
+    public OptionalInt csr(int address) {
+        if (!Rv32Csr.exists(address)) {
+            return OptionalInt.empty();
+        }
+        Rv32Csrs registersNow = new Rv32Csrs();
+        registersNow.restore(machine);
+        return OptionalInt.of(registersNow.read(address));
     }
 }

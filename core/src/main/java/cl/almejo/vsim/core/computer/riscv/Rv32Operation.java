@@ -18,13 +18,16 @@ enum Rv32Operation {
     AMOSWAP_W(Format.ATOMIC), AMOADD_W(Format.ATOMIC), AMOXOR_W(Format.ATOMIC), AMOAND_W(Format.ATOMIC),
     AMOOR_W(Format.ATOMIC), AMOMIN_W(Format.ATOMIC), AMOMAX_W(Format.ATOMIC), AMOMINU_W(Format.ATOMIC),
     AMOMAXU_W(Format.ATOMIC),
-    FENCE(Format.FENCE), FENCE_I(Format.PLAIN), ECALL(Format.PLAIN), EBREAK(Format.PLAIN),
+    CSRRW(Format.CONTROL), CSRRS(Format.CONTROL), CSRRC(Format.CONTROL), CSRRWI(Format.CONTROL_IMMEDIATE),
+    CSRRSI(Format.CONTROL_IMMEDIATE), CSRRCI(Format.CONTROL_IMMEDIATE),
+    FENCE(Format.FENCE), FENCE_I(Format.PLAIN), ECALL(Format.PLAIN), EBREAK(Format.PLAIN), MRET(Format.PLAIN),
+    WFI(Format.PLAIN),
     ILLEGAL(Format.ILLEGAL);
 
     /** What an instruction takes and where its operands are: how it runs and how it is written. */
     enum Format {
         UPPER, JUMP, JUMP_REGISTER, BRANCH, LOAD, STORE, IMMEDIATE, SHIFT, REGISTERS, LOAD_RESERVED,
-        STORE_CONDITIONAL, ATOMIC, FENCE, PLAIN, ILLEGAL
+        STORE_CONDITIONAL, ATOMIC, CONTROL, CONTROL_IMMEDIATE, FENCE, PLAIN, ILLEGAL
     }
 
     private final Format format;
