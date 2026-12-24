@@ -199,6 +199,8 @@ public final class EditorView extends JPanel implements CanvasHost {
     private final List<InlineTextEditor> otherInlineEditors = new ArrayList<>();
     /** What a click on a CPU part's button does ({@link #setCpuButtonPresser}); nothing until one is set. */
     private BiConsumer<Component, CpuButtonsFace.Control> cpuButtonPresser = (component, control) -> { };
+    /** What shows a section of a part's own in Propiedades ({@link #setPropertiesSectionOpener}); nothing until set. */
+    private BiConsumer<Component, String> propertiesSectionOpener = (component, section) -> { };
     /** Which part has the keyboard of this window (a Teclado after a click on it), shared by every pane. */
     private final KeyboardCapture keyboardCapture;
     private final CapturedKeys capturedKeys;
@@ -1107,6 +1109,26 @@ public final class EditorView extends JPanel implements CanvasHost {
     public Runnable setCpuButtonPresser(BiConsumer<Component, CpuButtonsFace.Control> presser) {
         cpuButtonPresser = Objects.requireNonNull(presser, "presser");
         return () -> cpuButtonPresser = (component, control) -> { };
+    }
+
+    /** The part's rows open the section, and the right panel comes to show Propiedades if it does not already. */
+    @Override
+    public void showInProperties(Component component, String section) {
+        propertiesSectionOpener.accept(component, section);
+        boolean inSight = inspector.isOpen()
+                && inspector.selectedTab().filter(InspectorPanel.PROPERTIES::equals).isPresent();
+        if (!inSight) {
+            inspector.showTab(InspectorPanel.PROPERTIES);
+        }
+    }
+
+    /**
+     * What opens a section among a part's own rows of Propiedades (a tab of the «DMG-CPU»'s), until the returned
+     * runnable takes it back.
+     */
+    public Runnable setPropertiesSectionOpener(BiConsumer<Component, String> opener) {
+        propertiesSectionOpener = Objects.requireNonNull(opener, "opener");
+        return () -> propertiesSectionOpener = (component, section) -> { };
     }
 
     @Override

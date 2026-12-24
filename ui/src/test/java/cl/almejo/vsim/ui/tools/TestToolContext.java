@@ -52,6 +52,8 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
     public Component terminalEdited;
     /** The user component a double click, Enter or the «Entrar ↘» chip asked to enter ({@link #enterComponent}). */
     public Component entered;
+    /** The sections of «Propiedades» a click on a face asked for ({@link #showInProperties}), in order. */
+    public final List<String> shownSections = new ArrayList<>();
     public int repaints;
     public double selectionDashPhase;
     public final List<CanvasCursor> cursors = new ArrayList<>();
@@ -151,6 +153,11 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
         target.mousePressed(this, withModifiers(fromX, fromY, shiftDown, controlDown));
         target.mouseDragged(this, withModifiers(toX, toY, shiftDown, controlDown));
         target.mouseReleased(this, withModifiers(toX, toY, shiftDown, controlDown));
+    }
+
+    @Override
+    public void showInProperties(Component component, String section) {
+        shownSections.add(section);
     }
 
     @Override

@@ -11,14 +11,18 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.ui.i18n.Messages;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
 
 /**
  * The line each row of the «DMG-CPU» says about its block, open or not: what it is doing, or, in the problem colour,
- * what is wrong with it.
+ * what is wrong with it. «Con pestañas» and «Compacta» paint it and its row's box alike.
  */
 final class DmgCpuSummaries {
 
@@ -26,14 +30,44 @@ final class DmgCpuSummaries {
     private static final int ADDRESS_DIGITS = 4;
     private static final int BYTE_DIGITS = 2;
 
-    /** A row's text and its colour. */
-    record Summary(String text, Color color) {
+    private static final float SIZE = 8.5f;
+    private static final double ARC = 4;
+    private static final int OPEN_ALPHA = 56;
+    private static final int ROW_ALPHA = 20;
+    private static final int LINE_ALPHA = 80;
+    private static final BasicStroke THIN = new BasicStroke(1f);
+
+    /** A row's text, a shorter one for a row the whole text does not fit, and its colour. */
+    record Summary(String text, String shorter, Color color) {
+
+        Summary(String text, Color color) {
+            this(text, text, color);
+        }
+
+        /** Paints the text at ({@code x}, {@code y}), shrunk or in its shorter form so that it fits {@code room}. */
+        void paint(Graphics2D graphics, double x, double y, double room, double alignment) {
+            String fitting = PartPanels.width(graphics, text, PartPanels.SMALLEST_SIZE, true) <= room ? text : shorter;
+            PartPanels.text(graphics, fitting, x, y, PartPanels.fitted(graphics, fitting, SIZE, true, room), color,
+                    alignment, true);
+        }
+    }
+
+    /** The box of a row, marked when its block is the open one. */
+    static void box(Graphics2D graphics, Rectangle2D area, boolean open, ColorScheme scheme) {
+        RoundRectangle2D shape = new RoundRectangle2D.Double(area.getX(), area.getY(), area.getWidth(),
+                area.getHeight(), ARC, ARC);
+        graphics.setColor(open ? PainterSupport.withAlpha(scheme.selection(), OPEN_ALPHA)
+                : PainterSupport.withAlpha(scheme.text(), ROW_ALPHA));
+        graphics.fill(shape);
+        graphics.setColor(open ? scheme.selection() : PainterSupport.withAlpha(scheme.text(), LINE_ALPHA));
+        graphics.setStroke(THIN);
+        graphics.draw(shape);
     }
 
     private DmgCpuSummaries() {
     }
 
-    static Summary of(DmgCpuFace.Block block, DmgCpuState shown, Listening listening, ColorScheme scheme) {
+    static Summary of(DmgCpuBlock block, DmgCpuState shown, Listening listening, ColorScheme scheme) {
         return switch (block) {
             case CORE -> core(shown.core(), scheme);
             case VIDEO -> video(shown.video(), scheme);
@@ -118,6 +152,10 @@ final class DmgCpuSummaries {
         String text = Messages.format("dmgCpu.face.flags", flags.toString(),
                 GameBoyCoreTexts.hex(registers.tima(), BYTE_DIGITS));
         List<String> held = GameBoySystemTexts.heldButtons(system.buttons());
-        return new Summary(held.isEmpty() ? text : text + SEPARATOR + String.join(", ", held), scheme.text());
+        if (held.isEmpty()) {
+            return new Summary(text, scheme.text());
+        }
+        return new Summary(text + SEPARATOR + String.join(", ", held),
+                text + SEPARATOR + Messages.format("dmgCpu.face.heldCount", held.size()), scheme.text());
     }
 }
