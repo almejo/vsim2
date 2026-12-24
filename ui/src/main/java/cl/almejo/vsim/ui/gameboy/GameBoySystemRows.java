@@ -57,7 +57,11 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
      */
     public GameBoySystemRows(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                              Function<OpenDocument, SimulationSnapshot> snapshots) {
-        sources = new GameBoyRowSources(openDocument, scheme, snapshots);
+        this(new GameBoyRowSources(openDocument, scheme, snapshots));
+    }
+
+    GameBoySystemRows(GameBoyRowSources sources) {
+        this.sources = sources;
     }
 
     @Override
@@ -65,12 +69,20 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         if (!component.typeId().equals(StandardComponentTypes.GAME_BOY_SYSTEM)) {
             return;
         }
+        addContent(component, rows, () -> sources.text().note("gameBoySystem.inspector.interruptEnable"));
+    }
+
+    /**
+     * The rows of the system of {@code component}; {@code interruptEnable} gives what goes under the registers about
+     * IE, which the system does not hold.
+     */
+    void addContent(Component component, PropertiesPanel.Rows rows, Supplier<java.awt.Component> interruptEnable) {
         rows.addSection(Messages.text("gameBoySystem.inspector.section"));
-        rows.addWide(face(component.id()));
-        rows.addWide(GameBoyWrappedText.note("gameBoySystem.inspector.note"));
+        rows.addWide(face(component));
+        rows.addWide(sources.text().note("gameBoySystem.inspector.note"));
         rows.addSection(Messages.text("gameBoySystem.inspector.registers"));
         rows.addWide(new Details(component.id()));
-        rows.addWide(GameBoyWrappedText.note("gameBoySystem.inspector.interruptEnable"));
+        rows.addWide(interruptEnable.get());
         rows.addSection(Messages.text("gameBoySystem.inspector.legend"));
         rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
                 meaning -> GameBoySystemInspectorFace.color(meaning, sources.colors()),
@@ -78,11 +90,12 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
     }
 
     /** The system's contents with the latest state of the simulation, drawn again while it is on screen. */
-    private GameBoyInspectorFaceView face(ElementId componentId) {
+    private GameBoyInspectorFaceView face(Component component) {
+        ElementId componentId = component.id();
         return new GameBoyInspectorFaceView(FACE_NAME, GameBoySystemInspectorFace.size(),
                 painter -> GameBoySystemInspectorFace.paint(painter, sources.stateOf(componentId), sources.colors()),
                 () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
-                        StandardComponentTypes.GAME_BOY_SYSTEM, ACCESSIBLE_KEY_PREFIX,
+                        component.typeId(), ACCESSIBLE_KEY_PREFIX,
                         GameBoySystemInspectorFace.summary(sources.stateOf(componentId))));
     }
 
@@ -121,7 +134,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
             for (int index = 0; index < registers.length; index++) {
                 values.get(index).setText(GameBoySystemTexts.byteText(GameBoySystemTexts.value(registers[index],
                         shown)));
-                meanings.get(index).setText(GameBoyWrappedText.meaning(GameBoySystemTexts.meaning(registers[index],
+                meanings.get(index).setText(sources.text().meaning(GameBoySystemTexts.meaning(registers[index],
                         shown)));
             }
             Color raisedColor = sources.colors().wireOne();

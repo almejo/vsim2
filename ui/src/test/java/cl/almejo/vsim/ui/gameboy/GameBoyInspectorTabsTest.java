@@ -28,4 +28,33 @@ class GameBoyInspectorTabsTest {
         assertThat(tallHeight - shortHeight).isEqualTo(350);
         assertThat(shortHeight).isLessThan(400);
     }
+
+    @Test
+    void theLeastHeightIsTheChosenTabsTooSoNoLayoutStretchesItToTheTallest() {
+        GameBoyInspectorTabs tabs = new GameBoyInspectorTabs();
+        tabs.addTab("short", minimum(50));
+        tabs.addTab("tall", minimum(400));
+
+        assertThat(tabs.getMinimumSize().height).isEqualTo(tabs.getPreferredSize().height).isLessThan(400);
+    }
+
+    @Test
+    void aTabIsOpenedByTheNameOfItsContents() {
+        GameBoyInspectorTabs tabs = new GameBoyInspectorTabs();
+        tabs.addTab("short", panel(50));
+        JPanel tall = panel(400);
+        tall.setName("tall contents");
+        tabs.addTab("tall", tall);
+
+        assertThat(tabs.open("tall contents")).isTrue();
+        assertThat(tabs.getSelectedIndex()).isEqualTo(1);
+        assertThat(tabs.open("no such tab")).isFalse();
+        assertThat(tabs.getSelectedIndex()).isEqualTo(1);
+    }
+
+    private static JPanel minimum(int height) {
+        JPanel panel = panel(height);
+        panel.setMinimumSize(new Dimension(100, height));
+        return panel;
+    }
 }

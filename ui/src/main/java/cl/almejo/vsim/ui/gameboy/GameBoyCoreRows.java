@@ -39,7 +39,11 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
      */
     public GameBoyCoreRows(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                            Function<OpenDocument, SimulationSnapshot> snapshots) {
-        sources = new GameBoyRowSources(openDocument, scheme, snapshots);
+        this(new GameBoyRowSources(openDocument, scheme, snapshots));
+    }
+
+    GameBoyCoreRows(GameBoyRowSources sources) {
+        this.sources = sources;
     }
 
     @Override
@@ -47,11 +51,16 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
         if (!component.typeId().equals(StandardComponentTypes.GAME_BOY_CORE)) {
             return;
         }
+        addContent(component, rows, GameBoyCoreTypes.YES.equals(sources.openDocument().registry().typeOf(component)
+                .resolveParameters(component.parameters()).get(GameBoyCoreTypes.INTERNAL_HIGH_RAM)));
+    }
+
+    /** The rows of the core of {@code component}, with the «RAM alta interna» when {@code highRam}. */
+    void addContent(Component component, PropertiesPanel.Rows rows, boolean highRam) {
         rows.addSection(Messages.text("gameBoyCore.inspector.section"));
-        rows.addWide(face(component.id()));
-        rows.addWide(GameBoyWrappedText.note("gameBoyCore.inspector.note"));
-        if (GameBoyCoreTypes.YES.equals(sources.openDocument().registry().typeOf(component).resolveParameters(
-                component.parameters()).get(GameBoyCoreTypes.INTERNAL_HIGH_RAM))) {
+        rows.addWide(face(component));
+        rows.addWide(sources.text().note("gameBoyCore.inspector.note"));
+        if (highRam) {
             rows.addSection(Messages.text("gameBoyCore.inspector.highRam"));
             rows.addWide(new GameBoyCoreHighRamPanel(() -> sources.stateOf(component.id())));
         }
@@ -72,11 +81,12 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
     }
 
     /** The core's contents with the latest state of the simulation, drawn again while it is on screen. */
-    private GameBoyInspectorFaceView face(ElementId componentId) {
+    private GameBoyInspectorFaceView face(Component component) {
+        ElementId componentId = component.id();
         return new GameBoyInspectorFaceView(FACE_NAME, GameBoyCoreInspectorFace.size(),
                 painter -> GameBoyCoreInspectorFace.paint(painter, sources.stateOf(componentId), sources.colors()),
                 () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
-                        StandardComponentTypes.GAME_BOY_CORE, ACCESSIBLE_KEY_PREFIX,
+                        component.typeId(), ACCESSIBLE_KEY_PREFIX,
                         GameBoyCoreInspectorFace.summary(sources.stateOf(componentId))));
     }
 }
