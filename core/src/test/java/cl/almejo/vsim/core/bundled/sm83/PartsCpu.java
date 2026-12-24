@@ -43,7 +43,7 @@ final class PartsCpu {
         CircuitBuilder builder = new CircuitBuilder(Sheet.CPU.title());
         addPins(builder, Sheet.CPU, true);
         addOwnSignals(builder);
-        List<DefinitionBundle> sheets = List.of(emptyControl(), empty(Sheet.REGISTERS), empty(Sheet.ADDRESSES),
+        List<DefinitionBundle> sheets = List.of(emptyControl(), RegistersSheet.bundle(), AddressesSheet.bundle(),
                 empty(Sheet.INTERRUPTS), AluSheet.bundle(), empty(Sheet.BUS_PORT));
         List<Sheet> places = List.of(Sheet.CONTROL, Sheet.REGISTERS, Sheet.ADDRESSES, Sheet.INTERRUPTS, Sheet.ALU,
                 Sheet.BUS_PORT);
