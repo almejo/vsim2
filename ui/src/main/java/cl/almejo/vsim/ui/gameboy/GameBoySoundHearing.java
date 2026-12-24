@@ -1,10 +1,12 @@
 package cl.almejo.vsim.ui.gameboy;
 
 import cl.almejo.vsim.core.component.ComponentType;
-import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySoundMixer.Listening;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentListener;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.sound.GameBoySoundPlayer;
 import cl.almejo.vsim.ui.paint.SteadySoundShown;
@@ -12,17 +14,19 @@ import cl.almejo.vsim.ui.sound.PcmSink;
 import cl.almejo.vsim.ui.sound.SteadySound;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalDouble;
 
 /**
- * What one open document plays of its «Sonido Game Boy» parts: it keeps the listening controls of each part as the
- * document holds them (read on the EDT after every change, left in a volatile map the simulation thread reads without
- * waiting) and, while {@link #hear} says the document is on screen, gives the document's sound frames to a
- * {@link GameBoySoundPlayer}. Only the circuit the user looks at plays. While it plays and one of its parts has
- * «Sonido continuo» on, it asks the document for the steady speed, stretches the sound to it (not while it plays
- * backwards: that sounds as it comes) and keeps the faces told ({@link SteadySoundShown}).
+ * What one circuit plays of its «Sonido Game Boy» parts, its own and those inside its components: it keeps the
+ * listening controls of each part as the document holds them (read on the EDT after every change, left in a volatile
+ * map the simulation thread reads without waiting) and, while {@link #hear} says the circuit is on screen, gives its
+ * sound frames to a {@link GameBoySoundPlayer}. Only the circuit the user looks at plays. While it plays and one of its
+ * parts has «Sonido continuo» on, it asks the document for the steady speed, stretches the sound to it (not while it
+ * plays backwards: that sounds as it comes) and keeps the faces told ({@link SteadySoundShown}). Its views share one
+ * ({@link GameBoySoundSharing}).
  */
 public final class GameBoySoundHearing {
 
@@ -67,14 +71,27 @@ public final class GameBoySoundHearing {
 
     private void refresh() {
         Map<String, Listening> now = new HashMap<>();
-        for (Component component : document.document().components()) {
-            if (component.typeId().equals(StandardComponentTypes.GAME_BOY_SOUND)) {
-                ComponentType type = document.registry().typeOf(component);
-                now.put(component.id().value(), Listening.of(type.resolveParameters(component.parameters())));
-            }
-        }
+        collect("", document.document().components(), now);
         listenings = Map.copyOf(now);
         wantSteady();
+    }
+
+    /**
+     * The listening controls of every sound part, at every level of components inside components, under the id the
+     * simulation gives it ({@code c5/c2}). A part is a sound part when it has the controls, whatever its type.
+     */
+    private void collect(String parentId, List<Component> components, Map<String, Listening> found) {
+        for (Component component : components) {
+            ComponentType type = document.registry().typeOf(component);
+            String id = parentId.isEmpty() ? component.id().value()
+                    : InstancePath.child(parentId, component.id().value());
+            if (type.parameterNamed(GameBoySoundTypes.CONTINUOUS).isPresent()) {
+                found.put(id, Listening.of(type.resolveParameters(component.parameters())));
+            } else {
+                SubcircuitTypes.definitionOf(type).ifPresent(definition ->
+                        collect(id, definition.body().components(), found));
+            }
+        }
     }
 
     private void wantSteady() {

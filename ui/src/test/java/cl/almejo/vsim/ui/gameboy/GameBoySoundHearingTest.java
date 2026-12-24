@@ -7,6 +7,15 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySoundMixer.Listening;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.core.command.PutDefinitionsCommand;
+import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.geometry.GridSize;
+import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.CircuitFragment;
+import cl.almejo.vsim.core.library.ComponentDefinition;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
+import cl.almejo.vsim.core.simulation.InstancePath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -67,5 +76,17 @@ class GameBoySoundHearingTest {
                 List.of(part.id()), openDocument.registry()));
 
         assertThat(hearing.listeningOf(part.id().value())).isEqualTo(Listening.FULL);
+    }
+
+    @Test
+    void aPartInsideAComponentIsHeardWithItsOwnControlsUnderItsFlatId() {
+        Component inside = StandardComponentTypes.registry().require(StandardComponentTypes.GAME_BOY_SOUND)
+                .newComponent(new ElementId("c1"), new GridPoint(0, 0), Rotation.R0,
+                        Map.of(GameBoySoundTypes.MUTED, true), "");
+        openDocument.execute(new PutDefinitionsCommand(List.of(new ComponentDefinition("caja", "Caja", "",
+                new GridSize(4, 4), List.of(), new CircuitFragment(List.of(inside), List.of(), List.of())))));
+        Component box = place(openDocument, SubcircuitTypes.typeIdOf("caja"), 0, 0, Map.of());
+
+        assertThat(hearing.listeningOf(InstancePath.child(box.id().value(), "c1")).muted()).isTrue();
     }
 }
