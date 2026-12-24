@@ -87,6 +87,8 @@ public final class StandardComponentTypes {
     public static final String GAME_BOY_CARTRIDGE = "game-boy-cartridge";
     /** The «Sonido Game Boy»: the sound chip on the same bus. */
     public static final String GAME_BOY_SOUND = "game-boy-sound";
+    /** «CPU 6502 (W65C02S)» ({@link Cpu6502Types}). */
+    public static final String CPU_6502 = "cpu-6502";
     public static final String SEVEN_SEGMENTS_DISPLAY = "seven-segments-display";
     public static final String SEVEN_SEGMENTS_DISPLAY_DOUBLE = "seven-segments-display-double";
     /** «Terminal»: a text screen. */
@@ -277,6 +279,7 @@ public final class StandardComponentTypes {
         GameBoySystemTypes.register(registry);
         GameBoyCartridgeTypes.register(registry);
         GameBoySoundTypes.register(registry);
+        Cpu6502Types.register(registry);
         RiscvCoreTypes.register(registry);
         List<PinSpec> diagramPins = new ArrayList<>();
         for (int index = 0; index < 4; index++) {
@@ -670,7 +673,7 @@ public final class StandardComponentTypes {
     private static final Set<String> NEVER_MIRRORED = Set.of(TERMINAL, KEYBOARD, UART_16550, TIME_DIAGRAM,
             SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX, PIXEL_SCREEN,
             GAME_PAD, GAME_BOY_CORE, GAME_BOY_VIDEO, GAME_BOY_SYSTEM, GAME_BOY_CARTRIDGE, GAME_BOY_SOUND,
-            RISCV_CORE);
+            CPU_6502, RISCV_CORE);
 
     /** Whether a part of type {@code typeId} can be mirrored (every part but those of {@link #NEVER_MIRRORED}). */
     public static boolean isMirrorable(String typeId) {

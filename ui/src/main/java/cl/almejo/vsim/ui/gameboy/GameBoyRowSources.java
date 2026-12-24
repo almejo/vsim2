@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 public record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                          Function<OpenDocument, SimulationSnapshot> snapshots) {
 
+    /** Refuses a missing source. */
     public GameBoyRowSources {
         Objects.requireNonNull(openDocument, "openDocument");
         Objects.requireNonNull(scheme, "scheme");

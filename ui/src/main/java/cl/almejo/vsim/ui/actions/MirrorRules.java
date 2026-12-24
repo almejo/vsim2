@@ -33,6 +33,7 @@ public final class MirrorRules {
             Map.entry(StandardComponentTypes.GAME_BOY_SYSTEM, "reason.noMirror.gameBoySystem"),
             Map.entry(StandardComponentTypes.GAME_BOY_CARTRIDGE, "reason.noMirror.gameBoyCartridge"),
             Map.entry(StandardComponentTypes.GAME_BOY_SOUND, "reason.noMirror.gameBoySound"),
+            Map.entry(StandardComponentTypes.CPU_6502, "reason.noMirror.cpu6502"),
             Map.entry(StandardComponentTypes.RISCV_CORE, "reason.noMirror.riscvCore"));
 
     /** The reason of a part that cannot be mirrored but has no words of its own (a type added to core's list). */

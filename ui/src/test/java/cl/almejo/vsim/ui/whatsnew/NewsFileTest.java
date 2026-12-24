@@ -84,9 +84,9 @@ class NewsFileTest {
         assertThat(NewsFiles.load("0.11").orElseThrow().steps().get(1).targetId())
                 .isEqualTo(NewsTargets.TOOLBAR_WAVEFORMS);
         assertThat(NewsFiles.load("0.12").orElseThrow().steps()).extracting(NewsStep::textKey)
-                .containsExactly("whatsNew.pixelScreen.text", "whatsNew.gameBoy.text");
+                .containsExactly("whatsNew.pixelScreen.text", "whatsNew.gameBoy.text", "whatsNew.cpu6502.text");
         assertThat(NewsFiles.load("0.12").orElseThrow().steps()).extracting(NewsStep::targetId)
-                .containsExactly(NewsTargets.PALETTE, NewsTargets.MENU_PREFIX + "file");
+                .containsExactly(NewsTargets.PALETTE, NewsTargets.MENU_PREFIX + "file", NewsTargets.PALETTE);
         assertThat(NewsFiles.forRunning("0.10")).map(NewsFile::version).contains("0.10");
         assertThat(NewsFiles.forRunning("0.1")).isEmpty();
         assertThat(NewsFiles.forRunning("unknown")).isEmpty();

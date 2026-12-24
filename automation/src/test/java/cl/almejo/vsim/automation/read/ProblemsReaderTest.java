@@ -27,6 +27,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
+import cl.almejo.vsim.core.simulation.Cpu6502Problem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
@@ -224,6 +225,22 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(false, true);
         assertThat(problems.get(0).elementIds()).containsExactly(core.id().value());
         assertThat(problems.get(0).message()).contains("0150");
+    }
+
+    @Test
+    void aStopped6502IsAnErrorAndALooseInputAWarningThatNamesThePin() {
+        String cpu = fixture.place(StandardComponentTypes.CPU_6502, 0, 0).id().value();
+        publish(0, Cpu6502Problem.at(cpu, Cpu6502Problem.Cause.UNANSWERED_READ, 0x9000),
+                Cpu6502Problem.ofInput(cpu, Cpu6502Problem.Cause.LOOSE_INPUT, "RDY"));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("CPU_6502_UNANSWERED_READ", "CPU_6502_LOOSE_INPUT");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(false, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(cpu);
+        assertThat(problems.get(0).message()).contains("9000");
+        assertThat(problems.get(1).message()).contains("RDY");
     }
 
     @Test
