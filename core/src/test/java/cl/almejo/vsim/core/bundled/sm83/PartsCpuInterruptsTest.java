@@ -59,6 +59,10 @@ class PartsCpuInterruptsTest {
 
     private void cycle(boolean busReleased, boolean reset) {
         COMPARISON.cycle(pending, busReleased, reset);
+        noteWhatWasTaken();
+    }
+
+    private void noteWhatWasTaken() {
         Sm83State state = COMPARISON.state();
         int bit = state.progress().interruptTaken();
         if (bit != 0) {
@@ -379,6 +383,29 @@ class PartsCpuInterruptsTest {
         for (int cycle = 0; cycle < 2 * cyclesOfTheLoop; cycle++) {
             COMPARISON.copyPutsOnDataIn(random.nextInt(256));
             cycle(cycle % 2 == 0, false);
+        }
+        assertThat(COMPARISON.state().busDuringDmaAddress()).isNotEqualTo(Sm83State.NO_ADDRESS);
+        assertThat(mode()).isEqualTo(Sm83State.Mode.RUNNING);
+        assertThat(COMPARISON.sameMemories()).isTrue();
+    }
+
+    /** As the video does it: DMA rises and falls after an edge, with CLK still 1. */
+    @Test
+    void theDmaRisingAndFallingWhileTheClockIsHigh() {
+        loadRoutineInHighRam();
+        Random random = new Random(161);
+        int cyclesOfTheLoop = cyclesUntilPast(HIGH_RAM_LOOP);
+        for (int offset = 0; offset < cyclesOfTheLoop; offset++) {
+            COMPARISON.copyPutsOnDataIn(random.nextInt(256));
+            cycles(offset);
+            COMPARISON.cycleWithDmaChangingWhileTheClockIsHigh(pending, false, true);
+            noteWhatWasTaken();
+            for (int released = 1; released < LENGTHS[offset % LENGTHS.length]; released++) {
+                cycle(true, false);
+            }
+            COMPARISON.cycleWithDmaChangingWhileTheClockIsHigh(pending, true, false);
+            noteWhatWasTaken();
+            runPast(HIGH_RAM_LOOP);
         }
         assertThat(COMPARISON.state().busDuringDmaAddress()).isNotEqualTo(Sm83State.NO_ADDRESS);
         assertThat(mode()).isEqualTo(Sm83State.Mode.RUNNING);

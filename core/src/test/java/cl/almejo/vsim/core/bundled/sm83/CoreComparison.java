@@ -160,18 +160,26 @@ final class CoreComparison {
         });
     }
 
+    /**
+     * A cycle in which the copy takes or gives back the bus after the edge, while CLK is still 1, as the video does:
+     * the pins of both CPUs have to follow at once.
+     */
+    void cycleWithDmaChangingWhileTheClockIsHigh(int requests, boolean releasedBefore, boolean releasedAfter) {
+        cycle(requests, releasedBefore, false, () -> {
+            busReleased = releasedAfter;
+            driveBoth(Net.DMA, releasedAfter ? 1 : 0);
+            settle();
+            compareOutputs();
+        });
+    }
+
     private void cycle(int requests, boolean busReleased, boolean reset, Runnable whileTheClockIsHigh) {
         this.busReleased = busReleased;
         driveBoth(Net.INTERRUPT_REQUESTS, requests);
         driveBoth(Net.DMA, busReleased ? 1 : 0);
         driveBoth(Net.RST, reset ? 1 : 0);
         settle();
-        for (Net net : Sheet.CPU.outputs()) {
-            Value expected = output(core, net);
-            if (!output(parts, net).equals(expected)) {
-                assertThat(output(parts, net)).as("%s %s", net.text(), where()).isEqualTo(expected);
-            }
-        }
+        compareOutputs();
         write(core);
         write(parts);
         state = null;
@@ -267,6 +275,15 @@ final class CoreComparison {
     private String where() {
         Sm83State state = state();
         return "in cycle " + cycles + ", " + state.instruction() + ", " + state.registers();
+    }
+
+    private void compareOutputs() {
+        for (Net net : Sheet.CPU.outputs()) {
+            Value expected = output(core, net);
+            if (!output(parts, net).equals(expected)) {
+                assertThat(output(parts, net)).as("%s %s", net.text(), where()).isEqualTo(expected);
+            }
+        }
     }
 
     private void compareRegisters() {
