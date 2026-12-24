@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.bundled;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -10,9 +11,11 @@ import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.netlist.PinRef;
 import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +23,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** «Game Boy»: the wired console, with a cartridge that carries no game. */
 class GameBoyConsoleExampleTest {
+
+    /** The jump at 0100, the cartridge's first bytes the DMA copies. */
+    private static final List<Integer> FIRST_BYTES = List.of(0xC3, 0x50, 0x01);
+    /** Simulated time between two looks at the OAM, and how many looks before giving up. */
+    private static final long TIME_PER_LOOK = 1_000;
+    private static final int MOST_LOOKS = 400;
+    /** Longer than what is left of the DMA, so a byte nobody answered would be a problem by then. */
+    private static final long REST_OF_THE_DMA = 20_000;
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
 
@@ -95,6 +106,34 @@ class GameBoyConsoleExampleTest {
         assertJoined(document, "game-boy-core.IACK", "game-boy-system.IACK");
         assertJoined(document, "game-boy-core.BOOT", "game-boy-system.BOOT");
         assertJoined(document, "game-boy-core.DMA", "game-boy-video.DMA");
+    }
+
+    /**
+     * The program puts LDH (46),A and a jump to itself in high RAM and goes there with A = 01: a DMA from the
+     * cartridge's page 01, while the core runs inside.
+     */
+    @Test
+    void theSpritesCopiedStraightFromTheCartridgeAreItsBytes() throws CircuitFormatException {
+        CircuitDocument document = console();
+        Component cartridge = part(document, StandardComponentTypes.GAME_BOY_CARTRIDGE);
+        Map<String, Object> parameters = new HashMap<>(cartridge.parameters());
+        parameters.put(MemoryTypes.CONTENTS,
+                "@0100 C3 50 01 @0150 3E E0 E0 80 3E 46 E0 81 3E 18 E0 82 3E FE E0 83 3E 01 C3 80 FF");
+        document.replace(cartridge.withParameters(parameters));
+        ExampleSimulation simulation = new ExampleSimulation(document, Map.of());
+        String video = part(document, StandardComponentTypes.GAME_BOY_VIDEO).id().value();
+
+        List<Integer> copied = List.of();
+        for (int look = 0; look < MOST_LOOKS && !copied.equals(FIRST_BYTES); look++) {
+            simulation.engine().advance(TIME_PER_LOOK);
+            VisibleState.GameBoyVideoPartState shown = (VisibleState.GameBoyVideoPartState) simulation.engine()
+                    .snapshot().componentState(video);
+            copied = List.of(shown.video().oam().get(0), shown.video().oam().get(1), shown.video().oam().get(2));
+        }
+        simulation.engine().advance(REST_OF_THE_DMA);
+
+        assertThat(copied).isEqualTo(FIRST_BYTES);
+        assertThat(simulation.engine().snapshot().problems()).noneMatch(GameBoyVideoProblem.class::isInstance);
     }
 
     @Test

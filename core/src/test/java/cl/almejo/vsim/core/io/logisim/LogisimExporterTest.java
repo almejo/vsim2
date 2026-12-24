@@ -439,6 +439,18 @@ class LogisimExporterTest {
     }
 
     @Test
+    void aRamThatWritesBytesIsLeftOutAndSaidSoNeverExportedAsAWholeWordOne() {
+        CircuitBuilder builder = new CircuitBuilder("memoria");
+        builder.placeByBox(StandardComponentTypes.RAM, 10, 10, Rotation.R0,
+                Map.of(MemoryTypes.WIDTH, 32, MemoryTypes.BYTE_WRITES, MemoryTypes.BYTE_WRITES_YES), "M");
+
+        ExportResult result = LogisimExporter.exportDocument(builder.document(), REGISTRY);
+
+        assertThat(result.notes()).extracting(ImportNote::messageKey).contains(LogisimNotes.EXPORT_RAM_BYTE_WRITES);
+        assertThat(LogisimWriter.toText(result.project())).doesNotContain("\"RAM\"");
+    }
+
+    @Test
     void aCounterWithItsLoadWiredCountsDownInLogisim() {
         CircuitBuilder builder = new CircuitBuilder("contador");
         Component counter = builder.placeByBox(StandardComponentTypes.COUNTER, 10, 10, Rotation.R0, EIGHT_BITS, "");

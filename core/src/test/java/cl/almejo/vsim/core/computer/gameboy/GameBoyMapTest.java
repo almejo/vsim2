@@ -104,6 +104,11 @@ class GameBoyMapTest {
                     .isEqualTo(owners.contains(GameBoyMap.Owner.CARTRIDGE));
             assertThat(GameBoyMap.isSound(address)).as("sound %04X", address)
                     .isEqualTo(owners.contains(GameBoyMap.Owner.SOUND));
+            assertThat(GameBoyMap.isWorkRam(address)).as("work RAM %04X", address)
+                    .isEqualTo(owners.contains(GameBoyMap.Owner.WORK_RAM));
+            assertThat(GameBoyMap.isOutsideTheChip(address)).as("outside the chip %04X", address)
+                    .isEqualTo(owners.contains(GameBoyMap.Owner.CARTRIDGE)
+                            || owners.contains(GameBoyMap.Owner.WORK_RAM));
         }
     }
 

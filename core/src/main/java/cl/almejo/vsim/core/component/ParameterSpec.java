@@ -17,7 +17,8 @@ import java.util.function.UnaryOperator;
  *
  * <p>How the inspector presents it: a {@code group} puts it under a header («Pantalla», «Aspecto»: bundle key
  * {@code parameter.group.<group>}); a {@code multiline} text gets a box of several lines; a {@code visibility}
- * condition shows its row only while another parameter has a given value (the encoding only with 8 bits). None of
+ * condition shows its row only while another parameter has a given value (the encoding only with 8 bits); an
+ * {@code enablement} condition keeps the row in its place but disabled. None of
  * them changes what is stored or simulated.
  *
  * <p>{@code keysShape} marks a hidden text the layout reads ({@link #asShapeKey}), so it keys the memoized shape.
@@ -26,13 +27,14 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
                             int minimum, int maximum, List<String> choices, UnaryOperator<String> textNormalizer,
                             boolean displayOnly, boolean hidden, boolean liveValue,
                             Optional<String> group, boolean multiline, Optional<VisibilityCondition> visibility,
-                            boolean keysShape) {
+                            boolean keysShape, Optional<EnablingCondition> enablement) {
 
     public ParameterSpec(String name, ParameterKind kind, Object defaultValue,
                          int minimum, int maximum, List<String> choices, UnaryOperator<String> textNormalizer,
                          boolean displayOnly, boolean hidden, boolean liveValue) {
         this(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly, hidden, liveValue,
-                Optional.empty(), false, Optional.empty(), false);
+                Optional.empty(), false, Optional.empty(), false,
+                Optional.empty());
     }
 
     public ParameterSpec(String name, ParameterKind kind, Object defaultValue,
@@ -57,6 +59,7 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
         choices = choices == null ? List.of() : List.copyOf(choices);
         Objects.requireNonNull(group, "group");
         Objects.requireNonNull(visibility, "visibility");
+        Objects.requireNonNull(enablement, "enablement");
         if (multiline && kind != ParameterKind.TEXT) {
             throw new IllegalArgumentException("only a text parameter can be multiline: " + name);
         }
@@ -99,7 +102,7 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
     /** This parameter marked as {@linkplain #displayOnly() display-only}. */
     public ParameterSpec asDisplayOnly() {
         return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, true, hidden,
-                liveValue, group, multiline, visibility, keysShape);
+                liveValue, group, multiline, visibility, keysShape, enablement);
     }
 
     /**
@@ -108,7 +111,7 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
      */
     public ParameterSpec asHidden() {
         return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly, true,
-                liveValue, group, multiline, visibility, keysShape);
+                liveValue, group, multiline, visibility, keysShape, enablement);
     }
 
     /**
@@ -117,7 +120,8 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
      */
     public ParameterSpec asLiveValue() {
         return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly,
-                hidden, true, group, multiline, visibility, keysShape);
+                hidden, true, group, multiline, visibility, keysShape,
+                enablement);
     }
 
     /**
@@ -127,7 +131,8 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
     public ParameterSpec inGroup(String groupKey) {
         Objects.requireNonNull(groupKey, "groupKey");
         return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly,
-                hidden, liveValue, Optional.of(groupKey), multiline, visibility, keysShape);
+                hidden, liveValue, Optional.of(groupKey), multiline, visibility, keysShape,
+                enablement);
     }
 
     /**
@@ -138,7 +143,7 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
      */
     public ParameterSpec asMultiline() {
         return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly,
-                hidden, liveValue, group, true, visibility, keysShape);
+                hidden, liveValue, group, true, visibility, keysShape, enablement);
     }
 
     /**
@@ -148,7 +153,17 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
     public ParameterSpec visibleWhen(String parameter, Object value) {
         return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly,
                 hidden, liveValue, group, multiline, Optional.of(new VisibilityCondition(parameter, value)),
-                keysShape);
+                keysShape, enablement);
+    }
+
+    /**
+     * This parameter's row enabled only while parameter {@code parameter} of the same type has one of {@code values}
+     * (checked by {@link ComponentType}); the rest of the time it is shown disabled and keeps its value.
+     */
+    public ParameterSpec enabledWhen(String parameter, Object... values) {
+        return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly,
+                hidden, liveValue, group, multiline, visibility, keysShape,
+                Optional.of(new EnablingCondition(parameter, List.of(values))));
     }
 
     /**
@@ -158,7 +173,7 @@ public record ParameterSpec(String name, ParameterKind kind, Object defaultValue
      */
     public ParameterSpec asShapeKey() {
         return new ParameterSpec(name, kind, defaultValue, minimum, maximum, choices, textNormalizer, displayOnly,
-                hidden, liveValue, group, multiline, visibility, true);
+                hidden, liveValue, group, multiline, visibility, true, enablement);
     }
 
     /** Converts a raw value (from JSON or a dialog) to the canonical type, or throws IllegalArgumentException. */

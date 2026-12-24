@@ -387,7 +387,7 @@ public sealed interface VisibleState {
             this(enabled, lastAccess, lastAddress, firstWindowAddress, window, 0);
         }
 
-        /** Whether the word in window row {@code row} was written undefined. */
+        /** Whether the word in window row {@code row} has something written undefined. */
         public boolean undefinedAt(int row) {
             return row >= 0 && row < Long.SIZE && (undefinedWindowWords >>> row & 1L) != 0;
         }
@@ -424,12 +424,15 @@ public sealed interface VisibleState {
     /**
      * A memory's last write, like {@link LastRead}, plus the content window around its address as it is now (like
      * {@link MemoryState}'s), so a view can show the written word even when the last access was a read far from it.
+     *
+     * <p>{@code writtenBits} are the bits of the word that write wrote: all of them, or with «Escritura por bytes»
+     * those of the chosen bytes (0: no write yet).
      */
     record LastWrite(long count, long time, long address, long firstWindowAddress, List<Long> window,
-                     long undefinedWindowWords) {
+                     long undefinedWindowWords, long writtenBits) {
 
         /** No write yet. */
-        public static final LastWrite NONE = new LastWrite(0, -1, -1, 0, List.of(), 0);
+        public static final LastWrite NONE = new LastWrite(0, -1, -1, 0, List.of(), 0, 0);
 
         public LastWrite {
             window = List.copyOf(window);

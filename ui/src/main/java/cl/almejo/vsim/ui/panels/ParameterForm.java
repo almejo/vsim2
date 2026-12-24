@@ -56,7 +56,8 @@ import java.util.function.Supplier;
  * them to a host's two column grid with {@link #addRowsTo(JPanel)} (the Propiedades tab).
  *
  * <p>Parameters in {@linkplain ParameterSpec#group() groups} come under a header per group, the groups in the order of
- * their first parameter. A row with a {@linkplain ParameterSpec#visibility() condition} shows only while it holds. A
+ * their first parameter. A row with a {@linkplain ParameterSpec#visibility() condition} shows only while it holds; one
+ * with an {@linkplain ParameterSpec#enablement() enabling condition} stays, disabled with its reason as tooltip. A
  * type with {@linkplain ComponentType#profiles() profiles} (spec §7) shows each value that differs from the chosen
  * profile's in bold with «●» and a «↺» that sets it back, says «(modificado)» in the profile box and counts the
  * differences under it with «↺ Volver al perfil». Choosing a profile, a «↺» and «Volver al perfil» each reach the
@@ -441,6 +442,7 @@ public final class ParameterForm extends JPanel {
     private void refreshPresentation() {
         Map<String, Object> values = presentationValues();
         showRowsWhoseConditionHolds(values);
+        enableRowsWhoseConditionHolds(values);
         if (type.profileParameter().isEmpty()) {
             return;
         }
@@ -477,6 +479,26 @@ public final class ParameterForm extends JPanel {
         }
         configHeader.setVisible(configShown);
         groupShown.forEach((group, shown) -> groupHeaders.get(group).setVisible(shown));
+    }
+
+    /** A row that does not apply stays in its place, disabled, and its tooltip says why. */
+    private void enableRowsWhoseConditionHolds(Map<String, Object> values) {
+        for (ParameterSpec parameter : type.parameters()) {
+            JComponent editor = editors.get(parameter.name());
+            if (editor != null && parameter.enablement().isPresent()) {
+                enableRow(parameter, editor, type.isEnabled(parameter, values));
+            }
+        }
+    }
+
+    private void enableRow(ParameterSpec parameter, JComponent editor, boolean enabled) {
+        String tip = (enabled ? Messages.parameterTip(type.id(), parameter.name())
+                : Messages.parameterDisabledReason(type.id(), parameter.name())).orElse(null);
+        JLabel label = labels.get(parameter.name());
+        label.setEnabled(enabled);
+        label.setToolTipText(tip);
+        editor.setEnabled(enabled);
+        editor.setToolTipText(tip);
     }
 
     private void markDifference(String name, JLabel label, boolean different) {

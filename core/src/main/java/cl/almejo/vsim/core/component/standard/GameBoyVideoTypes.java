@@ -14,9 +14,9 @@ import java.util.List;
 /**
  * The «Video Game Boy» part (spec 2026-12-21-video-y-sistema §5): the Game Boy's video with its VRAM, its OAM and the
  * sprite DMA, one machine cycle per rising edge of {@code CLK} (see {@link GameBoyVideoBehavior}). It lives in
- * «Computadoras ▸ Game Boy» and has no parameters. The bus pins are on the left (A is an input, and an output only
- * while the DMA copies), the screen's pins (D, WE, INI: the names of the «Pantalla de píxeles») and INT on the right,
- * CLK and RST below.
+ * «Computadoras ▸ Game Boy» and has no parameters. The bus pins are on the left (A and RD are inputs, and outputs
+ * only while the DMA copies), the screen's pins (D, WE, INI: the names of the «Pantalla de píxeles») and INT on the
+ * right, CLK and RST below.
  */
 public final class GameBoyVideoTypes {
 
@@ -50,7 +50,7 @@ public final class GameBoyVideoTypes {
             new PinSpec(PIN_A, new GridPoint(0, 5), PinDirection.BIDIRECTIONAL, ADDRESS_WIDTH),
             PinSpec.output(PIN_DI, 0, 9, DATA_WIDTH),
             PinSpec.input(PIN_DO, 0, 13, DATA_WIDTH),
-            PinSpec.input(PIN_RD, 0, 17),
+            new PinSpec(PIN_RD, new GridPoint(0, 17), PinDirection.BIDIRECTIONAL, 1),
             PinSpec.input(PIN_WR, 0, 20),
             PinSpec.output(PIN_DMA, 0, 26),
             PinSpec.output(PIN_D, WIDTH, SCREEN_GROUP_ROW + 2, PIXELS_WIDTH),

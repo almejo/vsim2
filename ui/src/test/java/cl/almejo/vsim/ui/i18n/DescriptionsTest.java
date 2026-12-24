@@ -159,6 +159,18 @@ class DescriptionsTest {
     }
 
     @Test
+    void aParameterThatDoesNotApplyNowAddsNoParagraph() {
+        ComponentType ram = REGISTRY.require(StandardComponentTypes.RAM);
+        Map<String, Object> eightBits = Map.of(MemoryTypes.WIDTH, 8, MemoryTypes.BYTE_WRITES,
+                MemoryTypes.BYTE_WRITES_YES);
+        Map<String, Object> thirtyTwoBits = Map.of(MemoryTypes.WIDTH, 32, MemoryTypes.BYTE_WRITES,
+                MemoryTypes.BYTE_WRITES_YES);
+
+        assertThat(Descriptions.of(ram, eightBits)).isEqualTo(Descriptions.of(ram, Map.of(MemoryTypes.WIDTH, 8)));
+        assertThat(Descriptions.of(ram, thirtyTwoBits)).contains("Escritura por bytes");
+    }
+
+    @Test
     void theSignedComparatorExplainsTwosComplement() {
         ComponentType comparator = REGISTRY.require(StandardComponentTypes.COMPARATOR);
 
