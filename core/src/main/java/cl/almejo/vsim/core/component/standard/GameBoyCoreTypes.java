@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.ComponentShape;
 import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.CpuButtonsParameter;
 import cl.almejo.vsim.core.component.ParameterSpec;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.computer.sm83.Sm83Options;
@@ -87,7 +88,8 @@ public final class GameBoyCoreTypes {
                     .inGroup(GROUP_BEHAVIOR),
             ParameterSpec.choice(INTERNAL_HIGH_RAM, NO, List.of(NO, YES)).inGroup(GROUP_BEHAVIOR),
             ParameterSpec.bool(SHOW_BUS, true).asDisplayOnly().inGroup(GROUP_APPEARANCE),
-            ParameterSpec.bool(SHOW_REGISTERS, true).inGroup(GROUP_APPEARANCE));
+            ParameterSpec.bool(SHOW_REGISTERS, true).inGroup(GROUP_APPEARANCE),
+            CpuButtonsParameter.SHOW_BUTTONS);
 
     private GameBoyCoreTypes() {
     }

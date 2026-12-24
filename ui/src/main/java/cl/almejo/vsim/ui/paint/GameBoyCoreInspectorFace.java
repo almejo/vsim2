@@ -57,7 +57,7 @@ public final class GameBoyCoreInspectorFace {
         try {
             panels.translate(MARGIN - GameBoyCoreFace.PANELS_LEFT, MARGIN - GameBoyCoreFace.INSTRUCTION_TOP);
             GameBoyCoreFace.paintPanels(panels, new GameBoyCoreFace.Frame(GameBoyCoreFace.BODY_WIDTH,
-                    GameBoyCoreFace.FULL_HEIGHT, true, true), shown, scheme);
+                    GameBoyCoreFace.FULL_HEIGHT, true, true, false), shown, scheme);
         } finally {
             panels.dispose();
         }
