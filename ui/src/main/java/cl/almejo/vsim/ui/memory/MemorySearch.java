@@ -6,7 +6,7 @@ import java.util.OptionalLong;
 /**
  * The words of a memory holding one value, found without visiting every address: for a non-zero value it keeps the
  * sorted addresses that hold it; for zero it keeps the sorted non-zero addresses and treats every other address as a
- * match (so a 16M-word memory that is mostly unset costs only its stored words). Immutable.
+ * match (so a 32M-word memory that is mostly unset costs only its stored words). Immutable.
  */
 final class MemorySearch {
 

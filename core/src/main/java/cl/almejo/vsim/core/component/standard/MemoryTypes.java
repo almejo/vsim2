@@ -23,7 +23,7 @@ import java.util.Optional;
  */
 public final class MemoryTypes {
 
-    /** «Palabras»: how many words, a power of two from 2 to 16 777 216 (1 … 24 address bits), as text. */
+    /** «Palabras»: how many words, a power of two from 2 to 33 554 432 (1 … 25 address bits), as text. */
     public static final String WORDS = "words";
     /** «Ancho de palabra»: 1 … 64 bits. */
     public static final String WIDTH = StandardComponentTypes.WIDTH;
@@ -69,8 +69,8 @@ public final class MemoryTypes {
     public static final String SOURCE_FORMAT_TEXT = "text";
     public static final String SOURCE_FORMAT_BINARY = "binary";
 
-    /** 24 address bits, like Logisim-evolution and Digital (memory spec §5). */
-    public static final int MAXIMUM_ADDRESS_BITS = 24;
+    /** 25 address bits, one more than Logisim-evolution and Digital: 128 MB with words of 32 bits. */
+    public static final int MAXIMUM_ADDRESS_BITS = 25;
     public static final int MAXIMUM_WIDTH = Value.MAXIMUM_WIDTH;
 
     private static final ParameterSpec WORDS_PARAMETER = ParameterSpec.choice(WORDS, "256", wordChoices());
@@ -187,7 +187,7 @@ public final class MemoryTypes {
         return Long.numberOfTrailingZeros(words(resolved));
     }
 
-    /** «2», «4» … «16777216». */
+    /** «2», «4» … «33554432». */
     private static List<String> wordChoices() {
         List<String> choices = new ArrayList<>();
         for (int bits = 1; bits <= MAXIMUM_ADDRESS_BITS; bits++) {

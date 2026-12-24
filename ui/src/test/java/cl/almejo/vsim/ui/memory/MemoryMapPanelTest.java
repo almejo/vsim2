@@ -128,15 +128,15 @@ class MemoryMapPanelTest {
 
     @Test
     void theWheelZoomsABigMemoryDownToSingleWordsAroundTheMouse() {
-        Component ram = ram("16777216");
+        Component ram = ram("33554432");
         panel.follow(Set.of(ram.id()));
-        assertThat(panel.request().orElseThrow().wordsPerCell()).isEqualTo(4096);
+        assertThat(panel.request().orElseThrow().wordsPerCell()).isEqualTo(8192);
         MemoryMapPanel.MapGrid grid = panel.grid();
         grid.setSize(640, 640);
         int cell = 64 * 40 + 40;
         long address = panel.request().orElseThrow().addressOf(cell);
 
-        for (int notch = 0; notch < 12; notch++) {
+        for (int notch = 0; notch < 13; notch++) {
             grid.dispatchEvent(new MouseWheelEvent(grid, MouseEvent.MOUSE_WHEEL, 0, 0, 40 * 10 + 5, 40 * 10 + 5, 0,
                     false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, -1));
         }
@@ -148,7 +148,7 @@ class MemoryMapPanelTest {
 
         grid.dispatchEvent(new MouseWheelEvent(grid, MouseEvent.MOUSE_WHEEL, 0, 0, 5, 5, 0, false,
                 MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, 40));
-        assertThat(panel.request()).contains(new MemoryMapRequest(ram.id().value(), 0, 4096, 4096));
+        assertThat(panel.request()).contains(new MemoryMapRequest(ram.id().value(), 0, 8192, 4096));
     }
 
     @Test

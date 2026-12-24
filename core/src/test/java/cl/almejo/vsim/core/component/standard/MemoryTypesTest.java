@@ -87,7 +87,7 @@ class MemoryTypesTest {
         assertThat(ram.parameters()).filteredOn(ParameterSpec::displayOnly).extracting(ParameterSpec::name)
                 .containsExactly(MemoryTypes.SHOW_CONTENTS, MemoryTypes.LINK, MemoryTypes.SOURCE,
                         MemoryTypes.SOURCE_FORMAT);
-        List<String> words = IntStream.rangeClosed(1, 24).mapToObj(bits -> String.valueOf(1 << bits)).toList();
+        List<String> words = IntStream.rangeClosed(1, 25).mapToObj(bits -> String.valueOf(1 << bits)).toList();
         assertThat(ram.parameters().getFirst().choices()).isEqualTo(words);
     }
 
@@ -165,10 +165,21 @@ class MemoryTypesTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ram.resolveParameters(Map.of(MemoryTypes.CONTENTS, "@0 XYZ")))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(ram.resolveParameters(Map.of(MemoryTypes.WORDS, "16777216", MemoryTypes.WIDTH, 64)))
-                .containsEntry(MemoryTypes.WORDS, "16777216");
+        assertThat(ram.resolveParameters(Map.of(MemoryTypes.WORDS, "33554432", MemoryTypes.WIDTH, 64)))
+                .containsEntry(MemoryTypes.WORDS, "33554432");
         assertThat(ram.resolveParameters(Map.of(MemoryTypes.CONTENTS, "  @00 0a   0B ")))
                 .as("contents are kept in their canonical text").containsEntry(MemoryTypes.CONTENTS, "@0 A B");
+    }
+
+    @Test
+    void theBiggestMemoryHasTheSameBoxAndPinPlacesAsAnyOther() {
+        ComponentType ram = registry.require(StandardComponentTypes.RAM);
+        Map<String, Object> biggest = Map.of(MemoryTypes.WORDS, "33554432", MemoryTypes.WIDTH, 32);
+        Map<String, Object> small = Map.of(MemoryTypes.WORDS, "16", MemoryTypes.WIDTH, 32);
+        assertThat(ram.specializedFor(biggest).size()).isEqualTo(ram.specializedFor(small).size());
+        assertThat(ram.specializedFor(biggest).pins()).extracting(PinSpec::position)
+                .isEqualTo(ram.specializedFor(small).pins().stream().map(PinSpec::position).toList());
+        assertThat(ram.specializedFor(biggest).pins().getFirst().width()).isEqualTo(25);
     }
 
     // --- The engine and parameter changes ---

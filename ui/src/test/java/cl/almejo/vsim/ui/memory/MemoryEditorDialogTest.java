@@ -383,7 +383,7 @@ class MemoryEditorDialogTest {
 
     @Test
     void fillNeverDefaultsToTheWholeOfABigMemory() {
-        MemoryEditorDialog dialog = dialogOn(ram(Map.of(MemoryTypes.WORDS, "16777216")));
+        MemoryEditorDialog dialog = dialogOn(ram(Map.of(MemoryTypes.WORDS, "33554432")));
         button(dialog.content(), "memory.fill").doClick();
         String[] range = prompts.fillDefaults.get(0).split("\\.\\.");
         assertThat(Long.parseLong(range[1], 16)).isLessThan(0xFFFFFF);

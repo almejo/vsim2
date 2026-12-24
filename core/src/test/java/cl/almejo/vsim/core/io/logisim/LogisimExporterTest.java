@@ -325,6 +325,23 @@ class LogisimExporterTest {
     }
 
     @Test
+    void aMemoryWithMoreAddressBitsThanLogisimHasIsLeftOutAndNoted() {
+        CircuitBuilder builder = new CircuitBuilder("memorias");
+        builder.placeByBox(StandardComponentTypes.RAM, 10, 10, Rotation.R0,
+                Map.of(MemoryTypes.WORDS, "33554432", MemoryTypes.WIDTH, 32), "Grande");
+        builder.placeByBox(StandardComponentTypes.ROM, 60, 10, Rotation.R0,
+                Map.of(MemoryTypes.WORDS, "16777216", MemoryTypes.WIDTH, 32), "Cabe");
+
+        ExportResult result = LogisimExporter.exportDocument(builder.document(), REGISTRY);
+
+        assertThat(result.project().circuits().getFirst().components()).extracting(LogisimComponent::name)
+                .containsExactly("ROM");
+        assertThat(result.notes()).filteredOn(note ->
+                note.messageKey().equals(LogisimNotes.EXPORT_UNSUPPORTED_PART)).singleElement().satisfies(note ->
+                assertThat(note.arguments()).containsExactly(StandardComponentTypes.RAM, "Grande"));
+    }
+
+    @Test
     void aGamePadIsLeftOutAndNotedLikeAnyPartLogisimLacks() {
         CircuitBuilder builder = new CircuitBuilder("juego");
         builder.placeByBox(StandardComponentTypes.GAME_PAD, 10, 10, Rotation.R0, Map.of(), "P1");

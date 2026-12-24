@@ -121,7 +121,9 @@ class MemoryPainterTest {
                 Map.of(MemoryTypes.CONNECTION, MemoryTypes.CONNECTION_PINS),
                 Map.of(MemoryTypes.CONNECTION, MemoryTypes.CONNECTION_PINS, MemoryTypes.SHOW_CONTENTS,
                         MemoryTypes.SHOW_CONTENTS_NO),
-                Map.of(MemoryTypes.WIDTH, 64, MemoryTypes.WORDS, "16777216"),
+                Map.of(MemoryTypes.WIDTH, 64, MemoryTypes.WORDS, "33554432"),
+                Map.of(MemoryTypes.WIDTH, 32, MemoryTypes.WORDS, "33554432", MemoryTypes.CONNECTION,
+                        MemoryTypes.CONNECTION_PINS),
                 Map.of(MemoryTypes.WIDTH, 1, MemoryTypes.WORDS, "2"),
                 Map.of(MemoryTypes.DATA, MemoryTypes.DATA_SHARED),
                 Map.of(MemoryTypes.WRITE, MemoryTypes.WRITE_LEVEL));

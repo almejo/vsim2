@@ -97,8 +97,8 @@ class ReadMemoryTest {
     }
 
     @Test
-    void readingTheCircuitWithASixteenMegaWordMemoryStaysSmall() {
-        Component huge = memory(Map.of("words", "16777216", "width", 64, "contents", "@FFFFFF FFFFFFFFFFFFFFFF"));
+    void readingTheCircuitWithTheBiggestMemoryStaysSmall() {
+        Component huge = memory(Map.of("words", "33554432", "width", 64, "contents", "@1FFFFFF FFFFFFFFFFFFFFFF"));
 
         CircuitView view = CircuitReader.read(fixture.source(), ReadFilter.FULL, Optional.empty());
 
