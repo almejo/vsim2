@@ -158,7 +158,7 @@ class MicrocodeInterpreterTest {
     @Test
     void randomProgramsWithInterruptsAndDmaRunLikeTheJavaCore() {
         Random random = new Random(83);
-        int[] choices = programBytes(random);
+        int[] choices = RandomProgram.choices(random);
         int[] cyclesByMode = new int[Sm83State.Mode.values().length];
         int interruptsTaken = 0;
         for (int program = 0; program < PROGRAMS; program++) {
@@ -183,21 +183,5 @@ class MicrocodeInterpreterTest {
         }
         assertThat(cyclesByMode).as("cycles in each mode").doesNotContain(0);
         assertThat(interruptsTaken).isGreaterThan(1_000);
-    }
-
-    /**
-     * 4 096 bytes to pick a program's from: mostly any byte; EI, DI, HALT, STOP and writes to IE more often than
-     * chance, and few illegal opcodes.
-     */
-    private static int[] programBytes(Random random) {
-        int[] favourites = {0xFB, 0xFB, 0xF3, 0x76, 0x10, 0xE0, 0xFF, 0xD9};
-        int[] choices = new int[4096];
-        for (int index = 0; index < choices.length; index++) {
-            int value = random.nextInt(12) == 0 ? favourites[random.nextInt(favourites.length)]
-                    : random.nextInt(256);
-            boolean illegal = Microcode.rowOf(false, value) == Microcode.ILLEGAL;
-            choices[index] = illegal && random.nextInt(10) != 0 ? 0 : value;
-        }
-        return choices;
     }
 }

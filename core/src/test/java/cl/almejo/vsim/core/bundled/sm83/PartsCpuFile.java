@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,13 @@ final class PartsCpuFile {
             "Sistema", "System", "Pantalla", "Screen", "Control", "Game pad", "RAM de trabajo", "Work RAM",
             "Sonido", "Sound", "Cartucho", "Cartridge");
 
+    /**
+     * The clock's times: the Java core answers in one unit, but here a cycle goes through the ROMs, the ALU and the
+     * registers before the next edge.
+     */
+    static final int CLOCK_HIGH = 10;
+    static final int CLOCK_LOW = 50;
+
     private PartsCpuFile() {
     }
 
@@ -40,9 +48,21 @@ final class PartsCpuFile {
         CircuitDocument document = new CircuitFormat(registry).read(Files.readString(source));
         registry.addResolver(SubcircuitTypes.resolverFor(document));
         replaceCore(document, registry);
+        slowClock(document);
         labelInEnglish(document);
         document.setName(arguments[2]);
         Files.writeString(target, new CircuitFormat(registry).write(document));
+    }
+
+    private static void slowClock(CircuitDocument document) {
+        for (Component component : List.copyOf(document.components())) {
+            if (component.typeId().equals(StandardComponentTypes.CLOCK)) {
+                Map<String, Object> parameters = new HashMap<>(component.parameters());
+                parameters.put("time-up", CLOCK_HIGH);
+                parameters.put("time-down", CLOCK_LOW);
+                document.replace(component.withParameters(parameters));
+            }
+        }
     }
 
     private static void labelInEnglish(CircuitDocument document) {

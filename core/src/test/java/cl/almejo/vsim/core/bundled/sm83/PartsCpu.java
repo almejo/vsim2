@@ -6,7 +6,6 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNN
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_EXIT;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -15,7 +14,6 @@ import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
-import cl.almejo.vsim.core.memory.MemoryContents;
 import java.util.List;
 import java.util.Map;
 
@@ -41,10 +39,10 @@ final class PartsCpu {
     /** The component and everything it is made of. */
     static DefinitionBundle bundle() {
         CircuitBuilder builder = new CircuitBuilder(Sheet.CPU.title());
-        addPins(builder, Sheet.CPU, true);
+        addPins(builder);
         addOwnSignals(builder);
-        List<DefinitionBundle> sheets = List.of(emptyControl(), RegistersSheet.bundle(), AddressesSheet.bundle(),
-                empty(Sheet.INTERRUPTS), AluSheet.bundle(), empty(Sheet.BUS_PORT));
+        List<DefinitionBundle> sheets = List.of(ControlSheet.bundle(), RegistersSheet.bundle(), AddressesSheet.bundle(),
+                InterruptsSheet.bundle(), AluSheet.bundle(), BusPortSheet.bundle());
         List<Sheet> places = List.of(Sheet.CONTROL, Sheet.REGISTERS, Sheet.ADDRESSES, Sheet.INTERRUPTS, Sheet.ALU,
                 Sheet.BUS_PORT);
         for (int index = 0; index < places.size(); index++) {
@@ -70,24 +68,15 @@ final class PartsCpu {
         return Map.of("name", net.text());
     }
 
-    /**
-     * The input and output pins of {@code sheet} in a column at the left, inputs above; {@code withTunnels} joins each
-     * one to a tunnel of its name.
-     */
-    private static void addPins(CircuitBuilder builder, Sheet sheet, boolean withTunnels) {
-        List<Net> pins = sheet.pins();
+    /** The CPU's pins in a column at the left, inputs above, each one joined to a tunnel of its name. */
+    private static void addPins(CircuitBuilder builder) {
+        List<Net> pins = Sheet.CPU.pins();
         for (int index = 0; index < pins.size(); index++) {
             Net net = pins.get(index);
-            boolean input = index < sheet.inputs().size();
-            int column = input ? 0 : 1;
-            int row = input ? index : index - sheet.inputs().size();
-            GridPoint point = new GridPoint(withTunnels ? 0 : column * FIRST_COLUMN,
-                    PIN_ROWS * (withTunnels ? index : row));
-            Component pin = builder.placeByPin(input ? InterfacePins.INPUT_PIN : InterfacePins.OUTPUT_PIN, point, 0,
-                    Rotation.R0, Map.of(WIDTH, net.width()), net.text());
-            if (withTunnels) {
-                builder.attach(pin, 0, input ? TUNNEL_ENTRANCE : TUNNEL_EXIT, named(net), "", TUNNEL_WIRE);
-            }
+            boolean input = index < Sheet.CPU.inputs().size();
+            Component pin = builder.placeByPin(input ? InterfacePins.INPUT_PIN : InterfacePins.OUTPUT_PIN,
+                    new GridPoint(0, PIN_ROWS * index), 0, Rotation.R0, Map.of(WIDTH, net.width()), net.text());
+            builder.attach(pin, 0, input ? TUNNEL_ENTRANCE : TUNNEL_EXIT, named(net), "", TUNNEL_WIRE);
         }
     }
 
@@ -99,38 +88,7 @@ final class PartsCpu {
         builder.attach(clear, 1, TUNNEL_EXIT, named(Net.CLK), "", TUNNEL_WIRE);
         builder.attach(clear, 2, TUNNEL_ENTRANCE, named(Net.CLEAR), "", TUNNEL_WIRE);
         Component one = builder.placeByPin(CONSTANT, new GridPoint(0, top + 2 * PIN_ROWS), 0, Rotation.R0,
-                Map.of(StandardComponentTypes.VALUE, "1"), "");
+                Map.of(StandardComponentTypes.VALUE, "1", WIDTH, Net.BOOT.width()), "");
         builder.attach(one, 0, TUNNEL_ENTRANCE, named(Net.BOOT), "", TUNNEL_WIRE);
-    }
-
-    /** A sheet that is only its pins, until it is drawn. */
-    private static DefinitionBundle empty(Sheet sheet) {
-        return sheet.define(emptyBody(sheet));
-    }
-
-    private static CircuitBuilder emptyBody(Sheet sheet) {
-        CircuitBuilder builder = new CircuitBuilder(sheet.title());
-        addPins(builder, sheet, false);
-        builder.text(0, -4, sheet.title() + ": not drawn yet");
-        return builder;
-    }
-
-    /** Control with its three ROMs in place, still without wires. */
-    private static DefinitionBundle emptyControl() {
-        CircuitBuilder builder = emptyBody(Sheet.CONTROL);
-        int top = PIN_ROWS * (Sheet.CONTROL.inputs().size() + 1);
-        rom(builder, 0, top, "Map", MicrocodeRoms.MAP_WORDS, Net.OPCODE.width(), MicrocodeRoms.map());
-        rom(builder, FIRST_COLUMN, top, "Compute", MicrocodeRoms.MICROCODE_WORDS, Net.COMPUTE.width(),
-                MicrocodeRoms.compute());
-        rom(builder, 2 * FIRST_COLUMN, top, "Store", MicrocodeRoms.MICROCODE_WORDS, Net.STORE.width(),
-                MicrocodeRoms.store());
-        return Sheet.CONTROL.define(builder);
-    }
-
-    private static void rom(CircuitBuilder builder, int left, int top, String label, int words, int width,
-                            MemoryContents contents) {
-        builder.placeByBox(StandardComponentTypes.ROM, left, top, Rotation.R0,
-                Map.of(MemoryTypes.WORDS, String.valueOf(words), MemoryTypes.WIDTH, width, MemoryTypes.CONTENTS,
-                        contents.encode()), label);
     }
 }
