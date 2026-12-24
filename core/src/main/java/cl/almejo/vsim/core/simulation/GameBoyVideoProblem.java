@@ -13,7 +13,8 @@ import java.util.Objects;
  * @param cause       what happened
  * @param address     the address it happened at
  */
-public record GameBoyVideoProblem(String netId, String componentId, Cause cause, int address) implements Problem {
+public record GameBoyVideoProblem(String netId, String componentId, Cause cause, int address)
+        implements GameBoyPartProblem {
 
     /** The start of every problem's key. */
     public static final String PREFIX = "game-boy-video:";

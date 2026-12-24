@@ -13,7 +13,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
-import javax.swing.Timer;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
@@ -45,14 +44,12 @@ final class GameBoyCoreHighRamPanel extends JPanel {
     private static final int INTERRUPT_LINES = 5;
     private static final int ADDRESS_DIGITS = 4;
     private static final int BYTE_DIGITS = 2;
-    /** How far the address column's text moves from the table's text to its background, as in the memories' grid. */
     /** The room beside a cell's text, before the interface size. */
     private static final int CELL_AIR = 14;
 
     private final transient Supplier<VisibleState> state;
     private final Bytes bytes = new Bytes();
     private final List<JLabel> enableLines = new ArrayList<>();
-    private final Timer refresh = new Timer(REFRESH_MILLISECONDS, event -> refresh());
     private transient Sm83HighRam shown;
 
     /** {@code state} gives the part's latest visible state each time (a fixed one in a test). */
@@ -83,6 +80,7 @@ final class GameBoyCoreHighRamPanel extends JPanel {
             add(label);
         }
         refresh();
+        RefreshWhileShown.attach(this, REFRESH_MILLISECONDS, this::refresh);
     }
 
     /**
@@ -127,18 +125,6 @@ final class GameBoyCoreHighRamPanel extends JPanel {
             case 3 -> Messages.text("gameBoyCore.interrupt.serial");
             default -> Messages.text("gameBoyCore.interrupt.buttons");
         };
-    }
-
-    @Override
-    public void addNotify() {
-        super.addNotify();
-        refresh.start();
-    }
-
-    @Override
-    public void removeNotify() {
-        refresh.stop();
-        super.removeNotify();
     }
 
     /** The grid's cells: the row's address, then its eight bytes; past FFFE (IE has its own lines) a cell is empty. */

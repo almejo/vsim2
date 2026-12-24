@@ -4,11 +4,6 @@ import cl.almejo.vsim.core.component.InstructionProgress;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
-import cl.almejo.vsim.core.component.standard.GameBoyCartridgeBehavior;
-import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
-import cl.almejo.vsim.core.component.standard.GameBoySoundBehavior;
-import cl.almejo.vsim.core.component.standard.GameBoySystemBehavior;
-import cl.almejo.vsim.core.component.standard.GameBoyVideoBehavior;
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalBehavior;
@@ -1224,16 +1219,8 @@ public final class SimulationEngine {
         problems.addAll(connectivityProblems);
         for (ComponentInstance instance : instances.values()) {
             displayBusOverride(instance).ifPresent(problems::add);
-            if (instance.behavior instanceof GameBoyCoreBehavior core) {
-                problems.addAll(core.problems(instance.id));
-            } else if (instance.behavior instanceof GameBoyVideoBehavior video) {
-                problems.addAll(video.problems(instance.id));
-            } else if (instance.behavior instanceof GameBoySystemBehavior system) {
-                problems.addAll(system.problems(instance.id));
-            } else if (instance.behavior instanceof GameBoyCartridgeBehavior cartridge) {
-                problems.addAll(cartridge.problems(instance.id));
-            } else if (instance.behavior instanceof GameBoySoundBehavior sound) {
-                problems.addAll(sound.problems(instance.id));
+            if (instance.behavior instanceof ProblemSource source) {
+                problems.addAll(source.problems(instance.id));
             }
         }
         return problems;

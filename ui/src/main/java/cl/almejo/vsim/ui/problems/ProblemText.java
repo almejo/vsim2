@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
+import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -63,15 +64,11 @@ public final class ProblemText {
             case WidthMismatch mismatch -> 1;
             case TunnelProblem tunnel when !tunnel.isWarning() -> 2;
             case MachineProblem machine when !machine.isWarning() -> 2;
-            case GameBoyCoreProblem core when !core.isWarning() -> 2;
+            case GameBoyPartProblem part when !part.isWarning() -> 2;
             case DisplayBusOverride display -> 3;
             case TunnelProblem tunnel -> 4;
             case MachineProblem machine -> 4;
-            case GameBoyCoreProblem core -> 4;
-            case GameBoyVideoProblem video -> 4;
-            case GameBoySystemProblem system -> 4;
-            case GameBoyCartridgeProblem cartridge -> 4;
-            case GameBoySoundProblem sound -> 4;
+            case GameBoyPartProblem part -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };

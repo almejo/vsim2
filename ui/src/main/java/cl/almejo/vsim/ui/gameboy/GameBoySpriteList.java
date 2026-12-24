@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.gameboy;
 
+import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoView;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -137,7 +138,7 @@ final class GameBoySpriteList extends GameBoyRowList {
             painter.setColor(colors.text());
             painter.drawString(String.valueOf(sprite.y()), columnLeft(2), baseline);
             painter.drawString(String.valueOf(sprite.x()), columnLeft(3), baseline);
-            painter.drawString(String.format("%02X", sprite.tile()), columnLeft(4), baseline);
+            painter.drawString(GameBoyCoreTexts.hex(sprite.tile(), 2), columnLeft(4), baseline);
             painter.drawString(options(sprite), columnLeft(5), baseline);
         }
         painter.dispose();

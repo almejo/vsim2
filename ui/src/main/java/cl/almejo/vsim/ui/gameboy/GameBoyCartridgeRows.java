@@ -21,7 +21,6 @@ import cl.almejo.vsim.ui.paint.GameBoyCartridgeTexts.RegisterRow;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import cl.almejo.vsim.ui.window.EditorView;
-import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JButton;
@@ -51,8 +50,6 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
     private static final int REFRESH_MILLISECONDS = 200;
     private static final String ACCESSIBLE_KEY_PREFIX = "gameBoyCartridge.inspector.";
     private static final String LEGEND_KEY = "gameBoyCartridge.legend.";
-    private static final int NOTE_WIDTH = 220;
-    private static final int MEANING_WIDTH = 200;
     private static final int BYTE_DIGITS = 2;
     private static final String NO_VALUE_TEXT = "--";
 
@@ -82,7 +79,7 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
         ElementId id = component.id();
         rows.addSection(Messages.text("gameBoyCartridge.inspector.section"));
         rows.addWide(face(id));
-        rows.addWide(note("gameBoyCartridge.inspector.note"));
+        rows.addWide(GameBoyWrappedText.note("gameBoyCartridge.inspector.note"));
         rows.addSection(Messages.text("gameBoyCartridge.inspector.file"));
         rows.addWide(fileLine(component));
         rows.addSection(Messages.text("gameBoyCartridge.inspector.header"));
@@ -90,11 +87,9 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
         rows.addSection(Messages.text("gameBoyCartridge.inspector.registers"));
         rows.addWide(new Details(id));
         rows.addSection(Messages.text("gameBoyCartridge.inspector.legend"));
-        rows.addWide(legend());
-    }
-
-    private static JLabel note(String key) {
-        return new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>" + Messages.text(key));
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
+                meaning -> GameBoyCartridgeInspectorFace.color(meaning, sources.colors()),
+                meaning -> Messages.text(LEGEND_KEY + meaning.name().toLowerCase(Locale.ROOT))));
     }
 
     private String fileName(ElementId id) {
@@ -149,17 +144,6 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
         button.setToolTipText(text);
         button.addActionListener(event -> action.run());
         return button;
-    }
-
-    private JPanel legend() {
-        JPanel legend = new JPanel(new MigLayout("insets 0, gap 6 2, wrap 2", "[][grow]"));
-        legend.setOpaque(false);
-        legend.setName(LEGEND_NAME);
-        for (Meaning meaning : Meaning.values()) {
-            legend.add(new ColourSwatch(() -> GameBoyCartridgeInspectorFace.color(meaning, sources.colors())));
-            legend.add(new JLabel(Messages.text(LEGEND_KEY + meaning.name().toLowerCase(Locale.ROOT))));
-        }
-        return legend;
     }
 
     /** A panel that sets its texts from the latest state while it is on screen. */
@@ -239,8 +223,7 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
             Shown shown = shown();
             removeAll();
             if (shown.controller() == Controller.NONE || shown.controller() == Controller.UNSUPPORTED) {
-                add(new JLabel("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
-                        + GameBoyCartridgeTexts.noRegisters(shown)), "span 3");
+                add(new JLabel(GameBoyWrappedText.meaning(GameBoyCartridgeTexts.noRegisters(shown))), "span 3");
             }
             List<JLabel> values = new ArrayList<>();
             List<JLabel> meanings = new ArrayList<>();
@@ -248,8 +231,7 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
                 RegisterTableRows.add(this, row.range(), row.name(), values, meanings);
                 values.getLast().setText(row.value() == RegisterRow.NO_VALUE ? NO_VALUE_TEXT
                         : GameBoyCoreTexts.hex(row.value(), BYTE_DIGITS));
-                meanings.getLast().setText("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
-                        + row.meaning());
+                meanings.getLast().setText(GameBoyWrappedText.meaning(row.meaning()));
             }
             revalidate();
             repaint();

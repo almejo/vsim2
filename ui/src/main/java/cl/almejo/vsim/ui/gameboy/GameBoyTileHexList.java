@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.gameboy;
 
+import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoView;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -84,8 +85,8 @@ final class GameBoyTileHexList extends GameBoyRowList {
     static String hex(GameBoyVideoState state, int number) {
         StringBuilder text = new StringBuilder();
         for (int index = 0; index < GameBoyVideoView.BYTES_PER_TILE; index++) {
-            text.append(index == 0 ? "" : " ").append(String.format("%02X", GameBoyVideoView.tileByte(state, number,
-                    index)));
+            text.append(index == 0 ? "" : " ").append(GameBoyCoreTexts.hex(GameBoyVideoView.tileByte(state, number,
+                    index), 2));
         }
         return text.toString();
     }
@@ -115,7 +116,7 @@ final class GameBoyTileHexList extends GameBoyRowList {
             }
             int baseline = baseline(painter, top);
             painter.setColor(colors.text());
-            painter.drawString(String.format("%04X", GameBoyVideoView.tileAddress(number)), padding, baseline);
+            painter.drawString(GameBoyCoreTexts.hex(GameBoyVideoView.tileAddress(number), 4), padding, baseline);
             painter.drawImage(pictures[number], pictureLeft, top + padding, side, side, null);
             painter.drawString(bytes[number], pictureLeft + side + padding, baseline);
         }

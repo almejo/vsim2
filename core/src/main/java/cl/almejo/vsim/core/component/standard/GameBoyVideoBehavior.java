@@ -12,6 +12,7 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoOutput;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoWrite;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
+import cl.almejo.vsim.core.simulation.ProblemSource;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ import java.util.Optional;
  *
  * <p>Belongs to the simulation thread; the UI sees it through {@link #visibleState()}.
  */
-public final class GameBoyVideoBehavior implements Behavior {
+public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
 
     static final int ADDRESS = 0;
     static final int DATA_IN = 1;
@@ -279,6 +280,7 @@ public final class GameBoyVideoBehavior implements Behavior {
     }
 
     /** What is wrong with this part now, for the Problemas list; {@code componentId} is its id in the flat circuit. */
+    @Override
     public List<GameBoyVideoProblem> problems(String componentId) {
         Objects.requireNonNull(componentId, "componentId");
         List<GameBoyVideoProblem> problems = new ArrayList<>();

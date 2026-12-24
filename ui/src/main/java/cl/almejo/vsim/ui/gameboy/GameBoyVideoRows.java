@@ -69,7 +69,9 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         rows.addSection(Messages.text("gameBoyVideo.inspector.section"));
         rows.addWide(face(component.id()));
         rows.addSection(Messages.text("gameBoyVideo.inspector.legend"));
-        rows.addWide(legend());
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, GameBoyVideoFace.Meaning.values(),
+                meaning -> GameBoyVideoFace.color(meaning, sources.scheme().get()),
+                meaning -> Messages.text(LEGEND_PREFIX + meaning.name())));
         rows.addSection(Messages.text("gameBoyVideo.inspector.tabs"));
         JTabbedPane tabs = new GameBoyInspectorTabs();
         tabs.setName(TABS_NAME);
@@ -80,17 +82,6 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         tabs.addTab(Messages.text("gameBoyVideo.inspector.spritesTab"), new GameBoySpritesTab(video,
                 sources.scheme()));
         rows.addWide(tabs);
-    }
-
-    private JPanel legend() {
-        JPanel legend = new JPanel(new MigLayout("insets 0, gap 6 2, wrap 2", "[][grow]"));
-        legend.setOpaque(false);
-        legend.setName(LEGEND_NAME);
-        for (GameBoyVideoFace.Meaning meaning : GameBoyVideoFace.Meaning.values()) {
-            legend.add(new ColourSwatch(() -> GameBoyVideoFace.color(meaning, sources.scheme().get())));
-            legend.add(new JLabel(Messages.text(LEGEND_PREFIX + meaning.name())));
-        }
-        return legend;
     }
 
     /** The part's face with the latest state, at the panel's width; named «LY n, modo m» for a screen reader. */

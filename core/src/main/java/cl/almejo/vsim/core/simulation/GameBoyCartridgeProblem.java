@@ -11,7 +11,8 @@ import java.util.Objects;
  * @param componentId the part
  * @param cause       what is wrong
  */
-public record GameBoyCartridgeProblem(String netId, String componentId, Cause cause) implements Problem {
+public record GameBoyCartridgeProblem(String netId, String componentId, Cause cause)
+        implements GameBoyPartProblem {
 
     /** The start of every problem's key. */
     public static final String PREFIX = "game-boy-cartridge:";

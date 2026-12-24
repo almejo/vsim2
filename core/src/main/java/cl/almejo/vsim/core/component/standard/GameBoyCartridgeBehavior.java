@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyCartridge;
 import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
+import cl.almejo.vsim.core.simulation.ProblemSource;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ import static cl.almejo.vsim.core.component.standard.GameBoyBusPins.numberOf;
  *
  * <p>Belongs to the simulation thread; the UI sees it through {@link #visibleState()}.
  */
-public final class GameBoyCartridgeBehavior implements Behavior {
+public final class GameBoyCartridgeBehavior implements Behavior, ProblemSource {
 
     static final int CLOCK = 0;
     static final int RESET = 1;
@@ -48,10 +49,9 @@ public final class GameBoyCartridgeBehavior implements Behavior {
     private static final int SHORT_DIVISOR = 2;
 
     private final GameBoyCartridge cartridge;
-    private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.RISING);
+    private final GameBoyClock clock = new GameBoyClock(CLOCK);
     private final boolean noImage;
     private final boolean shorterThanHeader;
-    private boolean clockUndefined;
     private boolean resetUndefined;
     private boolean accessUndefined;
     private VisibleState visibleState;
@@ -66,15 +66,14 @@ public final class GameBoyCartridgeBehavior implements Behavior {
 
     @Override
     public void initialize(BehaviorContext context) {
-        edge.start(context.input(CLOCK));
-        clockUndefined = GameBoyBusPins.isUndefinedClock(context, CLOCK);
+        clock.start(context);
         driveData(context, 0);
     }
 
     /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
     @Override
     public Optional<ClockStep> ignoredStep(int pinIndex) {
-        return edge.ignoredStep(pinIndex, CLOCK);
+        return clock.ignoredStep(pinIndex);
     }
 
     @Override
@@ -89,12 +88,10 @@ public final class GameBoyCartridgeBehavior implements Behavior {
     }
 
     private void clockChanged(BehaviorContext context) {
-        boolean undefined = GameBoyBusPins.isUndefinedClock(context, CLOCK);
-        if (undefined != clockUndefined) {
-            clockUndefined = undefined;
+        if (clock.readUndefined(context)) {
             visibleState = null;
         }
-        if (edge.step(context.input(CLOCK))) {
+        if (clock.rose(context)) {
             atEdge(context);
         }
     }
@@ -142,7 +139,7 @@ public final class GameBoyCartridgeBehavior implements Behavior {
 
     @Override
     public BehaviorState saveState() {
-        return new State(cartridge.state(), edge.previousClock(), clockUndefined, resetUndefined,
+        return new State(cartridge.state(), clock.previousClock(), clock.undefined(), resetUndefined,
                 accessUndefined, cartridge.ramBytes());
     }
 
@@ -150,8 +147,7 @@ public final class GameBoyCartridgeBehavior implements Behavior {
     public void restoreState(BehaviorState saved) {
         State state = (State) saved;
         cartridge.restore(state.cartridge());
-        edge.restorePreviousClock(state.previousClock());
-        clockUndefined = state.clockUndefined();
+        clock.restore(state.previousClock(), state.clockUndefined());
         resetUndefined = state.resetUndefined();
         accessUndefined = state.accessUndefined();
         visibleState = null;
@@ -161,7 +157,7 @@ public final class GameBoyCartridgeBehavior implements Behavior {
     public VisibleState visibleState() {
         VisibleState shown = visibleState;
         if (shown == null) {
-            shown = new VisibleState.GameBoyCartridgeState(cartridge.shown(), clockUndefined, resetUndefined,
+            shown = new VisibleState.GameBoyCartridgeState(cartridge.shown(), clock.undefined(), resetUndefined,
                     accessUndefined, noImage);
             visibleState = shown;
         }
@@ -169,6 +165,7 @@ public final class GameBoyCartridgeBehavior implements Behavior {
     }
 
     /** What is wrong with this part now, for the Problemas list. {@code componentId} is its id in the flat circuit. */
+    @Override
     public List<GameBoyCartridgeProblem> problems(String componentId) {
         Objects.requireNonNull(componentId, "componentId");
         List<GameBoyCartridgeProblem> problems = new ArrayList<>();
@@ -176,7 +173,7 @@ public final class GameBoyCartridgeBehavior implements Behavior {
         addIf(problems, componentId, cartridge.controller() == GameBoyCartridge.Controller.UNSUPPORTED,
                 GameBoyCartridgeProblem.Cause.UNSUPPORTED_CONTROLLER);
         addIf(problems, componentId, shorterThanHeader, GameBoyCartridgeProblem.Cause.SHORTER_THAN_HEADER);
-        addIf(problems, componentId, clockUndefined, GameBoyCartridgeProblem.Cause.UNDEFINED_CLOCK);
+        addIf(problems, componentId, clock.undefined(), GameBoyCartridgeProblem.Cause.UNDEFINED_CLOCK);
         addIf(problems, componentId, resetUndefined, GameBoyCartridgeProblem.Cause.UNDEFINED_RESET);
         addIf(problems, componentId, accessUndefined, GameBoyCartridgeProblem.Cause.UNDEFINED_ACCESS);
         return problems;

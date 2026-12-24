@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
+import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -10,11 +11,6 @@ import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
-import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
-import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
-import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
-import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
-import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -176,11 +172,7 @@ public final class ProblemLocator {
             case ConnectivityProblem connectivity -> ids.add(connectivity.elementId());
             case LinkedFileProblem linkedFile -> ids.add(linkedFile.elementId());
             case MachineProblem machine -> machine.instancePath().ifPresent(ids::add);
-            case GameBoyCoreProblem core -> ids.add(core.componentId());
-            case GameBoyVideoProblem video -> ids.add(video.componentId());
-            case GameBoySystemProblem system -> ids.add(system.componentId());
-            case GameBoyCartridgeProblem cartridge -> ids.add(cartridge.componentId());
-            case GameBoySoundProblem sound -> ids.add(sound.componentId());
+            case GameBoyPartProblem part -> ids.add(part.componentId());
         }
         List<Component> instances = ids.stream()
                 .filter(InstancePath::isNested)

@@ -56,8 +56,6 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
 
     private static final int REFRESH_MILLISECONDS = 200;
     private static final String KEY = "gameBoySound.inspector.";
-    private static final int NOTE_WIDTH = 220;
-    private static final int MEANING_WIDTH = 200;
     private static final int WAVE_BAR_WIDTH = 7;
     private static final int WAVE_BAR_GAP = 1;
     private static final int WAVE_HEIGHT = 48;
@@ -84,18 +82,14 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
         }
         rows.addSection(Messages.text(KEY + "section"));
         rows.addWide(face(component.id()));
-        rows.addWide(note(KEY + "note"));
+        rows.addWide(GameBoyWrappedText.note(KEY + "note"));
         rows.addSection(Messages.text(KEY + "listening"));
         rows.addWide(new Listen(component.id()));
-        rows.addWide(note(KEY + "listeningNote"));
+        rows.addWide(GameBoyWrappedText.note(KEY + "listeningNote"));
         rows.addSection(Messages.text(KEY + "registers"));
         rows.addWide(new Details(component.id()));
         rows.addSection(Messages.text(KEY + "waveRam"));
         rows.addWide(new WaveBars(component.id()));
-    }
-
-    private static JLabel note(String key) {
-        return new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>" + Messages.text(key));
     }
 
     private Component currentPart(ElementId componentId) {
@@ -238,8 +232,7 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
             for (int index = 0; index < GameBoySoundTexts.REGISTERS.length; index++) {
                 int address = GameBoySoundTexts.REGISTERS[index];
                 values.get(index).setText(GameBoySoundTexts.byteText(state.register(address)));
-                meanings.get(index).setText("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
-                        + GameBoySoundTexts.meaning(address, state));
+                meanings.get(index).setText(GameBoyWrappedText.meaning(GameBoySoundTexts.meaning(address, state)));
             }
         }
 

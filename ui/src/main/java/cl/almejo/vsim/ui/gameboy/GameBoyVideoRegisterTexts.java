@@ -7,7 +7,6 @@ import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.BACKGROUND_MAP_HIGH;
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.BACKGROUND_ON;
@@ -16,6 +15,8 @@ import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.TALL_SP
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.TILES_UNSIGNED;
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.WINDOW_MAP_HIGH;
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.WINDOW_ON;
+
+import static cl.almejo.vsim.ui.paint.GameBoyCoreTexts.hex;
 
 /**
  * The rows of the inspector's «Registros» tab (mockup 2026-12-21): FF40–FF4B with their name (the hardware's, the same
@@ -124,7 +125,4 @@ final class GameBoyVideoRegisterTexts {
         return Messages.format(PREFIX + key, arguments);
     }
 
-    private static String hex(int value, int digits) {
-        return String.format(Locale.ROOT, "%0" + digits + "X", value);
-    }
 }

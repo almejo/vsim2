@@ -12,6 +12,8 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import java.util.Locale;
 import java.util.Optional;
 
+import static cl.almejo.vsim.ui.paint.GameBoyCoreTexts.hex;
+
 /**
  * The words the «Video Game Boy» says about what it does, shared by its face, its inspector and the Problemas list:
  * the mode by its name, the last access in the pins' names («RD FF44 → 57», «DMA C05A → FE5A»), what follows, and the
@@ -29,11 +31,6 @@ public final class GameBoyVideoTexts {
     private static final int CYCLES_PER_WRITE = 2;
 
     private GameBoyVideoTexts() {
-    }
-
-    /** {@code value} as {@code digits} hexadecimal digits, capitals. */
-    static String hex(int value, int digits) {
-        return String.format(Locale.ROOT, "%0" + digits + "X", value);
     }
 
     /** «LY 087». */

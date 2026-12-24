@@ -14,7 +14,8 @@ import java.util.Objects;
  * @param cause       what is wrong
  * @param address     the address of the opcode or of the read, {@code -1} for an undefined input
  */
-public record GameBoyCoreProblem(String netId, String componentId, Cause cause, int address) implements Problem {
+public record GameBoyCoreProblem(String netId, String componentId, Cause cause, int address)
+        implements GameBoyPartProblem {
 
     /** The start of every problem's key. */
     public static final String PREFIX = "game-boy-core:";

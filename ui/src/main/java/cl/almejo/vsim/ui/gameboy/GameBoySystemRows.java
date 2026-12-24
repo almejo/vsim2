@@ -16,12 +16,10 @@ import cl.almejo.vsim.ui.paint.GameBoySystemInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoySystemInspectorFace.Meaning;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
-import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.Timer;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,9 +43,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
     /** The start of the keys of the accessible name's formats. */
     private static final String ACCESSIBLE_KEY_PREFIX = "gameBoySystem.inspector.";
     /** The width the explanations wrap at, before the interface size. */
-    private static final int NOTE_WIDTH = 220;
     private static final int ADDRESS_DIGITS = 4;
-    private static final int MEANING_WIDTH = 200;
     private static final int RGB_MASK = 0xFFFFFF;
     private static final String LEGEND_KEY = "gameBoySystem.legend.";
     private static final String RAISED_DOT = "●";
@@ -71,28 +67,14 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         }
         rows.addSection(Messages.text("gameBoySystem.inspector.section"));
         rows.addWide(face(component.id()));
-        rows.addWide(note("gameBoySystem.inspector.note"));
+        rows.addWide(GameBoyWrappedText.note("gameBoySystem.inspector.note"));
         rows.addSection(Messages.text("gameBoySystem.inspector.registers"));
         rows.addWide(new Details(component.id()));
-        rows.addWide(note("gameBoySystem.inspector.interruptEnable"));
+        rows.addWide(GameBoyWrappedText.note("gameBoySystem.inspector.interruptEnable"));
         rows.addSection(Messages.text("gameBoySystem.inspector.legend"));
-        rows.addWide(legend());
-    }
-
-    private static JLabel note(String key) {
-        return new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>" + Messages.text(key));
-    }
-
-    private JPanel legend() {
-        JPanel legend = new JPanel(new MigLayout("insets 0, gap 6 2, wrap 2", "[][grow]"));
-        legend.setOpaque(false);
-        legend.setName(LEGEND_NAME);
-        for (Meaning meaning : Meaning.values()) {
-            legend.add(new ColourSwatch(() -> GameBoySystemInspectorFace.color(meaning, sources.colors())));
-            legend.add(new JLabel(Messages.text(LEGEND_KEY + meaning.name().toLowerCase(
-                    Locale.ROOT))));
-        }
-        return legend;
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
+                meaning -> GameBoySystemInspectorFace.color(meaning, sources.colors()),
+                meaning -> Messages.text(LEGEND_KEY + meaning.name().toLowerCase(Locale.ROOT))));
     }
 
     /** The system's contents with the latest state of the simulation, drawn again while it is on screen. */
@@ -111,7 +93,6 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         private final transient List<JLabel> values = new ArrayList<>();
         private final transient List<JLabel> meanings = new ArrayList<>();
         private final transient List<JLabel> flagLabels = new ArrayList<>();
-        private final Timer refresh = new Timer(REFRESH_MILLISECONDS, event -> refresh());
 
         Details(ElementId componentId) {
             super(new MigLayout("insets 0, gap 8 0, wrap 3", "[][][grow]"));
@@ -128,6 +109,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
                 add(flag, bit == 0 ? "span 3, gaptop 10" : "span 3");
             }
             refresh();
+            RefreshWhileShown.attach(this, REFRESH_MILLISECONDS, this::refresh);
         }
 
         /** Sets every text from the latest state; colours are read from the scheme now. */
@@ -139,8 +121,8 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
             for (int index = 0; index < registers.length; index++) {
                 values.get(index).setText(GameBoySystemTexts.byteText(GameBoySystemTexts.value(registers[index],
                         shown)));
-                meanings.get(index).setText("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
-                        + GameBoySystemTexts.meaning(registers[index], shown));
+                meanings.get(index).setText(GameBoyWrappedText.meaning(GameBoySystemTexts.meaning(registers[index],
+                        shown)));
             }
             Color raisedColor = sources.colors().wireOne();
             for (int bit = 0; bit < flagLabels.size(); bit++) {
@@ -149,18 +131,6 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
                         raisedColor.getRGB() & RGB_MASK, raised ? RAISED_DOT : LOWERED_DOT, bit,
                         GameBoySystemTexts.flagName(bit), GameBoySystemTexts.flagMeaning(bit)));
             }
-        }
-
-        @Override
-        public void addNotify() {
-            super.addNotify();
-            refresh.start();
-        }
-
-        @Override
-        public void removeNotify() {
-            refresh.stop();
-            super.removeNotify();
         }
     }
 }
