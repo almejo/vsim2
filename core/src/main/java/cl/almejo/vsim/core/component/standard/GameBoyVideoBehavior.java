@@ -6,36 +6,28 @@ import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyMap;
-import cl.almejo.vsim.core.computer.gameboy.GameBoyVideo;
-import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoOutput;
-import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
-import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoWrite;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.ProblemSource;
 import cl.almejo.vsim.core.value.Value;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The «Video Game Boy» while simulating: one machine cycle of {@link GameBoyVideo} per rising edge of {@code CLK},
- * on the bus contract of the core and the memories (spec 2026-12-21-video-y-sistema §3).
+ * The «Video Game Boy» while simulating: its pins around a {@link VideoCycle}, one machine cycle per rising edge of
+ * {@code CLK}, on the bus contract of the core and the memories (spec 2026-12-21-video-y-sistema §3).
  *
  * <p>As a slave it decodes its own addresses ({@link GameBoyMap}): while RD = 1 and A is one of them it drives DI
- * with the byte, the moment A or RD change (as a memory's Q follows its A), else DI is Z. At the edge it takes the
- * processor's write (WR, A, DO of the cycle that ends) and then moves on one cycle. Its outputs move one unit after
- * the edge, so a «Pantalla de píxeles» on the same clock takes D, WE and INI at the next edge.
+ * with the byte, the moment A or RD change (as a memory's Q follows its A), else DI is Z. At the edge it takes WR, A,
+ * DO of the cycle that ends. Its outputs move one unit after the edge, so a «Pantalla de píxeles» on the same clock
+ * takes D, WE and INI at the next edge.
  *
  * <p>As a master, during the DMA: it raises DMA, leaves A free for one cycle (the core lets go of the bus), then
- * drives A with the 160 addresses and takes DI at the next edge each time; then it releases A and lowers DMA. A
- * byte that is Z, in conflict or undefined is stored as FF and shown. Warnings (the first blocked access, the DMA's
- * unreadable bytes, the screen turned off outside vertical blank) stay until RST, once each, with their first address.
- * RST = 1 at an edge starts the video again; unconnected RD, WR and RST count as 0.
+ * drives A with the 160 addresses and takes DI at the next edge each time; then it releases A and lowers DMA. A byte
+ * that is Z, in conflict or undefined is shown as a problem. RST = 1 at an edge starts the video again; unconnected RD,
+ * WR and RST count as 0.
  *
  * <p>Belongs to the simulation thread; the UI sees it through {@link #visibleState()}.
  */
@@ -61,25 +53,17 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
     private static final int PIXELS_WIDTH = 16;
     private static final int INTERRUPT_WIDTH = 2;
     private static final int UNREADABLE = 0xFF;
-    /** The low byte of a DMA address is the OAM byte it goes to. */
-    private static final int LOW_BYTE = 0xFF;
     private static final int NONE = GameBoyVideoOutput.NONE;
-    private static final GameBoyVideoOutput QUIET = new GameBoyVideoOutput(NONE, NONE, false, 0, false, NONE, false);
     /** Rough bytes of a state besides the VRAM and OAM pages it does not share. */
     private static final long STATE_BYTES = 400;
 
-    private final GameBoyVideo video = new GameBoyVideo();
+    private final VideoCycle cycle = new VideoCycle();
     private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.RISING);
-    /** What the pins show since the last edge. */
-    private GameBoyVideoOutput output = QUIET;
-    private GameBoyVideoEvent last = GameBoyVideoEvent.NONE;
     /**
      * The outputs the pins were last given, so an edge drives only those that changed; null when not known (at the
      * start and after going back), and then every pin is driven. One edge's drives land before the next edge.
      */
     private GameBoyVideoOutput driven;
-    /** Each warning's first address, until RST. */
-    private Map<GameBoyVideoProblem.Cause, Integer> warnings = Map.of();
     private VisibleState visibleState;
 
     @Override
@@ -108,89 +92,36 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
 
     private void atEdge(BehaviorContext context) {
         if (bit(context, RESET)) {
-            video.reset();
-            output = QUIET;
-            last = GameBoyVideoEvent.NONE;
-            warnings = Map.of();
+            cycle.reset();
         } else {
-            int dmaByte = dmaByte(context);
-            GameBoyVideoEvent event = output.dmaAddress() == NONE ? processorAccess(context) : dmaCopy(dmaByte);
-            output = video.step(dmaByte);
-            event = event != null ? event : eventOf(output);
-            last = event != null ? event : last;
+            clockTheVideo(context);
         }
         visibleState = null;
         drive(context, OUTPUT_DELAY);
     }
 
-    /** What DI brought for the address the DMA put out in the cycle that ends: FF, and a warning, when unreadable. */
-    private int dmaByte(BehaviorContext context) {
-        if (output.dmaAddress() == NONE || output.dmaReadsInside()) {
-            return 0;
-        }
+    /** Reads what the edge needs from the pins: the DMA's byte, or the processor's access while DMA has no address. */
+    private void clockTheVideo(BehaviorContext context) {
+        int dmaByte = cycle.wantsDmaByte() ? dmaByte(context) : 0;
+        int address = cycle.output().dmaAddress() == NONE ? ownAddress(context) : NONE;
+        boolean write = address != NONE && bit(context, WRITE);
+        boolean read = address != NONE && !write && bit(context, READ);
+        cycle.edge(address, read, write, write ? writtenByte(context) : 0, dmaByte);
+    }
+
+    /** What DI brought for the address the DMA put out, or why it could not be read. */
+    private static int dmaByte(BehaviorContext context) {
         Value data = context.input(DATA_IN);
         if (data.isFullyDefined()) {
             return (int) data.bits();
         }
-        warn(data.isFullyHighImpedance() ? GameBoyVideoProblem.Cause.DMA_UNANSWERED
-                : GameBoyVideoProblem.Cause.DMA_UNDEFINED, output.dmaAddress());
-        return UNREADABLE;
+        return data.isFullyHighImpedance() ? VideoCycle.DMA_UNANSWERED : VideoCycle.DMA_UNDEFINED;
     }
 
-    /** The processor's access of the cycle that ends, when it was to the video: its event, else null. */
-    private GameBoyVideoEvent processorAccess(BehaviorContext context) {
-        int address = ownAddress(context);
-        if (address == NONE) {
-            return null;
-        }
-        if (bit(context, WRITE)) {
-            Value data = context.input(DATA_OUT);
-            int value = data.isFullyDefined() ? (int) data.bits() : UNREADABLE;
-            GameBoyVideoWrite result = video.write(address, value);
-            if (result == GameBoyVideoWrite.BLOCKED) {
-                warn(GameBoyVideoProblem.Cause.BLOCKED_ACCESS, address);
-            } else if (result == GameBoyVideoWrite.TURNED_OFF_OUTSIDE_VERTICAL_BLANK) {
-                warn(GameBoyVideoProblem.Cause.SCREEN_OFF_OUTSIDE_VERTICAL_BLANK, address);
-            }
-            return GameBoyVideoEvent.of(result == GameBoyVideoWrite.BLOCKED ? GameBoyVideoEvent.Kind.BLOCKED_WRITE
-                    : GameBoyVideoEvent.Kind.WRITE, address, value);
-        }
-        if (!bit(context, READ)) {
-            return null;
-        }
-        if (video.blocks(address)) {
-            warn(GameBoyVideoProblem.Cause.BLOCKED_ACCESS, address);
-            return GameBoyVideoEvent.of(GameBoyVideoEvent.Kind.BLOCKED_READ, address, video.read(address));
-        }
-        return GameBoyVideoEvent.of(GameBoyVideoEvent.Kind.READ, address, video.read(address));
-    }
-
-    /** The byte the DMA stores at this edge: what DI brought, or the video's own byte when it reads inside. */
-    private GameBoyVideoEvent dmaCopy(int dmaByte) {
-        int address = output.dmaAddress();
-        int value = output.dmaReadsInside() ? video.peek(address) : dmaByte;
-        return new GameBoyVideoEvent(GameBoyVideoEvent.Kind.DMA_COPY, address, value,
-                GameBoyVideo.OAM_START + (address & LOW_BYTE));
-    }
-
-    /** What the video does by itself in the cycle that starts: eight pixels or the frame interrupt; else null. */
-    private static GameBoyVideoEvent eventOf(GameBoyVideoOutput now) {
-        if (now.pixels() != NONE) {
-            return GameBoyVideoEvent.of(GameBoyVideoEvent.Kind.PIXELS, now.pixelColumn(), 0);
-        }
-        if ((now.interrupts() & GameBoyVideoOutput.FRAME_INTERRUPT) != 0) {
-            return GameBoyVideoEvent.of(GameBoyVideoEvent.Kind.FRAME, 0, 1);
-        }
-        return null;
-    }
-
-    private void warn(GameBoyVideoProblem.Cause cause, int address) {
-        if (!warnings.containsKey(cause)) {
-            Map<GameBoyVideoProblem.Cause, Integer> more = new EnumMap<>(GameBoyVideoProblem.Cause.class);
-            more.putAll(warnings);
-            more.put(cause, address);
-            warnings = Map.copyOf(more);
-        }
+    /** What DO holds, FF when it is not a byte. */
+    private static int writtenByte(BehaviorContext context) {
+        Value data = context.input(DATA_OUT);
+        return data.isFullyDefined() ? (int) data.bits() : UNREADABLE;
     }
 
     /** A, when RD or WR may be for the video: an address of its own, fully defined; else {@link #NONE}. */
@@ -204,6 +135,7 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
 
     /** Every output for the cycle that starts, and DI for the processor's read. */
     private void drive(BehaviorContext context, long delay) {
+        GameBoyVideoOutput output = cycle.output();
         GameBoyVideoOutput before = driven;
         driven = output;
         if (before == null || before.dmaActive() != output.dmaActive()) {
@@ -229,10 +161,11 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
 
     /** DI: the byte while RD = 1 and A is the video's (and the DMA does not have the bus), else Z. */
     private void answer(BehaviorContext context, long delay) {
+        GameBoyVideoOutput output = cycle.output();
         // RD first: it is one bit, and most of the time the address is someone else's anyway
         int address = output.dmaActive() || !bit(context, READ) ? NONE : ownAddress(context);
         boolean answering = address != NONE;
-        context.drive(DATA_IN, answering ? Value.of(DATA_WIDTH, video.read(address))
+        context.drive(DATA_IN, answering ? Value.of(DATA_WIDTH, cycle.read(address))
                 : Value.highImpedance(DATA_WIDTH), delay);
     }
 
@@ -243,29 +176,25 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
     }
 
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
-    record State(GameBoyVideoState video, Value previousClock, GameBoyVideoOutput output, GameBoyVideoEvent last,
-                 Map<GameBoyVideoProblem.Cause, Integer> warnings) implements BehaviorState {
+    record State(VideoCycle.Snapshot cycle, Value previousClock) implements BehaviorState {
 
         @Override
         public long estimatedBytes() {
-            return STATE_BYTES + video.vram().freshBytes() + video.oam().freshBytes();
+            return STATE_BYTES + cycle.video().vram().freshBytes() + cycle.video().oam().freshBytes();
         }
     }
 
     @Override
     public BehaviorState saveState() {
-        return new State(video.state(), edge.previousClock(), output, last, warnings);
+        return new State(cycle.save(), edge.previousClock());
     }
 
     @Override
     public void restoreState(BehaviorState saved) {
         State state = (State) saved;
-        video.restore(state.video());
+        cycle.restore(state.cycle());
         edge.restorePreviousClock(state.previousClock());
-        output = state.output();
         driven = null;
-        last = state.last();
-        warnings = state.warnings();
         visibleState = null;
     }
 
@@ -273,7 +202,8 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
     public VisibleState visibleState() {
         VisibleState shown = visibleState;
         if (shown == null) {
-            shown = new VisibleState.GameBoyVideoPartState(last, output.interrupts(), video.state());
+            shown = new VisibleState.GameBoyVideoPartState(cycle.last(), cycle.output().interrupts(),
+                    cycle.videoState());
             visibleState = shown;
         }
         return shown;
@@ -283,13 +213,6 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
     @Override
     public List<GameBoyVideoProblem> problems(String componentId) {
         Objects.requireNonNull(componentId, "componentId");
-        List<GameBoyVideoProblem> problems = new ArrayList<>();
-        for (GameBoyVideoProblem.Cause cause : GameBoyVideoProblem.Cause.values()) {
-            Integer address = warnings.get(cause);
-            if (address != null) {
-                problems.add(GameBoyVideoProblem.of(componentId, cause, address));
-            }
-        }
-        return problems;
+        return cycle.problems(componentId);
     }
 }
