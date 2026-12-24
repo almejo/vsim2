@@ -156,7 +156,7 @@ final class RegistersSheet {
 
         Component kind = drawing.place(DECODER, 14, 2, Map.of("inputBits", MicroField.BYTE_STORE.width()), "Byte");
         drawing.wire(byteStore, new Port(kind, 0));
-        Component fields = drawing.splitter(8, "0-2|3-5", 12, 22, "Digits");
+        Component fields = drawing.splitter(8, "0-2|3-5", 12, 24, "Digits");
         drawing.wire(opcode, new Port(fields, 0));
         Component low = drawing.place(DECODER, 32, 14, Map.of("inputBits", 3), "IR 2-0");
         Component middle = drawing.place(DECODER, 32, 38, Map.of("inputBits", 3), "IR 5-3");
@@ -193,7 +193,7 @@ final class RegistersSheet {
         Component pairKind = drawing.place(DECODER, 14, 68, Map.of("inputBits", MicroField.PAIR_STORE.width()),
                 "Pair");
         drawing.wire(pairStore, new Port(pairKind, 0));
-        Component code = drawing.splitter(8, "4-5", 12, 80, "IR 5-4");
+        Component code = drawing.splitter(8, "4-5", 12, 81, "IR 5-4");
         drawing.wire(opcode, new Port(code, 0));
         Component which = drawing.place(DECODER, 32, 68, Map.of("inputBits", 2), "rr");
         drawing.wire(new Port(code, 1), new Port(which, 0));
