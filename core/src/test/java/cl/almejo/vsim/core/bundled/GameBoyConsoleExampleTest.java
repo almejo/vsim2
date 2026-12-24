@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.bundled;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -10,9 +11,11 @@ import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.netlist.PinRef;
 import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -95,6 +98,34 @@ class GameBoyConsoleExampleTest {
         assertJoined(document, "game-boy-core.IACK", "game-boy-system.IACK");
         assertJoined(document, "game-boy-core.BOOT", "game-boy-system.BOOT");
         assertJoined(document, "game-boy-core.DMA", "game-boy-video.DMA");
+    }
+
+    /**
+     * The program puts LDH (46),A and a jump to itself in high RAM and goes there with A = 01: a DMA from the
+     * cartridge's page 01, while the core runs inside.
+     */
+    @Test
+    void theSpritesCopiedStraightFromTheCartridgeAreItsBytes() throws CircuitFormatException {
+        CircuitDocument document = console();
+        Component cartridge = part(document, StandardComponentTypes.GAME_BOY_CARTRIDGE);
+        Map<String, Object> parameters = new HashMap<>(cartridge.parameters());
+        parameters.put(MemoryTypes.CONTENTS,
+                "@0100 C3 50 01 @0150 3E E0 E0 80 3E 46 E0 81 3E 18 E0 82 3E FE E0 83 3E 01 C3 80 FF");
+        document.replace(cartridge.withParameters(parameters));
+        ExampleSimulation simulation = new ExampleSimulation(document, Map.of());
+        String video = part(document, StandardComponentTypes.GAME_BOY_VIDEO).id().value();
+
+        List<Integer> copied = List.of();
+        for (int step = 0; step < 400 && !copied.equals(List.of(0xC3, 0x50, 0x01)); step++) {
+            simulation.engine().advance(1000);
+            VisibleState.GameBoyVideoPartState shown = (VisibleState.GameBoyVideoPartState) simulation.engine()
+                    .snapshot().componentState(video);
+            copied = List.of(shown.video().oam().get(0), shown.video().oam().get(1), shown.video().oam().get(2));
+        }
+        simulation.engine().advance(20_000);
+
+        assertThat(copied).containsExactly(0xC3, 0x50, 0x01);
+        assertThat(simulation.engine().snapshot().problems()).noneMatch(GameBoyVideoProblem.class::isInstance);
     }
 
     @Test

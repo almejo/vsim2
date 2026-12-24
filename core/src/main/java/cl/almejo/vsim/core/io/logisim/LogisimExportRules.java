@@ -323,9 +323,14 @@ final class LogisimExportRules {
      * Logisim's RAM writes on the rising edge and keeps no contents in the file: another edge, a level write and
      * initial contents are noted. What it writes with differs too: with separate data, when
      * WE ≠ 0, so a loose WE (never a write in VSim) writes on every edge; with combined data it has no WE and writes
-     * while OE = 0. Both are real differences, noted. A RAM with one pin per address bit has no Logisim equivalent.
+     * while OE = 0. Both are real differences, noted. A RAM with one pin per address bit has no Logisim equivalent, and
+     * one that writes single bytes is left out rather than exported as one that writes whole words.
      */
     private static void ram(ExportDraft draft) {
+        if (MemoryTypes.writesBytes(draft.text(MemoryTypes.BYTE_WRITES), draft.integer(MemoryTypes.WIDTH))) {
+            draft.leaveOut(LogisimNotes.EXPORT_RAM_BYTE_WRITES);
+            return;
+        }
         if (!memoryOnABus(draft)) {
             return;
         }

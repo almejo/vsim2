@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.paint;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.ByteLanes;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.Orientation;
@@ -39,7 +40,9 @@ import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
  * the memory is not selected. Shown, a bordered window lists five words around the last address as «address  word» in
  * monospace; the word read is outlined with a light blue tint and the word written with an orange one (its value in
  * orange; the write wins on the same word), from the scheme's {@code memoryRead} / {@code memoryWrite} read at paint
- * time; a word written undefined shows «Z»; a memory whose {@code CS} is 0 has its lights and window dimmed. A ROM has
+ * time; a word written undefined shows «Z»; with «Escritura por bytes» only the written bytes of the written word are
+ * in the write colour, the pin reads «WE[4]» (loose pins: «WE» and each one's number); a memory whose {@code CS} is 0
+ * has its lights and window dimmed. A ROM has
  * a band along its top edge. A dashed outline
  * in the conflict colour warns that the contents do not fit the memory.
  *
@@ -63,6 +66,9 @@ public final class MemoryPainter implements ComponentPainter {
     private static final double WINDOW_ARC = 4;
     private static final double ROW_HEIGHT = 10;
     private static final double ROW_TEXT_INSET = 4;
+    private static final int HEX_DIGITS_PER_BYTE = 2;
+    /** From the highest loose WE pin to the end of the «WE» written once at its left. */
+    private static final double WRITE_ENABLE_LABEL_GAP = UNIT * 0.75;
     /** Room under the window for the bottom pins' names (WE, CS). */
     private static final double BOTTOM_ROOM = 12;
     private static final int WINDOW_ROWS = 5;
@@ -123,6 +129,7 @@ public final class MemoryPainter implements ComponentPainter {
     private static final BasicStroke WARNING_STROKE = new BasicStroke(1.4f, BasicStroke.CAP_BUTT,
             BasicStroke.JOIN_ROUND, 1f, new float[]{4f, 3f}, 0f);
     private static final String CLOCK_PIN = "CLK";
+    private static final String WRITE_ENABLE_PIN = MemoryTypes.WRITE_ENABLE_PIN;
 
     /** The decoded contents of the last few contents texts seen, so a paint never decodes (the text rarely changes). */
     private record Decoded(String text, MemoryContents contents, long highestAddress, int widestBits) {
@@ -715,8 +722,33 @@ public final class MemoryPainter implements ComponentPainter {
             Color label = PainterSupport.withAlpha(scheme.text(), ADDRESS_ALPHA);
             PainterSupport.uprightText(graphics, addressText(address, addressBits), addressLeft, centerY, size, label,
                     PainterSupport.ALIGN_LEFT, MONOSPACE);
-            PainterSupport.uprightText(graphics, wordAt(memory, decoded, row, address, mask, valueDigits), valueLeft,
-                    centerY, size, written ? scheme.memoryWrite() : scheme.text(), PainterSupport.ALIGN_LEFT,
+            String word = wordAt(memory, decoded, row, address, mask, valueDigits);
+            long writtenBits = written && memory.lastWrite().address() == address
+                    ? memory.lastWrite().writtenBits() & mask : 0;
+            if (writtenBits != 0 && writtenBits != mask && !word.equals(UNDEFINED_WORD)) {
+                paintWrittenBytes(graphics, word, writtenBits, new Point2D.Double(valueLeft, centerY), size, scheme);
+                continue;
+            }
+            PainterSupport.uprightText(graphics, word, valueLeft, centerY, size,
+                    written ? scheme.memoryWrite() : scheme.text(), PainterSupport.ALIGN_LEFT,
+                    written ? MONOSPACE_BOLD : MONOSPACE);
+        }
+    }
+
+    /**
+     * A word of which only some bytes were written: two hex digits per byte, those of {@code writtenBits} in the write
+     * colour. {@code start} is where the word starts, at the middle of its row.
+     */
+    private static void paintWrittenBytes(Graphics2D graphics, String word, long writtenBits, Point2D start,
+                                          float size, ColorScheme scheme) {
+        double byteWidth = textWidth(graphics, "0".repeat(HEX_DIGITS_PER_BYTE), size, Font.PLAIN, MONOSPACE);
+        int bytes = word.length() / HEX_DIGITS_PER_BYTE;
+        for (int position = 0; position < bytes; position++) {
+            int firstDigit = position * HEX_DIGITS_PER_BYTE;
+            boolean written = ByteLanes.touches(writtenBits, bytes - 1 - position);
+            PainterSupport.uprightText(graphics, word.substring(firstDigit, firstDigit + HEX_DIGITS_PER_BYTE),
+                    start.getX() + position * byteWidth, start.getY(), size,
+                    written ? scheme.memoryWrite() : scheme.text(), PainterSupport.ALIGN_LEFT,
                     written ? MONOSPACE_BOLD : MONOSPACE);
         }
     }
@@ -753,11 +785,37 @@ public final class MemoryPainter implements ComponentPainter {
                         PainterSupport.ALIGN_LEFT, scheme.text());
                 case RIGHT -> drawText(graphics, pin.name(), box.getMaxX() - 2, pinY, PIN_NAME_SIZE, SIDE_ROOM - 2,
                         PainterSupport.ALIGN_RIGHT, scheme.text());
-                case BOTTOM -> drawText(graphics, pin.name(), pinX, box.getMaxY() - 5, PIN_NAME_SIZE, UNIT * 2 - 2,
-                        PainterSupport.ALIGN_CENTER, scheme.text());
+                case BOTTOM -> paintBottomPinName(graphics, type, pin, box.getMaxY() - 5, scheme);
                 default -> {
                 }
             }
+        }
+    }
+
+    /**
+     * The name of a bottom pin, centred on it: «WE[4]» for a WE of several bits. The loose WE pins are a unit apart, so
+     * each shows its number only and «WE» stands once, left of the last one.
+     */
+    private static void paintBottomPinName(Graphics2D graphics, ComponentType type, PinSpec pin, double anchorY,
+                                           ColorScheme scheme) {
+        double pinX = pin.position().x() * UNIT;
+        if (!pin.name().startsWith(WRITE_ENABLE_PIN)) {
+            drawText(graphics, pin.name(), pinX, anchorY, PIN_NAME_SIZE, UNIT * 2 - 2, PainterSupport.ALIGN_CENTER,
+                    scheme.text());
+            return;
+        }
+        String number = pin.name().substring(WRITE_ENABLE_PIN.length());
+        if (number.isEmpty()) {
+            String name = pin.width() > 1 ? WRITE_ENABLE_PIN + "[" + pin.width() + "]" : WRITE_ENABLE_PIN;
+            drawText(graphics, name, pinX, anchorY, PIN_NAME_SIZE, UNIT * 2 - 2, PainterSupport.ALIGN_CENTER,
+                    scheme.text());
+            return;
+        }
+        drawText(graphics, number, pinX, anchorY, PIN_NAME_SIZE, UNIT - 1, PainterSupport.ALIGN_CENTER,
+                scheme.text());
+        if (type.pinIndexOf(WRITE_ENABLE_PIN + (Integer.parseInt(number) + 1)).isEmpty()) {
+            drawText(graphics, WRITE_ENABLE_PIN, pinX - WRITE_ENABLE_LABEL_GAP, anchorY, PIN_NAME_SIZE, UNIT * 2,
+                    PainterSupport.ALIGN_RIGHT, scheme.text());
         }
     }
 

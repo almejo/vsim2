@@ -16,13 +16,9 @@ import java.util.List;
  * RAM. The first difference throws an {@link AssertionError} with the edge, the field and both values.
  *
  * <p>The loose parts are the reference. The pins that may differ, by the rule of spec §3: RD and WR are 1 only for the
- * cartridge's and the work RAM's addresses; RD is 1 while a DMA copies from them (the loose bus has RD in Z then); a
- * loose DO or WR in Z (the DMA has the bus) is a 0 of the chip; and A is not compared in the one cycle in which the bus
- * changes hands, when the loose A is in Z.
- *
- * <p>One difference is known and is not hidden here: a DMA from the cartridge. The chip reads it with RD = 1; on the
- * loose bus RD is in Z, so the cartridge does not answer and the OAM gets FF. A program that does one fails at its
- * first byte.
+ * cartridge's and the work RAM's addresses; a loose DO, RD or WR in Z (the DMA has the bus) is a 0 of the chip; and A
+ * is not compared in the one cycle in which the bus changes hands, when the loose A is in Z. RST = 1 drops the chip's
+ * RD at once also during a DMA; the loose video lets RD go at the edge.
  *
  * <p>For any image: {@code DmgCpuComparison.of(bytes).run(1_000_000)}, with {@link #press} and {@link #reset} between
  * runs.
@@ -123,13 +119,11 @@ public final class DmgCpuComparison {
 
     private void comparePins() {
         Value address = loose.net("A");
-        boolean copying = loose.net("DMA").equals(Value.ONE) && address.isFullyDefined();
         boolean outside = address.isFullyDefined() && isOutside((int) address.bits());
         if (address.isFullyDefined()) {
             check("A", address, chip.net("A"));
         }
-        boolean reading = copying ? !resetting : loose.net("RD").equals(Value.ONE);
-        check("RD", Value.of(reading && outside), chip.net("RD"));
+        check("RD", Value.of(loose.net("RD").equals(Value.ONE) && outside && !resetting), chip.net("RD"));
         check("WR", Value.of(loose.net("WR").equals(Value.ONE) && outside), chip.net("WR"));
         Value written = loose.net("DO");
         check("DO", written.isFullyHighImpedance() ? Value.of(8, 0) : written, chip.net("DO"));

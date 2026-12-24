@@ -136,6 +136,11 @@ public final class Messages {
         return find("parameter." + typeId + "." + parameterName + ".tip");
     }
 
+    /** Why {@code parameterName} of a part of {@code typeId} cannot be changed now: the tooltip of its disabled row. */
+    public static Optional<String> parameterDisabledReason(String typeId, String parameterName) {
+        return find("parameter." + typeId + "." + parameterName + ".disabled");
+    }
+
     /**
      * The header of a group of parameters in the inspector («Pantalla», «Aspecto»): {@code parameter.group.<group>}.
      */

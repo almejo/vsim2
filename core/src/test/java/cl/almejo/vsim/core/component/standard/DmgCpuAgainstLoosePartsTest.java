@@ -1,7 +1,6 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.computer.gameboy.GameBoyDma;
-import cl.almejo.vsim.core.computer.gameboy.GameBoyMap;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
@@ -56,11 +55,6 @@ class DmgCpuAgainstLoosePartsTest {
         throw new AssertionError("no DMA");
     }
 
-    private static boolean startsADmaFromTheCartridge(DmgCpuComparison comparison) {
-        GameBoyDma dma = video(comparison).dma();
-        return dma.phase() == GameBoyDma.Phase.HANDING_OVER && GameBoyMap.isCartridge(dma.source() << 8);
-    }
-
     private static GameBoyVideoState video(DmgCpuComparison comparison) {
         return comparison.state().video().video();
     }
@@ -112,6 +106,17 @@ class DmgCpuAgainstLoosePartsTest {
 
         assertThat(causes(comparison).contains(GameBoyVideoProblem.Cause.DMA_UNANSWERED))
                 .isEqualTo(!source.equals("FE"));
+    }
+
+    /** Its ROM and its RAM, which is off here and answers all the same. */
+    @ParameterizedTest
+    @ValueSource(strings = {"01", "02", "7F", "A0"})
+    void aDmaFromTheCartridgeIsTheSame(String source) {
+        DmgCpuComparison comparison = DmgCpuComparison.of(DmgCpuPrograms.directMemoryAccess(source, "2C"))
+                .run(8_000);
+
+        assertThat(ram(comparison, DmgCpuPrograms.COUNTER)).isGreaterThan(20);
+        assertThat(causes(comparison)).doesNotContain(GameBoyVideoProblem.Cause.DMA_UNANSWERED);
     }
 
     @Test
@@ -250,11 +255,7 @@ class DmgCpuAgainstLoosePartsTest {
         assertThat(causes(comparison)).contains(GameBoyVideoProblem.Cause.DMA_UNDEFINED);
     }
 
-    /**
-     * Programs nobody thought of: random bytes, buttons and resets, DMAs too. A DMA from the cartridge is the one case
-     * where the two are known to differ (the chip reads the cartridge, with RD = 1; on the loose bus RD is in Z, so
-     * the cartridge does not answer and the OAM gets FF): RST comes in before its first byte.
-     */
+    /** Programs nobody thought of: random bytes, buttons and resets, DMAs from anywhere too. */
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20})
     void randomProgramsAreTheSame(long seed) {
@@ -264,12 +265,7 @@ class DmgCpuAgainstLoosePartsTest {
                 : DmgCpuComparison.stoppingAtUnansweredReads(image);
         for (int round = 0; round < 12; round++) {
             comparison.press(random.nextInt(0x100));
-            for (int edge = 200 + random.nextInt(200); edge > 0; edge--) {
-                comparison.run(1);
-                if (startsADmaFromTheCartridge(comparison)) {
-                    comparison.reset(true).run(1).reset(false);
-                }
-            }
+            comparison.run(200 + random.nextInt(200));
             if (round % 4 == 3) {
                 comparison.reset(true).run(1 + random.nextInt(2)).reset(false);
             }

@@ -15,6 +15,8 @@ import cl.almejo.vsim.ui.paint.LedPainter;
 import cl.almejo.vsim.ui.theme.ReadableColors;
 import java.util.List;
 import javax.swing.JCheckBox;
+import cl.almejo.vsim.core.component.standard.MemoryTypes;
+import javax.swing.JComponent;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JComboBox;
@@ -585,5 +587,24 @@ class ParameterFormTest {
     @Test
     void anotherComponentHasNoValueReading() {
         assertThat(form(StandardComponentTypes.CLOCK, Map.of()).valueReading()).isNull();
+    }
+
+    @Test
+    void byteWritesStaysDisabledWithItsReasonForWidthsWithoutBytesAndKeepsItsValue() {
+        ParameterForm form = form(StandardComponentTypes.RAM,
+                Map.of(MemoryTypes.WIDTH, 32, MemoryTypes.BYTE_WRITES, MemoryTypes.BYTE_WRITES_YES));
+        JComponent editor = form.editor(MemoryTypes.BYTE_WRITES);
+        assertThat(editor.isEnabled()).isTrue();
+        String tip = editor.getToolTipText();
+
+        ((JSpinner) form.editor(MemoryTypes.WIDTH)).setValue(8);
+        assertThat(editor.isEnabled()).isFalse();
+        assertThat(editor.getToolTipText()).contains("16, 32 o 64");
+        assertThat(form.rawValues()).containsEntry(MemoryTypes.BYTE_WRITES, MemoryTypes.BYTE_WRITES_YES);
+        assertThat(form.rowShown(MemoryTypes.BYTE_WRITES)).isTrue();
+
+        ((JSpinner) form.editor(MemoryTypes.WIDTH)).setValue(16);
+        assertThat(editor.isEnabled()).isTrue();
+        assertThat(editor.getToolTipText()).isEqualTo(tip);
     }
 }

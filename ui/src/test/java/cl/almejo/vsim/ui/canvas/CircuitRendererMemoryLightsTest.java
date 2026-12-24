@@ -59,7 +59,7 @@ class CircuitRendererMemoryLightsTest {
     /** The «RAM que se llena» moment: wrote 0x12 at 2 (write number {@code writes}), then read 3. */
     private static MemoryState wroteThenRead(long reads, long writes) {
         return new MemoryState(true, MemoryAccess.READ, 3, 1, WINDOW, 0, new LastRead(reads, writes * 1000 + 3, 3),
-                new LastWrite(writes, writes * 1000, 2, 0, WINDOW, 0));
+                new LastWrite(writes, writes * 1000, 2, 0, WINDOW, 0, 0));
     }
 
     private BufferedImage frame(VisibleState state, long time) {

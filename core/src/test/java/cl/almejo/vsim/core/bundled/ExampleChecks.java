@@ -73,12 +73,12 @@ public final class ExampleChecks {
                     Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)));
 
     /**
-     * The Game Boy chips' outputs that let the bus go (Z): what each answers on the core's DI, and A, which the core
-     * releases while the video copies its sprites (DMA) and the video then drives.
+     * The Game Boy chips' outputs that let the bus go (Z): what each answers on the core's DI, and A and RD, which the
+     * core releases while the video copies its sprites (DMA) and the video then drives.
      */
     private static final Map<String, Set<String>> GAME_BOY_BUS_PINS = Map.of(
-            StandardComponentTypes.GAME_BOY_CORE, Set.of("A"),
-            StandardComponentTypes.GAME_BOY_VIDEO, Set.of("A", "DI"),
+            StandardComponentTypes.GAME_BOY_CORE, Set.of("A", "RD"),
+            StandardComponentTypes.GAME_BOY_VIDEO, Set.of("A", "RD", "DI"),
             StandardComponentTypes.GAME_BOY_SYSTEM, Set.of("DI"),
             StandardComponentTypes.GAME_BOY_SOUND, Set.of("DI"),
             StandardComponentTypes.GAME_BOY_CARTRIDGE, Set.of("DI"));
