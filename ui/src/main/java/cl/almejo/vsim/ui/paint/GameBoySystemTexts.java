@@ -90,14 +90,25 @@ public final class GameBoySystemTexts {
         };
     }
 
-    /** The buttons held on the gamepad's bus, by name («botones: A, derecha»), or «botones: ninguno». */
-    public static String buttons(int buttons) {
+    /** The name of the button on bit {@code bit} of the gamepad's bus: «derecha» … «Start». */
+    static String buttonName(int bit) {
+        return Messages.text(BUTTON_KEY + bit);
+    }
+
+    /** The names of the buttons held on the gamepad's bus, in the order of its bits. */
+    static List<String> heldButtons(int buttons) {
         List<String> names = new ArrayList<>();
         for (int bit = 0; bit < BUTTON_COUNT; bit++) {
             if ((buttons >> bit & 1) != 0) {
-                names.add(Messages.text(BUTTON_KEY + bit));
+                names.add(buttonName(bit));
             }
         }
+        return names;
+    }
+
+    /** The buttons held on the gamepad's bus, by name («botones: A, derecha»), or «botones: ninguno». */
+    public static String buttons(int buttons) {
+        List<String> names = heldButtons(buttons);
         return names.isEmpty() ? Messages.text("gameBoySystem.buttons.none")
                 : Messages.format("gameBoySystem.buttons.held", String.join(LIST_SEPARATOR, names));
     }

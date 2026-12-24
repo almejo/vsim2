@@ -5,10 +5,12 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoyDma;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideo;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoEvent;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoMode;
+import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.ui.i18n.Messages;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -30,7 +32,16 @@ public final class GameBoyVideoTexts {
     private static final int DRAWING_START = GameBoyVideo.OAM_SCAN_CYCLES;
     private static final int CYCLES_PER_WRITE = 2;
 
+    /** The registers' names from FF40, the hardware's: the same in every language. */
+    private static final List<String> REGISTER_NAMES = List.of("LCDC", "STAT", "SCY", "SCX", "LY", "LYC", "DMA",
+            "BGP", "OBP0", "OBP1", "WY", "WX");
+
     private GameBoyVideoTexts() {
+    }
+
+    /** The name of the video's register at {@code address} (FF40–FF4B). */
+    public static String registerName(int address) {
+        return REGISTER_NAMES.get(address - GameBoyVideoRegisters.FIRST);
     }
 
     /** «LY 087». */
