@@ -146,6 +146,21 @@ final class CoreComparison {
 
     /** One cycle with IRQ, DMA and RST as given; they move while CLK is 0, before the edge that ends the cycle. */
     void cycle(int requests, boolean busReleased, boolean reset) {
+        cycle(requests, busReleased, reset, () -> {
+        });
+    }
+
+    /** A cycle in which RST is pressed and let go again after the edge, while CLK is still 1. */
+    void cycleWithResetPressedWhileTheClockIsHigh() {
+        cycle(0, false, false, () -> {
+            driveBoth(Net.RST, 1);
+            settle();
+            driveBoth(Net.RST, 0);
+            settle();
+        });
+    }
+
+    private void cycle(int requests, boolean busReleased, boolean reset, Runnable whileTheClockIsHigh) {
         this.busReleased = busReleased;
         driveBoth(Net.INTERRUPT_REQUESTS, requests);
         driveBoth(Net.DMA, busReleased ? 1 : 0);
@@ -164,6 +179,7 @@ final class CoreComparison {
         long time = settle();
         cycles++;
         compareRegisters();
+        whileTheClockIsHigh.run();
         driveBoth(Net.CLK, 0);
         settle();
         longestCycle = Math.max(longestCycle, time);

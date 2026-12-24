@@ -9,12 +9,14 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /**
  * Interrupts, EI, HALT, STOP, the video's DMA and RST at every moment that matters, in the CPU made of parts and in the
  * Java core. Every test asserts that what it is about happened, besides the comparison at every cycle. The normal run
- * tries fewer lengths of DMA and RST; {@code VSIM_SM83_FULL} set tries all of them at every cycle.
+ * tries fewer lengths of DMA and RST; with {@code VSIM_SM83_FULL} set it tries all of them at every cycle (and with
+ * Gradle's {@code --rerun}: the variable alone does not make it run the tests again).
  */
 class PartsCpuInterruptsTest {
 
@@ -452,5 +454,19 @@ class PartsCpuInterruptsTest {
         assertThat(servedWhenReset).isPositive();
         assertThat(taken).isNotEmpty();
         assertThat(COMPARISON.sameMemories()).isTrue();
+    }
+
+    /**
+     * The smallest case of a difference found: a program of NOPs. The Java core takes RST only at an edge, so a press
+     * that ends before the next one does nothing to it; the CPU made of parts clears its registers as soon as RST and
+     * CLK are both 1.
+     */
+    @Disabled("Known difference, to decide: CLR is RST AND CLK, so RST pressed while CLK is 1 clears the parts at once")
+    @Test
+    void resetPressedAndLetGoWhileTheClockIsHighDoesNothing() {
+        COMPARISON.load(ProgramImage.of());
+        cycles(4);
+        COMPARISON.cycleWithResetPressedWhileTheClockIsHigh();
+        cycles(4);
     }
 }
