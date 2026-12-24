@@ -473,20 +473,21 @@ public final class CircuitRenderer {
 
     /** The painter of {@code component} when it is a CPU part with buttons. */
     Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
-        return painters.painterFor(component.typeId()) instanceof CpuButtonsPainter painter
-                ? Optional.of(painter) : Optional.empty();
+        return painterOf(component, CpuButtonsPainter.class);
     }
 
     /** The painter of {@code component} when it has the listening controls on its face. */
     Optional<SoundControlsPainter> soundControlsPainter(Component component) {
-        return painters.painterFor(component.typeId()) instanceof SoundControlsPainter painter
-                ? Optional.of(painter) : Optional.empty();
+        return painterOf(component, SoundControlsPainter.class);
     }
 
     /** The painter of {@code component} when a click on its face may choose something. */
     Optional<FaceChoicePainter> faceChoicePainter(Component component) {
-        return painters.painterFor(component.typeId()) instanceof FaceChoicePainter painter
-                ? Optional.of(painter) : Optional.empty();
+        return painterOf(component, FaceChoicePainter.class);
+    }
+
+    private <P> Optional<P> painterOf(Component component, Class<P> kind) {
+        return Optional.ofNullable(painters.painterFor(component.typeId())).filter(kind::isInstance).map(kind::cast);
     }
 
     private void paintTunnel(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,

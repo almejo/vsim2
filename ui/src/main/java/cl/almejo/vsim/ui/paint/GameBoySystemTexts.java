@@ -20,7 +20,7 @@ public final class GameBoySystemTexts {
     private static final int MACHINE_CYCLES_PER_SECOND = 1 << 20;
     private static final int BYTE_DIGITS = 2;
     private static final int ADDRESS_DIGITS = 4;
-    private static final int BUTTON_COUNT = 8;
+    static final int BUTTON_COUNT = 8;
     private static final String FLAG_KEY = "gameBoySystem.flag.";
     private static final String FLAG_MEANING_KEY = "gameBoySystem.flagMeaning.";
     private static final String BUTTON_KEY = "gameBoySystem.button.";
@@ -95,11 +95,16 @@ public final class GameBoySystemTexts {
         return Messages.text(BUTTON_KEY + bit);
     }
 
+    /** Whether the button on bit {@code bit} of the gamepad's bus is held in {@code buttons}. */
+    static boolean isHeld(int buttons, int bit) {
+        return (buttons >> bit & 1) != 0;
+    }
+
     /** The names of the buttons held on the gamepad's bus, in the order of its bits. */
     static List<String> heldButtons(int buttons) {
         List<String> names = new ArrayList<>();
         for (int bit = 0; bit < BUTTON_COUNT; bit++) {
-            if ((buttons >> bit & 1) != 0) {
+            if (isHeld(buttons, bit)) {
                 names.add(buttonName(bit));
             }
         }

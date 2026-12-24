@@ -36,7 +36,7 @@ final class ScreenPinsName {
             throw new IllegalStateException("the face's frame cannot be undone", exception);
         }
         boolean sideways = face.sideways();
-        boolean right = at.getX() > GameBoyVideoFace.WIDTH;
+        boolean right = at.getX() > centre.getX();
         double x = sideways ? at.getX() : at.getX() + (right ? -INSET : INSET);
         double inward = at.getY() > centre.getY() ? -STACKED_INSET : STACKED_INSET;
         double y = sideways ? at.getY() + inward : at.getY();

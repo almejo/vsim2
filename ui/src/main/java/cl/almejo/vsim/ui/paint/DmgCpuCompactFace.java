@@ -20,7 +20,6 @@ final class DmgCpuCompactFace implements DmgCpuForm {
     private static final double HEIGHT = 184;
     private static final double DOWN = 6;
     private static final double BUTTONS_TOP = 18;
-    private static final double BUTTONS_HEIGHT = 20;
     private static final double FIRST_ROW_TOP = 68;
     private static final double ROW_STEP = 29;
     private static final double ROW_HEIGHT = 26;

@@ -1,9 +1,8 @@
 package cl.almejo.vsim.ui.tools;
 
-import cl.almejo.vsim.core.command.ChangeParametersCommand;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.app.ParameterEdits;
 import cl.almejo.vsim.ui.canvas.CpuButtons;
 import cl.almejo.vsim.ui.gameboy.GameBoySoundControls;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
@@ -14,8 +13,6 @@ import cl.almejo.vsim.ui.paint.GameBoySoundFace;
 import cl.almejo.vsim.ui.paint.PartTransform;
 
 import java.awt.geom.Point2D;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -83,7 +80,8 @@ final class FaceControls {
     }
 
     private static Face faceChoice(ToolContext context, Component component, Choice choice) {
-        return new Face(true, true, () -> choose(context.openDocument(), component, choice));
+        return new Face(true, true, () -> ParameterEdits.set(context.openDocument(), component, choice.parameter(),
+                choice.value()));
     }
 
     private static Face propertiesSection(ToolContext context, Component component, String section) {
@@ -91,16 +89,6 @@ final class FaceControls {
             context.selection().select(component.id());
             context.showInProperties(component, section);
         });
-    }
-
-    /** One undo step that sets the choice's parameter; none when the part already has that value. */
-    private static void choose(OpenDocument openDocument, Component component, Choice choice) {
-        Component latest = openDocument.document().component(component.id()).orElse(component);
-        ComponentType type = openDocument.registry().typeOf(latest);
-        Map<String, Object> parameters = new HashMap<>(type.resolveParameters(latest.parameters()));
-        if (!choice.value().equals(parameters.put(choice.parameter(), choice.value()))) {
-            openDocument.execute(new ChangeParametersCommand(latest.id(), type, parameters));
-        }
     }
 
     private static Face soundControl(ToolContext context, Component component, GameBoySoundFace.Control control) {

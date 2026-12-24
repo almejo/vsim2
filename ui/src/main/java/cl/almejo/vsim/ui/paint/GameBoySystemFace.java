@@ -215,7 +215,7 @@ final class GameBoySystemFace {
 
     /** The notes about inputs it cannot read, cut into lines that fit, in the problem colour. */
     private static void noteLines(Graphics2D graphics, List<String> notes, ColorScheme scheme) {
-        List<String> lines = PartPanels.wrapped(graphics, String.join(" · ", notes),
+        List<String> lines = PartPanels.wrapped(graphics, String.join(PartPanels.NOTES_SEPARATOR, notes),
                 PartPanels.LETTER_SIZE, false, CONTENT_WIDTH - ROW_LEFT);
         for (int index = 0; index < lines.size(); index++) {
             PartPanels.text(graphics, lines.get(index), ROW_LEFT, NOTES_ROW + index * NOTES_STEP,

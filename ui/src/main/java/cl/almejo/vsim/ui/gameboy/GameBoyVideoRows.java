@@ -73,8 +73,8 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         addContent(component, rows);
     }
 
-    /** The rows of the video of {@code component}. */
-    void addContent(Component component, PropertiesPanel.Rows rows) {
+    /** The rows of the video of {@code component}; gives the tabs of its viewers, for the chosen one to be kept. */
+    JTabbedPane addContent(Component component, PropertiesPanel.Rows rows) {
         rows.addSection(Messages.text("gameBoyVideo.inspector.section"));
         rows.addWide(face(component));
         rows.addSection(Messages.text("gameBoyVideo.inspector.legend"));
@@ -91,6 +91,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         tabs.addTab(Messages.text("gameBoyVideo.inspector.spritesTab"), new GameBoySpritesTab(video,
                 sources.scheme()));
         rows.addWide(tabs);
+        return tabs;
     }
 
     /** The part's face with the latest state, at the panel's width; named «LY n, modo m» for a screen reader. */

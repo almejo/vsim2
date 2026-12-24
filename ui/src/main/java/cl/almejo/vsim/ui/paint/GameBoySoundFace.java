@@ -211,14 +211,14 @@ public final class GameBoySoundFace {
     private static SecondLine powerLine(GameBoySoundState shown, ColorScheme scheme) {
         List<String> notes = GameBoySoundTexts.notes(shown);
         if (!notes.isEmpty()) {
-            return new SecondLine(String.join(" · ", notes),
+            return new SecondLine(String.join(PartPanels.NOTES_SEPARATOR, notes),
                     PartPanels.readable(PartPanels.stopped(scheme), scheme));
         }
         return new SecondLine(powerAndStep(shown.sound()), PartPanels.dim(scheme));
     }
 
     private static String powerAndStep(GameBoySound.State sound) {
-        return GameBoySoundTexts.power(sound) + " · " + GameBoySoundTexts.step(sound);
+        return GameBoySoundTexts.power(sound) + PartPanels.NOTES_SEPARATOR + GameBoySoundTexts.step(sound);
     }
 
     /** The row of the whole part: the mix of what goes to the left (in the «1» colour) and to the right. */
@@ -294,7 +294,7 @@ public final class GameBoySoundFace {
                     PartPanels.SMALL_SIZE, false, room), shown.sound().power()
                     ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         } else {
-            String text = String.join(" · ", notes);
+            String text = String.join(PartPanels.NOTES_SEPARATOR, notes);
             PartPanels.text(graphics, text, ROW_LEFT, STATUS_ROW, PartPanels.fitted(graphics, text,
                     PartPanels.LETTER_SIZE, false, room), PartPanels.stopped(scheme),
                     PainterSupport.ALIGN_LEFT, false);

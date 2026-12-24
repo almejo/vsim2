@@ -19,7 +19,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -39,9 +38,6 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
     public static final String TABS_NAME = "dmgCpu.tabs";
     public static final String BIOS_NAME = "dmgCpu.bios";
     public static final String TAB_PREFIX = "dmgCpu.tab.";
-
-    private static final List<String> BLOCKS = List.of(DmgCpuTypes.BLOCK_CORE, DmgCpuTypes.BLOCK_VIDEO,
-            DmgCpuTypes.BLOCK_SOUND, DmgCpuTypes.BLOCK_SYSTEM);
 
     private final GameBoyRowSources sources;
     private final Map<ElementId, String> openBlocks = new HashMap<>();
@@ -73,7 +69,7 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
      * its rows are the ones built, and otherwise when they are.
      */
     public void open(ElementId chip, String block) {
-        if (!BLOCKS.contains(block)) {
+        if (!DmgCpuTypes.BLOCKS.contains(block)) {
             throw new IllegalArgumentException("unknown block: " + block);
         }
         openBlocks.put(chip, block);
@@ -96,7 +92,7 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
     private GameBoyInspectorTabs tabs(Component chip) {
         GameBoyInspectorTabs tabs = new GameBoyInspectorTabs();
         tabs.setName(TABS_NAME);
-        for (String block : BLOCKS) {
+        for (String block : DmgCpuTypes.BLOCKS) {
             Column column = new Column(TAB_PREFIX + block);
             addBlock(chip, block, column);
             tabs.addTab(Messages.choiceName(DmgCpuTypes.OPEN_BLOCK, block), column.panel);
@@ -105,7 +101,6 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
         tabs.open(TAB_PREFIX + openBlocks.getOrDefault(id, DmgCpuTypes.BLOCK_CORE));
         tabs.addChangeListener(event -> openBlocks.put(id,
                 tabs.getSelectedComponent().getName().substring(TAB_PREFIX.length())));
-        rememberVideoViewer(tabs, id);
         shownTabs = tabs;
         shownChip = id;
         return tabs;
@@ -114,10 +109,12 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
     private void addBlock(Component chip, String block, Column column) {
         switch (block) {
             case DmgCpuTypes.BLOCK_CORE -> new GameBoyCoreRows(of(DmgCpuState::core)).addContent(chip, column, true);
-            case DmgCpuTypes.BLOCK_VIDEO -> new GameBoyVideoRows(of(DmgCpuState::video)).addContent(chip, column);
+            case DmgCpuTypes.BLOCK_VIDEO -> rememberVideoViewer(
+                    new GameBoyVideoRows(of(DmgCpuState::video)).addContent(chip, column), chip.id());
             case DmgCpuTypes.BLOCK_SOUND -> new GameBoySoundRows(of(DmgCpuState::sound)).addContent(chip, column);
-            default -> new GameBoySystemRows(of(DmgCpuState::system)).addContent(chip, column,
+            case DmgCpuTypes.BLOCK_SYSTEM -> new GameBoySystemRows(of(DmgCpuState::system)).addContent(chip, column,
                     () -> GameBoyInterruptEnableLines.live(() -> of(DmgCpuState::core).stateOf(chip.id())));
+            default -> throw new IllegalStateException("unknown block: " + block);
         }
     }
 
@@ -129,14 +126,9 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
     }
 
     /** The viewer chosen under «Video» («Registros», «Fichas»…) stays when the rows are built again. */
-    private void rememberVideoViewer(JTabbedPane tabs, ElementId id) {
-        JPanel video = (JPanel) tabs.getComponentAt(BLOCKS.indexOf(DmgCpuTypes.BLOCK_VIDEO));
-        for (java.awt.Component child : video.getComponents()) {
-            if (child instanceof JTabbedPane viewers) {
-                viewers.setSelectedIndex(videoViewers.getOrDefault(id, 0));
-                viewers.addChangeListener(event -> videoViewers.put(id, viewers.getSelectedIndex()));
-            }
-        }
+    private void rememberVideoViewer(JTabbedPane viewers, ElementId id) {
+        viewers.setSelectedIndex(videoViewers.getOrDefault(id, 0));
+        viewers.addChangeListener(event -> videoViewers.put(id, viewers.getSelectedIndex()));
     }
 
     /** One tab's contents: the rows of a loose part, one under another and as wide as the tab. */

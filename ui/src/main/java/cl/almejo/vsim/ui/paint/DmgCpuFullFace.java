@@ -5,7 +5,6 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoySoundMixer.Listening;
 
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
-import java.awt.geom.Rectangle2D;
 import java.util.Optional;
 
 /**
@@ -21,13 +20,9 @@ final class DmgCpuFullFace implements DmgCpuForm {
     private static final double BOTTOM_TOP = 306;
     /** Down to the bottom of the «Sonido continuo» switch, the lowest thing. */
     private static final double HEIGHT = 532;
-    private static final double DOWN = 3;
     /** How far a block's name sits over it. */
     private static final double NAME_RISE = 9;
     private static final float NAME_SIZE = 9f;
-    private static final double BUTTONS_TOP = 20;
-    private static final double BUTTONS_WIDTH = 176;
-    private static final double BUTTONS_HEIGHT = 20;
     /** The volume ends at the face's right edge. */
     private static final Point2D VOLUME_SHIFT = new Point2D.Double(234, 1);
 
@@ -52,16 +47,6 @@ final class DmgCpuFullFace implements DmgCpuForm {
     @Override
     public double height() {
         return HEIGHT;
-    }
-
-    @Override
-    public double down() {
-        return DOWN;
-    }
-
-    @Override
-    public Rectangle2D buttons() {
-        return new Rectangle2D.Double(0, BUTTONS_TOP, BUTTONS_WIDTH, BUTTONS_HEIGHT);
     }
 
     @Override

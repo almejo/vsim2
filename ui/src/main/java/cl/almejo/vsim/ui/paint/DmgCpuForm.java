@@ -18,6 +18,12 @@ interface DmgCpuForm {
 
     double TITLE_ROW = 7;
     float TITLE_SIZE = 11f;
+    /** The row of the CPU buttons of «Con pestañas» and «Completa»: beside the speaker, under the name. */
+    double CONTROLS_TOP = 20;
+    double BUTTONS_WIDTH = 176;
+    double BUTTONS_HEIGHT = 20;
+    /** The block sits a little under the middle: the names of the top pins take the body's first line. */
+    double PIN_NAMES_CLEARANCE = 3;
 
     /** The face of the value of «Cara». */
     static DmgCpuForm of(Object form) {
@@ -32,10 +38,14 @@ interface DmgCpuForm {
     double height();
 
     /** How far under the body's middle the block sits: the names of the top pins take the body's first lines. */
-    double down();
+    default double down() {
+        return PIN_NAMES_CLEARANCE;
+    }
 
     /** The row of the CPU buttons, in the block's pixels. */
-    Rectangle2D buttons();
+    default Rectangle2D buttons() {
+        return new Rectangle2D.Double(0, CONTROLS_TOP, BUTTONS_WIDTH, BUTTONS_HEIGHT);
+    }
 
     /** How far the speaker, the bar and the number are moved from where the «Sonido» face draws them. */
     Point2D volumeShift();

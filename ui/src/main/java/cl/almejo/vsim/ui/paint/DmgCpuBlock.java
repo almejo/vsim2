@@ -10,17 +10,15 @@ import java.util.Arrays;
  * and what Propiedades knows their tabs by.
  */
 enum DmgCpuBlock {
-    CORE(DmgCpuTypes.BLOCK_CORE, "choice.open-block.core"),
-    VIDEO(DmgCpuTypes.BLOCK_VIDEO, "choice.open-block.video"),
-    SOUND(DmgCpuTypes.BLOCK_SOUND, "choice.open-block.sound"),
-    SYSTEM(DmgCpuTypes.BLOCK_SYSTEM, "choice.open-block.system");
+    CORE(DmgCpuTypes.BLOCK_CORE),
+    VIDEO(DmgCpuTypes.BLOCK_VIDEO),
+    SOUND(DmgCpuTypes.BLOCK_SOUND),
+    SYSTEM(DmgCpuTypes.BLOCK_SYSTEM);
 
     private final String value;
-    private final String titleKey;
 
-    DmgCpuBlock(String value, String titleKey) {
+    DmgCpuBlock(String value) {
         this.value = value;
-        this.titleKey = titleKey;
     }
 
     String value() {
@@ -33,6 +31,6 @@ enum DmgCpuBlock {
 
     /** The block's name: «Núcleo», «Video», «Sonido» or «Sistema». */
     String title() {
-        return Messages.text(titleKey);
+        return Messages.choiceName(DmgCpuTypes.OPEN_BLOCK, value);
     }
 }

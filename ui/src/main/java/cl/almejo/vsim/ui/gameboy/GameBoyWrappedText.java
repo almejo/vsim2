@@ -29,7 +29,7 @@ public final class GameBoyWrappedText {
     }
 
     /** A label with {@code text} as it is when it fits in a line, and wrapped when it does not. */
-    public static JLabel fitted(String text) {
+    static JLabel fitted(String text) {
         JLabel label = new JLabel(text);
         JLabel wrapped = new JLabel(line(text));
         if (label.getPreferredSize().width > wrapped.getPreferredSize().width) {
@@ -39,17 +39,17 @@ public final class GameBoyWrappedText {
     }
 
     /** {@code html}, a line as wide as the rows, ready to be a label's text. */
-    public static String line(String html) {
+    static String line(String html) {
         return wrapped(html, LINE_WIDTH);
     }
 
     /** {@code html}, a register's meaning, ready to be a label's text. */
-    public static String meaning(String html) {
+    static String meaning(String html) {
         return wrapped(html, MEANING_WIDTH);
     }
 
     /** {@code html}, a meaning in a table's last column, ready to be a label's text. */
-    public static String cell(String html) {
+    static String cell(String html) {
         return wrapped(html, CELL_WIDTH);
     }
 
