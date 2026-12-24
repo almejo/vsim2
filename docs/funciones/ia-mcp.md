@@ -95,6 +95,10 @@ Mientras VSim está abierto, Claude Code se puede conectar a él (por MCP, en tu
   el catálogo de componentes (`vsim_describe_components`, `vsim_describe_component`), listar los circuitos y los
   lugares, los ajustes del editor y «Presentar» dejan los robots como estaban.
 
+## La IA en un circuito que no se ve
+
+Un circuito que no está a la vista [se detiene solo](simulacion-y-paso-a-paso.md#pausa-en-segundo-plano). Si la IA lo lee, lo cambia o lo corre, sigue simulando mientras dura su tarea, o hasta un minuto después de su último pedido si no abrió una. La respuesta de cada pedido de simulación se lo avisa a la IA (`background`) cuando el circuito corre solo por ella.
+
 ## Presentar
 
 Para ver cómo arma la IA un circuito (en una clase, para un video): la IA trabaja paso a paso y a la vista, cada etapa en su propio marco.

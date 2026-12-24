@@ -74,7 +74,7 @@ public final class MutableMemoryContents implements SparseWords {
 
     /**
      * Sets every word from {@code first} to {@code last} (both included) to {@code value}, a page at a time: a whole
-     * page in the range is replaced (or dropped, for 0) without visiting its words, so filling a 16M-word memory with
+     * page in the range is replaced (or dropped, for 0) without visiting its words, so filling a 32M-word memory with
      * 0 takes no time and leaves it empty.
      */
     public void fill(long first, long last, long value) {

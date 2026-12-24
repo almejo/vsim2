@@ -92,6 +92,13 @@ public interface CanvasHost {
     default void captureKeyboard(Component component) {
     }
 
+    /**
+     * Shows the section {@code section} of «Propiedades» for {@code component}, already selected. Hosts without a right
+     * panel ignore it.
+     */
+    default void showInProperties(Component component, String section) {
+    }
+
     /** A click on a button that works of a CPU part's face. Hosts without a simulation to drive ignore it. */
     default void pressCpuButton(Component component, cl.almejo.vsim.ui.paint.CpuButtonsFace.Control control) {
     }

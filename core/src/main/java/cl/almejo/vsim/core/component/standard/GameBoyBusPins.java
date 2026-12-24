@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.component.standard;
 
 import cl.almejo.vsim.core.component.BehaviorContext;
+import cl.almejo.vsim.core.computer.sm83.Sm83Bus;
 import cl.almejo.vsim.core.value.Value;
 
 /**
@@ -48,6 +49,25 @@ final class GameBoyBusPins {
             return value.bits();
         }
         return value.isFullyHighImpedance() && !context.isDriven(pinIndex) ? 0 : UNDEFINED;
+    }
+
+    /** What {@code data}, the wires of DI, answers to a read of the core: a byte or one of the bus's failures. */
+    static int answerOn(Value data) {
+        if (data.isFullyDefined()) {
+            return (int) data.bits();
+        }
+        if (data.conflict()) {
+            return Sm83Bus.CONFLICT;
+        }
+        return data.isFullyHighImpedance() ? Sm83Bus.UNANSWERED : Sm83Bus.UNDEFINED;
+    }
+
+    /** What {@code data}, the wires of DI, brought for the address the DMA put out, or why it could not be read. */
+    static int dmaByteOn(Value data) {
+        if (data.isFullyDefined()) {
+            return (int) data.bits();
+        }
+        return data.isFullyHighImpedance() ? VideoCycle.DMA_UNANSWERED : VideoCycle.DMA_UNDEFINED;
     }
 
     /**

@@ -11,6 +11,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The «Cartucho Game Boy» (mockup 2026-12-23): an upright cartridge with its own outline, a band of grip ridges, a big
@@ -25,17 +26,22 @@ public final class GameBoyCartridgePainter implements ComponentPainter {
     private static final double RIDGE_INSET = 10;
 
     @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.CARTRIDGE);
+    }
+
+    @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                       ColorScheme scheme) {
         GameBoyCartridgeState shown = state instanceof GameBoyCartridgeState cartridge ? cartridge
                 : GameBoyCartridgeFace.sample();
         String fileName = GameBoyCartridgeTexts.fileName(parameters);
         boolean problem = !GameBoyCartridgeTexts.notes(shown).isEmpty();
-        GameBoyPartBody.paint(graphics, type, problem, scheme, GameBoyCartridgeShape::outline, face ->
+        PartBody.paint(graphics, type, problem, scheme, GameBoyCartridgeShape::outline, face ->
                 paintFace(face, Messages.componentName(type.id()), shown, fileName, scheme));
     }
 
-    private static void paintFace(GameBoyPartBody.Face face, String title, GameBoyCartridgeState shown,
+    private static void paintFace(PartBody.Face face, String title, GameBoyCartridgeState shown,
                                   String fileName, ColorScheme scheme) {
         double width = face.frame().width();
         double height = face.frame().height();
@@ -53,7 +59,7 @@ public final class GameBoyCartridgePainter implements ComponentPainter {
 
     /** The grip band with its ridges, the label's recess and the arrow, in the scheme's quiet lines. */
     private static void relief(Graphics2D graphics, double width, double height, ColorScheme scheme) {
-        graphics.setColor(GameBoyCorePanels.dim(scheme));
+        graphics.setColor(PartPanels.dim(scheme));
         graphics.setStroke(LABEL_LINE);
         graphics.draw(GameBoyCartridgeShape.gripBand(width));
         graphics.draw(GameBoyCartridgeShape.label(width, height));

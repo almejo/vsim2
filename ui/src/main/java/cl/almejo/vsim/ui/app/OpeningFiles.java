@@ -34,7 +34,9 @@ final class OpeningFiles {
     /** The document of {@code file}; empty (after telling the user) when it cannot be read. */
     Optional<OpenDocument> read(Path file, Component requester) {
         try {
-            return Optional.of(OpenDocument.open(file, registry));
+            OpenDocument opened = OpenDocument.open(file, registry);
+            opened.setHeld(true); // it starts when a tab of it is first seen
+            return Optional.of(opened);
         } catch (CircuitFormatException exception) {
             report(file, exception, requester);
             return Optional.empty();

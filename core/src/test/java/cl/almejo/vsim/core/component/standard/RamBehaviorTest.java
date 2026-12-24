@@ -301,7 +301,7 @@ class RamBehaviorTest {
 
     @Test
     void aHugeRamWithAFewWordsIsCheap() {
-        Map<String, Object> parameters = with(ram(16_777_216, 64), MemoryTypes.CONTENTS, "@0 1 @800000 2 @FFFFFF 3");
+        Map<String, Object> parameters = with(ram(33_554_432, 64), MemoryTypes.CONTENTS, "@0 1 @800000 2 @1FFFFFF 3");
         ComponentType type = StandardComponentTypes.registry().require(StandardComponentTypes.RAM);
         type.createBehavior(parameters);
         long start = System.nanoTime();

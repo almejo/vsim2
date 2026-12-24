@@ -58,7 +58,11 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
      */
     public GameBoyVideoRows(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                             Function<OpenDocument, SimulationSnapshot> snapshots) {
-        sources = new GameBoyRowSources(openDocument, scheme, snapshots);
+        this(new GameBoyRowSources(openDocument, scheme, snapshots));
+    }
+
+    GameBoyVideoRows(GameBoyRowSources sources) {
+        this.sources = sources;
     }
 
     @Override
@@ -66,8 +70,13 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         if (!StandardComponentTypes.GAME_BOY_VIDEO.equals(component.typeId())) {
             return;
         }
+        addContent(component, rows);
+    }
+
+    /** The rows of the video of {@code component}; gives the tabs of its viewers, for the chosen one to be kept. */
+    JTabbedPane addContent(Component component, PropertiesPanel.Rows rows) {
         rows.addSection(Messages.text("gameBoyVideo.inspector.section"));
-        rows.addWide(face(component.id()));
+        rows.addWide(face(component));
         rows.addSection(Messages.text("gameBoyVideo.inspector.legend"));
         rows.addWide(GameBoyLegend.of(LEGEND_NAME, GameBoyVideoFace.Meaning.values(),
                 meaning -> GameBoyVideoFace.color(meaning, sources.scheme().get()),
@@ -82,17 +91,19 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         tabs.addTab(Messages.text("gameBoyVideo.inspector.spritesTab"), new GameBoySpritesTab(video,
                 sources.scheme()));
         rows.addWide(tabs);
+        return tabs;
     }
 
     /** The part's face with the latest state, at the panel's width; named «LY n, modo m» for a screen reader. */
-    private GameBoyInspectorFaceView face(ElementId componentId) {
+    private GameBoyInspectorFaceView face(Component component) {
+        ElementId componentId = component.id();
         Dimension size = new Dimension((int) Math.ceil(GameBoyVideoFace.WIDTH) + 2 * FACE_MARGIN,
                 (int) Math.ceil(GameBoyVideoFace.HEIGHT) + 2 * FACE_MARGIN);
         return new GameBoyInspectorFaceView(FACE_NAME, size, painter -> {
             painter.translate(FACE_MARGIN, FACE_MARGIN);
             GameBoyVideoFace.paint(painter, stateOf(componentId), sources.scheme().get());
         }, () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
-                StandardComponentTypes.GAME_BOY_VIDEO, "gameBoyVideo.inspector.",
+                component.typeId(), "gameBoyVideo.inspector.",
                 GameBoyVideoTexts.summary(stateOf(componentId))));
     }
 
@@ -136,7 +147,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
                 labels[0].setText(row.address());
                 labels[1].setText(row.name());
                 labels[2].setText(row.value());
-                labels[3].setText(row.meaning());
+                labels[3].setText(GameBoyWrappedText.cell(row.meaning()));
             }
         }
     }

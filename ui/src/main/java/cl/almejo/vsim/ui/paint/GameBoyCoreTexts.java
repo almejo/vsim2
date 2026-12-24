@@ -1,10 +1,14 @@
 package cl.almejo.vsim.ui.paint;
 
+import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Problem;
+import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.ui.i18n.Messages;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -23,6 +27,23 @@ public final class GameBoyCoreTexts {
     /** {@code value} as {@code digits} hexadecimal digits, capitals: «0006», «48». */
     public static String hex(int value, int digits) {
         return String.format(Locale.ROOT, "%0" + digits + "X", value);
+    }
+
+    /** The address a face shows: the instruction's, or PC's before the first cycle of one. */
+    static int shownAddress(Sm83State state) {
+        return state.instruction().cycles() == 0 ? state.registers().pc() : state.instruction().address();
+    }
+
+    /** The notes about a clock or a reset the core cannot read, or empty when both are fine. */
+    static List<String> inputNotes(GameBoyCoreState shown) {
+        List<String> notes = new ArrayList<>();
+        if (shown.clockUndefined()) {
+            notes.add(Messages.text("gameBoyCore.face.clockUndefined"));
+        }
+        if (shown.resetUndefined()) {
+            notes.add(Messages.text("gameBoyCore.face.resetUndefined"));
+        }
+        return notes;
     }
 
     /**

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoyDma;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,9 +31,6 @@ final class GameBoyVideoRegisterTexts {
 
     /** WX is the window's left edge on screen plus this. */
     private static final int WINDOW_X_OFFSET = 7;
-    /** The registers' names, from FF40. */
-    private static final List<String> NAMES = List.of("LCDC", "STAT", "SCY", "SCX", "LY", "LYC", "DMA", "BGP", "OBP0",
-            "OBP1", "WY", "WX");
     private static final String PREFIX = "gameBoyVideo.registers.";
     private static final String MAP_LOW = "9800";
     private static final String MAP_HIGH = "9C00";
@@ -51,7 +49,7 @@ final class GameBoyVideoRegisterTexts {
         List<Row> rows = new ArrayList<>();
         for (int address = GameBoyVideoRegisters.FIRST; address <= GameBoyVideoRegisters.LAST; address++) {
             int value = state.register(address);
-            rows.add(new Row(hex(address, 4), NAMES.get(address - GameBoyVideoRegisters.FIRST), hex(value, 2),
+            rows.add(new Row(hex(address, 4), GameBoyVideoTexts.registerName(address), hex(value, 2),
                     meaning(state, address, value)));
         }
         return rows;

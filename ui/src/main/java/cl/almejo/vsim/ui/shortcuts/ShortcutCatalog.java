@@ -189,6 +189,7 @@ public final class ShortcutCatalog {
                 stroke(KeyEvent.VK_F4, menu | shift));
         window(entries, "simulation.rewindToWireChange", "action.rewindToWireChange", MenuId.SIMULATION,
                 stroke(KeyEvent.VK_F9, shift));
+        window(entries, "simulation.keepRunning", "action.keepRunning", MenuId.SIMULATION, null);
         // Lógica (since 0.9): the old «simulation.» and «tools.» ids stay, so saved key bindings still apply
         window(entries, "simulation.truthTable", "action.truthTable", MenuId.LOGIC, null);
         window(entries, "tools.circuitFromTruthTable", "action.circuitFromTruthTable", MenuId.LOGIC, null);

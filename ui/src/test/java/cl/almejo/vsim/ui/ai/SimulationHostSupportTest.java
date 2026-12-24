@@ -23,6 +23,10 @@ import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.history.HistoryOverride;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.background.AiCircuits;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
+import cl.almejo.vsim.ui.background.CircuitState;
+import cl.almejo.vsim.ui.background.Reason;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -94,6 +98,27 @@ class SimulationHostSupportTest {
         assertThat(settled.nextEventTime()).as("the adder settled").isEmpty();
         assertThat(read(adder.id(), ADDER_CARRY_LED, "in")).isEqualTo("1");
         assertThat(set.netlistToken()).isEqualTo(settled.netlistToken());
+    }
+
+    @Test
+    void aCircuitOutOfViewGoesOnForTheAiBeforeItsRequestIsServedAndTheReceiptSaysItWillStop() throws Exception {
+        OpenDocument adder = example("adder-4-bits");
+        waitUntil(() -> adder.latestSnapshot().running());
+        BackgroundCircuits background = new BackgroundCircuits(() -> false, () -> List.copyOf(open), Runnable::run);
+        background.refresh();
+        AiCircuits aiCircuits = new AiCircuits(background, (milliseconds, task) -> () -> { });
+        host.addPlaceListener((circuitId, circuit, place) -> aiCircuits.touched(circuitId, circuit));
+        host.setRunsOnlyForTheAi(background::runsOnlyForTheAi);
+        assertThat(background.stateOf(adder)).isEqualTo(CircuitState.HELD);
+
+        SimulationReceipt resumed = api.resume(summary().id());
+
+        assertThat(background.stateOf(adder)).isEqualTo(CircuitState.RUNNING);
+        assertThat(resumed.background()).hasValueSatisfying(says -> assertThat(says).contains("60 seconds"));
+        assertThat(api.pause(summary().id()).background()).as("a paused circuit does not stop later").isEmpty();
+
+        background.addReason(adder, Reason.IN_VIEW);
+        assertThat(api.resume(summary().id()).background()).as("the user looks at it").isEmpty();
     }
 
     /** Decided for the «Filas fáciles» fix round: the AI learns which part paused the simulation and why. */

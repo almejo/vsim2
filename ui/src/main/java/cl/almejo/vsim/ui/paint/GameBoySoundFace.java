@@ -95,12 +95,15 @@ public final class GameBoySoundFace {
     private static final double TOGGLE_MARGIN = 5;
     private static final double SWITCH_TEXT_LEFT = TOGGLE_MARGIN * 2 + TOGGLE_WIDTH;
     private static final double SWITCH_FIRST_ROW = 10;
-    private static final double SWITCH_SECOND_ROW = 21;
+    private static final double SWITCH_LINE_STEP = 11;
     private static final double NAME_ROW = 8;
+    /** A block's switch goes under its five rows: the four channels and the whole part. */
+    private static final double BLOCK_SWITCH_TOP = 5 * CHANNEL_STEP;
     private static final double LINE_ROW = 24;
-    private static final double TEXT_WIDTH = 168;
-    private static final double SCOPE_LEFT = 176;
-    private static final double SCOPE_WIDTH = CONTENT_WIDTH - SCOPE_LEFT;
+    private static final double SCOPE_WIDTH = 124;
+    /** The scopes' left edge in the face; the rows of a wider one keep their scopes at its right. */
+    private static final double SCOPE_LEFT = CONTENT_WIDTH - SCOPE_WIDTH;
+    private static final double TEXT_GAP = 8;
     private static final double SCOPE_MARGIN = 3;
     private static final double ROW_LEFT = 2;
     private static final float HALF_LEVEL = 7.5f;
@@ -138,21 +141,21 @@ public final class GameBoySoundFace {
         Graphics2D block = (Graphics2D) graphics.create();
         try {
             block.transform(contentIn(frame));
-            float titleSize = GameBoyCorePanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
-            GameBoyCorePanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
+            float titleSize = PartPanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
+            PartPanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
                     PainterSupport.ALIGN_CENTER, false);
             status(block, shown, listening, scheme);
-            channels(block, shown.sound(), listening, scheme);
-            continuousRow(block, listening, scheme);
+            channels(block, shown.sound(), listening, CONTENT_WIDTH, scheme);
+            continuousRow(block, switchBox(), SWITCH_FIRST_ROW, listening, scheme);
         } finally {
             block.dispose();
         }
     }
 
-    private static void channels(Graphics2D graphics, GameBoySound.State sound, Listening listening,
+    private static void channels(Graphics2D graphics, GameBoySound.State sound, Listening listening, double width,
                                  ColorScheme scheme) {
         for (int channel = 0; channel < GameBoySoundFrame.CHANNELS; channel++) {
-            channelRow(graphics, sound, channel, listening, scheme);
+            channelRow(graphics, sound, channel, listening, width, scheme);
         }
     }
 
@@ -162,20 +165,73 @@ public final class GameBoySoundFace {
      * {@link #CONTENT_BOTTOM} down.
      */
     static void paintContent(Graphics2D graphics, GameBoySoundState shown, Listening listening, ColorScheme scheme) {
-        channels(graphics, shown.sound(), listening, scheme);
-        wholePart(graphics, shown.sound(), listening, scheme);
+        channels(graphics, shown.sound(), listening, CONTENT_WIDTH, scheme);
+        wholePart(graphics, shown.sound(), listening, CONTENT_WIDTH,
+                new SecondLine(Messages.text("gameBoySound.face.leftRight"), PartPanels.dim(scheme)), scheme);
+    }
+
+    /**
+     * The sound's block of a part that holds it, {@code width} pixels across with its top left corner at the
+     * graphics' origin: the four channels, the whole part (with whether the chip is on and its step, or the inputs it
+     * cannot read) and, under them, the «Sonido continuo» switch ({@link #blockSwitch}).
+     */
+    static void paintBlock(Graphics2D graphics, GameBoySoundState shown, Listening listening, double width,
+                           ColorScheme scheme) {
+        Graphics2D rows = (Graphics2D) graphics.create();
+        try {
+            rows.translate(0, -FIRST_CHANNEL_TOP);
+            channels(rows, shown.sound(), listening, width, scheme);
+            wholePart(rows, shown.sound(), listening, width, powerLine(shown, scheme), scheme);
+            Rectangle2D box = blockSwitch(width);
+            box.setRect(box.getX(), box.getY() + FIRST_CHANNEL_TOP, box.getWidth(), box.getHeight());
+            continuousRow(rows, box, blockSwitchRow(listening), listening, scheme);
+        } finally {
+            rows.dispose();
+        }
+    }
+
+    /**
+     * Where the first line of a block's switch goes, from its top: the middle of the row, or above it to leave room for
+     * the second line, the pair then in the middle.
+     */
+    private static double blockSwitchRow(Listening listening) {
+        boolean twoLines = listening.continuous() && GameBoySoundTexts.continuousDrop().isPresent();
+        return twoLines ? (SWITCH_HEIGHT - SWITCH_LINE_STEP) / 2 : SWITCH_HEIGHT / 2;
+    }
+
+    /** Where the switch of a block {@code width} pixels across is, from the block's top left corner. */
+    static Rectangle2D blockSwitch(double width) {
+        return new Rectangle2D.Double(0, BLOCK_SWITCH_TOP, width, SWITCH_HEIGHT);
+    }
+
+    /** The small line under the whole part's name, and its colour. */
+    private record SecondLine(String text, Color color) {
+    }
+
+    private static SecondLine powerLine(GameBoySoundState shown, ColorScheme scheme) {
+        List<String> notes = GameBoySoundTexts.notes(shown);
+        if (!notes.isEmpty()) {
+            return new SecondLine(String.join(PartPanels.NOTES_SEPARATOR, notes),
+                    PartPanels.readable(PartPanels.stopped(scheme), scheme));
+        }
+        return new SecondLine(powerAndStep(shown.sound()), PartPanels.dim(scheme));
+    }
+
+    private static String powerAndStep(GameBoySound.State sound) {
+        return GameBoySoundTexts.power(sound) + PartPanels.NOTES_SEPARATOR + GameBoySoundTexts.step(sound);
     }
 
     /** The row of the whole part: the mix of what goes to the left (in the «1» colour) and to the right. */
-    private static void wholePart(Graphics2D graphics, GameBoySound.State sound, Listening listening,
-                                  ColorScheme scheme) {
+    private static void wholePart(Graphics2D graphics, GameBoySound.State sound, Listening listening, double width,
+                                  SecondLine second, ColorScheme scheme) {
         double top = FIRST_CHANNEL_TOP + GameBoySoundFrame.CHANNELS * CHANNEL_STEP;
         String name = Messages.text("gameBoySound.face.wholePart");
-        GameBoyCorePanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, GameBoyCorePanels.SMALL_SIZE,
+        PartPanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, PartPanels.SMALL_SIZE,
                 scheme.text(), PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, Messages.text("gameBoySound.face.leftRight"), ROW_LEFT, top + LINE_ROW,
-                GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
-        Rectangle2D box = new Rectangle2D.Double(SCOPE_LEFT, top, SCOPE_WIDTH, CHANNEL_HEIGHT);
+        PartPanels.text(graphics, second.text(), ROW_LEFT, top + LINE_ROW,
+                PartPanels.fitted(graphics, second.text(), PartPanels.SMALL_SIZE, false, textWidth(width)),
+                second.color(), PainterSupport.ALIGN_LEFT, false);
+        Rectangle2D box = scopeBox(width, top);
         frame(graphics, box, scheme);
         if (listening.muted()) {
             silencedMark(graphics, box, scheme);
@@ -186,6 +242,15 @@ public final class GameBoySoundFace {
         graphics.draw(path(box, GameBoyScope.mixed(sound, true)));
         graphics.setColor(listening.muted() ? trace : scheme.memoryRead());
         graphics.draw(path(box, GameBoyScope.mixed(sound, false)));
+    }
+
+    private static Rectangle2D scopeBox(double width, double top) {
+        return new Rectangle2D.Double(width - SCOPE_WIDTH, top, SCOPE_WIDTH, CHANNEL_HEIGHT);
+    }
+
+    /** The room of the names and lines, left of the scopes. */
+    private static double textWidth(double width) {
+        return width - SCOPE_WIDTH - TEXT_GAP;
     }
 
     private static Path2D path(Rectangle2D box, float[] samples) {
@@ -214,8 +279,8 @@ public final class GameBoySoundFace {
     }
 
     private static void silencedMark(Graphics2D graphics, Rectangle2D box, ColorScheme scheme) {
-        GameBoyCorePanels.text(graphics, Messages.text("gameBoySound.face.silenced"), box.getCenterX(),
-                box.getCenterY(), GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.dim(scheme),
+        PartPanels.text(graphics, Messages.text("gameBoySound.face.silenced"), box.getCenterX(),
+                box.getCenterY(), PartPanels.SMALL_SIZE, PartPanels.dim(scheme),
                 PainterSupport.ALIGN_CENTER, false);
     }
 
@@ -224,21 +289,27 @@ public final class GameBoySoundFace {
         List<String> notes = GameBoySoundTexts.notes(shown);
         double room = (listening.muted() ? SILENCED_RIGHT - SILENCED_ROOM : SILENCED_RIGHT) - ROW_LEFT;
         if (notes.isEmpty()) {
-            String text = GameBoySoundTexts.power(shown.sound()) + " · " + GameBoySoundTexts.step(shown.sound());
-            GameBoyCorePanels.text(graphics, text, ROW_LEFT, STATUS_ROW, GameBoyCorePanels.fitted(graphics, text,
-                    GameBoyCorePanels.SMALL_SIZE, false, room), shown.sound().power()
-                    ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+            String text = powerAndStep(shown.sound());
+            PartPanels.text(graphics, text, ROW_LEFT, STATUS_ROW, PartPanels.fitted(graphics, text,
+                    PartPanels.SMALL_SIZE, false, room), shown.sound().power()
+                    ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         } else {
-            String text = String.join(" · ", notes);
-            GameBoyCorePanels.text(graphics, text, ROW_LEFT, STATUS_ROW, GameBoyCorePanels.fitted(graphics, text,
-                    GameBoyCorePanels.LETTER_SIZE, false, room), GameBoyCorePanels.stopped(scheme),
+            String text = String.join(PartPanels.NOTES_SEPARATOR, notes);
+            PartPanels.text(graphics, text, ROW_LEFT, STATUS_ROW, PartPanels.fitted(graphics, text,
+                    PartPanels.LETTER_SIZE, false, room), PartPanels.stopped(scheme),
                     PainterSupport.ALIGN_LEFT, false);
         }
         listeningControls(graphics, listening, scheme);
+        if (listening.muted()) {
+            PartPanels.text(graphics, Messages.text("gameBoySound.face.partSilenced"), SILENCED_RIGHT,
+                    STATUS_ROW, PartPanels.SMALL_SIZE, PartPanels.readable(
+                    PartPanels.stopped(scheme), scheme), PainterSupport.ALIGN_RIGHT, false);
+        }
     }
 
-    private static void listeningControls(Graphics2D graphics, Listening listening, ColorScheme scheme) {
-        Color color = listening.muted() ? GameBoyCorePanels.dim(scheme) : scheme.text();
+    /** The speaker, the volume's bar and its number, where the face has them. */
+    static void listeningControls(Graphics2D graphics, Listening listening, ColorScheme scheme) {
+        Color color = listening.muted() ? PartPanels.dim(scheme) : scheme.text();
         graphics.setColor(color);
         graphics.setStroke(THIN);
         Rectangle2D speaker = speakerBox();
@@ -253,7 +324,7 @@ public final class GameBoySoundFace {
         horn.closePath();
         graphics.fill(horn);
         if (listening.muted()) {
-            graphics.setColor(GameBoyCorePanels.readable(GameBoyCorePanels.stopped(scheme), scheme));
+            graphics.setColor(PartPanels.readable(PartPanels.stopped(scheme), scheme));
             graphics.draw(new Line2D.Double(speaker.getX() + 11, middle - 4, speaker.getMaxX() - 1, middle + 4));
             graphics.draw(new Line2D.Double(speaker.getX() + 11, middle + 4, speaker.getMaxX() - 1, middle - 4));
         } else {
@@ -271,18 +342,13 @@ public final class GameBoySoundFace {
                 graphics.draw(bar);
             }
         }
-        GameBoyCorePanels.text(graphics, String.valueOf(listening.volume()), VOLUME_NUMBER_RIGHT, STATUS_ROW,
-                GameBoyCorePanels.SMALL_SIZE, color, PainterSupport.ALIGN_RIGHT, true);
-        if (listening.muted()) {
-            GameBoyCorePanels.text(graphics, Messages.text("gameBoySound.face.partSilenced"), SILENCED_RIGHT,
-                    STATUS_ROW, GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.readable(
-                    GameBoyCorePanels.stopped(scheme), scheme), PainterSupport.ALIGN_RIGHT, false);
-        }
+        PartPanels.text(graphics, String.valueOf(listening.volume()), VOLUME_NUMBER_RIGHT, STATUS_ROW,
+                PartPanels.SMALL_SIZE, color, PainterSupport.ALIGN_RIGHT, true);
     }
 
     /** The «Sonido continuo» row: the switch and, when on, the share it sounds at (and where it came down from). */
-    private static void continuousRow(Graphics2D graphics, Listening listening, ColorScheme scheme) {
-        Rectangle2D box = switchBox();
+    private static void continuousRow(Graphics2D graphics, Rectangle2D box, double firstRow, Listening listening,
+                                      ColorScheme scheme) {
         boolean on = listening.continuous();
         Color accent = scheme.wireOne();
         graphics.setStroke(THIN);
@@ -291,7 +357,7 @@ public final class GameBoySoundFace {
         graphics.setColor(on ? accent : PainterSupport.withAlpha(scheme.text(), DIM_ALPHA));
         graphics.draw(box);
         RoundRectangle2D toggle = new RoundRectangle2D.Double(box.getX() + TOGGLE_MARGIN,
-                box.getY() + SWITCH_FIRST_ROW - TOGGLE_HEIGHT / 2, TOGGLE_WIDTH, TOGGLE_HEIGHT, TOGGLE_HEIGHT,
+                box.getY() + firstRow - TOGGLE_HEIGHT / 2, TOGGLE_WIDTH, TOGGLE_HEIGHT, TOGGLE_HEIGHT,
                 TOGGLE_HEIGHT);
         if (on) {
             graphics.fill(toggle);
@@ -304,14 +370,14 @@ public final class GameBoySoundFace {
                 TOGGLE_HEIGHT - 4));
         String first = GameBoySoundTexts.continuous(on);
         double room = box.getWidth() - SWITCH_TEXT_LEFT - TOGGLE_MARGIN;
-        GameBoyCorePanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + SWITCH_FIRST_ROW,
-                GameBoyCorePanels.fitted(graphics, first, GameBoyCorePanels.SMALL_SIZE, false, room),
-                on ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + firstRow,
+                PartPanels.fitted(graphics, first, PartPanels.SMALL_SIZE, false, room),
+                on ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         Optional<String> second = on ? GameBoySoundTexts.continuousDrop() : Optional.empty();
-        Color dropColor = GameBoyCorePanels.readable(scheme.warning(), scheme);
-        second.ifPresent(text -> GameBoyCorePanels.text(graphics, text, box.getX() + SWITCH_TEXT_LEFT,
-                box.getY() + SWITCH_SECOND_ROW, GameBoyCorePanels.fitted(graphics, text,
-                        GameBoyCorePanels.SMALL_SIZE, false, room), dropColor, PainterSupport.ALIGN_LEFT, false));
+        Color dropColor = PartPanels.readable(scheme.warning(), scheme);
+        second.ifPresent(text -> PartPanels.text(graphics, text, box.getX() + SWITCH_TEXT_LEFT,
+                box.getY() + firstRow + SWITCH_LINE_STEP, PartPanels.fitted(graphics, text,
+                        PartPanels.SMALL_SIZE, false, room), dropColor, PainterSupport.ALIGN_LEFT, false));
     }
 
     private static Rectangle2D switchBox() {
@@ -328,19 +394,18 @@ public final class GameBoySoundFace {
     }
 
     private static void channelRow(Graphics2D graphics, GameBoySound.State sound, int channel, Listening listening,
-                                   ColorScheme scheme) {
+                                   double width, ColorScheme scheme) {
         double top = FIRST_CHANNEL_TOP + channel * CHANNEL_STEP;
         boolean silenced = listening.muted() || listening.isChannelMuted(channel);
         boolean sounding = sound.power() && sound.isOn(channel);
-        Color text = sounding ? scheme.text() : GameBoyCorePanels.dim(scheme);
+        Color text = sounding ? scheme.text() : PartPanels.dim(scheme);
         String name = GameBoySoundTexts.channelName(channel);
-        GameBoyCorePanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, GameBoyCorePanels.fitted(graphics, name,
-                GameBoyCorePanels.SMALL_SIZE, false, TEXT_WIDTH), text, PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, PartPanels.fitted(graphics, name,
+                PartPanels.SMALL_SIZE, false, textWidth(width)), text, PainterSupport.ALIGN_LEFT, false);
         String line = GameBoySoundTexts.channelLine(sound, channel);
-        GameBoyCorePanels.text(graphics, line, ROW_LEFT, top + LINE_ROW, GameBoyCorePanels.fitted(graphics, line,
-                GameBoyCorePanels.SMALL_SIZE, true, TEXT_WIDTH), text, PainterSupport.ALIGN_LEFT, true);
-        scope(graphics, new Rectangle2D.Double(SCOPE_LEFT, top, SCOPE_WIDTH, CHANNEL_HEIGHT), sound, channel,
-                silenced, sounding, scheme);
+        PartPanels.text(graphics, line, ROW_LEFT, top + LINE_ROW, PartPanels.fitted(graphics, line,
+                PartPanels.SMALL_SIZE, true, textWidth(width)), text, PainterSupport.ALIGN_LEFT, true);
+        scope(graphics, scopeBox(width, top), sound, channel, silenced, sounding, scheme);
     }
 
     private static void scope(Graphics2D graphics, Rectangle2D box, GameBoySound.State sound, int channel,
@@ -367,11 +432,17 @@ public final class GameBoySoundFace {
     public static Optional<Control> controlAt(ComponentType type, Orientation orientation, Point2D bodyPixels) {
         UprightFace face = UprightFace.of(type, orientation);
         Point2D inContent = face.toContent(bodyPixels, contentIn(new Frame(face.width(), face.height())));
+        Optional<Control> control = speakerOrStepAt(inContent);
+        if (control.isPresent()) {
+            return control;
+        }
+        return switchBox().contains(inContent) ? Optional.of(Control.CONTINUOUS) : Optional.empty();
+    }
+
+    /** The speaker or a step of the bar under {@code inContent}, where {@link #listeningControls} draws them. */
+    static Optional<Control> speakerOrStepAt(Point2D inContent) {
         if (speakerBox().contains(inContent)) {
             return Optional.of(Control.SPEAKER);
-        }
-        if (switchBox().contains(inContent)) {
-            return Optional.of(Control.CONTINUOUS);
         }
         for (int step = 1; step <= STEPS; step++) {
             Rectangle2D bar = stepBox(step);

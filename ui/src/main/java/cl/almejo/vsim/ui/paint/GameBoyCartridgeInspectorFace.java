@@ -33,10 +33,10 @@ public final class GameBoyCartridgeInspectorFace {
     /** The colour the face uses for {@code meaning} in {@code scheme}. */
     public static Color color(Meaning meaning, ColorScheme scheme) {
         return switch (meaning) {
-            case BANK -> GameBoyCorePanels.lit(scheme);
-            case WRITE -> GameBoyCorePanels.write(scheme);
-            case FILE -> GameBoyCorePanels.read(scheme);
-            case PROBLEM -> GameBoyCorePanels.stopped(scheme);
+            case BANK -> PartPanels.lit(scheme);
+            case WRITE -> PartPanels.write(scheme);
+            case FILE -> PartPanels.read(scheme);
+            case PROBLEM -> PartPanels.stopped(scheme);
         };
     }
 

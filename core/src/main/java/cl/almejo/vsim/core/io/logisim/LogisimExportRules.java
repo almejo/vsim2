@@ -35,6 +35,8 @@ final class LogisimExportRules {
     private static final int MAXIMUM_TTY_ROWS = 48;
     private static final int MAXIMUM_TTY_COLUMNS = 120;
     private static final int MAXIMUM_KEYBOARD_BUFFER = 256;
+    /** The most address bits of Logisim's memories (Logisim-evolution's too); VSim's have one more. */
+    private static final int MAXIMUM_ADDRESS_BITS = 24;
     /** VSim's pins whose loose or wired state makes the Logisim part act otherwise. */
     private static final String WRITE_ENABLE = "WE";
     private static final String COUNTER_LOAD = "LD";
@@ -331,7 +333,7 @@ final class LogisimExportRules {
             draft.leaveOut(LogisimNotes.EXPORT_RAM_BYTE_WRITES);
             return;
         }
-        if (!memoryOnABus(draft)) {
+        if (!isExportable(draft)) {
             return;
         }
         boolean separate = draft.text(MemoryTypes.DATA).equals(MemoryTypes.DATA_SEPARATE);
@@ -355,7 +357,7 @@ final class LogisimExportRules {
 
     /** The ROM's words as Logisim's {@code contents}: a header and the body of a {@code v2.0 raw} image. */
     private static void rom(ExportDraft draft) {
-        if (!memoryOnABus(draft)) {
+        if (!isExportable(draft)) {
             return;
         }
         int width = draft.integer(MemoryTypes.WIDTH);
@@ -370,8 +372,10 @@ final class LogisimExportRules {
         }
     }
 
-    private static boolean memoryOnABus(ExportDraft draft) {
-        if (draft.text(MemoryTypes.CONNECTION).equals(MemoryTypes.CONNECTION_BUS)) {
+    /** Whether Logisim has such a memory: on a bus and with at most {@link #MAXIMUM_ADDRESS_BITS}; if not, noted. */
+    private static boolean isExportable(ExportDraft draft) {
+        if (draft.text(MemoryTypes.CONNECTION).equals(MemoryTypes.CONNECTION_BUS)
+                && draft.integer(MemoryTypes.WORDS) <= 1 << MAXIMUM_ADDRESS_BITS) {
             return true;
         }
         draft.leaveOut(LogisimNotes.EXPORT_UNSUPPORTED_PART);

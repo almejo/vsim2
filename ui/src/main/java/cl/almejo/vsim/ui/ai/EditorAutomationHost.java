@@ -52,6 +52,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ForkJoinPool;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -72,6 +73,7 @@ public final class EditorAutomationHost implements AutomationHost {
     /** EDT only. Weak, so a closed circuit's entry goes with it; the counter never gives an id twice. */
     private final Map<OpenDocument, DocumentId> ids = new WeakHashMap<>();
     private long lastId;
+    private Predicate<OpenDocument> runsOnlyForTheAi = document -> false;
     private final ReadHostSupport reads;
     private final SimulationHostSupport simulation;
     private final EditHostSupport edits;
@@ -141,11 +143,16 @@ public final class EditorAutomationHost implements AutomationHost {
         this.reads = new ReadHostSupport(windowsOf);
         // An id VSim never gave is an INVALID_REFERENCE, a closed circuit's DOCUMENT_CLOSED (documentOf).
         this.simulation = new SimulationHostSupport(id -> Optional.of(placeOf(id)), SwingUtilities::invokeLater,
-                queue, this::historyLimits);
+                queue, this::historyLimits, this::isRunningOnlyForTheAi);
         this.edits = new EditHostSupport(id -> Optional.of(placeOf(id)), this.windows::libraryComponents, queue);
         this.exports = new ExportHostSupport(windowsOf, UserFolders::documents,
                 ForkJoinPool.commonPool(), SwingUtilities::invokeLater, Clock.systemDefaultZone(),
                 FolderOpener.desktop(), sheetAnchors);
+    }
+
+    /** Asked at each receipt: what answers it is set after this host is made. */
+    private boolean isRunningOnlyForTheAi(OpenDocument circuit) {
+        return runsOnlyForTheAi.test(circuit);
     }
 
     /** The user's limits for a history the AI switches on; the defaults without preferences (a test host). */
@@ -190,6 +197,14 @@ public final class EditorAutomationHost implements AutomationHost {
     /** {@code listener} hears every place an AI call touches until the returned runnable takes it back. */
     public Runnable addPlaceListener(PlaceListener listener) {
         return placeListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /**
+     * {@code runsOnlyForTheAi} says whether a circuit out of view stops once the AI leaves it, for the simulation's
+     * receipts to say so; never, until set.
+     */
+    public void setRunsOnlyForTheAi(Predicate<OpenDocument> runsOnlyForTheAi) {
+        this.runsOnlyForTheAi = Objects.requireNonNull(runsOnlyForTheAi, "runsOnlyForTheAi");
     }
 
     /** {@code listener} runs (on the caller's thread) at every request until the returned runnable takes it back. */

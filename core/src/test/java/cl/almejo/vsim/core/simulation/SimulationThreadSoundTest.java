@@ -173,6 +173,23 @@ class SimulationThreadSoundTest {
     }
 
     @Test
+    void aHoldKeepsTheSteadyShare() {
+        chipOnAClock();
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT;
+        thread.setSteadySound(true);
+        thread.resume();
+        findTheShare();
+        double share = thread.steadySoundShare().orElseThrow();
+
+        thread.setHeld(true);
+        runFor(50);
+        thread.setHeld(false);
+        runFor(5);
+
+        assertThat(thread.steadySoundShare()).hasValue(share);
+    }
+
+    @Test
     void aPauseForgetsWhatTheSteadySpeedStillOwed() {
         chipOnAClock();
         nanosPerUnit = MACHINE_NANOS_PER_UNIT;

@@ -182,6 +182,8 @@ public final class EditorView extends JPanel implements CanvasHost {
     private final JPanel splitAndStrip = new JPanel(new BorderLayout());
     /** The layer over the canvas area while the view is laid out for presentation mode; null otherwise. */
     private FullScreenStage fullScreenStage;
+    /** Brings the right panel out from behind the screen edge; nothing to do outside presentation mode. */
+    private Runnable revealRightBar = () -> { };
     private final Listeners<Runnable> fullScreenLayoutListeners = new Listeners<>();
     private final ProblemsController problems;
     private final JMenuBar menuBar;
@@ -199,6 +201,8 @@ public final class EditorView extends JPanel implements CanvasHost {
     private final List<InlineTextEditor> otherInlineEditors = new ArrayList<>();
     /** What a click on a CPU part's button does ({@link #setCpuButtonPresser}); nothing until one is set. */
     private BiConsumer<Component, CpuButtonsFace.Control> cpuButtonPresser = (component, control) -> { };
+    /** What shows a section of a part's own in Propiedades ({@link #setPropertiesSectionOpener}); nothing until set. */
+    private BiConsumer<Component, String> propertiesSectionOpener = (component, section) -> { };
     /** Which part has the keyboard of this window (a Teclado after a click on it), shared by every pane. */
     private final KeyboardCapture keyboardCapture;
     private final CapturedKeys capturedKeys;
@@ -1109,6 +1113,26 @@ public final class EditorView extends JPanel implements CanvasHost {
         return () -> cpuButtonPresser = (component, control) -> { };
     }
 
+    /**
+     * The part's rows open the section, and the right panel comes to show Propiedades: in sight also behind the screen
+     * edge in presentation mode, and without taking the keyboard from the canvas, where it may be playing a game.
+     */
+    @Override
+    public void showInProperties(Component component, String section) {
+        propertiesSectionOpener.accept(component, section);
+        inspector.openTab(InspectorPanel.PROPERTIES);
+        revealRightBar.run();
+    }
+
+    /**
+     * What opens a section among a part's own rows of Propiedades (a tab of the «DMG-CPU»'s), until the returned
+     * runnable takes it back.
+     */
+    public Runnable setPropertiesSectionOpener(BiConsumer<Component, String> opener) {
+        propertiesSectionOpener = Objects.requireNonNull(opener, "opener");
+        return () -> propertiesSectionOpener = (component, section) -> { };
+    }
+
     @Override
     public void captureKeyboard(Component component) {
         keyboardCapture.capture(component.id().value());
@@ -1423,6 +1447,7 @@ public final class EditorView extends JPanel implements CanvasHost {
         stage.add(rightBar, JLayeredPane.PALETTE_LAYER);
         add(stage, BorderLayout.CENTER);
         fullScreenStage = stage;
+        revealRightBar = () -> edgeBars.reveal(EdgeBars.Edge.RIGHT);
         Runnable unregisterLeft = edgeBars.register(EdgeBars.Edge.LEFT, leftBar, () -> false);
         Runnable unregisterRight = edgeBars.register(EdgeBars.Edge.RIGHT, rightBar, () -> false);
         Runnable stopFollowingTheInspector = inspector.onStateChange(edgeBars::relayout);
@@ -1440,6 +1465,7 @@ public final class EditorView extends JPanel implements CanvasHost {
         remove(stage);
         stage.removeAll();
         fullScreenStage = null;
+        revealRightBar = () -> { };
         split.setLeftComponent(leftColumn);
         inspectorSplit.setLeftComponent(bottomDock);
         inspectorSplit.setRightComponent(inspector);

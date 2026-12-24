@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.actions.EditorActions;
 import cl.almejo.vsim.ui.app.Delay;
 import cl.almejo.vsim.ui.app.DocumentWindows;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
 import cl.almejo.vsim.ui.canvas.CircuitBounds;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.canvas.ViewState;
@@ -27,6 +28,7 @@ import cl.almejo.vsim.ui.window.closed.WindowReference;
 import cl.almejo.vsim.ui.window.panes.RememberedSplit;
 import cl.almejo.vsim.ui.window.panes.SplitLayoutStore;
 import cl.almejo.vsim.ui.window.tabs.TabMark;
+import cl.almejo.vsim.ui.window.tabs.TabRunState;
 import cl.almejo.vsim.ui.window.tabs.TabStrip;
 import cl.almejo.vsim.ui.window.tabs.TabStripModel;
 import org.slf4j.Logger;
@@ -150,6 +152,11 @@ public final class WindowTabs extends JPanel {
         default PlaceMarks placeMarks() {
             return PlaceMarks.NONE;
         }
+
+        /** Which circuits simulate: the icon on their tabs, and its click. Nothing is ever held by default. */
+        default BackgroundCircuits backgroundCircuits() {
+            return BackgroundCircuits.holdingNothing();
+        }
     }
 
     /** A tab as it travels to another window: what it shows and where its view was. */
@@ -248,6 +255,8 @@ public final class WindowTabs extends JPanel {
     /** Where the AI works: the robot on the tabs, the Ventana list and «▾». */
     private final PlaceMarks placeMarks;
     private final Runnable placeMarksListenerRemover;
+    private final BackgroundCircuits backgroundCircuits;
+    private final Runnable backgroundListenerRemover;
 
     /**
      * @param viewFactory makes the editor of a tab on a place (the window gives its services and itself as the
@@ -277,6 +286,9 @@ public final class WindowTabs extends JPanel {
         this.placeMarks = host.placeMarks();
         strip.setMarks(this::markOf);
         this.placeMarksListenerRemover = placeMarks.addListener(strip::marksChanged);
+        this.backgroundCircuits = host.backgroundCircuits();
+        strip.setRunStates(this::runStateOf, this::toggleRunState);
+        this.backgroundListenerRemover = backgroundCircuits.addListener(strip::repaint);
         bindTabKeys();
     }
 
@@ -719,6 +731,17 @@ public final class WindowTabs extends JPanel {
     private Optional<TabMark> markOf(TabStripModel.Tab tab) {
         return Optional.ofNullable(entries.get(tab.id()))
                 .flatMap(entry -> placeMarks.markOf(entry.document, entry.definitionId, entry.place.contextPath()));
+    }
+
+    /** What the circuit's simulation does, on its own tabs; a component tab tells nothing. */
+    private Optional<TabRunState> runStateOf(TabStripModel.Tab tab) {
+        return Optional.ofNullable(entries.get(tab.id())).filter(TabEntry::isMain)
+                .map(entry -> new TabRunState(backgroundCircuits.stateOf(entry.document),
+                        backgroundCircuits.isInView(entry.document)));
+    }
+
+    private void toggleRunState(TabStripModel.Tab tab) {
+        Optional.ofNullable(entries.get(tab.id())).ifPresent(entry -> backgroundCircuits.toggle(entry.document));
     }
 
     private Optional<TabEntry> activeEntry() {
@@ -1229,6 +1252,7 @@ public final class WindowTabs extends JPanel {
         }
         disposed = true;
         placeMarksListenerRemover.run();
+        backgroundListenerRemover.run();
         entries.values().forEach(WindowTabs::release);
         List.copyOf(followedDocuments.keySet()).forEach(this::stopFollowing);
         toolBarSlot.removeAll();

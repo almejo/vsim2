@@ -28,6 +28,7 @@ import cl.almejo.vsim.ui.paint.ComponentDrawing;
 import cl.almejo.vsim.ui.paint.ComponentPainter;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.FaceChoicePainter;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.GamePadPainter;
 import cl.almejo.vsim.ui.paint.KeyboardPainter;
@@ -42,6 +43,7 @@ import cl.almejo.vsim.ui.paint.PainterSupport;
 import cl.almejo.vsim.ui.paint.PixelScreenPainter;
 import cl.almejo.vsim.ui.paint.PixelScreenRaster;
 import cl.almejo.vsim.ui.paint.SignalColors;
+import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.paint.TerminalAnimation;
 import cl.almejo.vsim.ui.paint.TerminalLook;
 import cl.almejo.vsim.ui.paint.TerminalMoment;
@@ -471,8 +473,21 @@ public final class CircuitRenderer {
 
     /** The painter of {@code component} when it is a CPU part with buttons. */
     Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
-        return painters.painterFor(component.typeId()) instanceof CpuButtonsPainter painter
-                ? Optional.of(painter) : Optional.empty();
+        return painterOf(component, CpuButtonsPainter.class);
+    }
+
+    /** The painter of {@code component} when it has the listening controls on its face. */
+    Optional<SoundControlsPainter> soundControlsPainter(Component component) {
+        return painterOf(component, SoundControlsPainter.class);
+    }
+
+    /** The painter of {@code component} when a click on its face may choose something. */
+    Optional<FaceChoicePainter> faceChoicePainter(Component component) {
+        return painterOf(component, FaceChoicePainter.class);
+    }
+
+    private <P> Optional<P> painterOf(Component component, Class<P> kind) {
+        return Optional.ofNullable(painters.painterFor(component.typeId())).filter(kind::isInstance).map(kind::cast);
     }
 
     private void paintTunnel(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,

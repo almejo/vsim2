@@ -109,6 +109,9 @@ final class TipCircuits {
         builders.put("state-machine-converted.vsim", TipCircuits::stateMachineConverted);
         builders.put("game-boy-core.vsim", TipCircuits::gameBoyCore);
         builders.put("instruction-step.vsim", TipCircuits::instructionStep);
+        builders.put("cpu-6502.vsim", TipCircuits::cpu6502);
+        builders.put("dmg-cpu.vsim", TipCircuits::dmgCpu);
+        builders.put("runs-alone.vsim", TipCircuits::runsAlone);
         return builders;
     }
 
@@ -815,6 +818,16 @@ final class TipCircuits {
         return builder.document;
     }
 
+    /** «Un circuito que sigue solo»: a clock and a counter, something to leave counting behind another tab. */
+    private static CircuitDocument runsAlone() {
+        Builder builder = new Builder("Un circuito que sigue solo");
+        builder.counterAt(10, 3);
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(10, 14), 0, NO_PARAMETERS, "");
+        builder.wire(10, 14, 20, 14, 20, 10);
+        builder.text(10, 17, "Prueba: cambia de pestaña y haz clic en el ⏸ de esta");
+        return builder.document;
+    }
+
     /** «Salta hasta que cambie un cable»: a clock and a 4-bit counter whose carry, the wire «Lleno», changes rarely. */
     private static CircuitDocument wireChange() {
         Builder builder = new Builder("Salta hasta que cambie un cable");
@@ -842,6 +855,15 @@ final class TipCircuits {
                 "Prueba: pausa con ⏸ y avanza con ▶| en el núcleo, de a una instrucción");
     }
 
+    /** «Un Game Boy con una sola pieza»: the DMG-CPU with its clock, the four blocks in the rows of its face. */
+    private static CircuitDocument dmgCpu() {
+        Builder builder = new Builder("Un Game Boy con una sola pieza");
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(6, 6), 0, NO_PARAMETERS, "Reloj");
+        builder.placeByPin(StandardComponentTypes.DMG_CPU, new GridPoint(10, 6), 0, NO_PARAMETERS, "");
+        builder.wire(6, 6, 10, 6);
+        return builder.document;
+    }
+
     /** A Núcleo Game Boy running the ROM's {@code program} on one clock. */
     private static CircuitDocument coreRunning(String name, String program, String invitation) {
         Builder builder = new Builder(name);
@@ -853,6 +875,29 @@ final class TipCircuits {
         builder.wire(68, 6, 80, 6);
         builder.wire(94, 6, 98, 6, 98, 40, 6, 40, 6, 20, 10, 20);
         builder.text(10, 44, invitation);
+        return builder.document;
+    }
+
+    /**
+     * «Arma un computador con un 6502»: the CPU, a ROM holding INC A / BRA back and the 1 of the inputs nobody uses: A
+     * counts up in the CPU's panel while the bus lines move.
+     */
+    private static CircuitDocument cpu6502() {
+        Builder builder = new Builder("Arma un computador con un 6502");
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(6, 6), 0, NO_PARAMETERS, "Reloj");
+        builder.placeByPin(StandardComponentTypes.CONSTANT, new GridPoint(4, 12), 0,
+                Map.of(StandardComponentTypes.WIDTH, 1, "value", "1"), "");
+        builder.placeByPin(StandardComponentTypes.CPU_6502, new GridPoint(10, 6), 0, NO_PARAMETERS, "CPU");
+        builder.placeByPin(StandardComponentTypes.ROM, new GridPoint(80, 6), 0, Map.of(MemoryTypes.WORDS, "65536",
+                MemoryTypes.CONTENTS, "@8000 1A 80 FD @FFFC 00 80"), "ROM");
+        builder.wire(6, 6, 10, 6);
+        builder.wire(4, 12, 10, 12);
+        builder.wire(8, 12, 8, 28, 10, 28);
+        builder.wire(8, 18, 10, 18);
+        builder.wire(8, 23, 10, 23);
+        builder.wire(68, 6, 80, 6);
+        builder.wire(68, 12, 72, 12, 72, 20, 98, 20, 98, 6, 94, 6);
+        builder.text(10, 46, "Prueba: el programa de la ROM es INC A y volver: mira subir A en el panel de la CPU");
         return builder.document;
     }
 

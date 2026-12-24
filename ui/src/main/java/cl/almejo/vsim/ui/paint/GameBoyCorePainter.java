@@ -21,6 +21,11 @@ import java.util.Optional;
 public final class GameBoyCorePainter implements CpuButtonsPainter {
 
     @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.CORE);
+    }
+
+    @Override
     public Optional<Rectangle2D> buttonsRow(ComponentType type, Map<String, Object> parameters, double faceWidth,
                                             double faceHeight) {
         return CpuButtonsFace.shown(type.resolveParameters(parameters))
@@ -37,12 +42,12 @@ public final class GameBoyCorePainter implements CpuButtonsPainter {
                       ColorScheme scheme, CpuButtonsFace.Look look) {
         Map<String, Object> resolved = type.resolveParameters(parameters);
         GameBoyCoreState shown = state instanceof GameBoyCoreState core ? core : GameBoyCoreFace.sample();
-        GameBoyPartBody.paint(graphics, type, shown.state().problem() != null, scheme,
+        PartBody.paint(graphics, type, shown.state().problem() != null, scheme,
                 face -> paintFace(face, type, resolved, shown, scheme, look));
     }
 
     /** The face in the body's upright frame: the registers, the bus lines and the buttons as the properties say. */
-    private void paintFace(GameBoyPartBody.Face face, ComponentType type, Map<String, Object> resolved,
+    private void paintFace(PartBody.Face face, ComponentType type, Map<String, Object> resolved,
                            GameBoyCoreState shown, ColorScheme scheme, CpuButtonsFace.Look look) {
         GameBoyCoreFace.Frame frame = new GameBoyCoreFace.Frame(face.frame().width(), face.frame().height(),
                 GameBoyCoreTypes.showsRegisters(resolved), !Boolean.FALSE.equals(resolved.get(

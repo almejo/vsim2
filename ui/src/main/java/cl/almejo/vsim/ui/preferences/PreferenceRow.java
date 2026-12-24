@@ -62,10 +62,12 @@ final class PreferenceRow {
         return new PreferenceRow(id, placed, label, null, label.getText(), control);
     }
 
-    /** A check box on its own line. */
-    static PreferenceRow checkBox(String id, JCheckBox checkBox, String constraints) {
-        return new PreferenceRow(id, List.of(new Placed(checkBox, constraints)), null, checkBox, checkBox.getText(),
-                null);
+    /** A check box on its own line, then the {@code extras} on lines below. */
+    static PreferenceRow checkBox(String id, JCheckBox checkBox, String constraints, Placed... extras) {
+        List<Placed> placed = new ArrayList<>();
+        placed.add(new Placed(checkBox, constraints));
+        placed.addAll(List.of(extras));
+        return new PreferenceRow(id, placed, null, checkBox, checkBox.getText(), null);
     }
 
     /**

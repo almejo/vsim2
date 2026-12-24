@@ -160,7 +160,7 @@ class TidyEquivalenceTest {
     void theGeneratorMakesEveryKindOfMess() throws Exception {
         int[] totals = new int[9];
         List<Example> examples = examples();
-        for (int seed = 0; seed < 90; seed++) {
+        for (int seed = 0; seed < SEEDS; seed++) {
             CircuitDocument document = cleanCopyOf(examples.get(seed % examples.size()));
             MessyCircuits.Mess mess = MessyCircuits.mess(document, registryFor(document), new Random(seed));
             totals[0] += mess.stubs();

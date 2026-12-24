@@ -37,11 +37,11 @@ public final class GameBoyCoreInspectorFace {
     /** The colour the face uses for {@code meaning} in {@code scheme}. */
     public static Color color(Meaning meaning, ColorScheme scheme) {
         return switch (meaning) {
-            case CHANGED -> GameBoyCorePanels.lit(scheme);
-            case READ -> GameBoyCorePanels.read(scheme);
-            case WRITE -> GameBoyCorePanels.write(scheme);
+            case CHANGED -> PartPanels.lit(scheme);
+            case READ -> PartPanels.read(scheme);
+            case WRITE -> PartPanels.write(scheme);
             case FLAG -> scheme.wireOne();
-            case STOPPED -> GameBoyCorePanels.stopped(scheme);
+            case STOPPED -> PartPanels.stopped(scheme);
         };
     }
 

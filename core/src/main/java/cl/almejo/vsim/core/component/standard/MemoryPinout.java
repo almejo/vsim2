@@ -32,7 +32,10 @@ record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, 
     /** The first pin row, below the title bar. */
     private static final int FIRST_ROW = 4;
     private static final int MINIMUM_SIZE = 12;
-    /** Hex digits of the longest address (24 bits), so the window has room for every size. */
+    /**
+     * Hex digits the window has room for at full size: an address of 24 bits. One of 25 bits has a digit more, and
+     * the text shrinks if it does not fit, so the box and its pins stay the same for every size.
+     */
     private static final int ADDRESS_DIGITS = 6;
 
     static MemoryPinout of(MemoryKind kind, Map<String, Object> resolved) {

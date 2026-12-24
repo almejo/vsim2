@@ -373,7 +373,7 @@ class ToolCallsTest {
     void memoryWordsAreWrittenAndReadBackAndTheReadingOfTheCircuitStaysSmall() {
         String task = beginTask();
         call("vsim_edit", edit(task, 0, List.of(Map.of("op", "PlacePart", "alias", "memory", "typeId", "ram",
-                "x", 0, "y", 0, "parameters", Map.of("words", "16777216", "width", 64)))));
+                "x", 0, "y", 0, "parameters", Map.of("words", "33554432", "width", 64)))));
         String memory = (String) list(call("vsim_read_circuit", Map.of("document", "circuit-1")), "parts")
                 .getFirst().get("id");
 
@@ -384,7 +384,7 @@ class ToolCallsTest {
                 "firstAddress", 3, "count", 4));
         assertThat(read.get("words")).asInstanceOf(InstanceOfAssertFactories.LIST)
                 .isEqualTo(List.of("0000000000000000", "00000000DEADBEEF", "0000000000000001", "0000000000000000"));
-        assertThat(read).containsEntry("totalWords", 16777216L).containsEntry("width", 64)
+        assertThat(read).containsEntry("totalWords", 33554432L).containsEntry("width", 64)
                 .containsEntry("linked", false).containsEntry("nonZeroWords", 2L);
         assertThat(call("vsim_read_circuit", Map.of("document", "circuit-1")).toString().length()).isLessThan(2000);
         assertThat(refusal("vsim_read_memory", Map.of("document", "circuit-1", "component", memory,
@@ -538,7 +538,8 @@ class ToolCallsTest {
                     plain.netlistToken(), plain.ranOnThatCircuit(), plain.outcome(), plain.fromTime(), plain.time(),
                     plain.nextEventTime(), plain.eventsProcessed(), plain.eventBudget(), plain.running(),
                     plain.failure(), plain.inputs(), plain.signals(),
-                    Optional.of(ClockEdge.FALLING), Optional.empty(), Optional.empty(), Optional.empty());
+                    Optional.of(ClockEdge.FALLING), Optional.empty(), Optional.empty(), Optional.empty(),
+                    Optional.empty());
         };
 
         Map<String, Object> answer = call("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_CLOCK_CYCLE"));
@@ -547,6 +548,18 @@ class ToolCallsTest {
         assertThat(host.simulationRequests).singleElement().isEqualTo(new SimulationRequest.Step(
                 new DocumentId("circuit-1"), StepKind.NEXT_CLOCK_CYCLE, 1,
                 SimulationOperations.DEFAULT_EVENT_BUDGET));
+    }
+
+    @Test
+    void theAnswerSaysWhenACircuitOutOfViewWillStop() {
+        host.simulation = request -> host.receipt(request.document(), SimulationReceipt.Outcome.COMPLETED)
+                .withBackground("it stops");
+
+        assertThat(call("vsim_simulation", Map.of("document", "circuit-1", "action", "resume")))
+                .containsEntry("background", "it stops");
+        host.simulation = request -> host.receipt(request.document(), SimulationReceipt.Outcome.COMPLETED);
+        assertThat(call("vsim_simulation", Map.of("document", "circuit-1", "action", "resume")))
+                .doesNotContainKey("background");
     }
 
     @Test
@@ -634,7 +647,8 @@ class ToolCallsTest {
                     plain.nextEventTime(), plain.eventsProcessed(), plain.eventBudget(), plain.running(),
                     plain.failure(), plain.inputs(), plain.signals(), Optional.empty(),
                     Optional.of(new cl.almejo.vsim.automation.simulate.PartPause("c4", "4500",
-                            "Punto de parada «igual a 9»: entrada = 1001")), Optional.empty(), Optional.empty());
+                            "Punto de parada «igual a 9»: entrada = 1001")), Optional.empty(), Optional.empty(),
+                    Optional.empty());
         };
 
         Map<String, Object> answer = call("vsim_step", Map.of("document", "circuit-1", "kind", "NEXT_EVENT"));

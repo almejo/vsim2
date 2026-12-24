@@ -80,6 +80,7 @@ final class Common {
                         Schema.integer("Events between two photos, in force for this circuit"))
                         .required("enabled", "steps").build())
                 .property("wireChange", wireChange())
+                .property("background", Schema.string("Only for a running circuit out of view: when it will stop"))
                 .required("outcome", "time", "eventsProcessed", "running")
                 .build();
     }

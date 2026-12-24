@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
+import cl.almejo.vsim.core.simulation.Cpu6502Problem;
 import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
@@ -30,6 +31,7 @@ import cl.almejo.vsim.core.simulation.WidthMismatch;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.PinNames;
 import cl.almejo.vsim.ui.paint.GameBoyCartridgeTexts;
+import cl.almejo.vsim.ui.paint.Cpu6502Texts;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.paint.GameBoySoundTexts;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
@@ -65,10 +67,12 @@ public final class ProblemText {
             case TunnelProblem tunnel when !tunnel.isWarning() -> 2;
             case MachineProblem machine when !machine.isWarning() -> 2;
             case GameBoyPartProblem part when !part.isWarning() -> 2;
+            case Cpu6502Problem cpu when !cpu.isWarning() -> 2;
             case DisplayBusOverride display -> 3;
             case TunnelProblem tunnel -> 4;
             case MachineProblem machine -> 4;
             case GameBoyPartProblem part -> 4;
+            case Cpu6502Problem cpu -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };
@@ -118,6 +122,7 @@ public final class ProblemText {
             case ConnectivityProblem connectivity -> connectivity(connectivity, document, registry);
             case LinkedFileProblem linkedFile -> linkedFile(linkedFile, document);
             case MachineProblem machine -> MachineProblemText.describe(machine, document);
+            case Cpu6502Problem cpu -> Cpu6502Texts.sentence(cpu, pieceName(cpu.componentId(), document));
             case GameBoyCoreProblem core -> GameBoyCoreTexts.sentence(core, pieceName(core.componentId(), document));
             case GameBoyVideoProblem video -> GameBoyVideoTexts.sentence(video,
                     pieceName(video.componentId(), document));

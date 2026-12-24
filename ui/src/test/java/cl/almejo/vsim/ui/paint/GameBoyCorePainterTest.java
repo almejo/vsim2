@@ -310,8 +310,8 @@ class GameBoyCorePainterTest {
 
             assertThat(wentOut.getRGB(LAMP_IMAGE_CENTER + 7, LAMP_IMAGE_CENTER))
                     .isNotEqualTo(quiet.getRGB(LAMP_IMAGE_CENTER + 7, LAMP_IMAGE_CENTER));
-            assertThat(distance(rim, GameBoyCorePanels.lit(scheme)))
-                    .isLessThan(distance(rim, GameBoyCorePanels.dim(scheme)));
+            assertThat(distance(rim, PartPanels.lit(scheme)))
+                    .isLessThan(distance(rim, PartPanels.dim(scheme)));
         }
     }
 
@@ -324,7 +324,7 @@ class GameBoyCorePainterTest {
         try {
             graphics.setColor(scheme.componentFill());
             graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
-            GameBoyCorePanels.lamp(graphics, LAMP_IMAGE_CENTER, LAMP_IMAGE_CENTER, false, changed, scheme);
+            PartPanels.lamp(graphics, LAMP_IMAGE_CENTER, LAMP_IMAGE_CENTER, false, changed, scheme);
         } finally {
             graphics.dispose();
         }

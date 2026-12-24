@@ -126,6 +126,8 @@ public final class SimulationThread implements AutoCloseable {
 
     // Only touched on the simulation thread (or by tick() in tests).
     private boolean running;
+    /** Nothing moves by itself while true ({@link #setHeld}); whether it runs is {@link #running}'s alone to say. */
+    private boolean held;
     private volatile double speed = SimulationSpeeds.DEFAULT;
     private double pendingUnits;
     private long sliceUnits = INITIAL_SLICE_UNITS;
@@ -1055,6 +1057,23 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
+     * Holds the simulation where it is, or lets it go on: nobody is looking at the circuit. While held nothing moves by
+     * itself (a run, a playback backward, a «Avanzar N t» or a search for a net's change), the processor is left alone
+     * and the requests are served as always. It neither starts nor pauses: the snapshots go on saying what the
+     * simulation was doing, which goes on from the same place when it is let go, without making up for the time held.
+     */
+    public void setHeld(boolean held) {
+        requests.add(new HarmlessToPlayback(() -> setHeldNow(held)));
+    }
+
+    private void setHeldNow(boolean held) {
+        if (this.held != held) {
+            this.held = held;
+            pendingUnits = 0;
+        }
+    }
+
+    /**
      * «Avanzar N t»: ignored while running; while paused it is published as a {@link #latestStep()} (M6.1-B). It runs
      * in slices within each tick's real-time budget, like a running simulation (SIM-3: a billion units of a fast clock
      * took a quarter of an hour in one call), so the snapshots show its time moving and the requests after it are
@@ -1072,7 +1091,9 @@ public final class SimulationThread implements AutoCloseable {
         if (!running) {
             finishStep();
             stepInProgress = new StepInProgress(engine.now(), Scheduler.later(engine.now(), duration));
-            advanceStep();
+            if (!held) {
+                advanceStep();
+            }
         }
     }
 
@@ -1273,7 +1294,7 @@ public final class SimulationThread implements AutoCloseable {
      * result published: the snapshot and, written before it, the next event time, the pending components and the
      * step. A request that fails publishes the failure first; the ones after it are applied in the next tick. A
      * «Avanzar N t» still in progress ({@link #step}), or a search for a net's change ({@link #searchNetChange}),
-     * counts as applied once it ends, is paused or is dropped.
+     * counts as applied once it ends, is paused or is dropped, or while the simulation is held ({@link #setHeld}).
      * Lets a caller (tests, mainly) wait for a known state instead of polling for one the running simulation may
      * already have moved past. Never completes once the thread is closed; wait with a timeout.
      */
@@ -1735,7 +1756,7 @@ public final class SimulationThread implements AutoCloseable {
             tellLiveValuesReplayed();
             publishEngineState(now);
         }
-        if (stepInProgress == null && !search.going()) {
+        if (held || stepInProgress == null && !search.going()) {
             completePublicationWaiters();
         }
     }
@@ -1784,6 +1805,11 @@ public final class SimulationThread implements AutoCloseable {
 
     /** What moves by itself moves on, within the tick's budget: a playback, a run, a step or a search. */
     private void moveOn(long elapsedNanos, long now) {
+        if (held) {
+            stopMeasuringSpeed(now);
+            saturated = false;
+            return;
+        }
         if (playback.playing()) {
             playback.moveBackFor(elapsedNanos, speed, now);
             saturated = playback.goesOnAtOnce(speed);

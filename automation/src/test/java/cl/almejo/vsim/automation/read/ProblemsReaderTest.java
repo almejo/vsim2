@@ -27,6 +27,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
+import cl.almejo.vsim.core.simulation.Cpu6502Problem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
@@ -147,6 +148,34 @@ class ProblemsReaderTest {
     }
 
     @Test
+    void theDmgCpuGivesTheProblemsOfItsFourBlocksPointingAtTheChip() {
+        Component chip = fixture.place(StandardComponentTypes.DMG_CPU, 0, 0);
+        String id = chip.id().value();
+        publish(0, GameBoyCoreProblem.of(id, GameBoyCoreProblem.Cause.ILLEGAL_OPCODE, 0x0150),
+                GameBoyVideoProblem.of(id, GameBoyVideoProblem.Cause.BLOCKED_ACCESS, 0x8010),
+                GameBoySystemProblem.of(id, GameBoySystemProblem.Cause.UNDEFINED_RESET),
+                GameBoySoundProblem.of(id, GameBoySoundProblem.Cause.UNDEFINED_DIVIDER));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind).containsExactlyInAnyOrder("GAME_BOY_CORE_ILLEGAL_OPCODE",
+                "GAME_BOY_VIDEO_BLOCKED_ACCESS", "GAME_BOY_SYSTEM_UNDEFINED_RESET",
+                "GAME_BOY_SOUND_UNDEFINED_DIVIDER");
+        assertThat(problems).allSatisfy(problem -> assertThat(problem.elementIds()).containsExactly(id));
+    }
+
+    /** The chip has its high RAM inside and no parameter for it: the advice names the part that has it. */
+    @Test
+    void theBusDuringDmaAdviceSaysTheHighRamParameterIsTheLooseCores() {
+        Component chip = fixture.place(StandardComponentTypes.DMG_CPU, 0, 0);
+        publish(0, GameBoyCoreProblem.of(chip.id().value(), GameBoyCoreProblem.Cause.BUS_DURING_DMA, 0xC000));
+
+        ProblemView problem = ProblemsReader.read(fixture.source()).problems().getFirst();
+
+        assertThat(problem.message()).contains("on a loose \"game-boy-core\"").contains("\"internal-high-ram\"");
+    }
+
+    @Test
     void aGameBoySystemsProblemsAreWarningsOnThePart() {
         Component system = fixture.place(StandardComponentTypes.GAME_BOY_SYSTEM, 0, 0);
         publish(0, GameBoySystemProblem.of(system.id().value(), GameBoySystemProblem.Cause.UNDEFINED_RESET),
@@ -206,6 +235,22 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(false, true);
         assertThat(problems.get(0).elementIds()).containsExactly(core.id().value());
         assertThat(problems.get(0).message()).contains("0150");
+    }
+
+    @Test
+    void aStopped6502IsAnErrorAndALooseInputAWarningThatNamesThePin() {
+        String cpu = fixture.place(StandardComponentTypes.CPU_6502, 0, 0).id().value();
+        publish(0, Cpu6502Problem.at(cpu, Cpu6502Problem.Cause.UNANSWERED_READ, 0x9000),
+                Cpu6502Problem.ofInput(cpu, Cpu6502Problem.Cause.LOOSE_INPUT, "RDY"));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("CPU_6502_UNANSWERED_READ", "CPU_6502_LOOSE_INPUT");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(false, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(cpu);
+        assertThat(problems.get(0).message()).contains("9000");
+        assertThat(problems.get(1).message()).contains("RDY");
     }
 
     @Test

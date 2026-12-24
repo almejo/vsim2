@@ -3,7 +3,6 @@ package cl.almejo.vsim.ui.gameboy;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoySoundState;
 import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
-import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySoundFrame;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySoundMixer.Listening;
@@ -72,7 +71,11 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
      */
     public GameBoySoundRows(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                             Function<OpenDocument, SimulationSnapshot> snapshots) {
-        sources = new GameBoyRowSources(openDocument, scheme, snapshots);
+        this(new GameBoyRowSources(openDocument, scheme, snapshots));
+    }
+
+    GameBoySoundRows(GameBoyRowSources sources) {
+        this.sources = sources;
     }
 
     @Override
@@ -80,8 +83,13 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
         if (!GameBoySoundControls.isSound(component)) {
             return;
         }
+        addContent(component, rows);
+    }
+
+    /** The rows of the sound of {@code component}, which holds the listening parameters. */
+    void addContent(Component component, PropertiesPanel.Rows rows) {
         rows.addSection(Messages.text(KEY + "section"));
-        rows.addWide(face(component.id()));
+        rows.addWide(face(component));
         rows.addWide(GameBoyWrappedText.note(KEY + "note"));
         rows.addSection(Messages.text(KEY + "listening"));
         rows.addWide(new Listen(component.id()));
@@ -109,12 +117,13 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
     }
 
     /** The scopes with the latest state of the simulation, drawn again while it is on screen. */
-    private GameBoyInspectorFaceView face(ElementId componentId) {
+    private GameBoyInspectorFaceView face(Component component) {
+        ElementId componentId = component.id();
         return new GameBoyInspectorFaceView(FACE_NAME, GameBoySoundInspectorFace.size(),
                 painter -> GameBoySoundInspectorFace.paint(painter, sources.stateOf(componentId),
                         listeningOf(componentId), sources.colors()),
                 () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
-                        StandardComponentTypes.GAME_BOY_SOUND, KEY, GameBoySoundInspectorFace.summary(
+                        component.typeId(), KEY, GameBoySoundInspectorFace.summary(
                                 sources.stateOf(componentId))));
     }
 

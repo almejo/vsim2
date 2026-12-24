@@ -35,7 +35,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Writes {@code ui/build/painter-gallery.png}: every type in every rotation plus an "on" state, for visual review. */
 class PainterGalleryTest {
 
-    private static final double SCALE = 2.5;
+    /** At 2.5 the image of every part took some 500 MB, and the test JVM ran out of memory (2026-12-24). */
+    private static final double SCALE = 1.5;
     private static final int LABEL_HEIGHT = 20;
     private static final int PADDING = 10;
     /** Painters may draw this far outside their bounds (leads, shadows, glows); see PaintersTest. */

@@ -95,7 +95,7 @@ class GameBoySystemLayoutTest {
     void theTimersSecondRowIsWhollyInsideItsPanel() {
         // A row is placed by its centre: half the text hangs below it (it once crossed the panel's bottom line).
         double secondRowBottom = GameBoySystemFace.TIMER_TOP + GameBoySystemFace.FIRST_TIMER_ROW
-                + GameBoySystemFace.TIMER_ROW_STEP + GameBoyCorePanels.SMALL_SIZE / 2;
+                + GameBoySystemFace.TIMER_ROW_STEP + PartPanels.SMALL_SIZE / 2;
 
         assertThat(secondRowBottom).isLessThan(GameBoySystemFace.TIMER_TOP + GameBoySystemFace.TIMER_HEIGHT);
     }

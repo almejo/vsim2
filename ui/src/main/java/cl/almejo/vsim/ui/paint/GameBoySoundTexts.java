@@ -107,7 +107,8 @@ public final class GameBoySoundTexts {
 
     /** The line of a channel on the face: its note, volume and routing. */
     public static String channelLine(GameBoySound.State state, int channel) {
-        return note(state, channel) + " · " + level(state, channel) + " · " + routing(state, channel);
+        return note(state, channel) + PartPanels.NOTES_SEPARATOR + level(state, channel) + PartPanels.NOTES_SEPARATOR
+                + routing(state, channel);
     }
 
     /** The notes about inputs the part cannot read, or empty when all is well. */

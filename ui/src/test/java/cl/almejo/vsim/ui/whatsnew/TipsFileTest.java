@@ -176,6 +176,21 @@ class TipsFileTest {
     }
 
     @Test
+    void theDmgCpuHasATipThatShowsTheChipAndNamesItsExample() {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("dmg-cpu"))
+                .findFirst().orElseThrow(() -> new AssertionError("no tip «dmg-cpu»"));
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("dmg-cpu.vsim");
+        assertThat(tip.trial()).isEmpty();
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.dmgCpu.title"))
+                .isEqualTo("Un Game Boy con una sola pieza");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.dmgCpu.text"))
+                .contains("Game Boy con DMG-CPU");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.dmgCpu.text")).contains("Game Boy with DMG-CPU");
+    }
+
+    @Test
     void theMinimapHasACircuitTipThatNamesItsMenuItem() {
         Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("minimap"))
                 .findFirst().orElseThrow();
@@ -337,6 +352,18 @@ class TipsFileTest {
     }
 
     @Test
+    void the6502HasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("cpu-6502")).findFirst()
+                .orElseThrow();
+
+        assertThat(tip.pictures()).containsExactly("cpu-6502.vsim");
+        assertPictureLoads("cpu-6502.vsim");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.cpu6502.title"))
+                .isEqualTo("Arma un computador con un 6502");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.cpu6502.text")).isNotBlank();
+    }
+
+    @Test
     void theGameBoyCoreHasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
         List<Tip> tips = TipsFile.load();
         Tip tip = tips.stream().filter(candidate -> candidate.id().equals("game-boy-core")).findFirst().orElseThrow();
@@ -361,5 +388,18 @@ class TipsFileTest {
         assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.instructionStep.title"))
                 .isEqualTo("Avanza de a una instrucción");
         assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.instructionStep.text")).isNotBlank();
+    }
+
+    @Test
+    void theCircuitThatGoesOnAloneHasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("runs-alone")).findFirst()
+                .orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("runs-alone.vsim");
+        assertPictureLoads("runs-alone.vsim");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.runsAlone.title"))
+                .isEqualTo("Un circuito que sigue solo");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.runsAlone.text")).isNotBlank();
     }
 }
