@@ -230,7 +230,7 @@ class ShortcutCatalogTest {
                 "simulation.step", "simulation.stepSize", "simulation.advance",
                 "simulation.advanceToClockEdge", "simulation.advanceClockCycle", "simulation.advanceToWireChange",
                 "simulation.keepHistory", "simulation.rewind", "simulation.rewindToClockEdge",
-                "simulation.rewindClockCycle", "simulation.rewindToWireChange");
+                "simulation.rewindClockCycle", "simulation.rewindToWireChange", "simulation.keepRunning");
         assertThat(ShortcutCatalog.find("simulation.advanceToWireChange").orElseThrow().defaultStroke())
                 .contains(KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0));
         assertThat(ShortcutCatalog.find("simulation.rewindToWireChange").orElseThrow().defaultStroke())

@@ -1,0 +1,50 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.11",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Un circuito que sigue solo",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "counter",
+    "x" : 10,
+    "y" : 3,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "delay" : 1,
+      "format" : "auto",
+      "width" : 4
+    }
+  }, {
+    "id" : "c2",
+    "type" : "clock",
+    "x" : 8,
+    "y" : 12,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w3",
+    "x1" : 10,
+    "y1" : 14,
+    "x2" : 20,
+    "y2" : 14
+  }, {
+    "id" : "w4",
+    "x1" : 20,
+    "y1" : 10,
+    "x2" : 20,
+    "y2" : 14
+  } ],
+  "labels" : [ {
+    "id" : "l5",
+    "x" : 10,
+    "y" : 17,
+    "text" : "Prueba: cambia de pestaña y haz clic en el ⏸ de esta"
+  } ]
+}

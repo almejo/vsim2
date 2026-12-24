@@ -223,6 +223,7 @@ public final class OpenDocument implements AutoCloseable {
     private final Listeners<Consumer<InsideEditRefusedException>> refusalListeners = new Listeners<>();
     /** A body place's last remapped snapshot and what it was made from; replaced whole, so any thread may read it. */
     private volatile Remapped remapped;
+    private boolean held;
 
     /** {@code result} is {@code from} seen under {@code context} with {@code token}. */
     private record Remapped(SimulationSnapshot from, Optional<String> context, long token, SimulationSnapshot result) {
@@ -1381,6 +1382,28 @@ public final class OpenDocument implements AutoCloseable {
         }
         userPauses.incrementAndGet();
         pause();
+    }
+
+    /**
+     * Holds the circuit's simulation while nothing has a reason to run it, or lets it go on
+     * ({@link SimulationThread#setHeld}): neither a pause nor an edit. What is held down by the mouse or the keys is
+     * let go first, as {@link #pause()} does. A body place's holds its circuit.
+     */
+    public void setHeld(boolean held) {
+        if (body != null) {
+            body.parent.setHeld(held);
+            return;
+        }
+        if (held) {
+            releaseButtons();
+        }
+        this.held = held;
+        simulation.setHeld(held);
+    }
+
+    /** Whether the circuit is held ({@link #setHeld}). EDT only. */
+    public boolean isHeld() {
+        return body != null ? body.parent.isHeld() : held;
     }
 
     /** How many times the user paused ({@link #pauseByUser()}); only ever grows. Any thread. */

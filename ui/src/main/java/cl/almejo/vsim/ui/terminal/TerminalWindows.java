@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * The Terminal windows of one document (spec §9): at most one per part, owned by the editor window that opened it.
@@ -22,7 +23,7 @@ public final class TerminalWindows {
 
     /** One open window: what it shows, where, who opened it and its frames. */
     private record Open(TerminalWindowContent content, TerminalWindowHandle handle, Object openerKey,
-                        TerminalFeeds.Subscription subscription, String storedPlace) {
+                        TerminalFeeds.Subscription subscription, String storedPlace, Runnable closed) {
     }
 
     private final OpenDocument document;
@@ -30,6 +31,7 @@ public final class TerminalWindows {
     private final TerminalWindowServices services;
     private final TerminalWindowPreferences preferences;
     private final Map<String, Open> windows = new LinkedHashMap<>();
+    private Supplier<Runnable> windowOpened = () -> () -> { };
     private final DocumentListener documentListener = (changed, change) -> documentChanged(changed);
 
     public TerminalWindows(OpenDocument document, TerminalFeeds feeds, TerminalWindowServices services,
@@ -39,6 +41,14 @@ public final class TerminalWindows {
         this.services = Objects.requireNonNull(services, "services");
         this.preferences = Objects.requireNonNull(preferences, "preferences");
         document.document().addListener(documentListener);
+    }
+
+    /**
+     * What keeps the circuit simulating: {@code windowOpened} runs when a window opens; the runnable it returns, when
+     * that window closes.
+     */
+    void setOpenWindowReason(Supplier<Runnable> windowOpened) {
+        this.windowOpened = Objects.requireNonNull(windowOpened, "windowOpened");
     }
 
     /**
@@ -62,7 +72,8 @@ public final class TerminalWindows {
                 content::update);
         TerminalWindowHandle handle = services.factory().show(owner.window(), content.title(), content,
                 preferences.bounds(storedPlace, componentId), () -> closedByUser(componentId));
-        windows.put(componentId, new Open(content, handle, owner.key(), subscription, storedPlace));
+        windows.put(componentId, new Open(content, handle, owner.key(), subscription, storedPlace,
+                windowOpened.get()));
     }
 
     /** Whether the window of {@code componentId} is open. */
@@ -137,6 +148,7 @@ public final class TerminalWindows {
         preferences.saveBounds(open.storedPlace(), componentId, open.handle().bounds());
         open.subscription().cancel();
         open.content().dispose();
+        open.closed().run();
     }
 
     private void documentChanged(CircuitDocument changed) {

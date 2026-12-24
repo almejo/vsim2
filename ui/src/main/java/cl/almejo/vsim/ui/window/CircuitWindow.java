@@ -8,6 +8,7 @@ import cl.almejo.vsim.ui.app.Application;
 import cl.almejo.vsim.ui.app.DocumentWindows;
 import cl.almejo.vsim.ui.app.FileDialogs;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
 import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.clipboard.FileDropHandler;
 import cl.almejo.vsim.ui.fullscreen.FrameScreenMode;
@@ -673,6 +674,11 @@ public final class CircuitWindow extends JFrame implements WindowCommands {
         @Override
         public PlaceMarks placeMarks() {
             return application.placeMarks();
+        }
+
+        @Override
+        public BackgroundCircuits backgroundCircuits() {
+            return application.backgroundCircuits();
         }
     }
 }

@@ -349,6 +349,7 @@ public final class AppPreferences {
     static final String SESSION = "session";
     static final String SHORTCUTS = "shortcuts";
     static final String STEP_UNITS = "simulation.stepUnits";
+    static final String EVERY_OPEN_CIRCUIT = "simulation.everyOpenCircuit";
     static final String HISTORY_MEGABYTES = "simulation.historyMegabytes";
     static final String EVENTS_PER_PHOTO = "simulation.eventsPerPhoto";
     static final String EXPORT_DIRECTORY = "export.directory";
@@ -646,6 +647,15 @@ public final class AppPreferences {
             throw new IllegalArgumentException("step units out of range: " + units);
         }
         put(STEP_UNITS, Long.toString(units));
+    }
+
+    /** «Simular todos los circuitos abiertos»: also the ones with no tab in view; off by default. */
+    public boolean simulatesEveryOpenCircuit() {
+        return flag(EVERY_OPEN_CIRCUIT, false);
+    }
+
+    public void setSimulatesEveryOpenCircuit(boolean every) {
+        putFlag(EVERY_OPEN_CIRCUIT, every);
     }
 
     /** The memory the history may keep, in MB; the default when nothing valid is stored. */

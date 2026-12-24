@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.window.tabs;
 
 import cl.almejo.vsim.ui.ai.AiRobotIcon;
+import cl.almejo.vsim.ui.background.CircuitState;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
@@ -41,6 +42,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -60,11 +62,12 @@ import java.util.stream.Stream;
  * The strip of tabs of one window (spec §4.2–4.3), drawn by hand on a {@link TabStripModel}: groups in order, each
  * with its colour band on top; a main tab shows a document icon, its title, «●» when modified and ×; a component tab a
  * chip icon, a dashed band and ×; a folded main tab its «⬚ N» badge; the AI's robot ({@link TabMark}) takes the icon's
- * place on the tab where the AI works. When the tabs do not fit, ‹ › scroll them and
- * «▾» asks for the list of every tab. A press activates a tab, the middle button or × closes it, a double click on a
- * main tab folds its group, a click on the badge unfolds it. Dragging any tab drags its whole group: the drop lands in
- * this strip, in another window's strip, or outside every strip. Proportions follow the decided mockup (30 px tabs,
- * 2 px band); colours come from the FlatLaf theme and {@link GroupColors}, read at paint time. EDT only.
+ * place on the tab where the AI works, and what the circuit's simulation does ({@link TabRunState}) the document's: a
+ * click on it starts or pauses it. When the tabs do not fit, ‹ › scroll them and «▾» asks for the list of every tab. A
+ * press activates a tab, the middle button or × closes it, a double click on a main tab folds its group, a click on
+ * the badge unfolds it. Dragging any tab drags its whole group: the drop lands in this strip, in another window's
+ * strip, or outside every strip. Proportions follow the decided mockup (30 px tabs, 2 px band); colours come from the
+ * FlatLaf theme and {@link GroupColors}, read at paint time. EDT only.
  */
 public final class TabStrip extends JComponent implements Accessible {
 
@@ -104,6 +107,8 @@ public final class TabStrip extends JComponent implements Accessible {
     private static final int TAB_PADDING_RIGHT = 6;
     private static final int ICON_SIZE = 14;
     private static final int INNER_GAP = 6;
+    /** How far around the simulation's icon a click still counts. */
+    private static final int RUN_STATE_MARGIN = 3;
     private static final int CLOSE_SIZE = 14;
     private static final int DOT_SIZE = 7;
     private static final int BADGE_HEIGHT = 16;
@@ -163,11 +168,15 @@ public final class TabStrip extends JComponent implements Accessible {
     private record FoldMotion(boolean folding, long startMilliseconds) {
     }
 
-    private sealed interface Hit permits TabHit, CloseHit, BadgeHit, ScrollLeft, ScrollRight, NewTabButton, ListButton,
-            Nothing {
+    private sealed interface Hit permits TabHit, RunStateHit, CloseHit, BadgeHit, ScrollLeft, ScrollRight, NewTabButton,
+            ListButton, Nothing {
     }
 
     private record TabHit(TabBox box) implements Hit {
+    }
+
+    /** On the icon that tells what the circuit's simulation does. */
+    private record RunStateHit(TabBox box, TabRunState shown) implements Hit {
     }
 
     private record CloseHit(TabBox box) implements Hit {
@@ -196,6 +205,10 @@ public final class TabStrip extends JComponent implements Accessible {
     private final FrameTicker ticker;
     private final LongSupplier clock;
     private Function<TabStripModel.Tab, Optional<TabMark>> marks = tab -> Optional.empty();
+    private Function<TabStripModel.Tab, Optional<TabRunState>> runStates = tab -> Optional.empty();
+    private Consumer<TabStripModel.Tab> runStateListener = tab -> {
+    };
+    private final Map<CircuitState, Icon> runStateIcons = runStateIcons();
     private final Icon workingRobot = new AiRobotIcon(TabMark.Phase.WORKING, ICON_SIZE);
     private final Icon finishedRobot = new AiRobotIcon(TabMark.Phase.FINISHED, ICON_SIZE);
     private final Map<Object, Boolean> foldedSeen = new HashMap<>();
@@ -231,6 +244,7 @@ public final class TabStrip extends JComponent implements Accessible {
     private Object dropExcluded;
     private String hoveredTabId;
     private boolean hoveredClose;
+    private boolean hoveredRunState;
     private final Accessible newTabAccessible = new NewTabAccessible();
 
     /** @param animate whether folding animates now (Preferencias ▸ «Animaciones», read each time) */
@@ -293,6 +307,31 @@ public final class TabStrip extends JComponent implements Accessible {
         marksChanged();
     }
 
+    /**
+     * Where the strip reads what the simulation behind each tab does, empty for a tab that does not tell it; {@code
+     * onClick} is told of a click on that icon, which neither activates nor drags the tab. Repaint the strip whenever
+     * what {@code runStates} answers changes.
+     */
+    public void setRunStates(Function<TabStripModel.Tab, Optional<TabRunState>> runStates,
+                             Consumer<TabStripModel.Tab> onClick) {
+        this.runStates = Objects.requireNonNull(runStates, "runStates");
+        this.runStateListener = Objects.requireNonNull(onClick, "onClick");
+        repaint();
+    }
+
+    private static Map<CircuitState, Icon> runStateIcons() {
+        Map<CircuitState, Icon> icons = new EnumMap<>(CircuitState.class);
+        for (CircuitState state : CircuitState.values()) {
+            icons.put(state, new RunStateIcon(state, ICON_SIZE));
+        }
+        return icons;
+    }
+
+    /** What the tab shows of its simulation: nothing while the AI's robot takes the place. */
+    private Optional<TabRunState> shownRunState(TabStripModel.Tab tab) {
+        return shownMark(tab).isPresent() ? Optional.empty() : runStates.apply(tab);
+    }
+
     /** The AI's marks changed: the robots are repainted, and bob while one works (and «Animaciones» is on). */
     public void marksChanged() {
         animateMarks();
@@ -349,6 +388,11 @@ public final class TabStrip extends JComponent implements Accessible {
 
     Optional<Rectangle> boundsOf(String tabId) {
         return box(tabId).map(box -> new Rectangle(box.bounds()));
+    }
+
+    /** Where a click on the simulation's icon of {@code tabId} counts; empty when the tab does not show it. */
+    public Optional<Rectangle> runStateBoundsOf(String tabId) {
+        return box(tabId).filter(box -> shownRunState(box.tab()).isPresent()).map(TabStrip::runStateBounds);
     }
 
     Optional<Rectangle> closeBoundsOf(String tabId) {
@@ -667,6 +711,13 @@ public final class TabStrip extends JComponent implements Accessible {
         return new Rectangle(x, TOP_PADDING, BUTTON_WIDTH, TAB_HEIGHT);
     }
 
+    /** The place of a tab's icon with a few pixels around it. */
+    private static Rectangle runStateBounds(TabBox box) {
+        return new Rectangle(box.bounds().x + TAB_PADDING_LEFT - RUN_STATE_MARGIN,
+                box.bounds().y + (TAB_HEIGHT - ICON_SIZE) / 2 - RUN_STATE_MARGIN,
+                ICON_SIZE + 2 * RUN_STATE_MARGIN, ICON_SIZE + 2 * RUN_STATE_MARGIN);
+    }
+
     private Hit hit(Point point) {
         if (overflowing) {
             if (buttonBounds(0).contains(point)) {
@@ -697,6 +748,10 @@ public final class TabStrip extends JComponent implements Accessible {
             if (box.badge().filter(badge -> badge.contains(point)).isPresent()) {
                 return new BadgeHit(box);
             }
+            Optional<TabRunState> runState = shownRunState(box.tab());
+            if (runState.isPresent() && runStateBounds(box).contains(point)) {
+                return new RunStateHit(box, runState.get());
+            }
             return new TabHit(box);
         }
         return new Nothing();
@@ -712,6 +767,7 @@ public final class TabStrip extends JComponent implements Accessible {
     public String getToolTipText(MouseEvent event) {
         return switch (hit(event.getPoint())) {
             case TabHit tabHit -> tooltipOf(tabHit.box().tab());
+            case RunStateHit runStateHit -> runStateHit.shown().tooltip();
             case CloseHit closeHit -> tooltipOf(closeHit.box().tab());
             case BadgeHit badgeHit -> tooltipOf(badgeHit.box().tab());
             case ListButton listButton -> Messages.text("tab.list");
@@ -927,6 +983,7 @@ public final class TabStrip extends JComponent implements Accessible {
                 return;
             }
             switch (released) {
+                case RunStateHit runStateHit -> runStateListener.accept(runStateHit.box().tab());
                 case CloseHit closeHit -> closeListener.accept(closeHit.box().tab().id());
                 case BadgeHit badgeHit -> foldListener.accept(badgeHit.box().tab().document());
                 case ScrollLeft left -> scrollBy(-SCROLL_STEP);
@@ -954,10 +1011,13 @@ public final class TabStrip extends JComponent implements Accessible {
             Hit hit = hit(event.getPoint());
             String tabId = tabOf(hit).map(TabStripModel.Tab::id).orElse(null);
             boolean close = hit instanceof CloseHit;
+            boolean overRunState = hit instanceof RunStateHit;
             boolean overNewTab = hit instanceof NewTabButton;
-            if (!Objects.equals(tabId, hoveredTabId) || close != hoveredClose || overNewTab != hoveredNewTab) {
+            if (!Objects.equals(tabId, hoveredTabId) || close != hoveredClose || overRunState != hoveredRunState
+                    || overNewTab != hoveredNewTab) {
                 hoveredTabId = tabId;
                 hoveredClose = close;
+                hoveredRunState = overRunState;
                 hoveredNewTab = overNewTab;
                 repaint();
             }
@@ -968,6 +1028,7 @@ public final class TabStrip extends JComponent implements Accessible {
             if (hoveredTabId != null || hoveredNewTab) {
                 hoveredTabId = null;
                 hoveredClose = false;
+                hoveredRunState = false;
                 hoveredNewTab = false;
                 repaint();
             }
@@ -977,6 +1038,7 @@ public final class TabStrip extends JComponent implements Accessible {
     private static Optional<TabStripModel.Tab> tabOf(Hit hit) {
         return switch (hit) {
             case TabHit tabHit -> Optional.of(tabHit.box().tab());
+            case RunStateHit runStateHit -> Optional.of(runStateHit.box().tab());
             case CloseHit closeHit -> Optional.of(closeHit.box().tab());
             case BadgeHit badgeHit -> Optional.of(badgeHit.box().tab());
             default -> Optional.empty();
@@ -1069,14 +1131,7 @@ public final class TabStrip extends JComponent implements Accessible {
         Color text = active ? textColor() : mutedText();
         int iconX = bounds.x + TAB_PADDING_LEFT;
         int middle = bounds.y + bounds.height / 2;
-        Optional<TabMark> mark = shownMark(tab);
-        if (mark.isPresent()) {
-            paintRobot(graphics, mark.get(), iconX, middle);
-        } else if (tab.isMain()) {
-            paintDocumentIcon(graphics, iconX, middle, text);
-        } else {
-            paintChipIcon(graphics, iconX, middle, group);
-        }
+        paintIcon(graphics, box, iconX, middle, active);
         Graphics2D titleGraphics = (Graphics2D) graphics.create();
         try {
             titleGraphics.setFont(active ? activeTitleFont() : tabFont());
@@ -1086,6 +1141,27 @@ public final class TabStrip extends JComponent implements Accessible {
         }
         box.badge().ifPresent(badge -> paintBadge(graphics, badge, group, model.group(tab.document())));
         paintClose(graphics, box.close(), tab.id().equals(hoveredTabId) && hoveredClose, text);
+    }
+
+    /** The AI's robot, else what the simulation does, else a document for a circuit and a chip for a component. */
+    private void paintIcon(Graphics2D graphics, TabBox box, int x, int middle, boolean active) {
+        TabStripModel.Tab tab = box.tab();
+        Optional<TabMark> mark = shownMark(tab);
+        Optional<TabRunState> runState = shownRunState(tab);
+        if (mark.isPresent()) {
+            paintRobot(graphics, mark.get(), x, middle);
+        } else if (runState.isPresent()) {
+            if (hoveredRunState && tab.id().equals(hoveredTabId)) {
+                Rectangle place = runStateBounds(box);
+                graphics.setColor(border());
+                graphics.fillRoundRect(place.x, place.y, place.width, place.height, 4, 4);
+            }
+            runStateIcons.get(runState.get().state()).paintIcon(this, graphics, x, middle - ICON_SIZE / 2);
+        } else if (tab.isMain()) {
+            paintDocumentIcon(graphics, x, middle, active ? textColor() : mutedText());
+        } else {
+            paintChipIcon(graphics, x, middle, GroupColors.colorOf(tab.document()));
+        }
     }
 
     /**

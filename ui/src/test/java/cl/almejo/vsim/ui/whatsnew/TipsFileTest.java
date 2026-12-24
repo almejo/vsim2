@@ -374,4 +374,17 @@ class TipsFileTest {
                 .isEqualTo("Avanza de a una instrucción");
         assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.instructionStep.text")).isNotBlank();
     }
+
+    @Test
+    void theCircuitThatGoesOnAloneHasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("runs-alone")).findFirst()
+                .orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("runs-alone.vsim");
+        assertPictureLoads("runs-alone.vsim");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.runsAlone.title"))
+                .isEqualTo("Un circuito que sigue solo");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.runsAlone.text")).isNotBlank();
+    }
 }
