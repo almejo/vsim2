@@ -18,6 +18,13 @@ import java.util.Optional;
  */
 public final class RiscvCorePainter implements CpuButtonsPainter {
 
+    private static final IconDrawing ICON = ChipIcon.named("RV", "32");
+
+    @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(ICON);
+    }
+
     @Override
     public Optional<Rectangle2D> buttonsRow(ComponentType type, Map<String, Object> parameters, double faceWidth,
                                             double faceHeight) {
