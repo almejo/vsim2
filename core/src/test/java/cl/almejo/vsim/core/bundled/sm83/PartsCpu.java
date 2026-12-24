@@ -44,7 +44,7 @@ final class PartsCpu {
         addPins(builder, Sheet.CPU, true);
         addOwnSignals(builder);
         List<DefinitionBundle> sheets = List.of(emptyControl(), empty(Sheet.REGISTERS), empty(Sheet.ADDRESSES),
-                empty(Sheet.INTERRUPTS), empty(Sheet.ALU), empty(Sheet.BUS_PORT));
+                empty(Sheet.INTERRUPTS), AluSheet.bundle(), empty(Sheet.BUS_PORT));
         List<Sheet> places = List.of(Sheet.CONTROL, Sheet.REGISTERS, Sheet.ADDRESSES, Sheet.INTERRUPTS, Sheet.ALU,
                 Sheet.BUS_PORT);
         for (int index = 0; index < places.size(); index++) {
