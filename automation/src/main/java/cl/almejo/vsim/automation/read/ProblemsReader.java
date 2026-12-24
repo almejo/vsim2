@@ -4,13 +4,9 @@ import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.io.LibraryProblem;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.DisplayBusOverride;
+import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
-import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
-import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
-import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
-import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
-import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
 import cl.almejo.vsim.core.simulation.MachineProblem;
@@ -55,11 +51,7 @@ public final class ProblemsReader {
             case LinkedFileProblem linkedFile -> "LINKED_FILE_" + linkedFile.kind().name();
             case ConnectivityProblem connectivity -> ConnectivityProblemViews.kindOf(connectivity.cause());
             case MachineProblem machine -> MachineProblemViews.kindOf(machine);
-            case GameBoyCoreProblem core -> GameBoyCoreProblemViews.kindOf(core);
-            case GameBoyVideoProblem video -> GameBoyVideoProblemViews.kindOf(video);
-            case GameBoySystemProblem system -> GameBoySystemProblemViews.kindOf(system);
-            case GameBoyCartridgeProblem cartridge -> GameBoyCartridgeProblemViews.kindOf(cartridge);
-            case GameBoySoundProblem sound -> GameBoySoundProblemViews.kindOf(sound);
+            case GameBoyPartProblem part -> GameBoyProblemViews.kindOf(part);
         };
     }
 
@@ -99,11 +91,7 @@ public final class ProblemsReader {
             }
             case ConnectivityProblem connectivity -> ConnectivityProblemViews.view(source, connectivity);
             case MachineProblem machine -> MachineProblemViews.view(source, machine);
-            case GameBoyCoreProblem core -> GameBoyCoreProblemViews.view(source, core);
-            case GameBoyVideoProblem video -> GameBoyVideoProblemViews.view(source, video);
-            case GameBoySystemProblem system -> GameBoySystemProblemViews.view(source, system);
-            case GameBoyCartridgeProblem cartridge -> GameBoyCartridgeProblemViews.view(source, cartridge);
-            case GameBoySoundProblem sound -> GameBoySoundProblemViews.view(source, sound);
+            case GameBoyPartProblem part -> GameBoyProblemViews.view(source, part);
         };
     }
 

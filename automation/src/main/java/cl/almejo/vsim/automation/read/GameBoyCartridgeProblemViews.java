@@ -3,22 +3,12 @@ package cl.almejo.vsim.automation.read;
 import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 
 /**
- * A «Cartucho Game Boy» row of the Problemas list for the AI: kind {@code GAME_BOY_CARTRIDGE_<CAUSE>}, a warning
- * pointed at the part, with an English sentence.
+ * The English sentence the AI reads for a «Cartucho Game Boy» problem; its kind and its row come from
+ * {@link GameBoyProblemViews}.
  */
 public final class GameBoyCartridgeProblemViews {
 
     private GameBoyCartridgeProblemViews() {
-    }
-
-    static String kindOf(GameBoyCartridgeProblem problem) {
-        return "GAME_BOY_CARTRIDGE_" + problem.cause().name();
-    }
-
-    static ProblemView view(ReadSource source, GameBoyCartridgeProblem problem) {
-        ProblemReferences references = new ProblemReferences(source);
-        references.element(problem.componentId());
-        return references.view(kindOf(problem), problem.isWarning(), problem.netId(), sentence(problem));
     }
 
     /** What the AI reads about the warning. */

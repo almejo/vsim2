@@ -16,7 +16,7 @@ public record GameBoySoundProblem(String netId, String componentId, Cause cause)
         implements GameBoyPartProblem {
 
     /** The start of every problem's key. */
-    public static final String PREFIX = "game-boy-sound:";
+    public static final String PREFIX = GameBoyBlock.SOUND.prefix();
 
     /** Which input is not a 0 or a 1. */
     public enum Cause {
@@ -41,8 +41,13 @@ public record GameBoySoundProblem(String netId, String componentId, Cause cause)
         return true;
     }
 
+    @Override
+    public GameBoyBlock block() {
+        return GameBoyBlock.SOUND;
+    }
+
     /** The problem {@code cause} of part {@code componentId}. */
     public static GameBoySoundProblem of(String componentId, Cause cause) {
-        return new GameBoySoundProblem(PREFIX + componentId + ":" + cause.name(), componentId, cause);
+        return new GameBoySoundProblem(GameBoyBlock.SOUND.key(componentId, cause), componentId, cause);
     }
 }
