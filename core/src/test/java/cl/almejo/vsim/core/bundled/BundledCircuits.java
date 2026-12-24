@@ -49,6 +49,7 @@ public final class BundledCircuits {
         builders.put("marquee", MatrixExamples::marquee);
         builders.put("cpu-que-saluda", GameBoyExamples::greetingCpu);
         builders.put("game-boy", GameBoyConsoleExample::console);
+        builders.put("game-boy-dmg-cpu", GameBoyDmgCpuExample::console);
         builders.put("computador-6502", Cpu6502Example::computer);
         builders.put("semaforo", StateMachineExamples::semaforo);
         builders.put("detector-de-secuencia", StateMachineExamples::sequenceDetector);

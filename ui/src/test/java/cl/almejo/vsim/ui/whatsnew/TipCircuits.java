@@ -110,6 +110,7 @@ final class TipCircuits {
         builders.put("game-boy-core.vsim", TipCircuits::gameBoyCore);
         builders.put("instruction-step.vsim", TipCircuits::instructionStep);
         builders.put("cpu-6502.vsim", TipCircuits::cpu6502);
+        builders.put("dmg-cpu.vsim", TipCircuits::dmgCpu);
         return builders;
     }
 
@@ -841,6 +842,15 @@ final class TipCircuits {
     private static CircuitDocument instructionStep() {
         return coreRunning("Avanza de a una instrucción", "@0 3C 47 18 FC",
                 "Prueba: pausa con ⏸ y avanza con ▶| en el núcleo, de a una instrucción");
+    }
+
+    /** «Un Game Boy con una sola pieza»: the DMG-CPU with its clock, the four blocks in the rows of its face. */
+    private static CircuitDocument dmgCpu() {
+        Builder builder = new Builder("Un Game Boy con una sola pieza");
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(6, 6), 0, NO_PARAMETERS, "Reloj");
+        builder.placeByPin(StandardComponentTypes.DMG_CPU, new GridPoint(10, 6), 0, NO_PARAMETERS, "");
+        builder.wire(6, 6, 10, 6);
+        return builder.document;
     }
 
     /** A Núcleo Game Boy running the ROM's {@code program} on one clock. */

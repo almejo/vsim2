@@ -176,6 +176,21 @@ class TipsFileTest {
     }
 
     @Test
+    void theDmgCpuHasATipThatShowsTheChipAndNamesItsExample() {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("dmg-cpu"))
+                .findFirst().orElseThrow(() -> new AssertionError("no tip «dmg-cpu»"));
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("dmg-cpu.vsim");
+        assertThat(tip.trial()).isEmpty();
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.dmgCpu.title"))
+                .isEqualTo("Un Game Boy con una sola pieza");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.dmgCpu.text"))
+                .contains("Game Boy con DMG-CPU");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.dmgCpu.text")).contains("Game Boy with DMG-CPU");
+    }
+
+    @Test
     void theMinimapHasACircuitTipThatNamesItsMenuItem() {
         Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("minimap"))
                 .findFirst().orElseThrow();
