@@ -135,6 +135,9 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
      * before the instruction that follows, so the cycle the next edge runs is announced again in this very settle. At
      * any other moment it waits for the next edge: a circuit of its own that clears the request with IACK does not take
      * back the interrupt that IACK says is being served.
+     *
+     * <p>So the Sistema has to be joined to IRQ directly: with a gate between them the change comes later than the
+     * outputs of the edge, and an interrupt asked for by writing IF is served one instruction late.
      */
     private void interruptsChanged(BehaviorContext context) {
         int interrupts = requested(context);

@@ -5,6 +5,8 @@ import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -305,6 +307,22 @@ class GameBoyCoreBusTest {
 
         rig.set("irq", Value.of(5, 0));
 
+        assertThat(servedAfter(rig, 1)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void anInterruptAndADmaThatComeTogetherWithTheOutputsOfAnEdgeBothCount(boolean interruptFirst) {
+        GameBoyRig rig = oneUnitAfterTheEdge(0);
+        if (interruptFirst) {
+            rig.engine().setInput("irq", Value.of(5, 1));
+            rig.set("dma", Value.ONE);
+        } else {
+            rig.engine().setInput("dma", Value.ONE);
+            rig.set("irq", Value.of(5, 1));
+        }
+
+        assertThat(rig.shown().busReleased()).as("the bus is the video's").isTrue();
         assertThat(servedAfter(rig, 1)).isEqualTo(1);
     }
 
