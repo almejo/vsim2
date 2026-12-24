@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.window.tabs;
 
+import cl.almejo.vsim.ui.background.CircuitState;
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
@@ -134,6 +135,66 @@ class TabStripTest {
         mouse(MouseEvent.MOUSE_PRESSED, x, y, 1, MouseEvent.BUTTON1, InputEvent.BUTTON1_DOWN_MASK);
         mouse(MouseEvent.MOUSE_RELEASED, x, y, 1, MouseEvent.BUTTON1, 0);
         assertThat(toggled).containsExactly(PROCESSOR);
+    }
+
+    private void showRunState(TabRunState shown, List<String> clicked) {
+        strip.setRunStates(tab -> tab.isMain() ? Optional.of(shown) : Optional.empty(), tab -> clicked.add(tab.id()));
+    }
+
+    private String tooltipAt(Rectangle place) {
+        return strip.getToolTipText(new MouseEvent(strip, MouseEvent.MOUSE_MOVED, 0, 0, place.x + place.width / 2,
+                place.y + place.height / 2, 0, false));
+    }
+
+    @Test
+    void theIconOfTheSimulationSaysWhatItDoesAndWhatAClickChanges() {
+        Map<TabRunState, String> tooltips = Map.of(
+                new TabRunState(CircuitState.RUNNING, true), "Corriendo · clic: pausar",
+                new TabRunState(CircuitState.RUNNING, false), "Corriendo en segundo plano · clic: pausar",
+                new TabRunState(CircuitState.PAUSED, true), "En pausa · clic: iniciar",
+                new TabRunState(CircuitState.PAUSED, false), "En pausa · clic: iniciar en segundo plano",
+                new TabRunState(CircuitState.HELD, false),
+                "En pausa porque no se ve; sigue al volver · clic: seguir en segundo plano");
+        Rectangle before = bounds("counter");
+        tooltips.forEach((shown, tooltip) -> {
+            showRunState(shown, new ArrayList<>());
+            strip.doLayout();
+            assertThat(tooltipAt(strip.runStateBoundsOf("counter").orElseThrow())).isEqualTo(tooltip);
+            assertThat(bounds("counter")).as("the same width in every state").isEqualTo(before);
+        });
+        assertThat(strip.runStateBoundsOf("ram")).as("a component tab keeps its chip").isEmpty();
+    }
+
+    @Test
+    void aClickOnTheIconOfTheSimulationNeitherActivatesNorFoldsNorDragsTheTab() {
+        List<String> clicked = new ArrayList<>();
+        List<Object> others = new ArrayList<>();
+        showRunState(new TabRunState(CircuitState.RUNNING, false), clicked);
+        strip.onActivate(others::add);
+        strip.onFoldToggle(others::add);
+        strip.onGroupDropped(others::add);
+        Rectangle icon = strip.runStateBoundsOf("lrv").orElseThrow();
+        int x = icon.x + icon.width / 2;
+        int y = icon.y + icon.height / 2;
+
+        mouse(MouseEvent.MOUSE_PRESSED, x, y, 1, MouseEvent.BUTTON1, InputEvent.BUTTON1_DOWN_MASK);
+        mouse(MouseEvent.MOUSE_RELEASED, x, y, 1, MouseEvent.BUTTON1, 0);
+        assertThat(clicked).containsExactly("lrv");
+
+        mouse(MouseEvent.MOUSE_CLICKED, x, y, 2, MouseEvent.BUTTON1, 0);
+        mouse(MouseEvent.MOUSE_PRESSED, x, y, 1, MouseEvent.BUTTON1, InputEvent.BUTTON1_DOWN_MASK);
+        mouse(MouseEvent.MOUSE_DRAGGED, x + 100, y, 0, MouseEvent.NOBUTTON, InputEvent.BUTTON1_DOWN_MASK);
+        mouse(MouseEvent.MOUSE_RELEASED, x + 100, y, 1, MouseEvent.BUTTON1, 0);
+        assertThat(clicked).containsExactly("lrv");
+        assertThat(others).isEmpty();
+    }
+
+    @Test
+    void theRobotTakesThePlaceOfTheIconOfTheSimulation() {
+        showRunState(new TabRunState(CircuitState.RUNNING, true), new ArrayList<>());
+        strip.setMarks(tab -> Optional.of(new TabMark(TabMark.Phase.WORKING, Optional.empty())));
+
+        assertThat(strip.runStateBoundsOf("lrv")).isEmpty();
     }
 
     @Test

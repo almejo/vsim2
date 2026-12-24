@@ -253,7 +253,8 @@ class ApplicationExtensionsTest {
                     "Avanzar al próximo flanco de reloj", "Avanzar un ciclo de reloj",
                     "Avanzar hasta que cambie", "Guardar historia para volver atrás",
                     "Retroceder al evento anterior", "Retroceder al flanco anterior", "Retroceder un ciclo de reloj",
-                    "Retroceder hasta que cambie", "---", "Pausar al detectar cortocircuito");
+                    "Retroceder hasta que cambie", "---", "Pausar al detectar cortocircuito", "---",
+                    "Seguir simulando en segundo plano");
             assertThat(view.shortcutActions().get("simulation.advance").getValue(Action.ACCELERATOR_KEY))
                     .isEqualTo(KeyStroke.getKeyStroke(KeyEvent.VK_F7, 0));
             assertThat(view.shortcutActions().get("simulation.advanceToClockEdge").getValue(Action.ACCELERATOR_KEY))

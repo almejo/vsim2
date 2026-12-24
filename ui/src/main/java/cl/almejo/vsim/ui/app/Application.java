@@ -31,8 +31,10 @@ import cl.almejo.vsim.ui.ai.present.PresentationControls;
 import cl.almejo.vsim.ui.ai.present.PresentationEvents;
 import cl.almejo.vsim.ui.ai.present.PresentationExtension;
 import cl.almejo.vsim.ui.appearance.AppearanceExtension;
+import cl.almejo.vsim.ui.background.AiCircuits;
 import cl.almejo.vsim.ui.background.BackgroundCircuits;
 import cl.almejo.vsim.ui.background.BackgroundExtension;
+import cl.almejo.vsim.ui.canvas.FrameTicker;
 import cl.almejo.vsim.ui.examples.ExamplesFeature;
 import cl.almejo.vsim.ui.logisim.LogisimExportExtension;
 import cl.almejo.vsim.ui.logisim.LogisimImportExtension;
@@ -170,6 +172,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class Application {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Application.class);
+    /** How often the tabs look at whether their circuits run: soon enough to answer a click. */
+    private static final int RUN_STATE_MILLISECONDS = 100;
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
     /** Every way of opening a circuit file goes through it, so a file that cannot be read is explained to the user. */
@@ -210,6 +214,10 @@ public final class Application {
     private final Map<CircuitWindow, AppPreferences> windowPreferences = new WeakHashMap<>();
     /** Where the AI works now: the robot on the tabs of every window (fix round D, item 5n). */
     private final AiPlaceMarks placeMarks = new AiPlaceMarks();
+    /** Which open circuits simulate: the ones in view and those with another reason to. */
+    private final BackgroundCircuits background;
+    /** Keeps the circuits the AI works on simulating while they are out of view. */
+    private final AiCircuits aiCircuits;
     /** What «Reabrir pestaña cerrada» brings back, for every window; empty at every start (card «ctrl-t»). */
     private final ClosedTabs closedTabs = new ClosedTabs();
 
@@ -219,10 +227,10 @@ public final class Application {
         // Where each document's print sheets are anchored while some view shows them; one for the whole application.
         SheetAnchors sheetAnchors = new SheetAnchors();
         this.preferences = preferences;
-        BackgroundCircuits background = new BackgroundCircuits(preferences::simulatesEveryOpenCircuit,
-                windows::documents, SwingUtilities::invokeLater);
-        preferences.addListener(background::refresh); // both live as long as the application
-        windows.addChangeListener(background::refresh);
+        this.background = new BackgroundCircuits(preferences::simulatesEveryOpenCircuit, windows::documents,
+                SwingUtilities::invokeLater);
+        this.aiCircuits = new AiCircuits(background, Delay.swing());
+        followBackgroundCircuits();
         this.libraryService = new LibraryService(preferences, library, registry);
         this.proposals = new PreferenceProposals(preferences);
         this.automationHost = new EditorAutomationHost(windows::documents,
@@ -258,6 +266,22 @@ public final class Application {
         tellFailedCopies();
     }
 
+    /** Keeps {@link #background} up to date with the preference, the open circuits and what each one's engine does. */
+    private void followBackgroundCircuits() {
+        preferences.addListener(background::refresh); // both live as long as the application
+        windows.addChangeListener(background::refresh);
+        FrameTicker ticker = FrameTicker.swing(RUN_STATE_MILLISECONDS);
+        windows.addChangeListener(() -> watchRunStates(ticker));
+    }
+
+    private void watchRunStates(FrameTicker ticker) {
+        if (windows.isEmpty()) {
+            ticker.stop();
+        } else if (!ticker.isRunning()) {
+            ticker.start(background::tellStarts);
+        }
+    }
+
     /** What the AI server does with the work that waits in the host when it stops and when it starts again. */
     private AiServerService.QueuedWork queuedWork() {
         return new AiServerService.QueuedWork() {
@@ -288,19 +312,24 @@ public final class Application {
             @Override
             public void taskStarted(TaskInfo task) {
                 placeMarks.taskStarted(task);
+                aiCircuits.taskStarted(task);
             }
 
             @Override
             public void taskEnded(TaskInfo task, Set<String> changedElementIds) {
                 placeMarks.taskEnded(task);
+                aiCircuits.taskEnded(task);
             }
 
             @Override
             public void taskStopped(TaskInfo task) {
                 placeMarks.taskEnded(task);
+                aiCircuits.taskEnded(task);
             }
         });
-        automationHost.addPlaceListener(placeMarks::touched); // lives as long as the application
+        automationHost.addPlaceListener(placeMarks::touched); // these live as long as the application
+        automationHost.addPlaceListener((circuitId, circuit, place) -> aiCircuits.touched(circuitId, circuit));
+        automationHost.setRunsOnlyForTheAi(background::runsOnlyForTheAi);
     }
 
     /** The status bars say when a recovery copy can not be made or written, and when it can again. */
@@ -355,7 +384,6 @@ public final class Application {
         // M6: waveforms before ActionIcons, recents after PreferencesFeature, shortcuts last. M6.1: the steps and
         // the truth table before ActionIcons, the examples after RecentFilesFeature (its submenu goes after
         // «Recientes»).
-        editorExtensions.add(new BackgroundExtension(shared.background())); // which circuits are in view
         editorExtensions.add(new CircuitTreeExtension()); // the circuit tree above the palette
         editorExtensions.add(new TemplatesExtension(libraryService, libraryDialogs));
         editorExtensions.add(new AppearanceExtension(libraryService, libraryDialogs));
@@ -424,6 +452,8 @@ public final class Application {
         editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
         editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
         editorExtensions.add(new TerminalExtension(shared.background())); // windows, menus, sounds
+        // which circuits are in view; its item ends Simulación, after every step's
+        editorExtensions.add(new BackgroundExtension(shared.background()));
         // «Modo presentación»: last in Ver and at the end of the toolbar, before the icons and shortcuts
         editorExtensions.add(new FullScreenExtension());
         editorExtensions.add(new ActionIcons());
@@ -807,6 +837,11 @@ public final class Application {
     /** The Ventana list and «▾»: every tab of every window, grouped by window; {@code current}'s active tab checked. */
     public List<WindowMenu.Entry> windowEntries(CircuitWindow current) {
         return windows.menuEntries(window -> window.tabEntries(window == current, () -> focus(window)));
+    }
+
+    /** Which open circuits simulate, for the tabs of every window. */
+    public BackgroundCircuits backgroundCircuits() {
+        return background;
     }
 
     /** Where the AI works now, for the tabs of every window. */

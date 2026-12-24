@@ -53,6 +53,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -64,6 +65,10 @@ final class SimulationHostSupport {
 
     private static final Set<String> INPUT_TYPES = Set.of(StandardComponentTypes.SWITCH,
             StandardComponentTypes.PUSH_BUTTON, StandardComponentTypes.GAME_PAD, StandardComponentTypes.INPUT_PIN);
+
+    /** What a receipt says of a running circuit that nobody but the AI keeps going. */
+    private static final String STOPS_LATER = "No tab of this circuit is in view, so it runs only for you: it stops one "
+            + "minute after your last call on it, or when your task ends, and goes on when the user opens its tab";
 
     /** A request handed to the simulation thread, with what the receipt needs to be written. */
     private record Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,
@@ -86,6 +91,7 @@ final class SimulationHostSupport {
     private final Executor editorThread;
     private final EditorQueue queue;
     private final Supplier<HistoryLimits> historyLimits;
+    private final Predicate<OpenDocument> runsOnlyForTheAi;
 
     /**
      * @param documents         the open circuit with that id, empty when there is none; called on the EDT
@@ -93,9 +99,12 @@ final class SimulationHostSupport {
      * @param queue             refuses the jobs still waiting for the EDT once the AI is turned off
      * @param historyLimits     the user's limits for the history (Preferencias): the AI switches the history on with
      *                          them and cannot change them
+     * @param runsOnlyForTheAi  whether a circuit out of view stops once the AI leaves it
      */
     SimulationHostSupport(Function<DocumentId, Optional<OpenDocument>> documents, Executor editorThread,
-                          EditorQueue queue, Supplier<HistoryLimits> historyLimits) {
+                          EditorQueue queue, Supplier<HistoryLimits> historyLimits,
+                          Predicate<OpenDocument> runsOnlyForTheAi) {
+        this.runsOnlyForTheAi = Objects.requireNonNull(runsOnlyForTheAi, "runsOnlyForTheAi");
         this.historyLimits = Objects.requireNonNull(historyLimits, "historyLimits");
         this.documents = Objects.requireNonNull(documents, "documents");
         this.editorThread = Objects.requireNonNull(editorThread, "editorThread");
@@ -174,7 +183,9 @@ final class SimulationHostSupport {
             // startSimulation waited for the wire change too: it is complete already
             Optional<SimulationReceipt.WireChange> wireChange = pending.started().wireChange()
                     .getNow(Optional.empty());
-            result.complete(wireChange.map(withHistory::withWireChange).orElse(withHistory));
+            SimulationReceipt complete = wireChange.map(withHistory::withWireChange).orElse(withHistory);
+            boolean stopsLater = complete.running() && runsOnlyForTheAi.test(pending.document());
+            result.complete(stopsLater ? complete.withBackground(STOPS_LATER) : complete);
         } catch (RuntimeException exception) {
             result.completeExceptionally(exception);
         }

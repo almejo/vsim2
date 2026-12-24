@@ -67,6 +67,7 @@ class MachineActionWalkTest {
             "simulation.start", "simulation.pause", "simulation.startOrPause", "simulation.restart",
             "simulation.step", "simulation.stepSize",
             "simulation.keepHistory", // the machine tab's own circuit may keep a history like any other
+            "simulation.keepRunning", // and so may keep simulating out of view
             "window.newView", "window.newWindow", "window.nextTab", "window.previousTab", "window.closeTab",
             "window.closeComponents", "window.closeWindow", "window.moveGroup", "window.foldGroup",
             "window.newEmptyTab", "window.reopenClosedTab");

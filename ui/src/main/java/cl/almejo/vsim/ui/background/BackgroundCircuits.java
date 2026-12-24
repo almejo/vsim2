@@ -31,19 +31,27 @@ public final class BackgroundCircuits {
         private boolean open;
         private boolean forgotten;
         private boolean held;
-        private Told told = new Told(false, false, false);
+        private Told told = new Told(CircuitState.RUNNING, false, false);
 
         private Entry(OpenDocument circuit) {
             this.circuit = circuit;
         }
 
+        /** A hold does not hide a pause: that circuit stays still when it is seen again. */
+        private CircuitState state() {
+            if (!circuit.latestSnapshot().running()) {
+                return CircuitState.PAUSED;
+            }
+            return held ? CircuitState.HELD : CircuitState.RUNNING;
+        }
+
         private Told now() {
-            return new Told(held, reasons.containsKey(Reason.IN_VIEW), kept);
+            return new Told(state(), reasons.containsKey(Reason.IN_VIEW), kept);
         }
     }
 
     /** What the listeners were last told of a circuit. */
-    private record Told(boolean held, boolean inView, boolean kept) {
+    private record Told(CircuitState state, boolean inView, boolean kept) {
     }
 
     private final BooleanSupplier everyCircuitRuns;
@@ -51,6 +59,7 @@ public final class BackgroundCircuits {
     private final Executor later;
     private final Map<OpenDocument, Entry> entries = new HashMap<>();
     private final Listeners<Runnable> listeners = new Listeners<>();
+    private boolean toldEveryCircuitRuns;
 
     /**
      * @param everyCircuitRuns the preference «Simular todos los circuitos abiertos»; {@link #refresh} after it changes
@@ -67,7 +76,7 @@ public final class BackgroundCircuits {
 
     /** One that never holds anything, for views outside the application's windows. */
     public static BackgroundCircuits holdingNothing() {
-        return new BackgroundCircuits(() -> true, List::of, Runnable::run);
+        return new BackgroundCircuits(() -> false, List::of, Runnable::run);
     }
 
     /**
@@ -103,12 +112,36 @@ public final class BackgroundCircuits {
         }
         open.forEach(circuit -> entries.computeIfAbsent(circuit, Entry::new).open = true);
         List.copyOf(entries.values()).forEach(this::settle);
+        if (toldEveryCircuitRuns != everyCircuitRuns()) {
+            toldEveryCircuitRuns = everyCircuitRuns();
+            listeners.fire(Runnable::run);
+        }
+    }
+
+    /**
+     * Tells the listeners when a circuit started or paused since the last time: also one out of view, which may pause
+     * by itself and has no frames of its own. Called every so often while a window is open.
+     */
+    public void tellStarts() {
+        List.copyOf(entries.values()).forEach(this::tell);
+    }
+
+    /** The preference «Simular todos los circuitos abiertos». */
+    public boolean everyCircuitRuns() {
+        return everyCircuitRuns.getAsBoolean();
     }
 
     /** Whether a tab of the circuit of {@code place} is in view. */
     public boolean isInView(OpenDocument place) {
         Entry entry = entries.get(place.circuit());
         return entry != null && entry.reasons.containsKey(Reason.IN_VIEW);
+    }
+
+    /** Whether the circuit would stop as soon as the AI leaves it. */
+    public boolean runsOnlyForTheAi(OpenDocument place) {
+        Entry entry = entries.get(place.circuit());
+        return entry != null && entry.open && !entry.kept && !everyCircuitRuns()
+                && entry.reasons.keySet().equals(Set.of(Reason.AI));
     }
 
     /** Whether the user keeps the circuit going: «Seguir simulando en segundo plano». */
@@ -126,11 +159,8 @@ public final class BackgroundCircuits {
 
     public CircuitState stateOf(OpenDocument place) {
         OpenDocument circuit = place.circuit();
-        if (!circuit.latestSnapshot().running()) {
-            return CircuitState.PAUSED;
-        }
         Entry entry = entries.get(circuit);
-        return entry != null && entry.held ? CircuitState.HELD : CircuitState.RUNNING;
+        return (entry != null ? entry : new Entry(circuit)).state();
     }
 
     /**
@@ -157,14 +187,14 @@ public final class BackgroundCircuits {
         }
     }
 
-    /** {@code listener} runs when a circuit is held or let go, comes into view or leaves it, or is kept or not. */
+    /** {@code listener} runs when a circuit's state changes, or whether it is in view or kept, or the preference. */
     public Runnable addListener(Runnable listener) {
         return listeners.add(listener);
     }
 
     private boolean runsOnlyBecauseKept(OpenDocument circuit) {
         Entry entry = entries.get(circuit);
-        return entry != null && entry.kept && entry.reasons.isEmpty() && !everyCircuitRuns.getAsBoolean();
+        return entry != null && entry.kept && entry.reasons.isEmpty() && !everyCircuitRuns();
     }
 
     private void settle(Entry entry) {
@@ -175,11 +205,15 @@ public final class BackgroundCircuits {
             entries.remove(entry.circuit, entry); // its view closed before any window took it
             return;
         }
-        boolean held = entry.open && !entry.kept && entry.reasons.isEmpty() && !everyCircuitRuns.getAsBoolean();
+        boolean held = entry.open && !entry.kept && entry.reasons.isEmpty() && !everyCircuitRuns();
         if (held != entry.held) {
             entry.held = held;
             entry.circuit.setHeld(held);
         }
+        tell(entry);
+    }
+
+    private void tell(Entry entry) {
         Told now = entry.now();
         if (!now.equals(entry.told)) {
             entry.told = now;

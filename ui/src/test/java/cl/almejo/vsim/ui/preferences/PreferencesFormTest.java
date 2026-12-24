@@ -434,6 +434,17 @@ class PreferencesFormTest {
     }
 
     @Test
+    void simulatingEveryOpenCircuitIsOffAtFirstAndStoredAtOnce() {
+        PreferencesForm form = form();
+        assertThat(form.everyOpenCircuitBox().isSelected()).isFalse();
+
+        form.everyOpenCircuitBox().doClick();
+
+        assertThat(preferences.simulatesEveryOpenCircuit()).isTrue();
+        assertThat(form.simulation().filter("segundo plano")).isPositive();
+    }
+
+    @Test
     void theHistoryMemoryIsInMegabytesBetweenEightAndOneThousandTwentyFourAndStoredAtOnce() {
         PreferencesForm form = form();
         javax.swing.SpinnerNumberModel model = (javax.swing.SpinnerNumberModel) form.historyMegabytesSpinner()

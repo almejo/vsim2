@@ -1,11 +1,15 @@
 package cl.almejo.vsim.ui.background;
 
+import cl.almejo.vsim.ui.app.Teardown;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 
 import java.util.Objects;
 
-/** Tells {@link BackgroundCircuits} which circuits are in view: the ones with a tab in front. */
+/**
+ * Tells {@link BackgroundCircuits} which circuits are in view (the ones with a tab in front) and gives every view
+ * Simulación ▸ «Seguir simulando en segundo plano».
+ */
 public final class BackgroundExtension implements EditorExtension {
 
     private final BackgroundCircuits circuits;
@@ -17,7 +21,9 @@ public final class BackgroundExtension implements EditorExtension {
     @Override
     public Runnable install(EditorView view) {
         ViewReason reason = new ViewReason(() -> circuits.addReason(view.openDocument(), Reason.IN_VIEW));
-        return ShownOnScreen.watch(view, reason::shown);
+        Teardown teardown = new Teardown();
+        teardown.add(KeepRunningItem.install(view, circuits));
+        teardown.add(ShownOnScreen.watch(view, reason::shown));
+        return teardown::run;
     }
-
 }

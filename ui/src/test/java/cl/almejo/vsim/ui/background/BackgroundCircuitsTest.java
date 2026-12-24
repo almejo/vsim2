@@ -277,4 +277,19 @@ class BackgroundCircuitsTest {
 
         assertThat(told).containsExactly(CircuitState.RUNNING, CircuitState.HELD);
     }
+
+    @Test
+    void theListenersHearACircuitOutOfViewThatPausedByItself() {
+        openBehind();
+        circuits.keep(circuit, true);
+        List<CircuitState> told = new ArrayList<>();
+        circuits.addListener(() -> told.add(circuits.stateOf(circuit)));
+
+        circuit.pause();
+        awaitRunning(false);
+        circuits.tellStarts();
+        circuits.tellStarts();
+
+        assertThat(told).containsExactly(CircuitState.PAUSED);
+    }
 }
