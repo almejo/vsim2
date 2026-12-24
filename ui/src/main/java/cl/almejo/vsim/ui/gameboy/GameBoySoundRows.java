@@ -90,10 +90,10 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
     void addContent(Component component, PropertiesPanel.Rows rows) {
         rows.addSection(Messages.text(KEY + "section"));
         rows.addWide(face(component));
-        rows.addWide(sources.text().note(KEY + "note"));
+        rows.addWide(GameBoyWrappedText.note(KEY + "note"));
         rows.addSection(Messages.text(KEY + "listening"));
         rows.addWide(new Listen(component.id()));
-        rows.addWide(sources.text().note(KEY + "listeningNote"));
+        rows.addWide(GameBoyWrappedText.note(KEY + "listeningNote"));
         rows.addSection(Messages.text(KEY + "registers"));
         rows.addWide(new Details(component.id()));
         rows.addSection(Messages.text(KEY + "waveRam"));
@@ -241,7 +241,7 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
             for (int index = 0; index < GameBoySoundTexts.REGISTERS.length; index++) {
                 int address = GameBoySoundTexts.REGISTERS[index];
                 values.get(index).setText(GameBoySoundTexts.byteText(state.register(address)));
-                meanings.get(index).setText(sources.text().meaning(GameBoySoundTexts.meaning(address, state)));
+                meanings.get(index).setText(GameBoyWrappedText.meaning(GameBoySoundTexts.meaning(address, state)));
             }
         }
 

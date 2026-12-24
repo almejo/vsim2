@@ -69,7 +69,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         if (!component.typeId().equals(StandardComponentTypes.GAME_BOY_SYSTEM)) {
             return;
         }
-        addContent(component, rows, () -> sources.text().note("gameBoySystem.inspector.interruptEnable"));
+        addContent(component, rows, () -> GameBoyWrappedText.note("gameBoySystem.inspector.interruptEnable"));
     }
 
     /**
@@ -79,7 +79,7 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
     void addContent(Component component, PropertiesPanel.Rows rows, Supplier<java.awt.Component> interruptEnable) {
         rows.addSection(Messages.text("gameBoySystem.inspector.section"));
         rows.addWide(face(component));
-        rows.addWide(sources.text().note("gameBoySystem.inspector.note"));
+        rows.addWide(GameBoyWrappedText.note("gameBoySystem.inspector.note"));
         rows.addSection(Messages.text("gameBoySystem.inspector.registers"));
         rows.addWide(new Details(component.id()));
         rows.addWide(interruptEnable.get());
@@ -134,15 +134,16 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
             for (int index = 0; index < registers.length; index++) {
                 values.get(index).setText(GameBoySystemTexts.byteText(GameBoySystemTexts.value(registers[index],
                         shown)));
-                meanings.get(index).setText(sources.text().meaning(GameBoySystemTexts.meaning(registers[index],
+                meanings.get(index).setText(GameBoyWrappedText.meaning(GameBoySystemTexts.meaning(registers[index],
                         shown)));
             }
             Color raisedColor = sources.colors().wireOne();
             for (int bit = 0; bit < flagLabels.size(); bit++) {
                 boolean raised = (shown.registers().flags() >> bit & 1) != 0;
-                flagLabels.get(bit).setText(String.format("<html><font color='#%06X'>%s</font> %d %s: %s",
+                flagLabels.get(bit).setText(GameBoyWrappedText.line(String.format(
+                        "<font color='#%06X'>%s</font> %d %s: %s",
                         raisedColor.getRGB() & RGB_MASK, raised ? RAISED_DOT : LOWERED_DOT, bit,
-                        GameBoySystemTexts.flagName(bit), GameBoySystemTexts.flagMeaning(bit)));
+                        GameBoySystemTexts.flagName(bit), GameBoySystemTexts.flagMeaning(bit))));
             }
         }
     }

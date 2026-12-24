@@ -18,7 +18,6 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
-import java.awt.Insets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,7 +96,6 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
     private GameBoyInspectorTabs tabs(Component chip) {
         GameBoyInspectorTabs tabs = new GameBoyInspectorTabs();
         tabs.setName(TABS_NAME);
-        inOneRow(tabs);
         for (String block : BLOCKS) {
             Column column = new Column(TAB_PREFIX + block);
             addBlock(chip, block, column);
@@ -130,18 +128,11 @@ public final class DmgCpuRows implements PropertiesPanel.ComponentRows {
         return sources.showing(ofTheBlock);
     }
 
-    /** Four tabs in one row of a panel of the usual width: FlatLaf's least width and insets would wrap them. */
-    private static void inOneRow(JTabbedPane tabs) {
-        tabs.putClientProperty("JTabbedPane.minimumTabWidth", 0);
-        tabs.putClientProperty("JTabbedPane.tabInsets", new Insets(4, 6, 4, 6));
-    }
-
     /** The viewer chosen under «Video» («Registros», «Fichas»…) stays when the rows are built again. */
     private void rememberVideoViewer(JTabbedPane tabs, ElementId id) {
         JPanel video = (JPanel) tabs.getComponentAt(BLOCKS.indexOf(DmgCpuTypes.BLOCK_VIDEO));
         for (java.awt.Component child : video.getComponents()) {
             if (child instanceof JTabbedPane viewers) {
-                inOneRow(viewers);
                 viewers.setSelectedIndex(videoViewers.getOrDefault(id, 0));
                 viewers.addChangeListener(event -> videoViewers.put(id, viewers.getSelectedIndex()));
             }

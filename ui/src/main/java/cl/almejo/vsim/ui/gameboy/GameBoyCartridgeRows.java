@@ -79,7 +79,7 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
         ElementId id = component.id();
         rows.addSection(Messages.text("gameBoyCartridge.inspector.section"));
         rows.addWide(face(id));
-        rows.addWide(GameBoyWrappedText.IN_THE_PANEL.note("gameBoyCartridge.inspector.note"));
+        rows.addWide(GameBoyWrappedText.note("gameBoyCartridge.inspector.note"));
         rows.addSection(Messages.text("gameBoyCartridge.inspector.file"));
         rows.addWide(fileLine(component));
         rows.addSection(Messages.text("gameBoyCartridge.inspector.header"));
@@ -223,7 +223,7 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
             Shown shown = shown();
             removeAll();
             if (shown.controller() == Controller.NONE || shown.controller() == Controller.UNSUPPORTED) {
-                add(new JLabel(GameBoyWrappedText.IN_THE_PANEL.meaning(GameBoyCartridgeTexts.noRegisters(shown))), "span 3");
+                add(new JLabel(GameBoyWrappedText.meaning(GameBoyCartridgeTexts.noRegisters(shown))), "span 3");
             }
             List<JLabel> values = new ArrayList<>();
             List<JLabel> meanings = new ArrayList<>();
@@ -231,7 +231,7 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
                 RegisterTableRows.add(this, row.range(), row.name(), values, meanings);
                 values.getLast().setText(row.value() == RegisterRow.NO_VALUE ? NO_VALUE_TEXT
                         : GameBoyCoreTexts.hex(row.value(), BYTE_DIGITS));
-                meanings.getLast().setText(GameBoyWrappedText.IN_THE_PANEL.meaning(row.meaning()));
+                meanings.getLast().setText(GameBoyWrappedText.meaning(row.meaning()));
             }
             revalidate();
             repaint();

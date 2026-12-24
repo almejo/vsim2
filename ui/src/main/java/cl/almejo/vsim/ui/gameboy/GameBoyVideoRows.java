@@ -146,7 +146,7 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
                 labels[0].setText(row.address());
                 labels[1].setText(row.name());
                 labels[2].setText(row.value());
-                labels[3].setText(sources.text().cell(row.meaning()));
+                labels[3].setText(GameBoyWrappedText.cell(row.meaning()));
             }
         }
     }

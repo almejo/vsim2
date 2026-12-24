@@ -59,7 +59,7 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
     void addContent(Component component, PropertiesPanel.Rows rows, boolean highRam) {
         rows.addSection(Messages.text("gameBoyCore.inspector.section"));
         rows.addWide(face(component));
-        rows.addWide(sources.text().note("gameBoyCore.inspector.note"));
+        rows.addWide(GameBoyWrappedText.note("gameBoyCore.inspector.note"));
         if (highRam) {
             rows.addSection(Messages.text("gameBoyCore.inspector.highRam"));
             rows.addWide(new GameBoyCoreHighRamPanel(() -> sources.stateOf(component.id())));

@@ -15,31 +15,29 @@ import java.util.function.UnaryOperator;
  * Where the Game Boy parts' rows in Propiedades read from: the document (for a part's label), the colours in use each
  * time something is painted, and the simulation's state to show (a fixed one in a test). {@code block} takes from a
  * part's state the one the rows show: the whole of it for a loose part, the state of one of its blocks for a part that
- * has several inside (a «DMG-CPU»). {@code text} wraps the rows' texts to the room they have.
+ * has several inside (a «DMG-CPU»).
  */
 record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
-                         Function<OpenDocument, SimulationSnapshot> snapshots, UnaryOperator<VisibleState> block,
-                         GameBoyWrappedText text) {
+                         Function<OpenDocument, SimulationSnapshot> snapshots, UnaryOperator<VisibleState> block) {
 
     GameBoyRowSources {
         Objects.requireNonNull(openDocument, "openDocument");
         Objects.requireNonNull(scheme, "scheme");
         Objects.requireNonNull(snapshots, "snapshots");
         Objects.requireNonNull(block, "block");
-        Objects.requireNonNull(text, "text");
     }
 
-    /** Sources for rows that show the part's own state, as wide as the panel. */
+    /** Sources for rows that show the part's own state. */
     GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                       Function<OpenDocument, SimulationSnapshot> snapshots) {
-        this(openDocument, scheme, snapshots, UnaryOperator.identity(), GameBoyWrappedText.IN_THE_PANEL);
+        this(openDocument, scheme, snapshots, UnaryOperator.identity());
     }
 
     /**
-     * The same sources for the rows of one block inside a tab, whose state {@code ofTheBlock} takes out of the part's.
+     * The same sources for the rows of one block, whose state {@code ofTheBlock} takes out of the part's.
      */
     GameBoyRowSources showing(UnaryOperator<VisibleState> ofTheBlock) {
-        return new GameBoyRowSources(openDocument, scheme, snapshots, ofTheBlock, GameBoyWrappedText.IN_A_TAB);
+        return new GameBoyRowSources(openDocument, scheme, snapshots, ofTheBlock);
     }
 
     /** The colours in use now. */
