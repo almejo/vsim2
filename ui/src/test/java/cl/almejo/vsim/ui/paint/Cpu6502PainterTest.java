@@ -82,11 +82,19 @@ class Cpu6502PainterTest {
         Cpu6502State running = Cpu6502Samples.after(RESET + 1, PROGRAM);
         assertThat(texts(Cpu6502Samples.stopped())).contains("Detenida", "lectura sin respuesta en 8000");
         assertThat(texts(Cpu6502Samples.after(RESET + 5, 0xCB, 0xEA))).contains("WAI", "Esperando una interrupción",
-                "sigue con IRQB o NMIB en 0");
+                "sigue con IRQB en 0 o al bajar NMIB");
         assertThat(texts(Cpu6502Samples.after(RESET + 5, 0xDB, 0xEA))).contains("STP", "Parada (STP)",
                 "solo RESB en 0 la hace partir");
         assertThat(texts(Cpu6502Samples.withEveryNote(running))).contains("En pausa: RDY está en 0",
                 "repite RWB=1  8001", "bus suelto: BE en 0 · RDY sin definir · NMIB sin definir");
+    }
+
+    @Test
+    void aCycleDoneWithTheBusLetGoSaysThatItWasNotOnTheBus() {
+        Cpu6502State shown = Cpu6502Samples.after(RESET + 1, PROGRAM);
+        assertThat(texts(shown)).doesNotContain("no salió al bus");
+        assertThat(texts(new Cpu6502State(shown.state(), shown.changed(), shown.next(), false, true, false, List.of())))
+                .contains("RWB=1  8000 → A2", "no salió al bus");
     }
 
     @Test

@@ -30,6 +30,7 @@ public final class Cpu6502ProblemViews {
             case RESERVED_OPCODE -> "A 6502 CPU ran an opcode the W65C02S keeps for later" + where
                     + ": it does nothing, so the program is likely lost (the first one since the reset is listed)";
             case UNDEFINED_CLOCK -> "The PHI2 of a 6502 CPU is driven Z or in conflict: it is never a clock edge";
+            case LOOSE_CLOCK -> "The PHI2 of a 6502 CPU is joined to nothing: without a clock it does not run";
             case UNDEFINED_INPUT -> "The input " + problem.pin() + " of a 6502 CPU is not 0 or 1: it counts as 1";
             case LOOSE_INPUT -> "The input " + problem.pin() + " of a 6502 CPU is joined to nothing: it counts as 1;"
                     + " tie it to 1 as the real chip needs";

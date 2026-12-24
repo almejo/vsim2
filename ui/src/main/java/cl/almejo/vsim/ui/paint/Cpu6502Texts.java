@@ -12,8 +12,6 @@ import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 
 /**
  * The words the «CPU 6502 (W65C02S)» says about what it does and what is wrong with it, shared by its drawing, its
@@ -30,24 +28,22 @@ public final class Cpu6502Texts {
     private static final String ARROW = " → ";
     private static final String MINUS = "−";
     private static final String UNKNOWN_HIGH_BYTE = "··";
+    private static final int WORD_DIGITS = 4;
+    private static final int BYTE_DIGITS = 2;
     private static final int WHOLE_ADDRESS = 2;
     private static final int LOW_BYTE = 0xFF;
-    /** The instructions without an operand that work on the stack: their address, if any, comes from there. */
-    private static final Set<W65c02Operation> STACK_OPERATIONS = Set.of(W65c02Operation.PHA, W65c02Operation.PHP,
-            W65c02Operation.PHX, W65c02Operation.PHY, W65c02Operation.PLA, W65c02Operation.PLP, W65c02Operation.PLX,
-            W65c02Operation.PLY, W65c02Operation.RTS, W65c02Operation.RTI);
 
     private Cpu6502Texts() {
     }
 
     /** {@code value} as four hexadecimal digits: «8003». */
     static String word(int value) {
-        return String.format(Locale.ROOT, "%04X", value);
+        return GameBoyCoreTexts.hex(value, WORD_DIGITS);
     }
 
     /** {@code value} as two hexadecimal digits: «A9». */
     static String byteOf(int value) {
-        return String.format(Locale.ROOT, "%02X", value);
+        return GameBoyCoreTexts.hex(value, BYTE_DIGITS);
     }
 
     /** What the CPU is doing: the instruction as its program writes it, «Reinicio» or the interrupt it serves. */
@@ -80,7 +76,7 @@ public final class Cpu6502Texts {
         if (opcode.operation() == W65c02Operation.BRK) {
             return Messages.text("cpu6502.vector.BRK");
         }
-        if (STACK_OPERATIONS.contains(opcode.operation())) {
+        if (opcode.operation().usesOnlyTheStack()) {
             return Messages.text("cpu6502.mode.stack");
         }
         String mode = Messages.text(MODE_PREFIX + opcode.mode().name());

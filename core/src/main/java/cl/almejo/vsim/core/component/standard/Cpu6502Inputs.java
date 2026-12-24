@@ -21,7 +21,7 @@ record Cpu6502Inputs(int low, int undefined, int loose) {
 
     static final Cpu6502Inputs NONE = new Cpu6502Inputs(0, 0, 0);
 
-    /** The inputs every part has, and the ones «Todas las patas» adds, with their names. */
+    /** The inputs every part has, and the ones «Todos los pines» adds, with their names. */
     private static final int[] ALWAYS = {Cpu6502Pinout.CLOCK, Cpu6502Pinout.RESET, Cpu6502Pinout.INTERRUPT,
             Cpu6502Pinout.NON_MASKABLE_INTERRUPT, Cpu6502Pinout.READY};
     private static final int[] EXTRA = {Cpu6502Pinout.SET_OVERFLOW, Cpu6502Pinout.BUS_ENABLE};
@@ -87,7 +87,8 @@ record Cpu6502Inputs(int low, int undefined, int loose) {
                     ? Cpu6502Problem.Cause.UNDEFINED_CLOCK : Cpu6502Problem.Cause.UNDEFINED_INPUT, name));
         }
         for (String name : names(loose)) {
-            problems.add(Cpu6502Problem.ofInput(componentId, Cpu6502Problem.Cause.LOOSE_INPUT, name));
+            problems.add(Cpu6502Problem.ofInput(componentId, name.equals(NAMES.get(Cpu6502Pinout.CLOCK))
+                    ? Cpu6502Problem.Cause.LOOSE_CLOCK : Cpu6502Problem.Cause.LOOSE_INPUT, name));
         }
         return problems;
     }

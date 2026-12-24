@@ -10,8 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The pins of the «CPU 6502 (W65C02S)», with the names of the chip's datasheet, and where they are. The ones of «Todas
- * las patas» come last and have rows of their own under the rest, so showing them moves no other pin and no wire. The
+ * The pins of the «CPU 6502 (W65C02S)», with the names of the chip's datasheet, and where they are. The ones of «Todos
+ * los pines» come last and have rows of their own under the rest, so showing them moves no other pin and no wire. The
  * index of each pin is the constant here; the four last ones only exist when they are shown.
  */
 final class Cpu6502Pinout {

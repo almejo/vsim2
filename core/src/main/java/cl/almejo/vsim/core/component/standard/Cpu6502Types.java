@@ -14,11 +14,11 @@ import java.util.Map;
 /**
  * The «CPU 6502 (W65C02S)» part: the 6502 that is still made, with the names of its pins, one access to its bus per
  * cycle of {@code PHI2} (see {@link Cpu6502Behavior}). It lives in «Computadoras ▸ 6502». Without its registers it is
- * compact; «Todas las patas» adds the four pins a first circuit does not need.
+ * compact; «Todos los pines» adds the four pins a first circuit does not need.
  */
 public final class Cpu6502Types {
 
-    /** «Todas las patas»: SOB, BE, VPB and MLB too. */
+    /** «Todos los pines»: SOB, BE, VPB and MLB too. */
     public static final String ALL_PINS = "all-pins";
     /** The width of the part and its height with and without the registers, in grid units. */
     public static final int WIDTH = Cpu6502Pinout.WIDTH;

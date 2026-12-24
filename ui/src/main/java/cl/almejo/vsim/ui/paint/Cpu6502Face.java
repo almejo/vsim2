@@ -94,7 +94,7 @@ final class Cpu6502Face {
 
     private static Cpu6502State sampleState() {
         W65c02Core core = new W65c02Core();
-        return new Cpu6502State(core.state(), 0, core.lastAccess(), false, false, List.of());
+        return new Cpu6502State(core.state(), 0, core.lastAccess(), false, false, false, List.of());
     }
 
     /** The row of the CPU buttons on a face {@code width} pixels wide. */
@@ -187,12 +187,12 @@ final class Cpu6502Face {
             if (shown.state().sequence().cycle() > 0) {
                 W65c02Access access = shown.state().lastAccess();
                 String text = Cpu6502Texts.access(access);
-                line(text, rows.bus(), LINE_SIZE, busColor(access));
-                if (!access.used()) {
+                line(text, rows.bus(), LINE_SIZE, shown.offBus() ? PartPanels.dim(scheme) : busColor(access));
+                if (shown.offBus() || !access.used()) {
                     double left = narrow ? TEXT_LEFT
                             : TEXT_LEFT + PartPanels.width(graphics, text, LINE_SIZE, true) + UNUSED_GAP;
-                    line(Messages.text("cpu6502.bus.unused"), left, rows.unused(), LINE_SIZE, PartPanels.dim(scheme),
-                            TEXT_RIGHT);
+                    line(Messages.text(shown.offBus() ? "cpu6502.bus.off" : "cpu6502.bus.unused"), left, rows.unused(),
+                            LINE_SIZE, PartPanels.dim(scheme), TEXT_RIGHT);
                 }
             }
             line(Messages.format("cpu6502.bus.next", Cpu6502Texts.announced(shown.next())), rows.next(), NEXT_SIZE,

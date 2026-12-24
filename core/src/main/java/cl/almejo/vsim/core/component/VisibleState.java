@@ -114,10 +114,11 @@ public sealed interface VisibleState {
      * A «CPU 6502 (W65C02S)» as its painter shows it: the processor's whole {@code state} after the last cycle, what
      * that cycle changed ({@code changed}, a bit per {@link Register}), the access the pins show for the next one
      * ({@code next}; the value of a read is not known yet), whether RDY held the last cycle back ({@code held}),
-     * whether BE has let go of the bus ({@code busReleased}) and the names of the inputs that are not a 0 or a 1.
+     * whether that cycle was not on the bus because BE was 0 ({@code offBus}), whether BE has let go of the bus now
+     * ({@code busReleased}) and the names of the inputs that are not a 0 or a 1.
      */
-    record Cpu6502State(W65c02State state, int changed, W65c02Access next, boolean held, boolean busReleased,
-                        List<String> undefinedInputs) implements VisibleState {
+    record Cpu6502State(W65c02State state, int changed, W65c02Access next, boolean held, boolean offBus,
+                        boolean busReleased, List<String> undefinedInputs) implements VisibleState {
 
         /** What is lit when it changes, in the order of its bit in {@code changed}: the registers and each flag. */
         public enum Register { A, X, Y, PC, S, FLAG_N, FLAG_V, FLAG_D, FLAG_I, FLAG_Z, FLAG_C }

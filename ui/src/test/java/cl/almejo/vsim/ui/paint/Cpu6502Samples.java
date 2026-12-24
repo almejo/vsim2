@@ -32,7 +32,8 @@ final class Cpu6502Samples {
         W65c02State state = core.state();
         core.cycle(new ProgramBus(program), W65c02Inputs.NONE);
         W65c02Access next = core.lastAccess();
-        return new Cpu6502State(state, Cpu6502State.changedBetween(before, state), next, false, false, List.of());
+        return new Cpu6502State(state, Cpu6502State.changedBetween(before, state), next, false, false, false,
+                List.of());
     }
 
     /** Stopped by a read nobody answers, at the program's first byte. */
@@ -42,7 +43,7 @@ final class Cpu6502Samples {
 
     /** {@code state} held by RDY, with the bus let go and two inputs undefined: every note at once. */
     static Cpu6502State withEveryNote(Cpu6502State state) {
-        return new Cpu6502State(state.state(), state.changed(), state.next(), true, true, List.of("RDY", "NMIB"));
+        return new Cpu6502State(state.state(), state.changed(), state.next(), true, true, true, List.of("RDY", "NMIB"));
     }
 
     /** The program at 8000 and its reset address; nobody answers past its end. */

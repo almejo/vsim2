@@ -32,9 +32,11 @@ public record Cpu6502Problem(String netId, String componentId, Cause cause, int 
         RESERVED_OPCODE,
         /** PHI2 is driven Z or in conflict, so there is no edge. */
         UNDEFINED_CLOCK,
+        /** PHI2 is joined to nothing: the CPU does not run. */
+        LOOSE_CLOCK,
         /** Another input is not a 0 or a 1: it counts as 1, which asks for nothing. */
         UNDEFINED_INPUT,
-        /** An input joined to nothing: it counts as 1; the real chip needs it tied to 1. */
+        /** Another input is joined to nothing: it counts as 1; the real chip needs it tied to 1. */
         LOOSE_INPUT
     }
 
@@ -49,7 +51,7 @@ public record Cpu6502Problem(String netId, String componentId, Cause cause, int 
     public boolean isWarning() {
         return switch (cause) {
             case UNANSWERED_READ, CONFLICT_READ, UNDEFINED_READ -> false;
-            case RESERVED_OPCODE, UNDEFINED_CLOCK, UNDEFINED_INPUT, LOOSE_INPUT -> true;
+            case RESERVED_OPCODE, UNDEFINED_CLOCK, LOOSE_CLOCK, UNDEFINED_INPUT, LOOSE_INPUT -> true;
         };
     }
 

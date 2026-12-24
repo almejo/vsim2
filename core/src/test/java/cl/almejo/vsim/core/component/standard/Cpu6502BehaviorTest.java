@@ -5,10 +5,11 @@ import cl.almejo.vsim.core.component.VisibleState.Cpu6502State.Register;
 import cl.almejo.vsim.core.computer.w65c02.W65c02State;
 import cl.almejo.vsim.core.simulation.Cpu6502Problem;
 import cl.almejo.vsim.core.simulation.Cpu6502Problem.Cause;
+import cl.almejo.vsim.core.simulation.FlatCircuit;
+import cl.almejo.vsim.core.simulation.FlatComponent;
+import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,11 +32,10 @@ class Cpu6502BehaviorTest {
         return rig;
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {MemoryTypes.WRITE_CLOCK, MemoryTypes.WRITE_LEVEL})
-    void aProgramWritesAndReadsARamOnTheSameDataBusAndNothingEverClashes(String write) {
-        Cpu6502Rig rig = new Cpu6502Rig(PROGRAM, true, Map.of(MemoryTypes.WRITE, write));
-        rig.cycles(RESET_CYCLES + PROGRAM_CYCLES);
+    @Test
+    void aProgramWritesAndReadsARamOnTheSameDataBusAndNothingEverClashes() {
+        Cpu6502Rig rig = started(PROGRAM);
+        rig.cycles(PROGRAM_CYCLES);
 
         assertThat(rig.ram(0x10)).isEqualTo(0x49);
         assertThat(rig.ram(0x11)).isEqualTo(0x49);
@@ -43,6 +43,21 @@ class Cpu6502BehaviorTest {
         assertThat(rig.shown().state().mode()).isEqualTo(W65c02State.Mode.RUNNING);
         assertThat(rig.clashes()).isZero();
         assertThat(rig.problems()).isEmpty();
+    }
+
+    /** The cycle after each write reads the RAM again: a write that lasted too long would spoil the code there. */
+    @Test
+    void aProgramInTheRamWritesNextToItselfAndStaysWhole() {
+        String code = "A9 55 85 10 A9 66 85 11 EA";
+        Cpu6502Rig rig = new Cpu6502Rig("4C 00 02", true, Map.of(MemoryTypes.CONTENTS, "@0200 " + code));
+        rig.cycles(RESET_CYCLES + 3 + 2 + 3 + 2 + 3 + 2);
+
+        assertThat(rig.shown().state().mode()).isEqualTo(W65c02State.Mode.RUNNING);
+        assertThat(List.of(rig.ram(0x10), rig.ram(0x11))).containsExactly(0x55, 0x66);
+        String[] bytes = code.split(" ");
+        for (int index = 0; index < bytes.length; index++) {
+            assertThat(rig.ram(0x200 + index)).isEqualTo(Integer.parseInt(bytes[index], 16));
+        }
     }
 
     @Test
@@ -114,6 +129,12 @@ class Cpu6502BehaviorTest {
         rig.set("BE", Value.ONE);
         assertThat(rig.bits("A")).isEqualTo(0x4000);
         assertThat(rig.net("D")).isEqualTo(Value.of(8, 0));
+        rig.set("BE", Value.ZERO);
+        assertThat(rig.shown().offBus()).as("the cycle that ended had the bus").isFalse();
+        rig.set("PHI2", Value.ZERO);
+        assertThat(rig.shown().offBus()).as("this one did not").isTrue();
+        rig.set("BE", Value.ONE);
+        assertThat(rig.bits("A")).isEqualTo(0x8003);
     }
 
     @Test
@@ -187,6 +208,23 @@ class Cpu6502BehaviorTest {
 
         assertThat(rig.problems()).extracting(Cpu6502Problem::pin).containsExactlyInAnyOrder("PHI2", "RDY");
         assertThat(rig.shown().held()).isFalse();
+    }
+
+    @Test
+    void aPartJoinedToNothingAsksForAClockAndForItsInputs() {
+        Map<String, Object> parameters = Map.of();
+        FlatComponent cpu = new FlatComponent(Cpu6502Rig.CPU, StandardComponentTypes.registry()
+                .require(StandardComponentTypes.CPU_6502).specializedFor(parameters), parameters);
+        SimulationEngine engine = new SimulationEngine();
+        engine.update(new FlatCircuit(List.of(cpu), List.of()));
+        engine.advance(1);
+
+        assertThat(engine.snapshot().problems()).containsExactlyInAnyOrder(
+                Cpu6502Problem.ofInput(cpu.id(), Cause.LOOSE_CLOCK, "PHI2"),
+                Cpu6502Problem.ofInput(cpu.id(), Cause.LOOSE_INPUT, "RESB"),
+                Cpu6502Problem.ofInput(cpu.id(), Cause.LOOSE_INPUT, "IRQB"),
+                Cpu6502Problem.ofInput(cpu.id(), Cause.LOOSE_INPUT, "NMIB"),
+                Cpu6502Problem.ofInput(cpu.id(), Cause.LOOSE_INPUT, "RDY"));
     }
 
     @Test

@@ -59,10 +59,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     private boolean nonMaskableSeen;
     /** SOB as it was at the last rise of PHI2. */
     private boolean overflowWasLow;
-    /** Whether RDY held the last cycle back. */
-    private boolean held;
-    private long begun;
-    private boolean beganAtLastEdge;
+    private LastCycle last = LastCycle.NONE;
     private VisibleState visibleState;
 
     Cpu6502Behavior(boolean allPins) {
@@ -126,17 +123,15 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     /** The end of the cycle: the core does it with what D holds now, and the pins go on to the next one. */
     private void atFall(BehaviorContext context) {
         boolean reset = inputs.isLow(Cpu6502Pinout.RESET);
-        held = !reset && inputs.isLow(Cpu6502Pinout.READY);
-        beganAtLastEdge = !reset && !held && committed.mode() == W65c02State.Mode.RUNNING
+        boolean held = !reset && inputs.isLow(Cpu6502Pinout.READY);
+        boolean begins = !reset && !held && committed.mode() == W65c02State.Mode.RUNNING
                 && committed.isBetweenInstructions();
+        last = new LastCycle(held, inputs.isLow(Cpu6502Pinout.BUS_ENABLE), begins, last.begun() + (begins ? 1 : 0));
         core.cycle(new DataBus(context.input(Cpu6502Pinout.DATA)),
                 new W65c02Inputs(reset, held, inputs.isLow(Cpu6502Pinout.INTERRUPT), nonMaskableSeen));
         nonMaskableSeen = false;
         previous = reset ? core.state() : committed;
         committed = core.state();
-        if (beganAtLastEdge) {
-            begun++;
-        }
         visibleState = null;
         announce();
         drive(context, OUTPUT_DELAY);
@@ -174,15 +169,15 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     @Override
     public Optional<InstructionProgress> instructionProgress() {
         boolean stopped = committed.mode() == W65c02State.Mode.STOPPED_BY_PROBLEM;
-        return Optional.of(new InstructionProgress(begun, beganAtLastEdge, stopped));
+        return Optional.of(new InstructionProgress(last.begun(), last.begins(), stopped));
     }
 
     @Override
     public VisibleState visibleState() {
         VisibleState shown = visibleState;
         if (shown == null) {
-            shown = new Cpu6502State(committed, Cpu6502State.changedBetween(previous, committed), announced, held,
-                    inputs.isLow(Cpu6502Pinout.BUS_ENABLE), inputs.undefinedNames());
+            shown = new Cpu6502State(committed, Cpu6502State.changedBetween(previous, committed), announced,
+                    last.held(), last.offBus(), inputs.isLow(Cpu6502Pinout.BUS_ENABLE), inputs.undefinedNames());
             visibleState = shown;
         }
         return shown;
@@ -211,10 +206,19 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
         };
     }
 
+    /**
+     * How the last cycle went: whether RDY {@code held} it back, whether it was {@code offBus} (BE at 0 when it ended),
+     * whether an instruction {@code begins} in it, and how many have {@code begun} so far.
+     */
+    private record LastCycle(boolean held, boolean offBus, boolean begins, long begun) {
+
+        private static final LastCycle NONE = new LastCycle(false, false, false, 0);
+    }
+
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     private record State(W65c02State committed, W65c02State previous, W65c02Access announced, Cpu6502Inputs inputs,
-                         Value clock, boolean nonMaskableSeen, boolean overflowWasLow, boolean held, long begun,
-                         boolean beganAtLastEdge) implements BehaviorState {
+                         Value clock, boolean nonMaskableSeen, boolean overflowWasLow,
+                         LastCycle last) implements BehaviorState {
 
         @Override
         public long estimatedBytes() {
@@ -225,7 +229,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     @Override
     public BehaviorState saveState() {
         return new State(committed, previous, announced, inputs, fall.previousClock(), nonMaskableSeen,
-                overflowWasLow, held, begun, beganAtLastEdge);
+                overflowWasLow, last);
     }
 
     @Override
@@ -240,9 +244,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
         rise.restorePreviousClock(state.clock());
         nonMaskableSeen = state.nonMaskableSeen();
         overflowWasLow = state.overflowWasLow();
-        held = state.held();
-        begun = state.begun();
-        beganAtLastEdge = state.beganAtLastEdge();
+        last = state.last();
         visibleState = null;
     }
 
