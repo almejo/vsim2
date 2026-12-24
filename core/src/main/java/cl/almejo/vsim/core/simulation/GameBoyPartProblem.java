@@ -9,4 +9,10 @@ public sealed interface GameBoyPartProblem extends Problem permits GameBoyCorePr
 
     /** Whether the part goes on in spite of it. */
     boolean isWarning();
+
+    /** The block the problem comes from: the core, the video, the system, the cartridge or the sound. */
+    GameBoyBlock block();
+
+    /** What is wrong, one of the block's own causes. */
+    Enum<?> cause();
 }
