@@ -239,9 +239,14 @@ public final class InspectorPanel extends JPanel {
 
     /** Opens the panel on section {@code id} and gives that section the focus. */
     public void showTab(String id) {
+        openTab(id);
+        focusSection(id);
+    }
+
+    /** Opens the panel on section {@code id}, leaving the keyboard focus where it is. */
+    void openTab(String id) {
         section(id);
         setState(state.withOpen(true).withSelectedTab(id));
-        focusSection(id);
     }
 
     /**

@@ -20,9 +20,6 @@ final class DmgCpuFace implements DmgCpuForm {
 
     static final double WIDTH = 340;
     static final double HEIGHT = 370;
-    private static final double CONTROLS_TOP = 20;
-    private static final double BUTTONS_WIDTH = 176;
-    private static final double BUTTONS_HEIGHT = 20;
     /** The speaker, the bar and the number of the «Sonido» face, moved to the right of the buttons. */
     private static final Point2D VOLUME_SHIFT = new Point2D.Double(40, 1);
     private static final double FIRST_ROW_TOP = 48;
@@ -56,17 +53,6 @@ final class DmgCpuFace implements DmgCpuForm {
     @Override
     public double height() {
         return HEIGHT;
-    }
-
-    /** The block sits a little under the middle: the names of the top pins take the body's first line. */
-    @Override
-    public double down() {
-        return 3;
-    }
-
-    @Override
-    public Rectangle2D buttons() {
-        return new Rectangle2D.Double(0, CONTROLS_TOP, BUTTONS_WIDTH, BUTTONS_HEIGHT);
     }
 
     @Override

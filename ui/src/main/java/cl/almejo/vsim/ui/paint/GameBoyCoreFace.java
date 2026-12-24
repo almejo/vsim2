@@ -115,7 +115,6 @@ final class GameBoyCoreFace {
     private static final int FIRST_ADDRESS_DIGITS = 4;
     /** The name of the instruction before the first cycle, and what joins the notes of several undefined inputs. */
     private static final String NO_INSTRUCTION = "—";
-    private static final String NOTES_SEPARATOR = " · ";
     private static final GameBoyCoreState SAMPLE = new GameBoyCoreState(
             new Sm83Core(Sm83Options.defaults()).state(), 0, new Sm83Access(0, 0, Sm83Access.Kind.READ), false, false,
             false);
@@ -308,12 +307,7 @@ final class GameBoyCoreFace {
         if (amongNotes) {
             mark.ifPresent(notes::add);
         }
-        if (shown.clockUndefined()) {
-            notes.add(Messages.text("gameBoyCore.face.clockUndefined"));
-        }
-        if (shown.resetUndefined()) {
-            notes.add(Messages.text("gameBoyCore.face.resetUndefined"));
-        }
+        notes.addAll(GameBoyCoreTexts.inputNotes(shown));
         if (shown.interruptsUndefined()) {
             notes.add(Messages.text("gameBoyCore.face.interruptsUndefined"));
         }
@@ -334,7 +328,7 @@ final class GameBoyCoreFace {
         List<String> lines = new ArrayList<>();
         String current = "";
         for (String note : notes) {
-            String joined = current.isEmpty() ? note : current + NOTES_SEPARATOR + note;
+            String joined = current.isEmpty() ? note : current + PartPanels.NOTES_SEPARATOR + note;
             if (!current.isEmpty() && PartPanels.width(graphics, joined, LETTER_SIZE, false) > room) {
                 lines.add(current);
                 current = note;
@@ -352,7 +346,7 @@ final class GameBoyCoreFace {
         double left = panel.getX();
         double top = panel.getY();
         Rows rows = content.rows();
-        int address = state.instruction().cycles() == 0 ? state.registers().pc() : state.instruction().address();
+        int address = GameBoyCoreTexts.shownAddress(state);
         PartPanels.text(graphics, GameBoyCoreTexts.hex(address, FIRST_ADDRESS_DIGITS), left + ADDRESS_LEFT,
                 top + rows.address(), ADDRESS_SIZE, PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
         double nameLeft = frame.stacked() ? ADDRESS_LEFT : NAME_LEFT;

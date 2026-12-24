@@ -16,7 +16,6 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
 
@@ -26,7 +25,6 @@ import java.util.StringJoiner;
  */
 final class DmgCpuSummaries {
 
-    private static final String SEPARATOR = " · ";
     private static final int ADDRESS_DIGITS = 4;
     private static final int BYTE_DIGITS = 2;
 
@@ -86,32 +84,27 @@ final class DmgCpuSummaries {
             return problem(Messages.format("dmgCpu.face.stopped",
                     GameBoyCoreTexts.hex(state.problem().address(), ADDRESS_DIGITS)), scheme);
         }
-        List<String> notes = new ArrayList<>();
-        if (core.clockUndefined()) {
-            notes.add(Messages.text("gameBoyCore.face.clockUndefined"));
-        }
-        if (core.resetUndefined()) {
-            notes.add(Messages.text("gameBoyCore.face.resetUndefined"));
-        }
+        List<String> notes = GameBoyCoreTexts.inputNotes(core);
         if (!notes.isEmpty()) {
-            return new Summary(String.join(SEPARATOR, notes), PartPanels.readable(scheme.warning(), scheme));
+            return new Summary(String.join(PartPanels.NOTES_SEPARATOR, notes),
+                    PartPanels.readable(scheme.warning(), scheme));
         }
-        int address = state.instruction().cycles() == 0 ? state.registers().pc() : state.instruction().address();
-        return new Summary(GameBoyCoreTexts.hex(address, ADDRESS_DIGITS) + "  " + GameBoyCoreFace.nameOf(state)
-                + "  " + state.instruction().cycle() + "/" + state.instruction().cycles(), scheme.text());
+        String address = GameBoyCoreTexts.hex(GameBoyCoreTexts.shownAddress(state), ADDRESS_DIGITS);
+        return new Summary(address + "  " + GameBoyCoreFace.nameOf(state) + "  " + state.instruction().cycle() + "/"
+                + state.instruction().cycles(), scheme.text());
     }
 
     private static Summary video(GameBoyVideoPartState video, ColorScheme scheme) {
         boolean copying = video.video().dma().isActive();
-        String text = GameBoyVideoTexts.line(video.video()) + SEPARATOR
-                + (copying ? GameBoyVideoTexts.dma(video.video()) : GameBoyVideoTexts.mode(video.video()));
+        String state = copying ? GameBoyVideoTexts.dma(video.video()) : GameBoyVideoTexts.mode(video.video());
+        String text = GameBoyVideoTexts.line(video.video()) + PartPanels.NOTES_SEPARATOR + state;
         return new Summary(text, copying ? PartPanels.readable(PartPanels.read(scheme), scheme) : scheme.text());
     }
 
     private static Summary sound(GameBoySoundState sound, Listening listening, ColorScheme scheme) {
         List<String> notes = GameBoySoundTexts.notes(sound);
         if (!notes.isEmpty()) {
-            return problem(String.join(SEPARATOR, notes), scheme);
+            return problem(String.join(PartPanels.NOTES_SEPARATOR, notes), scheme);
         }
         if (listening.muted()) {
             return problem(Messages.text("gameBoySound.face.partSilenced"), scheme);
@@ -136,13 +129,13 @@ final class DmgCpuSummaries {
         if (!listening.continuous() || shown.setAside() || shown.share().isEmpty()) {
             return "";
         }
-        return SEPARATOR + Messages.format("dmgCpu.face.share", shown.share().getAsDouble());
+        return PartPanels.NOTES_SEPARATOR + Messages.format("dmgCpu.face.share", shown.share().getAsDouble());
     }
 
     private static Summary system(GameBoySystemState system, ColorScheme scheme) {
         List<String> notes = GameBoySystemTexts.notes(system);
         if (!notes.isEmpty()) {
-            return problem(String.join(SEPARATOR, notes), scheme);
+            return problem(String.join(PartPanels.NOTES_SEPARATOR, notes), scheme);
         }
         GameBoySystem.State registers = system.registers();
         StringBuilder flags = new StringBuilder();
@@ -155,7 +148,8 @@ final class DmgCpuSummaries {
         if (held.isEmpty()) {
             return new Summary(text, scheme.text());
         }
-        return new Summary(text + SEPARATOR + String.join(", ", held),
-                text + SEPARATOR + Messages.format("dmgCpu.face.heldCount", held.size()), scheme.text());
+        String lead = text + PartPanels.NOTES_SEPARATOR;
+        return new Summary(lead + String.join(", ", held), lead + Messages.format("dmgCpu.face.heldCount", held.size()),
+                scheme.text());
     }
 }

@@ -33,7 +33,6 @@ final class DmgCpuBlocks {
     private static final double BUTTON_LAMP_LEFT = 14;
     private static final double BUTTON_NAME_LEFT = 26;
     private static final double BIOS_ROW = 182;
-    private static final int BUTTONS = 8;
     private static final int BYTE_DIGITS = 2;
 
     private DmgCpuBlocks() {
@@ -102,9 +101,9 @@ final class DmgCpuBlocks {
         double top = GameBoySystemFace.TIMER_TOP;
         PartPanels.panel(graphics, new Rectangle2D.Double(SIDE_LEFT, top, SIDE_WIDTH, CONTROL_HEIGHT),
                 Messages.text("dmgCpu.face.control"), scheme);
-        for (int bit = 0; bit < BUTTONS; bit++) {
+        for (int bit = 0; bit < GameBoySystemTexts.BUTTON_COUNT; bit++) {
             double row = top + FIRST_BUTTON_ROW + bit * BUTTON_STEP;
-            boolean held = (system.buttons() >> bit & 1) != 0;
+            boolean held = GameBoySystemTexts.isHeld(system.buttons(), bit);
             GameBoySystemFace.lamp(graphics, SIDE_LEFT + BUTTON_LAMP_LEFT, row, held, scheme);
             PartPanels.text(graphics, GameBoySystemTexts.buttonName(bit), SIDE_LEFT + BUTTON_NAME_LEFT, row,
                     PartPanels.SMALL_SIZE, held ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT,

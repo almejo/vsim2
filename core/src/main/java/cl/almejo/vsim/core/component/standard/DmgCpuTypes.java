@@ -59,6 +59,8 @@ public final class DmgCpuTypes {
     public static final String BLOCK_VIDEO = "video";
     public static final String BLOCK_SOUND = "sound";
     public static final String BLOCK_SYSTEM = "system";
+    /** The blocks in the order of the face's rows and of the tabs of Propiedades. */
+    public static final List<String> BLOCKS = List.of(BLOCK_CORE, BLOCK_VIDEO, BLOCK_SOUND, BLOCK_SYSTEM);
 
     private static final Map<String, GridSize> SIZES = Map.of(FORM_TABS, new GridSize(58, 54),
             FORM_FULL, new GridSize(80, 78), FORM_COMPACT, new GridSize(38, 36));
@@ -83,8 +85,7 @@ public final class DmgCpuTypes {
         List<ParameterSpec> parameters = new ArrayList<>(List.of(
                 ParameterSpec.choice(FORM, FORM_TABS, List.of(FORM_TABS, FORM_FULL, FORM_COMPACT))
                         .inGroup("appearance"),
-                ParameterSpec.choice(OPEN_BLOCK, BLOCK_CORE, List.of(BLOCK_CORE, BLOCK_VIDEO, BLOCK_SOUND,
-                        BLOCK_SYSTEM)).asHidden().asDisplayOnly(),
+                ParameterSpec.choice(OPEN_BLOCK, BLOCK_CORE, BLOCKS).asHidden().asDisplayOnly(),
                 CpuButtonsParameter.SHOW_BUTTONS,
                 GameBoyCoreTypes.unansweredRead(GameBoyCoreTypes.READ_FF)));
         parameters.addAll(GameBoySoundTypes.listeningParameters());
