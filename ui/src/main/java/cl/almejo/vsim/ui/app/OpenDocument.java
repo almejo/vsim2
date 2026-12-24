@@ -1383,6 +1383,22 @@ public final class OpenDocument implements AutoCloseable {
         pause();
     }
 
+    /**
+     * Holds the circuit's simulation while nothing has a reason to run it, or lets it go on
+     * ({@link SimulationThread#setHeld}): neither a pause nor an edit. What is held down by the mouse or the keys is
+     * let go first, as {@link #pause()} does. A body place's holds its circuit.
+     */
+    public void setHeld(boolean held) {
+        if (body != null) {
+            body.parent.setHeld(held);
+            return;
+        }
+        if (held) {
+            releaseButtons();
+        }
+        simulation.setHeld(held);
+    }
+
     /** How many times the user paused ({@link #pauseByUser()}); only ever grows. Any thread. */
     public long userPauses() {
         return body != null ? body.parent.userPauses() : userPauses.get();

@@ -9,6 +9,8 @@ import cl.almejo.vsim.core.document.DocumentListener;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.app.PlaceKey;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
+import cl.almejo.vsim.ui.background.Reason;
 import cl.almejo.vsim.ui.window.EditorExtension;
 import cl.almejo.vsim.ui.window.EditorView;
 
@@ -44,16 +46,23 @@ public final class TerminalExtension implements EditorExtension {
     }
 
     private final TerminalServices services;
+    private final BackgroundCircuits background;
     private final Map<OpenDocument, Shared> documents = new IdentityHashMap<>();
     /** The files «Guardar salida» writes, across every open circuit. */
     private final TerminalOutputClaims outputClaims = new TerminalOutputClaims();
 
-    public TerminalExtension() {
-        this(TerminalServices.standard());
+    /** An open window keeps its circuit simulating, also when no tab of it is in view ({@code background}). */
+    public TerminalExtension(BackgroundCircuits background) {
+        this(TerminalServices.standard(), background);
     }
 
     public TerminalExtension(TerminalServices services) {
+        this(services, BackgroundCircuits.holdingNothing());
+    }
+
+    TerminalExtension(TerminalServices services, BackgroundCircuits background) {
         this.services = Objects.requireNonNull(services, "services");
+        this.background = Objects.requireNonNull(background, "background");
     }
 
     @Override
@@ -100,6 +109,7 @@ public final class TerminalExtension implements EditorExtension {
     private TerminalDocument acquire(OpenDocument document, EditorView view) {
         Shared shared = documents.computeIfAbsent(document, key -> new Shared(new TerminalDocument(key, services,
                 new TerminalWindowPreferences(view.services().preferences().terminalWindowsNode()), outputClaims)));
+        shared.terminals.windows().onWindowOpened(() -> background.addReason(document, Reason.TERMINAL_WINDOW));
         shared.views++;
         return shared.terminals;
     }

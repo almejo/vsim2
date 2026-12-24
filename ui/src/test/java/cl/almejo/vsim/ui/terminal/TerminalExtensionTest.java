@@ -12,6 +12,8 @@ import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
+import cl.almejo.vsim.ui.background.CircuitState;
 import cl.almejo.vsim.ui.canvas.ManualFrameTicker;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.Appearance;
@@ -105,10 +107,14 @@ class TerminalExtensionTest {
     }
 
     private void install() {
+        install(BackgroundCircuits.holdingNothing());
+    }
+
+    private void install(BackgroundCircuits background) {
         EditorServices editorServices = new EditorServices(PainterRegistry.standard(),
                 new Appearance(ColorScheme.LIGHT), AppPreferences.inMemory(), new ComponentLibrary(), List.of());
         view = new EditorView(document, editorServices, NO_WINDOW);
-        dispose = new TerminalExtension(services()).install(view);
+        dispose = new TerminalExtension(services(), background).install(view);
     }
 
     private Component terminal(String label, Map<String, Object> parameters) {
@@ -230,6 +236,21 @@ class TerminalExtensionTest {
         terminal("solo canvas", Map.of());
 
         assertThat(shownTitles).containsExactly("al abrir", "nueva");
+    }
+
+    @Test
+    void anOpenWindowKeepsItsCircuitSimulatingOutOfView() {
+        BackgroundCircuits background = new BackgroundCircuits(() -> false, () -> List.of(document), Runnable::run);
+        install(background);
+        background.refresh();
+        assertThat(background.stateOf(document)).isEqualTo(CircuitState.HELD);
+
+        view.editTerminal(terminal("consola", Map.of()));
+        assertThat(background.stateOf(document)).isEqualTo(CircuitState.RUNNING);
+
+        dispose.run();
+        dispose = null;
+        assertThat(background.stateOf(document)).isEqualTo(CircuitState.HELD);
     }
 
     @Test

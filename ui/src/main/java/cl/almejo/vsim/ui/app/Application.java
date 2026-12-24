@@ -31,6 +31,8 @@ import cl.almejo.vsim.ui.ai.present.PresentationControls;
 import cl.almejo.vsim.ui.ai.present.PresentationEvents;
 import cl.almejo.vsim.ui.ai.present.PresentationExtension;
 import cl.almejo.vsim.ui.appearance.AppearanceExtension;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
+import cl.almejo.vsim.ui.background.BackgroundExtension;
 import cl.almejo.vsim.ui.examples.ExamplesFeature;
 import cl.almejo.vsim.ui.logisim.LogisimExportExtension;
 import cl.almejo.vsim.ui.logisim.LogisimImportExtension;
@@ -217,6 +219,10 @@ public final class Application {
         // Where each document's print sheets are anchored while some view shows them; one for the whole application.
         SheetAnchors sheetAnchors = new SheetAnchors();
         this.preferences = preferences;
+        BackgroundCircuits background = new BackgroundCircuits(preferences::simulatesEveryOpenCircuit,
+                windows::documents, SwingUtilities::invokeLater);
+        preferences.addListener(background::refresh); // both live as long as the application
+        windows.addChangeListener(background::refresh);
         this.libraryService = new LibraryService(preferences, library, registry);
         this.proposals = new PreferenceProposals(preferences);
         this.automationHost = new EditorAutomationHost(windows::documents,
@@ -240,7 +246,7 @@ public final class Application {
                         new OpenFolder(this::initialDirectory, this::rememberDirectory),
                         new AiExtension(aiServer, automationHost::documentId, proposals,
                                 applicationWindows::settingsOverride), presentation, new PrintExtension(sheetAnchors),
-                        sheetAnchors, startHold));
+                        new SharedByWindows(sheetAnchors, startHold, background)));
         // Lives as long as the application: it follows the preferences and is never disposed.
         this.themeManager = ThemeManager.forCurrentPlatform(preferences, appearance);
         this.presentingWindows = new PresentingWindows<>(themeManager::setPresenting);
@@ -316,7 +322,8 @@ public final class Application {
         return editorExtensions(libraryService, libraryDialogs,
                 new OpenFolder(() -> Path.of(System.getProperty("user.home")), path -> { }), AiExtension.inactive(),
                 PresentationExtension.inactive(),
-                new PrintExtension(PrinterAccess.none(), sheetAnchors), sheetAnchors, new StartupHold());
+                new PrintExtension(PrinterAccess.none(), sheetAnchors),
+                new SharedByWindows(sheetAnchors, new StartupHold(), BackgroundCircuits.holdingNothing()));
     }
 
     /** The folder «Abrir» starts in, and {@code chosen}, which remembers the one the user picks. */
@@ -324,25 +331,31 @@ public final class Application {
     }
 
     /**
+     * What the extensions of every window share: where the shown print sheets of each document are anchored, what keeps
+     * the start's popups back while its recovery question is open, and which circuits simulate.
+     */
+    record SharedByWindows(SheetAnchors sheetAnchors, StartupHold startHold, BackgroundCircuits background) {
+    }
+
+    /**
      * The extensions of every editor view, in install order. Package-private so a test can install them all.
      * {@code folder} is the one of «Abrir», shared with the table import's file chooser. {@code ai} is the AI's panel
      * and status line over the application's server, {@code presentation} its «Presentar» toggle and floating panel,
-     * {@code print} «Imprimir…» over the system's printers or none, {@code sheetAnchors} where the shown print sheets
-     * of each document are anchored, {@code startHold} what keeps the start's popups back while its recovery question
-     * is open. A flat list in install order, which reads worse in pieces: it keeps its length.
+     * {@code print} «Imprimir…» over the system's printers or none. A flat list in install order, which reads worse in
+     * pieces: it keeps its length.
      */
     @SuppressWarnings("PMD.MethodBodyAtMostFiftyLines")
     static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs,
                                                   OpenFolder folder,
                                                   AiExtension ai, PresentationExtension presentation,
-                                                  PrintExtension print, SheetAnchors sheetAnchors,
-                                                  StartupHold startHold) {
+                                                  PrintExtension print, SharedByWindows shared) {
         // A flat list whose order is what it says (each extension finds the menus and buttons of the earlier ones): in
         // pieces that order would be lost.
         List<EditorExtension> editorExtensions = new ArrayList<>();
         // M6: waveforms before ActionIcons, recents after PreferencesFeature, shortcuts last. M6.1: the steps and
         // the truth table before ActionIcons, the examples after RecentFilesFeature (its submenu goes after
         // «Recientes»).
+        editorExtensions.add(new BackgroundExtension(shared.background())); // which circuits are in view
         editorExtensions.add(new CircuitTreeExtension()); // the circuit tree above the palette
         editorExtensions.add(new TemplatesExtension(libraryService, libraryDialogs));
         editorExtensions.add(new AppearanceExtension(libraryService, libraryDialogs));
@@ -350,7 +363,7 @@ public final class Application {
         editorExtensions.add(new StepExtension());
         editorExtensions.add(new TruthTableExtension());
         editorExtensions.add(new ExportImageExtension());
-        editorExtensions.add(new ExportPdfExtension(sheetAnchors));
+        editorExtensions.add(new ExportPdfExtension(shared.sheetAnchors()));
         editorExtensions.add(new LogisimExportExtension()); // after «PDF…» in Archivo ▸ Exportar
         editorExtensions.add(new WindowExportExtension()); // after the other exports: lands right after «Imagen…»
         editorExtensions.add(new CaptureButtonExtension()); // the screenshot button at the end of the toolbar
@@ -373,7 +386,7 @@ public final class Application {
         editorExtensions.add(new GridExtension());
         editorExtensions.add(new SnapExtension());
         editorExtensions.add(new GuidesExtension());
-        editorExtensions.add(new SheetsExtension(sheetAnchors)); // its Ver item right after «Borrar guías»
+        editorExtensions.add(new SheetsExtension(shared.sheetAnchors())); // its Ver item right after «Borrar guías»
         editorExtensions.add(new BusValuesExtension());
         editorExtensions.add(new MagnifierExtension()); // its Ver item right after «Valores de los buses»
         editorExtensions.add(new NetCardExtension()); // «Resaltar la red al pasar» right after «Valores de los buses»
@@ -390,7 +403,7 @@ public final class Application {
         editorExtensions.add(new ShortcutSheetExtension()); // «?»: its Ayuda item after «Buscar una acción…»
         // «Qué hay de nuevo»: its Ayuda item after «Atajos de teclado»; one per application (the first window's
         // bubbles)
-        WhatsNewExtension whatsNew = new WhatsNewExtension(ai.server(), startHold);
+        WhatsNewExtension whatsNew = new WhatsNewExtension(ai.server(), shared.startHold());
         editorExtensions.add(whatsNew);
         // «Consejo del día»: its Ayuda item after «Qué hay de nuevo»; asks the same startup notices (the bubbles win)
         editorExtensions.add(new TipOfTheDayExtension(whatsNew, ai.server()));
@@ -410,7 +423,7 @@ public final class Application {
         // the Game Boy cartridge's face, file and registers in Propiedades, after the memories' (their watcher)
         editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
         editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
-        editorExtensions.add(new TerminalExtension()); // Terminal windows, menus and sounds, after the memories
+        editorExtensions.add(new TerminalExtension(shared.background())); // windows, menus, sounds
         // «Modo presentación»: last in Ver and at the end of the toolbar, before the icons and shortcuts
         editorExtensions.add(new FullScreenExtension());
         editorExtensions.add(new ActionIcons());
