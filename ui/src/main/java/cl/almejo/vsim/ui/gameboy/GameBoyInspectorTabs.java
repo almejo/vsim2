@@ -17,6 +17,30 @@ final class GameBoyInspectorTabs extends JTabbedPane {
         });
     }
 
+    /**
+     * Chooses the tab whose content is named {@code contentName}, for whoever asks from outside the panel (a click on a
+     * part's face); false when no tab has it.
+     */
+    boolean open(String contentName) {
+        for (int index = 0; index < getTabCount(); index++) {
+            if (contentName.equals(getComponentAt(index).getName())) {
+                setSelectedIndex(index);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * As tall as the tab chosen too: a layout never gives less than the minimum, which would otherwise be the tallest
+     * tab's.
+     */
+    @Override
+    public Dimension getMinimumSize() {
+        Dimension least = super.getMinimumSize();
+        return isMinimumSizeSet() ? least : new Dimension(least.width, getPreferredSize().height);
+    }
+
     @Override
     public Dimension getPreferredSize() {
         Dimension all = super.getPreferredSize();

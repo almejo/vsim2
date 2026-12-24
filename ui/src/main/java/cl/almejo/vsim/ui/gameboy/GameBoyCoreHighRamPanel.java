@@ -9,7 +9,6 @@ import cl.almejo.vsim.ui.theme.ReadableColors;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
@@ -19,8 +18,6 @@ import javax.swing.table.JTableHeader;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -36,12 +33,11 @@ final class GameBoyCoreHighRamPanel extends JPanel {
     /** The names of the parts, for tests. */
     static final String GRID_NAME = "gameBoyCore.highRam.grid";
     static final String HEADER_NAME = "gameBoyCore.highRam.header";
-    static final String ENABLE_NAME = "gameBoyCore.highRam.interruptEnable";
+    static final String ENABLE_NAME = GameBoyInterruptEnableLines.TITLE_NAME;
 
     private static final int REFRESH_MILLISECONDS = 200;
     private static final int BYTES_PER_ROW = 8;
     private static final int ROWS = (Sm83HighRam.LAST_RAM_ADDRESS - Sm83HighRam.FIRST_ADDRESS) / BYTES_PER_ROW + 1;
-    private static final int INTERRUPT_LINES = 5;
     private static final int ADDRESS_DIGITS = 4;
     private static final int BYTE_DIGITS = 2;
     /** The room beside a cell's text, before the interface size. */
@@ -49,7 +45,7 @@ final class GameBoyCoreHighRamPanel extends JPanel {
 
     private final transient Supplier<VisibleState> state;
     private final Bytes bytes = new Bytes();
-    private final List<JLabel> enableLines = new ArrayList<>();
+    private final transient GameBoyInterruptEnableLines enable;
     private transient Sm83HighRam shown;
 
     /** {@code state} gives the part's latest visible state each time (a fixed one in a test). */
@@ -71,14 +67,7 @@ final class GameBoyCoreHighRamPanel extends JPanel {
         header.setResizingAllowed(false);
         add(header);
         add(grid);
-        JLabel title = new JLabel(Messages.text("gameBoyCore.inspector.interruptEnable"));
-        title.setName(ENABLE_NAME);
-        add(title, "gaptop 8");
-        for (int line = 0; line < INTERRUPT_LINES; line++) {
-            JLabel label = new JLabel();
-            enableLines.add(label);
-            add(label);
-        }
+        enable = GameBoyInterruptEnableLines.addTo(this, "gaptop 8");
         refresh();
         RefreshWhileShown.attach(this, REFRESH_MILLISECONDS, this::refresh);
     }
@@ -108,23 +97,7 @@ final class GameBoyCoreHighRamPanel extends JPanel {
         }
         shown = highRam;
         bytes.show(highRam);
-        int enabled = highRam.interruptEnable();
-        for (int bit = 0; bit < INTERRUPT_LINES; bit++) {
-            enableLines.get(bit).setText(Messages.format("gameBoyCore.inspector.interruptEnableBit", bit,
-                    interruptName(bit), Messages.text((enabled >> bit & 1) == 1
-                            ? "gameBoyCore.inspector.enabled" : "gameBoyCore.inspector.disabled")));
-        }
-    }
-
-    /** The name of bit {@code bit} of IE and IF: the interrupt it enables. */
-    private static String interruptName(int bit) {
-        return switch (bit) {
-            case 0 -> Messages.text("gameBoyCore.interrupt.vblank");
-            case 1 -> Messages.text("gameBoyCore.interrupt.lcd");
-            case 2 -> Messages.text("gameBoyCore.interrupt.timer");
-            case 3 -> Messages.text("gameBoyCore.interrupt.serial");
-            default -> Messages.text("gameBoyCore.interrupt.buttons");
-        };
+        enable.show(highRam.interruptEnable());
     }
 
     /** The grid's cells: the row's address, then its eight bytes; past FFFE (IE has its own lines) a cell is empty. */
