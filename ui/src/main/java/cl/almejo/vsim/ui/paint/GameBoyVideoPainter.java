@@ -12,6 +12,7 @@ import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.util.Map;
+import java.util.Optional;
 
 import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
 
@@ -36,6 +37,11 @@ public final class GameBoyVideoPainter implements ComponentPainter {
     /** What the palette and a part nobody simulates show: the video as it starts. */
     private static final GameBoyVideoPartState SAMPLE = new GameBoyVideoPartState(GameBoyVideoEvent.NONE, 0,
             new GameBoyVideo().state());
+
+    @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.VIDEO);
+    }
 
     @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,

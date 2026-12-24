@@ -8,12 +8,18 @@ import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.awt.Graphics2D;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The «Sonido Game Boy»: a body with its pins named with their width and, inside, the face {@link GameBoySoundFace}
  * draws. A part with an input it cannot read has a red outline. Whatever its turn, the face reads upright.
  */
 public final class GameBoySoundPainter implements ComponentPainter {
+
+    @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.SOUND);
+    }
 
     @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,

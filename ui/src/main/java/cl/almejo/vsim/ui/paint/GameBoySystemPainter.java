@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.awt.Graphics2D;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The «Sistema Game Boy» (mockup 2026-12-21): a body with its pins named with their width (the clock with its
@@ -14,6 +15,11 @@ import java.util.Map;
  * outline. Whatever its turn, the face reads upright: the pins' names go around the face where the turn put the pins.
  */
 public final class GameBoySystemPainter implements ComponentPainter {
+
+    @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.SYSTEM);
+    }
 
     @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,

@@ -11,6 +11,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The «Cartucho Game Boy» (mockup 2026-12-23): an upright cartridge with its own outline, a band of grip ridges, a big
@@ -23,6 +24,11 @@ public final class GameBoyCartridgePainter implements ComponentPainter {
     private static final BasicStroke LABEL_LINE = new BasicStroke(1.2f);
     private static final BasicStroke ARROW_LINE = new BasicStroke(2f);
     private static final double RIDGE_INSET = 10;
+
+    @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.CARTRIDGE);
+    }
 
     @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,

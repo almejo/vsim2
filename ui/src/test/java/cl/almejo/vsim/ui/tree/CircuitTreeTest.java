@@ -470,6 +470,16 @@ class CircuitTreeTest {
     }
 
     @Test
+    void aPiecesIconGrowsWithTheInterfaceSize() throws Exception {
+        Component gate = place(openDocument, StandardComponentTypes.BUFFER, 4, 4, Map.of());
+        CircuitTree tree = tree();
+        assertThat(tree.iconOf(gate.id().value()).orElseThrow().getIconWidth()).isEqualTo(16);
+
+        cl.almejo.vsim.ui.UiTestSupport.atDoubleUiScale(() ->
+                assertThat(tree.iconOf(gate.id().value()).orElseThrow().getIconWidth()).isEqualTo(32));
+    }
+
+    @Test
     void aSchemeChangeRedrawsTheIconsAndDisposeStopsListening() {
         Component gate = place(openDocument, StandardComponentTypes.BUFFER, 4, 4, Map.of());
         CircuitTree tree = tree();

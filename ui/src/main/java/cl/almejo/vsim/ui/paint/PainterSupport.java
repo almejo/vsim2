@@ -130,7 +130,7 @@ public final class PainterSupport {
         outline(graphics, shape, scheme, STROKE);
     }
 
-    private static void outline(Graphics2D graphics, Shape shape, ColorScheme scheme, BasicStroke stroke) {
+    static void outline(Graphics2D graphics, Shape shape, ColorScheme scheme, BasicStroke stroke) {
         graphics.setColor(scheme.componentStroke());
         graphics.setStroke(stroke);
         graphics.draw(shape);

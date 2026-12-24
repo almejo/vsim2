@@ -286,6 +286,22 @@ class PalettePanelTest {
                 .isTrue();
     }
 
+    /** At 200 % the letters need 36 px and the rows stayed at 28, with icons of 24 (2026-12-24). */
+    @Test
+    void theRowsAndTheirIconsGrowWhenTheInterfaceSizeChangesWhileThePaletteIsOpen() throws Exception {
+        javax.swing.JTree tree = PalettePanelAccess.tree(palette);
+        javax.swing.Icon icon = palette.icon(registry.require(StandardComponentTypes.AND));
+        int row = tree.getRowHeight();
+        int size = icon.getIconWidth();
+        cl.almejo.vsim.ui.UiTestSupport.atDoubleUiScale(() -> {
+            javax.swing.SwingUtilities.updateComponentTreeUI(palette);
+            assertThat(tree.getRowHeight()).isEqualTo(2 * row);
+            assertThat(palette.icon(registry.require(StandardComponentTypes.AND)).getIconWidth()).isEqualTo(2 * size);
+            assertThat(new FavoriteStar(true, false).getIconWidth()).isEqualTo(36);
+            assertThat(new RecentIcon(false).getIconWidth()).isEqualTo(36);
+        });
+    }
+
     @Test
     void aSchemeChangeRedrawsIconsWithTheNewScheme() {
         Appearance appearance = new Appearance(ColorScheme.LIGHT);

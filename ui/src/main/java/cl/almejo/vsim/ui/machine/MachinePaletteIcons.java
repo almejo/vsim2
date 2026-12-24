@@ -2,15 +2,13 @@ package cl.almejo.vsim.ui.machine;
 
 import cl.almejo.vsim.core.document.StickyColor;
 import cl.almejo.vsim.ui.paint.ColorScheme;
-import com.formdev.flatlaf.util.UIScale;
+import cl.almejo.vsim.ui.paint.VectorIcon;
 
 import javax.swing.Icon;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
@@ -48,36 +46,25 @@ public final class MachinePaletteIcons {
         return new DrawnIcon(kind, scheme, size);
     }
 
-    private record DrawnIcon(Kind kind, Supplier<ColorScheme> scheme, int size) implements Icon {
+    private static final class DrawnIcon extends VectorIcon {
 
-        @Override
-        public int getIconWidth() {
-            return UIScale.scale(size);
+        private final Kind kind;
+        private final Supplier<ColorScheme> scheme;
+
+        DrawnIcon(Kind kind, Supplier<ColorScheme> scheme, int size) {
+            super(size, DRAWING_UNITS);
+            this.kind = kind;
+            this.scheme = scheme;
         }
 
         @Override
-        public int getIconHeight() {
-            return UIScale.scale(size);
-        }
-
-        @Override
-        public void paintIcon(Component owner, Graphics graphics, int x, int y) {
-            Graphics2D local = (Graphics2D) graphics.create();
-            try {
-                local.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                local.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-                local.translate(x, y);
-                double factor = getIconWidth() / DRAWING_UNITS;
-                local.scale(factor, factor);
-                ColorScheme colours = scheme.get();
-                switch (kind) {
-                    case STATE -> paintState(local, colours);
-                    case TRANSITION -> paintTransition(local, colours);
-                    case NOTE -> paintNote(local);
-                    case TEXT -> paintText(local, colours);
-                }
-            } finally {
-                local.dispose();
+        protected void paintDrawing(Component owner, Graphics2D graphics) {
+            ColorScheme colours = scheme.get();
+            switch (kind) {
+                case STATE -> paintState(graphics, colours);
+                case TRANSITION -> paintTransition(graphics, colours);
+                case NOTE -> paintNote(graphics, colours);
+                case TEXT -> paintText(graphics, colours);
             }
         }
 
@@ -102,8 +89,7 @@ public final class MachinePaletteIcons {
             graphics.fill(head);
         }
 
-        private void paintNote(Graphics2D graphics) {
-            ColorScheme colours = scheme.get();
+        private static void paintNote(Graphics2D graphics, ColorScheme colours) {
             Color paper = colours.stickyPaper(StickyColor.YELLOW);
             Path2D sheet = new Path2D.Double();
             sheet.moveTo(4, 4);
