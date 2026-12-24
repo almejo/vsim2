@@ -101,6 +101,23 @@ class CoreCycleTest {
     }
 
     @Test
+    void onlyAnAccessThatNeedsTheBusRaisesAStrobeAndResetOrALostBusDropIt() {
+        ByteBus bus = new ByteBus(PROGRAM);
+        CoreCycle cycle = newCycle();
+        assertThat(cycle.reads(false)).isTrue();
+        assertThat(cycle.writes(false)).isFalse();
+        assertThat(cycle.reads(true)).as("RST = 1").isFalse();
+
+        runToTheWrite(cycle, bus);
+        assertThat(cycle.writes(false)).isTrue();
+        assertThat(cycle.reads(false)).isFalse();
+        assertThat(cycle.writes(true)).as("RST = 1").isFalse();
+
+        cycle.announce(0, true);
+        assertThat(cycle.writes(false)).as("the DMA has the bus").isFalse();
+    }
+
+    @Test
     void anAnnouncementRepeatedWithTheBusReleasedRunsTheCycleOnlyOnce() {
         ByteBus bus = new ByteBus(PROGRAM);
         CoreCycle repeated = newCycle();

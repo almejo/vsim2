@@ -137,6 +137,25 @@ final class CoreCycle {
         return announced;
     }
 
+    /**
+     * Whether the announced cycle asks for a read of the bus, RD: not while someone else owns it, not for an access
+     * served inside (nothing outside may answer or write), and not with RST = 1 ({@code resetting}): the core will not
+     * run that cycle at the next edge (it restarts), so a memory on the same clock must not see it. RST has to settle
+     * before the edge, as a flip-flop's input does.
+     */
+    boolean reads(boolean resetting) {
+        return !resetting && usesTheBusTo(Sm83Access.Kind.READ);
+    }
+
+    /** Whether the announced cycle asks for a write on the bus, WR: under the rules of {@link #reads}. */
+    boolean writes(boolean resetting) {
+        return !resetting && usesTheBusTo(Sm83Access.Kind.WRITE);
+    }
+
+    private boolean usesTheBusTo(Sm83Access.Kind kind) {
+        return !released && !announced.inside() && announced.kind() == kind;
+    }
+
     /** The interrupts given when that cycle was announced. */
     int interrupts() {
         return announcedInterrupts;

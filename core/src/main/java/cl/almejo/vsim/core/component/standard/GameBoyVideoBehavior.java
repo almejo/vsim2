@@ -102,20 +102,11 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
 
     /** Reads what the edge needs from the pins: the DMA's byte, or the processor's access while DMA has no address. */
     private void clockTheVideo(BehaviorContext context) {
-        int dmaByte = cycle.wantsDmaByte() ? dmaByte(context) : 0;
+        int dmaByte = cycle.wantsDmaByte() ? GameBoyBusPins.dmaByteOn(context.input(DATA_IN)) : 0;
         int address = cycle.output().dmaAddress() == NONE ? ownAddress(context) : NONE;
         boolean write = address != NONE && bit(context, WRITE);
         boolean read = address != NONE && !write && bit(context, READ);
         cycle.edge(address, read, write, write ? writtenByte(context) : 0, dmaByte);
-    }
-
-    /** What DI brought for the address the DMA put out, or why it could not be read. */
-    private static int dmaByte(BehaviorContext context) {
-        Value data = context.input(DATA_IN);
-        if (data.isFullyDefined()) {
-            return (int) data.bits();
-        }
-        return data.isFullyHighImpedance() ? VideoCycle.DMA_UNANSWERED : VideoCycle.DMA_UNDEFINED;
     }
 
     /** What DO holds, FF when it is not a byte. */

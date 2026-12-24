@@ -174,16 +174,13 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     }
 
     /**
-     * RD and WR of the access announced: Z while DMA owns the bus (a WE in Z reads as 0, no stray write), 0 for an
-     * access served inside (nothing outside may answer or write), and 0 when RST is 1: the core will not run that
-     * cycle at the next edge (it restarts), so a memory on the same clock must not see it. RST has to settle before
-     * the edge, as a flip-flop's input does.
+     * RD and WR of the access announced ({@link CoreCycle#reads}): Z while DMA owns the bus (a WE in Z reads as 0, no
+     * stray write).
      */
     private void driveStrobes(BehaviorContext context, long delay) {
-        Sm83Access announced = cycle.access();
-        boolean outside = bit(context, RESET) != 1 && !announced.inside();
-        context.drive(READ, strobe(outside && announced.kind() == Sm83Access.Kind.READ), delay);
-        context.drive(WRITE, strobe(outside && announced.kind() == Sm83Access.Kind.WRITE), delay);
+        boolean resetting = bit(context, RESET) == 1;
+        context.drive(READ, strobe(cycle.reads(resetting)), delay);
+        context.drive(WRITE, strobe(cycle.writes(resetting)), delay);
     }
 
     private Value strobe(boolean active) {
@@ -215,13 +212,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
 
         @Override
         public int read(int address) {
-            if (data.isFullyDefined()) {
-                return (int) data.bits();
-            }
-            if (data.conflict()) {
-                return CONFLICT;
-            }
-            return data.isFullyHighImpedance() ? UNANSWERED : Sm83Bus.UNDEFINED;
+            return GameBoyBusPins.answerOn(data);
         }
 
         @Override
