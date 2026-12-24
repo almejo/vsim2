@@ -130,6 +130,19 @@ public final class GameBoyMap {
         return isOwnedBy(address, Owner.SOUND);
     }
 
+    /** Whether the work RAM answers {@code address}. */
+    public static boolean isWorkRam(int address) {
+        return isOwnedBy(address, Owner.WORK_RAM);
+    }
+
+    /**
+     * Whether a part outside the DMG-CPU chip answers {@code address}: the cartridge or the work RAM. Every other
+     * address is the chip's own or nobody's.
+     */
+    public static boolean isOutsideTheChip(int address) {
+        return isCartridge(address) || isWorkRam(address);
+    }
+
     private static boolean isOwnedBy(int address, Owner owner) {
         return address >= 0 && address <= LAST_ADDRESS && (OWNERS[address] >> owner.ordinal() & 1) != 0;
     }

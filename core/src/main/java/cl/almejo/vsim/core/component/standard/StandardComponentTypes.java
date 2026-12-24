@@ -81,6 +81,8 @@ public final class StandardComponentTypes {
     public static final String GAME_BOY_VIDEO = "game-boy-video";
     /** «Sistema Game Boy»: the timer, the interrupt flags, the joypad and FF50, in «Computadoras ▸ Game Boy». */
     public static final String GAME_BOY_SYSTEM = "game-boy-system";
+    /** «DMG-CPU», the Game Boy's whole chip in one part (see {@link DmgCpuTypes}). */
+    public static final String DMG_CPU = "dmg-cpu";
     /** «Cartucho Game Boy» (see {@link GameBoyCartridgeTypes}). */
     public static final String GAME_BOY_CARTRIDGE = "game-boy-cartridge";
     /** The «Sonido Game Boy»: the sound chip on the same bus. */
@@ -270,6 +272,7 @@ public final class StandardComponentTypes {
         KeyboardTypes.register(registry);
         UartTypes.register(registry);
         GamePadTypes.register(registry);
+        DmgCpuTypes.register(registry);
         GameBoyCoreTypes.register(registry);
         GameBoyVideoTypes.register(registry);
         GameBoySystemTypes.register(registry);

@@ -84,8 +84,7 @@ public final class GameBoyCoreTypes {
     private static final List<ParameterSpec> PARAMETERS = List.of(
             ParameterSpec.choice(BOOT, BOOT_FROM_ZERO, List.of(BOOT_FROM_ZERO, BOOT_AFTER_BIOS))
                     .inGroup(GROUP_BEHAVIOR),
-            ParameterSpec.choice(UNANSWERED_READ, STOP_AND_WARN, List.of(STOP_AND_WARN, READ_FF))
-                    .inGroup(GROUP_BEHAVIOR),
+            unansweredRead(STOP_AND_WARN),
             ParameterSpec.choice(INTERNAL_HIGH_RAM, NO, List.of(NO, YES)).inGroup(GROUP_BEHAVIOR),
             ParameterSpec.bool(SHOW_BUS, true).asDisplayOnly().inGroup(GROUP_APPEARANCE),
             ParameterSpec.bool(SHOW_REGISTERS, true).inGroup(GROUP_APPEARANCE),
@@ -98,6 +97,12 @@ public final class GameBoyCoreTypes {
         registry.register(ComponentType.parameterized(StandardComponentTypes.GAME_BOY_CORE,
                 ComponentCategory.COMPUTERS, PARAMETERS, GameBoyCoreTypes::shape, GameBoyCoreBehavior::new)
                 .inSubcategory(ComponentSubcategory.GAME_BOY));
+    }
+
+    /** «Lectura sin respuesta», with the value each part that has it starts with. */
+    static ParameterSpec unansweredRead(String defaultValue) {
+        return ParameterSpec.choice(UNANSWERED_READ, defaultValue, List.of(STOP_AND_WARN, READ_FF))
+                .inGroup(GROUP_BEHAVIOR);
     }
 
     /** What the resolved {@code parameters} ask of the core: where it starts, its registers and unanswered reads. */
