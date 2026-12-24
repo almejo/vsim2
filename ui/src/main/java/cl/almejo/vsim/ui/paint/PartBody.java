@@ -11,23 +11,24 @@ import java.awt.geom.RoundRectangle2D;
 import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
 
 /**
- * What the Game Boy parts (the core, the video and the system) paint alike: the rounded body, a face that reads upright
- * whatever the part's turn (its frame is the body's size, width and height swapped when it is turned a quarter), a red
- * outline when the part has a problem, the pins' dots and their names around the face. Each part paints only its face.
+ * What the big parts with a face (the CPUs and the Game Boy's parts) paint alike: the rounded body, a face that reads
+ * upright whatever the part's turn (its frame is the body's size, width and height swapped when it is turned a
+ * quarter), a red outline when the part has a problem, the pins' dots and their names around the face. Each part
+ * paints only its face.
  */
-final class GameBoyPartBody {
+final class PartBody {
 
     private static final double CORNER = 8;
     private static final BasicStroke PROBLEM_STROKE = new BasicStroke(3f);
 
-    private GameBoyPartBody() {
+    private PartBody() {
     }
 
     /**
      * The face being painted: {@code graphics} in its upright frame {@code frame}, {@code faceToBody} mapping that
      * frame onto the body's local pixels, and whether the part is turned a quarter.
      */
-    record Face(Graphics2D graphics, GameBoyPinNames.FaceBox frame, AffineTransform faceToBody, boolean sideways) {
+    record Face(Graphics2D graphics, PartPinNames.FaceBox frame, AffineTransform faceToBody, boolean sideways) {
     }
 
     /** What a part paints in its face. */
@@ -48,7 +49,7 @@ final class GameBoyPartBody {
      */
     static void paint(Graphics2D graphics, ComponentType type, boolean problem, ColorScheme scheme,
                       FacePainting painting) {
-        paint(graphics, type, problem, scheme, GameBoyPartBody::roundedRectangle, painting);
+        paint(graphics, type, problem, scheme, PartBody::roundedRectangle, painting);
     }
 
     private static Shape roundedRectangle(double width, double height) {
@@ -63,19 +64,19 @@ final class GameBoyPartBody {
         Shape outline = shape.of(width, height);
         PainterSupport.body(graphics, outline, scheme);
         UprightFace upright = UprightFace.of(width, height, PainterSupport.screenOrientation(graphics));
-        GameBoyPinNames.FaceBox frame = new GameBoyPinNames.FaceBox(upright.width(), upright.height());
+        PartPinNames.FaceBox frame = new PartPinNames.FaceBox(upright.width(), upright.height());
         AffineTransform faceToBody = upright.faceToBody();
         Graphics2D face = (Graphics2D) graphics.create();
         try {
             face.transform(faceToBody);
             painting.paint(new Face(face, frame, faceToBody, upright.sideways()));
             if (problem) {
-                graphics.setColor(GameBoyCorePanels.stopped(scheme));
+                graphics.setColor(PartPanels.stopped(scheme));
                 graphics.setStroke(PROBLEM_STROKE);
                 graphics.draw(outline);
             }
             PainterSupport.pinDots(graphics, type, scheme);
-            GameBoyPinNames.paint(face, type, faceToBody, frame, scheme);
+            PartPinNames.paint(face, type, faceToBody, frame, scheme);
         } finally {
             face.dispose();
         }

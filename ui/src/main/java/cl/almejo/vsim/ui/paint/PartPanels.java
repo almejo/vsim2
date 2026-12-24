@@ -14,11 +14,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The pieces the face of the «Núcleo Game Boy (SM83)» is made of, in local pixels: a titled panel like the memories'
- * windows, a cell that is lit when its value changed, a lamp, and the texts (upright, along the part's own x axis).
+ * The pieces the faces of the CPU parts and of the Game Boy's other parts are made of, in local pixels: a titled panel
+ * like the memories' windows, a cell that is lit when its value changed, a lamp, and the texts (upright, along the
+ * part's own x axis). Each one is drawn where its caller says: none knows a part's layout.
  * Every colour comes from the {@link ColorScheme} given, read when it paints.
  */
-final class GameBoyCorePanels {
+final class PartPanels {
 
     /** The height of a panel's title strip. */
     static final double TITLE_STRIP = 18;
@@ -49,7 +50,7 @@ final class GameBoyCorePanels {
     private static final Font MONOSPACED_BOLD = new Font(Font.MONOSPACED, Font.BOLD, 10);
     private static final Font MONOSPACED = new Font(Font.MONOSPACED, Font.PLAIN, 10);
 
-    private GameBoyCorePanels() {
+    private PartPanels() {
     }
 
     /**
@@ -69,7 +70,7 @@ final class GameBoyCorePanels {
         return scheme.memoryWrite();
     }
 
-    /** The colour of a stopped core: the scheme's conflict red. */
+    /** The colour of a stopped part: the scheme's conflict red. */
     static Color stopped(ColorScheme scheme) {
         return scheme.wireConflict();
     }
