@@ -62,16 +62,13 @@ final class GameBoyPartBody {
         double height = type.size().height() * UNIT;
         Shape outline = shape.of(width, height);
         PainterSupport.body(graphics, outline, scheme);
-        boolean sideways = PainterSupport.turnedSideways(graphics);
-        GameBoyPinNames.FaceBox frame = new GameBoyPinNames.FaceBox(sideways ? height : width,
-                sideways ? width : height);
-        AffineTransform faceToBody = PartTransform.uprightAbout(PainterSupport.screenOrientation(graphics),
-                width / 2, height / 2);
-        faceToBody.translate((width - frame.width()) / 2, (height - frame.height()) / 2);
+        UprightFace upright = UprightFace.of(width, height, PainterSupport.screenOrientation(graphics));
+        GameBoyPinNames.FaceBox frame = new GameBoyPinNames.FaceBox(upright.width(), upright.height());
+        AffineTransform faceToBody = upright.faceToBody();
         Graphics2D face = (Graphics2D) graphics.create();
         try {
             face.transform(faceToBody);
-            painting.paint(new Face(face, frame, faceToBody, sideways));
+            painting.paint(new Face(face, frame, faceToBody, upright.sideways()));
             if (problem) {
                 graphics.setColor(GameBoyCorePanels.stopped(scheme));
                 graphics.setStroke(PROBLEM_STROKE);

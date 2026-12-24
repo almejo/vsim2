@@ -31,9 +31,7 @@ import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.canvas.ConnectionPoints;
 import cl.almejo.vsim.ui.canvas.LabelLayout;
 import cl.almejo.vsim.ui.canvas.MultiBitCells;
-import cl.almejo.vsim.ui.gameboy.GameBoySoundControls;
 import cl.almejo.vsim.ui.gamepad.GamePadMouse;
-import cl.almejo.vsim.ui.paint.GameBoySoundFace;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.InterfacePinPainter;
@@ -513,9 +511,10 @@ public final class SelectTool implements Tool {
             selectWireGroup(context, event, clickedWire);
             return true;
         }
-        // a second click on a memory's fold square is one more click on it, never the content editor
+        // a second click on a memory's fold square or on a CPU button is one more click on it, never the editor
         if (event.clickCount() >= 2 && continuesOwnClick && hit.isPresent()
-                && !(hit.get() instanceof Component pressed && onFoldToggle(context, pressed, event))) {
+                && !(hit.get() instanceof Component pressed && (onFoldToggle(context, pressed, event)
+                || FaceControls.keepsTheDialogShut(context, pressed, event.gridPosition())))) {
             if (hit.get() instanceof Component component) {
                 context.selection().select(component.id());
                 editOrOpenOnRepeatedClick(context, event, component, toggledByFirstClick);
@@ -780,7 +779,8 @@ public final class SelectTool implements Tool {
         }
         if (foldOnRelease) {
             toggleMemoryContents(context, (Component) pressedElement);
-        } else if (pressedElement instanceof Component part && clickSoundControl(context, part, event)) {
+        } else if (pressedElement instanceof Component part && FaceControls.click(context, part,
+                event.gridPosition())) {
             return;
         } else {
             toggleIfInteractive(context, event);
@@ -1457,14 +1457,6 @@ public final class SelectTool implements Tool {
         context.selection().set(paste.pastedIds());
     }
 
-    /** A click on the speaker or a volume step of a «Sonido Game Boy»'s face: one edit; true when it was one. */
-    private static boolean clickSoundControl(ToolContext context, Component part, CanvasMouseEvent event) {
-        Optional<GameBoySoundFace.Control> control = GameBoySoundControls.controlAt(context, part,
-                event.gridPosition());
-        control.ifPresent(clicked -> GameBoySoundControls.click(context.openDocument(), part, clicked));
-        return control.isPresent();
-    }
-
     private void toggleIfInteractive(ToolContext context, CanvasMouseEvent event) {
         if (pressedElement instanceof Component component && takesValueFromOutside(context, component)) {
             if (isInteractive(context, component)) {
@@ -1591,8 +1583,9 @@ public final class SelectTool implements Tool {
 
     /** An interactive part or a held button under the pointer; a multi-bit Switch only over one of its bits. */
     private boolean isClickable(ToolContext context, Component component, CanvasMouseEvent event) {
-        if (GameBoySoundControls.controlAt(context, component, event.gridPosition()).isPresent()) {
-            return true;
+        Optional<FaceControls.Face> face = FaceControls.at(context, component, event.gridPosition());
+        if (face.isPresent()) {
+            return face.get().works();
         }
         if (GamePadMouse.buttonAt(context, component, event.gridPosition()).isPresent()) {
             return true;

@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorContext;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.ClockStep;
+import cl.almejo.vsim.core.component.InstructionProgress;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
@@ -85,6 +86,10 @@ public final class GameBoyCoreBehavior implements Behavior {
     private Sm83State previous;
     /** The registers the last cycle changed, {@link #UNKNOWN_CHANGES} until {@link #changed()} works them out. */
     private int changed;
+    /** How many instructions have begun since the start, serving an interrupt counting as one. */
+    private long begun;
+    /** Whether the last edge began one. */
+    private boolean beganAtLastEdge;
     /**
      * Whether the core already ran the announced cycle: one that reads nothing from the bus (a write, an inside access,
      * a cycle without access, a halt) does the same on the probe as at the edge, so the probe's run is kept and the
@@ -176,17 +181,37 @@ public final class GameBoyCoreBehavior implements Behavior {
             core.reset();
             changed = 0;
             previous = null;
+            beganAtLastEdge = false;
         } else {
             if (!ahead) {
                 core.cycle(new InputBus(context.input(DATA_IN)), announcedInterrupts, announcedReleased);
             }
             previous = committed;
             changed = UNKNOWN_CHANGES;
+            beganAtLastEdge = beginsAnInstruction(committed);
+            if (beganAtLastEdge) {
+                begun++;
+            }
         }
         ahead = false;
         committed = core.state();
         visibleState = null;
         announce(context, OUTPUT_DELAY, undefinedInterrupts ? 0 : interrupts);
+    }
+
+    /**
+     * Whether the cycle run from {@code before} is the first of an instruction or of the five that serve an interrupt:
+     * not while HALT or STOP wait or a problem stopped it, not in the middle of an instruction.
+     */
+    private static boolean beginsAnInstruction(Sm83State before) {
+        return before.mode() == Sm83State.Mode.RUNNING
+                && before.instruction().cycle() >= before.instruction().cycles();
+    }
+
+    @Override
+    public Optional<InstructionProgress> instructionProgress() {
+        return Optional.of(new InstructionProgress(begun, beganAtLastEdge,
+                committed.mode() == Sm83State.Mode.STOPPED_BY_PROBLEM));
     }
 
     private void announce(BehaviorContext context, long delay) {
@@ -297,7 +322,7 @@ public final class GameBoyCoreBehavior implements Behavior {
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     record State(Sm83State core, Value previousClock, Sm83Access announced, int announcedInterrupts, int changed,
                  boolean clockUndefined, boolean resetUndefined, boolean interruptsUndefined,
-                 boolean announcedReleased, boolean dmaUndefined)
+                 boolean announcedReleased, boolean dmaUndefined, long begun, boolean beganAtLastEdge)
             implements BehaviorState {
 
         @Override
@@ -309,7 +334,8 @@ public final class GameBoyCoreBehavior implements Behavior {
     @Override
     public BehaviorState saveState() {
         return new State(committed, edge.previousClock(), announced, announcedInterrupts, changed(),
-                clockUndefined, resetUndefined, interruptsUndefined, announcedReleased, dmaUndefined);
+                clockUndefined, resetUndefined, interruptsUndefined, announcedReleased, dmaUndefined, begun,
+                beganAtLastEdge);
     }
 
     @Override
@@ -328,6 +354,8 @@ public final class GameBoyCoreBehavior implements Behavior {
         interruptsUndefined = state.interruptsUndefined();
         announcedReleased = state.announcedReleased();
         dmaUndefined = state.dmaUndefined();
+        begun = state.begun();
+        beganAtLastEdge = state.beganAtLastEdge();
         visibleState = null;
     }
 

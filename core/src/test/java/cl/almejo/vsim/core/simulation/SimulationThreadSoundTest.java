@@ -171,4 +171,41 @@ class SimulationThreadSoundTest {
         assertThat(thread.steadySoundShare().orElseThrow()).isGreaterThanOrEqualTo(share);
         assertThat(unitsPerMillisecond).isGreaterThan(0.98 * share * REAL_UNITS_PER_MILLISECOND);
     }
+
+    private void searchTheNextInstruction() {
+        thread.searchNetChange(new InstructionRequest("cpu", "Núcleo", false));
+        tickAfter(1);
+        for (int tick = 0; tick < 1_000 && thread.netChangeProgress().isPresent(); tick++) {
+            tickAfter(1);
+        }
+        assertThat(thread.netChangeProgress()).isEmpty();
+    }
+
+    @Test
+    void aCpuButtonsSearchAndPlayKeepTheSteadySpeedWithoutLookingForItAgain() {
+        List<Double> shares = new ArrayList<>();
+        thread.update(new FlatCircuit(List.of(
+                new FlatComponent("k", STANDARD.require(StandardComponentTypes.CLOCK),
+                        Map.of("time-up", 2, "time-down", 3)),
+                new FlatComponent(CHIP, STANDARD.require(StandardComponentTypes.GAME_BOY_SOUND), Map.of()),
+                TestCpu.of("cpu", 0, 4)),
+                List.of(new FlatNet("clock", List.of(new FlatPinRef("k", 0), new FlatPinRef(CHIP, 0),
+                        new FlatPinRef("cpu", 0)), 1, false))));
+        thread.setSoundListener(heard::add);
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT;
+        thread.setSteadySoundListener(shares::add);
+        thread.setSteadySound(true);
+        thread.resume();
+        findTheShare();
+        double share = thread.steadySoundShare().orElseThrow();
+        shares.clear();
+
+        searchTheNextInstruction();
+        assertThat(thread.steadySoundShare()).hasValue(share);
+        thread.resume();
+        tickAfter(10);
+
+        assertThat(thread.steadySoundShare()).hasValue(share);
+        assertThat(shares).isEmpty();
+    }
 }

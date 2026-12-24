@@ -16,7 +16,6 @@ import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
-import java.awt.geom.NoninvertibleTransformException;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
@@ -366,19 +365,8 @@ public final class GameBoySoundFace {
      * own pixels, before its turn), or empty. The speaker and each step of the bar, with a little room around them.
      */
     public static Optional<Control> controlAt(ComponentType type, Orientation orientation, Point2D bodyPixels) {
-        double width = type.size().width() * PainterSupport.UNIT;
-        double height = type.size().height() * PainterSupport.UNIT;
-        boolean sideways = orientation.rotation().quarterTurns() % 2 != 0;
-        Frame frame = new Frame(sideways ? height : width, sideways ? width : height);
-        AffineTransform faceToBody = PartTransform.uprightAbout(orientation, width / 2, height / 2);
-        faceToBody.translate((width - frame.width()) / 2, (height - frame.height()) / 2);
-        faceToBody.concatenate(contentIn(frame));
-        Point2D inContent;
-        try {
-            inContent = faceToBody.inverseTransform(bodyPixels, null);
-        } catch (NoninvertibleTransformException exception) {
-            throw new IllegalStateException("a turn, a mirror and a scale are always invertible", exception);
-        }
+        UprightFace face = UprightFace.of(type, orientation);
+        Point2D inContent = face.toContent(bodyPixels, contentIn(new Frame(face.width(), face.height())));
         if (speakerBox().contains(inContent)) {
             return Optional.of(Control.SPEAKER);
         }

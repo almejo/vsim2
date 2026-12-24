@@ -574,19 +574,21 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * «Avanzar hasta que cambie» and «Retroceder hasta que cambie» (spec 2026-12-16-hasta-que-cambie-un-cable-design):
-     * the simulation goes right after the next, or the previous, change of a net ({@link NetChangeSearch}). Ignored
-     * while running, while another search goes on, for a net that is not in the circuit and, backward, with the history
-     * off; the same one asked again before it starts is one request. A playback backwards or a «Avanzar N t» in
-     * progress stops first. It is done in slices within each tick's real-time budget, the snapshots saying it as
-     * running and {@link #netChangeProgress()} how far it is; {@link #latestNetChange()} says how it ended, and
-     * {@link #latestStep()} what it did when the simulation moved.
+     * the simulation goes right after the next, or the previous, change of a net ({@link NetChangeSearch}), or of the
+     * instruction count of a CPU part ({@link InstructionRequest}, its buttons ▶| |◀). Ignored while another search
+     * goes on, for something that is not in the circuit and, backward, with the history off; a wire search is also
+     * ignored while running, an instruction search first ends the run, as «Pausar» does. The same one asked again
+     * before it starts is one request. A playback backwards or a «Avanzar N t» in progress stops first. It is done in
+     * slices within each tick's real-time budget, the snapshots saying it as running and {@link #netChangeProgress()}
+     * how far it is; {@link #latestNetChange()} says how it ended, and {@link #latestStep()} what it did when the
+     * simulation moved.
      * <p>Meanwhile the requests that only read are served. An input is applied too while looking forward, and the
      * search goes on from there. Any other request ends it first, as {@link #stopNetChangeSearch} does, and so does
      * an input while looking backward. A backward search shows nothing of the past it looks at: what is published, and
      * what is read meanwhile, is where the simulation stands. «Reiniciar» forgets it; a failure or one of the engine's
      * limits ends it without a report, being told by themselves. Any thread.
      */
-    public void searchNetChange(NetChangeRequest request) {
+    public void searchNetChange(ChangeRequest request) {
         requests.addOrJoin(new QueuedNetChangeSearch(request, this::searchNetChangeNow),
                 last -> QueuedNetChangeSearch.joined(last, request));
     }
@@ -596,7 +598,7 @@ public final class SimulationThread implements AutoCloseable {
      * got, backward it is where it began. It must be the same object that was asked for: an equal one may be another
      * window's, whose search goes on. Any thread.
      */
-    public void stopNetChangeSearch(NetChangeRequest request) {
+    public void stopNetChangeSearch(ChangeRequest request) {
         requests.add(new HarmlessToPlayback(() -> stopSearchOf(request)));
     }
 
@@ -614,13 +616,15 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /** On the simulation thread: starts looking, from the next slice on. */
-    private void searchNetChangeNow(NetChangeRequest request) {
-        if (running || search.going() || !search.canStart(request)) {
+    private void searchNetChangeNow(ChangeRequest request) {
+        boolean refused = running && !(request instanceof InstructionRequest);
+        if (refused || search.going() || !search.canStart(request)) {
             return;
         }
         stopPlaybackForARequest();
         finishStep();
         pauseForPart(); // a pause asked before it began does not end it
+        running = false; // a CPU part's button pressed while running: the run ends first, as «Pausar» does
         pendingUnits = 0;
         if (request.backward() || !publicationWaiters.isEmpty()) {
             publishWhereItStands();
@@ -630,7 +634,7 @@ public final class SimulationThread implements AutoCloseable {
         netChangeProgress = search.progress();
     }
 
-    private void startSearch(NetChangeRequest request, int maximumEventsPerInstant) {
+    private void startSearch(ChangeRequest request, int maximumEventsPerInstant) {
         liveValuesBeforeSearch = request.backward() ? Optional.of(engine.liveValueParameters()) : Optional.empty();
         search.start(request, maximumEventsPerInstant);
     }
@@ -661,7 +665,7 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /** {@link #stopSearch}, only of the search that very {@code request} asked for, not an equal one's. */
-    private void stopSearchOf(NetChangeRequest request) {
+    private void stopSearchOf(ChangeRequest request) {
         if (search.going() && search.progress().request() == request) {
             stopSearch();
         }

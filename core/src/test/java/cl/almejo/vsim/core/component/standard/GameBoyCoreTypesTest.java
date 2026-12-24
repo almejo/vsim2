@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.ComponentCategory;
 import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.CpuButtonsParameter;
 import cl.almejo.vsim.core.component.ParameterSpec;
 import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.component.PinSpec;
@@ -64,10 +65,11 @@ class GameBoyCoreTypesTest {
                 .containsEntry(GameBoyCoreTypes.UNANSWERED_READ, GameBoyCoreTypes.STOP_AND_WARN)
                 .containsEntry(GameBoyCoreTypes.INTERNAL_HIGH_RAM, GameBoyCoreTypes.NO)
                 .containsEntry(GameBoyCoreTypes.SHOW_BUS, true)
-                .containsEntry(GameBoyCoreTypes.SHOW_REGISTERS, true);
+                .containsEntry(GameBoyCoreTypes.SHOW_REGISTERS, true)
+                .containsEntry(CpuButtonsParameter.NAME, true);
         assertThat(type.parameters()).extracting(ParameterSpec::name).containsExactly(GameBoyCoreTypes.BOOT,
                 GameBoyCoreTypes.UNANSWERED_READ, GameBoyCoreTypes.INTERNAL_HIGH_RAM, GameBoyCoreTypes.SHOW_BUS,
-                GameBoyCoreTypes.SHOW_REGISTERS);
+                GameBoyCoreTypes.SHOW_REGISTERS, CpuButtonsParameter.NAME);
     }
 
     @Test

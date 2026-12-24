@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.stepping;
 
+import cl.almejo.vsim.core.simulation.InstructionRequest;
 import cl.almejo.vsim.core.simulation.NetChangeProgress;
 import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -7,10 +8,10 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import java.util.Optional;
 
 /**
- * What a search for a wire's change says (spec 2026-12-16-hasta-que-cambie-un-cable §3.3 and §3.4): the strip while it
- * goes on, the notice of each way it can end without a change, and the names of the two actions. The wire is always
- * the one the request carried ({@code label}), even when the circuit was edited meanwhile. Times are grouped as the
- * status bar groups them. Pure.
+ * What a search for a wire's change, or for a CPU part's instruction, says (spec 2026-12-16-hasta-que-cambie-un-cable
+ * §3.3 and §3.4): the strip while it goes on, the notice of each way it can end without a change, and the names of the
+ * two wire actions. The wire or part is always the one the request carried ({@code label}), even when the circuit was
+ * edited meanwhile. Times are grouped as the status bar groups them. Pure.
  */
 final class NetChangeText {
 
@@ -42,25 +43,28 @@ final class NetChangeText {
 
     /** «Buscando el próximo cambio de «Lleno»… t = 12.345» (the strip), or the previous change backward. */
     static String searching(NetChangeProgress progress) {
-        String key = progress.request().backward() ? "wireChange.searching.backward" : "wireChange.searching.forward";
+        boolean instruction = progress.request() instanceof InstructionRequest;
+        String key = (instruction ? "cpuButtons.searching." : "wireChange.searching.")
+                + (progress.request().backward() ? "backward" : "forward");
         return Messages.format(key, shortName(progress.request().label()), progress.time());
     }
 
     /**
-     * The notice of a search that did not end on a change, said once. Empty for {@code FOUND} (the status text says
-     * it, {@link StepStatusText#ofChange}) and for {@code PAUSED} (the part that paused says it, as always).
+     * The notice of a search that did not end on what it looked for, said once, with the texts of its kind. Empty for
+     * {@code FOUND} (the status text says a wire's change, {@link StepStatusText#ofChange}), for {@code PAUSED} (the
+     * part that paused says it, as always) and for {@code CPU_STOPPED} (the part and Problemas say it).
      */
     static Optional<String> of(NetChangeReport report) {
+        String kind = report.request() instanceof InstructionRequest ? "cpuButtons.notice." : "wireChange.notice.";
         String label = shortName(report.request().label());
         return switch (report.outcome()) {
-            case FOUND, PAUSED -> Optional.empty();
-            case STABLE -> Optional.of(Messages.format("wireChange.notice.stable", label));
-            case LIMIT -> Optional.of(Messages.format("wireChange.notice.limit", label, report.time()));
+            case FOUND, PAUSED, CPU_STOPPED -> Optional.empty();
+            case STABLE -> Optional.of(Messages.format(kind + "stable", label));
+            case LIMIT -> Optional.of(Messages.format(kind + "limit", label, report.time()));
             case STOPPED -> Optional.of(report.request().backward()
-                    ? Messages.format("wireChange.notice.stoppedBack", label)
-                    : Messages.format("wireChange.notice.stopped", label, report.time()));
-            case NOTHING_EARLIER -> Optional.of(Messages.format("wireChange.notice.nothingEarlier", label,
-                    report.time()));
+                    ? Messages.format(kind + "stoppedBack", label)
+                    : Messages.format(kind + "stopped", label, report.time()));
+            case NOTHING_EARLIER -> Optional.of(Messages.format(kind + "nothingEarlier", label, report.time()));
         };
     }
 
