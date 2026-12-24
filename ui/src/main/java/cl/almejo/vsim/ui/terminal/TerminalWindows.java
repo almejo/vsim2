@@ -43,8 +43,11 @@ public final class TerminalWindows {
         document.document().addListener(documentListener);
     }
 
-    /** {@code windowOpened} runs when a window opens; the runnable it returns, when that window closes. */
-    void onWindowOpened(Supplier<Runnable> windowOpened) {
+    /**
+     * What keeps the circuit simulating: {@code windowOpened} runs when a window opens; the runnable it returns, when
+     * that window closes.
+     */
+    void setOpenWindowReason(Supplier<Runnable> windowOpened) {
         this.windowOpened = Objects.requireNonNull(windowOpened, "windowOpened");
     }
 

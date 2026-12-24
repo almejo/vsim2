@@ -40,6 +40,7 @@ import java.util.function.Function;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
+import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -97,6 +98,23 @@ class WindowTabsTest {
         assertThat(tabs.activeView()).isSameAs(secondView);
         assertThat(tabs.documents()).containsExactly(first, second);
         assertThat(host.changed).contains(first, second);
+    }
+
+    @Test
+    void aClickOnTheIconOfATabThatIsNotInFrontPausesItsCircuitAndStaysInTheActiveTab() {
+        OpenDocument behind = newDocument();
+        waitUntil(() -> behind.latestSnapshot().running());
+        tabs.addTab(behind, Optional.empty());
+        EditorView front = tabs.addTab(newDocument(), Optional.empty());
+        TabStrip strip = tabs.strip();
+        strip.setSize(800, TabStrip.HEIGHT);
+        strip.doLayout();
+
+        Rectangle icon = strip.runStateBoundsOf(tabs.model().tabs().get(0).id()).orElseThrow();
+        clickOn(strip, (int) icon.getCenterX(), (int) icon.getCenterY(), 1);
+
+        waitUntil(() -> !behind.latestSnapshot().running());
+        assertThat(tabs.activeView()).isSameAs(front);
     }
 
     @Test

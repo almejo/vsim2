@@ -40,6 +40,7 @@ import cl.almejo.vsim.core.simulation.RequestReport;
 import cl.almejo.vsim.core.simulation.RewindReport;
 import cl.almejo.vsim.core.truthtable.TruthTableScope;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.background.AiCircuits;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
@@ -67,8 +68,9 @@ final class SimulationHostSupport {
             StandardComponentTypes.PUSH_BUTTON, StandardComponentTypes.GAME_PAD, StandardComponentTypes.INPUT_PIN);
 
     /** What a receipt says of a running circuit that nobody but the AI keeps going. */
-    private static final String STOPS_LATER = "No tab of this circuit is in view, so it runs only for you: it stops one "
-            + "minute after your last call on it, or when your task ends, and goes on when the user opens its tab";
+    private static final String STOPS_LATER = "No tab of this circuit is in view, so it runs only for you: it stops "
+            + AiCircuits.AFTER_LAST_CALL_MILLISECONDS / 1_000 + " seconds after your last call on it, or when your "
+            + "task ends, and goes on when the user opens its tab";
 
     /** A request handed to the simulation thread, with what the receipt needs to be written. */
     private record Started(CompletableFuture<RequestReport> report, int eventBudget, List<InputValue> asked,

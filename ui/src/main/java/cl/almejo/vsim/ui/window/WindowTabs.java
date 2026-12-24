@@ -287,9 +287,7 @@ public final class WindowTabs extends JPanel {
         strip.setMarks(this::markOf);
         this.placeMarksListenerRemover = placeMarks.addListener(strip::marksChanged);
         this.backgroundCircuits = host.backgroundCircuits();
-        strip.setRunStates(this::runStateOf,
-                tab -> Optional.ofNullable(entries.get(tab.id()))
-                        .ifPresent(entry -> backgroundCircuits.toggle(entry.document)));
+        strip.setRunStates(this::runStateOf, this::toggleRunState);
         this.backgroundListenerRemover = backgroundCircuits.addListener(strip::repaint);
         bindTabKeys();
     }
@@ -740,6 +738,10 @@ public final class WindowTabs extends JPanel {
         return Optional.ofNullable(entries.get(tab.id())).filter(TabEntry::isMain)
                 .map(entry -> new TabRunState(backgroundCircuits.stateOf(entry.document),
                         backgroundCircuits.isInView(entry.document)));
+    }
+
+    private void toggleRunState(TabStripModel.Tab tab) {
+        Optional.ofNullable(entries.get(tab.id())).ifPresent(entry -> backgroundCircuits.toggle(entry.document));
     }
 
     private Optional<TabEntry> activeEntry() {

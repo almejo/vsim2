@@ -391,7 +391,7 @@ public final class TabStrip extends JComponent implements Accessible {
     }
 
     /** Where a click on the simulation's icon of {@code tabId} counts; empty when the tab does not show it. */
-    Optional<Rectangle> runStateBoundsOf(String tabId) {
+    public Optional<Rectangle> runStateBoundsOf(String tabId) {
         return box(tabId).filter(box -> shownRunState(box.tab()).isPresent()).map(TabStrip::runStateBounds);
     }
 

@@ -109,7 +109,7 @@ public final class TerminalExtension implements EditorExtension {
     private TerminalDocument acquire(OpenDocument document, EditorView view) {
         Shared shared = documents.computeIfAbsent(document, key -> new Shared(new TerminalDocument(key, services,
                 new TerminalWindowPreferences(view.services().preferences().terminalWindowsNode()), outputClaims)));
-        shared.terminals.windows().onWindowOpened(() -> background.addReason(document, Reason.TERMINAL_WINDOW));
+        shared.terminals.windows().setOpenWindowReason(() -> background.addReason(document, Reason.TERMINAL_WINDOW));
         shared.views++;
         return shared.terminals;
     }

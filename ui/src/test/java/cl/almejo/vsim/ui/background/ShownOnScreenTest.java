@@ -54,7 +54,7 @@ class ShownOnScreenTest {
             return () -> reasons.add("taken back");
         });
 
-        List.of(false, true, true, false, false, true).forEach(reason::shown);
+        List.of(false, true, true, false, false, true).forEach(reason::setShown);
 
         assertThat(reasons).containsExactly("given", "taken back", "given");
     }

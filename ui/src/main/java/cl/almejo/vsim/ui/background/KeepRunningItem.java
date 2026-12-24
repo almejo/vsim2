@@ -27,6 +27,8 @@ final class KeepRunningItem {
         this.document = document;
         this.action = Actions.of(Messages.text("action.keepRunning"),
                 () -> circuits.keep(document, !circuits.isKept(document)));
+        action.putValue(Action.SHORT_DESCRIPTION, Messages.text("action.keepRunning.tooltip"));
+        Actions.disabledBecause(action, () -> Messages.text("action.keepRunning.every"));
     }
 
     /** Adds the item to {@code view}; the returned runnable undoes everything it registered. */
@@ -53,7 +55,5 @@ final class KeepRunningItem {
         boolean everyCircuit = circuits.everyCircuitRuns();
         action.setEnabled(!everyCircuit);
         action.putValue(Action.SELECTED_KEY, everyCircuit || circuits.isKept(document));
-        action.putValue(Action.SHORT_DESCRIPTION,
-                Messages.text(everyCircuit ? "action.keepRunning.every" : "action.keepRunning.tooltip"));
     }
 }

@@ -1,5 +1,7 @@
 package cl.almejo.vsim.ui.background;
 
+import cl.almejo.vsim.ui.app.AppPreferences;
+import cl.almejo.vsim.ui.app.DocumentWindows;
 import cl.almejo.vsim.ui.app.Listeners;
 import cl.almejo.vsim.ui.app.OpenDocument;
 
@@ -30,7 +32,6 @@ public final class BackgroundCircuits {
         /** Whether a window has a tab of it: only then it may be held. */
         private boolean open;
         private boolean forgotten;
-        private boolean held;
         private Told told = new Told(CircuitState.RUNNING, false, false);
 
         private Entry(OpenDocument circuit) {
@@ -42,11 +43,16 @@ public final class BackgroundCircuits {
             if (!circuit.latestSnapshot().running()) {
                 return CircuitState.PAUSED;
             }
-            return held ? CircuitState.HELD : CircuitState.RUNNING;
+            return circuit.isHeld() ? CircuitState.HELD : CircuitState.RUNNING;
         }
 
         private Told now() {
             return new Told(state(), reasons.containsKey(Reason.IN_VIEW), kept);
+        }
+
+        /** Whether something other than the preference makes it run. */
+        private boolean isWanted() {
+            return kept || !reasons.isEmpty();
         }
     }
 
@@ -72,6 +78,15 @@ public final class BackgroundCircuits {
         this.everyCircuitRuns = Objects.requireNonNull(everyCircuitRuns, "everyCircuitRuns");
         this.openCircuits = Objects.requireNonNull(openCircuits, "openCircuits");
         this.later = Objects.requireNonNull(later, "later");
+    }
+
+    /** The one of the application: up to date with the preference and with the circuits of {@code windows}. */
+    public static BackgroundCircuits of(AppPreferences preferences, DocumentWindows<?> windows, Executor later) {
+        BackgroundCircuits circuits = new BackgroundCircuits(preferences::simulatesEveryOpenCircuit,
+                windows::documents, later);
+        preferences.addListener(circuits::refresh); // both live as long as the application
+        windows.addChangeListener(circuits::refresh);
+        return circuits;
     }
 
     /** One that never holds anything, for views outside the application's windows. */
@@ -122,7 +137,7 @@ public final class BackgroundCircuits {
      * Tells the listeners when a circuit started or paused since the last time: also one out of view, which may pause
      * by itself and has no frames of its own. Called every so often while a window is open.
      */
-    public void tellStarts() {
+    public void tellRunStateChanges() {
         List.copyOf(entries.values()).forEach(this::tell);
     }
 
@@ -201,13 +216,13 @@ public final class BackgroundCircuits {
         if (entry.forgotten) {
             return;
         }
-        if (!entry.open && !entry.kept && entry.reasons.isEmpty()) {
+        if (!entry.open && !entry.isWanted()) {
             entries.remove(entry.circuit, entry); // its view closed before any window took it
             return;
         }
-        boolean held = entry.open && !entry.kept && entry.reasons.isEmpty() && !everyCircuitRuns();
-        if (held != entry.held) {
-            entry.held = held;
+        // asked to the circuit: the application opens its files held already
+        boolean held = entry.open && !entry.isWanted() && !everyCircuitRuns();
+        if (held != entry.circuit.isHeld()) {
             entry.circuit.setHeld(held);
         }
         tell(entry);

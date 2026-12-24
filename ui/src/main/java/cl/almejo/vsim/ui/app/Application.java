@@ -227,8 +227,7 @@ public final class Application {
         // Where each document's print sheets are anchored while some view shows them; one for the whole application.
         SheetAnchors sheetAnchors = new SheetAnchors();
         this.preferences = preferences;
-        this.background = new BackgroundCircuits(preferences::simulatesEveryOpenCircuit, windows::documents,
-                SwingUtilities::invokeLater);
+        this.background = BackgroundCircuits.of(preferences, windows, SwingUtilities::invokeLater);
         this.aiCircuits = new AiCircuits(background, Delay.swing());
         followBackgroundCircuits();
         this.libraryService = new LibraryService(preferences, library, registry);
@@ -266,10 +265,8 @@ public final class Application {
         tellFailedCopies();
     }
 
-    /** Keeps {@link #background} up to date with the preference, the open circuits and what each one's engine does. */
+    /** Tells {@link #background} every so often to look at what each circuit's engine does. */
     private void followBackgroundCircuits() {
-        preferences.addListener(background::refresh); // both live as long as the application
-        windows.addChangeListener(background::refresh);
         FrameTicker ticker = FrameTicker.swing(RUN_STATE_MILLISECONDS);
         windows.addChangeListener(() -> watchRunStates(ticker));
     }
@@ -278,7 +275,7 @@ public final class Application {
         if (windows.isEmpty()) {
             ticker.stop();
         } else if (!ticker.isRunning()) {
-            ticker.start(background::tellStarts);
+            ticker.start(background::tellRunStateChanges);
         }
     }
 
@@ -1081,6 +1078,7 @@ public final class Application {
         try {
             OpenDocument document = OpenDocument.openRecovered(copy.content(), copy.originalPath().orElse(null),
                     copy.displayName(), registry);
+            document.setHeld(true); // it starts when a tab of it is first seen, as a file read does
             autosave.afterCopied(document, () -> discardQuietly(copy));
             reopened.add(copy);
             return Optional.of(document);

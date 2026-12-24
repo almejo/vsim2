@@ -103,6 +103,7 @@ class SimulationHostSupportTest {
     @Test
     void aCircuitOutOfViewGoesOnForTheAiBeforeItsRequestIsServedAndTheReceiptSaysItWillStop() throws Exception {
         OpenDocument adder = example("adder-4-bits");
+        waitUntil(() -> adder.latestSnapshot().running());
         BackgroundCircuits background = new BackgroundCircuits(() -> false, () -> List.copyOf(open), Runnable::run);
         background.refresh();
         AiCircuits aiCircuits = new AiCircuits(background, (milliseconds, task) -> () -> { });
@@ -113,7 +114,7 @@ class SimulationHostSupportTest {
         SimulationReceipt resumed = api.resume(summary().id());
 
         assertThat(background.stateOf(adder)).isEqualTo(CircuitState.RUNNING);
-        assertThat(resumed.background()).hasValueSatisfying(says -> assertThat(says).contains("one minute"));
+        assertThat(resumed.background()).hasValueSatisfying(says -> assertThat(says).contains("60 seconds"));
         assertThat(api.pause(summary().id()).background()).as("a paused circuit does not stop later").isEmpty();
 
         background.addReason(adder, Reason.IN_VIEW);

@@ -8,13 +8,20 @@ import cl.almejo.vsim.core.io.CircuitFragment;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.value.Value;
+import cl.almejo.vsim.ui.app.AppPreferences;
+import cl.almejo.vsim.ui.app.DocumentWindows;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import javax.swing.JPanel;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +30,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.TimeUnit;
 
+import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +73,49 @@ class BackgroundCircuitsTest {
     private void awaitButton(Component button, Value value) {
         waitUntil(() -> new VisibleState.SwitchState(value)
                 .equals(circuit.latestSnapshot().componentState(button.id().value())));
+    }
+
+    @Test
+    void theApplicationsOneFollowsTheWindowsAndThePreference() {
+        AppPreferences preferences = AppPreferences.inMemory();
+        DocumentWindows<String> windows = new DocumentWindows<>();
+        BackgroundCircuits following = BackgroundCircuits.of(preferences, windows, Runnable::run);
+
+        windows.add(circuit, "one");
+        assertThat(following.stateOf(circuit)).isEqualTo(CircuitState.HELD);
+        preferences.setSimulatesEveryOpenCircuit(true);
+        assertThat(following.stateOf(circuit)).isEqualTo(CircuitState.RUNNING);
+    }
+
+    @Test
+    void aCircuitOpenedHeldRunsWhenItIsFirstSeen() {
+        circuit.setHeld(true);
+        assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.HELD);
+
+        circuits.addReason(circuit, Reason.IN_VIEW);
+
+        assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.RUNNING);
+    }
+
+    @Test
+    void aViewOnScreenLetsItsCircuitRunAndAHiddenOneHoldsIt() {
+        Messages.initialize(Messages.SPANISH);
+        openBehind();
+        EditorView view = new EditorView(circuit, PainterRegistry.standard(), ColorScheme.LIGHT, NO_WINDOW);
+        Runnable uninstall = new BackgroundExtension(circuits).install(view);
+        try {
+            JPanel window = new JPanel();
+            window.add(view);
+            window.addNotify(); // on screen for Swing, without a frame
+            assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.RUNNING);
+
+            view.setVisible(false);
+            runLater();
+            assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.HELD);
+        } finally {
+            uninstall.run();
+            view.dispose();
+        }
     }
 
     @Test
@@ -287,8 +338,8 @@ class BackgroundCircuitsTest {
 
         circuit.pause();
         awaitRunning(false);
-        circuits.tellStarts();
-        circuits.tellStarts();
+        circuits.tellRunStateChanges();
+        circuits.tellRunStateChanges();
 
         assertThat(told).containsExactly(CircuitState.PAUSED);
     }

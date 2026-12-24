@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** How long a circuit out of view simulates for the AI: its whole task, or a minute after its last call. */
@@ -32,6 +33,7 @@ class AiCircuitsTest {
     @BeforeEach
     void openBehind() {
         circuit = OpenDocument.createEmpty(StandardComponentTypes.registry());
+        waitUntil(() -> circuit.latestSnapshot().running());
         circuits = new BackgroundCircuits(() -> false, () -> List.of(circuit), Runnable::run);
         circuits.refresh();
         ai = new AiCircuits(circuits, this::after);
@@ -87,13 +89,32 @@ class AiCircuitsTest {
     void aTaskKeepsItGoingUntilItEnds() {
         ai.touched(CIRCUIT_ID, circuit);
         ai.taskStarted(TASK);
-        ai.touched(CIRCUIT_ID, circuit);
 
+        advanceSeconds(600);
+        assertThat(circuits.stateOf(circuit)).as("with no call since it began").isEqualTo(CircuitState.RUNNING);
+        ai.touched(CIRCUIT_ID, circuit);
         advanceSeconds(600);
         assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.RUNNING);
 
         ai.taskEnded(TASK);
+        advanceSeconds(1);
         assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.HELD);
+        assertThat(waiting).isEmpty();
+    }
+
+    @Test
+    void aNewTaskThatEndsTheOldOneKeepsItGoing() {
+        ai.touched(CIRCUIT_ID, circuit);
+        ai.taskStarted(TASK);
+        TaskInfo next = new TaskInfo("task-2", CIRCUIT_ID, "otra");
+
+        ai.touched(CIRCUIT_ID, circuit);
+        ai.taskEnded(TASK);
+        assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.RUNNING);
+        ai.taskStarted(next);
+        advanceSeconds(600);
+
+        assertThat(circuits.stateOf(circuit)).isEqualTo(CircuitState.RUNNING);
     }
 
     @Test

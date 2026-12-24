@@ -16,7 +16,7 @@ final class ViewReason {
         this.give = give;
     }
 
-    void shown(boolean now) {
+    void setShown(boolean now) {
         if (now == shown) {
             return;
         }

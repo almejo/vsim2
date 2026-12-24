@@ -23,7 +23,7 @@ public final class BackgroundExtension implements EditorExtension {
         ViewReason reason = new ViewReason(() -> circuits.addReason(view.openDocument(), Reason.IN_VIEW));
         Teardown teardown = new Teardown();
         teardown.add(KeepRunningItem.install(view, circuits));
-        teardown.add(ShownOnScreen.watch(view, reason::shown));
+        teardown.add(ShownOnScreen.watch(view, reason::setShown));
         return teardown::run;
     }
 }

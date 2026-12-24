@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.window;
 
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.background.BackgroundCircuits;
 import cl.almejo.vsim.ui.window.closed.ClosedEntry;
 
 import javax.swing.JMenuBar;
@@ -19,6 +20,7 @@ final class RecordingWindowHost implements WindowTabs.Host {
     final List<OpenDocument> changed = new ArrayList<>();
     final List<OpenDocument> droppedOutside = new ArrayList<>();
     PlaceMarks placeMarks = PlaceMarks.NONE;
+    BackgroundCircuits backgroundCircuits = BackgroundCircuits.holdingNothing();
     int newTabs;
     Runnable onNewTab = () -> {
     };
@@ -112,6 +114,11 @@ final class RecordingWindowHost implements WindowTabs.Host {
     @Override
     public List<WindowMenu.Entry> everyTab() {
         return List.of();
+    }
+
+    @Override
+    public BackgroundCircuits backgroundCircuits() {
+        return backgroundCircuits;
     }
 
     @Override

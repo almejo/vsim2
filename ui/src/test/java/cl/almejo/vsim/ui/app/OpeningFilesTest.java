@@ -42,6 +42,19 @@ class OpeningFilesTest {
     }
 
     @Test
+    void aFileOpensHeldUntilATabOfItIsSeen() throws Exception {
+        Path file = folder.resolve("a.vsim");
+        OpenDocument saved = OpenDocument.createEmpty(StandardComponentTypes.registry());
+        saved.save(file);
+        saved.close();
+
+        OpenDocument opened = opening.read(file, null).orElseThrow();
+
+        assertThat(opened.isHeld()).isTrue();
+        opened.close();
+    }
+
+    @Test
     void aNewerFileSaysBothVersions() throws IOException {
         Path file = write("futuro.vsim",
                 "{\"format\":\"vsim2\",\"savedWith\":\"9.9\",\"formatVersion\":99,\"kind\":\"circuit\"}");
