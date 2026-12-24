@@ -64,6 +64,9 @@ final class CoreComparison {
     private final Side parts;
     private final Map<Register, String> registerNets = new EnumMap<>(Register.class);
     private long cycles;
+    /** Whether the video's copy owns the bus, and the byte it has on DI then. */
+    private boolean busReleased;
+    private int copyData = UNANSWERED;
     private long longestCycle;
     /** The Java core's state since the last edge, read once: a snapshot goes through every part. */
     private Sm83State state;
@@ -134,6 +137,7 @@ final class CoreComparison {
 
     /** One cycle with IRQ, DMA and RST as given; they move while CLK is 0, before the edge that ends the cycle. */
     void cycle(int requests, boolean busReleased, boolean reset) {
+        this.busReleased = busReleased;
         driveBoth(Net.INTERRUPT_REQUESTS, requests);
         driveBoth(Net.DMA, busReleased ? 1 : 0);
         driveBoth(Net.RST, reset ? 1 : 0);
@@ -171,6 +175,11 @@ final class CoreComparison {
             state = ((GameBoyCoreState) engine.snapshot().componentState(core.box.id().value())).state();
         }
         return state;
+    }
+
+    /** While the bus is released, the copy has {@code value} on DI, which neither CPU may take. */
+    void copyPutsOnDataIn(int value) {
+        copyData = value;
     }
 
     /** The Java core's pin {@code net} now; the parts' one is equal whenever a cycle has passed. */
@@ -238,11 +247,12 @@ final class CoreComparison {
         engine.setInput(side.pins.get(net).id().value(), value);
     }
 
-    /** What the memory of {@code side} puts on DI: the byte at A while RD is 1, else nothing. */
+    /** What is on DI: the byte at A while RD is 1, else the copy's byte if it owns the bus, else nothing. */
     private void answer(Side side) {
         Value address = output(side, Net.ADDRESS_PINS);
         boolean reads = isOn(side, Net.READ) && address.isFullyDefined();
-        int answered = reads ? side.memory[(int) address.bits()] : UNANSWERED;
+        int otherwise = busReleased ? copyData : UNANSWERED;
+        int answered = reads ? side.memory[(int) address.bits()] : otherwise;
         drive(side, Net.DATA_IN, answered == UNANSWERED ? Value.highImpedance(Net.DATA_IN.width())
                 : Value.of(Net.DATA_IN.width(), answered));
     }

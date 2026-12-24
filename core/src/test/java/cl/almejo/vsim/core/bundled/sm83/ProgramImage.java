@@ -31,10 +31,7 @@ final class ProgramImage {
         System.arraycopy(bytes, 0, memory, address, bytes.length);
     }
 
-    /**
-     * A program that goes on at 0100 with IE and the high RAM cleared: RET at the eight RST addresses, RETI at the five
-     * interrupt vectors and, as RST 00 needs one too, RET written over the first jump once it has been used.
-     */
+    /** A jump to 0100, RET at the RST addresses but 0000 and RETI at the five interrupt vectors; goes on at 0100. */
     static ProgramImage withVectors() {
         ProgramImage image = new ProgramImage();
         image.at(0).emit(0xC3).word(FIRST_ADDRESS_AFTER_VECTORS);
@@ -44,7 +41,15 @@ final class ProgramImage {
         for (int address = FIRST_INTERRUPT_VECTOR; address <= LAST_INTERRUPT_VECTOR; address += RESTART_STEP) {
             image.at(address).emit(RETURN_FROM_INTERRUPT);
         }
-        return image.at(FIRST_ADDRESS_AFTER_VECTORS).emit(CLEAR_HIGH_RAM).emit(0x3E, RETURN, 0xEA).word(0);
+        return image.at(FIRST_ADDRESS_AFTER_VECTORS);
+    }
+
+    /**
+     * {@link #withVectors} that begins by clearing IE and the high RAM, which the CPU made of parts keeps through a
+     * reset and the Java core does not; then, as RST 00 needs one too, RET is written over the first jump.
+     */
+    static ProgramImage withClearedMemory() {
+        return withVectors().emit(CLEAR_HIGH_RAM).emit(0x3E, RETURN, 0xEA).word(0);
     }
 
     ProgramImage at(int address) {

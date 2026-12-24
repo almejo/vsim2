@@ -67,7 +67,7 @@ class PartsCpuInstructionsTest {
     /** One program being written, and where each block's instruction under test begins. */
     private static final class Blocks {
 
-        private final ProgramImage image = ProgramImage.withVectors();
+        private final ProgramImage image = ProgramImage.withClearedMemory();
         private final Map<Integer, Integer> tested = new HashMap<>();
         private final Random random;
         private int count;
