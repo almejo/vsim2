@@ -30,6 +30,14 @@ public interface Behavior {
         return Optional.empty();
     }
 
+    /**
+     * Where this part is in its program, for a CPU part (the buttons |◀ ▶| on its face and the instruction search).
+     * Read on the simulation thread from the state the part has committed. Default: empty, the part is no CPU.
+     */
+    default Optional<InstructionProgress> instructionProgress() {
+        return Optional.empty();
+    }
+
     /** Immutable state the UI needs to draw the component (LED on, digits, samples...). */
     default VisibleState visibleState() {
         return VisibleState.NONE;
