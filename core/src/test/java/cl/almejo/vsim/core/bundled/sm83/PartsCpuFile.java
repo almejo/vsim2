@@ -68,12 +68,16 @@ final class PartsCpuFile {
         }
     }
 
-    /** At the speed of a CPU made of parts the sound is only noise. */
+    /**
+     * At the speed of a CPU made of parts the sound is only noise; «Sonido continuo» would also hold the simulation at
+     * a whole step of 2 % of the real speed, below what it reaches.
+     */
     private static void silence(CircuitDocument document) {
         for (Component component : List.copyOf(document.components())) {
             if (component.typeId().equals(StandardComponentTypes.GAME_BOY_SOUND)) {
                 Map<String, Object> parameters = new HashMap<>(component.parameters());
                 parameters.put(GameBoySoundTypes.MUTED, true);
+                parameters.put(GameBoySoundTypes.CONTINUOUS, false);
                 document.replace(component.withParameters(parameters));
             }
         }
