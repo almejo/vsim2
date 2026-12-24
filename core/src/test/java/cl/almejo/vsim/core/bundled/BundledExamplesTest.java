@@ -32,9 +32,11 @@ class BundledExamplesTest {
                 "johnson-counter", "bus-8-bits", "alu-4-bits", "mini-alu", "accumulator", "rom-program",
                 "ram-fill", "hola-terminal", "dibujo-en-la-pantalla", "mueve-el-punto", "punto-de-parada",
                 "value-formats", "led-matrix", "marquee", "cpu-que-saluda", "game-boy", "computador-6502",
+                "computador-riscv",
                 "semaforo", "detector-de-secuencia", "detector-11", "porton",
                 "cerradura");
-        assertThat(BundledExamples.computerIds()).containsExactly("cpu-que-saluda", "game-boy", "computador-6502")
+        assertThat(BundledExamples.computerIds()).containsExactly("cpu-que-saluda", "game-boy", "computador-6502",
+                        "computador-riscv")
                 .isSubsetOf(BundledExamples.ids());
         assertThat(BundledExamples.stateMachineIds())
                 .containsExactly("semaforo", "detector-de-secuencia", "detector-11", "porton", "cerradura")

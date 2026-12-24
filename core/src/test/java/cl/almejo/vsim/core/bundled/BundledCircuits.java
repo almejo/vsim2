@@ -50,6 +50,7 @@ public final class BundledCircuits {
         builders.put("cpu-que-saluda", GameBoyExamples::greetingCpu);
         builders.put("game-boy", GameBoyConsoleExample::console);
         builders.put("computador-6502", Cpu6502Example::computer);
+        builders.put("computador-riscv", RiscvExample::computer);
         builders.put("semaforo", StateMachineExamples::semaforo);
         builders.put("detector-de-secuencia", StateMachineExamples::sequenceDetector);
         builders.put("detector-11", StateMachineExamples::detector11);

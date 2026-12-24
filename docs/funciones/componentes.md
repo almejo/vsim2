@@ -145,7 +145,7 @@ El **Núcleo Game Boy (SM83)** (Computadoras ▸ Game Boy, un nivel nuevo de la 
 - **Problemas**: lo que está mal lo detiene y se avisa en la pieza y en Problemas, con la dirección: un opcode que no existe, o una lectura sin respuesta (`DI` en Z), en conflicto o indefinida, o «usó el bus durante el DMA»; `RST` en 1 en un flanco lo hace partir de nuevo. Durante el DMA, un acceso que necesita el bus (todo salvo FF80–FFFE con «RAM alta interna»; FFFF cuenta como bus, porque en la consola solo se alcanza la RAM alta) nunca lo toca: con «Detener y avisar» detiene el núcleo con ese problema y la dirección; con «Leer FF» la lectura da FF, la escritura se pierde y se avisa con una advertencia (la primera dirección). Un `CLK` indefinido nunca es un flanco, y un `RST`, un `IRQ` o un `DMA` indefinido no cambia nada (el `DMA` cuenta como 0) y se avisa.
 - **Botones**: en su cara, `|◀` `⏸` `▶` `▶|`, para ir de a una instrucción y para pausar o iniciar la simulación (ver [Botones de una pieza de CPU](simulacion-y-paso-a-paso.md#botones-de-una-pieza-de-cpu)). Van a la derecha del título (con la pieza girada un cuarto de vuelta, en una fila propia) y «Mostrar botones» (grupo Aspecto, activado al principio, se guarda con el circuito y es un paso de deshacer) los quita; la marca «bus suelto: DMA» pasa entonces al panel de la instrucción. Las exportaciones, la impresión y la paleta los dibujan sin ninguno encendido.
 - **Límites**: no se espeja (sus paneles se leen). No hay BIOS ni cartuchos: el programa lo pones tú en una ROM.
-- **Ejemplo**: «Una CPU que saluda», en Archivo ▸ Ejemplos ▸ «Computadoras de 8 bits»; ver [Ejemplos](ejemplos.md).
+- **Ejemplo**: «Una CPU que saluda», en Archivo ▸ Ejemplos ▸ «Computadoras»; ver [Ejemplos](ejemplos.md).
 
 ## Video Game Boy
 
@@ -219,7 +219,23 @@ La **CPU 6502 (W65C02S)** (Computadoras ▸ 6502) es el procesador de las comput
 - **Botones**: `|◀` `⏸` `▶` `▶|`, como en toda [pieza de CPU](simulacion-y-paso-a-paso.md#botones-de-una-pieza-de-cpu).
 - **Problemas**: una lectura que necesitaba y que nadie respondió (Z), en conflicto o indefinida la detiene, con la dirección, hasta `RESB`. Se avisan sin detenerla un `PHI2` sin conectar (no avanza), un código que el chip reserva (no hace nada, y suele indicar que el programa se perdió) y otra entrada suelta o que no es 0 ni 1, que cuenta como 1: conecta a 1 las que no uses, como en el chip real.
 - **Límites**: no se espeja (sus paneles se leen). Los registros parten en 0 y no al azar, y al iniciar la simulación el reinicio se hace solo. El programa lo pones tú en una ROM: escríbelo a mano, o ensámblalo con el ensamblador que uses y abre en la ROM el archivo binario que produce.
-- **Ejemplo**: «Un computador con 6502», en Archivo ▸ Ejemplos ▸ «Computadoras de 8 bits»; ver [Ejemplos](ejemplos.md).
+- **Ejemplo**: «Un computador con 6502», en Archivo ▸ Ejemplos ▸ «Computadoras»; ver [Ejemplos](ejemplos.md).
+
+## CPU RISC-V (RV32IMAC)
+
+La **CPU RISC-V (RV32IMAC)** (Computadoras ▸ RISC-V) es un procesador de 32 bits con las instrucciones de la especificación oficial de RISC-V: las básicas (I), multiplicar y dividir (M), las atómicas (A) y las comprimidas de 16 bits (C), con modo máquina y usuario, excepciones e interrupciones. Alcanza para correr Linux dentro de un circuito.
+
+- **Pines**: a la izquierda `CLK`, `RST`, `DI` (32 bits, lo que se lee) y las tres interrupciones `EXT`, `TMR` y `SFT` (externa, de temporizador y de software; sin conectar cuentan como 0); a la derecha `A` (32 bits), `DO` (32 bits, lo que se escribe), `RD`, `WR` (4 bits, uno por byte) y `HALT` (1 mientras espera una interrupción con `WFI`).
+- **El ciclo**: hace un acceso al bus, o ninguno, en cada subida de `CLK`. Un instante después del flanco pone en `A` la dirección y en `RD` o `WR` el acceso que viene; el dato de una lectura lo toma de `DI` en el flanco siguiente.
+- **Conectar una RAM**: de 32 bits y con «[Escritura por bytes](#escritura-por-bytes)»; `DO` a `D`, `WR` a `WE`, `Q` a `DI` y el mismo reloj. `A` cuenta bytes y es siempre un múltiplo de 4: la memoria usa sus bits desde el 2 (con un separador de bus, `2-25` para 64 MB). Una ROM va igual, sin `WR`. Si hay más de una pieza que responde, elige con un multiplexor cuál llega a `DI`.
+- **Partir y las interrupciones**: `RST` en 1 durante un flanco la hace partir de nuevo desde «Dirección inicial» (0 al comienzo). Una interrupción llega cuando el programa la permitió (`mie` y `mstatus`) y salta a la rutina guardada en `mtvec`.
+- **Lo que se ve**: la instrucción con su dirección, el acceso de este ciclo (`RD 80000020 → 01442283`) y el que sigue, los 32 registros con sus nombres de siempre (`a0`, `sp`…), el `PC`, el modo y las interrupciones pedidas; lo que cambió en el último ciclo se ilumina.
+- **En Propiedades**: los mismos paneles vivos, los registros de control (CSR) y qué significa cada color. «Mostrar registros», «Mostrar el bus» y «Mostrar botones» solo cambian lo que muestra la pieza.
+- **Botones**: `|◀` `⏸` `▶` `▶|`, como en toda [pieza de CPU](simulacion-y-paso-a-paso.md#botones-de-una-pieza-de-cpu).
+- **Problemas**: la detienen, hasta `RST`, una excepción que ocurre antes de que el programa escriba `mtvec` y una lectura que nadie responde (`DI` en Z, en conflicto o indefinido), y se dice en qué dirección. Con «Lectura sin respuesta» en «Excepción de acceso», la lectura es en cambio una excepción que el programa puede atender. Se avisan sin detenerla un `CLK`, un `RST` o una interrupción que no son 0 ni 1.
+- **Límites**: no se espeja (sus paneles se leen) y no tiene memoria virtual (MMU), así que corre los Linux hechos para procesadores sin ella. Una escritura en una dirección donde no hay nada se pierde sin aviso, porque ningún cable le dice a la CPU si alguien la recibió. El temporizador no viene dentro: se arma con un contador, un registro y un comparador, como en el ejemplo.
+- **El programa** lo pones tú en una ROM o una RAM: escríbelo a mano, o compílalo para `rv32imac` y abre en la memoria el archivo binario que resulta (los bytes se juntan en palabras de 32 bits, con el menor primero).
+- **Ejemplo**: «Un computador con RISC-V», en Archivo ▸ Ejemplos ▸ «Computadoras»; ver [Ejemplos](ejemplos.md).
 
 ## Pines de entrada y de salida
 

@@ -143,7 +143,7 @@ class ExamplesEndToEndTest {
                     .contains("Sumador de 4 bits", "ALU de 4 bits", "Mini ALU", "Acumulador", "Programa en ROM",
                             "RAM que se llena", "Hola, terminal", "Dibujo en la pantalla", "Mueve el punto",
                             "Punto de parada", "Formatos de valor",
-                            "Matriz LED", "Marquesina", "Computadoras de 8 bits", "Máquinas de estado");
+                            "Matriz LED", "Marquesina", "Computadoras", "Máquinas de estado");
         } finally {
             view.dispose();
         }

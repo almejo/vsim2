@@ -337,6 +337,18 @@ class TipsFileTest {
     }
 
     @Test
+    void theRiscvHasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("riscv-core")).findFirst()
+                .orElseThrow();
+
+        assertThat(tip.pictures()).containsExactly("riscv-core.vsim");
+        assertPictureLoads("riscv-core.vsim");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.riscvCore.title"))
+                .isEqualTo("Corre Linux en tu circuito");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.riscvCore.text")).isNotBlank();
+    }
+
+    @Test
     void the6502HasACircuitTipWithItsCircuitAndBothTexts() throws Exception {
         Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("cpu-6502")).findFirst()
                 .orElseThrow();

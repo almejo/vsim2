@@ -103,7 +103,7 @@ class ExamplesFeatureTest {
                 "Registro de desplazamiento", "Contador de 4 bits", "Contador Johnson", "Bus de 8 bits",
                 "ALU de 4 bits", "Mini ALU", "Acumulador", "Programa en ROM", "RAM que se llena", "Hola, terminal",
                 "Dibujo en la pantalla", "Mueve el punto", "Punto de parada", "Formatos de valor", "Matriz LED",
-                "Marquesina", "Computadoras de 8 bits", "Máquinas de estado");
+                "Marquesina", "Computadoras", "Máquinas de estado");
         assertThat(item(examples, "Sumador completo").getToolTipText())
                 .isEqualTo("Suma A, B y el acarreo de entrada con dos XOR, dos AND y una OR");
         assertThat(item(examples, "Sumador completo").getClientProperty(Actions.SEARCH_TERMS))
@@ -136,17 +136,18 @@ class ExamplesFeatureTest {
     }
 
     @Test
-    void theEightBitComputerExamplesAreInTheirOwnSubmenuBeforeTheStateMachines() {
+    void theComputerExamplesAreInTheirOwnSubmenuBeforeTheStateMachines() {
         Runnable disposer = feature().install(view);
         JMenu examples = examplesMenu(view.menu(MenuId.FILE));
 
         JMenu computers = (JMenu) examples.getMenuComponent(examples.getMenuComponentCount() - 2);
-        assertThat(computers.getText()).isEqualTo("Computadoras de 8 bits");
+        assertThat(computers.getText()).isEqualTo("Computadoras");
         assertThat(texts(computers)).containsExactly("Una CPU que saluda", "Game Boy",
-                "Un computador con 6502");
+                "Un computador con 6502", "Un computador con RISC-V");
         assertThat(item(computers, "Una CPU que saluda").getToolTipText()).isNotBlank();
         assertThat(texts(examples)).as("no computer example outside the submenu")
-                .doesNotContain("Una CPU que saluda", "Game Boy", "Un computador con 6502");
+                .doesNotContain("Una CPU que saluda", "Game Boy", "Un computador con 6502",
+                        "Un computador con RISC-V");
 
         item(computers, "Una CPU que saluda").doClick(0);
         assertThat(untitled).singleElement().satisfies(document ->
