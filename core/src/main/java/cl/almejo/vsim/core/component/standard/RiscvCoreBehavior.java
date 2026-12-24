@@ -26,9 +26,10 @@ import java.util.Optional;
  * The «CPU RISC-V (RV32IMAC)» while simulating: one {@link Rv32Core#step} per rising edge of {@code CLK}, with at most
  * one access to the bus (spec 2026-12-23-cpu-riscv §3).
  *
- * <p>After an edge the part puts A, DO, RD, WR and HALT of the cycle that is about to run, one unit later; at the next
- * edge it takes DI. So a RAM on the same clock works whether it writes on the rising edge (it sees at the edge the
- * pins of the cycle before) or on the falling one (it writes in the middle of the cycle).
+ * <p>After an edge the part puts A, DO, RD, WR and HALT of the cycle that is about to run; at the next edge it takes
+ * DI. So a RAM on the same clock works whether it writes on the rising edge (it sees at the edge the pins of the cycle
+ * before) or on the falling one (it writes in the middle of the cycle). One without a clock writes all the time WR is
+ * on, so WR goes off first, then A and DO change, and only then WR goes on again: one unit apart each.
  *
  * <p>RST = 1 at an edge resets the processor, and while RST = 1 RD and WR are 0. Unconnected RST and interrupts count
  * as 0; one that is not a 0 or a 1 changes nothing and is shown as a problem, as is a CLK driven Z or in conflict
@@ -51,8 +52,13 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     static final int WRITE = 9;
     static final int HALT = 10;
 
-    /** The outputs move this many units after the edge: a RAM on the same clock still sees the old ones at it. */
-    static final long OUTPUT_DELAY = 1;
+    /** WR goes off this many units after the edge: a RAM on the same clock still sees the old one at it. */
+    private static final long WRITE_OFF_DELAY = 1;
+    /** The other outputs move when no memory is writing any more. */
+    private static final long OUTPUT_DELAY = 2;
+    /** WR goes on when A and DO are there already. */
+    private static final long WRITE_ON_DELAY = 3;
+    private static final Value NO_BYTES = Value.of(RiscvCoreTypes.WRITE_WIDTH, 0);
     private static final int UNDEFINED = -1;
     private static final int LANES = 4;
     private static final int LANE_BITS = 0xFF;
@@ -101,7 +107,9 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     public void initialize(BehaviorContext context) {
         edge.start(context.input(CLOCK));
         clockUndefined = isUndefinedClock(context, context.input(CLOCK));
-        announce(context, 0);
+        driveCycle(context, 0);
+        driveRead(context, 0);
+        context.drive(WRITE, NO_BYTES, 0);
     }
 
     /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
@@ -113,7 +121,8 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     @Override
     public void inputChanged(BehaviorContext context, int pinIndex) {
         if (pinIndex == RESET) {
-            driveStrobes(context, OUTPUT_DELAY);
+            driveRead(context, OUTPUT_DELAY);
+            driveWrite(context);
         }
         if (pinIndex != CLOCK) {
             return;
@@ -153,7 +162,9 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         counterChanged = reset != 1 && core.pc() != counter;
         permissionChanged = reset != 1 && core.interruptsAllowed() != permission;
         visibleState = null;
-        announce(context, OUTPUT_DELAY);
+        driveCycle(context, OUTPUT_DELAY);
+        driveRead(context, OUTPUT_DELAY);
+        driveWrite(context);
     }
 
     private static int isOne(int bit) {
@@ -211,24 +222,37 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         return Optional.of(new InstructionProgress(begun, beganAtLastEdge, core.isStopped()));
     }
 
-    private void announce(BehaviorContext context, long delay) {
+    /** A, DO and HALT of the cycle that is about to run. */
+    private void driveCycle(BehaviorContext context, long delay) {
         Rv32Access access = core.access();
         context.drive(ADDRESS, Value.of(RiscvCoreTypes.WORD_WIDTH, Integer.toUnsignedLong(access.address())), delay);
         context.drive(DATA_OUT, Value.of(RiscvCoreTypes.WORD_WIDTH, Integer.toUnsignedLong(access.value())), delay);
-        driveStrobes(context, delay);
         context.drive(HALT, Value.of(core.isWaiting()), delay);
     }
 
     /**
-     * RD and WR of the access, 0 while RST is 1: the processor will not run that cycle at the next edge, so a memory
-     * on the same clock must not see it.
+     * RD of the access, 0 while RST is 1: the processor will not run that cycle at the next edge, so a memory on the
+     * same clock must not see it. The same goes for WR.
      */
-    private void driveStrobes(BehaviorContext context, long delay) {
+    private void driveRead(BehaviorContext context, long delay) {
+        boolean reading = core.access().kind() == Rv32Access.Kind.READ;
+        context.drive(READ, Value.of(reading && bit(context, RESET) != 1), delay);
+    }
+
+    /**
+     * WR of the access: off at once, and on again only after A and DO. Two writes never follow each other, there is
+     * always a cycle that reads or rests between them. RST may come right after an edge: then the WR that edge sent is
+     * told off at the instants it could arrive.
+     */
+    private void driveWrite(BehaviorContext context) {
         Rv32Access access = core.access();
-        boolean running = bit(context, RESET) != 1;
-        context.drive(READ, Value.of(running && access.kind() == Rv32Access.Kind.READ), delay);
-        context.drive(WRITE, Value.of(RiscvCoreTypes.WRITE_WIDTH,
-                running && access.kind() == Rv32Access.Kind.WRITE ? access.mask() : 0), delay);
+        context.drive(WRITE, NO_BYTES, WRITE_OFF_DELAY);
+        if (bit(context, RESET) == 1) {
+            context.drive(WRITE, NO_BYTES, OUTPUT_DELAY);
+            context.drive(WRITE, NO_BYTES, WRITE_ON_DELAY);
+        } else if (access.kind() == Rv32Access.Kind.WRITE) {
+            context.drive(WRITE, Value.of(RiscvCoreTypes.WRITE_WIDTH, access.mask()), WRITE_ON_DELAY);
+        }
     }
 
     /** A 1-bit input as 0 or 1: unconnected counts as 0, a driven Z or a conflict is {@link #UNDEFINED}. */

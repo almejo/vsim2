@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -111,7 +112,9 @@ final class RiscvRig {
         FlatComponent nor = part("nor", StandardComponentTypes.OR, Map.of(StandardComponentTypes.NEGATE, true));
         address.add(pin(splitter, 0));
         data.addAll(List.of(pin(rom, "Q"), pin(ram, "Q")));
-        clock.add(pin(ram, "CLK"));
+        if (!MemoryTypes.WRITE_LEVEL.equals(setup.ram().get(MemoryTypes.WRITE))) {
+            clock.add(pin(ram, "CLK"));
+        }
         write.add(pin(ram, "WE"));
         dataOut.add(pin(ram, "D"));
         net("word", 10, pin(splitter, 1), pin(rom, "A"), pin(ram, "A"));
@@ -188,6 +191,17 @@ final class RiscvRig {
 
     int ramWord(int address) {
         return (int) engine.memory("ram").orElseThrow().liveContents().word((address - RAM_BASE) / 4);
+    }
+
+    /** Every word of the RAM that is not 0, by its address. */
+    Map<Integer, Integer> writtenRam() {
+        Map<Integer, Integer> written = new TreeMap<>();
+        for (int address = RAM_BASE; address < RAM_BASE + WORDS * 4; address += 4) {
+            if (ramWord(address) != 0) {
+                written.put(address, ramWord(address));
+            }
+        }
+        return written;
     }
 
     List<RiscvCoreProblem> problems() {

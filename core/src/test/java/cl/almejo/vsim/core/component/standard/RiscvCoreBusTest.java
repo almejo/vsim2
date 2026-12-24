@@ -68,6 +68,33 @@ class RiscvCoreBusTest {
         assertThat(rig.problems()).isEmpty();
     }
 
+    /** Without a clock the RAM writes all the time WR is on, so A and DO must not move meanwhile. */
+    @ParameterizedTest
+    @ValueSource(strings = {MemoryTypes.WRITE_CLOCK, MemoryTypes.WRITE_LEVEL})
+    void aStoreWritesItsBytesAndNothingElse(String write) {
+        RiscvRig rig = new RiscvRig(RiscvRig.Setup.of(lui(A0, 1), addi(A1, ZERO, 0x48), sb(A1, 2, A0),
+                sw(A1, 0x40, A0), addi(A2, A0, 0x40), amoadd(A3, A1, A2), sh(A1, 0x84, A0), LOOP)
+                .ramParameters(Map.of(MemoryTypes.WRITE, write)));
+
+        rig.edges(30);
+
+        assertThat(rig.writtenRam()).isEqualTo(Map.of(0x1000, 0x00480000, 0x1040, 0x90, 0x1084, 0x48));
+        assertThat(rig.problems()).isEmpty();
+    }
+
+    @Test
+    void aResetAtTheEdgeThatShowsAStoreWritesNothing() {
+        RiscvRig rig = new RiscvRig(RiscvRig.Setup.of(lui(A0, 1), addi(A1, ZERO, 0x48), sb(A1, 2, A0), LOOP)
+                .ramParameters(Map.of(MemoryTypes.WRITE, MemoryTypes.WRITE_LEVEL)));
+        rig.edges(2);
+
+        rig.engine().setInput("clk", Value.ONE);
+        rig.set("RST", Value.ONE);
+
+        assertThat(rig.net("write")).isEqualTo(Value.of(4, 0));
+        assertThat(rig.writtenRam()).isEmpty();
+    }
+
     @Test
     void anAtomicAddReadsAndWritesTheSameWord() {
         RiscvRig rig = new RiscvRig(RiscvRig.Setup.of(lui(A0, 1), addi(A1, ZERO, 5), sw(A1, 0, A0),
