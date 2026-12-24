@@ -11,6 +11,8 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Agregado
 
+- DMG-CPU, en Computadoras ▸ Game Boy: el chip de la Game Boy en una sola pieza, que hace lo que hacen juntos el Núcleo, el Video, el Sistema y el Sonido. Afuera quedan el cartucho, la RAM de trabajo (la elige la salida `CS`), la pantalla y el control. Tiene tres caras («Con pestañas», «Completa» y «Compacta»), los botones `|◀ ⏸ ▶ ▶|`, volumen y silencio en la cara y, en Propiedades, una pestaña por bloque con lo mismo que las piezas sueltas. La opción «BIOS» está a la vista y todavía no se puede usar.
+- Ejemplo «Game Boy con DMG-CPU» (Archivo ▸ Ejemplos ▸ «Computadoras de 8 bits»): el chip con su cartucho, RAM de trabajo, pantalla, control, pulsador de reinicio y reloj, con todos los cables a la vista y un programa propio que mueve una cara con las flechas y suena con A. Y un consejo del día, «Un Game Boy con una sola pieza».
 - Botones en la cara del Núcleo Game Boy: `|◀` `⏸` `▶` `▶|`. `▶|` corre hasta que el procesador empiece la siguiente instrucción y `|◀` vuelve a la anterior (con la historia activada), cada uno con su franja «Detener (Esc)» si tarda; `⏸` y `▶` son los de la barra. «Mostrar botones» los quita. Consejo del día «Avanza de a una instrucción». Ver [Botones de una pieza de CPU](docs/funciones/simulacion-y-paso-a-paso.md#botones-de-una-pieza-de-cpu).
 - Núcleo Game Boy (SM83): las entradas y salidas que necesita el video y el sistema de la Game Boy: el pin `DMA` (1 mientras el video copia a su memoria de sprites: el núcleo suelta `A`, `DO`, `RD` y `WR` en ese mismo instante y sigue ejecutando) y el pin `BOOT` (1 con «Arranque» «Desde 0000»); la propiedad «RAM alta interna» (127 bytes en FF80–FFFE e IE en FFFF dentro del núcleo, que siguen funcionando durante el DMA; «No» por omisión, así «Una CPU que saluda» no cambia); el problema «usó el bus durante el DMA» (con «Leer FF», una advertencia); la marca «bus suelto: DMA» y las líneas «(adentro)» en la cara, y en Propiedades el contenido del chip sin el chip alrededor (sus paneles, sin contorno, pines ni título), la RAM alta como la grilla de las memorias (toda a la vista, en vivo) e IE con sus cinco bits con nombre.
 - RAM: propiedad «Escritura por bytes» (apagada al comienzo), para palabras de 16, 32 y 64 bits: `WE` tiene un bit por cada byte y solo se escriben los bytes elegidos.
@@ -38,6 +40,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- En Propiedades, los textos de las piezas de la Game Boy sueltas ya no se cortan con el panel en su ancho habitual.
 - La paleta, la inserción rápida y el árbol del circuito agrandan sus íconos con «Tamaño de la interfaz», y las filas de la paleta crecen con la letra: antes, a 200 %, las filas quedaban más bajas que los nombres.
 - **Propiedades** parte desde arriba al elegir otra pieza: antes quedaba con el scroll donde estaba la anterior.
 - «Play hacia atrás» muestra en Problemas lo que de verdad pasaba en cada instante con un Núcleo Game Boy: si se detuvo porque nadie respondió a una lectura, el aviso aparece y desaparece al pasar por ese momento.
