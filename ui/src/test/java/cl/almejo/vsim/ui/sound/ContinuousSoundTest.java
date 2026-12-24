@@ -119,6 +119,16 @@ class ContinuousSoundTest {
     }
 
     @Test
+    void atFullShareASlowSoundCardDoesNotLetTheReserveGrow() {
+        steady.share = OptionalDouble.of(1);
+
+        run(60, 1.01);
+
+        assertThat(line.dryFrames).isZero();
+        assertThat(line.queued).isLessThan(ContinuousSound.RESERVE_FRAMES * 2.0);
+    }
+
+    @Test
     void whenTheSimulationFallsBehindTheShareTheSimulationIsTold() {
         steady.share = OptionalDouble.of(0.75);
         run(2, 0.75);

@@ -3,14 +3,17 @@ package cl.almejo.vsim.ui.sound;
 import java.util.Arrays;
 
 /**
- * Plays a stereo stream slower without changing its pitch («Sonido continuo»): windows of the input are added with
- * half overlap at a steady pace in the output, while the input under them advances only {@code speed} times as fast;
- * each window's start is searched near its nominal place for the one most like what naturally follows the last
- * window, so the waves join without a click. Works as a stream: it keeps only the input it may still need. At speed
- * 1 nothing is searched and the sound passes unchanged after the first half window. Not thread-safe: one caller.
+ * Plays a stereo stream slower (or a touch faster) without changing its pitch («Sonido continuo»): windows of the
+ * input are added with half overlap at a steady pace in the output, while the input under them advances {@code speed}
+ * times as fast; each window's start is searched near its nominal place for the one most like what naturally follows
+ * the last window, so the waves join without a click. Works as a stream: it keeps only the input it may still need.
+ * At speed 1 nothing is searched: each window is the one that follows the last, also right after another speed, so the
+ * sound passes unchanged. Not thread-safe: one caller.
  */
 public final class SoundStretch {
 
+    /** The fastest it plays: the correction of the reserve asks for little more than 1. */
+    private static final double MOST_SPEED = 2;
     private static final int STEREO = 2;
     private static final int COMPARED_EVERY = 2;
     private static final double NO_ENERGY = 1e-9;
@@ -43,9 +46,9 @@ public final class SoundStretch {
         tail = new float[hop * STEREO];
     }
 
-    /** How much slower it plays from the next window on: above 0, at most 1. */
+    /** How fast it plays from the next window on, 1 being as it comes: above 0, at most 2. */
     public void setSpeed(double speed) {
-        if (!(speed > 0 && speed <= 1)) {
+        if (!(speed > 0 && speed <= MOST_SPEED)) {
             throw new IllegalArgumentException("speed " + speed);
         }
         this.speed = speed;
@@ -57,9 +60,12 @@ public final class SoundStretch {
         float[] output = new float[0];
         int size = 0;
         while (true) {
-            long center = Math.round(nominal);
             boolean first = previousStart < 0;
-            boolean searched = !first && speed < 1;
+            if (!first && speed == 1) {
+                nominal = previousStart + hop; // what follows the last window, whatever speed it was found at
+            }
+            long center = Math.round(nominal);
+            boolean searched = !first && speed != 1;
             if (center + (searched ? search : 0) + window > inputFrames) {
                 break;
             }

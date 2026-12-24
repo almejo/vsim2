@@ -172,6 +172,23 @@ class SimulationThreadSoundTest {
         assertThat(unitsPerMillisecond).isGreaterThan(0.98 * share * REAL_UNITS_PER_MILLISECOND);
     }
 
+    @Test
+    void aPauseForgetsWhatTheSteadySpeedStillOwed() {
+        chipOnAClock();
+        nanosPerUnit = MACHINE_NANOS_PER_UNIT;
+        thread.setSteadySound(true);
+        thread.resume();
+        findTheShare();
+        double share = thread.steadySoundShare().orElseThrow();
+        tickAfter(100); // more than one tick can run: the rest is owed
+        thread.pause();
+        tickAfter(1);
+        giveTheMachineTimeToSpare();
+        thread.resume();
+
+        assertThat(unitsIn(1)).isLessThan((long) (1.2 * 10 * share * REAL_UNITS_PER_MILLISECOND));
+    }
+
     private void searchTheNextInstruction() {
         thread.searchNetChange(new InstructionRequest("cpu", "Núcleo", false));
         tickAfter(1);

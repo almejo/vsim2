@@ -56,7 +56,8 @@ final class ContinuousSound {
             correction = Math.clamp(1 + MOST_CORRECTION * (queued - RESERVE_FRAMES) / RESERVE_FRAMES,
                     1 - MOST_CORRECTION, 1 + MOST_CORRECTION);
         }
-        stretch.setSpeed(Math.min(1, share.getAsDouble() * correction));
+        // above 1 at a full share: a sound card slower than the system clock would grow the reserve without end
+        stretch.setSpeed(share.getAsDouble() * correction);
         float[] made = stretch.stretch(stereo);
         if (full) {
             write(made);

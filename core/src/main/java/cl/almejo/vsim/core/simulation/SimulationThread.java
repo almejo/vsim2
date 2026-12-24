@@ -1036,6 +1036,9 @@ public final class SimulationThread implements AutoCloseable {
     private void resumeNow() {
         finishStep();
         latestStep = null; // a later pause has no step of its own to tell until the next one
+        if (!running) {
+            pendingUnits = 0; // what a run fell behind before the pause is not made up for after it
+        }
         running = true;
         failure = null;
     }

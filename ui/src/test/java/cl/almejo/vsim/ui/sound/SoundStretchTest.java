@@ -117,4 +117,26 @@ class SoundStretchTest {
         inChunks(stretch, square(440, 10), CHUNK);
         assertThat(stretch.keptFrames()).isLessThan(4 * (WINDOW + SEARCH));
     }
+
+    @Test
+    void goingBackToFullSpeedContinuesTheLastWindowWithoutAJump() {
+        float step = 1e-5f;
+        float[] ramp = new float[2 * RATE];
+        for (int frame = 0; frame < RATE; frame++) {
+            ramp[frame * 2] = frame * step;
+            ramp[frame * 2 + 1] = frame * step;
+        }
+        SoundStretch stretch = new SoundStretch(WINDOW, SEARCH);
+        stretch.setSpeed(0.9);
+        float[] slowed = stretch.stretch(Arrays.copyOf(ramp, RATE));
+        stretch.setSpeed(1);
+        float[] full = stretch.stretch(Arrays.copyOfRange(ramp, RATE, 2 * RATE));
+
+        float previous = slowed[slowed.length - 2];
+        assertThat(full.length).isGreaterThan(RATE / 2);
+        for (int index = 0; index < full.length; index += 2) {
+            assertThat(full[index] - previous).as("frame %d", index / 2).isCloseTo(step, within(step / 2));
+            previous = full[index];
+        }
+    }
 }
