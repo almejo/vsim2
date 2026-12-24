@@ -61,14 +61,14 @@ final class GameBoyCartridgeFace {
                              ColorScheme scheme) {
         Shown banks = shown.shown();
         String name = GameBoyCartridgeTexts.title(banks, title);
-        float titleSize = GameBoyCorePanels.fitted(graphics, name, TITLE_SIZE, true, CONTENT_WIDTH - 2 * LEFT);
-        GameBoyCorePanels.text(graphics, name, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
+        float titleSize = PartPanels.fitted(graphics, name, TITLE_SIZE, true, CONTENT_WIDTH - 2 * LEFT);
+        PartPanels.text(graphics, name, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
                 PainterSupport.ALIGN_CENTER, true);
         String summary = GameBoyCartridgeTexts.summary(banks);
-        GameBoyCorePanels.text(graphics, summary, CONTENT_WIDTH / 2, SUMMARY_ROW,
-                GameBoyCorePanels.fitted(graphics, summary, RANGE_SIZE, false, CONTENT_WIDTH - 2 * LEFT),
-                GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_CENTER, false);
-        graphics.setColor(GameBoyCorePanels.dim(scheme));
+        PartPanels.text(graphics, summary, CONTENT_WIDTH / 2, SUMMARY_ROW,
+                PartPanels.fitted(graphics, summary, RANGE_SIZE, false, CONTENT_WIDTH - 2 * LEFT),
+                PartPanels.dim(scheme), PainterSupport.ALIGN_CENTER, false);
+        graphics.setColor(PartPanels.dim(scheme));
         graphics.draw(new Line2D.Double(LEFT, SEPARATOR_ROW, CONTENT_WIDTH - LEFT, SEPARATOR_ROW));
         rows(graphics, banks, scheme);
         bottom(graphics, shown, fileName, scheme);
@@ -88,15 +88,15 @@ final class GameBoyCartridgeFace {
     private static void row(Graphics2D graphics, int index, String label, String value, Color mark,
                             ColorScheme scheme) {
         double y = FIRST_ROW + index * ROW_STEP;
-        GameBoyCorePanels.text(graphics, label, RANGE_COLUMN, y, RANGE_SIZE, GameBoyCorePanels.dim(scheme),
+        PartPanels.text(graphics, label, RANGE_COLUMN, y, RANGE_SIZE, PartPanels.dim(scheme),
                 PainterSupport.ALIGN_LEFT, false);
         boolean marked = mark != null;
         if (marked) {
             swatch(graphics, mark, y);
         }
-        GameBoyCorePanels.text(graphics, value, VALUE_COLUMN, y,
-                GameBoyCorePanels.fitted(graphics, value, ROW_SIZE, false, CONTENT_WIDTH - VALUE_COLUMN - LEFT),
-                marked ? GameBoyCorePanels.readable(mark, scheme) : scheme.text(), PainterSupport.ALIGN_LEFT, marked);
+        PartPanels.text(graphics, value, VALUE_COLUMN, y,
+                PartPanels.fitted(graphics, value, ROW_SIZE, false, CONTENT_WIDTH - VALUE_COLUMN - LEFT),
+                marked ? PartPanels.readable(mark, scheme) : scheme.text(), PainterSupport.ALIGN_LEFT, marked);
     }
 
     /** The small solid bar that marks a highlighted line at its left edge. */
@@ -111,11 +111,11 @@ final class GameBoyCartridgeFace {
         if (notes.isEmpty()) {
             lastWrite(graphics, shown.shown(), scheme);
         } else {
-            List<String> lines = GameBoyCorePanels.wrapped(graphics, String.join(" · ", notes),
-                    GameBoyCorePanels.LETTER_SIZE, false, CONTENT_WIDTH - 2 * LEFT);
+            List<String> lines = PartPanels.wrapped(graphics, String.join(" · ", notes),
+                    PartPanels.LETTER_SIZE, false, CONTENT_WIDTH - 2 * LEFT);
             for (int index = 0; index < lines.size(); index++) {
-                GameBoyCorePanels.text(graphics, lines.get(index), LEFT, WRITE_ROW - NOTES_STEP + index * NOTES_STEP,
-                        GameBoyCorePanels.LETTER_SIZE, GameBoyCorePanels.stopped(scheme), PainterSupport.ALIGN_LEFT,
+                PartPanels.text(graphics, lines.get(index), LEFT, WRITE_ROW - NOTES_STEP + index * NOTES_STEP,
+                        PartPanels.LETTER_SIZE, PartPanels.stopped(scheme), PainterSupport.ALIGN_LEFT,
                         false);
             }
         }
@@ -129,9 +129,9 @@ final class GameBoyCartridgeFace {
         if (written) {
             swatch(graphics, color, WRITE_ROW);
         }
-        GameBoyCorePanels.text(graphics, write, LEFT, WRITE_ROW, GameBoyCorePanels.fitted(graphics, write, ROW_SIZE,
-                true, CONTENT_WIDTH - 2 * LEFT), written ? GameBoyCorePanels.readable(color, scheme)
-                : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
+        PartPanels.text(graphics, write, LEFT, WRITE_ROW, PartPanels.fitted(graphics, write, ROW_SIZE,
+                true, CONTENT_WIDTH - 2 * LEFT), written ? PartPanels.readable(color, scheme)
+                : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
     }
 
     /** A sheet with its top-right corner folded, {@link #FILE_ICON_WIDTH} by {@link #FILE_ICON_HEIGHT}. */
@@ -157,9 +157,9 @@ final class GameBoyCartridgeFace {
         graphics.setColor(color);
         graphics.fill(fileIcon(LEFT, FILE_ROW - FILE_ICON_HEIGHT / 2));
         String line = GameBoyCartridgeTexts.fileLine(fileName);
-        GameBoyCorePanels.text(graphics, line, FILE_TEXT_COLUMN, FILE_ROW, GameBoyCorePanels.fitted(graphics, line,
+        PartPanels.text(graphics, line, FILE_TEXT_COLUMN, FILE_ROW, PartPanels.fitted(graphics, line,
                 ROW_SIZE, false, CONTENT_WIDTH - FILE_TEXT_COLUMN - LEFT),
-                fileName.isBlank() ? GameBoyCorePanels.dim(scheme) : GameBoyCorePanels.readable(color, scheme),
+                fileName.isBlank() ? PartPanels.dim(scheme) : PartPanels.readable(color, scheme),
                 PainterSupport.ALIGN_LEFT, false);
     }
 }

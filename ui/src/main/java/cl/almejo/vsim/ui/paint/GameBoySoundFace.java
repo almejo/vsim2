@@ -138,8 +138,8 @@ public final class GameBoySoundFace {
         Graphics2D block = (Graphics2D) graphics.create();
         try {
             block.transform(contentIn(frame));
-            float titleSize = GameBoyCorePanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
-            GameBoyCorePanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
+            float titleSize = PartPanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
+            PartPanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
                     PainterSupport.ALIGN_CENTER, false);
             status(block, shown, listening, scheme);
             channels(block, shown.sound(), listening, scheme);
@@ -171,10 +171,10 @@ public final class GameBoySoundFace {
                                   ColorScheme scheme) {
         double top = FIRST_CHANNEL_TOP + GameBoySoundFrame.CHANNELS * CHANNEL_STEP;
         String name = Messages.text("gameBoySound.face.wholePart");
-        GameBoyCorePanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, GameBoyCorePanels.SMALL_SIZE,
+        PartPanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, PartPanels.SMALL_SIZE,
                 scheme.text(), PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, Messages.text("gameBoySound.face.leftRight"), ROW_LEFT, top + LINE_ROW,
-                GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, Messages.text("gameBoySound.face.leftRight"), ROW_LEFT, top + LINE_ROW,
+                PartPanels.SMALL_SIZE, PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         Rectangle2D box = new Rectangle2D.Double(SCOPE_LEFT, top, SCOPE_WIDTH, CHANNEL_HEIGHT);
         frame(graphics, box, scheme);
         if (listening.muted()) {
@@ -214,8 +214,8 @@ public final class GameBoySoundFace {
     }
 
     private static void silencedMark(Graphics2D graphics, Rectangle2D box, ColorScheme scheme) {
-        GameBoyCorePanels.text(graphics, Messages.text("gameBoySound.face.silenced"), box.getCenterX(),
-                box.getCenterY(), GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.dim(scheme),
+        PartPanels.text(graphics, Messages.text("gameBoySound.face.silenced"), box.getCenterX(),
+                box.getCenterY(), PartPanels.SMALL_SIZE, PartPanels.dim(scheme),
                 PainterSupport.ALIGN_CENTER, false);
     }
 
@@ -225,20 +225,20 @@ public final class GameBoySoundFace {
         double room = (listening.muted() ? SILENCED_RIGHT - SILENCED_ROOM : SILENCED_RIGHT) - ROW_LEFT;
         if (notes.isEmpty()) {
             String text = GameBoySoundTexts.power(shown.sound()) + " · " + GameBoySoundTexts.step(shown.sound());
-            GameBoyCorePanels.text(graphics, text, ROW_LEFT, STATUS_ROW, GameBoyCorePanels.fitted(graphics, text,
-                    GameBoyCorePanels.SMALL_SIZE, false, room), shown.sound().power()
-                    ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+            PartPanels.text(graphics, text, ROW_LEFT, STATUS_ROW, PartPanels.fitted(graphics, text,
+                    PartPanels.SMALL_SIZE, false, room), shown.sound().power()
+                    ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         } else {
             String text = String.join(" · ", notes);
-            GameBoyCorePanels.text(graphics, text, ROW_LEFT, STATUS_ROW, GameBoyCorePanels.fitted(graphics, text,
-                    GameBoyCorePanels.LETTER_SIZE, false, room), GameBoyCorePanels.stopped(scheme),
+            PartPanels.text(graphics, text, ROW_LEFT, STATUS_ROW, PartPanels.fitted(graphics, text,
+                    PartPanels.LETTER_SIZE, false, room), PartPanels.stopped(scheme),
                     PainterSupport.ALIGN_LEFT, false);
         }
         listeningControls(graphics, listening, scheme);
     }
 
     private static void listeningControls(Graphics2D graphics, Listening listening, ColorScheme scheme) {
-        Color color = listening.muted() ? GameBoyCorePanels.dim(scheme) : scheme.text();
+        Color color = listening.muted() ? PartPanels.dim(scheme) : scheme.text();
         graphics.setColor(color);
         graphics.setStroke(THIN);
         Rectangle2D speaker = speakerBox();
@@ -253,7 +253,7 @@ public final class GameBoySoundFace {
         horn.closePath();
         graphics.fill(horn);
         if (listening.muted()) {
-            graphics.setColor(GameBoyCorePanels.readable(GameBoyCorePanels.stopped(scheme), scheme));
+            graphics.setColor(PartPanels.readable(PartPanels.stopped(scheme), scheme));
             graphics.draw(new Line2D.Double(speaker.getX() + 11, middle - 4, speaker.getMaxX() - 1, middle + 4));
             graphics.draw(new Line2D.Double(speaker.getX() + 11, middle + 4, speaker.getMaxX() - 1, middle - 4));
         } else {
@@ -271,12 +271,12 @@ public final class GameBoySoundFace {
                 graphics.draw(bar);
             }
         }
-        GameBoyCorePanels.text(graphics, String.valueOf(listening.volume()), VOLUME_NUMBER_RIGHT, STATUS_ROW,
-                GameBoyCorePanels.SMALL_SIZE, color, PainterSupport.ALIGN_RIGHT, true);
+        PartPanels.text(graphics, String.valueOf(listening.volume()), VOLUME_NUMBER_RIGHT, STATUS_ROW,
+                PartPanels.SMALL_SIZE, color, PainterSupport.ALIGN_RIGHT, true);
         if (listening.muted()) {
-            GameBoyCorePanels.text(graphics, Messages.text("gameBoySound.face.partSilenced"), SILENCED_RIGHT,
-                    STATUS_ROW, GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.readable(
-                    GameBoyCorePanels.stopped(scheme), scheme), PainterSupport.ALIGN_RIGHT, false);
+            PartPanels.text(graphics, Messages.text("gameBoySound.face.partSilenced"), SILENCED_RIGHT,
+                    STATUS_ROW, PartPanels.SMALL_SIZE, PartPanels.readable(
+                    PartPanels.stopped(scheme), scheme), PainterSupport.ALIGN_RIGHT, false);
         }
     }
 
@@ -304,14 +304,14 @@ public final class GameBoySoundFace {
                 TOGGLE_HEIGHT - 4));
         String first = GameBoySoundTexts.continuous(on);
         double room = box.getWidth() - SWITCH_TEXT_LEFT - TOGGLE_MARGIN;
-        GameBoyCorePanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + SWITCH_FIRST_ROW,
-                GameBoyCorePanels.fitted(graphics, first, GameBoyCorePanels.SMALL_SIZE, false, room),
-                on ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + SWITCH_FIRST_ROW,
+                PartPanels.fitted(graphics, first, PartPanels.SMALL_SIZE, false, room),
+                on ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         Optional<String> second = on ? GameBoySoundTexts.continuousDrop() : Optional.empty();
-        Color dropColor = GameBoyCorePanels.readable(scheme.warning(), scheme);
-        second.ifPresent(text -> GameBoyCorePanels.text(graphics, text, box.getX() + SWITCH_TEXT_LEFT,
-                box.getY() + SWITCH_SECOND_ROW, GameBoyCorePanels.fitted(graphics, text,
-                        GameBoyCorePanels.SMALL_SIZE, false, room), dropColor, PainterSupport.ALIGN_LEFT, false));
+        Color dropColor = PartPanels.readable(scheme.warning(), scheme);
+        second.ifPresent(text -> PartPanels.text(graphics, text, box.getX() + SWITCH_TEXT_LEFT,
+                box.getY() + SWITCH_SECOND_ROW, PartPanels.fitted(graphics, text,
+                        PartPanels.SMALL_SIZE, false, room), dropColor, PainterSupport.ALIGN_LEFT, false));
     }
 
     private static Rectangle2D switchBox() {
@@ -332,13 +332,13 @@ public final class GameBoySoundFace {
         double top = FIRST_CHANNEL_TOP + channel * CHANNEL_STEP;
         boolean silenced = listening.muted() || listening.isChannelMuted(channel);
         boolean sounding = sound.power() && sound.isOn(channel);
-        Color text = sounding ? scheme.text() : GameBoyCorePanels.dim(scheme);
+        Color text = sounding ? scheme.text() : PartPanels.dim(scheme);
         String name = GameBoySoundTexts.channelName(channel);
-        GameBoyCorePanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, GameBoyCorePanels.fitted(graphics, name,
-                GameBoyCorePanels.SMALL_SIZE, false, TEXT_WIDTH), text, PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, name, ROW_LEFT, top + NAME_ROW, PartPanels.fitted(graphics, name,
+                PartPanels.SMALL_SIZE, false, TEXT_WIDTH), text, PainterSupport.ALIGN_LEFT, false);
         String line = GameBoySoundTexts.channelLine(sound, channel);
-        GameBoyCorePanels.text(graphics, line, ROW_LEFT, top + LINE_ROW, GameBoyCorePanels.fitted(graphics, line,
-                GameBoyCorePanels.SMALL_SIZE, true, TEXT_WIDTH), text, PainterSupport.ALIGN_LEFT, true);
+        PartPanels.text(graphics, line, ROW_LEFT, top + LINE_ROW, PartPanels.fitted(graphics, line,
+                PartPanels.SMALL_SIZE, true, TEXT_WIDTH), text, PainterSupport.ALIGN_LEFT, true);
         scope(graphics, new Rectangle2D.Double(SCOPE_LEFT, top, SCOPE_WIDTH, CHANNEL_HEIGHT), sound, channel,
                 silenced, sounding, scheme);
     }

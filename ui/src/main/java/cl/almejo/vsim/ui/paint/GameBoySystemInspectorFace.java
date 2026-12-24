@@ -34,10 +34,10 @@ public final class GameBoySystemInspectorFace {
     public static Color color(Meaning meaning, ColorScheme scheme) {
         return switch (meaning) {
             case FLAG -> scheme.wireOne();
-            case ACKNOWLEDGED -> GameBoyCorePanels.lit(scheme);
-            case READ -> GameBoyCorePanels.read(scheme);
-            case WRITE -> GameBoyCorePanels.write(scheme);
-            case PROBLEM -> GameBoyCorePanels.stopped(scheme);
+            case ACKNOWLEDGED -> PartPanels.lit(scheme);
+            case READ -> PartPanels.read(scheme);
+            case WRITE -> PartPanels.write(scheme);
+            case PROBLEM -> PartPanels.stopped(scheme);
         };
     }
 

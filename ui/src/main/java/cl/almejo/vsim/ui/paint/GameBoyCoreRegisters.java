@@ -9,10 +9,10 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 
-import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.LETTER_SIZE;
-import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.PAIR_SIZE;
-import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.SMALL_SIZE;
-import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.VALUE_SIZE;
+import static cl.almejo.vsim.ui.paint.PartPanels.LETTER_SIZE;
+import static cl.almejo.vsim.ui.paint.PartPanels.PAIR_SIZE;
+import static cl.almejo.vsim.ui.paint.PartPanels.SMALL_SIZE;
+import static cl.almejo.vsim.ui.paint.PartPanels.VALUE_SIZE;
 
 /**
  * The three panels under the instruction: «Registros» (AF, BC, DE and HL, each pair one row with its two halves lit on
@@ -91,7 +91,7 @@ final class GameBoyCoreRegisters {
 
     private static void registers(Graphics2D graphics, Rectangle2D area, GameBoyCoreState shown, boolean running,
                                   ColorScheme scheme) {
-        GameBoyCorePanels.panel(graphics, area, Messages.text("gameBoyCore.face.registers"), scheme);
+        PartPanels.panel(graphics, area, Messages.text("gameBoyCore.face.registers"), scheme);
         double left = area.getX();
         double halfWidth = Math.min(WIDEST_HALF, Math.max(HALF_WIDTH,
                 (area.getWidth() - CELL_LEFT - LONG_VALUE_GAP - VALUE_ROOM - LETTER_INSET) / 2));
@@ -99,20 +99,20 @@ final class GameBoyCoreRegisters {
             double top = area.getY() + ROW_TOP + row * ROW_STEP;
             Register high = PAIRS.get(row).get(0);
             Register low = PAIRS.get(row).get(1);
-            GameBoyCorePanels.text(graphics, high.name() + low.name(), left + PAIR_NAME_LEFT,
-                    top + CELL_HEIGHT / 2, PAIR_SIZE, GameBoyCorePanels.dim(scheme),
+            PartPanels.text(graphics, high.name() + low.name(), left + PAIR_NAME_LEFT,
+                    top + CELL_HEIGHT / 2, PAIR_SIZE, PartPanels.dim(scheme),
                     PainterSupport.ALIGN_LEFT, true);
             half(graphics, new Rectangle2D.Double(left + CELL_LEFT, top, halfWidth, CELL_HEIGHT), high, shown,
                     running, scheme);
             half(graphics, new Rectangle2D.Double(left + CELL_LEFT + halfWidth, top, halfWidth, CELL_HEIGHT), low,
                     shown, running, scheme);
-            graphics.setColor(GameBoyCorePanels.dim(scheme));
+            graphics.setColor(PartPanels.dim(scheme));
             graphics.draw(new Line2D.Double(left + CELL_LEFT + halfWidth, top + DIVIDER_INSET,
                     left + CELL_LEFT + halfWidth, top + CELL_HEIGHT - DIVIDER_INSET));
             int pair = shown.value(high) << Byte.SIZE | shown.value(low);
-            GameBoyCorePanels.quietText(graphics, "0x" + GameBoyCoreTexts.hex(pair, WORD_DIGITS),
+            PartPanels.quietText(graphics, "0x" + GameBoyCoreTexts.hex(pair, WORD_DIGITS),
                     left + CELL_LEFT + 2 * halfWidth + LONG_VALUE_GAP, top + CELL_HEIGHT / 2, PAIR_SIZE,
-                    GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT);
+                    PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT);
         }
     }
 
@@ -120,18 +120,18 @@ final class GameBoyCoreRegisters {
     private static void half(Graphics2D graphics, Rectangle2D cell, Register register, GameBoyCoreState shown,
                              boolean running, ColorScheme scheme) {
         boolean lit = running && shown.changed(register);
-        GameBoyCorePanels.cell(graphics, cell, lit, scheme);
-        GameBoyCorePanels.text(graphics, register.name(), cell.getX() + LETTER_INSET, cell.getCenterY(),
-                LETTER_SIZE, lit ? GameBoyCorePanels.textOn(true, scheme) : GameBoyCorePanels.dim(scheme),
+        PartPanels.cell(graphics, cell, lit, scheme);
+        PartPanels.text(graphics, register.name(), cell.getX() + LETTER_INSET, cell.getCenterY(),
+                LETTER_SIZE, lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme),
                 PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), BYTE_DIGITS),
+        PartPanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), BYTE_DIGITS),
                 cell.getMaxX() - VALUE_INSET, cell.getCenterY(), VALUE_SIZE,
-                GameBoyCorePanels.textOn(lit, scheme), PainterSupport.ALIGN_RIGHT, true);
+                PartPanels.textOn(lit, scheme), PainterSupport.ALIGN_RIGHT, true);
     }
 
     private static void flags(Graphics2D graphics, Rectangle2D area, GameBoyCoreState shown, boolean running,
                               ColorScheme scheme) {
-        GameBoyCorePanels.panel(graphics, area, Messages.text("gameBoyCore.face.flags"), scheme);
+        PartPanels.panel(graphics, area, Messages.text("gameBoyCore.face.flags"), scheme);
         double left = area.getX();
         double top = area.getY();
         double width = area.getWidth();
@@ -139,17 +139,17 @@ final class GameBoyCoreRegisters {
         for (int flag = 0; flag < FLAG_BITS; flag++) {
             double centerX = left + LAMP_FIRST + flag * LAMP_STEP * width / RIGHT_WIDTH;
             boolean set = shown.value(flagRegisters[flag]) != 0;
-            GameBoyCorePanels.lamp(graphics, centerX, top + LAMP_ROW, set,
+            PartPanels.lamp(graphics, centerX, top + LAMP_ROW, set,
                     running && shown.changed(flagRegisters[flag]), scheme);
-            GameBoyCorePanels.text(graphics, String.valueOf(FLAG_LETTERS.charAt(flag)), centerX,
-                    top + LAMP_LETTER_ROW, PAIR_SIZE, set ? scheme.text() : GameBoyCorePanels.dim(scheme),
+            PartPanels.text(graphics, String.valueOf(FLAG_LETTERS.charAt(flag)), centerX,
+                    top + LAMP_LETTER_ROW, PAIR_SIZE, set ? scheme.text() : PartPanels.dim(scheme),
                     PainterSupport.ALIGN_CENTER, false);
         }
     }
 
     private static void pointers(Graphics2D graphics, Rectangle2D area, GameBoyCoreState shown, boolean running,
                                  ColorScheme scheme) {
-        GameBoyCorePanels.panel(graphics, area, Messages.text("gameBoyCore.face.pointers"), scheme);
+        PartPanels.panel(graphics, area, Messages.text("gameBoyCore.face.pointers"), scheme);
         double left = area.getX();
         double top = area.getY();
         double width = area.getWidth();
@@ -163,12 +163,12 @@ final class GameBoyCoreRegisters {
     private static void pointer(Graphics2D graphics, Rectangle2D area, Register register, GameBoyCoreState shown,
                                 boolean running, ColorScheme scheme) {
         boolean lit = running && shown.changed(register);
-        GameBoyCorePanels.cell(graphics, area, lit, scheme);
-        GameBoyCorePanels.text(graphics, register.name(), area.getX() + LETTER_INSET, area.getCenterY(),
-                SMALL_SIZE, lit ? GameBoyCorePanels.textOn(true, scheme) : GameBoyCorePanels.dim(scheme),
+        PartPanels.cell(graphics, area, lit, scheme);
+        PartPanels.text(graphics, register.name(), area.getX() + LETTER_INSET, area.getCenterY(),
+                SMALL_SIZE, lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme),
                 PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), WORD_DIGITS),
-                area.getMaxX() - VALUE_INSET, area.getCenterY(), VALUE_SIZE, GameBoyCorePanels.textOn(lit, scheme),
+        PartPanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), WORD_DIGITS),
+                area.getMaxX() - VALUE_INSET, area.getCenterY(), VALUE_SIZE, PartPanels.textOn(lit, scheme),
                 PainterSupport.ALIGN_RIGHT, true);
     }
 }

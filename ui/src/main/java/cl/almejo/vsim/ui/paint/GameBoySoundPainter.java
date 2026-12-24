@@ -28,7 +28,7 @@ public final class GameBoySoundPainter implements SoundControlsPainter {
                       ColorScheme scheme) {
         GameBoySoundState shown = state instanceof GameBoySoundState sound ? sound : GameBoySoundFace.sample();
         Listening listening = Listening.of(parameters);
-        GameBoyPartBody.paint(graphics, type, !GameBoySoundTexts.notes(shown).isEmpty(), scheme, face ->
+        PartBody.paint(graphics, type, !GameBoySoundTexts.notes(shown).isEmpty(), scheme, face ->
                 GameBoySoundFace.paint(face.graphics(), Messages.componentName(type.id()),
                         new GameBoySoundFace.Frame(face.frame().width(), face.frame().height()), shown, listening,
                         scheme));

@@ -9,17 +9,14 @@ import cl.almejo.vsim.core.computer.sm83.Sm83Options;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.ui.i18n.Messages;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static cl.almejo.vsim.ui.paint.GameBoyCorePanels.LETTER_SIZE;
+import static cl.almejo.vsim.ui.paint.PartPanels.LETTER_SIZE;
 
 /**
  * What the «Núcleo Game Boy (SM83)» shows inside its body, in local pixels of the face, upright (the approved drawing,
@@ -79,13 +76,7 @@ final class GameBoyCoreFace {
     private static final double ADDRESS_LEFT = 10;
     private static final double NAME_LEFT = 56;
     private static final double TEXT_RIGHT_MARGIN = 10;
-    private static final double BUS_TAG_LEFT = 8;
-    private static final double BUS_TAG_WIDTH = 30;
-    private static final double BUS_TAG_HEIGHT = 14;
     private static final double BUS_TEXT_LEFT = 46;
-    private static final double DOT_RADIUS = 4.5;
-    private static final double DOT_STEP = 14;
-    private static final double DOT_RIGHT = 12;
     private static final double LINE_STEP = 14;
     /** The rows of a wide instruction panel, from its top: the panel's height, and the centre of each row. */
     private static final double WIDE_HEIGHT = 88;
@@ -119,13 +110,10 @@ final class GameBoyCoreFace {
     private static final float NAME_SIZE = 13f;
     private static final float BUS_SIZE = 10.5f;
     private static final float NEXT_SIZE = 8.5f;
-    private static final float NOTE_SIZE = 7f;
     private static final int FIRST_ADDRESS_DIGITS = 4;
     /** The name of the instruction before the first cycle, and what joins the notes of several undefined inputs. */
     private static final String NO_INSTRUCTION = "—";
     private static final String NOTES_SEPARATOR = " · ";
-    private static final BasicStroke DOT_STROKE = new BasicStroke(1f);
-    private static final BasicStroke TAG_STROKE = new BasicStroke(1f);
     private static final GameBoyCoreState SAMPLE = new GameBoyCoreState(
             new Sm83Core(Sm83Options.defaults()).state(), 0, new Sm83Access(0, 0, Sm83Access.Kind.READ), false, false,
             false);
@@ -203,8 +191,8 @@ final class GameBoyCoreFace {
         boolean beside = frame.buttons() && !frame.stacked();
         double room = beside ? buttonsRow(frame.width()).getX() - BUTTONS_TITLE_LEFT - BUTTONS_TITLE_GAP
                 : frame.width() - TITLE_MARGIN;
-        float titleSize = GameBoyCorePanels.fitted(graphics, title, FACE_TITLE_SIZE, false, room);
-        GameBoyCorePanels.text(graphics, title, beside ? BUTTONS_TITLE_LEFT : frame.width() / 2,
+        float titleSize = PartPanels.fitted(graphics, title, FACE_TITLE_SIZE, false, room);
+        PartPanels.text(graphics, title, beside ? BUTTONS_TITLE_LEFT : frame.width() / 2,
                 frame.stacked() ? STACKED_TITLE_ROW : TITLE_ROW, titleSize, scheme.text(),
                 beside ? PainterSupport.ALIGN_LEFT : PainterSupport.ALIGN_CENTER, false);
     }
@@ -219,7 +207,7 @@ final class GameBoyCoreFace {
         Content content = content(graphics, frame, shown, frame.width() - 2 * left);
         Rectangle2D panel = new Rectangle2D.Double(left, frame.instructionTop(), frame.width() - 2 * left,
                 content.rows().height());
-        GameBoyCorePanels.panel(graphics, panel, Messages.text("gameBoyCore.face.instruction"), scheme);
+        PartPanels.panel(graphics, panel, Messages.text("gameBoyCore.face.instruction"), scheme);
         warnings(graphics, panel, content, frame, scheme);
         if (shown.state().problem() != null) {
             stopped(graphics, panel, content, scheme);
@@ -259,10 +247,10 @@ final class GameBoyCoreFace {
         Notes notes = notes(graphics, frame, shown, stacked ? panelWidth - 2 * STACKED_SIDE
                 : panelWidth - NOTES_TITLE_ROOM);
         boolean stopped = shown.state().problem() != null;
-        List<String> reason = stopped ? GameBoyCorePanels.wrapped(graphics,
+        List<String> reason = stopped ? PartPanels.wrapped(graphics,
                 GameBoyCoreTexts.reason(shown.state().problem()), BUS_SIZE, false, room) : List.of();
         List<String> access = frame.bus() && !stopped
-                ? GameBoyCorePanels.wrapped(graphics, busText(shown), BUS_SIZE, true, accessRoom) : List.of();
+                ? PartPanels.wrapped(graphics, busText(shown), BUS_SIZE, true, accessRoom) : List.of();
         Optional<String> next = frame.bus() && !stopped ? nextText(shown) : Optional.empty();
         Rows rows = stacked ? stackedRows(frame, notes.lines().size(), reason, access, next) : wideRows();
         return new Content(notes, reason, access, next, rows);
@@ -331,7 +319,7 @@ final class GameBoyCoreFace {
         String current = "";
         for (String note : notes) {
             String joined = current.isEmpty() ? note : current + NOTES_SEPARATOR + note;
-            if (!current.isEmpty() && GameBoyCorePanels.width(graphics, joined, LETTER_SIZE, false) > room) {
+            if (!current.isEmpty() && PartPanels.width(graphics, joined, LETTER_SIZE, false) > room) {
                 lines.add(current);
                 current = note;
             } else {
@@ -349,39 +337,18 @@ final class GameBoyCoreFace {
         double top = panel.getY();
         Rows rows = content.rows();
         int address = state.instruction().cycles() == 0 ? state.registers().pc() : state.instruction().address();
-        GameBoyCorePanels.text(graphics, GameBoyCoreTexts.hex(address, FIRST_ADDRESS_DIGITS), left + ADDRESS_LEFT,
-                top + rows.address(), ADDRESS_SIZE, GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
+        PartPanels.text(graphics, GameBoyCoreTexts.hex(address, FIRST_ADDRESS_DIGITS), left + ADDRESS_LEFT,
+                top + rows.address(), ADDRESS_SIZE, PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
         double nameLeft = frame.stacked() ? ADDRESS_LEFT : NAME_LEFT;
-        double dotsWidth = frame.stacked() ? 0 : state.instruction().cycles() * DOT_STEP + DOT_RIGHT;
+        double dotsWidth = frame.stacked() ? 0 : CycleLine.dotsWidth(state.instruction().cycles());
         String name = nameOf(state);
-        GameBoyCorePanels.text(graphics, name, left + nameLeft, top + rows.name(), GameBoyCorePanels.fitted(graphics,
+        PartPanels.text(graphics, name, left + nameLeft, top + rows.name(), PartPanels.fitted(graphics,
                         name, NAME_SIZE, true, panel.getWidth() - nameLeft - TEXT_RIGHT_MARGIN - dotsWidth),
                 scheme.text(), PainterSupport.ALIGN_LEFT, true);
-        dots(graphics, panel, rows, state, scheme);
+        CycleLine.dots(graphics, panel.getMaxX() - CycleLine.DOTS_RIGHT, top + rows.dots(), state.instruction().cycle(),
+                state.instruction().cycles(), scheme);
         if (!content.access().isEmpty()) {
             busLines(graphics, panel, content, frame, shown, scheme);
-        }
-    }
-
-    /**
-     * One dot per cycle of the instruction, from the right edge: done ones filled dim, the current lit,
-     * the rest hollow.
-     */
-    private static void dots(Graphics2D graphics, Rectangle2D panel, Rows rows, Sm83State state,
-                             ColorScheme scheme) {
-        int total = state.instruction().cycles();
-        for (int cycle = 1; cycle <= total; cycle++) {
-            double centerX = panel.getMaxX() - DOT_RIGHT - (total - cycle) * DOT_STEP;
-            Ellipse2D dot = new Ellipse2D.Double(centerX - DOT_RADIUS, panel.getY() + rows.dots() - DOT_RADIUS,
-                    2 * DOT_RADIUS, 2 * DOT_RADIUS);
-            Color color = cycle == state.instruction().cycle() ? GameBoyCorePanels.lit(scheme)
-                    : GameBoyCorePanels.dim(scheme);
-            graphics.setColor(color);
-            if (cycle <= state.instruction().cycle()) {
-                graphics.fill(dot);
-            }
-            graphics.setStroke(DOT_STROKE);
-            graphics.draw(dot);
         }
     }
 
@@ -393,12 +360,13 @@ final class GameBoyCoreFace {
     private static void busLines(Graphics2D graphics, Rectangle2D panel, Content content, Frame frame,
                                  GameBoyCoreState shown, ColorScheme scheme) {
         Rows rows = content.rows();
-        busTag(graphics, panel.getX() + BUS_TAG_LEFT, panel.getY() + rows.tag(), scheme);
+        CycleLine.tag(graphics, Messages.text("gameBoyCore.face.bus"), panel.getX() + CycleLine.TAG_LEFT,
+                panel.getY() + rows.tag(), scheme);
         double textLeft = panel.getX() + (frame.stacked() && !frame.tight() ? ADDRESS_LEFT : BUS_TEXT_LEFT);
         Color color = switch (shown.access().kind()) {
-            case READ -> GameBoyCorePanels.readable(GameBoyCorePanels.read(scheme), scheme);
-            case WRITE -> GameBoyCorePanels.readable(GameBoyCorePanels.write(scheme), scheme);
-            case NONE -> GameBoyCorePanels.dim(scheme);
+            case READ -> PartPanels.readable(PartPanels.read(scheme), scheme);
+            case WRITE -> PartPanels.readable(PartPanels.write(scheme), scheme);
+            case NONE -> PartPanels.dim(scheme);
         };
         lines(graphics, content.access(), textLeft, panel.getY() + rows.access(), BUS_SIZE, color);
         content.next().ifPresent(next -> nextLine(graphics, next, panel, textLeft, rows, scheme));
@@ -407,36 +375,27 @@ final class GameBoyCoreFace {
     /** The dim line with what the pins announce next, shrunk to fit the panel. */
     private static void nextLine(Graphics2D graphics, String next, Rectangle2D panel, double textLeft, Rows rows,
                                  ColorScheme scheme) {
-        float size = GameBoyCorePanels.fitted(graphics, next, NEXT_SIZE, true,
+        float size = PartPanels.fitted(graphics, next, NEXT_SIZE, true,
                 panel.getMaxX() - textLeft - TEXT_RIGHT_MARGIN);
-        GameBoyCorePanels.text(graphics, next, textLeft, panel.getY() + rows.next() + 1, size,
-                GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
+        PartPanels.text(graphics, next, textLeft, panel.getY() + rows.next() + 1, size,
+                PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
     }
 
     /** {@code lines}, monospaced, one under the other from {@code top}. */
     private static void lines(Graphics2D graphics, List<String> lines, double left, double top, float size,
                               Color color) {
         for (int line = 0; line < lines.size(); line++) {
-            GameBoyCorePanels.text(graphics, lines.get(line), left, top + 1 + line * LINE_STEP, size, color,
+            PartPanels.text(graphics, lines.get(line), left, top + 1 + line * LINE_STEP, size, color,
                     PainterSupport.ALIGN_LEFT, true);
         }
     }
 
-    private static void busTag(Graphics2D graphics, double left, double centerY, ColorScheme scheme) {
-        graphics.setColor(GameBoyCorePanels.dim(scheme));
-        graphics.setStroke(TAG_STROKE);
-        graphics.draw(new RoundRectangle2D.Double(left, centerY - BUS_TAG_HEIGHT / 2 + 1, BUS_TAG_WIDTH,
-                BUS_TAG_HEIGHT, 3, 3));
-        GameBoyCorePanels.text(graphics, Messages.text("gameBoyCore.face.bus"), left + BUS_TAG_WIDTH / 2, centerY + 1,
-                NOTE_SIZE, GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_CENTER, false);
-    }
-
     private static void stopped(Graphics2D graphics, Rectangle2D panel, Content content, ColorScheme scheme) {
-        Color red = GameBoyCorePanels.readable(GameBoyCorePanels.stopped(scheme), scheme);
-        GameBoyCorePanels.text(graphics, Messages.text("gameBoyCore.face.stopped"), panel.getX() + ADDRESS_LEFT,
+        Color red = PartPanels.readable(PartPanels.stopped(scheme), scheme);
+        PartPanels.text(graphics, Messages.text("gameBoyCore.face.stopped"), panel.getX() + ADDRESS_LEFT,
                 panel.getY() + content.rows().address(), ADDRESS_SIZE + 2, red, PainterSupport.ALIGN_LEFT, true);
         for (int line = 0; line < content.reason().size(); line++) {
-            GameBoyCorePanels.text(graphics, content.reason().get(line), panel.getX() + ADDRESS_LEFT,
+            PartPanels.text(graphics, content.reason().get(line), panel.getX() + ADDRESS_LEFT,
                     panel.getY() + content.rows().reason() + line * LINE_STEP, BUS_SIZE, red,
                     PainterSupport.ALIGN_LEFT, false);
         }
@@ -447,7 +406,7 @@ final class GameBoyCoreFace {
      * of the title's row, where the notes do not reach.
      */
     private static void releasedMark(Graphics2D graphics, String mark, Frame frame, ColorScheme scheme) {
-        GameBoyCorePanels.text(graphics, mark, frame.width() - NOTE_RIGHT_MARGIN, TITLE_ROW, LETTER_SIZE,
+        PartPanels.text(graphics, mark, frame.width() - NOTE_RIGHT_MARGIN, TITLE_ROW, LETTER_SIZE,
                 scheme.text(), PainterSupport.ALIGN_RIGHT, false);
     }
 
@@ -458,12 +417,12 @@ final class GameBoyCoreFace {
     private static void warnings(Graphics2D graphics, Rectangle2D panel, Content content, Frame frame,
                                  ColorScheme scheme) {
         content.notes().titleMark().ifPresent(mark -> releasedMark(graphics, mark, frame, scheme));
-        Color color = GameBoyCorePanels.readable(scheme.warning(), scheme);
+        Color color = PartPanels.readable(scheme.warning(), scheme);
         List<String> lines = content.notes().lines();
         for (int line = 0; line < lines.size(); line++) {
             double y = panel.getY() + content.rows().notes() + NOTE_STEP * line;
             if (frame.stacked()) {
-                GameBoyCorePanels.text(graphics, lines.get(line), panel.getX() + ADDRESS_LEFT, y, LETTER_SIZE, color,
+                PartPanels.text(graphics, lines.get(line), panel.getX() + ADDRESS_LEFT, y, LETTER_SIZE, color,
                         PainterSupport.ALIGN_LEFT, false);
                 continue;
             }
@@ -471,11 +430,11 @@ final class GameBoyCoreFace {
             String note = lines.get(line).substring(plain.map(String::length).orElse(0));
             double right = panel.getMaxX() - NOTE_RIGHT_MARGIN;
             if (!note.isEmpty()) {
-                GameBoyCorePanels.text(graphics, note, right, y, LETTER_SIZE, color, PainterSupport.ALIGN_RIGHT,
+                PartPanels.text(graphics, note, right, y, LETTER_SIZE, color, PainterSupport.ALIGN_RIGHT,
                         false);
             }
-            plain.ifPresent(mark -> GameBoyCorePanels.text(graphics, mark,
-                    right - GameBoyCorePanels.width(graphics, note, LETTER_SIZE, false), y, LETTER_SIZE,
+            plain.ifPresent(mark -> PartPanels.text(graphics, mark,
+                    right - PartPanels.width(graphics, note, LETTER_SIZE, false), y, LETTER_SIZE,
                     scheme.text(), PainterSupport.ALIGN_RIGHT, false));
         }
     }
