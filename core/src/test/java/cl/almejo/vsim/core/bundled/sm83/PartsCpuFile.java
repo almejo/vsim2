@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
@@ -17,8 +18,8 @@ import java.util.Map;
 
 /**
  * Puts the CPU made of parts in the place of the «Núcleo Game Boy (SM83)» of a circuit file, and saves the result as
- * another file with a name of its own: {@code java … PartsCpuFile <source.vsim> <target.vsim> <circuit name>}. The
- * source is only read.
+ * another file with a name of its own, the {@link StartRom} added and the sound silenced:
+ * {@code java … PartsCpuFile <source.vsim> <target.vsim> <circuit name>}. The source is only read.
  */
 final class PartsCpuFile {
 
@@ -49,6 +50,8 @@ final class PartsCpuFile {
         registry.addResolver(SubcircuitTypes.resolverFor(document));
         replaceCore(document, registry);
         slowClock(document);
+        silence(document);
+        StartRom.addTo(document, registry);
         labelInEnglish(document);
         document.setName(arguments[2]);
         Files.writeString(target, new CircuitFormat(registry).write(document));
@@ -60,6 +63,17 @@ final class PartsCpuFile {
                 Map<String, Object> parameters = new HashMap<>(component.parameters());
                 parameters.put("time-up", CLOCK_HIGH);
                 parameters.put("time-down", CLOCK_LOW);
+                document.replace(component.withParameters(parameters));
+            }
+        }
+    }
+
+    /** At the speed of a CPU made of parts the sound is only noise. */
+    private static void silence(CircuitDocument document) {
+        for (Component component : List.copyOf(document.components())) {
+            if (component.typeId().equals(StandardComponentTypes.GAME_BOY_SOUND)) {
+                Map<String, Object> parameters = new HashMap<>(component.parameters());
+                parameters.put(GameBoySoundTypes.MUTED, true);
                 document.replace(component.withParameters(parameters));
             }
         }
