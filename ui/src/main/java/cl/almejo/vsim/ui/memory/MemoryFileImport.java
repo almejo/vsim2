@@ -180,7 +180,7 @@ public final class MemoryFileImport {
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
-    /** The power of 2 that holds every word of {@code contents}, from 2 to 16M. */
+    /** The power of 2 that holds every word of {@code contents}, from 2 to 32M. */
     static long wordsFor(MemoryContents contents) {
         long needed = Math.max(2, contents.highestAddress() + 1);
         if (needed >= MAXIMUM_WORDS) {

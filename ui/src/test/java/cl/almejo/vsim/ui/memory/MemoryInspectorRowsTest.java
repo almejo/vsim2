@@ -313,7 +313,7 @@ class MemoryInspectorRowsTest {
     void theNextPowerNeverPassesTheLargestMemory() {
         assertThat(MemoryInspectorRows.wordsToShow(MemoryContents.empty().with(299, 1))).isEqualTo(512);
         assertThat(MemoryInspectorRows.wordsToShow(MemoryContents.empty().with(1, 1))).isEqualTo(2);
-        assertThat(MemoryInspectorRows.wordsToShow(MemoryContents.empty().with(20_000_000L, 1)))
-                .isEqualTo(16_777_216L);
+        assertThat(MemoryInspectorRows.wordsToShow(MemoryContents.empty().with(40_000_000L, 1)))
+                .isEqualTo(33_554_432L);
     }
 }
