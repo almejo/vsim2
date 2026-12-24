@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.io;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.ConstantValue;
+import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.MultiBitLayout;
 import cl.almejo.vsim.core.component.standard.MultiBitOrientation;
 import cl.almejo.vsim.core.component.standard.SequentialTypes;
@@ -207,9 +208,10 @@ public final class CircuitFormat {
     /**
      * The parameters a file keeps, sorted. M7: an input or output pin's «Mostrar como» is left out while it is
      * «Automático», and a Switch or LED's one-bit width and default side too ({@link MultiBitLayout#withoutDefaults}),
-     * a bus splitter or joiner's empty groups (one bit per pin) and a RAM's «Flanco» while it is «Bajada» and a
-     * register's «Disparo» while it is «Flanco de bajada» and a tunnel's «Dirección» while it is «Con dirección», so
-     * parts written before them keep their bytes (reading fills them back in).
+     * a bus splitter or joiner's empty groups (one bit per pin), a RAM's «Flanco» while it is «Bajada» and its
+     * «Escritura por bytes» while it is «No», a register's «Disparo» while it is «Flanco de bajada» and a tunnel's
+     * «Dirección» while it is «Con dirección», so parts written before them keep their bytes (reading fills them back
+     * in).
      */
     private static Map<String, Object> writtenParameters(Component component) {
         Map<String, Object> written = new TreeMap<>(
@@ -225,10 +227,7 @@ public final class CircuitFormat {
         if ("".equals(written.get(StandardComponentTypes.GROUPS))) {
             written.remove(StandardComponentTypes.GROUPS);
         }
-        if (StandardComponentTypes.RAM.equals(component.typeId())
-                && StandardParameters.FALLING.equals(written.get(StandardParameters.EDGE.name()))) {
-            written.remove(StandardParameters.EDGE.name());
-        }
+        withoutDefaultMemoryWriting(component.typeId(), written);
         if (StandardComponentTypes.REGISTER.equals(component.typeId())
                 && StandardParameters.FALLING.equals(written.get(StandardComponentTypes.TRIGGER))) {
             written.remove(StandardComponentTypes.TRIGGER);
@@ -238,6 +237,15 @@ public final class CircuitFormat {
         }
         withoutDefaultClearAndPreset(component.typeId(), written);
         return written;
+    }
+
+    /** A RAM's «Flanco» and «Escritura por bytes» are left out while RAMs written before them had the same. */
+    private static void withoutDefaultMemoryWriting(String typeId, Map<String, Object> written) {
+        if (!StandardComponentTypes.RAM.equals(typeId)) {
+            return;
+        }
+        written.remove(StandardParameters.EDGE.name(), StandardParameters.FALLING);
+        written.remove(MemoryTypes.BYTE_WRITES, MemoryTypes.BYTE_WRITES_NO);
     }
 
     /** A flip-flop's «CLR y PRE» is left out while it is off, so flip-flops written before it keep their bytes. */

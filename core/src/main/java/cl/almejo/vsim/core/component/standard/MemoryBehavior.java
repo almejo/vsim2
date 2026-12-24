@@ -11,11 +11,11 @@ import cl.almejo.vsim.core.memory.MutableMemoryContents;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.Set;
 
 /**
  * A RAM or a ROM while simulating (memory spec §2). Reading is combinational: Q (or a shared D) shows the word at A
@@ -23,6 +23,9 @@ import java.util.Set;
  * WE and CS sampled at the edge, or, writing «sin reloj», all the time WE = 1. Only with CS = 1 (unconnected counts as
  * 1) and WE = 1 (unconnected counts as 0); a conflict on either, or an address with a Z bit, writes nothing and reads
  * all Z; an undefined D stores an undefined word, which reads back all Z.
+ *
+ * <p>With «Escritura por bytes» WE has a bit per byte, bit 0 the lowest, each with the rules of WE; only the bytes
+ * written must be defined in D, and what is undefined is kept, and read back as Z, byte by byte.
  *
  * <p>With «un solo bus D» the memory drives D only while CS = 1 and WE = 0, and lets go of it at once (no delay)
  * otherwise, cancelling a read still on its way, so a student's driver can take the bus to write.
@@ -44,15 +47,19 @@ public final class MemoryBehavior implements Behavior {
     private final MemoryPages initialPages;
     private final MemoryAccessLog accessLog;
     private MutableMemoryContents live;
-    /** Addresses whose word was written undefined; they read all Z until written again. */
-    private final Set<Long> undefinedWords = new HashSet<>();
+    /** The bits of each address written undefined; they read Z until written again. */
+    private final Map<Long, Long> undefinedBits = new HashMap<>();
+    /** Every bit of a word. */
+    private final long wordMask;
 
     private final ClockEdgeDetector edgeDetector;
     /** The address of the last counted read, or -1 when the next defined read counts whatever its address. */
     private long lastReadAddress = -1;
     /** The last write «sin reloj»: address and value, so a level write is counted once while nothing changes. */
     private long lastLevelWriteAddress = -1;
-    /** The word that last write stored (all Z for an undefined one). */
+    /** The bits that last write «sin reloj» wrote. */
+    private long lastLevelWrittenBits;
+    /** The word that last write left (Z on its undefined bits). */
     private Value lastLevelWrite = Value.HIGH_IMPEDANCE;
     private boolean enabled;
     private MemoryAccess lastAccess = MemoryAccess.NONE;
@@ -65,6 +72,8 @@ public final class MemoryBehavior implements Behavior {
     private long writeCount;
     private long lastWriteTime = -1;
     private long lastWriteAddress = -1;
+    /** The bits of its word the last write wrote: all of them, or those of the chosen bytes. */
+    private long lastWrittenBits;
     /** What the outputs (Q, or a shared D) were last told to show; null before the first time. */
     private Value requestedOutput;
     /** Bumped on each shared-D request, so a read still on its way never drives after a release. */
@@ -75,6 +84,7 @@ public final class MemoryBehavior implements Behavior {
                    ClockEdgeDetector edgeDetector) {
         this.edgeDetector = edgeDetector;
         this.pinout = pinout;
+        this.wordMask = Value.maskFor(pinout.width());
         this.words = words;
         this.delay = delay;
         this.initial = fitted(contents, words, pinout.width());
@@ -135,7 +145,7 @@ public final class MemoryBehavior implements Behavior {
         }
         boolean wrote = pinout.isRam() && writeIfDue(context, clockEdge);
         // While writing «sin reloj» every evaluation is part of the write, never a read.
-        boolean levelWriting = pinout.isRam() && !pinout.clocked() && writing(context);
+        boolean levelWriting = pinout.isRam() && !pinout.clocked() && writtenBits(context) != 0;
         refresh(context, !wrote && !levelWriting);
     }
 
@@ -150,7 +160,7 @@ public final class MemoryBehavior implements Behavior {
     @Override
     public void restoreInitialState(BehaviorContext context) {
         live = new MutableMemoryContents(initial);
-        undefinedWords.clear();
+        undefinedBits.clear();
         lastReadAddress = -1;
         lastLevelWriteAddress = -1;
         lastAccess = MemoryAccess.NONE;
@@ -159,21 +169,23 @@ public final class MemoryBehavior implements Behavior {
         latestReadAddress = -1;
         lastWriteTime = -1;
         lastWriteAddress = -1;
+        lastWrittenBits = 0;
         visibleState = null;
         refresh(context, false);
     }
 
     /**
-     * The words (a photo sharing the pages nothing wrote since the last one), the undefined words, the counters, the
+     * The words (a photo sharing the pages nothing wrote since the last one), the undefined bits, the counters, the
      * statistics and what reads and writes keep between events.
      */
     @Override
     public BehaviorState saveState() {
-        return new MemoryBehaviorState(initialPages, live.frozenPages(), undefinedWords, accessLog.counts(),
+        return new MemoryBehaviorState(initialPages, live.frozenPages(), undefinedBits, accessLog.counts(),
                 new MemoryBehaviorState.Statistics(readCount, latestReadTime, latestReadAddress, writeCount,
-                        lastWriteTime, lastWriteAddress, lastAccess, lastAddress),
+                        lastWriteTime, lastWriteAddress, lastWrittenBits, lastAccess, lastAddress),
                 new MemoryBehaviorState.Tracking(edgeDetector.previousClock(), enabled, lastReadAddress,
-                        lastLevelWriteAddress, lastLevelWrite, Optional.ofNullable(requestedOutput), dataGeneration));
+                        lastLevelWriteAddress, lastLevelWrittenBits, lastLevelWrite,
+                        Optional.ofNullable(requestedOutput), dataGeneration));
     }
 
     /** Puts back a {@link MemoryBehaviorState}: the words share the photo's pages until the next write. */
@@ -181,8 +193,8 @@ public final class MemoryBehavior implements Behavior {
     public void restoreState(BehaviorState state) {
         MemoryBehaviorState saved = (MemoryBehaviorState) state;
         live = new MutableMemoryContents(saved.words());
-        undefinedWords.clear();
-        undefinedWords.addAll(saved.undefinedWords());
+        undefinedBits.clear();
+        undefinedBits.putAll(saved.undefinedBits());
         accessLog.restore(saved.counts());
         restoreStatistics(saved.statistics());
         restoreTracking(saved.tracking());
@@ -196,6 +208,7 @@ public final class MemoryBehavior implements Behavior {
         writeCount = statistics.writeCount();
         lastWriteTime = statistics.lastWriteTime();
         lastWriteAddress = statistics.lastWriteAddress();
+        lastWrittenBits = statistics.lastWrittenBits();
         lastAccess = statistics.lastAccess();
         lastAddress = statistics.lastAddress();
     }
@@ -205,14 +218,16 @@ public final class MemoryBehavior implements Behavior {
         enabled = tracking.enabled();
         lastReadAddress = tracking.lastReadAddress();
         lastLevelWriteAddress = tracking.lastLevelWriteAddress();
+        lastLevelWrittenBits = tracking.lastLevelWrittenBits();
         lastLevelWrite = tracking.lastLevelWrite();
         requestedOutput = tracking.requestedOutput().orElse(null);
         dataGeneration = tracking.dataGeneration();
     }
 
-    /** Writes D at A when this is the moment to (the chosen clock edge, or WE = 1 «sin reloj»); true when it wrote. */
+    /** Writes D at A when this is the moment to (the chosen clock edge, or WE ≠ 0 «sin reloj»); true when it wrote. */
     private boolean writeIfDue(BehaviorContext context, boolean clockEdge) {
-        if (!writing(context)) {
+        long written = writtenBits(context);
+        if (written == 0) {
             lastLevelWriteAddress = -1;
             return false;
         }
@@ -223,18 +238,92 @@ public final class MemoryBehavior implements Behavior {
         if (address.isEmpty()) {
             return false;
         }
-        Value input = word(context, pinout.firstData());
-        Value data = input.isFullyDefined() ? input : Value.highImpedance(pinout.width());
-        if (!pinout.clocked() && address.getAsLong() == lastLevelWriteAddress && data.equals(lastLevelWrite)) {
+        Value stored = storedWord(context, address.getAsLong(), written);
+        if (!pinout.clocked() && address.getAsLong() == lastLevelWriteAddress && written == lastLevelWrittenBits
+                && stored.equals(lastLevelWrite)) {
             return false;
         }
-        store(context, address.getAsLong(), data);
+        store(context, address.getAsLong(), written, stored);
         return true;
     }
 
-    /** CS = 1 and WE = 1, both resolved by the block rules. */
-    private boolean writing(BehaviorContext context) {
-        return selected(context) && BlockSignals.control(context.input(pinout.writeEnable()), false).orElse(false);
+    /** The bits of the word a write reaches now, none unless CS = 1 and some WE is 1. */
+    private long writtenBits(BehaviorContext context) {
+        if (!selected(context)) {
+            return 0;
+        }
+        if (!pinout.byteWrites()) {
+            return BlockSignals.control(context.input(pinout.writeEnable()), false).orElse(false) ? wordMask : 0;
+        }
+        return bitsOfBytes(chosenBytes(context));
+    }
+
+    /**
+     * WE with «Escritura por bytes», a bit per byte. An unconnected bit counts as 0; a conflict chooses nothing of its
+     * pin, so on the one bus pin, where the value does not say which bit it is on, of the whole word.
+     */
+    private long chosenBytes(BehaviorContext context) {
+        if (!pinout.loose()) {
+            Value writeEnable = context.input(pinout.writeEnable());
+            return writeEnable.conflict() ? 0 : writeEnable.bits();
+        }
+        long chosen = 0;
+        for (int lane = 0; lane < pinout.lanes(); lane++) {
+            if (BlockSignals.control(context.input(pinout.writeEnable() + lane), false).orElse(false)) {
+                chosen |= 1L << lane;
+            }
+        }
+        return chosen;
+    }
+
+    /** The bits of the bytes whose bit in {@code bytes} is 1. */
+    private long bitsOfBytes(long bytes) {
+        long bits = 0;
+        for (int lane = 0; lane < pinout.lanes(); lane++) {
+            if ((bytes >>> lane & 1L) != 0) {
+                bits |= ByteLanes.maskOf(lane);
+            }
+        }
+        return bits;
+    }
+
+    /**
+     * The word {@code address} holds after writing D's {@code written} bits, Z where it is undefined: without
+     * «Escritura por bytes» D or an undefined word, with it byte by byte.
+     */
+    private Value storedWord(BehaviorContext context, long address, long written) {
+        if (!pinout.byteWrites()) {
+            Value input = word(context, pinout.firstData());
+            return input.isFullyDefined() ? input : Value.highImpedance(pinout.width());
+        }
+        Value data = dataBytes(context);
+        long undefined = undefinedBits.getOrDefault(address, 0L) & ~written
+                | wholeBytes(data.highImpedanceMask() & written);
+        long stored = live.word(address) & ~written | data.bits() & written;
+        return new Value(pinout.width(), stored, undefined, false);
+    }
+
+    /**
+     * D with «Escritura por bytes»: Z on the bits that are not 0 or 1. A conflict on the one bus pin does not say
+     * where it is, so it leaves every bit undefined.
+     */
+    private Value dataBytes(BehaviorContext context) {
+        if (!pinout.loose()) {
+            Value input = context.input(pinout.firstData());
+            return input.conflict() ? Value.highImpedance(pinout.width()) : input;
+        }
+        return gathered(context, pinout.firstData(), pinout.width());
+    }
+
+    /** {@code bits} spread to the whole of every byte that has one of them. */
+    private long wholeBytes(long bits) {
+        long whole = 0;
+        for (int lane = 0; lane < pinout.lanes(); lane++) {
+            if (ByteLanes.touches(bits, lane)) {
+                whole |= ByteLanes.maskOf(lane);
+            }
+        }
+        return whole;
     }
 
     private boolean selected(BehaviorContext context) {
@@ -246,17 +335,18 @@ public final class MemoryBehavior implements Behavior {
         return pinout.shared() && requestedOutput != null && !requestedOutput.isFullyHighImpedance();
     }
 
-    /** Stores {@code data} (fully defined, or all Z for an undefined word) at {@code address}. */
-    private void store(BehaviorContext context, long address, Value data) {
-        if (data.isFullyDefined()) {
-            live.set(address, data.bits());
-            undefinedWords.remove(address);
+    /** Stores {@code stored}, the word as {@code address} now holds it, of which {@code written} bits were written. */
+    private void store(BehaviorContext context, long address, long written, Value stored) {
+        live.set(address, stored.bits());
+        if (stored.highImpedanceMask() == 0) {
+            undefinedBits.remove(address);
         } else {
-            live.set(address, 0);
-            undefinedWords.add(address);
+            undefinedBits.put(address, stored.highImpedanceMask());
         }
         lastLevelWriteAddress = pinout.clocked() ? -1 : address;
-        lastLevelWrite = data;
+        lastLevelWrittenBits = written;
+        lastLevelWrite = stored;
+        lastWrittenBits = written;
         accessLog.write(address, context.now());
         lastAccess = MemoryAccess.WRITE;
         lastAddress = address;
@@ -288,8 +378,7 @@ public final class MemoryBehavior implements Behavior {
             return;
         }
         long at = address.getAsLong();
-        drive(context, undefinedWords.contains(at) ? Value.highImpedance(pinout.width())
-                : Value.of(pinout.width(), live.word(at)));
+        drive(context, wordAt(at));
         if (countRead && at != lastReadAddress) {
             accessLog.read(at, context.now());
             lastReadAddress = at;
@@ -302,10 +391,28 @@ public final class MemoryBehavior implements Behavior {
         }
     }
 
-    /** A shared D is driven only while WE is surely 0 (unconnected counts as 0; a conflict lets go of the bus). */
+    /** The word {@code address} holds, Z on its undefined bits. */
+    private Value wordAt(long address) {
+        Long undefined = undefinedBits.get(address);
+        if (undefined == null) {
+            return Value.of(pinout.width(), live.word(address));
+        }
+        return undefined == wordMask ? Value.highImpedance(pinout.width())
+                : new Value(pinout.width(), live.word(address), undefined, false);
+    }
+
+    /**
+     * A shared D is driven only while every WE is surely 0 (unconnected counts as 0; a conflict lets go of the bus).
+     */
     private boolean readingOnSharedData(BehaviorContext context) {
-        Optional<Boolean> writeEnable = BlockSignals.control(context.input(pinout.writeEnable()), false);
-        return writeEnable.isPresent() && !writeEnable.get();
+        for (int pin = 0; pin < pinout.writeEnablePins(); pin++) {
+            Value writeEnable = context.input(pinout.writeEnable() + pin);
+            // a bit in Z reads as 0 in bits(), the rest value of WE
+            if (writeEnable.conflict() || writeEnable.bits() != 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void release(BehaviorContext context) {
@@ -368,15 +475,23 @@ public final class MemoryBehavior implements Behavior {
         if (!pinout.loose()) {
             return context.input(firstPin);
         }
+        Value gathered = gathered(context, firstPin, bits);
+        return gathered.isFullyDefined() ? gathered : Value.highImpedance(bits);
+    }
+
+    /** The word on {@code bits} loose pins from {@code firstPin}, Z on the bits that are not 0 or 1. */
+    private static Value gathered(BehaviorContext context, int firstPin, int bits) {
         long value = 0;
+        long undefined = 0;
         for (int bit = 0; bit < bits; bit++) {
             Value input = context.input(firstPin + bit);
-            if (!input.isFullyDefined()) {
-                return Value.highImpedance(bits);
+            if (input.isFullyDefined()) {
+                value |= input.bits() << bit;
+            } else {
+                undefined |= 1L << bit;
             }
-            value |= input.bits() << bit;
         }
-        return Value.of(bits, value);
+        return new Value(bits, value, undefined, false);
     }
 
     @Override
@@ -398,9 +513,9 @@ public final class MemoryBehavior implements Behavior {
         if (lastWriteAddress >= 0) {
             long writeFirst = windowStart(lastWriteAddress);
             lastWrite = new VisibleState.LastWrite(writeCount, lastWriteTime, lastWriteAddress, writeFirst,
-                    writeFirst == first ? window : window(writeFirst), undefinedRows(writeFirst));
+                    writeFirst == first ? window : window(writeFirst), undefinedRows(writeFirst), lastWrittenBits);
         } else if (writeCount > 0) {
-            lastWrite = new VisibleState.LastWrite(writeCount, -1, -1, 0, List.of(), 0);
+            lastWrite = new VisibleState.LastWrite(writeCount, -1, -1, 0, List.of(), 0, 0);
         }
         return new VisibleState.MemoryState(enabled, lastAccess, lastAddress, first, window, undefinedRows(first),
                 lastRead, lastWrite);
@@ -426,7 +541,7 @@ public final class MemoryBehavior implements Behavior {
         int shown = (int) Math.min(WINDOW_WORDS, words);
         long undefinedRows = 0;
         for (int offset = 0; offset < shown; offset++) {
-            if (undefinedWords.contains(first + offset)) {
+            if (undefinedBits.containsKey(first + offset)) {
                 undefinedRows |= 1L << offset;
             }
         }

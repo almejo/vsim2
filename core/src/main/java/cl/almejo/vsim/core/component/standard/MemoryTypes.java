@@ -42,6 +42,15 @@ public final class MemoryTypes {
     public static final String WRITE = "write";
     public static final String WRITE_CLOCK = "clock";
     public static final String WRITE_LEVEL = "level";
+    /**
+     * «Escritura por bytes» (RAM only): {@link #BYTE_WRITES_YES} gives WE one bit per byte of the word, bit 0 the
+     * lowest. It applies only to words of 16, 32 and 64 bits ({@link #writesBytes}).
+     */
+    public static final String BYTE_WRITES = "byte-writes";
+    public static final String BYTE_WRITES_NO = "no";
+    public static final String BYTE_WRITES_YES = "yes";
+    /** The name of a RAM's WE pin; loose pins that write single bytes add the byte's number (WE0…). */
+    public static final String WRITE_ENABLE_PIN = "WE";
     /** «Mostrar contenido»: whether the part shows its content window; display only. */
     public static final String SHOW_CONTENTS = "show-contents";
     public static final String SHOW_CONTENTS_YES = "yes";
@@ -75,6 +84,8 @@ public final class MemoryTypes {
     /** «Flanco» (RAM only, «Con reloj» only): falling by default, as every RAM was before the parameter existed. */
     private static final ParameterSpec EDGE_PARAMETER =
             StandardParameters.EDGE_FALLING_BY_DEFAULT.visibleWhen(WRITE, WRITE_CLOCK);
+    private static final ParameterSpec BYTE_WRITES_PARAMETER = ParameterSpec.choice(BYTE_WRITES, BYTE_WRITES_NO,
+            List.of(BYTE_WRITES_NO, BYTE_WRITES_YES)).enabledWhen(WIDTH, 16, 32, 64);
     private static final ParameterSpec SHOW_CONTENTS_PARAMETER = ParameterSpec.choice(SHOW_CONTENTS,
             SHOW_CONTENTS_YES, List.of(SHOW_CONTENTS_YES, SHOW_CONTENTS_NO)).asDisplayOnly();
     static final ParameterSpec CONTENTS_PARAMETER = ParameterSpec.text(CONTENTS, "",
@@ -103,7 +114,7 @@ public final class MemoryTypes {
 
     static void register(ComponentTypeRegistry registry) {
         registry.register(memory(MemoryKind.RAM, List.of(WORDS_PARAMETER, WIDTH_PARAMETER, CONNECTION_PARAMETER,
-                DATA_PARAMETER, WRITE_PARAMETER, EDGE_PARAMETER, SHOW_CONTENTS_PARAMETER,
+                DATA_PARAMETER, WRITE_PARAMETER, EDGE_PARAMETER, BYTE_WRITES_PARAMETER, SHOW_CONTENTS_PARAMETER,
                 StandardComponentTypes.DELAY, CONTENTS_PARAMETER, LINK_PARAMETER,
                 SOURCE_PARAMETER, SOURCE_FORMAT_PARAMETER)));
         registry.register(memory(MemoryKind.ROM, List.of(WORDS_PARAMETER, WIDTH_PARAMETER, CONNECTION_PARAMETER,
@@ -158,6 +169,17 @@ public final class MemoryTypes {
     /** «Palabras» of resolved parameters. */
     public static long words(Map<String, Object> resolved) {
         return Long.parseLong((String) resolved.get(WORDS));
+    }
+
+    /** Whether a RAM with these resolved parameters has one WE bit per byte: «yes» and a width that has bytes. */
+    public static boolean writesBytes(Map<String, Object> resolved) {
+        return writesBytes(String.valueOf(resolved.get(BYTE_WRITES)), (Integer) resolved.get(WIDTH));
+    }
+
+    /** {@link #writesBytes(Map)} of the value of {@link #BYTE_WRITES} and the word width. */
+    public static boolean writesBytes(String byteWrites, int width) {
+        return BYTE_WRITES_YES.equals(byteWrites)
+                && BYTE_WRITES_PARAMETER.enablement().orElseThrow().values().contains(width);
     }
 
     /** The address width of resolved parameters: log2 of «Palabras». */

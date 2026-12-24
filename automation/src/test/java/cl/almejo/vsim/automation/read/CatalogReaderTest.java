@@ -198,4 +198,15 @@ class CatalogReaderTest {
         assertThat(gate.pins().getLast().name()).isEqualTo("out");
         assertThat(gate.parameters()).extracting(ParameterView::name).contains("inputs", "width", "negate");
     }
+
+    @Test
+    void theRamOffersByteWritesAndItsWePinGrowsWithThem() {
+        ComponentTypeView ram = CatalogReader.describe(fixture.source(), StandardComponentTypes.RAM,
+                Map.of("width", 32, "byte-writes", "yes"));
+
+        assertThat(ram.parameters()).filteredOn(parameter -> parameter.name().equals("byte-writes")).singleElement()
+                .satisfies(parameter -> assertThat(parameter.choices()).containsExactly("no", "yes"));
+        assertThat(ram.pins()).filteredOn(pin -> pin.name().equals("WE")).singleElement()
+                .satisfies(pin -> assertThat(pin.width()).isEqualTo(4));
+    }
 }

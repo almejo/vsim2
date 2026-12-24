@@ -27,7 +27,7 @@ class MemoryActivityTest {
         long lastAddress = last == MemoryAccess.WRITE ? writeAddress : readAddress;
         LastRead read = reads == 0 ? LastRead.NONE : new LastRead(reads, reads * 10, readAddress);
         LastWrite write = writes == 0 ? LastWrite.NONE
-                : new LastWrite(writes, writes * 10 + 5, writeAddress, 0, WINDOW, 0);
+                : new LastWrite(writes, writes * 10 + 5, writeAddress, 0, WINDOW, 0, 0);
         return new MemoryState(true, last, lastAddress, 0, WINDOW, 0, read, write);
     }
 
@@ -73,12 +73,12 @@ class MemoryActivityTest {
         activity.lights(RAM, state(MemoryAccess.READ, 1, 0, 0, -1), 100);
         activity.lights(RAM, state(MemoryAccess.WRITE, 1, 0, 1, 1), 200);
         MemoryState restored = new MemoryState(true, MemoryAccess.NONE, -1, 0, WINDOW, 0, LastRead.NONE,
-                new LastWrite(1, -1, -1, 0, List.of(), 0));
+                new LastWrite(1, -1, -1, 0, List.of(), 0, 0));
         assertThat(activity.lights(RAM, restored, 200)).isEqualTo(MemoryLights.IDLE);
         now += 1_000 * MILLISECOND;
         // a new engine counts from 1 again: the write at a new time is a new write
         MemoryState again = new MemoryState(true, MemoryAccess.WRITE, 3, 0, WINDOW, 0, LastRead.NONE,
-                new LastWrite(1, 7, 3, 0, WINDOW, 0));
+                new LastWrite(1, 7, 3, 0, WINDOW, 0, 0));
         assertThat(activity.lights(RAM, again, 300)).isEqualTo(new MemoryLights(false, -1, true, 3));
     }
 

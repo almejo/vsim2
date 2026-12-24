@@ -554,7 +554,7 @@ class MemoryPainterTest {
         // read 12 last (window 10..14), but wrote 1 in the same frame: the window around the write is shown
         VisibleState farRead = new VisibleState.MemoryState(true, VisibleState.MemoryAccess.READ, 12, 10,
                 List.of(0L, 0L, 0L, 0L, 0L), 0, new VisibleState.LastRead(4, 30, 12),
-                new VisibleState.LastWrite(1, 20, 1, 0, List.of(0L, 0x77L, 0L, 0L, 0L), 0));
+                new VisibleState.LastWrite(1, 20, 1, 0, List.of(0L, 0x77L, 0L, 0L, 0L), 0, 0));
         MemoryLights both = new MemoryLights(true, 12, true, 1);
         assertThat(titleAndBelow(StandardComponentTypes.RAM, Map.of(), farRead, both, WRITE)[1])
                 .as("the written word outlined").isGreaterThan(100);
@@ -588,5 +588,38 @@ class MemoryPainterTest {
         assertThat(countDifferences(fallingDrawing, defaultDrawing)).as("falling is the default").isZero();
         assertThat(countDifferences(fallingDrawing, risingDrawing))
                 .as("no bubble: it would read as an unconnected pin; the edge is only in Propiedades").isZero();
+    }
+
+    private static VisibleState wrote(long writtenBits) {
+        List<Long> window = List.of(0L, 0L, 0x44332211L, 0L, 0L);
+        return new VisibleState.MemoryState(true, VisibleState.MemoryAccess.WRITE, 2, 0, window, 0,
+                VisibleState.LastRead.NONE, new VisibleState.LastWrite(1, 20, 2, 0, window, 0, writtenBits));
+    }
+
+    @Test
+    void onlyTheWrittenBytesOfTheWrittenWordAreInTheWriteColour() {
+        Map<String, Object> parameters = Map.of(MemoryTypes.WIDTH, 32, MemoryTypes.BYTE_WRITES,
+                MemoryTypes.BYTE_WRITES_YES);
+        MemoryLights lit = new MemoryLights(false, -1, true, 2);
+        int whole = titleAndBelow(StandardComponentTypes.RAM, parameters, wrote(0xFFFF_FFFFL), lit, WRITE)[1];
+        int oneByte = titleAndBelow(StandardComponentTypes.RAM, parameters, wrote(0xFF00L), lit, WRITE)[1];
+        int noneDistinct = titleAndBelow(StandardComponentTypes.RAM, parameters, wrote(0L), lit, WRITE)[1];
+
+        assertThat(oneByte).as("three bytes back in the text colour").isLessThan(whole - 30);
+        assertThat(noneDistinct).isEqualTo(whole);
+    }
+
+    @Test
+    void theByteWriteEnableReadsWeWithItsWidthAndTheLoosePinsTheirNumbers() {
+        Map<String, Object> off = Map.of(MemoryTypes.WIDTH, 32);
+        Map<String, Object> on = Map.of(MemoryTypes.WIDTH, 32, MemoryTypes.BYTE_WRITES,
+                MemoryTypes.BYTE_WRITES_YES);
+        assertThat(countDifferences(draw(StandardComponentTypes.RAM, Rotation.R0, off, VisibleState.NONE, SCHEME),
+                draw(StandardComponentTypes.RAM, Rotation.R0, on, VisibleState.NONE, SCHEME))).isGreaterThan(20);
+        for (Rotation rotation : Rotation.values()) {
+            assertDrawsInsideBounds(StandardComponentTypes.RAM, rotation, Map.of(MemoryTypes.WIDTH, 64,
+                    MemoryTypes.BYTE_WRITES, MemoryTypes.BYTE_WRITES_YES, MemoryTypes.CONNECTION,
+                    MemoryTypes.CONNECTION_PINS), VisibleState.NONE);
+        }
     }
 }
