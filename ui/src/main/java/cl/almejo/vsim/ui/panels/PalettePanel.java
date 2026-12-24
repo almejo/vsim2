@@ -28,6 +28,7 @@ import cl.almejo.vsim.ui.paint.ComponentIcon;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 import cl.almejo.vsim.ui.theme.WrappedToolTip;
+import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.DropMode;
@@ -107,7 +108,9 @@ public final class PalettePanel extends JPanel {
             ComponentCategory.WIRING, ComponentCategory.ARITHMETIC, ComponentCategory.PLEXERS,
             ComponentCategory.SEQUENTIAL, ComponentCategory.MEMORY, ComponentCategory.INPUT_OUTPUT,
             ComponentCategory.COMPUTERS, ComponentCategory.DEBUG);
+    /** Before UI scaling, like the gap between two rows' icons. */
     static final int ICON_SIZE = 24;
+    private static final int ROW_GAP = 4;
     /** An entry under a second-level heading has this many nodes in its path: root, category, heading, entry. */
     private static final int SUBSECTION_PATH_DEPTH = 4;
 
@@ -442,7 +445,7 @@ public final class PalettePanel extends JPanel {
         swallowUndoKeystrokes();
         tree.setRootVisible(false);
         tree.setShowsRootHandles(true);
-        tree.setRowHeight(ICON_SIZE + 4);
+        fitRowsToTheIcons();
         tree.setCellRenderer(new PaletteRowRenderer(this));
         ToolTipManager.sharedInstance().registerComponent(tree);
         tree.setSelectionModel(new HintSkippingSelectionModel(tree, this::isDisabled));
@@ -528,6 +531,19 @@ public final class PalettePanel extends JPanel {
         }
         tree.scrollRowToVisible(firstEntry);
         keyboardFocus.request(tree);
+    }
+
+    /** The interface size may have changed: the rows follow their icons. */
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        if (tree != null) { // the first call comes from the super constructor
+            fitRowsToTheIcons();
+        }
+    }
+
+    private void fitRowsToTheIcons() {
+        tree.setRowHeight(UIScale.scale(ICON_SIZE + ROW_GAP));
     }
 
     /** Stops following the shared appearance: the window showing this palette closed. */

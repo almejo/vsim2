@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.panels;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.panels.PalettePanel.StarState;
 import cl.almejo.vsim.ui.shortcuts.FixedKeys;
+import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.AbstractAction;
 import javax.swing.JTree;
@@ -148,8 +149,9 @@ final class FavoritesTree extends JTree {
     private Rectangle starBounds(TreePath path) {
         Rectangle row = getPathBounds(path);
         Rectangle visible = getVisibleRect();
-        return new Rectangle(visible.x + visible.width - STAR_COLUMN_WIDTH, row.y,
-                STAR_COLUMN_WIDTH, row.height);
+        int starColumn = UIScale.scale(STAR_COLUMN_WIDTH);
+        return new Rectangle(visible.x + visible.width - starColumn, row.y,
+                starColumn, row.height);
     }
 
     private Optional<String> favoriteType(TreePath path) {
