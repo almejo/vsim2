@@ -32,7 +32,9 @@ import java.util.Optional;
  * the edge, so a «Pantalla de píxeles» on the same clock takes D, WE and INI at the next edge.
  *
  * <p>As a master, during the DMA: it raises DMA, leaves A free for one cycle (the core lets go of the bus), then
- * drives A with the 160 addresses and takes DI at the next edge each time; then it releases A and lowers DMA. A
+ * drives A with the 160 addresses and takes DI at the next edge each time; then it releases A and lowers DMA. RD goes
+ * with A: 1 for an address of the cartridge or the work RAM ({@link GameBoyMap#isOutsideTheChip}), so they answer as
+ * they answer the processor; Z for its own bytes, which it reads inside, and for the rest, which stay unanswered. A
  * byte that is Z, in conflict or undefined is stored as FF and shown. Warnings (the first blocked access, the DMA's
  * unreadable bytes, the screen turned off outside vertical blank) stay until RST, once each, with their first address.
  * RST = 1 at an edge starts the video again; unconnected RD, WR and RST count as 0.
@@ -212,6 +214,8 @@ public final class GameBoyVideoBehavior implements Behavior, ProblemSource {
         if (before == null || before.dmaAddress() != output.dmaAddress()) {
             context.drive(ADDRESS, output.dmaAddress() == NONE ? Value.highImpedance(ADDRESS_WIDTH)
                     : Value.of(ADDRESS_WIDTH, output.dmaAddress()), delay);
+            context.drive(READ, GameBoyMap.isOutsideTheChip(output.dmaAddress()) ? Value.ONE
+                    : Value.highImpedance(1), delay);
         }
         if (before == null || before.pixels() != output.pixels()) {
             boolean writing = output.pixels() != NONE;
