@@ -20,7 +20,7 @@ class Cpu6502ExampleTest {
 
     /** The clock of the example: 250 up, 250 down. */
     private static final long PERIOD = 500;
-    private static final long GREETING_CYCLES = 300;
+    private static final long GREETING_CYCLES = 450;
     private static final long PRESS_CYCLES = 60;
     private static final Pattern INSTRUCTION =
             Pattern.compile("([0-9A-F]{4})  ((?:[0-9A-F]{2} )+) *(?:[a-z]+: )?([A-Z]{3}(?: [^ ;]+)?).*");
@@ -89,7 +89,7 @@ class Cpu6502ExampleTest {
     void itGreetsAndSleeps() {
         ExampleSimulation simulation = greeted();
 
-        assertThat(screen(simulation)).isEqualTo("HOLA");
+        assertThat(screen(simulation)).isEqualTo("HOLA MUNDO");
         assertThat(cpu(simulation).mode()).isEqualTo(W65c02State.Mode.WAITING);
         assertThat(simulation.engine().snapshot().failure()).isEmpty();
         assertThat(simulation.engine().snapshot().problems()).isEmpty();
@@ -100,11 +100,11 @@ class Cpu6502ExampleTest {
         ExampleSimulation simulation = greeted();
         press(simulation, 5);
         press(simulation, 200);
-        assertThat(screen(simulation)).isEqualTo("HOLA\n12");
+        assertThat(screen(simulation)).isEqualTo("HOLA MUNDO\n12");
         for (int press = 0; press < 8; press++) {
             press(simulation, 5);
         }
-        assertThat(screen(simulation)).isEqualTo("HOLA\n1234567890");
+        assertThat(screen(simulation)).isEqualTo("HOLA MUNDO\n1234567890");
         assertThat(simulation.engine().snapshot().problems()).isEmpty();
     }
 }

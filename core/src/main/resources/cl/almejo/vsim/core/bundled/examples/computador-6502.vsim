@@ -26,7 +26,7 @@
     "label" : "ROM",
     "parameters" : {
       "connection" : "bus",
-      "contents" : "@8000 A2 FF 9A 64 10 A2 @8007 BD 40 80 F0 6 20 38 80 E8 80 F5 CB 80 FD @8020 48 E6 10 A5 10 C9 A D0 4 64 10 A9 @802D 9 30 20 38 80 68 40 @8038 8D @803A 40 60 @8040 48 4F 4C 41 D A @FFFA 20 80 @FFFD 80 @FFFF 80",
+      "contents" : "@8000 A2 FF 9A 64 10 A2 @8007 BD 40 80 F0 6 20 38 80 E8 80 F5 CB 80 FD @8020 48 E6 10 A5 10 C9 A D0 4 64 10 A9 @802D 9 30 20 38 80 68 40 @8038 8D @803A 40 60 @8040 48 4F 4C 41 20 4D 55 4E 44 4F D A @FFFA 20 80 @FFFD 80 @FFFF 80",
       "delay" : 1,
       "link" : "",
       "show-contents" : "yes",
@@ -546,7 +546,7 @@
     "id" : "l69",
     "x" : 8,
     "y" : 88,
-    "text" : "Prueba: pon a correr el reloj: la CPU lee su programa de la ROM y escribe «HOLA» en la Terminal; después, cada vez que aprietas «Botón» cuenta uno más."
+    "text" : "Prueba: pon a correr el reloj: la CPU lee su programa de la ROM y escribe «HOLA MUNDO» en la Terminal; después, cada vez que aprietas «Botón» cuenta uno más."
   }, {
     "id" : "l70",
     "x" : 8,
@@ -556,6 +556,6 @@
     "id" : "l71",
     "x" : 90,
     "y" : 93,
-    "text" : "Programa (ensamblado a mano; está en la ROM):\n8000  A2 FF     LDX #$FF\n8002  9A        TXS          ; la pila parte en 01FF\n8003  64 10     STZ $10      ; la cuenta, en la RAM\n8005  A2 00     LDX #$00\n8007  BD 40 80  loop: LDA $8040,X  ; una letra\n800A  F0 06     BEQ wait     ; un 00 termina el texto\n800C  20 38 80  JSR putc     ; guarda 800E en la pila\n800F  E8        INX\n8010  80 F5     BRA loop\n8012  CB        wait: WAI    ; duerme hasta el botón\n8013  80 FD     BRA wait\n8020  48        press: PHA   ; aquí llega NMIB\n8021  E6 10     INC $10\n8023  A5 10     LDA $10\n8025  C9 0A     CMP #$0A     ; ¿llegó a 10?\n8027  D0 04     BNE digit\n8029  64 10     STZ $10      ; vuelve a 0\n802B  A9 00     LDA #$00\n802D  09 30     digit: ORA #$30  ; de número a letra\n802F  20 38 80  JSR putc\n8032  68        PLA\n8033  40        RTI          ; sigue donde estaba\n8038  8D 00 40  putc: STA $4000  ; a la Terminal\n803B  60        RTS\n8040  'HOLA' 0D 0A 00\nFFFA  20 80  00 80  00 80   ; NMIB, RESB, IRQB"
+    "text" : "Programa (ensamblado a mano; está en la ROM):\n8000  A2 FF     LDX #$FF\n8002  9A        TXS          ; la pila parte en 01FF\n8003  64 10     STZ $10      ; la cuenta, en la RAM\n8005  A2 00     LDX #$00\n8007  BD 40 80  loop: LDA $8040,X  ; una letra\n800A  F0 06     BEQ wait     ; un 00 termina el texto\n800C  20 38 80  JSR putc     ; guarda 800E en la pila\n800F  E8        INX\n8010  80 F5     BRA loop\n8012  CB        wait: WAI    ; duerme hasta el botón\n8013  80 FD     BRA wait\n8020  48        press: PHA   ; aquí llega NMIB\n8021  E6 10     INC $10\n8023  A5 10     LDA $10\n8025  C9 0A     CMP #$0A     ; ¿llegó a 10?\n8027  D0 04     BNE digit\n8029  64 10     STZ $10      ; vuelve a 0\n802B  A9 00     LDA #$00\n802D  09 30     digit: ORA #$30  ; de número a letra\n802F  20 38 80  JSR putc\n8032  68        PLA\n8033  40        RTI          ; sigue donde estaba\n8038  8D 00 40  putc: STA $4000  ; a la Terminal\n803B  60        RTS\n8040  'HOLA MUNDO' 0D 0A 00\nFFFA  20 80  00 80  00 80   ; NMIB, RESB, IRQB"
   } ]
 }

@@ -29,8 +29,8 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDT
 
 /**
  * «Un computador con 6502» (Archivo ▸ Ejemplos): a CPU 6502 with a ROM, a RAM and a Terminal on one address bus and one
- * data bus, every wire in sight, and a program of our own that writes «HOLA» and then counts the times a button is
- * pressed. The button is on NMIB, which acts when it falls: one press counts once however long it lasts.
+ * data bus, every wire in sight, and a program of our own that writes «HOLA MUNDO» and then counts the times a button
+ * is pressed. The button is on NMIB, which acts when it falls: one press counts once however long it lasts.
  *
  * <p>A15 and A14 choose who answers: 0000–3FFF the RAM (Y0), 4000–7FFF the Terminal, written only (Y1 and W), 8000–FFFF
  * the ROM (Y2 or Y3). The memories take the whole bus, so their chip selects do the decoding. The address bus runs over
@@ -73,7 +73,7 @@ public final class Cpu6502Example {
         0x68,                   // 8032         PLA
         0x40};                  // 8033         RTI
     private static final int[] PUTC = {0x8D, 0x00, 0x40, 0x60};
-    private static final int[] MESSAGE = {'H', 'O', 'L', 'A', 0x0D, 0x0A, 0x00};
+    private static final int[] MESSAGE = {'H', 'O', 'L', 'A', ' ', 'M', 'U', 'N', 'D', 'O', 0x0D, 0x0A, 0x00};
     /** Where NMIB, RESB and IRQB go: the button, the start and, as nobody uses it, the start again. */
     private static final int[] VECTORS = {0x20, 0x80, 0x00, 0x80, 0x00, 0x80};
     private static final int START_ADDRESS = 0x8000;
@@ -110,7 +110,7 @@ public final class Cpu6502Example {
             "8033  40        RTI          ; sigue donde estaba",
             "8038  8D 00 40  putc: STA $4000  ; a la Terminal",
             "803B  60        RTS",
-            "8040  'HOLA' 0D 0A 00",
+            "8040  'HOLA MUNDO' 0D 0A 00",
             "FFFA  20 80  00 80  00 80   ; NMIB, RESB, IRQB");
 
     private Cpu6502Example() {
@@ -240,8 +240,8 @@ public final class Cpu6502Example {
 
     private static void explain(CircuitBuilder builder) {
         builder.text(8, 4, "Un computador con 6502");
-        builder.text(8, 88, "Prueba: pon a correr el reloj: la CPU lee su programa de la ROM y escribe «HOLA» en la "
-                + "Terminal; después, cada vez que aprietas «Botón» cuenta uno más.");
+        builder.text(8, 88, "Prueba: pon a correr el reloj: la CPU lee su programa de la ROM y escribe «HOLA MUNDO» en "
+                + "la Terminal; después, cada vez que aprietas «Botón» cuenta uno más.");
         builder.text(8, 93, "Quién responde (lo deciden A15 y A14 en el decodificador):\n"
                 + "0000-3FFF  RAM (la cuenta en 0010, la pila bajo 01FF)\n"
                 + "4000-7FFF  Terminal (solo para escribir)\n"
