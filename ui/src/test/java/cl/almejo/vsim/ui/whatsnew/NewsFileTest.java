@@ -83,6 +83,10 @@ class NewsFileTest {
                 .isEqualTo(NewsTargets.TOOLBAR_REWIND);
         assertThat(NewsFiles.load("0.11").orElseThrow().steps().get(1).targetId())
                 .isEqualTo(NewsTargets.TOOLBAR_WAVEFORMS);
+        assertThat(NewsFiles.load("0.12").orElseThrow().steps()).extracting(NewsStep::textKey)
+                .containsExactly("whatsNew.pixelScreen.text", "whatsNew.gameBoy.text");
+        assertThat(NewsFiles.load("0.12").orElseThrow().steps()).extracting(NewsStep::targetId)
+                .containsExactly(NewsTargets.PALETTE, NewsTargets.MENU_PREFIX + "file");
         assertThat(NewsFiles.forRunning("0.10")).map(NewsFile::version).contains("0.10");
         assertThat(NewsFiles.forRunning("0.1")).isEmpty();
         assertThat(NewsFiles.forRunning("unknown")).isEmpty();
@@ -116,7 +120,8 @@ class NewsFileTest {
                             "whatsNew.logicMenu.text", "whatsNew.shortView.text", "whatsNew.reopenTab.text",
                             "whatsNew.stateMachines.text");
             for (NewsStep step : concat(NewsFiles.load("0.8").orElseThrow(), next,
-                    NewsFiles.load("0.10").orElseThrow(), NewsFiles.load("0.11").orElseThrow())) {
+                    NewsFiles.load("0.10").orElseThrow(), NewsFiles.load("0.11").orElseThrow(),
+                    NewsFiles.load("0.12").orElseThrow())) {
                 assertThat(NewsTargets.find(view, step.targetId())).as(step.targetId()).isPresent();
                 for (Locale locale : List.of(Locale.forLanguageTag("es"), Locale.ENGLISH)) {
                     ResourceBundle bundle = Messages.bundle(locale);
