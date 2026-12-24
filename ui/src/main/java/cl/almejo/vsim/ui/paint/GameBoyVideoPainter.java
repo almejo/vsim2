@@ -47,15 +47,15 @@ public final class GameBoyVideoPainter implements ComponentPainter {
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                       ColorScheme scheme) {
         GameBoyVideoPartState shown = state instanceof GameBoyVideoPartState video ? video : SAMPLE;
-        GameBoyPartBody.paint(graphics, type, false, scheme, face -> paintFace(face, type, shown, scheme));
+        PartBody.paint(graphics, type, false, scheme, face -> paintFace(face, type, shown, scheme));
     }
 
     /** The title, the face centred under it and «pantalla» over the screen's pins, in the body's upright frame. */
-    private static void paintFace(GameBoyPartBody.Face face, ComponentType type, GameBoyVideoPartState shown,
+    private static void paintFace(PartBody.Face face, ComponentType type, GameBoyVideoPartState shown,
                                   ColorScheme scheme) {
         double frameWidth = face.frame().width();
         double titleRow = face.sideways() ? STACKED_TITLE_ROW : TITLE_ROW;
-        GameBoyCorePanels.text(face.graphics(), Messages.componentName(type.id()), frameWidth / 2, titleRow,
+        PartPanels.text(face.graphics(), Messages.componentName(type.id()), frameWidth / 2, titleRow,
                 TITLE_SIZE, scheme.text(), PainterSupport.ALIGN_CENTER, false);
         Graphics2D content = (Graphics2D) face.graphics().create();
         content.translate((frameWidth - GameBoyVideoFace.WIDTH) / 2, titleRow + FACE_BELOW_TITLE);
@@ -81,8 +81,8 @@ public final class GameBoyVideoPainter implements ComponentPainter {
         double x = sideways ? at.getX() : at.getX() + (right ? -GROUP_INSET : GROUP_INSET);
         double inward = at.getY() > centre.getY() ? -STACKED_GROUP_INSET : STACKED_GROUP_INSET;
         double y = sideways ? at.getY() + inward : at.getY();
-        GameBoyCorePanels.text(face, Messages.text("gameBoyVideo.face.screenGroup"), x, y, GROUP_SIZE,
-                GameBoyCorePanels.dim(scheme), right || sideways ? PainterSupport.ALIGN_RIGHT
+        PartPanels.text(face, Messages.text("gameBoyVideo.face.screenGroup"), x, y, GROUP_SIZE,
+                PartPanels.dim(scheme), right || sideways ? PainterSupport.ALIGN_RIGHT
                         : PainterSupport.ALIGN_LEFT, false);
     }
 }

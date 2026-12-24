@@ -12,22 +12,23 @@ import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
 
 /**
- * The pins' names of the Game Boy parts (the core, the video and the system) with their width («DI[8]») just inside
- * the body, and the clock's triangle on CLK, painted in the face's upright frame wherever the part's turn put each
- * pin: beside it on the left or right edge, along the top or bottom edge of a part turned a quarter, where
- * neighbouring names that would touch go on a second line so that every one reads.
+ * The pins' names of the big parts with a face ({@link PartBody}) with their width («DI[8]») just inside
+ * the body, and the clock's triangle on CLK (or PHI2, the 6502's), painted in the face's upright frame wherever the
+ * part's turn put each pin: beside it on the left or right edge, along the top or bottom edge of a part turned a
+ * quarter, where neighbouring names that would touch go on a second line so that every one reads.
  */
-final class GameBoyPinNames {
+final class PartPinNames {
 
     private static final double INSET = 7;
     /** How near an edge of the frame a pin is to be on it, in pixels (the transforms are not exact). */
     private static final double ON_EDGE = 0.5;
-    /** The clock's name, the same in every Game Boy part. */
-    private static final String CLOCK = "CLK";
+    /** The clock's name: CLK, and PHI2 in the 6502 family. */
+    private static final Set<String> CLOCKS = Set.of("CLK", "PHI2");
     private static final double CLOCK_TRIANGLE_HALF = 6;
     private static final double CLOCK_TRIANGLE_DEPTH = 9;
     private static final double CLOCK_LABEL_GAP = 3;
@@ -39,14 +40,14 @@ final class GameBoyPinNames {
     private static final float NAME_SIZE = 7.5f;
     private static final BasicStroke CLOCK_STROKE = new BasicStroke(1.5f);
 
-    private GameBoyPinNames() {
+    private PartPinNames() {
     }
 
     /** A pin on the face: where, its text and whether it is the clock. */
     private record Placed(PinSpec pin, Point2D at, String text, double width) {
 
         boolean clock() {
-            return CLOCK.equals(pin.name());
+            return CLOCKS.contains(pin.name());
         }
     }
 
@@ -76,7 +77,7 @@ final class GameBoyPinNames {
             Point2D at = bodyToFace.transform(new Point2D.Double(pin.position().x() * UNIT,
                     pin.position().y() * UNIT), null);
             String text = pin.width() > 1 ? pin.name() + "[" + pin.width() + "]" : pin.name();
-            Placed placed = new Placed(pin, at, text, GameBoyCorePanels.width(graphics, text, NAME_SIZE, false));
+            Placed placed = new Placed(pin, at, text, PartPanels.width(graphics, text, NAME_SIZE, false));
             boolean onTopOrBottom = Math.abs(at.getY()) < ON_EDGE || Math.abs(at.getY() - frame.height()) < ON_EDGE;
             if (onTopOrBottom) {
                 (at.getY() < frame.height() / 2 ? top : bottom).add(placed);
@@ -100,7 +101,7 @@ final class GameBoyPinNames {
             strokeTriangle(graphics, triangle, scheme);
             inset += CLOCK_TRIANGLE_DEPTH - 1;
         }
-        GameBoyCorePanels.text(graphics, placed.text(), placed.at().getX() + direction * inset, placed.at().getY(),
+        PartPanels.text(graphics, placed.text(), placed.at().getX() + direction * inset, placed.at().getY(),
                 NAME_SIZE, scheme.text(), left ? PainterSupport.ALIGN_LEFT : PainterSupport.ALIGN_RIGHT, false);
     }
 
@@ -111,15 +112,15 @@ final class GameBoyPinNames {
      */
     private static void alongEdge(Graphics2D graphics, List<Placed> pins, FaceBox frame,
                                   boolean top, ColorScheme scheme) {
-        GameBoyCoreNameLines lines = new GameBoyCoreNameLines(LINES, NAMES_GAP);
+        PinNameLines lines = new PinNameLines(LINES, NAMES_GAP);
         for (Placed placed : pins.stream().sorted(Comparator.comparingDouble(each -> each.at().getX())).toList()) {
             double start = nameStart(placed, frame.width());
-            int line = lines.place(new GameBoyCoreNameLines.Span(start, start + placed.width()));
+            int line = lines.place(new PinNameLines.Span(start, start + placed.width()));
             double y = top ? FIRST_LINE + line * LINE_STEP : frame.height() - FIRST_LINE - line * LINE_STEP;
             if (placed.clock()) {
                 triangleOnTopOrBottom(graphics, placed, top, scheme);
             }
-            GameBoyCorePanels.text(graphics, placed.text(), start, y, NAME_SIZE, scheme.text(),
+            PartPanels.text(graphics, placed.text(), start, y, NAME_SIZE, scheme.text(),
                     PainterSupport.ALIGN_LEFT, false);
         }
     }

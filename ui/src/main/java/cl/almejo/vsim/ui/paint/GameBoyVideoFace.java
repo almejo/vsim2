@@ -59,10 +59,10 @@ public final class GameBoyVideoFace {
     /** The colour the face uses for {@code meaning} in {@code scheme}. */
     public static Color color(Meaning meaning, ColorScheme scheme) {
         return switch (meaning) {
-            case LINE_MARK -> GameBoyCorePanels.lit(scheme);
-            case READ -> GameBoyCorePanels.read(scheme);
-            case WRITE -> GameBoyCorePanels.write(scheme);
-            case BLOCKED -> GameBoyCorePanels.stopped(scheme);
+            case LINE_MARK -> PartPanels.lit(scheme);
+            case READ -> PartPanels.read(scheme);
+            case WRITE -> PartPanels.write(scheme);
+            case BLOCKED -> PartPanels.stopped(scheme);
             case REQUEST -> scheme.wireOne();
         };
     }
@@ -70,18 +70,18 @@ public final class GameBoyVideoFace {
     /** Paints the face for {@code shown} with its top left corner at the graphics' origin. */
     public static void paint(Graphics2D graphics, GameBoyVideoPartState shown, ColorScheme scheme) {
         GameBoyVideoState state = shown.video();
-        Color dim = GameBoyCorePanels.dim(scheme);
-        GameBoyCorePanels.text(graphics, GameBoyVideoTexts.screen(state), 0, SCREEN_ROW, STATUS_SIZE, dim,
+        Color dim = PartPanels.dim(scheme);
+        PartPanels.text(graphics, GameBoyVideoTexts.screen(state), 0, SCREEN_ROW, STATUS_SIZE, dim,
                 PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, GameBoyVideoTexts.line(state), 0, LINE_ROW, LINE_SIZE, scheme.text(),
+        PartPanels.text(graphics, GameBoyVideoTexts.line(state), 0, LINE_ROW, LINE_SIZE, scheme.text(),
                 PainterSupport.ALIGN_LEFT, true);
-        GameBoyCorePanels.text(graphics, GameBoyVideoTexts.mode(state), 0, MODE_ROW, MODE_SIZE, scheme.text(),
+        PartPanels.text(graphics, GameBoyVideoTexts.mode(state), 0, MODE_ROW, MODE_SIZE, scheme.text(),
                 PainterSupport.ALIGN_LEFT, false);
         lines(graphics, state, scheme);
-        GameBoyCorePanels.text(graphics, GameBoyVideoTexts.last(shown.last()), 0, LAST_ROW,
-                GameBoyCorePanels.fitted(graphics, GameBoyVideoTexts.last(shown.last()), LAST_SIZE, true, WIDTH),
+        PartPanels.text(graphics, GameBoyVideoTexts.last(shown.last()), 0, LAST_ROW,
+                PartPanels.fitted(graphics, GameBoyVideoTexts.last(shown.last()), LAST_SIZE, true, WIDTH),
                 lastColor(shown.last(), scheme), PainterSupport.ALIGN_LEFT, true);
-        GameBoyVideoTexts.next(state).ifPresent(next -> GameBoyCorePanels.text(graphics, next, 0, NEXT_ROW,
+        GameBoyVideoTexts.next(state).ifPresent(next -> PartPanels.text(graphics, next, 0, NEXT_ROW,
                 NEXT_SIZE, dim, PainterSupport.ALIGN_LEFT, true));
         dma(graphics, state, scheme);
         lamp(graphics, 0, (shown.interrupts() & GameBoyVideoOutput.FRAME_INTERRUPT) != 0,
@@ -108,8 +108,8 @@ public final class GameBoyVideoFace {
     /** «DMA n/160» with its bar, or «DMA libre» dim. */
     private static void dma(Graphics2D graphics, GameBoyVideoState state, ColorScheme scheme) {
         boolean active = state.dma().isActive();
-        GameBoyCorePanels.text(graphics, GameBoyVideoTexts.dma(state), 0, DMA_ROW, LAST_SIZE,
-                active ? scheme.text() : GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, active);
+        PartPanels.text(graphics, GameBoyVideoTexts.dma(state), 0, DMA_ROW, LAST_SIZE,
+                active ? scheme.text() : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, active);
         if (!active) {
             return;
         }
@@ -121,9 +121,9 @@ public final class GameBoyVideoFace {
     }
 
     private static void lamp(Graphics2D graphics, double left, boolean lit, String label, ColorScheme scheme) {
-        GameBoyCorePanels.lamp(graphics, left + LAMP_LEFT, LAMPS_ROW, lit, false, scheme);
-        GameBoyCorePanels.text(graphics, label, left + LAMP_LEFT + LAMP_LABEL_GAP, LAMPS_ROW, STATUS_SIZE,
-                GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        PartPanels.lamp(graphics, left + LAMP_LEFT, LAMPS_ROW, lit, false, scheme);
+        PartPanels.text(graphics, label, left + LAMP_LEFT + LAMP_LABEL_GAP, LAMPS_ROW, STATUS_SIZE,
+                PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
     }
 
     /** The colour of the last access: reads (and the DMA, which reads the bus) blue, writes orange, blocked red. */
@@ -134,6 +134,6 @@ public final class GameBoyVideoFace {
             case BLOCKED_READ, BLOCKED_WRITE -> color(Meaning.BLOCKED, scheme);
             case NONE, PIXELS, FRAME -> scheme.text();
         };
-        return GameBoyCorePanels.readable(color, scheme);
+        return PartPanels.readable(color, scheme);
     }
 }

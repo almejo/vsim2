@@ -8,7 +8,7 @@ import java.util.List;
  * there (a gap of {@code gap} counts as touching), else on the last one. It knows widths only, not graphics, so it is
  * tested on its own.
  */
-final class GameBoyCoreNameLines {
+final class PinNameLines {
 
     /** The stretch of the edge a name takes, from {@code start} to {@code end}. */
     record Span(double start, double end) {
@@ -22,7 +22,7 @@ final class GameBoyCoreNameLines {
     private final double gap;
 
     /** Lines for the names of one edge: {@code lines} of them, names kept {@code gap} apart. */
-    GameBoyCoreNameLines(int lines, double gap) {
+    PinNameLines(int lines, double gap) {
         this.gap = gap;
         for (int line = 0; line < lines; line++) {
             taken.add(new ArrayList<>());

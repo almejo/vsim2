@@ -25,7 +25,7 @@ public final class GameBoySystemPainter implements ComponentPainter {
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                       ColorScheme scheme) {
         GameBoySystemState shown = state instanceof GameBoySystemState system ? system : GameBoySystemFace.sample();
-        GameBoyPartBody.paint(graphics, type, !GameBoySystemTexts.notes(shown).isEmpty(), scheme, face ->
+        PartBody.paint(graphics, type, !GameBoySystemTexts.notes(shown).isEmpty(), scheme, face ->
                 GameBoySystemFace.paint(face.graphics(), Messages.componentName(type.id()),
                         new GameBoySystemFace.Frame(face.frame().width(), face.frame().height()), shown, scheme));
     }

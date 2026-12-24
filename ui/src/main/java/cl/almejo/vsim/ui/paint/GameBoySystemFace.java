@@ -52,7 +52,7 @@ final class GameBoySystemFace {
     private static final double ACCESS_ROW = 204;
     private static final double BUTTONS_ROW = 224;
     /** The bottom of the lowest line, the buttons'. */
-    static final double CONTENT_BOTTOM = BUTTONS_ROW + GameBoyCorePanels.SMALL_SIZE / 2;
+    static final double CONTENT_BOTTOM = BUTTONS_ROW + PartPanels.SMALL_SIZE / 2;
     private static final double NOTES_ROW = 200;
     private static final double NOTES_STEP = 10;
     private static final double ROW_LEFT = 2;
@@ -83,8 +83,8 @@ final class GameBoySystemFace {
         Graphics2D block = (Graphics2D) graphics.create();
         try {
             block.translate((frame.width() - CONTENT_WIDTH) / 2, (frame.height() - CONTENT_HEIGHT) / 2);
-            float titleSize = GameBoyCorePanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
-            GameBoyCorePanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
+            float titleSize = PartPanels.fitted(block, title, TITLE_SIZE, false, CONTENT_WIDTH);
+            PartPanels.text(block, title, CONTENT_WIDTH / 2, TITLE_ROW, titleSize, scheme.text(),
                     PainterSupport.ALIGN_CENTER, false);
             paintContent(block, shown, scheme);
         } finally {
@@ -103,39 +103,39 @@ final class GameBoySystemFace {
     }
 
     private static void timer(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
-        GameBoyCorePanels.panel(graphics, new Rectangle2D.Double(0, TIMER_TOP, CONTENT_WIDTH, TIMER_HEIGHT),
+        PartPanels.panel(graphics, new Rectangle2D.Double(0, TIMER_TOP, CONTENT_WIDTH, TIMER_HEIGHT),
                 Messages.text("gameBoySystem.face.timer"), scheme);
         double first = TIMER_TOP + FIRST_TIMER_ROW;
         double second = first + TIMER_ROW_STEP;
         labelled(graphics, "DIV", registers.div(), LEFT_LABEL, LEFT_VALUE, first, scheme);
         labelled(graphics, "TIMA", registers.tima(), RIGHT_LABEL, RIGHT_VALUE, first, scheme);
         labelled(graphics, "TMA", registers.tma(), LEFT_LABEL, LEFT_VALUE, second, scheme);
-        GameBoyCorePanels.text(graphics, GameBoySystemTexts.rate(registers.tac()), RIGHT_LABEL, second,
-                GameBoyCorePanels.SMALL_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, GameBoySystemTexts.rate(registers.tac()), RIGHT_LABEL, second,
+                PartPanels.SMALL_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, false);
     }
 
     private static void labelled(Graphics2D graphics, String label, int value, double labelX, double valueX,
                                  double row, ColorScheme scheme) {
-        GameBoyCorePanels.text(graphics, label, labelX, row, GameBoyCorePanels.SMALL_SIZE,
-                GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
-        GameBoyCorePanels.text(graphics, GameBoySystemTexts.byteText(value), valueX, row,
-                GameBoyCorePanels.VALUE_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, true);
+        PartPanels.text(graphics, label, labelX, row, PartPanels.SMALL_SIZE,
+                PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, GameBoySystemTexts.byteText(value), valueX, row,
+                PartPanels.VALUE_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, true);
     }
 
     private static void flags(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
-        GameBoyCorePanels.panel(graphics, new Rectangle2D.Double(0, FLAGS_TOP, CONTENT_WIDTH, FLAGS_HEIGHT),
+        PartPanels.panel(graphics, new Rectangle2D.Double(0, FLAGS_TOP, CONTENT_WIDTH, FLAGS_HEIGHT),
                 Messages.text("gameBoySystem.face.flags"), scheme);
         for (int bit = 0; bit < GameBoySystem.FLAG_COUNT; bit++) {
             double row = FLAGS_TOP + FIRST_FLAG_ROW + bit * FLAG_STEP;
             boolean raised = (registers.flags() >> bit & 1) != 0;
             lamp(graphics, LAMP_COLUMN, row, raised, scheme);
-            GameBoyCorePanels.text(graphics, bit + " " + GameBoySystemTexts.flagName(bit), FLAG_NAME_COLUMN, row,
-                    GameBoyCorePanels.SMALL_SIZE, raised ? scheme.text() : GameBoyCorePanels.dim(scheme),
+            PartPanels.text(graphics, bit + " " + GameBoySystemTexts.flagName(bit), FLAG_NAME_COLUMN, row,
+                    PartPanels.SMALL_SIZE, raised ? scheme.text() : PartPanels.dim(scheme),
                     PainterSupport.ALIGN_LEFT, false);
             if (registers.lastAcknowledged() == bit) {
-                GameBoyCorePanels.text(graphics, Messages.text("gameBoySystem.acknowledged"), ACKNOWLEDGE_COLUMN,
-                        row, GameBoyCorePanels.SMALL_SIZE, GameBoyCorePanels.readable(
-                        GameBoyCorePanels.lit(scheme), scheme), PainterSupport.ALIGN_LEFT, false);
+                PartPanels.text(graphics, Messages.text("gameBoySystem.acknowledged"), ACKNOWLEDGE_COLUMN,
+                        row, PartPanels.SMALL_SIZE, PartPanels.readable(
+                        PartPanels.lit(scheme), scheme), PainterSupport.ALIGN_LEFT, false);
             }
         }
     }
@@ -149,7 +149,7 @@ final class GameBoySystemFace {
         }
         graphics.setColor(raised ? scheme.wireOne() : scheme.background());
         graphics.fill(disc(centerX, centerY, LAMP_RADIUS));
-        graphics.setColor(raised ? scheme.componentStroke() : GameBoyCorePanels.dim(scheme));
+        graphics.setColor(raised ? scheme.componentStroke() : PartPanels.dim(scheme));
         graphics.setStroke(LAMP_RIM);
         graphics.draw(disc(centerX, centerY, LAMP_RADIUS));
     }
@@ -162,26 +162,26 @@ final class GameBoySystemFace {
         List<String> notes = GameBoySystemTexts.notes(shown);
         if (notes.isEmpty()) {
             String access = GameBoySystemTexts.access(shown.registers().lastAccess());
-            float size = GameBoyCorePanels.fitted(graphics, access, GameBoyCorePanels.SMALL_SIZE + 1, true,
+            float size = PartPanels.fitted(graphics, access, PartPanels.SMALL_SIZE + 1, true,
                     CONTENT_WIDTH - ROW_LEFT);
-            GameBoyCorePanels.text(graphics, access, ROW_LEFT, ACCESS_ROW, size,
+            PartPanels.text(graphics, access, ROW_LEFT, ACCESS_ROW, size,
                     accessColor(shown.registers().lastAccess(), scheme), PainterSupport.ALIGN_LEFT, true);
         } else {
             noteLines(graphics, notes, scheme);
         }
         String buttons = GameBoySystemTexts.buttons(shown.buttons());
-        GameBoyCorePanels.text(graphics, buttons, ROW_LEFT, BUTTONS_ROW,
-                GameBoyCorePanels.fitted(graphics, buttons, GameBoyCorePanels.SMALL_SIZE, false,
-                        CONTENT_WIDTH - ROW_LEFT), GameBoyCorePanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        PartPanels.text(graphics, buttons, ROW_LEFT, BUTTONS_ROW,
+                PartPanels.fitted(graphics, buttons, PartPanels.SMALL_SIZE, false,
+                        CONTENT_WIDTH - ROW_LEFT), PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
     }
 
     /** The notes about inputs it cannot read, cut into lines that fit, in the problem colour. */
     private static void noteLines(Graphics2D graphics, List<String> notes, ColorScheme scheme) {
-        List<String> lines = GameBoyCorePanels.wrapped(graphics, String.join(" · ", notes),
-                GameBoyCorePanels.LETTER_SIZE, false, CONTENT_WIDTH - ROW_LEFT);
+        List<String> lines = PartPanels.wrapped(graphics, String.join(" · ", notes),
+                PartPanels.LETTER_SIZE, false, CONTENT_WIDTH - ROW_LEFT);
         for (int index = 0; index < lines.size(); index++) {
-            GameBoyCorePanels.text(graphics, lines.get(index), ROW_LEFT, NOTES_ROW + index * NOTES_STEP,
-                    GameBoyCorePanels.LETTER_SIZE, GameBoyCorePanels.stopped(scheme), PainterSupport.ALIGN_LEFT,
+            PartPanels.text(graphics, lines.get(index), ROW_LEFT, NOTES_ROW + index * NOTES_STEP,
+                    PartPanels.LETTER_SIZE, PartPanels.stopped(scheme), PainterSupport.ALIGN_LEFT,
                     false);
         }
     }
@@ -189,9 +189,9 @@ final class GameBoySystemFace {
     /** The colour of the last access: the memories' blue for a read, their orange for a write, plain for none. */
     private static Color accessColor(Access access, ColorScheme scheme) {
         if (access.kind() == Kind.NONE) {
-            return GameBoyCorePanels.dim(scheme);
+            return PartPanels.dim(scheme);
         }
-        return GameBoyCorePanels.readable(access.kind() == Kind.READ ? GameBoyCorePanels.read(scheme)
-                : GameBoyCorePanels.write(scheme), scheme);
+        return PartPanels.readable(access.kind() == Kind.READ ? PartPanels.read(scheme)
+                : PartPanels.write(scheme), scheme);
     }
 }
