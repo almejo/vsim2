@@ -1,0 +1,494 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.11",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Game Boy con DMG-CPU",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "dmg-cpu",
+    "x" : 24,
+    "y" : 72,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "channel1-muted" : false,
+      "channel1-volume" : 100,
+      "channel2-muted" : false,
+      "channel2-volume" : 100,
+      "channel3-muted" : false,
+      "channel3-volume" : 100,
+      "channel4-muted" : false,
+      "channel4-volume" : 100,
+      "continuous" : true,
+      "form" : "tabs",
+      "muted" : false,
+      "open-block" : "core",
+      "show-buttons" : true,
+      "unanswered-read" : "read-ff",
+      "volume" : 100
+    }
+  }, {
+    "id" : "c2",
+    "type" : "game-boy-cartridge",
+    "x" : 99,
+    "y" : 11,
+    "rotation" : 0,
+    "label" : "Cartucho",
+    "parameters" : {
+      "contents" : "@101 C3 50 1 @134 56 53 49 4D 20 44 4D 47 @14D B0 @150 F3 31 @153 E0 CD 30 2 AF E0 40 21 @15C 80 AF 22 CB 6C 28 FA 21 @165 FE 6 A0 AF 22 5 20 FC 21 @16F 3 11 10 80 6 80 2A 12 13 5 20 FA 21 @17D 98 CD 3D 2 21 20 9A CD 3D 2 21 20 98 11 13 @18D 6 10 36 1 19 36 1 11 D @197 19 11 13 @19B 5 20 F1 21 48 98 3E 2 22 3C FE 6 20 FA 3E 50 EA @1AD C0 3E 58 EA 1 C0 AF EA 2 C0 3E 80 E0 26 3E 77 E0 24 3E FF E0 25 3E E4 E0 47 E0 48 3E 93 E0 40 CD 30 2 CD 46 2 3E 20 E0 @1D7 F0 @1D9 2F 47 3E 10 E0 @1DF F0 @1E1 2F E6 F 4F 21 @1E7 C0 7E CB 40 28 6 FE 90 28 2 C6 2 CB 48 28 6 FE 10 28 2 D6 2 22 7E CB 50 28 6 FE 18 28 2 D6 2 CB 58 28 6 FE 88 28 2 C6 2 22 46 71 CB 41 28 B3 CB 40 20 AF 3E 80 E0 16 3E F1 E0 17 3E 83 E0 18 3E 87 E0 19 18 9D F0 44 FE 90 28 FA F0 44 FE 90 20 FA C9 6 14 36 1 23 5 20 FA C9 21 @248 FE E 7 FA 2 C0 CB 47 28 1 C FA 1 C0 57 FA @259 C0 5F 72 23 73 23 36 6 23 36 @264 23 72 23 7B C6 8 22 36 6 23 36 20 23 7A C6 8 57 72 23 73 23 71 23 36 @27D 23 72 23 7B C6 8 22 71 23 36 20 C9 @300 FF FF 10 FF 10 FF FF FF 1 FF 1 FF FF FF 10 FF @312 66 66 66 66 66 66 66 66 3C 3C 18 18 @322 3C 3C 60 60 38 38 C C 6 6 78 78 @332 7E 7E 18 18 18 18 18 18 18 18 7E 7E @342 63 63 77 77 7F 7F 6B 6B 63 63 63 63 @350 7 7 1F 18 3F 20 7F 40 7F 48 FF 88 FF 88 FF 80 FF 80 FF A0 FF 90 7F 4F 7F 40 3F 20 1F 18 7 7 FF 80 FF 8F FF 8F 7F 4F 7F 47 3F 20 1F 18 7 7 @7FFF FF",
+      "controller" : "header",
+      "link" : "",
+      "source" : "",
+      "source-format" : ""
+    }
+  }, {
+    "id" : "c3",
+    "type" : "bit-extender",
+    "x" : 62,
+    "y" : 39,
+    "rotation" : 0,
+    "label" : "A0-A12",
+    "parameters" : {
+      "fill" : "zeros",
+      "inputWidth" : 16,
+      "outputWidth" : 13
+    }
+  }, {
+    "id" : "c4",
+    "type" : "ram",
+    "x" : 76,
+    "y" : 37,
+    "rotation" : 0,
+    "label" : "RAM de trabajo",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "",
+      "data" : "separate",
+      "delay" : 1,
+      "edge" : "rising",
+      "link" : "",
+      "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
+      "width" : 8,
+      "words" : "8192",
+      "write" : "clock"
+    }
+  }, {
+    "id" : "c5",
+    "type" : "pixel-screen",
+    "x" : 92,
+    "y" : 74,
+    "rotation" : 0,
+    "label" : "Pantalla",
+    "parameters" : {
+      "bits" : "2",
+      "edge" : "rising",
+      "height" : 144,
+      "input" : "sequence",
+      "own-palette" : "#000000,#FFFFFF,#E53935,#43A047,#1E88E5,#FDD835,#8E24AA,#00ACC1,#FB8C00,#6D4C41,#9E9E9E,#616161,#F06292,#AED581,#4FC3F7,#FFF59D",
+      "palette" : "greens",
+      "pixels-per-write" : "8",
+      "profile" : "starter",
+      "scale" : "4",
+      "show-cursor" : false,
+      "width" : 160
+    }
+  }, {
+    "id" : "c6",
+    "type" : "game-pad",
+    "x" : 96,
+    "y" : 122,
+    "rotation" : 0,
+    "label" : "Control",
+    "parameters" : {
+      "output" : "bus"
+    }
+  }, {
+    "id" : "c7",
+    "type" : "push-button",
+    "x" : 117,
+    "y" : 127,
+    "rotation" : 0,
+    "label" : "Reinicio",
+    "parameters" : { }
+  }, {
+    "id" : "c8",
+    "type" : "clock",
+    "x" : 8,
+    "y" : 74,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 5,
+      "time-up" : 5
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w9",
+    "x1" : 37,
+    "y1" : 55,
+    "x2" : 37,
+    "y2" : 72
+  }, {
+    "id" : "w10",
+    "x1" : 37,
+    "y1" : 55,
+    "x2" : 112,
+    "y2" : 55
+  }, {
+    "id" : "w11",
+    "x1" : 112,
+    "y1" : 47,
+    "x2" : 112,
+    "y2" : 55
+  }, {
+    "id" : "w12",
+    "x1" : 41,
+    "y1" : 58,
+    "x2" : 41,
+    "y2" : 72
+  }, {
+    "id" : "w13",
+    "x1" : 41,
+    "y1" : 58,
+    "x2" : 116,
+    "y2" : 58
+  }, {
+    "id" : "w14",
+    "x1" : 116,
+    "y1" : 47,
+    "x2" : 116,
+    "y2" : 58
+  }, {
+    "id" : "w15",
+    "x1" : 44,
+    "y1" : 61,
+    "x2" : 44,
+    "y2" : 72
+  }, {
+    "id" : "w16",
+    "x1" : 44,
+    "y1" : 61,
+    "x2" : 119,
+    "y2" : 61
+  }, {
+    "id" : "w17",
+    "x1" : 119,
+    "y1" : 47,
+    "x2" : 119,
+    "y2" : 61
+  }, {
+    "id" : "w18",
+    "x1" : 47,
+    "y1" : 64,
+    "x2" : 47,
+    "y2" : 72
+  }, {
+    "id" : "w19",
+    "x1" : 47,
+    "y1" : 64,
+    "x2" : 122,
+    "y2" : 64
+  }, {
+    "id" : "w20",
+    "x1" : 122,
+    "y1" : 47,
+    "x2" : 122,
+    "y2" : 64
+  }, {
+    "id" : "w21",
+    "x1" : 50,
+    "y1" : 67,
+    "x2" : 50,
+    "y2" : 72
+  }, {
+    "id" : "w22",
+    "x1" : 50,
+    "y1" : 67,
+    "x2" : 125,
+    "y2" : 67
+  }, {
+    "id" : "w23",
+    "x1" : 125,
+    "y1" : 47,
+    "x2" : 125,
+    "y2" : 67
+  }, {
+    "id" : "w24",
+    "x1" : 59,
+    "y1" : 41,
+    "x2" : 59,
+    "y2" : 55
+  }, {
+    "id" : "w25",
+    "x1" : 59,
+    "y1" : 41,
+    "x2" : 62,
+    "y2" : 41
+  }, {
+    "id" : "w26",
+    "x1" : 68,
+    "y1" : 41,
+    "x2" : 76,
+    "y2" : 41
+  }, {
+    "id" : "w27",
+    "x1" : 72,
+    "y1" : 43,
+    "x2" : 72,
+    "y2" : 58
+  }, {
+    "id" : "w28",
+    "x1" : 72,
+    "y1" : 43,
+    "x2" : 76,
+    "y2" : 43
+  }, {
+    "id" : "w29",
+    "x1" : 81,
+    "y1" : 49,
+    "x2" : 81,
+    "y2" : 64
+  }, {
+    "id" : "w30",
+    "x1" : 54,
+    "y1" : 70,
+    "x2" : 54,
+    "y2" : 72
+  }, {
+    "id" : "w31",
+    "x1" : 54,
+    "y1" : 70,
+    "x2" : 83,
+    "y2" : 70
+  }, {
+    "id" : "w32",
+    "x1" : 83,
+    "y1" : 49,
+    "x2" : 83,
+    "y2" : 70
+  }, {
+    "id" : "w33",
+    "x1" : 90,
+    "y1" : 41,
+    "x2" : 94,
+    "y2" : 41
+  }, {
+    "id" : "w34",
+    "x1" : 94,
+    "y1" : 41,
+    "x2" : 94,
+    "y2" : 67
+  }, {
+    "id" : "w35",
+    "x1" : 10,
+    "y1" : 76,
+    "x2" : 24,
+    "y2" : 76
+  }, {
+    "id" : "w36",
+    "x1" : 15,
+    "y1" : 51,
+    "x2" : 15,
+    "y2" : 76
+  }, {
+    "id" : "w37",
+    "x1" : 15,
+    "y1" : 51,
+    "x2" : 102,
+    "y2" : 51
+  }, {
+    "id" : "w38",
+    "x1" : 102,
+    "y1" : 47,
+    "x2" : 102,
+    "y2" : 51
+  }, {
+    "id" : "w39",
+    "x1" : 85,
+    "y1" : 49,
+    "x2" : 85,
+    "y2" : 51
+  }, {
+    "id" : "w40",
+    "x1" : 15,
+    "y1" : 76,
+    "x2" : 15,
+    "y2" : 141
+  }, {
+    "id" : "w41",
+    "x1" : 15,
+    "y1" : 141,
+    "x2" : 83,
+    "y2" : 141
+  }, {
+    "id" : "w42",
+    "x1" : 83,
+    "y1" : 115,
+    "x2" : 83,
+    "y2" : 141
+  }, {
+    "id" : "w43",
+    "x1" : 83,
+    "y1" : 115,
+    "x2" : 94,
+    "y2" : 115
+  }, {
+    "id" : "w44",
+    "x1" : 94,
+    "y1" : 113,
+    "x2" : 94,
+    "y2" : 115
+  }, {
+    "id" : "w45",
+    "x1" : 121,
+    "y1" : 128,
+    "x2" : 123,
+    "y2" : 128
+  }, {
+    "id" : "w46",
+    "x1" : 123,
+    "y1" : 128,
+    "x2" : 123,
+    "y2" : 139
+  }, {
+    "id" : "w47",
+    "x1" : 18,
+    "y1" : 139,
+    "x2" : 123,
+    "y2" : 139
+  }, {
+    "id" : "w48",
+    "x1" : 18,
+    "y1" : 80,
+    "x2" : 18,
+    "y2" : 139
+  }, {
+    "id" : "w49",
+    "x1" : 18,
+    "y1" : 80,
+    "x2" : 24,
+    "y2" : 80
+  }, {
+    "id" : "w50",
+    "x1" : 18,
+    "y1" : 53,
+    "x2" : 18,
+    "y2" : 80
+  }, {
+    "id" : "w51",
+    "x1" : 18,
+    "y1" : 53,
+    "x2" : 108,
+    "y2" : 53
+  }, {
+    "id" : "w52",
+    "x1" : 108,
+    "y1" : 47,
+    "x2" : 108,
+    "y2" : 53
+  }, {
+    "id" : "w53",
+    "x1" : 82,
+    "y1" : 77,
+    "x2" : 92,
+    "y2" : 77
+  }, {
+    "id" : "w54",
+    "x1" : 82,
+    "y1" : 80,
+    "x2" : 89,
+    "y2" : 80
+  }, {
+    "id" : "w55",
+    "x1" : 89,
+    "y1" : 80,
+    "x2" : 89,
+    "y2" : 116
+  }, {
+    "id" : "w56",
+    "x1" : 89,
+    "y1" : 116,
+    "x2" : 96,
+    "y2" : 116
+  }, {
+    "id" : "w57",
+    "x1" : 96,
+    "y1" : 113,
+    "x2" : 96,
+    "y2" : 116
+  }, {
+    "id" : "w58",
+    "x1" : 82,
+    "y1" : 83,
+    "x2" : 87,
+    "y2" : 83
+  }, {
+    "id" : "w59",
+    "x1" : 87,
+    "y1" : 83,
+    "x2" : 87,
+    "y2" : 118
+  }, {
+    "id" : "w60",
+    "x1" : 87,
+    "y1" : 118,
+    "x2" : 100,
+    "y2" : 118
+  }, {
+    "id" : "w61",
+    "x1" : 100,
+    "y1" : 113,
+    "x2" : 100,
+    "y2" : 118
+  }, {
+    "id" : "w62",
+    "x1" : 111,
+    "y1" : 128,
+    "x2" : 113,
+    "y2" : 128
+  }, {
+    "id" : "w63",
+    "x1" : 113,
+    "y1" : 128,
+    "x2" : 113,
+    "y2" : 137
+  }, {
+    "id" : "w64",
+    "x1" : 21,
+    "y1" : 137,
+    "x2" : 113,
+    "y2" : 137
+  }, {
+    "id" : "w65",
+    "x1" : 21,
+    "y1" : 89,
+    "x2" : 21,
+    "y2" : 137
+  }, {
+    "id" : "w66",
+    "x1" : 21,
+    "y1" : 89,
+    "x2" : 24,
+    "y2" : 89
+  } ],
+  "labels" : [ {
+    "id" : "l67",
+    "x" : 6,
+    "y" : 2,
+    "text" : "Game Boy con DMG-CPU"
+  }, {
+    "id" : "l68",
+    "x" : 6,
+    "y" : 22,
+    "text" : "El chip DMG-CPU hace por dentro lo que hacen Núcleo, Video, Sistema y Sonido.\nAfuera quedan el cartucho, la RAM de trabajo, la pantalla y el control.\nLa RAM responde en C000-DFFF (salida CS del chip) y usa los bits A0 a A12.\nEl programa del cartucho es nuestro: guarda en C000 y C001 dónde está la cara."
+  }, {
+    "id" : "l69",
+    "x" : 6,
+    "y" : 146,
+    "text" : "Prueba: pulsa ▶, haz clic en el «Control» y mueve la cara con las flechas; con X (botón A) abre la boca y suena. «Reinicio» (mantenlo pulsado) la devuelve al centro.\nPara jugar tu propia ROM (.gb): haz clic en el «Cartucho» y, en Propiedades, pulsa «Abrir archivo…»."
+  } ],
+  "simulationSpeed" : "max"
+}

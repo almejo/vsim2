@@ -69,3 +69,4 @@ wire-change         | circuit      | tip.wireChange.title        | tip.wireChang
 pixel-screen         | before-after | tip.pixelScreen.title       | tip.pixelScreen.text       | pixel-screen-before.png, pixel-screen-after.png   | -                    | -
 game-boy-core        | circuit      | tip.gameBoyCore.title       | tip.gameBoyCore.text       | game-boy-core.vsim                                | -                    | circuit
 instruction-step    | circuit      | tip.instructionStep.title   | tip.instructionStep.text   | instruction-step.vsim                             | -                    | circuit
+dmg-cpu             | circuit      | tip.dmgCpu.title            | tip.dmgCpu.text            | dmg-cpu.vsim                                      | -                    | -
