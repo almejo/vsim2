@@ -6,7 +6,6 @@ import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.ui.app.OpenDocument;
-import cl.almejo.vsim.ui.paint.GameBoySoundFace;
 import cl.almejo.vsim.ui.paint.GameBoySoundFace.Control;
 import cl.almejo.vsim.ui.paint.PartTransform;
 import cl.almejo.vsim.ui.tools.ToolContext;
@@ -31,14 +30,12 @@ public final class GameBoySoundControls {
         return component.typeId().equals(StandardComponentTypes.GAME_BOY_SOUND);
     }
 
-    /** The face's control of {@code component} drawn at {@code gridPosition}; empty when it is not a sound part. */
+    /** The listening control of {@code component}'s face at {@code gridPosition}; empty when its painter says none. */
     public static Optional<Control> controlAt(ToolContext context, Component component, Point2D gridPosition) {
-        if (!isSound(component)) {
-            return Optional.empty();
-        }
         ComponentType type = context.openDocument().registry().typeOf(component);
-        return GameBoySoundFace.controlAt(type, component.orientation(),
-                PartTransform.toLocal(type, component, gridPosition));
+        return context.soundControlsPainter(component).flatMap(painter -> painter.soundControlAt(type,
+                component.parameters(), component.orientation(),
+                PartTransform.toLocal(type, component, gridPosition)));
     }
 
     /**

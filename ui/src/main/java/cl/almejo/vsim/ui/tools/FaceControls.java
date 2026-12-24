@@ -11,8 +11,8 @@ import java.awt.geom.Point2D;
 import java.util.Optional;
 
 /**
- * The controls drawn on a part's face that a plain click works: the listening controls of a «Sonido Game Boy» and the
- * buttons of any CPU part, found by its painter.
+ * The controls drawn on a part's face that a plain click works: the buttons of a CPU part and the listening controls of
+ * a part that sounds. Both are found by the part's painter, and a part may have the two.
  */
 final class FaceControls {
 
@@ -32,12 +32,10 @@ final class FaceControls {
     /** The control of {@code component}'s face at {@code gridPosition}; empty when there is none. */
     static Optional<Face> at(ToolContext context, Component component, Point2D gridPosition) {
         Optional<CpuButtonsPainter> cpu = context.cpuButtonsPainter(component);
-        if (cpu.isPresent()) {
-            return CpuButtons.controlAt(cpu.get(), context.openDocument(), component, gridPosition,
-                    context.viewport().zoom()).map(control -> cpuButton(context, component, cpu.get(), control));
-        }
-        return GameBoySoundControls.controlAt(context, component, gridPosition)
-                .map(control -> soundControl(context, component, control));
+        return cpu.flatMap(painter -> CpuButtons.controlAt(painter, context.openDocument(), component, gridPosition,
+                        context.viewport().zoom()).map(control -> cpuButton(context, component, painter, control)))
+                .or(() -> GameBoySoundControls.controlAt(context, component, gridPosition)
+                        .map(control -> soundControl(context, component, control)));
     }
 
     /** Works the control at {@code gridPosition}; true when there was one, whether it did something or not. */

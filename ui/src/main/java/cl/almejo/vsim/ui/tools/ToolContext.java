@@ -14,6 +14,7 @@ import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.snap.Snapper;
 import cl.almejo.vsim.ui.wiring.SelectionMoves;
 
@@ -181,6 +182,11 @@ public interface ToolContext {
 
     /** The painter of {@code component} when it is a CPU part with buttons; empty otherwise. */
     default Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
+        return Optional.empty();
+    }
+
+    /** The painter of {@code component} when it has the listening controls on its face; empty otherwise. */
+    default Optional<SoundControlsPainter> soundControlsPainter(Component component) {
         return Optional.empty();
     }
 

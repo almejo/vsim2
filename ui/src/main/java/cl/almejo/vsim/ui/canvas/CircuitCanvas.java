@@ -30,6 +30,7 @@ import cl.almejo.vsim.ui.canvas.edges.ToolPointerGate;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.panels.PaletteEntry;
 import cl.almejo.vsim.ui.panels.PaletteTransfer;
 import cl.almejo.vsim.ui.snap.SnappedMove;
@@ -1860,6 +1861,11 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     @Override
     public Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
         return renderer.cpuButtonsPainter(component);
+    }
+
+    @Override
+    public Optional<SoundControlsPainter> soundControlsPainter(Component component) {
+        return renderer.soundControlsPainter(component);
     }
 
     @Override

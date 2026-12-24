@@ -42,6 +42,7 @@ import cl.almejo.vsim.ui.paint.PainterSupport;
 import cl.almejo.vsim.ui.paint.PixelScreenPainter;
 import cl.almejo.vsim.ui.paint.PixelScreenRaster;
 import cl.almejo.vsim.ui.paint.SignalColors;
+import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.paint.TerminalAnimation;
 import cl.almejo.vsim.ui.paint.TerminalLook;
 import cl.almejo.vsim.ui.paint.TerminalMoment;
@@ -472,6 +473,12 @@ public final class CircuitRenderer {
     /** The painter of {@code component} when it is a CPU part with buttons. */
     Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
         return painters.painterFor(component.typeId()) instanceof CpuButtonsPainter painter
+                ? Optional.of(painter) : Optional.empty();
+    }
+
+    /** The painter of {@code component} when it has the listening controls on its face. */
+    Optional<SoundControlsPainter> soundControlsPainter(Component component) {
+        return painters.painterFor(component.typeId()) instanceof SoundControlsPainter painter
                 ? Optional.of(painter) : Optional.empty();
     }
 

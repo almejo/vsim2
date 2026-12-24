@@ -15,6 +15,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.paint.TestCpuPart;
 import cl.almejo.vsim.ui.paint.MemoryPainter;
 import cl.almejo.vsim.ui.snap.Snapper;
@@ -272,6 +273,12 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
     @Override
     public Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
         return painters.painterFor(component.typeId()) instanceof CpuButtonsPainter painter
+                ? Optional.of(painter) : Optional.empty();
+    }
+
+    @Override
+    public Optional<SoundControlsPainter> soundControlsPainter(Component component) {
+        return painters.painterFor(component.typeId()) instanceof SoundControlsPainter painter
                 ? Optional.of(painter) : Optional.empty();
     }
 
