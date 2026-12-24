@@ -16,7 +16,7 @@ final class MicroSignals {
         /** Its code in the word. */
         int ordinal();
 
-        /** How the readable table names it, in Spanish: the table is part of the circuit. */
+        /** How the readable table names it. */
         String text();
     }
 
@@ -25,7 +25,7 @@ final class MicroSignals {
         PROGRAM_COUNTER("PC"),
         STACK_POINTER("SP"),
         LATCHES("WZ"),
-        PAIR("par"),
+        PAIR("pair"),
         HIGH_PAGE_LATCH("FF:Z"),
         HIGH_PAGE_C("FF:C");
 
@@ -63,9 +63,9 @@ final class MicroSignals {
 
     /** What the address pins show. */
     enum Address implements Signal {
-        LAST("A = última"),
+        LAST("A = last"),
         BASE("A = base"),
-        SUM("A = suma");
+        SUM("A = sum");
 
         private final String text;
 
@@ -81,9 +81,9 @@ final class MicroSignals {
 
     /** What the cycle does on the bus. A write sends the ALU's result. */
     enum Bus implements Signal {
-        NONE("sin acceso"),
-        READ("lee"),
-        WRITE("escribe");
+        NONE("no access"),
+        READ("reads"),
+        WRITE("writes");
 
         private final String text;
 
@@ -100,11 +100,11 @@ final class MicroSignals {
     /** Which pair leaves the registers, and which one {@link PairStore#SELECTED} stores. */
     enum PairSelect implements Signal {
         /** Bits 5–4 of the opcode: BC, DE, HL or SP. */
-        OPCODE("par rr"),
+        OPCODE("pair rr"),
         /** The same with AF in SP's place (PUSH and POP). */
-        STACK("par rr (AF)"),
-        HL("par HL"),
-        SP("par SP");
+        STACK("pair rr (AF)"),
+        HL("pair HL"),
+        SP("pair SP");
 
         private final String text;
 
@@ -125,7 +125,7 @@ final class MicroSignals {
         ACCUMULATOR("A"),
         H("H"),
         L("L"),
-        STACK_POINTER_LOW("SP bajo");
+        STACK_POINTER_LOW("SP low");
 
         private final String text;
 
@@ -141,7 +141,7 @@ final class MicroSignals {
 
     /** The second operand of the ALU. */
     enum OperandB implements Signal {
-        DATA("dato"),
+        DATA("data"),
         /** Z, the low latch. */
         LATCH("Z"),
         /** The register of bits 2–0 of the opcode. */
@@ -149,12 +149,12 @@ final class MicroSignals {
         /** The register of bits 5–3 of the opcode. */
         REGISTER_MIDDLE("r′"),
         ACCUMULATOR("A"),
-        PAIR_LOW("par bajo"),
-        PAIR_HIGH("par alto"),
-        PROGRAM_COUNTER_LOW("PC bajo"),
-        PROGRAM_COUNTER_HIGH("PC alto"),
+        PAIR_LOW("pair low"),
+        PAIR_HIGH("pair high"),
+        PROGRAM_COUNTER_LOW("PC low"),
+        PROGRAM_COUNTER_HIGH("PC high"),
         /** 00, 06, 60 or 66, what DAA adds or subtracts. */
-        DECIMAL_CORRECTION("corrección");
+        DECIMAL_CORRECTION("correction");
 
         private final String text;
 
@@ -173,16 +173,16 @@ final class MicroSignals {
         ADD("a + b"),
         ADD_ONE("a + b + 1"),
         /** With the carry kept from the low half of ADD HL,rr. */
-        ADD_KEPT_CARRY("a + b + acarreo guardado"),
+        ADD_KEPT_CARRY("a + b + kept carry"),
         XOR("a XOR b"),
         /** Adds, or subtracts when N is 1. */
         DECIMAL("a ± b"),
         /** Bits 5–3 of the opcode: ADD ADC SUB SBC AND XOR OR CP. */
         OPCODE("a op b"),
         /** Bits 5–3 of the opcode: RLC RRC RL RR SLA SRA SWAP SRL of b. */
-        ROTATE("giro de b"),
+        ROTATE("rotation of b"),
         /** Bits 7–6 of the opcode, on the bit of bits 5–3: BIT, RES or SET of b. */
-        BITS("bit de b");
+        BITS("bit of b");
 
         private final String text;
 
@@ -201,7 +201,7 @@ final class MicroSignals {
         NONE(""),
         ACCUMULATOR("A ← ALU"),
         /** Nothing when the opcode's operation is CP. */
-        ACCUMULATOR_UNLESS_COMPARE("A ← ALU, salvo CP"),
+        ACCUMULATOR_UNLESS_COMPARE("A ← ALU, except CP"),
         REGISTER_LOW("r ← ALU"),
         REGISTER_MIDDLE("r′ ← ALU");
 
@@ -220,7 +220,7 @@ final class MicroSignals {
     /** The pair that takes a 16-bit value. */
     enum PairStore implements Signal {
         NONE(""),
-        SELECTED("par ←"),
+        SELECTED("pair ←"),
         HL("HL ←");
 
         private final String text;
@@ -237,7 +237,7 @@ final class MicroSignals {
 
     /** Where the 16-bit value of a pair comes from. */
     enum PairSource implements Signal {
-        SUM("suma"),
+        SUM("sum"),
         /** The ALU's result as the high byte and Z as the low one. */
         RESULT_AND_LATCH("ALU:Z");
 
@@ -256,7 +256,7 @@ final class MicroSignals {
     /** Whether SP takes the sum. */
     enum StackPointer implements Signal {
         KEEP(""),
-        SUM("SP ← suma");
+        SUM("SP ← sum");
 
         private final String text;
 
@@ -273,11 +273,11 @@ final class MicroSignals {
     /** What PC takes. While fetching, KEEP means the sum: the opcode was read. */
     enum ProgramCounter implements Signal {
         KEEP(""),
-        SUM("PC ← suma"),
+        SUM("PC ← sum"),
         LATCHES("PC ← WZ"),
         HL("PC ← HL"),
         /** Bits 5–3 of the opcode: 00, 08 … 38. */
-        RESTART("PC ← vector de RST"),
+        RESTART("PC ← RST vector"),
         /** 40, 48, 50, 58 or 60. */
         INTERRUPT("PC ← vector");
 
@@ -373,7 +373,7 @@ final class MicroSignals {
     enum CarryFlag implements Signal {
         KEEP(""),
         SET("C=1"),
-        FLIP("C=no C"),
+        FLIP("C=not C"),
         RESULT("C=*");
 
         private final String text;
@@ -390,13 +390,13 @@ final class MicroSignals {
 
     /** What the next cycle is. */
     enum Next implements Signal {
-        CONTINUE("sigue"),
+        CONTINUE("continues"),
         /** A fetch, or an interrupt, or the wait of HALT and STOP. */
-        END("fin"),
-        END_UNLESS_CONDITION("fin si no se cumple"),
+        END("end"),
+        END_UNLESS_CONDITION("end unless the condition holds"),
         /** A fetch in the CB page. */
-        PREFIXED_FETCH("busca en la página CB"),
-        STAY("se queda");
+        PREFIXED_FETCH("fetches in the CB page"),
+        STAY("stays");
 
         private final String text;
 
@@ -413,15 +413,15 @@ final class MicroSignals {
     /** What the cycle does to the mode and the interrupts. */
     enum Effect implements Signal {
         NONE(""),
-        HALT("espera"),
-        STOP("parada"),
+        HALT("waits"),
+        STOP("stops"),
         DISABLE_INTERRUPTS("IME ← 0"),
-        ENABLE_INTERRUPTS_LATER("IME ← 1 en la próxima búsqueda"),
+        ENABLE_INTERRUPTS_LATER("IME ← 1 at the next fetch"),
         ENABLE_INTERRUPTS("IME ← 1"),
         /** Also forgets an EI that had not acted yet. */
         ACKNOWLEDGE("IACK, IME ← 0"),
         /** Lights the LED and pauses the simulation. */
-        ILLEGAL("instrucción ilegal");
+        ILLEGAL("illegal instruction");
 
         private final String text;
 

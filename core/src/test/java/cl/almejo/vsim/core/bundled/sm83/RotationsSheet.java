@@ -9,12 +9,12 @@ import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import java.util.List;
 
-/** «Giros»: no gate at all. A rotation is the same eight wires in another place, and a multiplexer picks the place. */
+/** «Rotations»: no gate at all. A rotation is the same eight wires in another place, and a multiplexer picks it. */
 final class RotationsSheet {
 
-    static final InnerSheet SHEET = new InnerSheet("sm83-giros", "Giros", new GridSize(20, 14), List.of(
+    static final InnerSheet SHEET = new InnerSheet("sm83-rotations", "Rotations", new GridSize(20, 14), List.of(
             PinSpec.input("B", 0, 3, 8), PinSpec.input("IR", 0, 7, 8), PinSpec.input("F", 0, 11, 4),
-            PinSpec.output("GIRO", 20, 3, 8), PinSpec.output("SALE", 20, 7)));
+            PinSpec.output("ROT", 20, 3, 8), PinSpec.output("COUT", 20, 7)));
 
     private static final int TOP_BIT_LANE = 20;
     private static final int BOTTOM_BIT_LANE = 22;
@@ -31,10 +31,10 @@ final class RotationsSheet {
     private final Component shiftedLeft = drawing.joiner(8, "1-7|0", 60, 10);
     private final Component shiftedRight = drawing.joiner(8, "0-6|7", 60, 38);
     private final Component swapped = drawing.joiner(8, "4-7|0-3", 60, 62);
-    private final Component entersBelow = drawing.mux(4, 1, 36, 14, "entra abajo");
-    private final Component entersAbove = drawing.mux(4, 1, 36, 42, "entra arriba");
-    private final Component turned = drawing.mux(8, 8, 90, 14, "cuál giro");
-    private final Component leaving = drawing.mux(8, 1, 90, 44, "qué sale");
+    private final Component entersBelow = drawing.mux(4, 1, 36, 14, "in at bottom");
+    private final Component entersAbove = drawing.mux(4, 1, 36, 42, "in at top");
+    private final Component turned = drawing.mux(8, 8, 90, 14, "which one");
+    private final Component leaving = drawing.mux(8, 1, 90, 44, "what leaves");
     private final End topBit = drawing.group(leftSource, "7");
     private final End bottomBit = drawing.group(rightSource, "0");
 
@@ -57,9 +57,10 @@ final class RotationsSheet {
         chooseTheRotation();
         chooseWhatLeaves();
         drawing.text(2, 92, """
-                A la izquierda (RLC, RL, SLA) cada bit sube un lugar, y a la derecha (RRC, RR, SRA, SRL) baja uno. SWAP
-                cambia de lugar las dos mitades. Solo hay que decidir qué bit entra en el lugar vacío: el que salió por
-                el otro lado, la bandera C, un 0, o el mismo bit 7 (SRA). El bit que sale va a la bandera C.""");
+                To the left (RLC, RL, SLA) each bit goes up one place, and to the right (RRC, RR, SRA, SRL) it goes
+                down one. SWAP exchanges the two halves. All that is left is which bit enters the empty place: the one
+                that left at the other side, the flag C, a 0, or bit 7 itself (SRA). The bit that leaves goes to the
+                flag C.""");
         return drawing.finish();
     }
 
@@ -97,7 +98,7 @@ final class RotationsSheet {
             drawing.wire(drawing.end(source, "bus"), drawing.end(turned, "D" + code),
                     code == 6 ? 82 : right ? 84 : 80);
         }
-        drawing.wire(drawing.end(turned, "Y"), drawing.pin(SHEET, "GIRO", 110, 18));
+        drawing.wire(drawing.end(turned, "Y"), drawing.pin(SHEET, "ROT", 110, 18));
     }
 
     private void chooseWhatLeaves() {
@@ -111,7 +112,7 @@ final class RotationsSheet {
                 drawing.wire(topBit, data, TOP_BIT_LANE, 73, 78);
             }
         }
-        drawing.wire(drawing.end(leaving, "Y"), drawing.pin(SHEET, "SALE", 110, 48));
+        drawing.wire(drawing.end(leaving, "Y"), drawing.pin(SHEET, "COUT", 110, 48));
     }
 
     static DefinitionBundle bundle() {

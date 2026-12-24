@@ -19,12 +19,12 @@ class AluInnerSheetsTest {
     private static final int MOST_PARTS = 25;
 
     static Stream<Named<Supplier<CircuitBuilder>>> sheets() {
-        return Stream.of(Named.of("ALU", AluSheet::body), Named.of("Operandos", OperandsSheet::body),
-                Named.of("Corrección DAA", DecimalCorrectionSheet::body),
-                Named.of("Qué operación", OperationSheet::body), Named.of("Ocho bits", EightBitsSheet::body),
-                Named.of("Un bit", OneBitSheet::body), Named.of("Giros", RotationsSheet::body),
-                Named.of("Bits", BitsSheet::body), Named.of("Acarreos", CarriesSheet::body),
-                Named.of("Banderas", FlagsSheet::body));
+        return Stream.of(Named.of("ALU", AluSheet::body), Named.of("Operands", OperandsSheet::body),
+                Named.of("DAA correction", DecimalCorrectionSheet::body),
+                Named.of("Which operation", OperationSheet::body), Named.of("Eight bits", EightBitsSheet::body),
+                Named.of("One bit", OneBitSheet::body), Named.of("Rotations", RotationsSheet::body),
+                Named.of("Bits", BitsSheet::body), Named.of("Carries", CarriesSheet::body),
+                Named.of("Flags", FlagsSheet::body));
     }
 
     @ParameterizedTest

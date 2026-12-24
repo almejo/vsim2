@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import cl.almejo.vsim.core.bundled.ExampleChecks;
 import org.junit.jupiter.api.Test;
 
-/** «Un bit» alone, over all its inputs. */
+/** «One bit» alone, over all its inputs. */
 class OneBitSheetTest {
 
     private static final int INPUT_BITS = 6;
@@ -24,8 +24,8 @@ class OneBitSheetTest {
             int subtract = inputs >> 2 & 1;
             int carryIn = inputs >> 3 & 1;
             OneBitSheet.Choice choice = OneBitSheet.Choice.values()[inputs >> 4];
-            bench.set("A", left).set("B", right).set("RESTA", subtract).set("ENTRA", carryIn)
-                    .set("ELIGE", choice.ordinal()).settle();
+            bench.set("A", left).set("B", right).set("SUB", subtract).set("CIN", carryIn)
+                    .set("PICK", choice.ordinal()).settle();
             int operand = subtract == 1 ? 1 - right : right;
             int total = left + operand + carryIn;
             int expected = switch (choice) {
@@ -36,7 +36,7 @@ class OneBitSheetTest {
             };
             assertThat(bench.output("RES")).as("%s of inputs %s", choice, Integer.toBinaryString(inputs))
                     .isEqualTo(expected);
-            assertThat(bench.output("SALE")).as("carry of inputs %s", Integer.toBinaryString(inputs))
+            assertThat(bench.output("COUT")).as("carry of inputs %s", Integer.toBinaryString(inputs))
                     .isEqualTo(total / 2);
         }
     }

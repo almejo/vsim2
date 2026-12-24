@@ -38,19 +38,19 @@ final class BitsSheet {
         End mask = drawMask(drawing, drawing.group(opcode, "3-5"));
 
         End operand = drawing.pin(SHEET, "B", 4, 40);
-        Component look = drawing.part(AND, 66, 20, BYTE, "BIT: lo mira");
+        Component look = drawing.part(AND, 66, 20, BYTE, "BIT: looks");
         drawing.wire(operand, drawing.end(look, "in0"), OPERAND_LANE);
         drawing.wire(mask, drawing.end(look, "in1"), MASK_LANE);
         Component others = drawing.part(BUFFER, 56, 32, Map.of(WIDTH, 8, NEGATE, true), "");
         drawing.wire(mask, drawing.end(others, "in"), MASK_LANE);
-        Component clear = drawing.part(AND, 66, 30, BYTE, "RES: lo apaga");
+        Component clear = drawing.part(AND, 66, 30, BYTE, "RES: clears");
         drawing.wire(operand, drawing.end(clear, "in0"), OPERAND_LANE);
         drawing.wire(drawing.end(others, "out"), drawing.end(clear, "in1"));
-        Component set = drawing.part(OR, 66, 40, BYTE, "SET: lo prende");
+        Component set = drawing.part(OR, 66, 40, BYTE, "SET: sets");
         drawing.wire(operand, drawing.end(set, "in0"));
         drawing.wire(mask, drawing.end(set, "in1"), MASK_LANE);
 
-        Component chosen = drawing.mux(4, 8, 90, 20, "cuál");
+        Component chosen = drawing.mux(4, 8, 90, 20, "which");
         drawing.wire(drawing.end(set, "out"), drawing.end(chosen, "D0"), 84);
         drawing.wire(drawing.end(look, "out"), drawing.end(chosen, "D1"), 80);
         drawing.wire(drawing.end(clear, "out"), drawing.end(chosen, "D2"), 82);
@@ -58,14 +58,14 @@ final class BitsSheet {
         drawing.wire(drawing.group(opcode, "6-7"), drawing.end(chosen, "S"), 16, 50);
         drawing.wire(drawing.end(chosen, "Y"), drawing.pin(SHEET, "BITS", 106, 24));
         drawing.text(2, 55, """
-                Los bits 5 a 3 de la instrucción dicen cuál bit, y la máscara tiene un solo 1, justo ahí. Con Y queda
-                solo ese bit (si da 0, la bandera Z se prende); con la máscara al revés, todos menos ese; con O, todos
-                y ese en 1. Los bits 7 y 6 dicen cuál de las tres: 1 BIT, 2 RES, 3 SET.""");
+                Bits 5 to 3 of the instruction say which bit, and the mask has a single 1, right there. With AND only
+                that bit stays (if it is 0, the flag Z turns on); with the mask inverted, all but that one; with OR,
+                all of them and that one at 1. Bits 7 and 6 say which of the three: 1 BIT, 2 RES, 3 SET.""");
         return drawing.finish();
     }
 
     private static End drawMask(SheetDrawing drawing, End bitNumber) {
-        Component decoder = drawing.part(DECODER, 20, 8, Map.of("inputBits", 3), "cuál bit");
+        Component decoder = drawing.part(DECODER, 20, 8, Map.of("inputBits", 3), "which bit");
         drawing.wire(bitNumber, drawing.end(decoder, "A"));
         Component mask = drawing.joiner(8, "", 40, 13);
         for (int bit = 0; bit < MASK_LANES.length; bit++) {

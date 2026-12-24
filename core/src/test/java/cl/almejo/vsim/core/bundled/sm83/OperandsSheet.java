@@ -11,14 +11,14 @@ import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import java.util.List;
 
-/** «Operandos»: what enters the ALU as a and as b, as two fields of the microcode say. */
+/** «Operands»: what enters the ALU as a and as b, as two fields of the microcode say. */
 final class OperandsSheet {
 
-    static final InnerSheet SHEET = new InnerSheet("sm83-operandos", "Operandos", new GridSize(20, 50), List.of(
-            PinSpec.input("DATO", 0, 3, 8), PinSpec.input("Z", 0, 7, 8), PinSpec.input("R", 0, 11, 8),
-            PinSpec.input("R2", 0, 15, 8), PinSpec.input("PAR", 0, 19, 16), PinSpec.input("HL", 0, 23, 16),
-            PinSpec.input("PC", 0, 27, 16), PinSpec.input("SP", 0, 31, 16), PinSpec.input("ACUM", 0, 35, 8),
-            PinSpec.input("CALCULA", 0, 39, MicroField.HALF_WIDTH), PinSpec.input("CORRECCION", 0, 47, 8),
+    static final InnerSheet SHEET = new InnerSheet("sm83-operands", "Operands", new GridSize(20, 50), List.of(
+            PinSpec.input("DATA", 0, 3, 8), PinSpec.input("Z", 0, 7, 8), PinSpec.input("R", 0, 11, 8),
+            PinSpec.input("R2", 0, 15, 8), PinSpec.input("PAIR", 0, 19, 16), PinSpec.input("HL", 0, 23, 16),
+            PinSpec.input("PC", 0, 27, 16), PinSpec.input("SP", 0, 31, 16), PinSpec.input("ACC", 0, 35, 8),
+            PinSpec.input("COMPUTE", 0, 39, MicroField.HALF_WIDTH), PinSpec.input("FIX", 0, 47, 8),
             PinSpec.output("A", 20, 3, 8), PinSpec.output("B", 20, 7, 8)));
 
     private static final String LOW = "0-7";
@@ -30,7 +30,7 @@ final class OperandsSheet {
     private static final int SOURCE_LANE = 55;
 
     private final SheetDrawing drawing = new SheetDrawing(SHEET.title());
-    private final End accumulator = drawing.pin(SHEET, "ACUM", 4, 25);
+    private final End accumulator = drawing.pin(SHEET, "ACC", 4, 25);
     private final Component fields = drawing.splitter(MicroField.HALF_WIDTH,
             SheetDrawing.bitsOf(MicroField.OPERAND_A) + "|" + SheetDrawing.bitsOf(MicroField.OPERAND_B), 8, 84);
 
@@ -42,12 +42,12 @@ final class OperandsSheet {
     }
 
     private CircuitBuilder draw() {
-        drawing.wire(drawing.pin(SHEET, "CALCULA", 4, 84), drawing.end(fields, "bus"));
+        drawing.wire(drawing.pin(SHEET, "COMPUTE", 4, 84), drawing.end(fields, "bus"));
         chooseB();
         chooseA();
         drawing.text(2, 96, """
-                Lo que se lee de la memoria también pasa por la ALU, como 0 + dato: así todo lo que llega a un registro
-                de 8 bits viene siempre del mismo lugar. b tiene diez fuentes, así que se elige en dos pasos.""");
+                What is read from memory also goes through the ALU, as 0 + data: so everything that reaches an 8-bit
+                register always comes from the same place. b has ten sources, so it is picked in two steps.""");
         return drawing.finish();
     }
 
@@ -59,21 +59,21 @@ final class OperandsSheet {
     }
 
     private void chooseB() {
-        Component first = drawing.mux(8, 8, 60, 6, "fuentes de b");
-        drawing.wire(drawing.pin(SHEET, "DATO", 4, 9), drawing.data(first, OperandB.DATA));
+        Component first = drawing.mux(8, 8, 60, 6, "sources of b");
+        drawing.wire(drawing.pin(SHEET, "DATA", 4, 9), drawing.data(first, OperandB.DATA));
         drawing.wire(drawing.pin(SHEET, "Z", 4, 13), drawing.data(first, OperandB.LATCH), 38);
         drawing.wire(drawing.pin(SHEET, "R", 4, 17), drawing.data(first, OperandB.REGISTER_LOW), 40);
         drawing.wire(drawing.pin(SHEET, "R2", 4, 21), drawing.data(first, OperandB.REGISTER_MIDDLE), 42);
         drawing.wire(accumulator, drawing.data(first, OperandB.ACCUMULATOR), 44);
-        Component pair = halves("PAR", LOW + "|" + HIGH, 30);
+        Component pair = halves("PAIR", LOW + "|" + HIGH, 30);
         drawing.wire(drawing.group(pair, LOW), drawing.data(first, OperandB.PAIR_LOW), 46);
         drawing.wire(drawing.group(pair, HIGH), drawing.data(first, OperandB.PAIR_HIGH), 48);
         Component programCounter = halves("PC", LOW + "|" + HIGH, 36);
         drawing.wire(drawing.group(programCounter, LOW), drawing.data(first, OperandB.PROGRAM_COUNTER_LOW), 50);
 
-        Component last = drawing.mux(2, 8, 60, 36, "las otras dos");
+        Component last = drawing.mux(2, 8, 60, 36, "the other two");
         drawing.wire(drawing.group(programCounter, HIGH), lastSource(last, OperandB.PROGRAM_COUNTER_HIGH));
-        drawing.wire(drawing.pin(SHEET, "CORRECCION", 4, 43), lastSource(last, OperandB.DECIMAL_CORRECTION), 40);
+        drawing.wire(drawing.pin(SHEET, "FIX", 4, 43), lastSource(last, OperandB.DECIMAL_CORRECTION), 40);
         Component chosen = drawing.mux(2, 8, 80, 7, "b");
         drawing.wire(drawing.end(first, "Y"), drawing.end(chosen, "D0"));
         drawing.wire(drawing.end(last, "Y"), drawing.end(chosen, "D1"), 74);

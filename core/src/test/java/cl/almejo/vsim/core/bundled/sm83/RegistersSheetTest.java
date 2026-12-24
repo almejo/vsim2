@@ -13,7 +13,7 @@ import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** «Registros» against a plain-Java model of the fields of the word. */
+/** «Registers» against a plain-Java model of the fields of the word. */
 class RegistersSheetTest {
 
     private static final int ACCUMULATOR = 7;

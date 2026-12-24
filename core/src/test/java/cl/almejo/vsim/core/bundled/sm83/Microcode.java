@@ -71,10 +71,10 @@ final class Microcode {
         addHighPageAndDirect();
         addStackAndJumps();
         addPrefixed();
-        INTERRUPT = add("Interrupción", NO_PAGE, "", MicroRow.of(Effect.ACKNOWLEDGE), IDLE,
+        INTERRUPT = add("Interrupt", NO_PAGE, "", MicroRow.of(Effect.ACKNOWLEDGE), IDLE,
                 PUSH_PROGRAM_COUNTER_HIGH, PUSH_PROGRAM_COUNTER_LOW, MicroRow.of(ProgramCounter.INTERRUPT, Next.END));
-        WAIT = add("Espera (HALT, STOP)", NO_PAGE, "", MicroRow.of(Next.END));
-        ILLEGAL = add("Instrucción ilegal", NO_PAGE, "", MicroRow.of(Effect.ILLEGAL, Next.STAY));
+        WAIT = add("Wait (HALT, STOP)", NO_PAGE, "", MicroRow.of(Next.END));
+        ILLEGAL = add("Illegal instruction", NO_PAGE, "", MicroRow.of(Effect.ILLEGAL, Next.STAY));
     }
 
     /**
@@ -204,7 +204,7 @@ final class Microcode {
         base("HALT", "01110110", whole(Effect.HALT));
         base("DI", "11110011", whole(Effect.DISABLE_INTERRUPTS));
         base("EI", "11111011", whole(Effect.ENABLE_INTERRUPTS_LATER));
-        base("Prefijo CB", "11001011", MicroRow.of(Next.PREFIXED_FETCH));
+        base("CB prefix", "11001011", MicroRow.of(Next.PREFIXED_FETCH));
     }
 
     private static void addSixteenBits() {
@@ -307,9 +307,9 @@ final class Microcode {
         MicroRow readLatch = READ_HL.with(LatchStore.LOW);
         MicroRow changeMemory = end(WRITE_HL, OperandB.LATCH);
         MicroRow changeRegister = whole(OperandB.REGISTER_LOW, ByteStore.REGISTER_LOW);
-        prefixed("Giros y SWAP (HL)", "00ooo110", IDLE, readLatch,
+        prefixed("Rotations, SWAP (HL)", "00ooo110", IDLE, readLatch,
                 flags(changeMemory.with(Operation.ROTATE), "*00*"));
-        prefixed("Giros y SWAP r", "00ooosss", flags(changeRegister.with(Operation.ROTATE), "*00*"));
+        prefixed("Rotations, SWAP r", "00ooosss", flags(changeRegister.with(Operation.ROTATE), "*00*"));
         prefixed("BIT b,(HL)", "01bbb110", IDLE, flags(end(READ_HL, Operation.BITS), "*01-"));
         prefixed("BIT b,r", "01bbbsss", flags(whole(OperandB.REGISTER_LOW, Operation.BITS), "*01-"));
         prefixed("RES / SET b,(HL)", "1obbb110", IDLE, readLatch, changeMemory.with(Operation.BITS));

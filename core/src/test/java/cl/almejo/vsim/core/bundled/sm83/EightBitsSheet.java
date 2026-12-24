@@ -10,13 +10,13 @@ import cl.almejo.vsim.core.library.DefinitionBundle;
 import java.util.ArrayList;
 import java.util.List;
 
-/** «8 veces Un bit»: the only adder of the ALU, eight {@link OneBitSheet} in a column with the carry going down. */
+/** «8 times One bit»: the only adder of the ALU, eight {@link OneBitSheet} in a column with the carry going down. */
 final class EightBitsSheet {
 
-    static final InnerSheet SHEET = new InnerSheet("sm83-ocho-bits", "Ocho bits", new GridSize(20, 22), List.of(
-            PinSpec.input("A", 0, 3, 8), PinSpec.input("B", 0, 7, 8), PinSpec.input("RESTA", 0, 11),
-            PinSpec.input("ENTRA", 0, 15), PinSpec.input("ELIGE", 0, 19, 2),
-            PinSpec.output("RES", 20, 3, 8), PinSpec.output("SALE3", 20, 11), PinSpec.output("SALE7", 20, 15)));
+    static final InnerSheet SHEET = new InnerSheet("sm83-eight-bits", "Eight bits", new GridSize(20, 22), List.of(
+            PinSpec.input("A", 0, 3, 8), PinSpec.input("B", 0, 7, 8), PinSpec.input("SUB", 0, 11),
+            PinSpec.input("CIN", 0, 15), PinSpec.input("PICK", 0, 19, 2),
+            PinSpec.output("RES", 20, 3, 8), PinSpec.output("COUT3", 20, 11), PinSpec.output("COUT7", 20, 15)));
 
     private static final int BITS = 8;
     /** The bit whose carry is the half carry. */
@@ -45,8 +45,8 @@ final class EightBitsSheet {
         joinControls(drawing, bits);
         joinCarries(drawing, bits);
         drawing.text(2, LAST_ROW + 28, """
-                El acarreo baja de un bit al siguiente, como al sumar a mano. El que sale del bit 3 es el medio acarreo
-                (la bandera H), y el que sale del bit 7 es el acarreo (la bandera C).""");
+                The carry goes down from one bit to the next, as when adding by hand. The one that leaves bit 3 is the
+                half carry (the flag H), and the one that leaves bit 7 is the carry (the flag C).""");
         return drawing.finish();
     }
 
@@ -66,26 +66,26 @@ final class EightBitsSheet {
     }
 
     private static void joinControls(SheetDrawing drawing, List<Component> bits) {
-        End subtract = drawing.pin(SHEET, "RESTA", 4, LAST_ROW + 6);
-        End choice = drawing.pin(SHEET, "ELIGE", 4, LAST_ROW + 14);
+        End subtract = drawing.pin(SHEET, "SUB", 4, LAST_ROW + 6);
+        End choice = drawing.pin(SHEET, "PICK", 4, LAST_ROW + 14);
         for (Component bit : bits) {
-            drawing.wire(subtract, drawing.end(bit, "RESTA"), 38);
-            drawing.wire(choice, drawing.end(bit, "ELIGE"), 40);
+            drawing.wire(subtract, drawing.end(bit, "SUB"), 38);
+            drawing.wire(choice, drawing.end(bit, "PICK"), 40);
         }
     }
 
     private static void joinCarries(SheetDrawing drawing, List<Component> bits) {
-        End carry = drawing.pin(SHEET, "ENTRA", 4, 2);
+        End carry = drawing.pin(SHEET, "CIN", 4, 2);
         for (int bit = 0; bit < BITS; bit++) {
-            drawing.wire(carry, drawing.end(bits.get(bit), "ENTRA"));
-            carry = drawing.end(bits.get(bit), "SALE");
+            drawing.wire(carry, drawing.end(bits.get(bit), "CIN"));
+            carry = drawing.end(bits.get(bit), "COUT");
             if (bit == TOP_OF_LOW_DIGIT) {
                 int row = FIRST_ROW + (bit + 1) * PITCH - 2;
-                drawing.wireDown(carry, drawing.pin(SHEET, "SALE3", OUTPUT_COLUMN, row), row);
+                drawing.wireDown(carry, drawing.pin(SHEET, "COUT3", OUTPUT_COLUMN, row), row);
             }
         }
         int row = LAST_ROW + PITCH;
-        drawing.wireDown(carry, drawing.pin(SHEET, "SALE7", OUTPUT_COLUMN, row), row);
+        drawing.wireDown(carry, drawing.pin(SHEET, "COUT7", OUTPUT_COLUMN, row), row);
     }
 
     static DefinitionBundle bundle() {

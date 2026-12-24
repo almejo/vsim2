@@ -18,16 +18,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * «Qué operación»: turns the field of the microcode, and the opcode when the field leaves it to it, into the orders of
- * the eight bits: whether b is inverted, what carry enters and which gate answers.
+ * «Which operation»: turns the field of the microcode, and the opcode when the field leaves it to it, into the orders
+ * of the eight bits: whether b is inverted, what carry enters and which gate answers.
  */
 final class OperationSheet {
 
-    static final InnerSheet SHEET = new InnerSheet("sm83-que-operacion", "Qué operación", new GridSize(20, 18), List.of(
-            PinSpec.input("CALCULA", 0, 3, MicroField.HALF_WIDTH), PinSpec.input("IR", 0, 7, 8),
-            PinSpec.input("F", 0, 11, 4), PinSpec.input("GUARDADO", 0, 15),
-            PinSpec.output("RESTA", 20, 3), PinSpec.output("ENTRA", 20, 7), PinSpec.output("ELIGE", 20, 11, 2),
-            PinSpec.output("OPERACION", 20, 15, MicroField.OPERATION.width())));
+    static final InnerSheet SHEET = new InnerSheet("sm83-which-operation", "Which operation", new GridSize(20, 18),
+            List.of(PinSpec.input("COMPUTE", 0, 3, MicroField.HALF_WIDTH), PinSpec.input("IR", 0, 7, 8),
+            PinSpec.input("F", 0, 11, 4), PinSpec.input("KEPT", 0, 15),
+            PinSpec.output("SUB", 20, 3), PinSpec.output("CIN", 20, 7), PinSpec.output("PICK", 20, 11, 2),
+            PinSpec.output("OP", 20, 15, MicroField.OPERATION.width())));
 
     private static final int BIT0_LANE = 18;
     private static final int BIT1_LANE = 16;
@@ -42,9 +42,9 @@ final class OperationSheet {
     /** Bits 3, 4 and 5 of the opcode: which of the eight operations. */
     private final Component opcode = drawing.splitter(8, "3|4|5", 10, 10);
     private final Component flags = drawing.splitter(4, "0|2", 8, 27);
-    private final Component subtracts = drawing.mux(8, 1, MUX_COLUMN, 4, "¿da vuelta b?");
-    private final Component carryIn = drawing.mux(8, 1, MUX_COLUMN, 34, "qué entra");
-    private final Component choice = drawing.mux(8, 2, MUX_COLUMN, 64, "qué compuerta");
+    private final Component subtracts = drawing.mux(8, 1, MUX_COLUMN, 4, "invert b?");
+    private final Component carryIn = drawing.mux(8, 1, MUX_COLUMN, 34, "carry in");
+    private final Component choice = drawing.mux(8, 2, MUX_COLUMN, 64, "which gate");
 
     private OperationSheet() {
     }
@@ -60,24 +60,25 @@ final class OperationSheet {
         fixedOrders();
         ordersOfArithmetic();
         ordersOfLogic();
-        drawing.wire(drawing.end(subtracts, "Y"), drawing.pin(SHEET, "RESTA", OUTPUT_COLUMN, 8));
-        drawing.wire(drawing.end(carryIn, "Y"), drawing.pin(SHEET, "ENTRA", OUTPUT_COLUMN, 38));
-        drawing.wire(drawing.end(choice, "Y"), drawing.pin(SHEET, "ELIGE", OUTPUT_COLUMN, 68));
+        drawing.wire(drawing.end(subtracts, "Y"), drawing.pin(SHEET, "SUB", OUTPUT_COLUMN, 8));
+        drawing.wire(drawing.end(carryIn, "Y"), drawing.pin(SHEET, "CIN", OUTPUT_COLUMN, 38));
+        drawing.wire(drawing.end(choice, "Y"), drawing.pin(SHEET, "PICK", OUTPUT_COLUMN, 68));
         drawing.text(2, 94, """
-                Cada entrada de un selector es una operación del microcódigo: a + b, a + b + 1, con el acarreo guardado,
-                XOR, DAA, la de la instrucción, giros y bits. En la sexta deciden los bits 5 a 3 de la instrucción:
-                ADD ADC SUB SBC Y XOR O CP. Restar es sumar b al revés más 1; SBC y ADC usan la bandera C.""");
+                Each input of a selector is an operation of the microcode: a + b, a + b + 1, with the kept carry, XOR,
+                DAA, the one of the instruction, rotations and bits. In the sixth, bits 5 to 3 of the instruction
+                decide: ADD ADC SUB SBC AND XOR OR CP. To subtract is to add b inverted plus 1; SBC and ADC use the
+                flag C.""");
         return drawing.finish();
     }
 
     private void selectByOperation() {
         Component fields = drawing.splitter(MicroField.HALF_WIDTH, SheetDrawing.bitsOf(MicroField.OPERATION), 8, 88);
-        drawing.wire(drawing.pin(SHEET, "CALCULA", 4, 88), drawing.end(fields, "bus"));
+        drawing.wire(drawing.pin(SHEET, "COMPUTE", 4, 88), drawing.end(fields, "bus"));
         End operation = drawing.group(fields, SheetDrawing.bitsOf(MicroField.OPERATION));
         drawing.wire(operation, drawing.end(choice, "S"));
         drawing.wire(operation, drawing.end(carryIn, "S"), OPERATION_LANE, 57);
         drawing.wire(operation, drawing.end(subtracts, "S"), OPERATION_LANE, 27);
-        drawing.wire(operation, drawing.pin(SHEET, "OPERACION", OUTPUT_COLUMN, 89));
+        drawing.wire(operation, drawing.pin(SHEET, "OP", OUTPUT_COLUMN, 89));
     }
 
     /** What does not depend on the opcode: constants, the kept carry, and N for DAA. */
@@ -88,7 +89,7 @@ final class OperationSheet {
         zeros(choice, 67, 2, Operation.ADD, Operation.ADD_ONE, Operation.ADD_KEPT_CARRY, Operation.DECIMAL,
                 Operation.ROTATE, Operation.BITS);
         drawing.wire(drawing.constant("1", 1, 54, 39), drawing.data(carryIn, Operation.ADD_ONE));
-        drawing.wire(drawing.pin(SHEET, "GUARDADO", 4, 41), drawing.data(carryIn, Operation.ADD_KEPT_CARRY));
+        drawing.wire(drawing.pin(SHEET, "KEPT", 4, 41), drawing.data(carryIn, Operation.ADD_KEPT_CARRY));
         drawing.wire(drawing.constant(String.valueOf(OneBitSheet.Choice.XOR.ordinal()), 2, 54, 73),
                 drawing.data(choice, Operation.XOR));
         End subtractFlag = drawing.group(flags, "2");
@@ -111,10 +112,10 @@ final class OperationSheet {
         Component candidate = drawing.part(OR, 34, 14, Map.of(), "");
         drawing.wire(bit0, drawing.end(candidate, "in0"), BIT0_LANE);
         drawing.wire(drawing.end(notLogic, "out"), drawing.end(candidate, "in1"));
-        Component subtraction = drawing.part(AND, 42, 12, Map.of(), "¿resta?");
+        Component subtraction = drawing.part(AND, 42, 12, Map.of(), "subtract?");
         drawing.wire(drawing.group(opcode, "4"), drawing.end(subtraction, "in0"));
         drawing.wire(drawing.end(candidate, "out"), drawing.end(subtraction, "in1"));
-        Component usesCarry = drawing.part(AND, 34, 24, Map.of(GATE_INPUTS, 3), "usa C");
+        Component usesCarry = drawing.part(AND, 34, 24, Map.of(GATE_INPUTS, 3), "uses C");
         drawing.wire(bit0, drawing.end(usesCarry, "in0"), BIT0_LANE);
         drawing.wire(drawing.end(notLogic, "out"), drawing.end(usesCarry, "in1"), 30);
         drawing.wire(drawing.group(flags, "0"), drawing.end(usesCarry, "in2"));

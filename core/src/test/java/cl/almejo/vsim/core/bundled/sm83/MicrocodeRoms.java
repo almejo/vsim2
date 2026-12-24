@@ -16,12 +16,12 @@ final class MicrocodeRoms {
 
     private static final int OPCODES = 256;
     /** The line of a row that only fetches, or only waits. */
-    private static final String NOTHING_SAID = "sin señales";
+    private static final String NOTHING_SAID = "no signals";
 
     private MicrocodeRoms() {
     }
 
-    /** «Mapa»: at each opcode (plus 256 after CB), the first row of its instruction. */
+    /** «Map»: at each opcode (plus 256 after CB), the first row of its instruction. */
     static MemoryContents map() {
         MemoryContents contents = MemoryContents.empty();
         for (int address = 0; address < MAP_WORDS; address++) {
@@ -30,12 +30,12 @@ final class MicrocodeRoms {
         return contents;
     }
 
-    /** «Calcula»: the first half of each row's word ({@link MicroField#isInFirstHalf}). */
+    /** «Compute»: the first half of each row's word ({@link MicroField#isInFirstHalf}). */
     static MemoryContents compute() {
         return half(0);
     }
 
-    /** «Guarda»: the second half of each row's word. */
+    /** «Store»: the second half of each row's word. */
     static MemoryContents store() {
         return half(MicroField.HALF_WIDTH);
     }
@@ -50,9 +50,9 @@ final class MicrocodeRoms {
         return contents;
     }
 
-    /** The table for people, in Spanish: a heading and one line per row. */
+    /** The table for people: a heading and one line per row. */
     static String table() {
-        StringBuilder text = new StringBuilder("Fila  Ciclo  Instrucción          Código    Señales\n");
+        StringBuilder text = new StringBuilder("Row   Cycle  Instruction          Opcode    Signals\n");
         for (Microcode.Family family : Microcode.families()) {
             for (int index = 0; index < family.rows().size(); index++) {
                 String said = family.rows().get(index).text();

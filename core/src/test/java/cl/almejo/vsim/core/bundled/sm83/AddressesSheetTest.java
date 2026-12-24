@@ -18,7 +18,7 @@ import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** «Direcciones» against a plain-Java model of the fields of the word. */
+/** «Addresses» against a plain-Java model of the fields of the word. */
 class AddressesSheetTest {
 
     private static final int WORD = 0xFFFF;

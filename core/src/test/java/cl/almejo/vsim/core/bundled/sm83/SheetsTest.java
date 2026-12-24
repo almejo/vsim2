@@ -55,7 +55,7 @@ class SheetsTest {
     /** The whole component compiles and runs without a problem in the engine, even while its sheets are empty. */
     @Test
     void theCpuCanBePlacedAndSimulated() {
-        CircuitBuilder builder = new CircuitBuilder("prueba");
+        CircuitBuilder builder = new CircuitBuilder("test");
         DefinitionBundle bundle = PartsCpu.bundle();
         bundle.all().forEach(builder::define);
         builder.placeByBox(SubcircuitTypes.typeIdOf(bundle.root().id()), 0, 0, Rotation.R0, Map.of(), "CPU");

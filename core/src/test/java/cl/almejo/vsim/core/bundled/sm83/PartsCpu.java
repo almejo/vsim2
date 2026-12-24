@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * «CPU de piezas»: the SM83 made of VSim's own parts, a component that takes the place of the «Núcleo Game Boy (SM83)»
- * on the same wires. Its sheet joins the six inner ones by tunnels with the names of {@link Net}.
+ * «CPU made of parts»: the SM83 made of VSim's own parts, a component that takes the place of the «Núcleo Game Boy
+ * (SM83)» on the same wires. Its sheet joins the six inner ones by tunnels with the names of {@link Net}.
  */
 final class PartsCpu {
 
@@ -111,7 +111,7 @@ final class PartsCpu {
     private static CircuitBuilder emptyBody(Sheet sheet) {
         CircuitBuilder builder = new CircuitBuilder(sheet.title());
         addPins(builder, sheet, false);
-        builder.text(0, -4, sheet.title() + ": en construcción");
+        builder.text(0, -4, sheet.title() + ": not drawn yet");
         return builder;
     }
 
@@ -119,10 +119,10 @@ final class PartsCpu {
     private static DefinitionBundle emptyControl() {
         CircuitBuilder builder = emptyBody(Sheet.CONTROL);
         int top = PIN_ROWS * (Sheet.CONTROL.inputs().size() + 1);
-        rom(builder, 0, top, "Mapa", MicrocodeRoms.MAP_WORDS, Net.OPCODE.width(), MicrocodeRoms.map());
-        rom(builder, FIRST_COLUMN, top, "Calcula", MicrocodeRoms.MICROCODE_WORDS, Net.COMPUTE.width(),
+        rom(builder, 0, top, "Map", MicrocodeRoms.MAP_WORDS, Net.OPCODE.width(), MicrocodeRoms.map());
+        rom(builder, FIRST_COLUMN, top, "Compute", MicrocodeRoms.MICROCODE_WORDS, Net.COMPUTE.width(),
                 MicrocodeRoms.compute());
-        rom(builder, 2 * FIRST_COLUMN, top, "Guarda", MicrocodeRoms.MICROCODE_WORDS, Net.STORE.width(),
+        rom(builder, 2 * FIRST_COLUMN, top, "Store", MicrocodeRoms.MICROCODE_WORDS, Net.STORE.width(),
                 MicrocodeRoms.store());
         return Sheet.CONTROL.define(builder);
     }

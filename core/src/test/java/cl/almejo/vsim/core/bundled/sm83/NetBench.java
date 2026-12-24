@@ -41,9 +41,9 @@ final class NetBench {
 
     /** The sheet as a component, placed alone, with everything it is made of. */
     static void place(DefinitionBundle bundle) {
-        CircuitBuilder builder = new CircuitBuilder("prueba");
+        CircuitBuilder builder = new CircuitBuilder("test");
         bundle.all().forEach(builder::define);
-        builder.placeByBox(SubcircuitTypes.typeIdOf(bundle.root().id()), 0, 0, Rotation.R0, Map.of(), "hoja");
+        builder.placeByBox(SubcircuitTypes.typeIdOf(bundle.root().id()), 0, 0, Rotation.R0, Map.of(), "sheet");
         new ExampleSimulation(builder, Map.of()).settle();
     }
 

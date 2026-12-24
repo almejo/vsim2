@@ -1,7 +1,7 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 /**
- * The signals that travel between the sheets of the CPU, with the name of their pins and tunnels (in Spanish: it is
+ * The signals that travel between the sheets of the CPU, with the name of their pins and tunnels (in English: it is
  * part of the circuit). A sheet's pin of a signal always has this name and this width. Everything not said otherwise
  * is about the cycle being announced, the one the next rising edge of CLK will finish.
  */
@@ -16,27 +16,27 @@ enum Net {
     DMA("DMA", 1),
 
     /** The first half of the microcode's word for this cycle ({@link MicroField#isInFirstHalf}): access and ALU. */
-    COMPUTE("CALCULA", MicroField.HALF_WIDTH),
+    COMPUTE("COMPUTE", MicroField.HALF_WIDTH),
     /** The second half: what is stored, the flags, what comes next and the effect. */
-    STORE("GUARDA", MicroField.HALF_WIDTH),
+    STORE("STORE", MicroField.HALF_WIDTH),
     /** The opcode: while {@link #FETCHING}, DATO itself; after it, the one kept. */
     OPCODE("IR", 8),
     /** 1 in a cycle that reads an opcode, the second one of CB too. It forces PC on the address, a read and PC + 1. */
-    FETCHING("BUSCA", 1),
+    FETCHING("FETCH", 1),
 
     /** What the cycle read: DI, or the high RAM or IE inside, or FF when nobody answers or the bus is not ours. */
-    DATA("DATO", 8),
+    DATA("DATA", 8),
     /** The low five bits of IE (FFFF). */
     INTERRUPT_ENABLE("IE", 5),
 
     /** The ALU's result: for the registers, Z, W and DO. */
     RESULT("RES", 8),
     /** The raw carry out of bit 7 of the ALU, for the low half of ADD HL,rr. */
-    CARRY("ACARREO", 1),
+    CARRY("CARRY", 1),
     /** The whole new F, Z N H C from bit 3 to bit 0; equal to F where the row keeps it. */
-    NEW_FLAGS("BANDERAS", 4),
+    NEW_FLAGS("FLAGS", 4),
 
-    ACCUMULATOR("ACUM", 8),
+    ACCUMULATOR("ACC", 8),
     /** Z N H C, from bit 3 to bit 0. */
     FLAGS("F", 4),
     /** The register of bits 2–0 of the opcode; 0 for code 6. */
@@ -44,7 +44,7 @@ enum Net {
     /** The register of bits 5–3 of the opcode; 0 for code 6. */
     REGISTER_MIDDLE("R2", 8),
     /** The pair the row selects: rr, rr with AF, HL or SP. */
-    PAIR("PAR", 16),
+    PAIR("PAIR", 16),
     PAIR_HL("HL", 16),
     /** Register C, for FF00 + C. */
     REGISTER_C("C", 8),
@@ -54,16 +54,16 @@ enum Net {
     /** The low latch. */
     LATCH("Z", 8),
     /** The carry kept when Z took the ALU's result. */
-    KEPT_CARRY("GUARDADO", 1),
+    KEPT_CARRY("KEPT", 1),
     /** The 16-bit adder. */
-    SUM("SUMA", 16),
+    SUM("SUM", 16),
     /** The address of the cycle, before the tri-states: the last one again when there is no access. */
-    ADDRESS("DIR", 16),
+    ADDRESS("ADDR", 16),
 
     /** An interrupt can start: IME is 1 and somebody asks (IRQ taken at the edge, AND IE). */
-    INTERRUPT_READY("PIDE", 1),
+    INTERRUPT_READY("IRQ_NOW", 1),
     /** This fetch does not add one to PC: the HALT bug, or a HALT right after EI with a request waiting. */
-    HOLD("RETIENE", 1),
+    HOLD("HOLD", 1),
     /** 40, 48, 50, 58 or 60: where the interrupt being served jumps. */
     VECTOR("VECTOR", 8),
 

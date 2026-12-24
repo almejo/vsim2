@@ -11,6 +11,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -19,6 +20,11 @@ import java.util.Map;
  * source is only read.
  */
 final class PartsCpuFile {
+
+    /** The labels of the circuit the CPU goes into, as this example says them. */
+    private static final Map<String, String> ENGLISH_LABELS = Map.of("Reloj", "Clock", "Reinicio", "Reset",
+            "Sistema", "System", "Pantalla", "Screen", "Control", "Game pad", "RAM de trabajo", "Work RAM",
+            "Sonido", "Sound", "Cartucho", "Cartridge");
 
     private PartsCpuFile() {
     }
@@ -34,8 +40,18 @@ final class PartsCpuFile {
         CircuitDocument document = new CircuitFormat(registry).read(Files.readString(source));
         registry.addResolver(SubcircuitTypes.resolverFor(document));
         replaceCore(document, registry);
+        labelInEnglish(document);
         document.setName(arguments[2]);
         Files.writeString(target, new CircuitFormat(registry).write(document));
+    }
+
+    private static void labelInEnglish(CircuitDocument document) {
+        for (Component component : List.copyOf(document.components())) {
+            String english = ENGLISH_LABELS.get(component.label());
+            if (english != null) {
+                document.replace(component.withLabel(english));
+            }
+        }
     }
 
     /** The core's component becomes the CPU made of parts, at the same place: its wires end on the same pins. */

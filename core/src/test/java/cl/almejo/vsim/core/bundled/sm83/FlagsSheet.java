@@ -20,13 +20,13 @@ import cl.almejo.vsim.core.library.DefinitionBundle;
 import java.util.List;
 import java.util.Map;
 
-/** «Banderas»: the whole new F. Each flag keeps its value, takes a fixed one or takes the one of the result. */
+/** «Flags»: the whole new F. Each flag keeps its value, takes a fixed one or takes the one of the result. */
 final class FlagsSheet {
 
-    static final InnerSheet SHEET = new InnerSheet("sm83-banderas", "Banderas", new GridSize(20, 26), List.of(
-            PinSpec.input("RES", 0, 3, 8), PinSpec.input("MEDIO", 0, 7), PinSpec.input("ACARREO", 0, 11),
-            PinSpec.input("RESTA", 0, 15), PinSpec.input("F", 0, 19, 4),
-            PinSpec.input("GUARDA", 0, 23, MicroField.HALF_WIDTH), PinSpec.output("BANDERAS", 20, 3, 4)));
+    static final InnerSheet SHEET = new InnerSheet("sm83-flags", "Flags", new GridSize(20, 26), List.of(
+            PinSpec.input("RES", 0, 3, 8), PinSpec.input("HALF", 0, 7), PinSpec.input("CARRY", 0, 11),
+            PinSpec.input("SUB", 0, 15), PinSpec.input("F", 0, 19, 4),
+            PinSpec.input("STORE", 0, 23, MicroField.HALF_WIDTH), PinSpec.output("FLAGS", 20, 3, 4)));
 
     /** Z N H C from the top, as F is written. */
     private static final String FLAGS_FROM_THE_TOP = "3|2|1|0";
@@ -55,7 +55,7 @@ final class FlagsSheet {
 
     private CircuitBuilder draw() {
         drawing.wire(drawing.pin(SHEET, "F", 4, 4), drawing.end(kept, "bus"));
-        drawing.wire(drawing.pin(SHEET, "GUARDA", 4, 84), drawing.end(fields, "bus"));
+        drawing.wire(drawing.pin(SHEET, "STORE", 4, 84), drawing.end(fields, "bus"));
         drawZero();
         drawSubtract();
         drawHalfCarry();
@@ -65,11 +65,11 @@ final class FlagsSheet {
         drawing.wire(drawing.end(subtract, "Y"), drawing.group(flags, "2"));
         drawing.wire(drawing.end(halfCarry, "Y"), drawing.group(flags, "1"), 98);
         drawing.wire(drawing.end(carry, "Y"), drawing.group(flags, "0"), 100);
-        drawing.wire(drawing.end(flags, "bus"), drawing.pin(SHEET, "BANDERAS", 114, 30));
+        drawing.wire(drawing.end(flags, "bus"), drawing.pin(SHEET, "FLAGS", 114, 30));
         drawing.text(2, 96, """
-                Z: el resultado es 0. N: fue una resta. H y C: el acarreo que salió del bit 3 y del bit 7. Al restar se
-                suma b al revés, y entonces no tener acarreo es haber pedido prestado: por eso H y C se dan vuelta.
-                El microcódigo dice, para cada bandera, si se queda igual (0), toma un valor fijo o toma el nuevo.""");
+                Z: the result is 0. N: it was a subtraction. H and C: the carry that left bit 3 and bit 7. To
+                subtract, b is added inverted, and then no carry means a borrow: that is why H and C are inverted.
+                The microcode says, for each flag, if it stays the same (0), a fixed value or the new one.""");
         return drawing.finish();
     }
 
@@ -84,7 +84,7 @@ final class FlagsSheet {
         drawing.wire(never, drawing.end(zero, "D3"), 80);
         Component result = drawing.splitter(8, "", 30, 11);
         drawing.wire(drawing.pin(SHEET, "RES", 4, 11), drawing.end(result, "bus"));
-        Component allZeros = drawing.part(OR, 40, 12, Map.of(GATE_INPUTS, 8, NEGATE, true), "¿todos en 0?");
+        Component allZeros = drawing.part(OR, 40, 12, Map.of(GATE_INPUTS, 8, NEGATE, true), "all 0?");
         for (int bit = 0; bit < 8; bit++) {
             drawing.wire(drawing.group(result, String.valueOf(bit)), drawing.end(allZeros, "in" + bit),
                     RESULT_BIT_LANE - bit);
@@ -97,7 +97,7 @@ final class FlagsSheet {
         drawing.wire(drawing.group(kept, "2"), drawing.data(subtract, SubtractFlag.KEEP), 18);
         drawing.wire(drawing.constant("0", 1, 32, 33), drawing.data(subtract, SubtractFlag.CLEAR));
         drawing.wire(drawing.constant("1", 1, 32, 35), drawing.data(subtract, SubtractFlag.SET));
-        drawing.wire(drawing.pin(SHEET, "RESTA", 4, 37), drawing.data(subtract, SubtractFlag.RESULT));
+        drawing.wire(drawing.pin(SHEET, "SUB", 4, 37), drawing.data(subtract, SubtractFlag.RESULT));
         drawing.wire(field(MicroField.SUBTRACT_FLAG), drawing.end(subtract, "S"), SUBTRACT_FIELD_LANE, 42);
     }
 
@@ -105,9 +105,9 @@ final class FlagsSheet {
         drawing.wire(drawing.group(kept, "1"), drawing.data(halfCarry, HalfCarryFlag.KEEP), 16);
         drawing.wire(drawing.constant("0", 1, 76, 48), drawing.data(halfCarry, HalfCarryFlag.CLEAR));
         drawing.wire(drawing.constant("1", 1, 76, 50), drawing.data(halfCarry, HalfCarryFlag.SET));
-        Component borrow = drawing.part(XOR, 60, 50, Map.of(), "¿presta?");
+        Component borrow = drawing.part(XOR, 60, 50, Map.of(), "borrow?");
         drawing.wire(drawing.end(subtract, "Y"), drawing.end(borrow, "in0"), SUBTRACT_LANE);
-        drawing.wire(drawing.pin(SHEET, "MEDIO", 4, 54), drawing.end(borrow, "in1"));
+        drawing.wire(drawing.pin(SHEET, "HALF", 4, 54), drawing.end(borrow, "in1"));
         drawing.wire(drawing.end(borrow, "out"), drawing.data(halfCarry, HalfCarryFlag.RESULT));
         drawing.wire(field(MicroField.HALF_CARRY_FLAG), drawing.end(halfCarry, "S"), 28, 57);
     }
@@ -127,7 +127,7 @@ final class FlagsSheet {
         drawing.wire(drawing.group(code, "1"), drawing.end(subtraction, "in2"), 54);
         Component borrow = drawing.part(XOR, 66, 70, Map.of(), "");
         drawing.wire(drawing.end(subtraction, "out"), drawing.end(borrow, "in0"));
-        drawing.wire(drawing.pin(SHEET, "ACARREO", 4, 74), drawing.end(borrow, "in1"));
+        drawing.wire(drawing.pin(SHEET, "CARRY", 4, 74), drawing.end(borrow, "in1"));
         drawing.wire(drawing.end(borrow, "out"), drawing.data(carry, CarryFlag.RESULT));
         drawing.wire(field(MicroField.CARRY_FLAG), drawing.end(carry, "S"), 30, 77);
     }

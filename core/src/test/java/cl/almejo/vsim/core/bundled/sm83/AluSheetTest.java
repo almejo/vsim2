@@ -216,7 +216,7 @@ class AluSheetTest {
         DefinitionBundle bundle = AluSheet.bundle();
         assertThat(bundle.all()).extracting(ComponentDefinition::id).doesNotHaveDuplicates()
                 .allMatch(id -> id.startsWith("sm83-")).contains(OneBitSheet.SHEET.id());
-        CircuitBuilder builder = new CircuitBuilder("prueba");
+        CircuitBuilder builder = new CircuitBuilder("test");
         bundle.all().forEach(builder::define);
         Component box = builder.placeByBox(SubcircuitTypes.typeIdOf(bundle.root().id()), 0, 0, Rotation.R0, Map.of(),
                 "ALU");
