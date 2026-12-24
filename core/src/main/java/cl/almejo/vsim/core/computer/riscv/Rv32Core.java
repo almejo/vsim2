@@ -106,6 +106,26 @@ public final class Rv32Core {
         return stage == Rv32State.Stage.WAITING;
     }
 
+    /** What the next edge does; a part that looks at it at every edge does not need the whole {@link #state}. */
+    public Rv32State.Stage stage() {
+        return stage;
+    }
+
+    /** The address of the instruction in progress or, between instructions, of the next one. */
+    public int pc() {
+        return pc;
+    }
+
+    /** Whether an enabled interrupt would be taken now (see {@link Rv32MachineState#interruptsAllowed}). */
+    public boolean interruptsAllowed() {
+        return csrs.interruptsAllowed();
+    }
+
+    /** Why it stopped, empty while it runs. */
+    public Optional<Rv32Problem> problem() {
+        return Optional.ofNullable(problem);
+    }
+
     /** How many instructions have begun since the reset, an interrupt taken counting as one. */
     public long begun() {
         return begun;

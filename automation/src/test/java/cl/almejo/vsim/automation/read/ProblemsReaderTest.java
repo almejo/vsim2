@@ -31,6 +31,7 @@ import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
+import cl.almejo.vsim.core.simulation.RiscvCoreProblem;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
@@ -144,6 +145,23 @@ class ProblemsReaderTest {
         assertThat(problems).extracting(ProblemView::warning).containsExactly(true, true);
         assertThat(problems.get(0).message()).contains("CLK");
         assertThat(problems.get(1).elementIds()).containsExactly(display.id().value());
+    }
+
+    @Test
+    void aRiscVsProblemsArePointedAtThePartAndOnlyAStopIsAnError() {
+        Component processor = fixture.place(StandardComponentTypes.RISCV_CORE, 0, 0);
+        publish(0, RiscvCoreProblem.stopped(processor.id().value(), RiscvCoreProblem.Cause.UNANSWERED_LOAD, 0x20,
+                        0x2004, 5),
+                RiscvCoreProblem.ofInput(processor.id().value(), RiscvCoreProblem.Cause.UNDEFINED_TIMER));
+
+        List<ProblemView> problems = ProblemsReader.read(fixture.source()).problems();
+
+        assertThat(problems).extracting(ProblemView::kind)
+                .containsExactly("RISCV_UNANSWERED_LOAD", "RISCV_UNDEFINED_TIMER");
+        assertThat(problems).extracting(ProblemView::warning).containsExactly(false, true);
+        assertThat(problems.get(0).elementIds()).containsExactly(processor.id().value());
+        assertThat(problems.get(0).message()).contains("2004").contains("00000020");
+        assertThat(problems.get(1).message()).contains("TMR");
     }
 
     @Test

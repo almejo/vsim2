@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.io.LibraryProblem;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.DisplayBusOverride;
 import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
+import cl.almejo.vsim.core.simulation.RiscvCoreProblem;
 import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
@@ -52,6 +53,7 @@ public final class ProblemsReader {
             case ConnectivityProblem connectivity -> ConnectivityProblemViews.kindOf(connectivity.cause());
             case MachineProblem machine -> MachineProblemViews.kindOf(machine);
             case GameBoyPartProblem part -> GameBoyProblemViews.kindOf(part);
+            case RiscvCoreProblem processor -> RiscvCoreProblemViews.kindOf(processor);
         };
     }
 
@@ -92,6 +94,7 @@ public final class ProblemsReader {
             case ConnectivityProblem connectivity -> ConnectivityProblemViews.view(source, connectivity);
             case MachineProblem machine -> MachineProblemViews.view(source, machine);
             case GameBoyPartProblem part -> GameBoyProblemViews.view(source, part);
+            case RiscvCoreProblem processor -> RiscvCoreProblemViews.view(source, processor);
         };
     }
 

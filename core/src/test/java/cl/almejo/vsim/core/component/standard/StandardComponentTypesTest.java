@@ -39,7 +39,7 @@ class StandardComponentTypesTest {
 
     @Test
     void registryHasEveryType() {
-        assertThat(registry.all()).hasSize(54);
+        assertThat(registry.all()).hasSize(55);
         assertThat(registry.all()).extracting(ComponentType::id).contains(
                 "and", "or", "xor", "buffer", "flip-flop-data", "flip-flop-jk", "flip-flop-t", "flip-flop-sr",
                 "tri-state", "clock",
@@ -48,7 +48,7 @@ class StandardComponentTypesTest {
                 "time-diagram", "bus-splitter", "bus-joiner",
                 "adder", "alu", "comparator", "mux", "decoder", "register", "counter", "tunnel-in", "tunnel-out", "ram",
                 "rom", "bit-extender", "bit-selector", "breakpoint", "game-boy-core",
-                "game-boy-video");
+                "game-boy-video", "riscv-core");
     }
 
     @Test

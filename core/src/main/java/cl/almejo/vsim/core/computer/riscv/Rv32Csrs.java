@@ -103,6 +103,11 @@ final class Rv32Csrs {
         return handlerWritten;
     }
 
+    /** Whether an enabled interrupt would be taken now: always in user mode, with MIE in machine mode. */
+    boolean interruptsAllowed() {
+        return !machineMode || (mstatus & MIE) != 0;
+    }
+
     /** Whether WFI is an instruction now. */
     boolean allowsWaiting() {
         return machineMode || (mstatus & TW) == 0;
