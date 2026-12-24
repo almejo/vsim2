@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.computer.sm83.Sm83HighRam;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
+import cl.almejo.vsim.ui.theme.ReadableColors;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 
@@ -45,7 +46,6 @@ final class GameBoyCoreHighRamPanel extends JPanel {
     private static final int ADDRESS_DIGITS = 4;
     private static final int BYTE_DIGITS = 2;
     /** How far the address column's text moves from the table's text to its background, as in the memories' grid. */
-    private static final float MUTED_WEIGHT = 0.5f;
     /** The room beside a cell's text, before the interface size. */
     private static final int CELL_AIR = 14;
 
@@ -193,15 +193,9 @@ final class GameBoyCoreHighRamPanel extends JPanel {
             setHorizontalAlignment(SwingConstants.CENTER);
             Color background = table.getBackground();
             setBackground(background);
-            setForeground(column == 0 ? blend(table.getForeground(), background) : table.getForeground());
+            setForeground(column == 0 ? ReadableColors.mutedText() : table.getForeground());
             return this;
         }
 
-        private static Color blend(Color base, Color tint) {
-            float keep = 1 - MUTED_WEIGHT;
-            return new Color(Math.round(base.getRed() * keep + tint.getRed() * MUTED_WEIGHT),
-                    Math.round(base.getGreen() * keep + tint.getGreen() * MUTED_WEIGHT),
-                    Math.round(base.getBlue() * keep + tint.getBlue() * MUTED_WEIGHT));
-        }
     }
 }

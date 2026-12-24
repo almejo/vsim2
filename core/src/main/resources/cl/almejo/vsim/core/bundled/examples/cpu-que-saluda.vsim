@@ -36,6 +36,7 @@
       "boot" : "from-zero",
       "internal-high-ram" : "no",
       "show-bus" : true,
+      "show-buttons" : true,
       "show-registers" : true,
       "unanswered-read" : "stop"
     }

@@ -34,6 +34,7 @@
       "boot" : "after-bios",
       "internal-high-ram" : "yes",
       "show-bus" : true,
+      "show-buttons" : true,
       "show-registers" : true,
       "unanswered-read" : "read-ff"
     }
