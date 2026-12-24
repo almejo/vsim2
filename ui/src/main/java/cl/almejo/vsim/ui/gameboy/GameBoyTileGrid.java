@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.gameboy;
 
+import cl.almejo.vsim.ui.panels.MouseClicks;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoView;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -10,8 +11,6 @@ import com.formdev.flatlaf.util.UIScale;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -37,12 +36,7 @@ final class GameBoyTileGrid extends GameBoyLiveViewer {
         this.chosen = chosen;
         setName(NAME);
         accessibleName(Messages.text("gameBoyVideo.tiles.accessibleGrid"));
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                choose(tileAt(event.getX(), event.getY()));
-            }
-        });
+        addMouseListener(MouseClicks.onPressAt(point -> choose(tileAt(point.x, point.y))));
         follow();
     }
 

@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.stepping;
 
+import cl.almejo.vsim.ui.actions.AcceleratorTooltip;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.simulation.InstructionRequest;
 import cl.almejo.vsim.ui.app.OpenDocument;
@@ -51,7 +52,7 @@ public final class CpuButtonsExtension implements EditorExtension {
         teardown.add(session::dispose);
         teardown.add(view.addEscapeClaim(session::going, session::stopByUser));
         teardown.add(view.setCpuButtonPresser((part, control) -> press(view, session, part, control)));
-        teardown.add(view.forEachPane(pane -> pane.addToolTipOverride(gridPoint -> toolTip(view.openDocument(), pane,
+        teardown.add(view.forEachPane(pane -> pane.addToolTipOverride(gridPoint -> toolTip(view, pane,
                 gridPoint))));
         return teardown::run;
     }
@@ -85,7 +86,8 @@ public final class CpuButtonsExtension implements EditorExtension {
     }
 
     /** The tooltip of the button under {@code gridPoint} in {@code pane}; the topmost part with one there. */
-    private static Optional<String> toolTip(OpenDocument openDocument, CircuitCanvas pane, Point2D gridPoint) {
+    private static Optional<String> toolTip(EditorView view, CircuitCanvas pane, Point2D gridPoint) {
+        OpenDocument openDocument = view.openDocument();
         List<Component> components = openDocument.document().components();
         for (int index = components.size() - 1; index >= 0; index--) {
             Component part = components.get(index);
@@ -93,21 +95,21 @@ public final class CpuButtonsExtension implements EditorExtension {
             Optional<Control> control = painter.flatMap(found -> CpuButtons.controlAt(found, openDocument, part,
                     gridPoint, pane.viewport().zoom()));
             if (control.isPresent()) {
-                return Optional.of(toolTipText(openDocument, part, painter.get(), control.get()));
+                return Optional.of(toolTipText(view, pane, part, painter.get(), control.get()));
             }
         }
         return Optional.empty();
     }
 
-    private static String toolTipText(OpenDocument openDocument, Component part, CpuButtonsPainter painter,
+    private static String toolTipText(EditorView view, CircuitCanvas pane, Component part, CpuButtonsPainter painter,
                                       Control control) {
-        String text = Messages.text(switch (control) {
-            case BACK -> "cpuButtons.tooltip.back";
-            case PAUSE -> "cpuButtons.tooltip.pause";
-            case PLAY -> "cpuButtons.tooltip.play";
-            case NEXT -> "cpuButtons.tooltip.next";
-        });
-        return CpuButtons.offReasonNow(painter, openDocument, part, control)
+        String text = switch (control) {
+            case BACK -> Messages.text("cpuButtons.tooltip.back");
+            case PAUSE -> AcceleratorTooltip.withKey(view.actions().pause(), Messages.text("cpuButtons.tooltip.pause"));
+            case PLAY -> AcceleratorTooltip.withKey(view.actions().start(), Messages.text("cpuButtons.tooltip.play"));
+            case NEXT -> Messages.text("cpuButtons.tooltip.next");
+        };
+        return CpuButtons.offReasonOn(painter, view.openDocument(), pane.displayedSnapshot(), part, control)
                 .map(reason -> Messages.format("cpuButtons.tooltip.off", text, Messages.text(reason.messageKey())))
                 .orElse(text);
     }

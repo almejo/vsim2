@@ -75,14 +75,13 @@ public record CpuButtons(boolean running, boolean playingBackward, boolean histo
     }
 
     /**
-     * Why {@code control} of the CPU part {@code component}, painted by {@code painter}, is off now in
-     * {@code openDocument}; empty when it works.
+     * Why {@code control} of the CPU part {@code component}, painted by {@code painter}, is off on the face drawn with
+     * {@code shown} in {@code openDocument}; empty when it works.
      */
-    public static Optional<OffReason> offReasonNow(CpuButtonsPainter painter, OpenDocument openDocument,
-                                                   Component component, Control control) {
-        SimulationSnapshot snapshot = openDocument.latestSnapshot();
-        return of(openDocument, snapshot).offReason(control,
-                painter.stopped(snapshot.componentState(component.id().value())));
+    public static Optional<OffReason> offReasonOn(CpuButtonsPainter painter, OpenDocument openDocument,
+                                                  SimulationSnapshot shown, Component component, Control control) {
+        return of(openDocument, shown).offReason(control,
+                painter.stopped(shown.componentState(component.id().value())));
     }
 
     /** {@code part} as the simulation names it in this place. */

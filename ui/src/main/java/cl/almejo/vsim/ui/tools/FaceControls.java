@@ -53,7 +53,8 @@ final class FaceControls {
 
     private static Face cpuButton(ToolContext context, Component component, CpuButtonsPainter painter,
                                   CpuButtonsFace.Control control) {
-        boolean works = CpuButtons.offReasonNow(painter, context.openDocument(), component, control).isEmpty();
+        boolean works = CpuButtons.offReasonOn(painter, context.openDocument(), context.displayedSnapshot(),
+                component, control).isEmpty();
         return new Face(works, true, () -> context.pressCpuButton(component, control));
     }
 

@@ -16,6 +16,9 @@ import java.util.function.Supplier;
  */
 abstract class GameBoyRowList extends GameBoyLiveViewer {
 
+    /** The width a scroll pane around a list leaves for its bar, before the interface size. */
+    static final int SCROLL_BAR_ROOM = 24;
+
     GameBoyRowList(Supplier<GameBoyVideoState> source, Supplier<ColorScheme> scheme) {
         super(source, scheme);
     }

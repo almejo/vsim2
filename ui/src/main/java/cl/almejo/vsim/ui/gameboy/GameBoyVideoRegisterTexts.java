@@ -28,6 +28,8 @@ final class GameBoyVideoRegisterTexts {
     record Row(String address, String name, String value, String meaning) {
     }
 
+    /** WX is the window's left edge on screen plus this. */
+    private static final int WINDOW_X_OFFSET = 7;
     /** The registers' names, from FF40. */
     private static final List<String> NAMES = List.of("LCDC", "STAT", "SCY", "SCX", "LY", "LYC", "DMA", "BGP", "OBP0",
             "OBP1", "WY", "WX");
@@ -69,7 +71,7 @@ final class GameBoyVideoRegisterTexts {
             case GameBoyVideoRegisters.OBP0, GameBoyVideoRegisters.OBP1 -> text("spritePalette", tone(value, 1),
                     tone(value, 2), tone(value, 3));
             case GameBoyVideoRegisters.WY -> text("wy", value);
-            default -> text("wx", value - 7);
+            default -> text("wx", value - WINDOW_X_OFFSET);
         };
     }
 

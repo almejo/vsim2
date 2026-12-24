@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -41,6 +42,11 @@ final class CrossPaneContext implements ToolContext {
     @Override
     public OpenDocument openDocument() {
         return over.openDocument();
+    }
+
+    @Override
+    public SimulationSnapshot displayedSnapshot() {
+        return over.displayedSnapshot();
     }
 
     @Override

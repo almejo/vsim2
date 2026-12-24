@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.Action;
+import javax.swing.KeyStroke;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -213,6 +214,30 @@ class CpuButtonsExtensionTest {
     }
 
     @Test
+    void pauseAndPlayShowTheKeyOfTheToolbarAction() {
+        build(TestCpuPart.TYPE);
+        fixture.view().actions().pause().putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke("F8"));
+        fixture.view().actions().start().putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke("F9"));
+
+        assertThat(tooltip(Control.PAUSE)).isEqualTo("Pausar la simulación (F8)");
+        assertThat(tooltip(Control.PLAY)).isEqualTo("Iniciar la simulación (F9)");
+    }
+
+    @Test
+    void aButtonAnswersForTheFaceOnScreenNotForASnapshotNotDrawnYet() {
+        build(TestCpuPart.STOPPING);
+        fixture.view().canvas().refreshSnapshot(); // the face on screen: the CPU has not stopped
+        search(Control.NEXT);
+        search(Control.NEXT);
+        assertThat(search(Control.NEXT).outcome()).isEqualTo(Outcome.CPU_STOPPED);
+
+        assertThat(tooltip(Control.NEXT)).isEqualTo("Hasta la siguiente instrucción");
+        fixture.view().canvas().refreshSnapshot();
+        assertThat(tooltip(Control.NEXT)).isEqualTo(
+                "Hasta la siguiente instrucción — el procesador está detenido por un problema");
+    }
+
+    @Test
     void anOffButtonSaysWhy() {
         build(TestCpuPart.STOPPING);
         assertThat(tooltip(Control.BACK)).isEqualTo(
@@ -221,6 +246,7 @@ class CpuButtonsExtensionTest {
         search(Control.NEXT);
         search(Control.NEXT);
         assertThat(search(Control.NEXT).outcome()).isEqualTo(Outcome.CPU_STOPPED);
+        fixture.view().canvas().refreshSnapshot(); // the frame a shown pane draws by itself
 
         assertThat(tooltip(Control.NEXT)).isEqualTo(
                 "Hasta la siguiente instrucción — el procesador está detenido por un problema");

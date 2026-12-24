@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.gameboy;
 
+import cl.almejo.vsim.ui.panels.MouseClicks;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoView;
@@ -11,8 +12,6 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -39,12 +38,7 @@ final class GameBoyTileHexList extends GameBoyRowList {
         this.chosen = chosen;
         setName(NAME);
         accessibleName(Messages.text("gameBoyVideo.tiles.accessibleHex"));
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                choose(tileAt(event.getY()));
-            }
-        });
+        addMouseListener(MouseClicks.onPressAt(point -> choose(tileAt(point.y))));
         follow();
     }
 

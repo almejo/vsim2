@@ -2032,7 +2032,8 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         liveRepaint.useSurface(surface);
     }
 
-    SimulationSnapshot displayedSnapshot() {
+    @Override
+    public SimulationSnapshot displayedSnapshot() {
         return displayedSnapshot;
     }
 

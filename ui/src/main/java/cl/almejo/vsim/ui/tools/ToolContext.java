@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.tools;
 
+import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
@@ -26,6 +27,11 @@ import java.util.Optional;
 public interface ToolContext {
 
     OpenDocument openDocument();
+
+    /** The simulation snapshot the faces on screen are drawn with: what a click on a face answers for. */
+    default SimulationSnapshot displayedSnapshot() {
+        return openDocument().latestSnapshot();
+    }
 
     Selection selection();
 
