@@ -1,6 +1,7 @@
 package cl.almejo.vsim.automation.read;
 
 import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 
 /**
@@ -27,7 +28,8 @@ public final class GameBoyCoreProblemViews {
                     + RESET_AGAIN;
             case UNDEFINED_READ -> "A Game Boy core stopped: DI was undefined in its read" + where + RESET_AGAIN;
             case BUS_DURING_DMA -> "A Game Boy core stopped: it used the bus while the video's DMA owned it" + where
-                    + " (during DMA only its high RAM at FF80-FFFE is reachable, and only with the parameter \""
+                    + " (during DMA only the high RAM at FF80-FFFE is reachable; on a loose \""
+                    + StandardComponentTypes.GAME_BOY_CORE + "\" that takes the parameter \""
                     + GameBoyCoreTypes.INTERNAL_HIGH_RAM + "\" set to \"" + GameBoyCoreTypes.YES + "\")"
                     + RESET_AGAIN + ", or the parameter \"" + GameBoyCoreTypes.UNANSWERED_READ + "\" set to \""
                     + GameBoyCoreTypes.READ_FF + "\" reads FF and loses the writes instead";
