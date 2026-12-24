@@ -252,6 +252,11 @@ final class CoreComparison {
         return output(core, net).bits();
     }
 
+    /** The pin {@code net} of the CPU made of parts now, for where the two are known to differ. */
+    long partsOutput(Net net) {
+        return output(parts, net).bits();
+    }
+
     /**
      * Starts again with {@code memory} in both, resetting the two CPUs. The high RAM of the CPU made of parts keeps
      * what it had, as real ones do: a program that reads it has to write it first ({@link ProgramImage}).

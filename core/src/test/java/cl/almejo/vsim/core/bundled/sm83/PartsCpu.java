@@ -172,6 +172,9 @@ final class PartsCpu {
                 column + 6);
         drawing.wire(drawing.end(clear, "out"),
                 drawing.tunnelFrom(Net.CLEAR, column + 22, drawing.rowOf(drawing.end(clear, "out"))));
+        drawing.text(column + 34, row + PIN_ROWS * nets.size() - 1, """
+                RST clears the registers while CLK is 1: at once if it
+                is pressed then, at the next edge if CLK is 0.""");
     }
 
     private void outputs(int column) {

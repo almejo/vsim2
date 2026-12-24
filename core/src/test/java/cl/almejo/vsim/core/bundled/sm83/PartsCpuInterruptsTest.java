@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -484,16 +483,16 @@ class PartsCpuInterruptsTest {
     }
 
     /**
-     * The smallest case of a difference found: a program of NOPs. The Java core takes RST only at an edge, so a press
-     * that ends before the next one does nothing to it; the CPU made of parts clears its registers as soon as RST and
-     * CLK are both 1.
+     * The one accepted difference in when RST acts (decided by the user, 2026-12-24): CLR is RST AND CLK, a single gate
+     * to look at, so a press while CLK is 1 clears the parts at once; the Java core takes RST only at an edge and a
+     * press that ends before the next one does nothing to it. A press that lasts past an edge leaves both the same.
      */
-    @Disabled("Known difference, to decide: CLR is RST AND CLK, so RST pressed while CLK is 1 clears the parts at once")
     @Test
-    void resetPressedAndLetGoWhileTheClockIsHighDoesNothing() {
-        COMPARISON.load(ProgramImage.of());
-        cycles(4);
-        COMPARISON.cycleWithResetPressedWhileTheClockIsHigh();
-        cycles(4);
+    void resetPressedWhileTheClockIsHighClearsThePartsAtOnceAndTheJavaCoreAtTheEdge() {
+        CoreComparison comparison = new CoreComparison(ProgramImage.of());
+        comparison.run(4);
+        comparison.cycleWithResetPressedWhileTheClockIsHigh();
+        assertThat(comparison.output(Net.ADDRESS_PINS)).isEqualTo(5);
+        assertThat(comparison.partsOutput(Net.ADDRESS_PINS)).isZero();
     }
 }
