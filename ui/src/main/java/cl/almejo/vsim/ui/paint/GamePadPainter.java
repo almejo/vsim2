@@ -15,6 +15,7 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RectangularShape;
 import java.util.Map;
+import java.util.Optional;
 
 import static cl.almejo.vsim.ui.paint.PainterSupport.UNIT;
 
@@ -48,6 +49,11 @@ public final class GamePadPainter implements ComponentPainter {
     private static final float PIN_NAME_SIZE = 5f;
     private static final double PIN_NAME_INSET = 3;
     private static final double PIN_NAME_WIDTH = 18;
+
+    @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.GAME_PAD);
+    }
 
     @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,

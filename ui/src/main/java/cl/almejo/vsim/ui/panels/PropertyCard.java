@@ -78,7 +78,7 @@ final class PropertyCard extends JPanel {
     static PropertyCard forComponent(ComponentType type, PainterRegistry painters, String typeName, String label,
                                      Supplier<ColorScheme> scheme) {
         Tile tile = new Tile(() -> new ComponentIcon(type, painters.painterFor(type.id()), scheme.get(),
-                UIScale.scale(ICON)));
+                ICON));
         return new PropertyCard(tile, titleOf(typeName, label), typeName, false);
     }
 

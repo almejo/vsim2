@@ -30,6 +30,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Cambiado
 
+- Las piezas de la Game Boy y el Control de juego tienen un ícono propio, simple, en la paleta, la inserción rápida, el árbol del circuito y Propiedades: un chip con su nombre o su seña, un cartucho y un control. Antes era la pieza entera achicada y se veía como una caja gris. Ver [Íconos](docs/funciones/interfaz-preferencias-y-sesion.md#íconos-barra-de-herramientas-y-cursores).
 - En Propiedades, la cara del Núcleo Game Boy sigue el tamaño de la interfaz y se achica en un panel angosto en vez de cortarse; para un lector de pantalla se llama por el tipo de pieza, tu etiqueta y su estado. Ver [Núcleo Game Boy](docs/funciones/componentes.md#núcleo-game-boy-sm83).
 - Mientras la simulación corre, el circuito vuelve a dibujar solo lo que cambió (los cables, las piezas y los valores que se ven distintos; de una Pantalla de píxeles, las filas escritas) y no toda la hoja. En nuestras mediciones con circuitos grandes, dibujar cada cambio costó en promedio menos de la mitad que dibujar la hoja entera; en los circuitos chicos la ganancia es menor. Se sigue dibujando todo cuando hay algo más que se mueve en la hoja, como un problema que late, la lupa o una pieza que se arrastra.
 - La simulación a «Máxima» es más rápida en los circuitos con reloj, memorias y buses: en nuestras mediciones sin ventana, un procesador RISC-V hecho con piezas corre cerca de un 15 % más rápido, con los mismos valores en los mismos tiempos.
@@ -37,6 +38,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- La paleta, la inserción rápida y el árbol del circuito agrandan sus íconos con «Tamaño de la interfaz», y las filas de la paleta crecen con la letra: antes, a 200 %, las filas quedaban más bajas que los nombres.
 - **Propiedades** parte desde arriba al elegir otra pieza: antes quedaba con el scroll donde estaba la anterior.
 - «Play hacia atrás» muestra en Problemas lo que de verdad pasaba en cada instante con un Núcleo Game Boy: si se detuvo porque nadie respondió a una lectura, el aviso aparece y desaparece al pasar por ese momento.
 

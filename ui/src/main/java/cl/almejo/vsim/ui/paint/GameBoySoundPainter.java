@@ -19,6 +19,11 @@ import java.util.Optional;
 public final class GameBoySoundPainter implements SoundControlsPainter {
 
     @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.SOUND);
+    }
+
+    @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                       ColorScheme scheme) {
         GameBoySoundState shown = state instanceof GameBoySoundState sound ? sound : GameBoySoundFace.sample();

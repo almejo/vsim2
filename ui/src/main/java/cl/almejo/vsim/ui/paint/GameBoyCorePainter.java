@@ -21,6 +21,11 @@ import java.util.Optional;
 public final class GameBoyCorePainter implements CpuButtonsPainter {
 
     @Override
+    public Optional<IconDrawing> iconDrawing() {
+        return Optional.of(GameBoyIcons.CORE);
+    }
+
+    @Override
     public Optional<Rectangle2D> buttonsRow(ComponentType type, Map<String, Object> parameters, double faceWidth,
                                             double faceHeight) {
         return CpuButtonsFace.shown(type.resolveParameters(parameters))
