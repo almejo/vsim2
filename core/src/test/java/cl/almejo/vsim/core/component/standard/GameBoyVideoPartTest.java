@@ -5,6 +5,8 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoMode;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The «Video Game Boy» on the engine (spec §3, §5): DI only on a read of its addresses, writes taken at the edge, the
- * real pixel screen fed by D, WE and INI, the interrupt pulses, the DMA taking and releasing A, the warnings, and
- * «volver atrás».
+ * real pixel screen fed by D, WE and INI, the interrupt pulses, the DMA taking and releasing A and RD, the warnings,
+ * and «volver atrás».
  */
 class GameBoyVideoPartTest {
 
@@ -121,6 +123,42 @@ class GameBoyVideoPartTest {
         assertThat(rig.shown().video().oam().get(2)).isEqualTo(0x33);
         assertThat(rig.shown().video().oam().get(159)).isEqualTo(0x99);
         assertThat(problems(rig)).isEmpty();
+    }
+
+    @ParameterizedTest(name = "from {0}00")
+    @ValueSource(strings = {"01", "7F", "A0", "C0", "DF"})
+    void theDmaAsksWithRdForEachByteOfTheCartridgeAndTheWorkRamAndThenLetsRdGo(String page) {
+        List<Value> strobes = strobesOfADmaFrom(Integer.parseInt(page, 16));
+
+        assertThat(strobes).hasSize(161);
+        assertThat(strobes.get(0).isFullyHighImpedance()).as("the free cycle").isTrue();
+        assertThat(strobes.subList(1, 161)).containsOnly(Value.ONE);
+    }
+
+    @ParameterizedTest(name = "from {0}00")
+    @ValueSource(strings = {"80", "FE", "E0", "FF"})
+    void theDmaLeavesRdAloneForItsOwnBytesAndForAddressesOfNeitherTheCartridgeNorTheWorkRam(String page) {
+        assertThat(strobesOfADmaFrom(Integer.parseInt(page, 16))).hasSize(161)
+                .allSatisfy(strobe -> assertThat(strobe.isFullyHighImpedance()).isTrue());
+    }
+
+    /** RD in each cycle with DMA = 1, on a bus the processor let go; it must be in Z again after them. */
+    private static List<Value> strobesOfADmaFrom(int page) {
+        GameBoyVideoRig rig = new GameBoyVideoRig("@0000 11");
+        rig.bus(DMA, false, true, page);
+        rig.edge();
+        rig.idle();
+        rig.set("address", Value.highImpedance(16));
+        rig.set("read", Value.highImpedance(1));
+        List<Value> strobes = new ArrayList<>();
+        for (int cycle = 0; cycle < 170; cycle++) {
+            if (rig.net("dma").equals(Value.ONE)) {
+                strobes.add(rig.net("read"));
+            }
+            rig.edge();
+        }
+        assertThat(rig.net("read").isFullyHighImpedance()).as("RD after the DMA").isTrue();
+        return strobes;
     }
 
     @Test
