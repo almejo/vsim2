@@ -13,6 +13,7 @@ import cl.almejo.vsim.core.memory.MemoryFormats;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.io.IOException;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,9 +48,10 @@ public final class MemoryFileIo {
     }
 
     /**
-     * A file read: its contents, the format that read it, how many bytes it had and the name to show on the face.
+     * A file read: its contents, the format that read it, how many bytes it had, the name to show on the face and the
+     * order of a binary file's bytes. A binary file has one byte per word until {@link #forMemory} groups them.
      */
-    public record Loaded(MemoryFile file, MemoryFileFormat format, int size, String name) {
+    public record Loaded(MemoryFile file, MemoryFileFormat format, int size, String name, ByteOrder order) {
 
         public MemoryContents contents() {
             return file.contents();
@@ -57,7 +59,11 @@ public final class MemoryFileIo {
 
         /** The value of the memory's {@code source-format} parameter: how this file was read. */
         public String sourceFormat() {
-            return format.binary() ? MemoryTypes.SOURCE_FORMAT_BINARY : MemoryTypes.SOURCE_FORMAT_TEXT;
+            if (!format.binary()) {
+                return MemoryTypes.SOURCE_FORMAT_TEXT;
+            }
+            return order == ByteOrder.BIG_ENDIAN ? MemoryTypes.SOURCE_FORMAT_BINARY_BIG_ENDIAN
+                    : MemoryTypes.SOURCE_FORMAT_BINARY;
         }
 
         /** The parameters that remember where the contents came from. */
@@ -65,20 +71,25 @@ public final class MemoryFileIo {
             return Map.of(MemoryTypes.SOURCE, name, MemoryTypes.SOURCE_FORMAT, sourceFormat());
         }
 
-        /** Refuses a binary file that cannot go in the part {@code component} of the registry's type {@code type}. */
-        void checkFits(Component component, ComponentType type) throws Unreadable {
+        /** {@link #forMemory(long, int)} for the part {@code component} of the registry's type {@code type}. */
+        Loaded forMemory(Component component, ComponentType type) throws Unreadable {
             MemoryTypes.Capacity capacity = MemoryTypes.capacityOf(component.typeId(),
                     type.resolveParameters(component.parameters()));
-            checkFits(capacity.words(), capacity.width());
+            return forMemory(capacity.words(), capacity.width());
         }
 
-        /** Refuses a binary file that cannot go in a memory of {@code words} words of {@code width} bits. */
-        public void checkFits(long words, int width) throws Unreadable {
+        /**
+         * This file for a memory of {@code words} words of {@code width} bits: a binary one with its bytes grouped in
+         * words, or refused when it does not fit; a text one as it is.
+         */
+        public Loaded forMemory(long words, int width) throws Unreadable {
             if (!format.binary()) {
-                return;
+                return this;
             }
             try {
                 BinaryMemoryFormat.checkFits(size, words, width);
+                return new Loaded(new MemoryFile(file.header(),
+                        BinaryMemoryFormat.inWords(file.contents(), size, width, order)), format, size, name, order);
             } catch (MemoryFileProblem problem) {
                 Object[] arguments = problem.arguments().stream().map(String::valueOf).toArray();
                 throw new Unreadable(Messages.format("memory.file.problemNoLine", name,
@@ -109,7 +120,9 @@ public final class MemoryFileIo {
         String name = String.valueOf(file.getFileName());
         MemoryFileFormat format = MemoryFormats.forBytes(name, bytes, encoding);
         try {
-            return new Loaded(format.read(bytes), format, bytes.length, name);
+            ByteOrder order = encoding == MemoryFileEncoding.BINARY_BIG_ENDIAN ? ByteOrder.BIG_ENDIAN
+                    : ByteOrder.LITTLE_ENDIAN;
+            return new Loaded(format.read(bytes), format, bytes.length, name, order);
         } catch (MemoryFileProblem problem) {
             throw new Unreadable(describe(file, problem));
         } catch (RuntimeException exception) {

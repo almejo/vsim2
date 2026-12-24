@@ -97,7 +97,8 @@ final class MemoryInspectorRows implements PropertiesPanel.ComponentRows {
     /** «texto» or «binario», "" when the memory does not know how its file was read. */
     private static String formatName(Component component) {
         return switch (String.valueOf(component.parameters().getOrDefault(MemoryTypes.SOURCE_FORMAT, ""))) {
-            case MemoryTypes.SOURCE_FORMAT_BINARY -> Messages.text("memory.face.format.binary");
+            case MemoryTypes.SOURCE_FORMAT_BINARY, MemoryTypes.SOURCE_FORMAT_BINARY_BIG_ENDIAN ->
+                    Messages.text("memory.face.format.binary");
             case MemoryTypes.SOURCE_FORMAT_TEXT -> Messages.text("memory.face.format.text");
             default -> "";
         };

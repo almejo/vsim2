@@ -32,7 +32,7 @@ public final class MemoryFormats {
      */
     public static MemoryFileFormat forBytes(String fileName, byte[] bytes, MemoryFileEncoding encoding) {
         MemoryFileFormat binary = byId(BinaryMemoryFormat.ID);
-        if (encoding == MemoryFileEncoding.BINARY) {
+        if (encoding.isBinary()) {
             return binary;
         }
         String firstLine = firstLine(bytes);

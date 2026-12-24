@@ -132,8 +132,8 @@ public final class LinkedMemoryWatcher {
         settling.remove(id);
         seen.put(id, now.get());
         try {
-            MemoryFileIo.Loaded read = MemoryFileIo.load(file, encodingOf(component));
-            read.checkFits(component, document.registry().typeOf(component));
+            MemoryFileIo.Loaded read = MemoryFileIo.load(file, encodingOf(component))
+                    .forMemory(component, document.registry().typeOf(component));
             problems.remove(id);
             reloadIfChanged(component, read);
         } catch (RuntimeException exception) {
@@ -152,6 +152,7 @@ public final class LinkedMemoryWatcher {
     private static MemoryFileEncoding encodingOf(Component component) {
         return switch (String.valueOf(component.parameters().getOrDefault(MemoryTypes.SOURCE_FORMAT, ""))) {
             case MemoryTypes.SOURCE_FORMAT_BINARY -> MemoryFileEncoding.BINARY;
+            case MemoryTypes.SOURCE_FORMAT_BINARY_BIG_ENDIAN -> MemoryFileEncoding.BINARY_BIG_ENDIAN;
             case MemoryTypes.SOURCE_FORMAT_TEXT -> MemoryFileEncoding.TEXT;
             default -> MemoryFileEncoding.AUTO;
         };

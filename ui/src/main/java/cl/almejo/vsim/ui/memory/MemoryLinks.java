@@ -128,8 +128,8 @@ public final class MemoryLinks implements MemoryLinkActions {
 
     /**
      * As {@link #link(OpenDocument, ElementId, Path)}, reading the file as {@code encoding} says (a binary file only
-     * goes in a memory of 8-bit words that holds all of it). The memory also remembers the file's name and how it was
-     * read, for its face.
+     * goes in a memory of words of whole bytes that holds all of it). The memory also remembers the file's name and
+     * how it was read, for its face.
      */
     Optional<String> link(OpenDocument document, ElementId componentId, Path file, MemoryFileEncoding encoding) {
         Optional<Component> component = memory(document, componentId);
@@ -138,8 +138,8 @@ public final class MemoryLinks implements MemoryLinkActions {
         }
         MemoryFileIo.Loaded read;
         try {
-            read = MemoryFileIo.load(file, encoding);
-            read.checkFits(component.get(), document.registry().typeOf(component.get()));
+            read = MemoryFileIo.load(file, encoding)
+                    .forMemory(component.get(), document.registry().typeOf(component.get()));
         } catch (MemoryFileIo.Unreadable problem) {
             return Optional.of(problem.getMessage());
         }

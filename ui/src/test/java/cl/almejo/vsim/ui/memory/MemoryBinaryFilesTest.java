@@ -101,16 +101,48 @@ class MemoryBinaryFilesTest {
     }
 
     @Test
-    void aBinaryFileInAWiderMemoryIsRefusedWithAMessageAndNothingLoads() throws IOException {
-        Component rom = rom("256", 16);
+    void aBinaryFileInWordsThatAreNotWholeBytesIsRefusedAndNothingLoads() throws IOException {
+        Component rom = rom("256", 12);
         long changes = document.changeCount();
 
         Optional<String> refusal = links.link(document, rom.id(), write("cartucho.gb", bytes(10)));
 
-        assertThat(refusal).hasValueSatisfying(text -> assertThat(text).contains("cartucho.gb").contains("8 bits")
-                .contains("16"));
+        assertThat(refusal).hasValueSatisfying(text -> assertThat(text).contains("cartucho.gb").contains("12"));
         assertThat(document.changeCount()).isEqualTo(changes);
         assertThat(current(rom).parameters().get(MemoryTypes.LINK)).isIn(null, "");
+    }
+
+    private long word(Component component, int address) {
+        return MemoryContents.decode((String) current(component).parameters().get(MemoryTypes.CONTENTS)).word(address);
+    }
+
+    @Test
+    void aMemoryOf32BitsTakesABinaryFileWithTheLowestByteFirst() throws IOException {
+        Component rom = rom("16", 32);
+
+        Optional<String> refusal = links.link(document, rom.id(), write("Image", new byte[]{0x13, 5, 0, 0, 7, 1}));
+
+        assertThat(refusal).isEmpty();
+        assertThat(word(rom, 0)).isEqualTo(0x513);
+        assertThat(word(rom, 1)).isEqualTo(0x107);
+    }
+
+    @Test
+    void theHighestByteFirstIsRememberedWhenTheFileIsReloaded() throws IOException {
+        Path file = write("programa.bin", new byte[]{1, 2, 3, 4});
+        Component rom = rom("16", 32);
+        links.link(document, rom.id(), file, MemoryFileEncoding.BINARY_BIG_ENDIAN);
+        assertThat(word(rom, 0)).isEqualTo(0x01020304);
+        LinkedMemoryWatcher watcher = new LinkedMemoryWatcher(document);
+        watcher.poll();
+
+        Files.write(file, new byte[]{5, 6, 7, 8, 9});
+        Files.setLastModifiedTime(file, FileTime.from(Instant.now().plusSeconds(5)));
+        watcher.poll();
+        watcher.poll();
+
+        assertThat(word(rom, 0)).isEqualTo(0x05060708);
+        assertThat(word(rom, 1)).isEqualTo(0x09000000);
     }
 
     @Test

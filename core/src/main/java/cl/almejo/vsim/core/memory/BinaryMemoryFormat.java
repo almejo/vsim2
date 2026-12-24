@@ -1,11 +1,12 @@
 package cl.almejo.vsim.core.memory;
 
+import java.nio.ByteOrder;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * A ROM image as it is: the file's bytes from address 0, one byte per word, no header. Reads only (a binary file is
- * never written by VSim) and only into 8-bit-wide memories.
+ * A ROM image as it is: the file's bytes from address 0, no header. It reads one byte per word; {@link #inWords} then
+ * groups them for a memory of wider words. Reads only (a binary file is never written by VSim).
  */
 public final class BinaryMemoryFormat implements MemoryFileFormat {
 
@@ -54,7 +55,7 @@ public final class BinaryMemoryFormat implements MemoryFileFormat {
     public MemoryFile read(byte[] bytes) throws MemoryFileProblem {
         if (bytes.length > VsimMemoryFormat.MAXIMUM_WORDS) {
             throw new MemoryFileProblem(1, "memory.file.binaryTooLarge",
-                    List.of(bytes.length, (long) VsimMemoryFormat.MAXIMUM_WORDS));
+                    List.of(bytes.length, (long) VsimMemoryFormat.MAXIMUM_WORDS, BYTE_WIDTH));
         }
         MutableMemoryContents contents = new MutableMemoryContents();
         for (int address = 0; address < bytes.length; address++) {
@@ -70,14 +71,36 @@ public final class BinaryMemoryFormat implements MemoryFileFormat {
 
     /**
      * Whether a file of {@code byteCount} bytes can go in a memory of {@code words} words of {@code width} bits: only
-     * 8-bit words, and never a cut.
+     * words of whole bytes, and never a cut.
      */
     public static void checkFits(int byteCount, long words, int width) throws MemoryFileProblem {
-        if (width != BYTE_WIDTH) {
+        if (width % BYTE_WIDTH != 0) {
             throw new MemoryFileProblem(1, "memory.file.binaryWidth", List.of(width));
         }
-        if (byteCount > words) {
-            throw new MemoryFileProblem(1, "memory.file.binaryTooLarge", List.of(byteCount, words));
+        if (byteCount > words * (width / BYTE_WIDTH)) {
+            throw new MemoryFileProblem(1, "memory.file.binaryTooLarge", List.of(byteCount, words, width));
         }
+    }
+
+    /**
+     * The first {@code byteCount} bytes of {@code bytes} (one per word, as this format reads them) grouped in words of
+     * {@code width} bits, a multiple of 8. {@code order} says which byte of a word comes first in the file; the bytes
+     * missing in the last word are 0.
+     */
+    public static MemoryContents inWords(MemoryContents bytes, int byteCount, int width, ByteOrder order) {
+        int bytesPerWord = width / BYTE_WIDTH;
+        if (bytesPerWord == 1) {
+            return bytes;
+        }
+        MutableMemoryContents words = new MutableMemoryContents();
+        for (int start = 0; start < byteCount; start += bytesPerWord) {
+            long word = 0;
+            for (int offset = 0; offset < bytesPerWord; offset++) {
+                int place = order == ByteOrder.LITTLE_ENDIAN ? offset : bytesPerWord - 1 - offset;
+                word |= bytes.word(start + offset) << place * BYTE_WIDTH;
+            }
+            words.set(start / bytesPerWord, word);
+        }
+        return words.snapshot();
     }
 }

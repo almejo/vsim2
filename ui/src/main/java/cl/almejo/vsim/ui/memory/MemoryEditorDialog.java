@@ -562,8 +562,7 @@ public final class MemoryEditorDialog {
     /** Loads {@code file} into the grid (a binary one only if it fits); Aceptar then remembers the file's name. */
     void importFile(Path file, MemoryFileEncoding encoding) {
         try {
-            MemoryFileIo.Loaded read = MemoryFileIo.load(file, encoding);
-            read.checkFits(model.words(), model.width());
+            MemoryFileIo.Loaded read = MemoryFileIo.load(file, encoding).forMemory(model.words(), model.width());
             model.replaceContents(read.contents());
             loadedFrom = read.sourceParameters();
             updateStatus(Optional.empty());

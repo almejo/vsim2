@@ -388,7 +388,8 @@ public final class MemoryPainter implements ComponentPainter {
      */
     static String fileLineText(Graphics2D graphics, String name, String format, double room) {
         String formatText = switch (format) {
-            case MemoryTypes.SOURCE_FORMAT_BINARY -> Messages.text("memory.face.format.binary");
+            case MemoryTypes.SOURCE_FORMAT_BINARY, MemoryTypes.SOURCE_FORMAT_BINARY_BIG_ENDIAN ->
+                    Messages.text("memory.face.format.binary");
             case MemoryTypes.SOURCE_FORMAT_TEXT -> Messages.text("memory.face.format.text");
             default -> "";
         };
