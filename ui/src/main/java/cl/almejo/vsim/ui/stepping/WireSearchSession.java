@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.stepping;
 
+import cl.almejo.vsim.core.simulation.ChangeRequest;
 import cl.almejo.vsim.core.simulation.NetChangeProgress;
 import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.NetChangeRequest;
@@ -165,7 +166,7 @@ final class WireSearchSession {
     }
 
     /** The very request this view asked for: an equal one is another view's on the same wire. */
-    private boolean isMine(NetChangeRequest request) {
+    private boolean isMine(ChangeRequest request) {
         return request == issued;
     }
 

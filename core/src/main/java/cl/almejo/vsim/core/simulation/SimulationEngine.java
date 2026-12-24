@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.simulation;
 
+import cl.almejo.vsim.core.component.InstructionProgress;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
@@ -1062,6 +1063,15 @@ public final class SimulationEngine {
 
     public WaveformSnapshot waveforms() {
         return recorder.snapshot(now());
+    }
+
+    /**
+     * Where the CPU part {@code componentId} (flat id) is in its program; empty for an unknown id and for a part that
+     * is no CPU. Simulation thread only.
+     */
+    public Optional<InstructionProgress> instructionProgress(String componentId) {
+        ComponentInstance instance = instances.get(componentId);
+        return instance == null ? Optional.empty() : instance.behavior.instructionProgress();
     }
 
     /**

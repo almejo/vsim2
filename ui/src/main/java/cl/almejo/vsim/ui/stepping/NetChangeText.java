@@ -48,12 +48,13 @@ final class NetChangeText {
 
     /**
      * The notice of a search that did not end on a change, said once. Empty for {@code FOUND} (the status text says
-     * it, {@link StepStatusText#ofChange}) and for {@code PAUSED} (the part that paused says it, as always).
+     * it, {@link StepStatusText#ofChange}), for {@code PAUSED} (the part that paused says it, as always) and for
+     * {@code CPU_STOPPED} (the part and Problemas say it).
      */
     static Optional<String> of(NetChangeReport report) {
         String label = shortName(report.request().label());
         return switch (report.outcome()) {
-            case FOUND, PAUSED -> Optional.empty();
+            case FOUND, PAUSED, CPU_STOPPED -> Optional.empty();
             case STABLE -> Optional.of(Messages.format("wireChange.notice.stable", label));
             case LIMIT -> Optional.of(Messages.format("wireChange.notice.limit", label, report.time()));
             case STOPPED -> Optional.of(report.request().backward()

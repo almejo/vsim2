@@ -10,7 +10,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * «Hasta que cambie un cable» on one engine (spec 2026-12-16-hasta-que-cambie-un-cable-design §4.1): at most one search
+ * «Hasta que cambie un cable» on one engine (spec 2026-12-16-hasta-que-cambie-un-cable-design §4.1), and the same way
+ * a CPU part's buttons ▶| |◀ (spec 2026-12-23-botones-cpu-design §5; {@link WatchedValue}): at most one search
  * going on, advanced a little at a time and ended with a {@link NetChangeReport}. Forward the engine runs instant by
  * instant and stays where the search got, whatever ended it. Backward it re-simulates the saved history
  * ({@link PreviousNetChange}) and, unless it finds a change, ends exactly where it began; between two advances it is
@@ -23,14 +24,16 @@ final class NetChangeSearch {
     private final int maximumInstants;
     private long sequence;
     /** What is being looked for; null while no search goes on. */
-    private NetChangeRequest request;
+    private ChangeRequest request;
+    /** What {@link #request} watches. */
+    private WatchedValue watched;
     /** The way back; null while looking forward. */
     private PreviousNetChange wayBack;
     private long fromTime;
     private long fromEvents;
     private long fromInputs;
-    /** Forward: the net's value where it was last looked at. */
-    private Value known;
+    /** Forward: the watched value where the search began. */
+    private Object known;
     /** Forward: the events an instant may run. */
     private int maximumEventsPerInstant;
     /** Forward: the instants run so far. */
@@ -51,7 +54,7 @@ final class NetChangeSearch {
     }
 
     /** Starts looking from where the engine is, as the user's steps do ({@link SimulationEngine#STEP_EVENT_BUDGET}). */
-    boolean start(NetChangeRequest wanted) {
+    boolean start(ChangeRequest wanted) {
         return start(wanted, SimulationEngine.STEP_EVENT_BUDGET);
     }
 
@@ -61,7 +64,7 @@ final class NetChangeSearch {
      *
      * @param maximumEvents the events one instant may run going forward (more are a zero-delay loop)
      */
-    boolean start(NetChangeRequest wanted, int maximumEvents) {
+    boolean start(ChangeRequest wanted, int maximumEvents) {
         if (going() || !canStart(wanted)) {
             return false;
         }
@@ -69,19 +72,20 @@ final class NetChangeSearch {
         fromTime = engine.now();
         fromEvents = engine.eventsRun();
         fromInputs = engine.historyInputsApplied();
-        known = engine.netValue(wanted.netId());
+        watched = WatchedValue.of(engine, wanted);
+        known = watched.read();
         maximumEventsPerInstant = maximumEvents;
         instants = 0;
         lastChanged = Set.of();
         step = null;
         wayBack = wanted.backward()
-                ? new PreviousNetChange(engine, engine.engineHistory().orElseThrow(), wanted.netId()) : null;
+                ? new PreviousNetChange(engine, engine.engineHistory().orElseThrow(), watched) : null;
         return true;
     }
 
-    /** Whether the net is in the circuit and, to look back, the history is on. */
-    boolean canStart(NetChangeRequest wanted) {
-        return engine.hasNet(wanted.netId()) && (!wanted.backward() || engine.engineHistory().isPresent());
+    /** Whether what is watched is in the circuit and, to look back, the history is on. */
+    boolean canStart(ChangeRequest wanted) {
+        return WatchedValue.of(engine, wanted).exists() && (!wanted.backward() || engine.engineHistory().isPresent());
     }
 
     boolean going() {
@@ -115,7 +119,9 @@ final class NetChangeSearch {
 
     private boolean advanceForward(BooleanSupplier timeLeft) {
         while (going()) {
-            if (!engine.hasNextInstant()) {
+            if (watched.stopped()) {
+                endForward(Outcome.CPU_STOPPED);
+            } else if (!engine.hasNextInstant()) {
                 endForward(Outcome.STABLE);
             } else if (instants >= maximumInstants) {
                 endForward(Outcome.LIMIT);
@@ -132,7 +138,9 @@ final class NetChangeSearch {
     private void runAnInstant() {
         instants++;
         lastChanged = engine.advanceToNextInstant(maximumEventsPerInstant).changedNets();
-        if (changed()) {
+        if (watched.stopped()) {
+            endForward(Outcome.CPU_STOPPED);
+        } else if (changed()) {
             endForward(Outcome.FOUND);
         } else if (engine.pendingPause().isPresent()) {
             endForward(Outcome.PAUSED);
@@ -140,18 +148,18 @@ final class NetChangeSearch {
     }
 
     private boolean changed() {
-        return !engine.netValue(request.netId()).equals(known);
+        return !watched.read().equals(known);
     }
 
     /**
      * Looking forward, an input was applied between two advances and changed {@code changedNets} (empty when nobody
-     * knows which): when the net is among what it changed, the search ends there.
+     * knows which): when what is watched changed, the search ends there.
      */
     void lookAgain(Set<String> changedNets) {
         if (going() && !inThePast() && changed()) {
             lastChanged = new LinkedHashSet<>(changedNets);
-            lastChanged.add(request.netId());
-            endForward(Outcome.FOUND);
+            watched.addNetTo(lastChanged);
+            endForward(watched.stopped() ? Outcome.CPU_STOPPED : Outcome.FOUND);
         }
     }
 
@@ -184,13 +192,17 @@ final class NetChangeSearch {
         }
         request = null;
         wayBack = null;
+        watched = null;
     }
 
-    /** Ends where the engine is; a change nobody looked at yet counts, whatever ended it. */
+    /**
+     * Ends where the engine is; a change nobody looked at yet counts, whatever ended it but a stopped CPU (the edge
+     * that stopped it may have begun its instruction).
+     */
     private void endForward(Outcome outcome) {
         step = movement().orElse(null);
-        if (changed()) {
-            end(Outcome.FOUND, known, engine.netValue(request.netId()), engine.now());
+        if (outcome != Outcome.CPU_STOPPED && changed()) {
+            end(Outcome.FOUND, watched.shown(known), watched.shown(watched.read()), engine.now());
         } else {
             endAt(outcome, engine.now());
         }
@@ -213,12 +225,12 @@ final class NetChangeSearch {
         }
         Set<String> changedNets = wayBack.land();
         step = new StepResult(fromTime, engine.now(), changedNets, engine.nextEventTime());
-        end(Outcome.FOUND, found.get().before(), found.get().after(), engine.now());
+        end(Outcome.FOUND, watched.shown(found.get().before()), watched.shown(found.get().after()), engine.now());
     }
 
-    /** Ends with no change: both values are the net's where the engine is. */
+    /** Ends with no change: both values are the watched one where the engine is. */
     private void endAt(Outcome outcome, long time) {
-        Value value = engine.netValue(request.netId());
+        Value value = watched.shown(watched.read());
         end(outcome, value, value, time);
     }
 
@@ -227,6 +239,7 @@ final class NetChangeSearch {
         latestReport = new NetChangeReport(sequence, request, outcome, before, after, time);
         request = null;
         wayBack = null;
+        watched = null;
     }
 
     /** What {@code reading} answers of the engine where the simulation stands, also while looking back. */
