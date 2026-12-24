@@ -200,4 +200,11 @@ class GameBoyCoreButtonsTest {
                 .filter(run -> run.text().equals("bus suelto: DMA")).findFirst().orElseThrow().screenBounds();
         assertThat(mark.getCenterY()).isCloseTo(title.getCenterY(), org.assertj.core.api.Assertions.within(2.0));
     }
+
+    @Test
+    void onlyAStoppedCoreSaysItIsStopped() {
+        assertThat(painter().stopped(GameBoyCoreSamples.stopped())).isTrue();
+        assertThat(painter().stopped(running())).isFalse();
+        assertThat(painter().stopped(everything())).as("warnings do not stop it").isFalse();
+    }
 }

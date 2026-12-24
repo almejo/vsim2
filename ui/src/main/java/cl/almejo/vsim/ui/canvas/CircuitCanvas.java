@@ -28,6 +28,8 @@ import cl.almejo.vsim.ui.canvas.edges.EdgeController;
 import cl.almejo.vsim.ui.canvas.edges.EdgeHandle;
 import cl.almejo.vsim.ui.canvas.edges.ToolPointerGate;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.CpuButtonsFace;
+import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
 import cl.almejo.vsim.ui.panels.PaletteEntry;
 import cl.almejo.vsim.ui.panels.PaletteTransfer;
 import cl.almejo.vsim.ui.snap.SnappedMove;
@@ -185,6 +187,10 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     private int gridLineSpacing = AppPreferences.DEFAULT_GRID_LINE_SPACING;
     private Snapper snapper = Snapper.none();
     private SimulationSnapshot displayedSnapshot = SimulationSnapshot.EMPTY;
+    /** Whether the document of revision {@link #cpuPartsRevision} has a CPU part with buttons. */
+    private boolean hasCpuParts;
+    private long cpuPartsRevision = -1;
+    private Optional<CpuButtons> shownCpuButtons = Optional.empty();
     private boolean animationSuspended;
     private BooleanSupplier onScreen = this::isOnScreen;
     private final WindowStateListener windowStateListener = event -> updateAnimation();
@@ -1852,6 +1858,16 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     }
 
     @Override
+    public Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
+        return renderer.cpuButtonsPainter(component);
+    }
+
+    @Override
+    public void pressCpuButton(Component component, CpuButtonsFace.Control control) {
+        host.pressCpuButton(component, control);
+    }
+
+    @Override
     public boolean memoryFoldToggleAt(Component component, Point2D gridPosition) {
         return host.memoryFoldToggleAt(component, gridPosition);
     }
@@ -1885,7 +1901,32 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
         return new RenderState(openDocument.document(), openDocument.netlist(), openDocument.netlistToken(),
                 displayedSnapshot, selection.ids(), marchingAnts.phase(), problemGlowPhase(), hiddenWires(sharing),
                 PaintPolicy.CANVAS.withBusValues(paintBusValues), host.capturedPart(), previewedParts(sharing),
-                openDocument.pieceMemoryContents());
+                openDocument.pieceMemoryContents()).withCpuButtons(cpuButtons());
+    }
+
+    /**
+     * What the CPU parts' buttons show now; empty with no CPU part, so a circuit without one is painted no more often.
+     */
+    private Optional<CpuButtons> cpuButtons() {
+        long revision = openDocument.document().revision();
+        if (revision != cpuPartsRevision) {
+            cpuPartsRevision = revision;
+            hasCpuParts = openDocument.document().components().stream()
+                    .anyMatch(component -> renderer.cpuButtonsPainter(component).isPresent());
+        }
+        return hasCpuParts ? Optional.of(CpuButtons.of(openDocument, displayedSnapshot)) : Optional.empty();
+    }
+
+    /**
+     * Paints again when only what the CPU buttons show changed: running, a search or the history need not publish a
+     * snapshot with other values.
+     */
+    private void refreshCpuButtons() {
+        Optional<CpuButtons> now = cpuButtons();
+        if (!now.equals(shownCpuButtons)) {
+            shownCpuButtons = now;
+            liveRepaint.repaintWhole();
+        }
     }
 
     private CanvasFrame frame(RenderState state) {
@@ -2007,6 +2048,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
     /** Shows {@code latest}, whatever its token, and hands it to the snapshot listeners (they check the token). */
     void display(SimulationSnapshot latest) {
         if (latest == displayedSnapshot) {
+            refreshCpuButtons();
             return;
         }
         boolean visibleChange = latest.token() != displayedSnapshot.token()
@@ -2022,6 +2064,7 @@ public final class CircuitCanvas extends JComponent implements ToolContext {
                 CanvasFrame now = frame(state);
                 liveRepaint.snapshotChanged(now.withSnapshot(before), now, onlyValuesChange(state));
             }
+            refreshCpuButtons();
         } finally {
             snapshotListeners.forEach(listener -> listener.accept(latest)); // also when a painter fails
         }

@@ -58,7 +58,8 @@ final class GameBoyCoreFace {
     private static final double STACKED_INSTRUCTION_TOP = STACKED_TITLE_ROW + 12;
     /**
      * The buttons' row of a wide face and the title beside it. Both stay clear of the pins' names of the top rows,
-     * which reach up to 42 pixels in from the left and 32 from the right when the part is turned half a turn or compact.
+     * which reach up to 42 pixels in from the left and 32 from the right when the part is turned half a turn or
+     * compact.
      */
     private static final double BUTTONS_WIDTH = 236;
     private static final double BUTTONS_HEIGHT = 20;
@@ -187,7 +188,8 @@ final class GameBoyCoreFace {
             return new Rectangle2D.Double(STACKED_SIDE, STACKED_INSTRUCTION_TOP, width - 2 * STACKED_SIDE,
                     STACKED_BUTTONS_HEIGHT);
         }
-        return new Rectangle2D.Double(width - BUTTONS_RIGHT_MARGIN - BUTTONS_WIDTH, BUTTONS_TOP, BUTTONS_WIDTH, BUTTONS_HEIGHT);
+        return new Rectangle2D.Double(width - BUTTONS_RIGHT_MARGIN - BUTTONS_WIDTH, BUTTONS_TOP, BUTTONS_WIDTH,
+                BUTTONS_HEIGHT);
     }
 
     /** Paints the face in {@code frame} for {@code shown}; {@code graphics} is upright, origin at its corner. */
@@ -285,7 +287,8 @@ final class GameBoyCoreFace {
         double nextTop = accessTop + LINE_STEP * access.size() + 1;
         double nextHeight = next.isPresent() ? LINE_STEP : 0;
         double end = reason.isEmpty() ? nextTop + nextHeight : name + LINE_STEP * reason.size();
-        return new Rows(end + (frame.tight() ? TIGHT_PANEL_BOTTOM : PANEL_BOTTOM), STACKED_NOTE_ROW, address, name, dots, name, tag, accessTop, nextTop);
+        return new Rows(end + (frame.tight() ? TIGHT_PANEL_BOTTOM : PANEL_BOTTOM), STACKED_NOTE_ROW, address, name,
+                dots, name, tag, accessTop, nextTop);
     }
 
     /**

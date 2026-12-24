@@ -43,6 +43,7 @@ import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.netlist.PinRef;
 import cl.almejo.vsim.core.netlist.ProbeResolver;
+import cl.almejo.vsim.core.simulation.ChangeRequest;
 import cl.almejo.vsim.core.simulation.CircuitFlattener;
 import cl.almejo.vsim.core.simulation.ClockEdgeMode;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
@@ -586,6 +587,11 @@ public final class OpenDocument implements AutoCloseable {
             }
             refusalListeners.fire(listener -> listener.accept(refusal));
         }
+    }
+
+    /** {@code part} as the simulation names it, for a request about it: under the context path in a body place. */
+    public String flatComponentId(ElementId part) {
+        return flatId(part);
     }
 
     /** {@code id} as the simulation names it: under the context path in a body place, as it is in a document. */
@@ -1717,7 +1723,7 @@ public final class OpenDocument implements AutoCloseable {
      * while the simulation runs or searches ({@link SimulationThread#searchNetChange}); going back lets go of the held
      * push buttons first, as every rewind does.
      */
-    public void searchNetChange(NetChangeRequest request) {
+    public void searchNetChange(ChangeRequest request) {
         if (request.backward()) {
             releaseButtons();
         }
@@ -1725,7 +1731,7 @@ public final class OpenDocument implements AutoCloseable {
     }
 
     /** Stops the search {@code request} asked for, and no other ({@link SimulationThread#stopNetChangeSearch}). */
-    public void stopNetChangeSearch(NetChangeRequest request) {
+    public void stopNetChangeSearch(ChangeRequest request) {
         simulation.stopNetChangeSearch(request);
     }
 

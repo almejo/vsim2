@@ -108,6 +108,7 @@ final class TipCircuits {
         builders.put("state-machine.vsim", TipCircuits::stateMachine);
         builders.put("state-machine-converted.vsim", TipCircuits::stateMachineConverted);
         builders.put("game-boy-core.vsim", TipCircuits::gameBoyCore);
+        builders.put("instruction-step.vsim", TipCircuits::instructionStep);
         return builders;
     }
 
@@ -831,15 +832,27 @@ final class TipCircuits {
      * core's panel while the bus lines move.
      */
     private static CircuitDocument gameBoyCore() {
-        Builder builder = new Builder("Mira una CPU pensar");
+        return coreRunning("Mira una CPU pensar", "@0 3C 18 FD",
+                "Prueba: el programa de la ROM es INC A y volver: mira subir A en el panel del núcleo");
+    }
+
+    /** «Avanza de a una instrucción»: the same parts with instructions of different lengths (INC A, LD B,A, JR). */
+    private static CircuitDocument instructionStep() {
+        return coreRunning("Avanza de a una instrucción", "@0 3C 47 18 FC",
+                "Prueba: pausa con ⏸ y avanza con ▶| en el núcleo, de a una instrucción");
+    }
+
+    /** A Núcleo Game Boy running the ROM's {@code program} on one clock. */
+    private static CircuitDocument coreRunning(String name, String program, String invitation) {
+        Builder builder = new Builder(name);
         builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(6, 6), 0, NO_PARAMETERS, "Reloj");
         builder.placeByPin(StandardComponentTypes.GAME_BOY_CORE, new GridPoint(10, 6), 0, NO_PARAMETERS, "Núcleo");
         builder.placeByPin(StandardComponentTypes.ROM, new GridPoint(80, 6), 0,
-                Map.of(MemoryTypes.WORDS, "65536", MemoryTypes.CONTENTS, "@0 3C 18 FD"), "ROM");
+                Map.of(MemoryTypes.WORDS, "65536", MemoryTypes.CONTENTS, program), "ROM");
         builder.wire(6, 6, 10, 6);
         builder.wire(68, 6, 80, 6);
         builder.wire(94, 6, 98, 6, 98, 40, 6, 40, 6, 20, 10, 20);
-        builder.text(10, 44, "Prueba: el programa de la ROM es INC A y volver: mira subir A en el panel del núcleo");
+        builder.text(10, 44, invitation);
         return builder.document;
     }
 

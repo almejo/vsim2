@@ -42,6 +42,11 @@ class CpuButtonsFaceTest {
         }
 
         @Override
+        public boolean stopped(VisibleState state) {
+            return false;
+        }
+
+        @Override
         public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters,
                           VisibleState state, ColorScheme scheme, Look look) {
             CpuButtonsFace.paint(graphics, ROW, look, scheme);

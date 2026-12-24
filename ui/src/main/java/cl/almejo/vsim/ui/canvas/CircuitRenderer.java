@@ -26,6 +26,8 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.ComponentDrawing;
 import cl.almejo.vsim.ui.paint.ComponentPainter;
+import cl.almejo.vsim.ui.paint.CpuButtonsFace;
+import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
 import cl.almejo.vsim.ui.paint.FallbackText;
 import cl.almejo.vsim.ui.paint.GamePadPainter;
 import cl.almejo.vsim.ui.paint.KeyboardPainter;
@@ -442,6 +444,9 @@ public final class CircuitRenderer {
                 paintUart(graphics, state, scheme, component, type, uartPainter, animation);
             } else if (painters.painterFor(type.id()) instanceof PixelScreenPainter pixelScreenPainter) {
                 paintPixelScreen(graphics, state, scheme, component, type, pixelScreenPainter);
+            } else if (painters.painterFor(type.id()) instanceof CpuButtonsPainter cpuPainter
+                    && state.cpuButtons().isPresent()) {
+                paintCpu(graphics, state, scheme, component, type, cpuPainter);
             } else if (painters.painterFor(type.id()) instanceof LedMatrixPainter matrixPainter
                     && afterglowShown(component, state)) {
                 paintMatrixWithAfterglow(graphics, state, scheme, component, type, matrixPainter);
@@ -452,6 +457,22 @@ public final class CircuitRenderer {
             }
             paintOutlines(graphics, state, scheme, highlight, component, type);
         }
+    }
+
+    /** A CPU part with its buttons as the simulation is now. */
+    private void paintCpu(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,
+                          ComponentType type, CpuButtonsPainter painter) {
+        VisibleState cpuState = state.snapshot().componentState(component.id().value());
+        CpuButtons buttons = state.cpuButtons().orElseThrow();
+        CpuButtonsFace.Look look = buttons.lookFor(buttons.flatId(component.id()), painter.stopped(cpuState));
+        ComponentDrawing.paintPlaced(graphics, type, component, local -> painter.paint(local, type,
+                component.parameters(), cpuState, scheme, look));
+    }
+
+    /** The painter of {@code component} when it is a CPU part with buttons. */
+    Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
+        return painters.painterFor(component.typeId()) instanceof CpuButtonsPainter painter
+                ? Optional.of(painter) : Optional.empty();
     }
 
     private void paintTunnel(Graphics2D graphics, RenderState state, ColorScheme scheme, Component component,

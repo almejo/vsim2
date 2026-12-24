@@ -28,6 +28,11 @@ public final class GameBoyCorePainter implements CpuButtonsPainter {
     }
 
     @Override
+    public boolean stopped(VisibleState state) {
+        return state instanceof GameBoyCoreState core && core.state().problem() != null;
+    }
+
+    @Override
     public void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                       ColorScheme scheme, CpuButtonsFace.Look look) {
         Map<String, Object> resolved = type.resolveParameters(parameters);

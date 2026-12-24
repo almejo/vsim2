@@ -24,6 +24,12 @@ public interface CpuButtonsPainter extends ComponentPainter {
     Optional<Rectangle2D> buttonsRow(ComponentType type, Map<String, Object> parameters, double faceWidth,
                                      double faceHeight);
 
+    /**
+     * Whether {@code state}, the part's, says the CPU is stopped by a problem: ▶| is off then, as it would reach no
+     * next instruction.
+     */
+    boolean stopped(VisibleState state);
+
     /** Paints the part with its buttons showing {@code look}. */
     void paint(Graphics2D graphics, ComponentType type, Map<String, Object> parameters, VisibleState state,
                ColorScheme scheme, CpuButtonsFace.Look look);
