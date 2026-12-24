@@ -30,6 +30,7 @@ import java.util.Optional;
  * now as a cycle without the bus; when DMA drops it takes them back the same way. The video raises DMA after an edge
  * and drives A from then on, so no cycle has two drivers on A. The next edge runs the cycle under the DMA it was
  * announced with. DMA unconnected counts as 0; one that is not a 0 or a 1 counts as 0 and is shown as a problem.
+ * IRQ is followed the same way: an interrupt asked for by an edge is served in the cycle that starts there.
  *
  * <p>RST = 1 at an edge restarts the core. Unconnected RST and IRQ count as 0; one that is not a 0 or a 1 changes
  * nothing (the core goes on, IRQ counts as 0) and is shown as a problem ({@link GameBoyCoreProblem}), as is a CLK
@@ -98,6 +99,9 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
         if (pinIndex == DMA) {
             dmaChanged(context);
         }
+        if (pinIndex == INTERRUPTS) {
+            interruptsChanged(context);
+        }
         if (pinIndex != CLOCK) {
             return;
         }
@@ -124,6 +128,23 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
         announce(context, 0, cycle.interrupts());
     }
 
+    /**
+     * IRQ moved: the cycle the next edge runs is announced again with it, in this very settle. The system raises it
+     * after the edge that ran the write to IF, and the interrupt has to come before the instruction that follows.
+     */
+    private void interruptsChanged(BehaviorContext context) {
+        int interrupts = requested(context);
+        if (interrupts != cycle.interrupts()) {
+            visibleState = null;
+            announce(context, 0, interrupts);
+        }
+    }
+
+    /** The interrupts IRQ asks for: none when it is not all 0s and 1s. */
+    private static int requested(BehaviorContext context) {
+        return (int) Math.max(0, bits(context, INTERRUPTS));
+    }
+
     /** DMA is 1: the bus belongs to the video. Unconnected and undefined count as 0. */
     private static boolean isReleased(BehaviorContext context) {
         return bit(context, DMA) == 1;
@@ -136,17 +157,15 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
 
     private void atEdge(BehaviorContext context) {
         int reset = bit(context, RESET);
-        int interrupts = (int) bits(context, INTERRUPTS);
-        boolean undefinedInterrupts = interrupts == UNDEFINED;
         resetUndefined = reset == UNDEFINED;
-        interruptsUndefined = undefinedInterrupts;
+        interruptsUndefined = bits(context, INTERRUPTS) == UNDEFINED;
         if (reset == 1) {
             cycle.reset();
         } else {
             cycle.edge(cycle.wantsData() ? new InputBus(context.input(DATA_IN)) : CoreCycle.NO_DATA);
         }
         visibleState = null;
-        announce(context, OUTPUT_DELAY, undefinedInterrupts ? 0 : interrupts);
+        announce(context, OUTPUT_DELAY);
     }
 
     @Override
@@ -155,7 +174,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     }
 
     private void announce(BehaviorContext context, long delay) {
-        announce(context, delay, (int) Math.max(0, bits(context, INTERRUPTS)));
+        announce(context, delay, requested(context));
     }
 
     /** Announces the next cycle and puts its access on the pins. */

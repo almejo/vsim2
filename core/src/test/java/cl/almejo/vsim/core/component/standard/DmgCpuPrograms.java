@@ -63,6 +63,15 @@ final class DmgCpuPrograms {
                 .at(0x0200, "F0 44 E0 43 EA 02 C0  F0 41 EA 03 C0  F0 0F EA 04 C0  C3 00 02").image();
     }
 
+    /**
+     * Asks for the timer's interrupt by writing IF: the routine at 0050 keeps B, which the instruction right after the
+     * write would make 1, in the counter; the main program leaves 99 as seen when it is back.
+     */
+    static byte[] interruptAskedByWritingItsFlag() {
+        return GameBoyProgram.main("31 00 D0  3E 04 E0 FF  06 00  FB  00  E0 0F  04  00  3E 99 EA 01 C0  18 FE")
+                .at(0x0050, "78 EA 00 C0 D9").image();
+    }
+
     /** The four channels with sweep, envelopes and lengths; the loop reads the chip and, now and then, clears DIV. */
     static byte[] sound() {
         return GameBoyProgram.main("3E 80 E0 26  3E 57 E0 24  3E FB E0 25  3E 17 E0 10  3E B8 E0 11  3E F3 E0 12 "

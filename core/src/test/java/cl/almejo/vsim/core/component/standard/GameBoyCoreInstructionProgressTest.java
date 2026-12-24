@@ -66,8 +66,8 @@ class GameBoyCoreInstructionProgressTest {
 
         assertThat(beginnings(rig, 10)).containsExactly(1);
         rig.set("irq", Value.of(5, 1));
-        // the cycle announced before IRQ still waits, the next one wakes: neither begins anything
-        assertThat(beginnings(rig, 4)).containsExactly(3, 4);
+        // the next cycle wakes and begins nothing
+        assertThat(beginnings(rig, 4)).containsExactly(2, 3, 4);
     }
 
     @Test

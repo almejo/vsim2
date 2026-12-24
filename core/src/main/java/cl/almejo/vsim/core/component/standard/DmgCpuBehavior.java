@@ -32,8 +32,8 @@ import java.util.Optional;
  * {@code CLK} (spec 2026-12-23-dmg-cpu §3, §4). It does at each edge exactly what the four parts do on one bus.
  *
  * <p>There every part reads, at the edge, the values from before it, and what it puts out arrives one unit later. Here
- * the cycle that ends is taken first (the announced access, its answer, IACK, the interrupt flags and the divider's
- * tick, all as they were), and what a machine tells another is handed over after both ran. The order is in
+ * the cycle that ends is taken first (the announced access, its answer, IACK and the divider's tick, all as they
+ * were), and what a machine tells another is handed over after both ran. The order is in
  * {@link #atEdge}.
  *
  * <p>Outside there are only the cartridge and the work RAM ({@link GameBoyMap#isOutsideTheChip}): RD and WR are 1 for
@@ -150,13 +150,12 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
      * One machine cycle. The video, the system and the sound run with the access of the cycle that ends; then what one
      * tells another arrives, as over the wire one unit after the edge: the video's new requests (the system counts them
      * at the next edge) and the fall of the divider's tick (the sound's frame sequencer), which a reset can cause too.
-     * The core comes last: it announces its next cycle with the interrupt flags from before the edge and with the bus
-     * as the video leaves it.
+     * The core comes last: it announces its next cycle with the interrupt flags and the bus as this edge leaves them, so
+     * an interrupt asked for by writing IF is served before the instruction that follows.
      */
     private void atEdge(BehaviorContext context) {
         int reset = GameBoyBusPins.bit(context, RESET);
         resetUndefined = reset == GameBoyBusPins.UNDEFINED;
-        int flagsBefore = system.interruptFlags();
         int requestsBefore = video.output().interrupts();
         boolean tickBefore = system.divTick() == 1;
         if (reset == 1) {
@@ -171,7 +170,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
         if (tickBefore && system.divTick() == 0) {
             sound.divFell();
         }
-        core.announce(flagsBefore, video.output().dmaActive());
+        core.announce(system.interruptFlags(), video.output().dmaActive());
         visibleState = null;
         drive(context, OUTPUT_DELAY);
     }

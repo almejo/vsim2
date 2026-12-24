@@ -144,6 +144,14 @@ class DmgCpuAgainstLoosePartsTest {
     }
 
     @Test
+    void anInterruptAskedByWritingItsFlagComesBeforeTheNextInstruction() {
+        DmgCpuComparison comparison = DmgCpuComparison.of(DmgCpuPrograms.interruptAskedByWritingItsFlag()).run(60);
+
+        assertThat(ram(comparison, DmgCpuPrograms.SEEN)).as("served and back").isEqualTo(0x99);
+        assertThat(ram(comparison, DmgCpuPrograms.COUNTER)).as("B when the interrupt was served").isZero();
+    }
+
+    @Test
     void theSoundAndItsDividerTickAreTheSame() {
         DmgCpuComparison comparison = DmgCpuComparison.of(DmgCpuPrograms.sound());
         Set<Integer> heard = new TreeSet<>();

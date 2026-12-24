@@ -259,6 +259,38 @@ class GameBoyCoreBusTest {
         assertThat(rig.shown().state().ime()).isFalse();
     }
 
+    /** 31 00 D0 LD SP,D000 · EI · NOP and on: the fifth edge ends the NOP after which EI counts. */
+    private static GameBoyRig readyForAnInterrupt() {
+        GameBoyRig rig = new GameBoyRig(Map.of(), "31 00 D0 FB 00 00 00 00 00 00", true);
+        rig.edges(5);
+        assertThat(rig.shown().state().ime()).isTrue();
+        assertThat(pinsOf(rig).read()).as("the next instruction is announced").isTrue();
+        return rig;
+    }
+
+    @Test
+    void anInterruptAskedForBetweenTwoEdgesIsServedAtTheNextOne() {
+        GameBoyRig rig = readyForAnInterrupt();
+
+        rig.set("irq", Value.of(5, 1));
+
+        assertThat(pinsOf(rig).read()).as("the next instruction is no longer read").isFalse();
+        rig.edge();
+        assertThat(rig.shown().state().servedInterrupt()).isEqualTo(1);
+    }
+
+    @Test
+    void anInterruptThatComesAndGoesBetweenTwoEdgesIsNotServed() {
+        GameBoyRig rig = readyForAnInterrupt();
+
+        rig.set("irq", Value.of(5, 1));
+        rig.set("irq", Value.of(5, 0));
+
+        assertThat(pinsOf(rig).read()).as("the next instruction is read again").isTrue();
+        rig.edges(3);
+        assertThat(rig.shown().state().servedInterrupt()).isZero();
+    }
+
     @Test
     void haltRaisesTheHaltPinUntilAnInterruptIsAskedFor() {
         GameBoyRig rig = new GameBoyRig(Map.of(), "76 00 18 FE", true);
