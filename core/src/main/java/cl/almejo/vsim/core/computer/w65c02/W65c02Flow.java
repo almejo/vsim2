@@ -95,6 +95,11 @@ final class W65c02Flow {
         goTo(machine, W65c02Addressing.word(machine.pull(), machine.data));
     }
 
+    static void stepOverCall(W65c02Machine machine) {
+        machine.skipByte();
+        machine.setAddress(machine.pc);
+    }
+
     static void vectorLow(W65c02Machine machine) {
         machine.signal = W65c02Access.Signal.VECTOR_PULL;
         machine.data = machine.read(vector(machine));

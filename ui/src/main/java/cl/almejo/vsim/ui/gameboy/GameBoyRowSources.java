@@ -17,10 +17,11 @@ import java.util.function.UnaryOperator;
  * part's state the one the rows show: the whole of it for a loose part, the state of one of its blocks for a part that
  * has several inside (a «DMG-CPU»).
  */
-record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
+public record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
                          Function<OpenDocument, SimulationSnapshot> snapshots, UnaryOperator<VisibleState> block) {
 
-    GameBoyRowSources {
+    /** Refuses a missing source. */
+    public GameBoyRowSources {
         Objects.requireNonNull(openDocument, "openDocument");
         Objects.requireNonNull(scheme, "scheme");
         Objects.requireNonNull(snapshots, "snapshots");
@@ -28,8 +29,8 @@ record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme
     }
 
     /** Sources for rows that show the part's own state. */
-    GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
-                      Function<OpenDocument, SimulationSnapshot> snapshots) {
+    public GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme,
+                             Function<OpenDocument, SimulationSnapshot> snapshots) {
         this(openDocument, scheme, snapshots, UnaryOperator.identity());
     }
 
@@ -41,7 +42,7 @@ record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme
     }
 
     /** The colours in use now. */
-    ColorScheme colors() {
+    public ColorScheme colors() {
         return scheme.get();
     }
 
@@ -49,7 +50,7 @@ record GameBoyRowSources(OpenDocument openDocument, Supplier<ColorScheme> scheme
      * What the rows show of part {@code componentId} in the latest snapshot ({@link VisibleState#NONE} when nobody
      * simulates it).
      */
-    VisibleState stateOf(ElementId componentId) {
+    public VisibleState stateOf(ElementId componentId) {
         return block.apply(snapshots.apply(openDocument).componentState(componentId.value()));
     }
 }

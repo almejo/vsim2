@@ -3,3 +3,4 @@
 #   target id (NewsTargets) | title key | text key (both bundles) | action or «-»
 palette | whatsNew.pixelScreen.title | whatsNew.pixelScreen.text | -
 menu.file | whatsNew.gameBoy.title | whatsNew.gameBoy.text | -
+palette | whatsNew.cpu6502.title | whatsNew.cpu6502.text | -

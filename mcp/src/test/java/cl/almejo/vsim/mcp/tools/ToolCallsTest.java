@@ -373,7 +373,7 @@ class ToolCallsTest {
     void memoryWordsAreWrittenAndReadBackAndTheReadingOfTheCircuitStaysSmall() {
         String task = beginTask();
         call("vsim_edit", edit(task, 0, List.of(Map.of("op", "PlacePart", "alias", "memory", "typeId", "ram",
-                "x", 0, "y", 0, "parameters", Map.of("words", "16777216", "width", 64)))));
+                "x", 0, "y", 0, "parameters", Map.of("words", "33554432", "width", 64)))));
         String memory = (String) list(call("vsim_read_circuit", Map.of("document", "circuit-1")), "parts")
                 .getFirst().get("id");
 
@@ -384,7 +384,7 @@ class ToolCallsTest {
                 "firstAddress", 3, "count", 4));
         assertThat(read.get("words")).asInstanceOf(InstanceOfAssertFactories.LIST)
                 .isEqualTo(List.of("0000000000000000", "00000000DEADBEEF", "0000000000000001", "0000000000000000"));
-        assertThat(read).containsEntry("totalWords", 16777216L).containsEntry("width", 64)
+        assertThat(read).containsEntry("totalWords", 33554432L).containsEntry("width", 64)
                 .containsEntry("linked", false).containsEntry("nonZeroWords", 2L);
         assertThat(call("vsim_read_circuit", Map.of("document", "circuit-1")).toString().length()).isLessThan(2000);
         assertThat(refusal("vsim_read_memory", Map.of("document", "circuit-1", "component", memory,

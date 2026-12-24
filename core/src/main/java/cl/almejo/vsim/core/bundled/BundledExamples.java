@@ -46,6 +46,7 @@ public final class BundledExamples {
             example("marquee"),
             example("cpu-que-saluda"),
             example("game-boy"),
+            example("computador-6502"),
             example("semaforo"),
             example("detector-de-secuencia"),
             example("detector-11"),
@@ -63,7 +64,8 @@ public final class BundledExamples {
      * The examples of the «Computadoras de 8 bits» submenu of Archivo ▸ Ejemplos, in menu order; they are also in
      * {@link #ids()}.
      */
-    private static final List<String> COMPUTER_IDS = List.of("cpu-que-saluda", "game-boy");
+    private static final List<String> COMPUTER_IDS = List.of("cpu-que-saluda", "game-boy",
+            "computador-6502");
 
     private BundledExamples() {
     }

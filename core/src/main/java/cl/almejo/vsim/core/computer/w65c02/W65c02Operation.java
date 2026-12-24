@@ -46,6 +46,11 @@ public enum W65c02Operation {
         this.use = use;
     }
 
+    /** Whether it has no operand and works on the stack: a push, a pull or a return. */
+    public boolean usesOnlyTheStack() {
+        return use == Use.PUSH || use == Use.PULL || this == RTS || this == RTI;
+    }
+
     Use use() {
         return use;
     }

@@ -11,7 +11,7 @@ import javax.swing.JLabel;
  * The widths are the ones that fit at the panel's usual width, also inside a tab of a «DMG-CPU». They are before the
  * interface size, and in the units of HTML, which are 1.3 pixels.
  */
-final class GameBoyWrappedText {
+public final class GameBoyWrappedText {
 
     /** A note under a section, or a line as wide as the rows. */
     private static final int LINE_WIDTH = 170;
@@ -24,12 +24,12 @@ final class GameBoyWrappedText {
     }
 
     /** The note of the bundle key {@code key}. */
-    static JLabel note(String key) {
+    public static JLabel note(String key) {
         return new JLabel(line(Messages.text(key)));
     }
 
     /** A label with {@code text} as it is when it fits in a line, and wrapped when it does not. */
-    static JLabel fitted(String text) {
+    public static JLabel fitted(String text) {
         JLabel label = new JLabel(text);
         JLabel wrapped = new JLabel(line(text));
         if (label.getPreferredSize().width > wrapped.getPreferredSize().width) {
@@ -39,17 +39,17 @@ final class GameBoyWrappedText {
     }
 
     /** {@code html}, a line as wide as the rows, ready to be a label's text. */
-    static String line(String html) {
+    public static String line(String html) {
         return wrapped(html, LINE_WIDTH);
     }
 
     /** {@code html}, a register's meaning, ready to be a label's text. */
-    static String meaning(String html) {
+    public static String meaning(String html) {
         return wrapped(html, MEANING_WIDTH);
     }
 
     /** {@code html}, a meaning in a table's last column, ready to be a label's text. */
-    static String cell(String html) {
+    public static String cell(String html) {
         return wrapped(html, CELL_WIDTH);
     }
 

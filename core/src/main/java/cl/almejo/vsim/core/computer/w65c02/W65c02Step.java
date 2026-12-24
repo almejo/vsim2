@@ -11,7 +11,7 @@ import java.util.function.Predicate;
 public enum W65c02Step {
     /** A read whose byte is dropped, at the PC: the chip works inside. */
     IDLE(W65c02Machine::idle),
-    /** A byte read and stepped over: the one after BRK, or the last of the JSR an RTS comes back to. */
+    /** The byte after BRK, read and stepped over. */
     SKIP_BYTE(W65c02Machine::skipByte),
     /** Works inside: a register, a flag or the accumulator. */
     WORK_INSIDE(W65c02Execution::workInside),
@@ -65,6 +65,8 @@ public enum W65c02Step {
     PULL_STATUS(W65c02Flow::pullStatus),
     PULL_PC_LOW(W65c02Flow::pullProgramCounterLow),
     PULL_PC_HIGH(W65c02Flow::pullProgramCounterHigh),
+    /** RTS comes back to the last byte of the JSR and steps over it. */
+    STEP_OVER_CALL(W65c02Flow::stepOverCall),
     VECTOR_LOW(W65c02Flow::vectorLow),
     VECTOR_HIGH(W65c02Flow::vectorHigh),
 

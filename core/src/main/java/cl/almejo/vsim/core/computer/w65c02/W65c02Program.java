@@ -59,7 +59,7 @@ final class W65c02Program {
             case JSR -> List.of(W65c02Step.ADDRESS_LOW, W65c02Step.READ_STACK_FOR_NOTHING, W65c02Step.PUSH_PC_HIGH,
                     W65c02Step.PUSH_PC_LOW, W65c02Step.JUMP);
             case RTS -> List.of(W65c02Step.IDLE, W65c02Step.READ_STACK_FOR_NOTHING, W65c02Step.PULL_PC_LOW,
-                    W65c02Step.PULL_PC_HIGH, W65c02Step.SKIP_BYTE);
+                    W65c02Step.PULL_PC_HIGH, W65c02Step.STEP_OVER_CALL);
             case RTI -> List.of(W65c02Step.IDLE, W65c02Step.READ_STACK_FOR_NOTHING, W65c02Step.PULL_STATUS,
                     W65c02Step.PULL_PC_LOW, W65c02Step.PULL_PC_HIGH);
             case WAI -> List.of(W65c02Step.IDLE, W65c02Step.WAIT);

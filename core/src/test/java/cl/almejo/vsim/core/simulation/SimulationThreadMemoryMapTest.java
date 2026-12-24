@@ -280,15 +280,15 @@ class SimulationThreadMemoryMapTest {
 
     @Test
     void aFrameOfABigMemoryIsBuiltQuickly() {
-        thread.update(circuit("16777216"));
+        thread.update(circuit("33554432"));
         thread.tick();
         for (long address = 0; address < 64; address++) {
-            readAt(24, address * 262_139L);
+            readAt(25, address * 524_287L);
         }
-        writeAt(24, 0xABCDEF, 0x77);
+        writeAt(25, 0x1ABCDEF, 0x77);
         thread.tick();
         MemoryBehavior memory = engine.memory("ram").orElseThrow();
-        MemoryMapRequest request = new MemoryMapRequest("ram", 0, 4096, 4096);
+        MemoryMapRequest request = new MemoryMapRequest("ram", 0, 8192, 4096);
 
         for (int warmUp = 0; warmUp < 30; warmUp++) {
             MemoryMapFrame.capture(memory.liveImage(), request, List.of(), 0);
@@ -302,8 +302,8 @@ class SimulationThreadMemoryMapTest {
         long averageNanos = (System.nanoTime() - start) / runs;
 
         assertThat(averageNanos).as("average build time in ns").isLessThan(5 * MILLISECOND);
-        assertThat(frame.writesAt((int) (0xABCDEFL / 4096))).isEqualTo(1);
-        assertThat(frame.valueAt((int) (0xABCDEFL / 4096))).as("the first word of that cell is 0").isZero();
+        assertThat(frame.writesAt((int) (0x1ABCDEFL / 8192))).isEqualTo(1);
+        assertThat(frame.valueAt((int) (0x1ABCDEFL / 8192))).as("the first word of that cell is 0").isZero();
     }
 
     @Test

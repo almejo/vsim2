@@ -109,6 +109,7 @@ final class TipCircuits {
         builders.put("state-machine-converted.vsim", TipCircuits::stateMachineConverted);
         builders.put("game-boy-core.vsim", TipCircuits::gameBoyCore);
         builders.put("instruction-step.vsim", TipCircuits::instructionStep);
+        builders.put("cpu-6502.vsim", TipCircuits::cpu6502);
         return builders;
     }
 
@@ -853,6 +854,29 @@ final class TipCircuits {
         builder.wire(68, 6, 80, 6);
         builder.wire(94, 6, 98, 6, 98, 40, 6, 40, 6, 20, 10, 20);
         builder.text(10, 44, invitation);
+        return builder.document;
+    }
+
+    /**
+     * «Arma un computador con un 6502»: the CPU, a ROM holding INC A / BRA back and the 1 of the inputs nobody uses: A
+     * counts up in the CPU's panel while the bus lines move.
+     */
+    private static CircuitDocument cpu6502() {
+        Builder builder = new Builder("Arma un computador con un 6502");
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(6, 6), 0, NO_PARAMETERS, "Reloj");
+        builder.placeByPin(StandardComponentTypes.CONSTANT, new GridPoint(4, 12), 0,
+                Map.of(StandardComponentTypes.WIDTH, 1, "value", "1"), "");
+        builder.placeByPin(StandardComponentTypes.CPU_6502, new GridPoint(10, 6), 0, NO_PARAMETERS, "CPU");
+        builder.placeByPin(StandardComponentTypes.ROM, new GridPoint(80, 6), 0, Map.of(MemoryTypes.WORDS, "65536",
+                MemoryTypes.CONTENTS, "@8000 1A 80 FD @FFFC 00 80"), "ROM");
+        builder.wire(6, 6, 10, 6);
+        builder.wire(4, 12, 10, 12);
+        builder.wire(8, 12, 8, 28, 10, 28);
+        builder.wire(8, 18, 10, 18);
+        builder.wire(8, 23, 10, 23);
+        builder.wire(68, 6, 80, 6);
+        builder.wire(68, 12, 72, 12, 72, 20, 98, 20, 98, 6, 94, 6);
+        builder.text(10, 46, "Prueba: el programa de la ROM es INC A y volver: mira subir A en el panel de la CPU");
         return builder.document;
     }
 

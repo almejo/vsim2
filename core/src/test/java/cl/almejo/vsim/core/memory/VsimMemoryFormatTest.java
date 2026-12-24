@@ -93,12 +93,12 @@ class VsimMemoryFormatTest {
     @Test
     void wordsThatAreNotAPowerOfTwoRoundUp() throws MemoryFileProblem {
         assertThat(format.read("# vsim: words=300\n").header().words()).isEqualTo(OptionalInt.of(512));
-        assertThat(format.read("# vsim: words=16777216\n").header().words()).hasValue(16_777_216);
+        assertThat(format.read("# vsim: words=33554432\n").header().words()).hasValue(33_554_432);
     }
 
     @Test
     void headerValuesOutOfRangeAreLineOneProblems() {
-        for (String header : List.of("# vsim: words=0", "# vsim: words=33554432", "# vsim: width=65",
+        for (String header : List.of("# vsim: words=0", "# vsim: words=67108864", "# vsim: width=65",
                 "# vsim: width=0", "# vsim: words=abc")) {
             assertThatThrownBy(() -> format.read(header + "\n1\n"))
                     .as(header)
@@ -161,8 +161,8 @@ class VsimMemoryFormatTest {
 
     @Test
     void aWordPastTheMaximumWordsIsAProblemButTheLastWordLoads() throws MemoryFileProblem {
-        assertThat(new VsimMemoryFormat().read("@FFFFFF 5\n").contents().word(0xFFFFFF)).isEqualTo(5);
-        assertThatThrownBy(() -> new VsimMemoryFormat().read("@FFFFFF 5 6\n"))
+        assertThat(new VsimMemoryFormat().read("@1FFFFFF 5\n").contents().word(0x1FFFFFF)).isEqualTo(5);
+        assertThatThrownBy(() -> new VsimMemoryFormat().read("@1FFFFFF 5 6\n"))
                 .isInstanceOfSatisfying(MemoryFileProblem.class,
                         problem -> assertThat(problem.messageKey()).isEqualTo("memory.file.badAddress"));
     }

@@ -73,10 +73,11 @@ public final class ExampleChecks {
                     Set.of(StandardComponentTypes.DISPLAY_BUS_PIN)));
 
     /**
-     * The Game Boy chips' outputs that let the bus go (Z): what each answers on the core's DI, and A and RD, which the
-     * core releases while the video copies its sprites (DMA) and the video then drives.
+     * The outputs that let the bus go (Z): the 6502's D, what each Game Boy chip answers on the core's DI, and A and
+     * RD, which the core releases while the video copies its sprites (DMA) and the video then drives.
      */
-    private static final Map<String, Set<String>> GAME_BOY_BUS_PINS = Map.of(
+    private static final Map<String, Set<String>> RELEASED_BUS_PINS = Map.of(
+            StandardComponentTypes.CPU_6502, Set.of("D"),
             StandardComponentTypes.GAME_BOY_CORE, Set.of("A", "RD"),
             StandardComponentTypes.GAME_BOY_VIDEO, Set.of("A", "RD", "DI"),
             StandardComponentTypes.GAME_BOY_SYSTEM, Set.of("DI"),
@@ -232,11 +233,11 @@ public final class ExampleChecks {
     private static boolean allSharedBusOutputs(CircuitDocument document, ComponentTypeRegistry registry,
                                                Netlist netlist, Net net) {
         List<PinRef> outputs = net.pins().stream().filter(pin -> spec(document, registry, pin).isDriver()).toList();
-        List<PinRef> memories = outputs.stream().filter(pin -> !isGameBoyBusPin(document, registry, pin)).toList();
+        List<PinRef> memories = outputs.stream().filter(pin -> !isReleasedBusPin(document, registry, pin)).toList();
         boolean allMemories = memories.stream().allMatch(pin -> {
             String typeId = document.component(pin.componentId()).orElseThrow().typeId();
             return (StandardComponentTypes.ROM.equals(typeId) || StandardComponentTypes.RAM.equals(typeId))
-                    && "Q".equals(spec(document, registry, pin).name());
+                    && Set.of("Q", "D").contains(spec(document, registry, pin).name());
         });
         if (!allMemories) {
             return false;
@@ -246,10 +247,10 @@ public final class ExampleChecks {
         return selects.stream().allMatch(Optional::isPresent) && selects.stream().distinct().count() == memories.size();
     }
 
-    /** A Game Boy chip's output on the shared bus: it is in Z unless the chip is the one answering or driving. */
-    private static boolean isGameBoyBusPin(CircuitDocument document, ComponentTypeRegistry registry, PinRef pin) {
+    /** A chip's output on a shared bus: it is in Z unless the chip is the one answering or driving. */
+    private static boolean isReleasedBusPin(CircuitDocument document, ComponentTypeRegistry registry, PinRef pin) {
         String typeId = document.component(pin.componentId()).orElseThrow().typeId();
-        return GAME_BOY_BUS_PINS.getOrDefault(typeId, Set.of()).contains(spec(document, registry, pin).name());
+        return RELEASED_BUS_PINS.getOrDefault(typeId, Set.of()).contains(spec(document, registry, pin).name());
     }
 
     /** The net of the CS pin of the memory that {@code dataOutput} belongs to, when something drives it. */

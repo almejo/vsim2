@@ -1,0 +1,141 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.11",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Arma un computador con un 6502",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "clock",
+    "x" : 4,
+    "y" : 4,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c2",
+    "type" : "constant",
+    "x" : 0,
+    "y" : 11,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "format" : "auto",
+      "value" : "1",
+      "width" : 1
+    }
+  }, {
+    "id" : "c3",
+    "type" : "cpu-6502",
+    "x" : 10,
+    "y" : 2,
+    "rotation" : 0,
+    "label" : "CPU",
+    "parameters" : {
+      "all-pins" : false,
+      "show-bus" : true,
+      "show-buttons" : true,
+      "show-registers" : true
+    }
+  }, {
+    "id" : "c4",
+    "type" : "rom",
+    "x" : 80,
+    "y" : 2,
+    "rotation" : 0,
+    "label" : "ROM",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "@8000 1A 80 FD @FFFD 80",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
+      "width" : 8,
+      "words" : "65536"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w5",
+    "x1" : 6,
+    "y1" : 6,
+    "x2" : 10,
+    "y2" : 6
+  }, {
+    "id" : "w6",
+    "x1" : 4,
+    "y1" : 12,
+    "x2" : 10,
+    "y2" : 12
+  }, {
+    "id" : "w7",
+    "x1" : 8,
+    "y1" : 12,
+    "x2" : 8,
+    "y2" : 28
+  }, {
+    "id" : "w8",
+    "x1" : 8,
+    "y1" : 28,
+    "x2" : 10,
+    "y2" : 28
+  }, {
+    "id" : "w9",
+    "x1" : 8,
+    "y1" : 18,
+    "x2" : 10,
+    "y2" : 18
+  }, {
+    "id" : "w10",
+    "x1" : 8,
+    "y1" : 23,
+    "x2" : 10,
+    "y2" : 23
+  }, {
+    "id" : "w11",
+    "x1" : 68,
+    "y1" : 6,
+    "x2" : 80,
+    "y2" : 6
+  }, {
+    "id" : "w12",
+    "x1" : 68,
+    "y1" : 12,
+    "x2" : 72,
+    "y2" : 12
+  }, {
+    "id" : "w13",
+    "x1" : 72,
+    "y1" : 12,
+    "x2" : 72,
+    "y2" : 20
+  }, {
+    "id" : "w14",
+    "x1" : 72,
+    "y1" : 20,
+    "x2" : 98,
+    "y2" : 20
+  }, {
+    "id" : "w15",
+    "x1" : 98,
+    "y1" : 6,
+    "x2" : 98,
+    "y2" : 20
+  }, {
+    "id" : "w16",
+    "x1" : 94,
+    "y1" : 6,
+    "x2" : 98,
+    "y2" : 6
+  } ],
+  "labels" : [ {
+    "id" : "l17",
+    "x" : 10,
+    "y" : 46,
+    "text" : "Prueba: el programa de la ROM es INC A y volver: mira subir A en el panel de la CPU"
+  } ]
+}

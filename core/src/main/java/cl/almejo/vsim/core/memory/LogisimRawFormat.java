@@ -13,7 +13,7 @@ public final class LogisimRawFormat implements MemoryFileFormat {
     static final String SIGNATURE = "v2.0 raw";
     private static final int MINIMUM_RUN = 4;
     private static final int TOKENS_PER_LINE = 8;
-    private static final long MAXIMUM_RUN = 1L << 24;
+    private static final long MAXIMUM_RUN = VsimMemoryFormat.MAXIMUM_WORDS;
 
     @Override
     public String id() {
@@ -59,7 +59,7 @@ public final class LogisimRawFormat implements MemoryFileFormat {
                 long value = HexText.parseWord(wordText, lineNumber);
                 if (value != 0) {
                     if (address + count > VsimMemoryFormat.MAXIMUM_WORDS) {
-                        // no memory has such words (the most is 2^24): stop here instead of materialising the run
+                        // no memory has such words (see MAXIMUM_WORDS): stop here instead of materialising the run
                         throw new MemoryFileProblem(lineNumber, "memory.file.badAddress",
                                 List.of(token, Long.toHexString(address).toUpperCase(Locale.ROOT)));
                     }

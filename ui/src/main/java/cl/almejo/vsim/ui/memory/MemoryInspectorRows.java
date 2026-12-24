@@ -151,7 +151,7 @@ final class MemoryInspectorRows implements PropertiesPanel.ComponentRows {
                 () -> change(id, MemoryTypes.WIDTH, widest, "command.widenMemory"))));
     }
 
-    /** The words a memory needs to show every stored word: the next power of 2, at most 16M. */
+    /** The words a memory needs to show every stored word: the next power of 2, at most 32M. */
     static long wordsToShow(MemoryContents contents) {
         return MemoryFileImport.wordsFor(contents);
     }

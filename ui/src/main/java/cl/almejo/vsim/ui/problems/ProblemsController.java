@@ -18,6 +18,7 @@ import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
+import cl.almejo.vsim.core.simulation.Cpu6502Problem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.Problem;
@@ -410,7 +411,8 @@ public final class ProblemsController {
             boolean isError = problem instanceof ShortCircuit || problem instanceof WidthMismatch
                     || problem instanceof TunnelProblem tunnel && !tunnel.isWarning()
                     || problem instanceof MachineProblem machine && !machine.isWarning()
-                    || problem instanceof GameBoyCoreProblem core && !core.isWarning();
+                    || problem instanceof GameBoyCoreProblem core && !core.isWarning()
+                    || problem instanceof Cpu6502Problem cpu && !cpu.isWarning();
             if (isError) {
                 errors++;
             } else {

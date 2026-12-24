@@ -27,7 +27,7 @@ class NonMirrorablePaintersTest {
             StandardComponentTypes.LED_MATRIX, StandardComponentTypes.PIXEL_SCREEN,
             StandardComponentTypes.GAME_PAD, StandardComponentTypes.GAME_BOY_CORE,
             StandardComponentTypes.GAME_BOY_SYSTEM, StandardComponentTypes.GAME_BOY_SOUND,
-            StandardComponentTypes.DMG_CPU);
+            StandardComponentTypes.DMG_CPU, StandardComponentTypes.CPU_6502);
 
     private static ComponentType standard(String typeId) {
         return StandardComponentTypes.registry().require(typeId);

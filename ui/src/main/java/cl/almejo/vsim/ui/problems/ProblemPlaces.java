@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
+import cl.almejo.vsim.core.simulation.Cpu6502Problem;
 import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.machine.MachineCopies;
@@ -42,6 +43,7 @@ final class ProblemPlaces {
                     .filter(id -> !id.equals(ConnectivityProblem.NO_ELEMENT));
             case LinkedFileProblem linkedFile -> Optional.of(linkedFile.elementId());
             case GameBoyPartProblem part -> Optional.of(part.componentId());
+            case Cpu6502Problem cpu -> Optional.of(cpu.componentId());
             case MachineProblem machine -> machine.instancePath()
                     .or(() -> MachineCopies.firstPathOf(root, machine.definitionId()));
         };

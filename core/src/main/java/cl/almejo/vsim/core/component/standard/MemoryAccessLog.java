@@ -15,7 +15,7 @@ import java.util.Objects;
  * The reads and writes of one memory since it started simulating, for the memory map (spec §6): how many times each
  * word was read and written, and the accesses not yet taken by {@link #drainRecent()}. Sparse: counters exist only
  * for pages of words that were touched, and a memory bigger than {@link #MAXIMUM_COUNTERS} words counts per block of
- * words (a power of two), so even a 16M-word memory read end to end keeps at most about a megabyte of counters.
+ * words (a power of two), so even a 32M-word memory read end to end keeps at most about a megabyte of counters.
  * Belongs to the simulation thread, like its behaviour; a restart makes a new behaviour and so a new, empty log.
  *
  * <p>The counters are kept as sparse copy-on-write words (one counter per word, a page per 256 counters), so the
