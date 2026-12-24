@@ -1,94 +1,207 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.CONSTANT;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_ENTRANCE;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TUNNEL_EXIT;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
-import cl.almejo.vsim.core.geometry.GridPoint;
-import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.DefinitionBundle;
-import cl.almejo.vsim.core.library.InterfacePins;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * «CPU made of parts»: the SM83 made of VSim's own parts, a component that takes the place of the «Núcleo Game Boy
- * (SM83)» on the same wires. Its sheet joins the six inner ones by tunnels with the names of {@link Net}.
+ * (SM83)» on the same wires.
+ *
+ * <p>Its sheet has three boxes above and three below. Each signal has one vertical track in every gap between columns
+ * where it has a pin, and one horizontal lane if it goes to more than one gap; the lanes run above, between and below
+ * the boxes. The orders of the tracks and the lanes were searched for few crossings. Only CLK and CLR go by tunnels.
  */
 final class PartsCpu {
 
     /** The signals made on the CPU's own sheet. */
     static final List<Net> OWN_SIGNALS = List.of(Net.CLEAR, Net.BOOT);
 
-    /** From a pin to its tunnel. */
-    private static final int TUNNEL_WIRE = 2;
-    private static final int PIN_ROWS = 6;
-    private static final int FIRST_COLUMN = 40;
-    private static final int COLUMN_WIDTH = 64;
-    private static final int LOWER_ROW = 54;
+    /** The boxes by column, from the left. */
+    private static final List<Sheet> ABOVE = List.of(Sheet.CONTROL, Sheet.REGISTERS, Sheet.ALU);
+    private static final List<Sheet> BELOW = List.of(Sheet.INTERRUPTS, Sheet.ADDRESSES, Sheet.BUS_PORT);
+
+    /** The tracks of each gap from left to right: before the first column, after each one and after the last. */
+    private static final List<List<Net>> TRACKS = List.of(
+            List.of(Net.INTERRUPT_ENABLE, Net.WAITING, Net.DATA, Net.FETCHING, Net.STORE, Net.INTERRUPT_READY,
+                    Net.FLAGS),
+            List.of(Net.ACKNOWLEDGE, Net.WAITING, Net.INTERRUPT_READY, Net.VECTOR, Net.HOLD, Net.FETCHING, Net.STORE,
+                    Net.OPCODE, Net.RESULT, Net.COMPUTE, Net.NEW_FLAGS, Net.CARRY, Net.PAIR, Net.PAIR_HL, Net.SUM,
+                    Net.LATCH, Net.REGISTER_C, Net.STACK_POINTER),
+            List.of(Net.SUM, Net.LATCH, Net.PROGRAM_COUNTER, Net.STACK_POINTER, Net.KEPT_CARRY, Net.REGISTER_C,
+                    Net.PAIR_HL, Net.PAIR, Net.FLAGS, Net.COMPUTE, Net.ACCUMULATOR, Net.OPCODE, Net.DMA, Net.RST,
+                    Net.DATA, Net.REGISTER_LOW, Net.ADDRESS, Net.REGISTER_MIDDLE, Net.FETCHING, Net.RESULT,
+                    Net.DATA_IN, Net.STORE),
+            List.of(Net.CARRY, Net.NEW_FLAGS, Net.DATA, Net.RESULT, Net.WAITING, Net.ACKNOWLEDGE,
+                    Net.INTERRUPT_ENABLE));
+    /** The lanes from top to bottom, over the boxes, between them and under them. */
+    private static final List<Net> LANES_OVER = List.of(Net.INTERRUPT_ENABLE, Net.DATA, Net.NEW_FLAGS, Net.STORE,
+            Net.FLAGS, Net.OPCODE, Net.COMPUTE);
+    private static final List<Net> LANES_BETWEEN = List.of(Net.STACK_POINTER, Net.LATCH, Net.INTERRUPT_READY, Net.SUM);
+    private static final List<Net> LANES_UNDER = List.of(Net.REGISTER_C, Net.PAIR_HL, Net.PAIR, Net.FETCHING,
+            Net.CARRY, Net.RESULT, Net.WAITING, Net.ACKNOWLEDGE);
+
+    /** From one track or lane to the next. */
+    private static final int STEP = 2;
+    /** From a box to the tracks at its right. */
+    private static final int AFTER_BOX = 4;
+    /** From the last track to the box at its right, with room for the tunnels of CLK and CLR. */
+    private static final int BEFORE_BOX = 11;
+    /** From a row of boxes to the lanes next to it, with room for the labels. */
+    private static final int BESIDE_LANES = 6;
+    private static final int PIN_ROWS = 4;
+    /** Each output of the bus is this much further than the one above, so their labels have room. */
+    private static final int OUTPUT_STAIR = 8;
+
+    private final SheetDrawing drawing = new SheetDrawing(Sheet.CPU.title());
+    private final Map<Sheet, Component> boxes = new EnumMap<>(Sheet.class);
+    private final Map<Net, Integer> lanes = new EnumMap<>(Net.class);
+    /** The column where each gap's first track runs. */
+    private final int[] gaps = new int[TRACKS.size()];
+    private final Map<Net, Place> sources = new EnumMap<>(Net.class);
+    private final Map<Net, List<Place>> targets = new EnumMap<>(Net.class);
+
+    /** A pin and the gap it looks at. */
+    private record Place(End end, int gap) {
+    }
 
     private PartsCpu() {
+        int upperBottom = ABOVE.stream().mapToInt(sheet -> sheet.size().height()).max().orElseThrow();
+        int lowerTop = laneRows(LANES_BETWEEN, upperBottom + BESIDE_LANES) + BESIDE_LANES;
+        laneRows(LANES_OVER, -BESIDE_LANES - STEP * (LANES_OVER.size() - 1));
+        int left = 0;
+        for (int column = 0; column < ABOVE.size(); column++) {
+            gaps[column] = left + AFTER_BOX;
+            left = gaps[column] + STEP * (TRACKS.get(column).size() - 1) + BEFORE_BOX;
+            Sheet above = ABOVE.get(column);
+            // one row lower in each column: no pin is level with one across the gap, so their wires never meet
+            place(above, column, left, upperBottom - above.size().height() + column);
+            place(BELOW.get(column), column, left, lowerTop + column);
+            left += above.size().width();
+        }
+        gaps[ABOVE.size()] = left + AFTER_BOX;
+        int lowerBottom = lowerTop + BELOW.stream().mapToInt(sheet -> sheet.size().height()).max().orElseThrow();
+        int pins = laneRows(LANES_UNDER, lowerBottom + BESIDE_LANES) + BESIDE_LANES;
+        inputs(pins);
+        outputs(gaps[ABOVE.size()] + STEP * TRACKS.get(ABOVE.size()).size() + BEFORE_BOX);
+        targets.forEach((net, places) -> places.forEach(target -> wire(net, target)));
+        drawing.text(0, pins - 1, """
+                Every cycle Control reads a row of the microcode and gives its orders on COMPUTE
+                and STORE. Registers and Addresses put their values on the wires, the ALU works
+                with them, and when CLK rises the results are stored.""");
     }
 
     /** The component and everything it is made of. */
     static DefinitionBundle bundle() {
-        CircuitBuilder builder = new CircuitBuilder(Sheet.CPU.title());
-        addPins(builder);
-        addOwnSignals(builder);
-        List<DefinitionBundle> sheets = List.of(ControlSheet.bundle(), RegistersSheet.bundle(), AddressesSheet.bundle(),
-                InterruptsSheet.bundle(), AluSheet.bundle(), BusPortSheet.bundle());
-        List<Sheet> places = List.of(Sheet.CONTROL, Sheet.REGISTERS, Sheet.ADDRESSES, Sheet.INTERRUPTS, Sheet.ALU,
-                Sheet.BUS_PORT);
-        for (int index = 0; index < places.size(); index++) {
-            sheets.get(index).all().forEach(builder::define);
-            int left = FIRST_COLUMN + index % 3 * COLUMN_WIDTH;
-            place(builder, places.get(index), sheets.get(index), left, index / 3 * LOWER_ROW);
-        }
-        return Sheet.CPU.define(builder);
+        return Sheet.CPU.define(body());
     }
 
-    private static void place(CircuitBuilder builder, Sheet sheet, DefinitionBundle bundle, int left, int top) {
-        Component box = builder.placeByBox(SubcircuitTypes.typeIdOf(bundle.root().id()), left, top, Rotation.R0,
-                Map.of(), sheet.title());
+    static CircuitBuilder body() {
+        return new PartsCpu().drawing.finish();
+    }
+
+    private static DefinitionBundle bundleOf(Sheet sheet) {
+        return switch (sheet) {
+            case CPU -> throw new IllegalArgumentException("The CPU is not inside itself");
+            case CONTROL -> ControlSheet.bundle();
+            case REGISTERS -> RegistersSheet.bundle();
+            case ADDRESSES -> AddressesSheet.bundle();
+            case ALU -> AluSheet.bundle();
+            case INTERRUPTS -> InterruptsSheet.bundle();
+            case BUS_PORT -> BusPortSheet.bundle();
+        };
+    }
+
+    /** Gives each of {@code nets} its row, the first one {@code top}; answers the last one's. */
+    private int laneRows(List<Net> nets, int top) {
+        for (int index = 0; index < nets.size(); index++) {
+            lanes.put(nets.get(index), top + STEP * index);
+        }
+        return top + STEP * (nets.size() - 1);
+    }
+
+    private void place(Sheet sheet, int column, int left, int top) {
+        Component box = drawing.box(bundleOf(sheet), left, top, sheet.title());
+        boxes.put(sheet, box);
         for (Net net : sheet.inputs()) {
-            builder.attach(box, sheet.pinIndex(net), TUNNEL_EXIT, named(net), "", TUNNEL_WIRE);
+            End end = new End(box, sheet.pinIndex(net));
+            if (net == Net.CLK || net == Net.CLEAR) {
+                drawing.tunnelTo(net, end);
+            } else {
+                target(net, end, column);
+            }
         }
         for (Net net : sheet.outputs()) {
-            builder.attach(box, sheet.pinIndex(net), TUNNEL_ENTRANCE, named(net), "", TUNNEL_WIRE);
+            sources.put(net, new Place(new End(box, sheet.pinIndex(net)), column + 1));
         }
     }
 
-    private static Map<String, Object> named(Net net) {
-        return Map.of("name", net.text());
+    private void target(Net net, End end, int gap) {
+        targets.computeIfAbsent(net, ignored -> new ArrayList<>()).add(new Place(end, gap));
     }
 
-    /** The CPU's pins in a column at the left, inputs above, each one joined to a tunnel of its name. */
-    private static void addPins(CircuitBuilder builder) {
-        List<Net> pins = Sheet.CPU.pins();
-        for (int index = 0; index < pins.size(); index++) {
-            Net net = pins.get(index);
-            boolean input = index < Sheet.CPU.inputs().size();
-            Component pin = builder.placeByPin(input ? InterfacePins.INPUT_PIN : InterfacePins.OUTPUT_PIN,
-                    new GridPoint(0, PIN_ROWS * index), 0, Rotation.R0, Map.of(WIDTH, net.width()), net.text());
-            builder.attach(pin, 0, input ? TUNNEL_ENTRANCE : TUNNEL_EXIT, named(net), "", TUNNEL_WIRE);
+    /** IRQ next to «Interrupts» and the rest under «Addresses», next to «Bus port»; CLR is RST AND CLK. */
+    private void inputs(int row) {
+        int requestsRow = drawing.rowOf(new End(boxes.get(Sheet.INTERRUPTS),
+                Sheet.INTERRUPTS.pinIndex(Net.INTERRUPT_REQUESTS)));
+        sources.put(Net.INTERRUPT_REQUESTS, new Place(drawing.input(Net.INTERRUPT_REQUESTS, 0, requestsRow), 0));
+        int column = gaps[2] - BEFORE_BOX - Sheet.ADDRESSES.size().width();
+        List<Net> nets = List.of(Net.DATA_IN, Net.DMA, Net.RST);
+        for (int index = 0; index < nets.size(); index++) {
+            sources.put(nets.get(index),
+                    new Place(drawing.input(nets.get(index), column, row + PIN_ROWS * index), 2));
+        }
+        End clock = drawing.input(Net.CLK, column, row + PIN_ROWS * (nets.size() + 1));
+        Component clear = drawing.part(AND, column + 12, row + PIN_ROWS * nets.size() - 1, Map.of(), "clears");
+        drawing.wire(sources.get(Net.RST).end(), drawing.end(clear, "in0"), column + 6);
+        drawing.wire(clock, drawing.end(clear, "in1"), column + 6);
+        drawing.wire(clock, drawing.tunnelFrom(Net.CLK, column + 22, row + PIN_ROWS * (nets.size() + 1) + 3),
+                column + 6);
+        drawing.wire(drawing.end(clear, "out"),
+                drawing.tunnelFrom(Net.CLEAR, column + 22, drawing.rowOf(drawing.end(clear, "out"))));
+    }
+
+    private void outputs(int column) {
+        int gap = ABOVE.size();
+        int row = 0;
+        int stair = column;
+        for (Net net : List.of(Net.ADDRESS_PINS, Net.DATA_OUT, Net.READ, Net.WRITE)) {
+            row = drawing.rowOf(sources.get(net).end());
+            target(net, drawing.output(net, stair, row), gap);
+            stair += OUTPUT_STAIR;
+        }
+        for (Net net : List.of(Net.WAITING, Net.ACKNOWLEDGE, Net.BOOT)) {
+            row += 2 * PIN_ROWS;
+            target(net, drawing.output(net, column, row), gap);
+        }
+        sources.put(Net.BOOT, new Place(drawing.constant("1", 1, column - AFTER_BOX, row), gap));
+    }
+
+    /** From the source to its track, along the lane and by the target's track; straight if they are level. */
+    private void wire(Net net, Place target) {
+        Place source = sources.get(net);
+        if (drawing.rowOf(source.end()) == drawing.rowOf(target.end())) {
+            drawing.wire(source.end(), target.end());
+        } else if (source.gap() == target.gap()) {
+            drawing.wire(source.end(), target.end(), track(net, target.gap()));
+        } else {
+            drawing.wire(source.end(), target.end(), track(net, source.gap()), lanes.get(net),
+                    track(net, target.gap()));
         }
     }
 
-    /** CLR is RST AND CLK, and BOOT is always 1. */
-    private static void addOwnSignals(CircuitBuilder builder) {
-        int top = PIN_ROWS * (Sheet.CPU.pins().size() + 1);
-        Component clear = builder.placeByBox(AND, 0, top, Rotation.R0, Map.of(), "");
-        builder.attach(clear, 0, TUNNEL_EXIT, named(Net.RST), "", TUNNEL_WIRE);
-        builder.attach(clear, 1, TUNNEL_EXIT, named(Net.CLK), "", TUNNEL_WIRE);
-        builder.attach(clear, 2, TUNNEL_ENTRANCE, named(Net.CLEAR), "", TUNNEL_WIRE);
-        Component one = builder.placeByPin(CONSTANT, new GridPoint(0, top + 2 * PIN_ROWS), 0, Rotation.R0,
-                Map.of(StandardComponentTypes.VALUE, "1", WIDTH, Net.BOOT.width()), "");
-        builder.attach(one, 0, TUNNEL_ENTRANCE, named(Net.BOOT), "", TUNNEL_WIRE);
+    private int track(Net net, int gap) {
+        int index = TRACKS.get(gap).indexOf(net);
+        if (index < 0) {
+            throw new IllegalStateException(net + " has no track in gap " + gap);
+        }
+        return gaps[gap] + STEP * index;
     }
 }

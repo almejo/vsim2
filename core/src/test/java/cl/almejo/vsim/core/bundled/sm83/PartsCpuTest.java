@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.bundled.sm83;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import cl.almejo.vsim.core.bundled.ExampleChecks;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,11 @@ class PartsCpuTest {
         int[] memory = new int[ADDRESSES];
         System.arraycopy(bytes, 0, memory, 0, bytes.length);
         return memory;
+    }
+
+    @Test
+    void itsSheetIsDrawnCleanlyWithWiresInSight() {
+        assertThat(ExampleChecks.wiringProblems(PartsCpu.body())).isEmpty();
     }
 
     /** 0 + 1 + … + 10 in a loop, kept in memory and read back. */
