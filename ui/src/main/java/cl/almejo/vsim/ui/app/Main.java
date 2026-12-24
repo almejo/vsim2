@@ -33,6 +33,7 @@ public final class Main {
     }
 
     public static void main(String[] arguments) {
+        CollectorRelaunch.relaunchIfNeeded(arguments); // a plain `java -jar` runs again with the parallel collector
         System.setProperty("apple.laf.useScreenMenuBar", "true");
         System.setProperty("apple.awt.application.name", "VSim 2");
         MigLayoutDefaults.install();
