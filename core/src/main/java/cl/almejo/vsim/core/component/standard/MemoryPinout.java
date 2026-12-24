@@ -17,13 +17,17 @@ import java.util.Map;
  * (a RAM that writes with the clock) and the data out (Q, or Q0…; none with «un solo bus D»). An index of -1 means
  * the memory has no such pin.
  *
+ * <p>With «Escritura por bytes» WE has one bit per byte of the word, bit 0 the lowest: one pin that wide, or with loose
+ * pins WE0… where WE was, the further left the higher.
+ *
  * <p>The box: the address and data in on the left edge from y = 4, the data out on the right edge from y = 4, WE, CS
  * and CLK in the middle of the bottom edge; the title and the content window fill the rest. The width follows only the
  * word width (room for the window's address and value), the height only the loose pins, so A and Q stay put when
  * «Palabras» changes, and in bus mode every pin does. With loose pins the D pins sit below the A pins and move when the
  * address grows, like the mux's S.
  */
-record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, boolean shared, boolean clocked) {
+record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, boolean shared, boolean clocked,
+                    boolean byteWrites) {
 
     /** The first pin row, below the title bar. */
     private static final int FIRST_ROW = 4;
@@ -36,7 +40,8 @@ record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, 
         return new MemoryPinout(kind, MemoryTypes.addressBits(resolved), (Integer) resolved.get(MemoryTypes.WIDTH),
                 MemoryTypes.CONNECTION_PINS.equals(resolved.get(MemoryTypes.CONNECTION)),
                 ram && MemoryTypes.DATA_SHARED.equals(resolved.get(MemoryTypes.DATA)),
-                ram && MemoryTypes.WRITE_CLOCK.equals(resolved.get(MemoryTypes.WRITE)));
+                ram && MemoryTypes.WRITE_CLOCK.equals(resolved.get(MemoryTypes.WRITE)),
+                ram && MemoryTypes.writesBytes(resolved));
     }
 
     boolean isRam() {
@@ -63,12 +68,26 @@ record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, 
         return isRam() ? addressPins() : -1;
     }
 
+    /** How many bytes a write chooses among: 1, the whole word, without «Escritura por bytes». */
+    int lanes() {
+        return byteWrites ? width / Byte.SIZE : 1;
+    }
+
+    /** How many WE pins there are: one per byte with loose pins, else one (none for a ROM). */
+    int writeEnablePins() {
+        if (!isRam()) {
+            return 0;
+        }
+        return loose ? lanes() : 1;
+    }
+
+    /** The first WE pin. */
     int writeEnable() {
         return isRam() ? addressPins() + dataPins() : -1;
     }
 
     int chipSelect() {
-        return addressPins() + dataPins() + (isRam() ? 1 : 0);
+        return addressPins() + dataPins() + writeEnablePins();
     }
 
     int clock() {
@@ -87,7 +106,7 @@ record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, 
         if (isRam()) {
             int dataRow = loose ? FIRST_ROW + addressBits + 1 : FIRST_ROW + 2;
             addWord(pins, "D", width, 0, dataRow, shared ? PinDirection.BIDIRECTIONAL : PinDirection.INPUT);
-            pins.add(PinSpec.input("WE", boxWidth / 2 - 2, boxHeight));
+            addWriteEnable(pins, boxWidth / 2 - 2, boxHeight);
         }
         pins.add(PinSpec.input("CS", boxWidth / 2, boxHeight));
         if (clocked) {
@@ -97,6 +116,17 @@ record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, 
             addWord(pins, "Q", width, boxWidth, FIRST_ROW, PinDirection.OUTPUT);
         }
         return new ComponentShape(new GridSize(boxWidth, boxHeight), pins);
+    }
+
+    /** WE at (x, y): one pin of a bit per byte, or one pin per byte going left from there. */
+    private void addWriteEnable(List<PinSpec> pins, int x, int y) {
+        if (!byteWrites || !loose) {
+            pins.add(new PinSpec("WE", new GridPoint(x, y), PinDirection.INPUT, lanes()));
+            return;
+        }
+        for (int lane = 0; lane < lanes(); lane++) {
+            pins.add(PinSpec.input("WE" + lane, x - lane, y));
+        }
     }
 
     /** A bus pin {@code name} at (x, y), or one pin {@code name0…} per bit going down from there. */

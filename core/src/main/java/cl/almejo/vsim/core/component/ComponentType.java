@@ -51,6 +51,7 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         parameters = List.copyOf(parameters);
         layout = layout == null ? null : MemoizedLayout.of(layout, parameters);
         checkVisibilityConditions(id, parameters);
+        checkEnablingConditions(id, parameters);
         profiles = normalizedProfiles(id, parameters, profileParameter, profiles);
     }
 
@@ -176,9 +177,38 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
                 .isPresent()).orElse(true);
     }
 
+    /**
+     * Whether {@code parameter} of this type can be changed with these values ({@link ParameterSpec#enabledWhen}); a
+     * parameter without a condition always can.
+     */
+    public boolean isEnabled(ParameterSpec parameter, Map<String, Object> rawValues) {
+        return parameter.enablement().map(condition -> parameterNamed(condition.parameter())
+                .flatMap(other -> other.normalizeIfValid(rawValues.get(other.name())))
+                .filter(condition.values()::contains)
+                .isPresent()).orElse(true);
+    }
+
     /** The parameter called {@code name}, empty when this type has none. */
     public Optional<ParameterSpec> parameterNamed(String name) {
         return parameters.stream().filter(parameter -> parameter.name().equals(name)).findFirst();
+    }
+
+    private static void checkEnablingConditions(String id, List<ParameterSpec> parameters) {
+        for (ParameterSpec parameter : parameters) {
+            parameter.enablement()
+                    .ifPresent(condition -> checkEnablingCondition(id, parameters, parameter, condition));
+        }
+    }
+
+    private static void checkEnablingCondition(String id, List<ParameterSpec> parameters, ParameterSpec parameter,
+                                               EnablingCondition condition) {
+        boolean known = parameters.stream().anyMatch(other -> other.name().equals(condition.parameter())
+                && !other.name().equals(parameter.name()) && condition.values().stream()
+                .allMatch(value -> other.normalizeIfValid(value).filter(value::equals).isPresent()));
+        if (!known) {
+            throw new IllegalArgumentException(id + ": " + parameter.name() + " is enabled by "
+                    + condition.parameter() + " " + condition.values() + ", not a parameter with those values");
+        }
     }
 
     private static void checkVisibilityConditions(String id, List<ParameterSpec> parameters) {
