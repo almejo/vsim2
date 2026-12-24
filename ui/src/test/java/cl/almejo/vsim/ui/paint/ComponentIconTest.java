@@ -23,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ComponentIconTest {
 
     /** The parts too big to be recognised when their whole drawing is shrunk to an icon. */
-    private static final List<String> BIG_PARTS = List.of(StandardComponentTypes.GAME_BOY_CORE,
+    private static final List<String> BIG_PARTS = List.of(StandardComponentTypes.CPU_6502,
+            StandardComponentTypes.GAME_BOY_CORE,
             StandardComponentTypes.GAME_BOY_VIDEO, StandardComponentTypes.GAME_BOY_SYSTEM,
             StandardComponentTypes.GAME_BOY_SOUND, StandardComponentTypes.GAME_BOY_CARTRIDGE,
             StandardComponentTypes.GAME_PAD);
