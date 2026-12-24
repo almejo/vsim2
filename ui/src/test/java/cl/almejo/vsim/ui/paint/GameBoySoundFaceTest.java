@@ -158,4 +158,12 @@ class GameBoySoundFaceTest {
         assertThat(Control.step(1).percent()).isEqualTo(14);
         assertThat(SIDE).isPositive();
     }
+
+    @Test
+    void theContinuousSwitchSitsUnderTheScopesWhateverTheTurn() {
+        for (Rotation rotation : Rotation.values()) {
+            assertThat(GameBoySoundFace.controlAt(TYPE, new Orientation(rotation, false), turned(240, 219, rotation)))
+                    .as("switch turned %s", rotation).contains(Control.CONTINUOUS);
+        }
+    }
 }

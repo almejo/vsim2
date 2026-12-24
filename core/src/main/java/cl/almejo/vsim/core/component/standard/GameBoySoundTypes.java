@@ -27,6 +27,11 @@ public final class GameBoySoundTypes {
     public static final String MUTED = "muted";
     /** The part's general volume, 0–100 %. */
     public static final String VOLUME = "volume";
+    /**
+     * «Sonido continuo», on unless turned off: the part's sound is stretched to the steady speed the simulation keeps,
+     * without gaps (decided by the user 2026-12-23: off, at «Máxima» a free machine ran past real speed and stumbled).
+     */
+    public static final String CONTINUOUS = "continuous";
     /** The channels' parameters are this plus the channel's number, 1 to 4, then {@link #MUTED_SUFFIX}. */
     public static final String CHANNEL_PREFIX = "channel";
     public static final String MUTED_SUFFIX = "-muted";
@@ -64,6 +69,7 @@ public final class GameBoySoundTypes {
         List<ParameterSpec> specs = new ArrayList<>();
         specs.add(listening(ParameterSpec.bool(MUTED, false)));
         specs.add(listening(ParameterSpec.integer(VOLUME, MAXIMUM_VOLUME, 0, MAXIMUM_VOLUME)));
+        specs.add(listening(ParameterSpec.bool(CONTINUOUS, true)));
         for (int channel = 0; channel < GameBoySoundFrame.CHANNELS; channel++) {
             specs.add(listening(ParameterSpec.bool(channelMuted(channel), false)));
             specs.add(listening(ParameterSpec.integer(channelVolume(channel), MAXIMUM_VOLUME, 0, MAXIMUM_VOLUME)));

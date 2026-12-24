@@ -13,4 +13,9 @@ public interface PcmSink {
     int BYTES_PER_SAMPLE = 4;
 
     void write(byte[] pcm);
+
+    /** The frames written and not heard yet (queued and in the line), or -1 when this sink cannot tell. */
+    default int queuedFrames() {
+        return -1;
+    }
 }

@@ -7,6 +7,8 @@ import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.io.CircuitFormat;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
+import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
+import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.truthtable.Column;
 import cl.almejo.vsim.core.truthtable.Preparation;
@@ -84,7 +86,14 @@ class BundledCircuitsTest {
         simulation.engine().advance(3000);
         SimulationSnapshot snapshot = simulation.engine().snapshot();
         assertThat(snapshot.failure()).isEmpty();
-        assertThat(snapshot.problems()).filteredOn(problem -> !(problem instanceof ConnectivityProblem)).isEmpty();
+        assertThat(snapshot.problems()).filteredOn(problem -> !(problem instanceof ConnectivityProblem))
+                .filteredOn(problem -> !isTheEmptyCartridge(id, problem)).isEmpty();
+    }
+
+    /** «Game Boy» ships no game: its cartridge warns that it has no image, and the student sees it in Problemas. */
+    private static boolean isTheEmptyCartridge(String id, Problem problem) {
+        return "game-boy".equals(id) && problem instanceof GameBoyCartridgeProblem cartridge
+                && cartridge.cause() == GameBoyCartridgeProblem.Cause.NO_IMAGE;
     }
 
     /**

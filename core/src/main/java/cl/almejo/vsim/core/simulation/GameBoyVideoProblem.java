@@ -13,10 +13,11 @@ import java.util.Objects;
  * @param cause       what happened
  * @param address     the address it happened at
  */
-public record GameBoyVideoProblem(String netId, String componentId, Cause cause, int address) implements Problem {
+public record GameBoyVideoProblem(String netId, String componentId, Cause cause, int address)
+        implements GameBoyPartProblem {
 
     /** The start of every problem's key. */
-    public static final String PREFIX = "game-boy-video:";
+    public static final String PREFIX = GameBoyBlock.VIDEO.prefix();
 
     /** What happened. */
     public enum Cause {
@@ -41,8 +42,13 @@ public record GameBoyVideoProblem(String netId, String componentId, Cause cause,
         return true;
     }
 
+    @Override
+    public GameBoyBlock block() {
+        return GameBoyBlock.VIDEO;
+    }
+
     /** The problem {@code cause} of part {@code componentId}, first seen at {@code address}. */
     public static GameBoyVideoProblem of(String componentId, Cause cause, int address) {
-        return new GameBoyVideoProblem(PREFIX + componentId + ":" + cause.name(), componentId, cause, address);
+        return new GameBoyVideoProblem(GameBoyBlock.VIDEO.key(componentId, cause), componentId, cause, address);
     }
 }

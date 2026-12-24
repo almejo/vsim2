@@ -5,17 +5,17 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * A search for a net's change waiting in the {@link RequestQueue}: the same one asked again before it starts, with
+ * A search waiting in the {@link RequestQueue}: the same one asked again before it starts, with
  * nothing else queued in between (F9 held), is the same request, so a search slower than the key's repeat leaves no
  * backlog.
  */
 final class QueuedNetChangeSearch implements Runnable {
 
-    private final UntilStarted<NetChangeRequest> request;
-    private final NetChangeRequest wanted;
-    private final Consumer<NetChangeRequest> search;
+    private final UntilStarted<ChangeRequest> request;
+    private final ChangeRequest wanted;
+    private final Consumer<ChangeRequest> search;
 
-    QueuedNetChangeSearch(NetChangeRequest wanted, Consumer<NetChangeRequest> search) {
+    QueuedNetChangeSearch(ChangeRequest wanted, Consumer<ChangeRequest> search) {
         this.wanted = Objects.requireNonNull(wanted, "wanted");
         this.request = new UntilStarted<>(wanted);
         this.search = Objects.requireNonNull(search, "search");
@@ -25,7 +25,7 @@ final class QueuedNetChangeSearch implements Runnable {
      * Whether {@code last} is a search for {@code wanted} still waiting; it is then the one {@code wanted} asks for,
      * which is who can stop it ({@link SimulationThread#stopNetChangeSearch}).
      */
-    static boolean joined(Optional<Runnable> last, NetChangeRequest wanted) {
+    static boolean joined(Optional<Runnable> last, ChangeRequest wanted) {
         return last.orElse(null) instanceof QueuedNetChangeSearch waiting && waiting.wanted.equals(wanted)
                 && waiting.request.change(asked -> wanted);
     }

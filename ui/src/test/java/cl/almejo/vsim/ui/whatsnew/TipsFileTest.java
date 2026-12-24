@@ -349,4 +349,17 @@ class TipsFileTest {
         assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.gameBoyCore.title")).isNotBlank();
         assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.gameBoyCore.text")).isNotBlank();
     }
+
+    @Test
+    void theCpuButtonsHaveACircuitTipWithItsCircuitAndBothTexts() throws Exception {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("instruction-step")).findFirst()
+                .orElseThrow();
+
+        assertThat(tip.kind()).isEqualTo(TipKind.CIRCUIT);
+        assertThat(tip.pictures()).containsExactly("instruction-step.vsim");
+        assertPictureLoads("instruction-step.vsim");
+        assertThat(Messages.bundle(Locale.forLanguageTag("es")).getString("tip.instructionStep.title"))
+                .isEqualTo("Avanza de a una instrucción");
+        assertThat(Messages.bundle(Locale.ENGLISH).getString("tip.instructionStep.text")).isNotBlank();
+    }
 }

@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Cycle;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
+import cl.almejo.vsim.core.simulation.ProblemSource;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ import static cl.almejo.vsim.core.component.standard.GameBoyBusPins.numberOf;
  *
  * <p>Belongs to the simulation thread; the UI sees it through {@link #visibleState()}.
  */
-public final class GameBoySystemBehavior implements Behavior {
+public final class GameBoySystemBehavior implements Behavior, ProblemSource {
 
     static final int CLOCK = 0;
     static final int RESET = 1;
@@ -218,6 +219,7 @@ public final class GameBoySystemBehavior implements Behavior {
      * What is wrong with this part now, for the Problemas list: the inputs it read as something else than a 0 or a 1.
      * {@code componentId} is the part's id in the flat circuit.
      */
+    @Override
     public List<GameBoySystemProblem> problems(String componentId) {
         Objects.requireNonNull(componentId, "componentId");
         List<GameBoySystemProblem> problems = new ArrayList<>();

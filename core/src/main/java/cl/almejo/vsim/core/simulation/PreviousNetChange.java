@@ -7,28 +7,31 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Looks in the saved history for the newest change of a net before where the engine is («Retroceder hasta que cambie»),
- * a little at a time: the span between two photos only runs forward, so it is re-simulated whole and its last change is
- * the one wanted; when it has none, the span before it comes next. A change is seen at the end of a time, against the
- * end before it. From the first {@link #advance} on the engine is somewhere in the past, until {@link #land} or
- * {@link #putBack}. Simulation thread only.
+ * Looks in the saved history for the newest change of a {@link WatchedValue} before where the engine is («Retroceder
+ * hasta que cambie», |◀ of a CPU part), a little at a time: the span between two photos only runs forward, so it is
+ * re-simulated whole and its last change is the one wanted; when it has none, the span before it comes next. A change
+ * is seen at the end of a time, against the end before it. From the first {@link #advance} on the engine is somewhere
+ * in the past, until {@link #land} or {@link #putBack}. Simulation thread only.
  */
 final class PreviousNetChange {
 
-    /** An instant of the history and the net's value there. */
-    private record Seen(StepMark mark, Value value) {
+    /** An instant of the history and the watched value there. */
+    private record Seen(StepMark mark, Object value) {
     }
 
-    /** The net changed between {@code before} and {@code after}, two instants in a row after photo {@code photo}. */
+    /** The value changed between {@code before} and {@code after}, two instants in a row after photo {@code photo}. */
     private record Change(Seen before, Seen after, EngineHistory.Checkpoint photo) {
     }
 
     private final SimulationEngine engine;
     private final EngineHistory history;
-    private final String netId;
+    private final WatchedValue watched;
+    /** Which changes count, told by the value after them ({@link WatchedValue#wantedBackward}). */
+    private final Predicate<Object> wanted;
     private final EngineHistory.Place start;
     private final PhotosBackward photos;
     /** The photo whose span comes next; -1 after the oldest. */
@@ -47,10 +50,11 @@ final class PreviousNetChange {
     /** The last change seen in the span; null while there is none. */
     private Change change;
 
-    PreviousNetChange(SimulationEngine engine, EngineHistory history, String netId) {
+    PreviousNetChange(SimulationEngine engine, EngineHistory history, WatchedValue watched) {
         this.engine = engine;
         this.history = history;
-        this.netId = netId;
+        this.watched = watched;
+        this.wanted = watched.wantedBackward();
         this.start = history.here();
         this.photos = new PhotosBackward(history);
         this.nextPhoto = history.newestPhotoBefore(start.cursor());
@@ -77,7 +81,7 @@ final class PreviousNetChange {
         nextPhoto--;
         photo = photos.photo();
         walk = history.walkFrom(photo, end, start, this::stepEnd);
-        first = new Seen(photo.mark(), engine.netValue(netId));
+        first = new Seen(photo.mark(), watched.read());
         last = first;
         return true;
     }
@@ -89,12 +93,12 @@ final class PreviousNetChange {
     private void stepEnd(StepMark mark) {
         int order = mark.compareTo(start.cursor());
         if (order < 0 || order == 0 && mark.position().time() < start.cursor().position().time()) {
-            see(new Seen(mark, engine.netValue(netId)));
+            see(new Seen(mark, watched.read()));
         }
     }
 
     private void see(Seen next) {
-        if (!next.value().equals(last.value())) {
+        if (!next.value().equals(last.value()) && wanted.test(next.value())) {
             change = new Change(last, next, photo);
         }
         last = next;
@@ -118,7 +122,7 @@ final class PreviousNetChange {
     }
 
     /** The values on each side of a change. */
-    record Values(Value before, Value after) {
+    record Values(Object before, Object after) {
     }
 
     /**

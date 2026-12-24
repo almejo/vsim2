@@ -1,5 +1,7 @@
 package cl.almejo.vsim.ui.gameboy;
 
+import cl.almejo.vsim.ui.panels.MouseClicks;
+import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoView;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -10,8 +12,6 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -38,12 +38,7 @@ final class GameBoyTileHexList extends GameBoyRowList {
         this.chosen = chosen;
         setName(NAME);
         accessibleName(Messages.text("gameBoyVideo.tiles.accessibleHex"));
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                choose(tileAt(event.getY()));
-            }
-        });
+        addMouseListener(MouseClicks.onPressAt(point -> choose(tileAt(point.y))));
         follow();
     }
 
@@ -84,8 +79,8 @@ final class GameBoyTileHexList extends GameBoyRowList {
     static String hex(GameBoyVideoState state, int number) {
         StringBuilder text = new StringBuilder();
         for (int index = 0; index < GameBoyVideoView.BYTES_PER_TILE; index++) {
-            text.append(index == 0 ? "" : " ").append(String.format("%02X", GameBoyVideoView.tileByte(state, number,
-                    index)));
+            text.append(index == 0 ? "" : " ").append(GameBoyCoreTexts.hex(GameBoyVideoView.tileByte(state, number,
+                    index), 2));
         }
         return text.toString();
     }
@@ -115,7 +110,7 @@ final class GameBoyTileHexList extends GameBoyRowList {
             }
             int baseline = baseline(painter, top);
             painter.setColor(colors.text());
-            painter.drawString(String.format("%04X", GameBoyVideoView.tileAddress(number)), padding, baseline);
+            painter.drawString(GameBoyCoreTexts.hex(GameBoyVideoView.tileAddress(number), 4), padding, baseline);
             painter.drawImage(pictures[number], pictureLeft, top + padding, side, side, null);
             painter.drawString(bytes[number], pictureLeft + side + padding, baseline);
         }

@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.stepping;
 
 import cl.almejo.vsim.core.simulation.NetChangeReport;
+import cl.almejo.vsim.core.simulation.NetChangeRequest;
 import cl.almejo.vsim.core.simulation.StepReport;
 
 import java.util.Optional;
@@ -28,7 +29,9 @@ final class FoundChangeTracker {
     Optional<NetChangeReport> observe(Optional<NetChangeReport> report, Optional<StepReport> step, boolean running) {
         if (report.isPresent() && !running && report.get().sequence() > seenSequence) {
             seenSequence = report.get().sequence();
-            boolean found = report.get().outcome() == NetChangeReport.Outcome.FOUND;
+            // an instruction search has no value to tell
+            boolean found = report.get().outcome() == NetChangeReport.Outcome.FOUND
+                    && report.get().request() instanceof NetChangeRequest;
             tiedStepSequence = found && step.isPresent() && step.get().result().time() == report.get().time()
                     ? step.get().sequence() : NO_STEP;
         }

@@ -14,10 +14,11 @@ import java.util.Objects;
  * @param cause       what is wrong
  * @param address     the address of the opcode or of the read, {@code -1} for an undefined input
  */
-public record GameBoyCoreProblem(String netId, String componentId, Cause cause, int address) implements Problem {
+public record GameBoyCoreProblem(String netId, String componentId, Cause cause, int address)
+        implements GameBoyPartProblem {
 
     /** The start of every problem's key. */
-    public static final String PREFIX = "game-boy-core:";
+    public static final String PREFIX = GameBoyBlock.CORE.prefix();
     /** An {@code address} that means «none». */
     public static final int NO_ADDRESS = -1;
 
@@ -72,9 +73,14 @@ public record GameBoyCoreProblem(String netId, String componentId, Cause cause, 
         return address != NO_ADDRESS;
     }
 
+    @Override
+    public GameBoyBlock block() {
+        return GameBoyBlock.CORE;
+    }
+
     /** The problem {@code cause} of part {@code componentId}. */
     public static GameBoyCoreProblem of(String componentId, Cause cause, int address) {
-        return new GameBoyCoreProblem(PREFIX + componentId + ":" + cause.name(), componentId, cause, address);
+        return new GameBoyCoreProblem(GameBoyBlock.CORE.key(componentId, cause), componentId, cause, address);
     }
 
     /** The problem {@code cause} of an input of part {@code componentId}: there is no address to give. */

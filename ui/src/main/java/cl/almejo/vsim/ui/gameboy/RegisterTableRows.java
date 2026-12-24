@@ -1,24 +1,22 @@
 package cl.almejo.vsim.ui.gameboy;
 
-import com.formdev.flatlaf.util.UIScale;
-
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
 import java.awt.Font;
 import java.util.List;
 
 /** The rows of a register table in «Propiedades» (address, name, value, and the meaning under them). */
 final class RegisterTableRows {
 
-    private static final float VALUE_FONT_SIZE = 12f;
     private static final float MEANING_FONT_SHARE = 0.92f;
 
     private RegisterTableRows() {
     }
 
-    /** The monospaced font of the addresses and values, at the interface's size. */
+    /** The monospaced font of the addresses and values, as large as the labels' font now. */
     static Font monospaced() {
-        return new Font(Font.MONOSPACED, Font.PLAIN, UIScale.scale(Math.round(VALUE_FONT_SIZE)));
+        return new Font(Font.MONOSPACED, Font.PLAIN, UIManager.getFont("Label.font").getSize());
     }
 
     /** Adds the three-column row of a register to {@code table} and keeps its value and meaning labels in the lists. */

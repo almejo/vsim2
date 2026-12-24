@@ -5,13 +5,14 @@ import cl.almejo.vsim.core.value.Value;
 import java.util.Objects;
 
 /**
- * How a search for a net's change ended. With {@link Outcome#FOUND}, {@code before} and {@code after} are the values on
- * each side of the change, always read forward in time (also when the search went backward: «0 → 1» is the same change
- * from both sides). With any other outcome both are the net's value where the simulation stands. {@code time} is where
- * the simulation stands after it, except with {@link Outcome#NOTHING_EARLIER}: the oldest saved time looked at, since
- * the simulation did not move. A newer report has a greater {@code sequence}.
+ * How a search for a net's change, or for a CPU part's instruction ({@link InstructionRequest}), ended. The latter has
+ * no value to tell: {@code before} and {@code after} are high impedance. With {@link Outcome#FOUND}, {@code before} and
+ * {@code after} are the values on each side of the change, always read forward in time (also when the search went
+ * backward: «0 → 1» is the same change from both sides). With any other outcome both are the net's value where the
+ * simulation stands. {@code time} is where the simulation stands after it, except with {@link Outcome#NOTHING_EARLIER}:
+ * the oldest saved time looked at, since the simulation did not move. A newer report has a greater {@code sequence}.
  */
-public record NetChangeReport(long sequence, NetChangeRequest request, Outcome outcome, Value before, Value after,
+public record NetChangeReport(long sequence, ChangeRequest request, Outcome outcome, Value before, Value after,
                               long time) {
 
     public enum Outcome {
@@ -26,7 +27,9 @@ public record NetChangeReport(long sequence, NetChangeRequest request, Outcome o
         /** It was stopped before its end: forward it stays where it got, backward it is back where it began. */
         STOPPED,
         /** Backward: no earlier change is saved; the simulation did not move. */
-        NOTHING_EARLIER
+        NOTHING_EARLIER,
+        /** An instruction search forward: the CPU is stopped by a problem and will begin nothing more. */
+        CPU_STOPPED
     }
 
     public NetChangeReport {

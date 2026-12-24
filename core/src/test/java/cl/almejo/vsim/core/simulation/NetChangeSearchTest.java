@@ -121,7 +121,7 @@ class NetChangeSearchTest {
         assertThat(report.outcome()).isEqualTo(Outcome.FOUND);
         assertThat(new Found(report.before(), report.after(), report.time())).isEqualTo(new Found(before, after, time));
         assertThat(engine.now()).as("the simulation stands right after it").isEqualTo(time);
-        assertThat(engine.netValue(report.request().netId())).isEqualTo(after);
+        assertThat(engine.netValue(((NetChangeRequest) report.request()).netId())).isEqualTo(after);
     }
 
     private List<Found> allOf(String netId, boolean backward) {

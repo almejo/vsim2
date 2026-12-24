@@ -107,6 +107,7 @@ import cl.almejo.vsim.ui.session.WindowState;
 import cl.almejo.vsim.ui.shortcuts.ShortcutEchoExtension;
 import cl.almejo.vsim.ui.shortcuts.ShortcutsExtension;
 import cl.almejo.vsim.ui.shortcuts.sheet.ShortcutSheetExtension;
+import cl.almejo.vsim.ui.stepping.CpuButtonsExtension;
 import cl.almejo.vsim.ui.stepping.StepExtension;
 import cl.almejo.vsim.ui.theme.TextFontManager;
 import cl.almejo.vsim.ui.theme.ThemeManager;
@@ -401,6 +402,7 @@ public final class Application {
         editorExtensions.add(new MemoryEditorExtension(memoryLauncher, memoryLinks));
         editorExtensions.add(new PixelScreenExtension()); // the pixel screen's tooltips and own palette
         editorExtensions.add(new GameBoyCoreExtension()); // the Game Boy core's face and legend in Propiedades
+        editorExtensions.add(new CpuButtonsExtension()); // the buttons on any CPU part's face: clicks, tooltips
         editorExtensions.add(new GameBoyVideoExtension()); // the Game Boy video's face, legend and registers
         editorExtensions.add(new GameBoySystemExtension()); // the Game Boy system's face and registers in Propiedades
         // the Game Boy cartridge's face, file and registers in Propiedades, after the memories' (their watcher)

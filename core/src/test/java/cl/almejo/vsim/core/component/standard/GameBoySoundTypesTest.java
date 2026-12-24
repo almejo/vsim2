@@ -40,13 +40,14 @@ class GameBoySoundTypesTest {
 
     @Test
     void theListeningControlsAreHiddenDisplayOnlyParametersThatStartSoundingFull() {
-        assertThat(type.parameters()).hasSize(10).allSatisfy(parameter -> {
+        assertThat(type.parameters()).hasSize(11).allSatisfy(parameter -> {
             assertThat(parameter.hidden()).as(parameter.name()).isTrue();
             assertThat(parameter.displayOnly()).as(parameter.name()).isTrue();
         });
         assertThat(type.resolveParameters(java.util.Map.of()))
                 .containsEntry(GameBoySoundTypes.MUTED, false)
                 .containsEntry(GameBoySoundTypes.VOLUME, 100)
+                .containsEntry(GameBoySoundTypes.CONTINUOUS, true)
                 .containsEntry(GameBoySoundTypes.channelMuted(3), false)
                 .containsEntry(GameBoySoundTypes.channelVolume(2), 100);
         assertThat(type.parameters()).extracting(ParameterSpec::name).contains("channel1-muted", "channel4-volume");

@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -221,8 +222,16 @@ public final class StatusBar extends JPanel {
      * «Máxima», whose time jumps from event to event: SIM-2) it says «Máxima» instead of a ×.
      */
     public void showSpeed(double unitsPerMillisecond) {
+        showSpeed(unitsPerMillisecond, OptionalDouble.empty());
+    }
+
+    /** As {@link #showSpeed(double)}; while «Sonido continuo» holds {@code steadyShare} it says that instead. */
+    public void showSpeed(double unitsPerMillisecond, OptionalDouble steadyShare) {
         boolean shown = running && unitsPerMillisecond > 0;
-        if (shown && Double.isInfinite(unitsPerMillisecond)) {
+        if (shown && steadyShare.isPresent()) {
+            achievedSpeed.setText(Messages.format("speed.steadySound", steadyShare.getAsDouble()));
+            achievedSpeed.setToolTipText(Messages.text("status.steadySoundTip"));
+        } else if (shown && Double.isInfinite(unitsPerMillisecond)) {
             achievedSpeed.setText(Messages.text("status.speedMaximum"));
             achievedSpeed.setToolTipText(Messages.text("status.speedMaximumTip"));
         } else if (shown) {

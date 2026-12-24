@@ -36,8 +36,8 @@ final class GameBoySpritesTab extends GameBoyLiveViewer {
         list = new GameBoySpriteList(source, scheme);
         status.setName(STATUS_NAME);
         JScrollPane scroll = new JScrollPane(list);
-        scroll.setPreferredSize(new Dimension(list.getPreferredSize().width + UIScale.scale(24),
-                UIScale.scale(LIST_HEIGHT)));
+        int barRoom = UIScale.scale(GameBoyRowList.SCROLL_BAR_ROOM);
+        scroll.setPreferredSize(new Dimension(list.getPreferredSize().width + barRoom, UIScale.scale(LIST_HEIGHT)));
         scroll.setColumnHeaderView(new Headers());
         add(new GameBoyNote(Messages.text("gameBoyVideo.sprites.help")), "growx, wmin 10");
         add(status);

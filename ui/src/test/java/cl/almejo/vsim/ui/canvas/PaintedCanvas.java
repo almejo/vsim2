@@ -29,6 +29,7 @@ final class PaintedCanvas {
     /** A colour no scheme has: what is left of it was not painted. */
     private static final Color NEVER_PAINTED = new Color(0xFF00FE);
 
+    private final PainterRegistry painters = PainterRegistry.standard();
     final CircuitRenderer renderer;
     final CircuitCanvas canvas;
     final double deviceScale;
@@ -44,7 +45,7 @@ final class PaintedCanvas {
     /** On a screen with {@code deviceScale} device pixels in each logical one. */
     PaintedCanvas(OpenDocument openDocument, double deviceScale) {
         this.deviceScale = deviceScale;
-        renderer = new CircuitRenderer(openDocument.registry(), PainterRegistry.standard(), ColorScheme.LIGHT);
+        renderer = new CircuitRenderer(openDocument.registry(), painters, ColorScheme.LIGHT);
         renderer.useMemoryClock(this::look);
         renderer.useAfterglowClock(this::look);
         renderer.useTerminalClock(this::look);
@@ -62,6 +63,11 @@ final class PaintedCanvas {
         screen = new BufferedImage((int) Math.ceil(WIDTH * deviceScale), (int) Math.ceil(HEIGHT * deviceScale),
                 BufferedImage.TYPE_INT_RGB);
         cover(new Rectangle(WIDTH, HEIGHT));
+    }
+
+    /** The painters the pane draws with; a test adds its own. */
+    PainterRegistry painters() {
+        return painters;
     }
 
     /** Something else was drawn over {@code area}. */

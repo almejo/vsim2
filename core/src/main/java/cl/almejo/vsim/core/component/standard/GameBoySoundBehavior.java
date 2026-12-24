@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
+import cl.almejo.vsim.core.simulation.ProblemSource;
 import cl.almejo.vsim.core.value.Value;
 
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ import java.util.Optional;
  *
  * <p>Belongs to the simulation thread; the UI sees it through {@link #visibleState()}.
  */
-public final class GameBoySoundBehavior implements Behavior {
+public final class GameBoySoundBehavior implements Behavior, ProblemSource {
 
     static final int CLOCK = 0;
     static final int RESET = 1;
@@ -44,9 +45,8 @@ public final class GameBoySoundBehavior implements Behavior {
     private static final long STATE_BYTES = 2_000;
 
     private final GameBoySound sound = new GameBoySound();
-    private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.RISING);
+    private final GameBoyClock clock = new GameBoyClock(CLOCK);
     private boolean previousDivider;
-    private boolean clockUndefined;
     private boolean resetUndefined;
     private boolean dividerUndefined;
     private boolean accessUndefined;
@@ -54,9 +54,8 @@ public final class GameBoySoundBehavior implements Behavior {
 
     @Override
     public void initialize(BehaviorContext context) {
-        edge.start(context.input(CLOCK));
-        clockUndefined = isUndefined(context, CLOCK);
-        dividerUndefined = isUndefined(context, DIVIDER);
+        clock.start(context);
+        dividerUndefined = GameBoyBusPins.isUndefinedClock(context, DIVIDER);
         previousDivider = GameBoyBusPins.bit(context, DIVIDER) == 1;
         sound.reset();
         driveData(context, 0);
@@ -65,7 +64,7 @@ public final class GameBoySoundBehavior implements Behavior {
     /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
     @Override
     public Optional<ClockStep> ignoredStep(int pinIndex) {
-        return edge.ignoredStep(pinIndex, CLOCK);
+        return clock.ignoredStep(pinIndex);
     }
 
     @Override
@@ -81,23 +80,16 @@ public final class GameBoySoundBehavior implements Behavior {
     }
 
     private void clockChanged(BehaviorContext context) {
-        boolean undefined = isUndefined(context, CLOCK);
-        if (undefined != clockUndefined) {
-            clockUndefined = undefined;
+        if (clock.readUndefined(context)) {
             visibleState = null;
         }
-        if (edge.step(context.input(CLOCK))) {
+        if (clock.rose(context)) {
             atEdge(context);
         }
     }
 
-    /** A pin is a problem when something drives it and it is neither 0 nor 1; a pin nobody drives is just free. */
-    private static boolean isUndefined(BehaviorContext context, int pinIndex) {
-        return !context.input(pinIndex).isFullyDefined() && context.isDriven(pinIndex);
-    }
-
     private void dividerChanged(BehaviorContext context) {
-        boolean undefined = isUndefined(context, DIVIDER);
+        boolean undefined = GameBoyBusPins.isUndefinedClock(context, DIVIDER);
         if (undefined != dividerUndefined) {
             dividerUndefined = undefined;
             visibleState = null;
@@ -127,18 +119,12 @@ public final class GameBoySoundBehavior implements Behavior {
         driveData(context, OUTPUT_DELAY);
     }
 
-    /**
-     * The write of this cycle. RD or WR in Z is no strobe (the core lets the bus go during the DMA), not a problem. An
-     * undefined RD or WR, or an undefined A while one of them asks for an access, makes no access and is a problem.
-     */
+    /** The write of this cycle, if the pins ask for one ({@link GameBoyBusPins#access}). */
     private void access(BehaviorContext context) {
-        long address = GameBoyBusPins.bits(context, ADDRESS);
-        int read = GameBoyBusPins.strobe(context, READ);
-        int write = GameBoyBusPins.strobe(context, WRITE);
-        accessUndefined = read == GameBoyBusPins.UNDEFINED || write == GameBoyBusPins.UNDEFINED
-                || read != write && address == GameBoyBusPins.UNDEFINED;
-        if (!accessUndefined && write == 1 && read == 0 && GameBoySound.answers((int) address)) {
-            sound.write((int) address, GameBoyBusPins.numberOf(context, DATA_OUT));
+        GameBoyBusPins.Access access = GameBoyBusPins.access(context, ADDRESS, READ, WRITE);
+        accessUndefined = access.undefined();
+        if (access.write() && GameBoySound.answers(access.address())) {
+            sound.write(access.address(), GameBoyBusPins.numberOf(context, DATA_OUT));
         }
     }
 
@@ -165,7 +151,7 @@ public final class GameBoySoundBehavior implements Behavior {
 
     @Override
     public BehaviorState saveState() {
-        return new State(sound.state(), edge.previousClock(), previousDivider, clockUndefined, resetUndefined,
+        return new State(sound.state(), clock.previousClock(), previousDivider, clock.undefined(), resetUndefined,
                 dividerUndefined, accessUndefined);
     }
 
@@ -173,9 +159,8 @@ public final class GameBoySoundBehavior implements Behavior {
     public void restoreState(BehaviorState saved) {
         State state = (State) saved;
         sound.restore(state.sound());
-        edge.restorePreviousClock(state.previousClock());
+        clock.restore(state.previousClock(), state.clockUndefined());
         previousDivider = state.previousDivider();
-        clockUndefined = state.clockUndefined();
         resetUndefined = state.resetUndefined();
         dividerUndefined = state.dividerUndefined();
         accessUndefined = state.accessUndefined();
@@ -201,7 +186,7 @@ public final class GameBoySoundBehavior implements Behavior {
     public VisibleState visibleState() {
         VisibleState shown = visibleState;
         if (shown == null) {
-            shown = new VisibleState.GameBoySoundState(sound.state(), clockUndefined, resetUndefined,
+            shown = new VisibleState.GameBoySoundState(sound.state(), clock.undefined(), resetUndefined,
                     dividerUndefined, accessUndefined);
             visibleState = shown;
         }
@@ -212,10 +197,11 @@ public final class GameBoySoundBehavior implements Behavior {
      * What is wrong with this part now, for the Problemas list: the inputs it read as something else than a 0 or a 1.
      * {@code componentId} is the part's id in the flat circuit.
      */
+    @Override
     public List<GameBoySoundProblem> problems(String componentId) {
         Objects.requireNonNull(componentId, "componentId");
         List<GameBoySoundProblem> problems = new ArrayList<>();
-        if (clockUndefined) {
+        if (clock.undefined()) {
             problems.add(GameBoySoundProblem.of(componentId, GameBoySoundProblem.Cause.UNDEFINED_CLOCK));
         }
         if (resetUndefined) {

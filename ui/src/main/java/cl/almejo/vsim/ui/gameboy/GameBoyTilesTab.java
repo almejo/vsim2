@@ -50,8 +50,8 @@ final class GameBoyTilesTab extends JPanel {
         gridButton.addActionListener(event -> showCard(GRID_CARD, "gameBoyVideo.tiles.gridHelp"));
         hexButton.addActionListener(event -> showCard(HEX_CARD, "gameBoyVideo.tiles.hexHelp"));
         JScrollPane scroll = new JScrollPane(hexList);
-        scroll.setPreferredSize(new Dimension(hexList.getPreferredSize().width + UIScale.scale(24),
-                UIScale.scale(LIST_HEIGHT)));
+        int barRoom = UIScale.scale(GameBoyRowList.SCROLL_BAR_ROOM);
+        scroll.setPreferredSize(new Dimension(hexList.getPreferredSize().width + barRoom, UIScale.scale(LIST_HEIGHT)));
         cards.setOpaque(false);
         cards.add(grid, GRID_CARD);
         cards.add(scroll, HEX_CARD);

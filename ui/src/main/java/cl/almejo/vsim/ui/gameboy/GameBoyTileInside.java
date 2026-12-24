@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.gameboy;
 
+import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoView;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -86,7 +87,7 @@ final class GameBoyTileInside extends GameBoyLiveViewer {
             accessibleName(Messages.text("gameBoyVideo.tiles.insideNone"));
             return;
         }
-        String address = String.format("%04X", GameBoyVideoView.tileAddress(tile));
+        String address = GameBoyCoreTexts.hex(GameBoyVideoView.tileAddress(tile), 4);
         title.setText(Messages.format("gameBoyVideo.tiles.insideTitle", tile, address));
         accessibleName(title.getText());
         for (int row = 0; row < GameBoyVideoView.TILE_SIZE; row++) {
@@ -99,9 +100,9 @@ final class GameBoyTileInside extends GameBoyLiveViewer {
                 colours.append(column == 0 ? "" : " ").append(colour);
             }
             JLabel[] labels = rows.get(row);
-            labels[0].setText(String.format("%04X", GameBoyVideoView.tileAddress(tile) + index));
-            labels[1].setText(String.format("%02X %02X", GameBoyVideoView.tileByte(state, tile, index),
-                    GameBoyVideoView.tileByte(state, tile, index + 1)));
+            labels[0].setText(GameBoyCoreTexts.hex(GameBoyVideoView.tileAddress(tile) + index, 4));
+            labels[1].setText(GameBoyCoreTexts.hex(GameBoyVideoView.tileByte(state, tile, index), 2) + " "
+                    + GameBoyCoreTexts.hex(GameBoyVideoView.tileByte(state, tile, index + 1), 2));
             labels[2].setText(colours.toString());
             strips.get(row).show(tones);
         }

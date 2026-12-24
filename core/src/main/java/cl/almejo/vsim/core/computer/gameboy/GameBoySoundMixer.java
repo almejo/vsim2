@@ -20,7 +20,8 @@ public final class GameBoySoundMixer {
      * The listening controls of a part: whether it sounds at all, its general volume (0–100 %) and each channel's
      * switch and volume (0–100 %). They are parameters of the part, saved with the circuit.
      */
-    public record Listening(boolean muted, int volume, List<Boolean> channelMuted, List<Integer> channelVolumes) {
+    public record Listening(boolean muted, int volume, List<Boolean> channelMuted, List<Integer> channelVolumes,
+                            boolean continuous) {
 
         /** Everything sounding at full volume: the parts' defaults. */
         public static final Listening FULL = of(Map.of());
@@ -39,7 +40,8 @@ public final class GameBoySoundMixer {
                 volumes.add(clampedVolume(parameters.get(GameBoySoundTypes.channelVolume(channel))));
             }
             return new Listening(Boolean.TRUE.equals(parameters.get(GameBoySoundTypes.MUTED)),
-                    clampedVolume(parameters.get(GameBoySoundTypes.VOLUME)), muted, volumes);
+                    clampedVolume(parameters.get(GameBoySoundTypes.VOLUME)), muted, volumes,
+                    !Boolean.FALSE.equals(parameters.get(GameBoySoundTypes.CONTINUOUS)));
         }
 
         private static int clampedVolume(Object value) {

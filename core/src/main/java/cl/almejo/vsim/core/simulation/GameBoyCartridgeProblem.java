@@ -11,10 +11,11 @@ import java.util.Objects;
  * @param componentId the part
  * @param cause       what is wrong
  */
-public record GameBoyCartridgeProblem(String netId, String componentId, Cause cause) implements Problem {
+public record GameBoyCartridgeProblem(String netId, String componentId, Cause cause)
+        implements GameBoyPartProblem {
 
     /** The start of every problem's key. */
-    public static final String PREFIX = "game-boy-cartridge:";
+    public static final String PREFIX = GameBoyBlock.CARTRIDGE.prefix();
 
     /** What is wrong. */
     public enum Cause {
@@ -43,8 +44,13 @@ public record GameBoyCartridgeProblem(String netId, String componentId, Cause ca
         return true;
     }
 
+    @Override
+    public GameBoyBlock block() {
+        return GameBoyBlock.CARTRIDGE;
+    }
+
     /** The problem {@code cause} of part {@code componentId}. */
     public static GameBoyCartridgeProblem of(String componentId, Cause cause) {
-        return new GameBoyCartridgeProblem(PREFIX + componentId + ":" + cause.name(), componentId, cause);
+        return new GameBoyCartridgeProblem(GameBoyBlock.CARTRIDGE.key(componentId, cause), componentId, cause);
     }
 }

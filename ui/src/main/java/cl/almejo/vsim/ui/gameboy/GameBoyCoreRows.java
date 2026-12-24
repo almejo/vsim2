@@ -11,11 +11,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace.Meaning;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
-import com.formdev.flatlaf.util.UIScale;
-import net.miginfocom.swing.MigLayout;
 
-import javax.swing.JLabel;
-import javax.swing.JPanel;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -34,7 +30,6 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
     /** The start of the keys of the accessible name's formats. */
     private static final String ACCESSIBLE_KEY_PREFIX = "gameBoyCore.inspector.";
     /** The width the explanation under the face wraps at, before the interface size. */
-    private static final int NOTE_WIDTH = 220;
 
     private final GameBoyRowSources sources;
 
@@ -54,27 +49,16 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
         }
         rows.addSection(Messages.text("gameBoyCore.inspector.section"));
         rows.addWide(face(component.id()));
-        JLabel note = new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>"
-                + Messages.text("gameBoyCore.inspector.note"));
-        rows.addWide(note);
+        rows.addWide(GameBoyWrappedText.note("gameBoyCore.inspector.note"));
         if (GameBoyCoreTypes.YES.equals(sources.openDocument().registry().typeOf(component).resolveParameters(
                 component.parameters()).get(GameBoyCoreTypes.INTERNAL_HIGH_RAM))) {
             rows.addSection(Messages.text("gameBoyCore.inspector.highRam"));
             rows.addWide(new GameBoyCoreHighRamPanel(() -> sources.stateOf(component.id())));
         }
         rows.addSection(Messages.text("gameBoyCore.inspector.legend"));
-        rows.addWide(legend());
-    }
-
-    private JPanel legend() {
-        JPanel legend = new JPanel(new MigLayout("insets 0, gap 6 2, wrap 2", "[][grow]"));
-        legend.setOpaque(false);
-        legend.setName(LEGEND_NAME);
-        for (Meaning meaning : Meaning.values()) {
-            legend.add(new ColourSwatch(() -> GameBoyCoreInspectorFace.color(meaning, sources.colors())));
-            legend.add(new JLabel(Messages.text(legendKey(meaning))));
-        }
-        return legend;
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
+                meaning -> GameBoyCoreInspectorFace.color(meaning, sources.colors()),
+                meaning -> Messages.text(legendKey(meaning))));
     }
 
     private static String legendKey(Meaning meaning) {

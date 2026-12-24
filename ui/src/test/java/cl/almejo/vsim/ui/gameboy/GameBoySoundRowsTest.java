@@ -225,4 +225,19 @@ class GameBoySoundRowsTest {
         assertThat(openDocument.document().component(part.id()).orElseThrow().parameters())
                 .containsEntry(GameBoySoundTypes.VOLUME, 40);
     }
+
+    @Test
+    void continuousSoundIsACheckBoxUnderTheWholePartOnByDefaultOneEditThatUndoTakesBack() {
+        JCheckBox continuous = control(GameBoySoundRows.CONTINUOUS_NAME, JCheckBox.class);
+        assertThat(continuous.isSelected()).isTrue();
+        assertThat(continuous.getText()).isEqualTo("Sonido continuo");
+
+        continuous.doClick();
+
+        assertThat(openDocument.document().component(part.id()).orElseThrow().parameters())
+                .containsEntry(GameBoySoundTypes.CONTINUOUS, false);
+        openDocument.history().undo();
+        assertThat(openDocument.document().component(part.id()).orElseThrow().parameters())
+                .doesNotContainEntry(GameBoySoundTypes.CONTINUOUS, false);
+    }
 }

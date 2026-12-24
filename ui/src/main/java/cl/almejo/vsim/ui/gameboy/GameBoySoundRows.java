@@ -50,12 +50,12 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
     public static final String CHANNEL_PREFIX = "gameBoySound.channel";
     public static final String PART_PREFIX = "gameBoySound.part";
     public static final String SWITCH_SUFFIX = ".switch";
+    /** The name of the «Sonido continuo» check box under the whole part's row. */
+    public static final String CONTINUOUS_NAME = "gameBoySound.continuous";
     public static final String SLIDER_SUFFIX = ".slider";
 
     private static final int REFRESH_MILLISECONDS = 200;
     private static final String KEY = "gameBoySound.inspector.";
-    private static final int NOTE_WIDTH = 220;
-    private static final int MEANING_WIDTH = 200;
     private static final int WAVE_BAR_WIDTH = 7;
     private static final int WAVE_BAR_GAP = 1;
     private static final int WAVE_HEIGHT = 48;
@@ -82,18 +82,14 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
         }
         rows.addSection(Messages.text(KEY + "section"));
         rows.addWide(face(component.id()));
-        rows.addWide(note(KEY + "note"));
+        rows.addWide(GameBoyWrappedText.note(KEY + "note"));
         rows.addSection(Messages.text(KEY + "listening"));
         rows.addWide(new Listen(component.id()));
-        rows.addWide(note(KEY + "listeningNote"));
+        rows.addWide(GameBoyWrappedText.note(KEY + "listeningNote"));
         rows.addSection(Messages.text(KEY + "registers"));
         rows.addWide(new Details(component.id()));
         rows.addSection(Messages.text(KEY + "waveRam"));
         rows.addWide(new WaveBars(component.id()));
-    }
-
-    private static JLabel note(String key) {
-        return new JLabel("<html><body style='width: " + UIScale.scale(NOTE_WIDTH) + "px'>" + Messages.text(key));
     }
 
     private Component currentPart(ElementId componentId) {
@@ -128,6 +124,7 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
         private final transient ElementId componentId;
         private final transient List<JCheckBox> switches = new ArrayList<>();
         private final transient List<JSlider> sliders = new ArrayList<>();
+        private final JCheckBox continuous = new JCheckBox(Messages.text(KEY + "continuous"));
         private boolean syncing;
 
         Listen(ElementId componentId) {
@@ -147,6 +144,10 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
                     muted -> GameBoySoundControls.setMuted(sources.openDocument(), currentPart(componentId), muted),
                     percent -> GameBoySoundControls.setVolume(sources.openDocument(), currentPart(componentId),
                             percent));
+            continuous.setName(CONTINUOUS_NAME);
+            continuous.setToolTipText(Messages.text(KEY + "continuousTip"));
+            continuous.addActionListener(event -> continuousClicked());
+            add(continuous, "span 2");
             refresh();
             RefreshWhileShown.attach(this, REFRESH_MILLISECONDS, this::refresh);
         }
@@ -176,6 +177,13 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
             add(volume);
         }
 
+        private void continuousClicked() {
+            if (!syncing) {
+                GameBoySoundControls.setContinuous(sources.openDocument(), currentPart(componentId),
+                        continuous.isSelected());
+            }
+        }
+
         /** Sets every control from what the document holds now (an undo, a click on the part's face). */
         void refresh() {
             Listening listening = listeningOf(componentId);
@@ -190,6 +198,7 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
                 if (!sliders.get(whole).getValueIsAdjusting()) {
                     sliders.get(whole).setValue(listening.volume());
                 }
+                continuous.setSelected(listening.continuous());
             } finally {
                 syncing = false;
             }
@@ -223,8 +232,7 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
             for (int index = 0; index < GameBoySoundTexts.REGISTERS.length; index++) {
                 int address = GameBoySoundTexts.REGISTERS[index];
                 values.get(index).setText(GameBoySoundTexts.byteText(state.register(address)));
-                meanings.get(index).setText("<html><body style='width: " + UIScale.scale(MEANING_WIDTH) + "px'>"
-                        + GameBoySoundTexts.meaning(address, state));
+                meanings.get(index).setText(GameBoyWrappedText.meaning(GameBoySoundTexts.meaning(address, state)));
             }
         }
 

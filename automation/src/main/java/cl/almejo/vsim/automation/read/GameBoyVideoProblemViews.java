@@ -3,22 +3,12 @@ package cl.almejo.vsim.automation.read;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 
 /**
- * A «Video Game Boy» row of the Problemas list for the AI: kind {@code GAME_BOY_VIDEO_<CAUSE>}, a warning pointed at
- * the part, with an English sentence and the first address it happened at.
+ * The English sentence the AI reads for a «Video Game Boy» problem; its kind and its row come from
+ * {@link GameBoyProblemViews}.
  */
 public final class GameBoyVideoProblemViews {
 
     private GameBoyVideoProblemViews() {
-    }
-
-    static String kindOf(GameBoyVideoProblem problem) {
-        return "GAME_BOY_VIDEO_" + problem.cause().name();
-    }
-
-    static ProblemView view(ReadSource source, GameBoyVideoProblem problem) {
-        ProblemReferences references = new ProblemReferences(source);
-        references.element(problem.componentId());
-        return references.view(kindOf(problem), problem.isWarning(), problem.netId(), sentence(problem));
     }
 
     /** What the AI reads about the warning; only the first time of each kind is told, until a reset. */

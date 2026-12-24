@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,6 +94,31 @@ class GameBoySoundPlayerTest {
     @Test
     void nothingToPlayWritesNothing() {
         player().accept(Map.of());
+
+        assertThat(written).isEmpty();
+    }
+
+    @Test
+    void withContinuousSoundOnNothingPlaysUntilTheSteadyShareIsKnown() {
+        SteadySound waiting = new SteadySound() {
+            @Override
+            public boolean on() {
+                return true;
+            }
+
+            @Override
+            public OptionalDouble share() {
+                return OptionalDouble.empty();
+            }
+
+            @Override
+            public void reserveShort() {
+                // not asked here
+            }
+        };
+        GameBoySoundPlayer player = new GameBoySoundPlayer(written::add, partId -> Listening.FULL, waiting);
+
+        player.accept(Map.of(PART, audibleFrames(5000)));
 
         assertThat(written).isEmpty();
     }

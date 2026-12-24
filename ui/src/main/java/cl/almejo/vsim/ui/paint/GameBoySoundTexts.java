@@ -8,6 +8,8 @@ import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 /** The words the «Sonido Game Boy» says on its face, in «Propiedades» and in the Problemas list. */
 public final class GameBoySoundTexts {
@@ -35,6 +37,32 @@ public final class GameBoySoundTexts {
     private static final String LIST_SEPARATOR = ", ";
 
     private GameBoySoundTexts() {
+    }
+
+    /**
+     * The first line of the «Sonido continuo» row: off; on and set aside by a speed picked by hand; on and still
+     * finding the speed; or on and the share of real speed it sounds at.
+     */
+    public static String continuous(boolean on) {
+        if (!on) {
+            return Messages.text("gameBoySound.face.continuousOff");
+        }
+        SteadySoundShown.Shown shown = SteadySoundShown.shown();
+        if (shown.setAside()) {
+            return Messages.text("gameBoySound.face.continuousSetAside");
+        }
+        if (shown.share().isEmpty()) {
+            return Messages.text("gameBoySound.face.continuousFinding");
+        }
+        return Messages.format("gameBoySound.face.continuousShare", shown.share().getAsDouble());
+    }
+
+    /** The second line, for a few seconds after the share went down: the share it came from. */
+    public static Optional<String> continuousDrop() {
+        OptionalDouble from = SteadySoundShown.recentDrop();
+        return from.isPresent()
+                ? Optional.of(Messages.format("gameBoySound.face.continuousDropped", from.getAsDouble()))
+                : Optional.empty();
     }
 
     /** The channel's title: «1 pulso + barrido», «2 pulso», «3 onda», «4 ruido». */

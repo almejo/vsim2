@@ -142,9 +142,10 @@ class ExamplesFeatureTest {
 
         JMenu computers = (JMenu) examples.getMenuComponent(examples.getMenuComponentCount() - 2);
         assertThat(computers.getText()).isEqualTo("Computadoras de 8 bits");
-        assertThat(texts(computers)).containsExactly("Una CPU que saluda");
+        assertThat(texts(computers)).containsExactly("Una CPU que saluda", "Game Boy");
         assertThat(item(computers, "Una CPU que saluda").getToolTipText()).isNotBlank();
-        assertThat(texts(examples)).as("no computer example outside the submenu").doesNotContain("Una CPU que saluda");
+        assertThat(texts(examples)).as("no computer example outside the submenu")
+                .doesNotContain("Una CPU que saluda", "Game Boy");
 
         item(computers, "Una CPU que saluda").doClick(0);
         assertThat(untitled).singleElement().satisfies(document ->

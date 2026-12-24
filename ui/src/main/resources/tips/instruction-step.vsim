@@ -1,0 +1,101 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.11",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Avanza de a una instrucción",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "clock",
+    "x" : 4,
+    "y" : 4,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c2",
+    "type" : "game-boy-core",
+    "x" : 10,
+    "y" : 2,
+    "rotation" : 0,
+    "label" : "Núcleo",
+    "parameters" : {
+      "boot" : "from-zero",
+      "internal-high-ram" : "no",
+      "show-bus" : true,
+      "show-buttons" : true,
+      "show-registers" : true,
+      "unanswered-read" : "stop"
+    }
+  }, {
+    "id" : "c3",
+    "type" : "rom",
+    "x" : 80,
+    "y" : 2,
+    "rotation" : 0,
+    "label" : "ROM",
+    "parameters" : {
+      "connection" : "bus",
+      "contents" : "@0 3C 47 18 FC",
+      "delay" : 1,
+      "link" : "",
+      "show-contents" : "yes",
+      "source" : "",
+      "source-format" : "",
+      "width" : 8,
+      "words" : "65536"
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w4",
+    "x1" : 6,
+    "y1" : 6,
+    "x2" : 10,
+    "y2" : 6
+  }, {
+    "id" : "w5",
+    "x1" : 68,
+    "y1" : 6,
+    "x2" : 80,
+    "y2" : 6
+  }, {
+    "id" : "w6",
+    "x1" : 94,
+    "y1" : 6,
+    "x2" : 98,
+    "y2" : 6
+  }, {
+    "id" : "w7",
+    "x1" : 98,
+    "y1" : 6,
+    "x2" : 98,
+    "y2" : 40
+  }, {
+    "id" : "w8",
+    "x1" : 6,
+    "y1" : 40,
+    "x2" : 98,
+    "y2" : 40
+  }, {
+    "id" : "w9",
+    "x1" : 6,
+    "y1" : 20,
+    "x2" : 6,
+    "y2" : 40
+  }, {
+    "id" : "w10",
+    "x1" : 6,
+    "y1" : 20,
+    "x2" : 10,
+    "y2" : 20
+  } ],
+  "labels" : [ {
+    "id" : "l11",
+    "x" : 10,
+    "y" : 44,
+    "text" : "Prueba: pausa con ⏸ y avanza con ▶| en el núcleo, de a una instrucción"
+  } ]
+}

@@ -4,24 +4,14 @@ import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 
 /**
- * A «Núcleo Game Boy (SM83)» row of the Problemas list for the AI: kind {@code GAME_BOY_CORE_<CAUSE>}, pointed at the
- * part, with an English sentence about why it stopped or which input it could not read.
+ * The English sentence the AI reads for a «Núcleo Game Boy (SM83)» problem; its kind and its row come from
+ * {@link GameBoyProblemViews}.
  */
 public final class GameBoyCoreProblemViews {
 
     private static final String RESET_AGAIN = "; a reset starts it again";
 
     private GameBoyCoreProblemViews() {
-    }
-
-    static String kindOf(GameBoyCoreProblem problem) {
-        return "GAME_BOY_CORE_" + problem.cause().name();
-    }
-
-    static ProblemView view(ReadSource source, GameBoyCoreProblem problem) {
-        ProblemReferences references = new ProblemReferences(source);
-        references.element(problem.componentId());
-        return references.view(kindOf(problem), problem.isWarning(), problem.netId(), sentence(problem));
     }
 
     /** What the AI reads about a core that stopped or read an input it cannot use. */

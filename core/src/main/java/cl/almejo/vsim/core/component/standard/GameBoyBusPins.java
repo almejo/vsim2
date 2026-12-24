@@ -5,7 +5,7 @@ import cl.almejo.vsim.core.value.Value;
 
 /**
  * How the parts on the Game Boy's bus read their input pins: a number, a bit, a strobe, the clock, and the access the
- * address and the strobes ask for at an edge. One reading for the system and the cartridge.
+ * address and the strobes ask for at an edge. One reading for the system, the cartridge and the sound.
  */
 final class GameBoyBusPins {
 

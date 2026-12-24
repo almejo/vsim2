@@ -149,4 +149,10 @@ class GameBoySoundMixerTest {
         assertThat(GameBoyScope.mixed(state, true)).containsOnly(0f);
         assertThat(GameBoyScope.mixed(state, false)).isNotEqualTo(new float[GameBoySound.SCOPE_LENGTH]);
     }
+
+    @Test
+    void continuousSoundIsOnUnlessThePartSaysOff() {
+        assertThat(GameBoySoundMixer.Listening.FULL.continuous()).isTrue();
+        assertThat(GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.CONTINUOUS, false)).continuous()).isFalse();
+    }
 }

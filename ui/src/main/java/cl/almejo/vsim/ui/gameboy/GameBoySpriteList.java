@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.gameboy;
 
+import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoView;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -32,6 +33,8 @@ final class GameBoySpriteList extends GameBoyRowList {
     /** The darker squares of the checkerboard behind a sprite, in percent of the lightest tone. */
     private static final int CHECKER_SHARE = 88;
     private static final int[] COLUMN_CHARACTERS = {3, 0, 4, 4, 4};
+    /** The column of a sprite's options, the last one. */
+    private static final int OPTIONS_COLUMN = 5;
     private static final int OPTIONS_CHARACTERS = 30;
 
     private final transient List<GameBoyVideoView.Sprite> sprites = new ArrayList<>();
@@ -107,7 +110,7 @@ final class GameBoySpriteList extends GameBoyRowList {
     @Override
     public Dimension getPreferredSize() {
         FontMetrics metrics = getFontMetrics(textFont());
-        return new Dimension(columnLeft(5) + metrics.stringWidth("0".repeat(OPTIONS_CHARACTERS)),
+        return new Dimension(columnLeft(OPTIONS_COLUMN) + metrics.stringWidth("0".repeat(OPTIONS_CHARACTERS)),
                 GameBoyVideoView.SPRITE_COUNT * rowHeight());
     }
 
@@ -137,8 +140,8 @@ final class GameBoySpriteList extends GameBoyRowList {
             painter.setColor(colors.text());
             painter.drawString(String.valueOf(sprite.y()), columnLeft(2), baseline);
             painter.drawString(String.valueOf(sprite.x()), columnLeft(3), baseline);
-            painter.drawString(String.format("%02X", sprite.tile()), columnLeft(4), baseline);
-            painter.drawString(options(sprite), columnLeft(5), baseline);
+            painter.drawString(GameBoyCoreTexts.hex(sprite.tile(), 2), columnLeft(4), baseline);
+            painter.drawString(options(sprite), columnLeft(OPTIONS_COLUMN), baseline);
         }
         painter.dispose();
     }

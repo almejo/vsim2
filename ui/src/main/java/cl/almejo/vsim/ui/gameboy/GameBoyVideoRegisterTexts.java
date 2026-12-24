@@ -7,7 +7,6 @@ import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.BACKGROUND_MAP_HIGH;
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.BACKGROUND_ON;
@@ -16,6 +15,8 @@ import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.TALL_SP
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.TILES_UNSIGNED;
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.WINDOW_MAP_HIGH;
 import static cl.almejo.vsim.core.computer.gameboy.GameBoyVideoRegisters.WINDOW_ON;
+
+import static cl.almejo.vsim.ui.paint.GameBoyCoreTexts.hex;
 
 /**
  * The rows of the inspector's «Registros» tab (mockup 2026-12-21): FF40–FF4B with their name (the hardware's, the same
@@ -27,6 +28,8 @@ final class GameBoyVideoRegisterTexts {
     record Row(String address, String name, String value, String meaning) {
     }
 
+    /** WX is the window's left edge on screen plus this. */
+    private static final int WINDOW_X_OFFSET = 7;
     /** The registers' names, from FF40. */
     private static final List<String> NAMES = List.of("LCDC", "STAT", "SCY", "SCX", "LY", "LYC", "DMA", "BGP", "OBP0",
             "OBP1", "WY", "WX");
@@ -68,7 +71,7 @@ final class GameBoyVideoRegisterTexts {
             case GameBoyVideoRegisters.OBP0, GameBoyVideoRegisters.OBP1 -> text("spritePalette", tone(value, 1),
                     tone(value, 2), tone(value, 3));
             case GameBoyVideoRegisters.WY -> text("wy", value);
-            default -> text("wx", value - 7);
+            default -> text("wx", value - WINDOW_X_OFFSET);
         };
     }
 
@@ -124,7 +127,4 @@ final class GameBoyVideoRegisterTexts {
         return Messages.format(PREFIX + key, arguments);
     }
 
-    private static String hex(int value, int digits) {
-        return String.format(Locale.ROOT, "%0" + digits + "X", value);
-    }
 }
