@@ -49,73 +49,66 @@ final class RegistersSheet {
 
     static CircuitBuilder body() {
         RoutedDrawing drawing = new RoutedDrawing(Sheet.REGISTERS.title());
-        drawing.note(0, -6, "The registers: when CLK rises they store the ALU's result or a 16-bit pair.");
-        Port clock = drawing.input(Net.CLK, 0, 0);
-        Port clear = drawing.input(Net.CLEAR, 0, 6);
-        Port compute = drawing.input(Net.COMPUTE, 0, 16);
-        Port store = drawing.input(Net.STORE, 0, 28);
-        Port opcode = drawing.input(Net.OPCODE, 0, 40);
-        Port resultByte = drawing.input(Net.RESULT, 0, 50);
-        Port newFlags = drawing.input(Net.NEW_FLAGS, 0, 56);
-        Port sum = drawing.input(Net.SUM, 0, 66);
-        Port latch = drawing.input(Net.LATCH, 0, 76);
-        Port stackPointer = drawing.input(Net.STACK_POINTER, 0, 90);
+        drawing.note(0, -16, "«Targets» says which registers store, «Bank» keeps them and «Reading» picks what leaves. "
+                + "When CLK rises they store the ALU's result (RES) or a 16-bit pair.");
+        Port resultByte = drawing.input(Net.RESULT, 0, -6);
+        Port sum = drawing.input(Net.SUM, 0, 2);
+        Port latch = drawing.input(Net.LATCH, 0, 23);
+        Port store = drawing.input(Net.STORE, 0, 32);
+        Port compute = drawing.input(Net.COMPUTE, 0, 42);
+        Port opcode = drawing.input(Net.OPCODE, 0, 52);
+        Port newFlags = drawing.input(Net.NEW_FLAGS, 0, 70);
+        Port clear = drawing.input(Net.CLEAR, 0, 76);
+        Port clock = drawing.input(Net.CLK, 0, 82);
+        Port stackPointer = drawing.input(Net.STACK_POINTER, 0, 94);
 
-        Component computed = drawing.fields(10, 14, "COMPUTE", MicroField.PAIR_SELECT, MicroField.BYTE_STORE);
-        Component stored = drawing.fields(10, 26, "STORE", MicroField.PAIR_STORE, MicroField.PAIR_SOURCE);
-        drawing.wire(compute, new Port(computed, 0));
-        drawing.wire(store, new Port(stored, 0));
-        Component halves = drawing.splitter(16, "8-15|0-7", 14, 64, "SUM");
+        Component halves = drawing.splitter(16, "8-15|0-7", 20, 2, "SUM");
+        Component stored = drawing.fields(20, 32, "STORE", MicroField.PAIR_SOURCE, MicroField.PAIR_STORE);
+        Component computed = drawing.fields(20, 42, "COMPUTE", MicroField.BYTE_STORE, MicroField.PAIR_SELECT);
+        Component high = drawing.mux(2, 8, 54, 0, "High byte");
+        Component low = drawing.mux(2, 8, 54, 14, "Low byte");
+        Box targets = drawing.box(targets(), 54, 32, "Targets");
+        Box bank = drawing.box(bank(), 98, 20, "Bank");
+        Box reading = drawing.box(reading(), 138, 20, "Reading");
+
         drawing.wire(sum, new Port(halves, 0));
-
-        Component high = drawing.mux(2, 8, 30, 58, "High byte");
-        Component low = drawing.mux(2, 8, 30, 74, "Low byte");
-        drawing.wire(new Port(stored, 2), select(high), select(low));
+        drawing.wire(store, new Port(stored, 0));
+        drawing.wire(compute, new Port(computed, 0));
+        drawing.wire(new Port(stored, 1), select(high), select(low));
         drawing.wire(new Port(halves, 1), data(high, PairSource.SUM.ordinal()));
         drawing.wire(new Port(halves, 2), data(low, PairSource.SUM.ordinal()));
-        drawing.wire(resultByte, data(high, PairSource.RESULT_AND_LATCH.ordinal()));
-        drawing.wire(latch, data(low, PairSource.RESULT_AND_LATCH.ordinal()));
+        drawing.wire(resultByte, data(high, PairSource.RESULT_AND_LATCH.ordinal()), bank.pin("RES"));
+        drawing.wire(latch, data(low, PairSource.RESULT_AND_LATCH.ordinal()), bank.pin("Z"));
 
-        Box targets = drawing.box(targets(), 48, 0, "Targets");
-        drawing.wire(new Port(computed, 2), targets.pin("BYTE"));
-        drawing.wire(new Port(stored, 1), targets.pin("PAIR"));
-        drawing.wire(new Port(computed, 1), targets.pin("WHICH"));
-        drawing.wire(opcode, targets.pin("IR"));
-
-        Box bank = drawing.box(bank(), 92, 6, "Bank");
-        drawing.tunnel("CLK", clock, bank.pin("CLK"));
-        drawing.tunnel("CLR", clear, bank.pin("CLR"));
-        drawing.wire(resultByte, bank.pin("RES"));
-        drawing.wire(result(high), bank.pin("HIGH"));
-        drawing.wire(result(low), bank.pin("LOW"));
         for (String name : NAMES) {
             drawing.wire(targets.pin("RES_" + name), bank.pin("RES_" + name));
         }
         for (String pair : List.of("BC", "DE", "HL", "AF")) {
             drawing.wire(targets.pin("PAIR_" + pair), bank.pin("PAIR_" + pair));
         }
-        drawing.wire(latch, bank.pin("Z"));
-        drawing.wire(newFlags, bank.pin("FLAGS"));
-
-        Box reading = drawing.box(reading(), 130, 8, "Reading");
         for (String name : NAMES) {
             drawing.wire(bank.pin(name), reading.pin(name));
         }
         drawing.wire(bank.pin("F"), reading.pin("F"));
-        drawing.wire(stackPointer, reading.pin("SP"));
-        drawing.wire(opcode, reading.pin("IR"));
-        drawing.wire(new Port(computed, 1), reading.pin("WHICH"));
 
-        Port accumulator = drawing.output(Net.ACCUMULATOR, 172, 54);
-        Port flags = drawing.output(Net.FLAGS, 172, 62);
-        Port registerC = drawing.output(Net.REGISTER_C, 172, 70);
-        drawing.wire(bank.pin("A"), accumulator);
-        drawing.wire(bank.pin("F"), flags);
-        drawing.wire(bank.pin("C"), registerC);
-        drawing.wire(reading.pin("R"), drawing.output(Net.REGISTER_LOW, 172, 10));
-        drawing.wire(reading.pin("R2"), drawing.output(Net.REGISTER_MIDDLE, 172, 18));
-        drawing.wire(reading.pin("PAIR"), drawing.output(Net.PAIR, 172, 26));
-        drawing.wire(reading.pin("HL"), drawing.output(Net.PAIR_HL, 172, 34));
+        drawing.wire(new Port(stored, 2), targets.pin("PAIR"));
+        drawing.wire(new Port(computed, 1), targets.pin("BYTE"));
+        drawing.wire(new Port(computed, 2), targets.pin("WHICH"), reading.pin("WHICH"));
+        drawing.wire(opcode, targets.pin("IR"), reading.pin("IR"));
+        drawing.wire(result(high), bank.pin("HIGH"));
+        drawing.wire(result(low), bank.pin("LOW"));
+        drawing.wire(newFlags, bank.pin("FLAGS"));
+        drawing.wire(clear, bank.pin("CLR"));
+        drawing.wire(clock, bank.pin("CLK"));
+        drawing.wire(stackPointer, reading.pin("SP"));
+
+        drawing.wire(reading.pin("R"), drawing.output(Net.REGISTER_LOW, 180, 31));
+        drawing.wire(reading.pin("R2"), drawing.output(Net.REGISTER_MIDDLE, 180, 38));
+        drawing.wire(reading.pin("PAIR"), drawing.output(Net.PAIR, 180, 45));
+        drawing.wire(reading.pin("HL"), drawing.output(Net.PAIR_HL, 180, 52));
+        drawing.wire(bank.pin("F"), drawing.output(Net.FLAGS, 180, 64));
+        drawing.wire(bank.pin("A"), drawing.output(Net.ACCUMULATOR, 180, 72));
+        drawing.wire(bank.pin("C"), drawing.output(Net.REGISTER_C, 180, 80));
         return drawing.finish();
     }
 
@@ -216,7 +209,7 @@ final class RegistersSheet {
         drawing.wire(new Port(pops, 2), drawing.output("PAIR_AF", 1, 96, 86));
         List.of("BC", "DE", "HL", "AF").forEach(pair -> outputs.add(new Pin("PAIR_" + pair, 1)));
         return RoutedDrawing.define("sm83-targets", "Targets",
-                List.of(new Pin("BYTE", MicroField.BYTE_STORE.width()), new Pin("PAIR", MicroField.PAIR_STORE.width()),
+                List.of(new Pin("PAIR", MicroField.PAIR_STORE.width()), new Pin("BYTE", MicroField.BYTE_STORE.width()),
                         new Pin("WHICH", MicroField.PAIR_SELECT.width()), new Pin("IR", 8)),
                 outputs, drawing.finish());
     }
@@ -227,12 +220,11 @@ final class RegistersSheet {
 
     /** The eight registers. */
     private static Part bank() {
-        List<Pin> inputs = new ArrayList<>(List.of(new Pin("CLK", 1), new Pin("CLR", 1), new Pin("RES", 8),
-                new Pin("HIGH", 8), new Pin("LOW", 8)));
+        List<Pin> inputs = new ArrayList<>(List.of(new Pin("RES", 8), new Pin("HIGH", 8), new Pin("LOW", 8),
+                new Pin("Z", 8)));
         NAMES.forEach(name -> inputs.add(new Pin("RES_" + name, 1)));
         List.of("BC", "DE", "HL", "AF").forEach(pair -> inputs.add(new Pin("PAIR_" + pair, 1)));
-        inputs.add(new Pin("Z", 8));
-        inputs.add(new Pin("FLAGS", 4));
+        inputs.addAll(List.of(new Pin("FLAGS", 4), new Pin("CLR", 1), new Pin("CLK", 1)));
         List<Pin> outputs = new ArrayList<>();
         NAMES.forEach(name -> outputs.add(new Pin(name, 8)));
         outputs.add(new Pin("F", 4));

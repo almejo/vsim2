@@ -24,7 +24,7 @@ final class BusPortSheet {
     private static final long NOBODY = 0xFF;
 
     private final WiredDrawing drawing = new WiredDrawing(Sheet.BUS_PORT.title());
-    private final Component inside = drawing.box(InsideMemorySheet.bundle(), 44, 44);
+    private final Component inside = drawing.box(InsideMemorySheet.bundle(), 44, 50);
     private final End insideAnswer = drawing.end(inside, InsideMemorySheet.INSIDE);
 
     private BusPortSheet() {
@@ -45,32 +45,30 @@ final class BusPortSheet {
                 "While " + Net.DMA.text() + " is 1 the bus belongs to the video: the CPU lets its pins go (Z), and only"
                         + " its high RAM still answers.",
                 "A bit that nobody drives reads 1: a Z entering an AND with FF does not count.");
-        drawing.inputByTunnel(Net.CLK, 0, 104);
-        drawing.inputByTunnel(Net.CLEAR, 0, 110);
-        drawing.attachTunnel(drawing.end(inside, Net.CLK.text()), Net.CLK);
-        drawing.attachTunnel(drawing.end(inside, Net.CLEAR.text()), Net.CLEAR);
+        drawing.wire(drawing.input(Net.CLK, 0, 77), drawing.end(inside, Net.CLK.text()), 38);
+        drawing.wire(drawing.input(Net.CLEAR, 0, 83), drawing.end(inside, Net.CLEAR.text()), 40);
         End ours = busIsOurs();
         Component readPin = pinGate(Net.READ, 14, 16);
         drawing.wire(ours, drawing.end(readPin, "enable"), OURS_COLUMN, 20);
         Component writePin = pinGate(Net.WRITE, 26, 28);
         drawing.branch(OURS_COLUMN, 32, ours, drawing.end(writePin, "enable"));
-        Component dataPin = pinGate(Net.DATA_OUT, 42, 44);
-        drawing.branch(OURS_COLUMN, 48, ours, drawing.end(dataPin, "enable"));
-        Component addressPin = pinGate(Net.ADDRESS_PINS, 54, 56);
-        drawing.branch(OURS_COLUMN, 60, ours, drawing.end(addressPin, "enable"));
+        Component addressPin = pinGate(Net.ADDRESS_PINS, 41, 43);
+        drawing.branch(OURS_COLUMN, 47, ours, drawing.end(addressPin, "enable"));
+        Component dataPin = pinGate(Net.DATA_OUT, 52, 54);
+        drawing.branch(OURS_COLUMN, 58, ours, drawing.end(dataPin, "enable"));
         dataOut(strobes(readPin, writePin), dataPin);
         address(addressPin);
         dataIn(ours);
         drawing.wire(drawing.end(inside, Net.INTERRUPT_ENABLE.text()),
-                drawing.output(Net.INTERRUPT_ENABLE, OUTPUTS, 65), 68);
+                drawing.output(Net.INTERRUPT_ENABLE, OUTPUTS, 64), 68);
     }
 
     /** The bus is not the copy's. */
     private End busIsOurs() {
-        End released = drawing.input(Net.DMA, 0, 60);
+        End released = drawing.input(Net.DMA, 0, 65);
         drawing.wire(released, drawing.end(inside, Net.DMA.text()), 34);
-        Component ours = drawing.not(1, 28, 94, "The bus is ours");
-        drawing.branch(18, 60, released, drawing.end(ours, "in"));
+        Component ours = drawing.not(1, 28, 106, "The bus is ours");
+        drawing.branch(18, 65, released, drawing.end(ours, "in"));
         return drawing.end(ours, "out");
     }
 
@@ -113,42 +111,42 @@ final class BusPortSheet {
 
     /** The access is for the bus: not inside, and not while starting over. */
     private End goesOut() {
-        End reset = drawing.input(Net.RST, 0, 68);
-        drawing.wire(reset, drawing.end(inside, Net.RST.text()), 33);
+        End reset = drawing.input(Net.RST, 0, 71);
+        drawing.wire(reset, drawing.end(inside, Net.RST.text()), 36);
         Component goesOut = drawing.gate(OR, 2, true, 70, 36, "Goes out");
-        drawing.branch(12, 68, reset, drawing.end(goesOut, "in0"));
+        drawing.branch(12, 71, reset, drawing.end(goesOut, "in0"));
         drawing.wire(insideAnswer, drawing.end(goesOut, "in1"), 66);
         return drawing.end(goesOut, "out");
     }
 
     private void address(Component addressPin) {
-        End address = drawing.input(Net.ADDRESS, 0, 46);
-        drawing.wire(address, drawing.end(inside, Net.ADDRESS.text()), 36);
-        drawing.branch(20, 46, address, drawing.end(addressPin, "in"), 72, 80);
+        End address = drawing.input(Net.ADDRESS, 0, 52);
+        drawing.wire(address, drawing.end(inside, Net.ADDRESS.text()), 24);
+        drawing.branch(16, 52, address, drawing.end(addressPin, "in"));
     }
 
     /** The ALU's result in a write, and 0 the rest of the time. */
     private void dataOut(End writes, Component dataPin) {
-        End result = drawing.input(Net.RESULT, 0, 53);
+        End result = drawing.input(Net.RESULT, 0, 59);
         drawing.wire(result, drawing.end(inside, Net.RESULT.text()));
-        Component sent = drawing.mux(2, Net.DATA_OUT.width(), 88, 40, "Only if it writes");
-        drawing.wire(drawing.constant(Net.DATA_OUT.width(), 0, 82, 43, ""), drawing.end(sent, "D0"));
-        drawing.branch(16, 53, result, drawing.end(sent, "D1"), 41, 75);
-        drawing.branch(83, 26, writes, drawing.end(sent, "S"), 50);
+        Component sent = drawing.mux(2, Net.DATA_OUT.width(), 88, 50, "Only if it writes");
+        drawing.wire(drawing.constant(Net.DATA_OUT.width(), 0, 82, 53, ""), drawing.end(sent, "D0"));
+        drawing.branch(20, 59, result, drawing.end(sent, "D1"), 46, 75);
+        drawing.branch(83, 26, writes, drawing.end(sent, "S"), 60);
         drawing.wire(drawing.end(sent, "Y"), drawing.end(dataPin, "in"));
     }
 
     private void dataIn(End ours) {
-        Component listens = drawing.triState(Net.DATA_IN.width(), 10, 78, "Listens");
-        drawing.wire(drawing.input(Net.DATA_IN, 0, 80), drawing.end(listens, "in"));
-        drawing.branch(36, 96, ours, drawing.end(listens, "enable"), 100);
-        Component filled = drawing.place(AND, 30, 80, Map.of(WIDTH, Net.DATA.width()), "Z reads as 1");
+        Component listens = drawing.triState(Net.DATA_IN.width(), 10, 90, "Listens");
+        drawing.wire(drawing.input(Net.DATA_IN, 0, 92), drawing.end(listens, "in"));
+        drawing.branch(36, 108, ours, drawing.end(listens, "enable"), 112);
+        Component filled = drawing.place(AND, 30, 92, Map.of(WIDTH, Net.DATA.width()), "Z reads as 1");
         drawing.wire(drawing.end(listens, "out"), drawing.end(filled, "in0"));
-        drawing.wire(drawing.constant(Net.DATA.width(), NOBODY, 26, 84, ""), drawing.end(filled, "in1"));
-        Component data = drawing.mux(2, Net.DATA.width(), 88, 79, "Bus or inside");
+        drawing.wire(drawing.constant(Net.DATA.width(), NOBODY, 26, 96, ""), drawing.end(filled, "in1"));
+        Component data = drawing.mux(2, Net.DATA.width(), 88, 91, "Bus or inside");
         drawing.wire(drawing.end(filled, "out"), drawing.end(data, "D0"));
         drawing.wire(drawing.end(inside, InsideMemorySheet.KEPT), drawing.end(data, "D1"), 70);
-        drawing.branch(64, 47, insideAnswer, drawing.end(data, "S"), 91);
-        drawing.wire(drawing.end(data, "Y"), drawing.output(Net.DATA, OUTPUTS, 83));
+        drawing.branch(64, 53, insideAnswer, drawing.end(data, "S"), 103);
+        drawing.wire(drawing.end(data, "Y"), drawing.output(Net.DATA, OUTPUTS, 95));
     }
 }
