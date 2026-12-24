@@ -5,6 +5,7 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.ui.EditorFixture;
+import cl.almejo.vsim.ui.actions.KeyboardFocus;
 import cl.almejo.vsim.ui.paint.ComponentDrawing;
 import cl.almejo.vsim.ui.tools.SelectTool;
 import cl.almejo.vsim.ui.window.EditorView;
@@ -17,7 +18,10 @@ import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import java.awt.Container;
 import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
@@ -96,6 +100,45 @@ class DmgCpuSummaryClickTest {
         assertThat(view.selection().ids()).containsExactly(chip.id());
         assertThat(shownTab()).isEqualTo(DmgCpuRows.TAB_PREFIX + DmgCpuTypes.BLOCK_SOUND);
         assertThat(fixture.openDocument().history().canUndo()).isFalse();
+    }
+
+    /** Records what the view's panels ask the keyboard focus for (headless, nothing ever has it). */
+    private List<java.awt.Component> recordFocusRequests() {
+        List<java.awt.Component> requests = new ArrayList<>();
+        view.useKeyboardFocus(new KeyboardFocus() {
+            @Override
+            public Optional<java.awt.Component> owner() {
+                return Optional.empty();
+            }
+
+            @Override
+            public void request(java.awt.Component target) {
+                requests.add(target);
+            }
+        });
+        return requests;
+    }
+
+    @Test
+    void openingTheClosedPanelLeavesTheKeyboardInTheCanvas() {
+        onEventThread(view.inspector()::close);
+        List<java.awt.Component> requests = recordFocusRequests();
+
+        clickSummary(2);
+
+        assertThat(view.inspector().isOpen()).isTrue();
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
+    void goingToPropiedadesFromAnotherSectionLeavesTheKeyboardInTheCanvas() {
+        onEventThread(this::showAnotherSection);
+        List<java.awt.Component> requests = recordFocusRequests();
+
+        clickSummary(1);
+
+        assertThat(view.inspector().selectedTab()).contains(InspectorPanel.PROPERTIES);
+        assertThat(requests).isEmpty();
     }
 
     @Test
