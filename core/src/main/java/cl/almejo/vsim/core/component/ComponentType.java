@@ -172,7 +172,7 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
         }
         return parameter.visibility().map(condition -> parameterNamed(condition.parameter())
                 .filter(other -> isShown(other, rawValues, depth - 1))
-                .flatMap(other -> other.normalizeIfValid(rawValues.get(other.name())))
+                .flatMap(other -> valueOf(other, rawValues))
                 .filter(condition.value()::equals)
                 .isPresent()).orElse(true);
     }
@@ -183,7 +183,7 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
      */
     public boolean isEnabled(ParameterSpec parameter, Map<String, Object> rawValues) {
         return parameter.enablement().map(condition -> parameterNamed(condition.parameter())
-                .flatMap(other -> other.normalizeIfValid(rawValues.get(other.name())))
+                .flatMap(other -> valueOf(other, rawValues))
                 .filter(condition.values()::contains)
                 .isPresent()).orElse(true);
     }
@@ -194,6 +194,10 @@ public record ComponentType(String id, ComponentCategory category, GridSize size
      */
     public boolean offersParameters(Map<String, Object> rawValues) {
         return parameters.stream().anyMatch(parameter -> isShown(parameter, rawValues));
+    }
+
+    private static Optional<Object> valueOf(ParameterSpec parameter, Map<String, Object> rawValues) {
+        return parameter.normalizeIfValid(rawValues.get(parameter.name()));
     }
 
     /** The parameter called {@code name}, empty when this type has none. */

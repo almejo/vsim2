@@ -49,6 +49,8 @@ public final class MemoryTypes {
     public static final String BYTE_WRITES = "byte-writes";
     public static final String BYTE_WRITES_NO = "no";
     public static final String BYTE_WRITES_YES = "yes";
+    /** The name of a RAM's WE pin; loose pins that write single bytes add the byte's number (WE0…). */
+    public static final String WRITE_ENABLE_PIN = "WE";
     /** «Mostrar contenido»: whether the part shows its content window; display only. */
     public static final String SHOW_CONTENTS = "show-contents";
     public static final String SHOW_CONTENTS_YES = "yes";

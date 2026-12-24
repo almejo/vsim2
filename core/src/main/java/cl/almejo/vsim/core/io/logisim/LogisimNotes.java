@@ -142,8 +142,9 @@ public final class LogisimNotes {
     public static final String EXPORT_MISSING_PIN = "logisimExport.note.missingPin";
     /** A clock whose times are not whole Logisim ticks: then the ticks high and low it got. */
     public static final String EXPORT_CLOCK_TICKS = "logisimExport.note.clockTicks";
-    /** A RAM that writes on the falling edge: Logisim's writes on the rising one. */
+    /** A RAM that writes single bytes, which Logisim's does not: left out. */
     public static final String EXPORT_RAM_BYTE_WRITES = "logisimExport.note.ramByteWrites";
+    /** A RAM that writes on the falling edge: Logisim's writes on the rising one. */
     public static final String EXPORT_RAM_EDGE = "logisimExport.note.ramEdge";
     /** A RAM that writes while WE is on (level): Logisim's writes on the clock's edge. */
     public static final String EXPORT_RAM_WRITE = "logisimExport.note.ramWrite";

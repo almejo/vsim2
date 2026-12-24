@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.paint;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.standard.ByteLanes;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.Orientation;
@@ -65,6 +66,9 @@ public final class MemoryPainter implements ComponentPainter {
     private static final double WINDOW_ARC = 4;
     private static final double ROW_HEIGHT = 10;
     private static final double ROW_TEXT_INSET = 4;
+    private static final int HEX_DIGITS_PER_BYTE = 2;
+    /** From the highest loose WE pin to the end of the «WE» written once at its left. */
+    private static final double WRITE_ENABLE_LABEL_GAP = UNIT * 0.75;
     /** Room under the window for the bottom pins' names (WE, CS). */
     private static final double BOTTOM_ROOM = 12;
     private static final int WINDOW_ROWS = 5;
@@ -125,7 +129,7 @@ public final class MemoryPainter implements ComponentPainter {
     private static final BasicStroke WARNING_STROKE = new BasicStroke(1.4f, BasicStroke.CAP_BUTT,
             BasicStroke.JOIN_ROUND, 1f, new float[]{4f, 3f}, 0f);
     private static final String CLOCK_PIN = "CLK";
-    private static final String WRITE_ENABLE_PIN = "WE";
+    private static final String WRITE_ENABLE_PIN = MemoryTypes.WRITE_ENABLE_PIN;
 
     /** The decoded contents of the last few contents texts seen, so a paint never decodes (the text rarely changes). */
     private record Decoded(String text, MemoryContents contents, long highestAddress, int widestBits) {
@@ -737,12 +741,12 @@ public final class MemoryPainter implements ComponentPainter {
      */
     private static void paintWrittenBytes(Graphics2D graphics, String word, long writtenBits, Point2D start,
                                           float size, ColorScheme scheme) {
-        double byteWidth = textWidth(graphics, "00", size, Font.PLAIN, MONOSPACE);
-        int bytes = word.length() / 2;
+        double byteWidth = textWidth(graphics, "0".repeat(HEX_DIGITS_PER_BYTE), size, Font.PLAIN, MONOSPACE);
+        int bytes = word.length() / HEX_DIGITS_PER_BYTE;
         for (int position = 0; position < bytes; position++) {
-            int lowestBit = (bytes - 1 - position) * Byte.SIZE;
-            boolean written = (writtenBits >>> lowestBit & 0xFFL) != 0;
-            PainterSupport.uprightText(graphics, word.substring(2 * position, 2 * position + 2),
+            int firstDigit = position * HEX_DIGITS_PER_BYTE;
+            boolean written = ByteLanes.touches(writtenBits, bytes - 1 - position);
+            PainterSupport.uprightText(graphics, word.substring(firstDigit, firstDigit + HEX_DIGITS_PER_BYTE),
                     start.getX() + position * byteWidth, start.getY(), size,
                     written ? scheme.memoryWrite() : scheme.text(), PainterSupport.ALIGN_LEFT,
                     written ? MONOSPACE_BOLD : MONOSPACE);
@@ -810,7 +814,7 @@ public final class MemoryPainter implements ComponentPainter {
         drawText(graphics, number, pinX, anchorY, PIN_NAME_SIZE, UNIT - 1, PainterSupport.ALIGN_CENTER,
                 scheme.text());
         if (type.pinIndexOf(WRITE_ENABLE_PIN + (Integer.parseInt(number) + 1)).isEmpty()) {
-            drawText(graphics, WRITE_ENABLE_PIN, pinX - UNIT * 0.75, anchorY, PIN_NAME_SIZE, UNIT * 2,
+            drawText(graphics, WRITE_ENABLE_PIN, pinX - WRITE_ENABLE_LABEL_GAP, anchorY, PIN_NAME_SIZE, UNIT * 2,
                     PainterSupport.ALIGN_RIGHT, scheme.text());
         }
     }

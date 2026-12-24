@@ -281,7 +281,7 @@ public final class MemoryBehavior implements Behavior {
         long bits = 0;
         for (int lane = 0; lane < pinout.lanes(); lane++) {
             if ((bytes >>> lane & 1L) != 0) {
-                bits |= 0xFFL << lane * Byte.SIZE;
+                bits |= ByteLanes.maskOf(lane);
             }
         }
         return bits;
@@ -312,28 +312,18 @@ public final class MemoryBehavior implements Behavior {
             Value input = context.input(pinout.firstData());
             return input.conflict() ? Value.highImpedance(pinout.width()) : input;
         }
-        long bits = 0;
-        long undefined = 0;
-        for (int bit = 0; bit < pinout.width(); bit++) {
-            Value input = context.input(pinout.firstData() + bit);
-            if (input.isFullyDefined()) {
-                bits |= input.bits() << bit;
-            } else {
-                undefined |= 1L << bit;
-            }
-        }
-        return new Value(pinout.width(), bits, undefined, false);
+        return gathered(context, pinout.firstData(), pinout.width());
     }
 
     /** {@code bits} spread to the whole of every byte that has one of them. */
     private long wholeBytes(long bits) {
-        long bytes = 0;
+        long whole = 0;
         for (int lane = 0; lane < pinout.lanes(); lane++) {
-            if ((bits >>> lane * Byte.SIZE & 0xFFL) != 0) {
-                bytes |= 1L << lane;
+            if (ByteLanes.touches(bits, lane)) {
+                whole |= ByteLanes.maskOf(lane);
             }
         }
-        return bitsOfBytes(bytes);
+        return whole;
     }
 
     private boolean selected(BehaviorContext context) {
@@ -485,15 +475,23 @@ public final class MemoryBehavior implements Behavior {
         if (!pinout.loose()) {
             return context.input(firstPin);
         }
+        Value gathered = gathered(context, firstPin, bits);
+        return gathered.isFullyDefined() ? gathered : Value.highImpedance(bits);
+    }
+
+    /** The word on {@code bits} loose pins from {@code firstPin}, Z on the bits that are not 0 or 1. */
+    private static Value gathered(BehaviorContext context, int firstPin, int bits) {
         long value = 0;
+        long undefined = 0;
         for (int bit = 0; bit < bits; bit++) {
             Value input = context.input(firstPin + bit);
-            if (!input.isFullyDefined()) {
-                return Value.highImpedance(bits);
+            if (input.isFullyDefined()) {
+                value |= input.bits() << bit;
+            } else {
+                undefined |= 1L << bit;
             }
-            value |= input.bits() << bit;
         }
-        return Value.of(bits, value);
+        return new Value(bits, value, undefined, false);
     }
 
     @Override

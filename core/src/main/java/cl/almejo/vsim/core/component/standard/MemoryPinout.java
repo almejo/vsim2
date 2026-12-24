@@ -121,11 +121,11 @@ record MemoryPinout(MemoryKind kind, int addressBits, int width, boolean loose, 
     /** WE at (x, y): one pin of a bit per byte, or one pin per byte going left from there. */
     private void addWriteEnable(List<PinSpec> pins, int x, int y) {
         if (!byteWrites || !loose) {
-            pins.add(new PinSpec("WE", new GridPoint(x, y), PinDirection.INPUT, lanes()));
+            pins.add(new PinSpec(MemoryTypes.WRITE_ENABLE_PIN, new GridPoint(x, y), PinDirection.INPUT, lanes()));
             return;
         }
         for (int lane = 0; lane < lanes(); lane++) {
-            pins.add(PinSpec.input("WE" + lane, x - lane, y));
+            pins.add(PinSpec.input(MemoryTypes.WRITE_ENABLE_PIN + lane, x - lane, y));
         }
     }
 

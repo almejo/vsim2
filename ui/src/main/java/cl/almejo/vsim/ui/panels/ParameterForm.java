@@ -492,8 +492,8 @@ public final class ParameterForm extends JPanel {
     }
 
     private void enableRow(ParameterSpec parameter, JComponent editor, boolean enabled) {
-        String key = enabled ? ".tip" : ".disabled";
-        String tip = Messages.find("parameter." + type.id() + "." + parameter.name() + key).orElse(null);
+        String tip = (enabled ? Messages.parameterTip(type.id(), parameter.name())
+                : Messages.parameterDisabledReason(type.id(), parameter.name())).orElse(null);
         JLabel label = labels.get(parameter.name());
         label.setEnabled(enabled);
         label.setToolTipText(tip);
