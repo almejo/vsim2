@@ -45,6 +45,12 @@ class GameBoyCoreLayoutTest {
         return new GameBoyCoreState(state.state(), state.changed(), state.next(), true, true, true);
     }
 
+    /** DMA holds the bus, with «Leer FF» an access was lost: the mark and the warning together. */
+    private static GameBoyCoreState withDma(GameBoyCoreState state) {
+        GameBoyCoreState lost = GameBoyCoreSamples.withDmaWarnings(state, 0xC000);
+        return new GameBoyCoreState(lost.state(), state.changed(), state.next(), false, false, false, true, false);
+    }
+
     private static List<GlyphRecordingGraphics.GlyphRun> painted(ComponentType type, Map<String, Object> parameters,
                                                                  VisibleState state, Orientation orientation) {
         return MirroredPainting.painted(PAINTERS, type, parameters, state, orientation).glyphRuns();
@@ -86,6 +92,17 @@ class GameBoyCoreLayoutTest {
         assertCleanInEveryOrientation(FULL, Map.of(), GameBoyCoreSamples.stopped(), "full, stopped");
         assertCleanInEveryOrientation(FULL, Map.of(), withEveryWarning(running()), "full, with warnings");
         assertCleanInEveryOrientation(FULL, Map.of(GameBoyCoreTypes.SHOW_BUS, false), running(), "full, no bus");
+    }
+
+    @Test
+    void theReleasedBusMarkAndTheLostAccessWarningFitInEveryOrientationAndLanguage() {
+        for (Locale locale : List.of(Messages.SPANISH, Locale.ENGLISH)) {
+            Messages.initialize(locale);
+            assertCleanInEveryOrientation(FULL, Map.of(), withDma(running()), "full, DMA " + locale);
+            assertCleanInEveryOrientation(COMPACT, COMPACT_PARAMETERS, withDma(running()), "compact, DMA " + locale);
+            assertCleanInEveryOrientation(FULL, Map.of(), GameBoyCoreSamples.released(running()),
+                    "full, released " + locale);
+        }
     }
 
     @Test

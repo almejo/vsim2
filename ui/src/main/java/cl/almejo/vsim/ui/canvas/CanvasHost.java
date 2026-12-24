@@ -92,6 +92,10 @@ public interface CanvasHost {
     default void captureKeyboard(Component component) {
     }
 
+    /** A click on a button that works of a CPU part's face. Hosts without a simulation to drive ignore it. */
+    default void pressCpuButton(Component component, cl.almejo.vsim.ui.paint.CpuButtonsFace.Control control) {
+    }
+
     /** The part that has this window's keyboard now, if any (its painter shows it is capturing). */
     default java.util.Optional<cl.almejo.vsim.core.document.ElementId> capturedPart() {
         return java.util.Optional.empty();

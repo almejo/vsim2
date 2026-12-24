@@ -176,7 +176,8 @@ class ProblemsPanelAndAiAgreeTest {
         UiTestSupport.place(openDocument, StandardComponentTypes.ROM, 80, 40,
                 Map.of(MemoryTypes.LINK, directory.resolve("falta.hex").toString()));
         UiTestSupport.place(openDocument, StandardComponentTypes.RAM, 100, 40,
-                Map.of(MemoryTypes.LINK, unreadable.toString()));
+                Map.of(MemoryTypes.LINK, unreadable.toString(),
+                        MemoryTypes.SOURCE_FORMAT, MemoryTypes.SOURCE_FORMAT_TEXT));
         LinkedMemoryWatcher watcher = new LinkedMemoryWatcher(openDocument);
         watcher.poll();
         fixture.view.problems().showLinkedFileProblems(watcher.linkedFileProblems());

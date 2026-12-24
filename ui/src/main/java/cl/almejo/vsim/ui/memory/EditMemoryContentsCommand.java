@@ -22,7 +22,14 @@ public final class EditMemoryContentsCommand implements Command {
     private final ChangeParametersCommand change;
 
     public EditMemoryContentsCommand(Component component, ComponentType type, MemoryContents contents) {
+        this(component, type, contents, Map.of());
+    }
+
+    /** Also sets {@code extra} parameters (the name of the file the contents were loaded from, and how it was read). */
+    public EditMemoryContentsCommand(Component component, ComponentType type, MemoryContents contents,
+                                     Map<String, Object> extra) {
         Map<String, Object> parameters = new HashMap<>(component.parameters());
+        parameters.putAll(extra);
         parameters.put(MemoryTypes.CONTENTS, contents.encode());
         this.change = new ChangeParametersCommand(component.id(), type, parameters);
     }

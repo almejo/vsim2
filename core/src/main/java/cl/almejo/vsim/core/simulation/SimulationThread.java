@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -29,6 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -99,6 +101,17 @@ public final class SimulationThread implements AutoCloseable {
     private long historyNoticeSequence;
     /** Told on this thread the live values a rewind gave back ({@link #setRewoundLiveValuesListener}). */
     private volatile Consumer<Map<String, Map<String, Object>>> rewoundLiveValuesListener = values -> { };
+    /** Hears the sound chips' frames, by part, as the simulation makes them ({@link #setSoundListener}). */
+    private volatile Consumer<Map<String, int[]>> soundListener = frames -> { };
+    /** The tick being run moved the simulation forward by itself (a run), so what the sound chips made is heard. */
+    private boolean runThisTick;
+    /** The units the run of this tick advanced. */
+    private long unitsThisTick;
+    /** «Sonido continuo»: the steady speed the simulation aims at instead of the chosen one, while on. */
+    private final SteadySpeed steadySpeed = new SteadySpeed();
+    private volatile OptionalDouble steadySoundShare = OptionalDouble.empty();
+    private volatile DoubleConsumer steadySoundListener = share -> { };
+    private volatile boolean soundReserveShort;
 
     /** The engine's pending components while paused, empty while running (M6.1-B), written with the next event time. */
     private volatile Set<String> latestPendingComponents = Set.of();
@@ -425,6 +438,53 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
+     * {@code listener} hears, on the simulation thread and so without ever waiting, the sound frames the sound chips
+     * made in each tick (by part id, packed as {@code GameBoySoundFrame} says): going forward while the simulation
+     * runs, and in reverse order while «Play hacia atrás» goes back through them. A step, a rewind, a jump and a
+     * search are silent. Replaces the listener set before.
+     */
+    public void setSoundListener(Consumer<Map<String, int[]>> listener) {
+        soundListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    /**
+     * «Sonido continuo»: while {@code steady}, the simulation runs at an even share of the real speed of its sound
+     * chips, one this machine holds, which it finds by itself; the speed of {@link #setSpeed} is kept aside and holds
+     * again when this is turned off. Until a chip makes sound the chosen speed goes on; then one second at full speed
+     * finds the share.
+     */
+    public void setSteadySound(boolean steady) {
+        requests.add(new HarmlessToPlayback(() -> {
+            steadySpeed.turn(steady);
+            steadySoundShare = steadySpeed.share();
+        }));
+    }
+
+    /**
+     * The sound's reserve is running short: the share goes down if this machine has no room left at it. Any thread, as
+     * often as it likes: the calls of the same second count once.
+     */
+    public void soundReserveShort() {
+        soundReserveShort = true;
+    }
+
+    /**
+     * The share of the real speed aimed at now (0.75); empty while «Sonido continuo» is off or looking for it, also
+     * again when a chip's clock stopped or changed.
+     */
+    public OptionalDouble steadySoundShare() {
+        return steadySoundShare;
+    }
+
+    /**
+     * {@code listener} is told each new share on the simulation thread, after the last sound made at the one before
+     * and before the first made at the new one. Replaces the listener set before.
+     */
+    public void setSteadySoundListener(DoubleConsumer listener) {
+        steadySoundListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    /**
      * «Retroceder» ({@link SimulationEngine#rewind}): ignored while running, like the steps forward; a «Avanzar N t»
      * in progress is dropped, and the rewind is published as a {@link #latestStep()} that goes back in time, with the
      * nets whose value differs between the two positions. Nothing happens with the history off or at its oldest step.
@@ -514,19 +574,21 @@ public final class SimulationThread implements AutoCloseable {
 
     /**
      * «Avanzar hasta que cambie» and «Retroceder hasta que cambie» (spec 2026-12-16-hasta-que-cambie-un-cable-design):
-     * the simulation goes right after the next, or the previous, change of a net ({@link NetChangeSearch}). Ignored
-     * while running, while another search goes on, for a net that is not in the circuit and, backward, with the history
-     * off; the same one asked again before it starts is one request. A playback backwards or a «Avanzar N t» in
-     * progress stops first. It is done in slices within each tick's real-time budget, the snapshots saying it as
-     * running and {@link #netChangeProgress()} how far it is; {@link #latestNetChange()} says how it ended, and
-     * {@link #latestStep()} what it did when the simulation moved.
+     * the simulation goes right after the next, or the previous, change of a net ({@link NetChangeSearch}), or of the
+     * instruction count of a CPU part ({@link InstructionRequest}, its buttons ▶| |◀). Ignored while another search
+     * goes on, for something that is not in the circuit and, backward, with the history off; a wire search is also
+     * ignored while running, an instruction search first ends the run, as «Pausar» does. The same one asked again
+     * before it starts is one request. A playback backwards or a «Avanzar N t» in progress stops first. It is done in
+     * slices within each tick's real-time budget, the snapshots saying it as running and {@link #netChangeProgress()}
+     * how far it is; {@link #latestNetChange()} says how it ended, and {@link #latestStep()} what it did when the
+     * simulation moved.
      * <p>Meanwhile the requests that only read are served. An input is applied too while looking forward, and the
      * search goes on from there. Any other request ends it first, as {@link #stopNetChangeSearch} does, and so does
      * an input while looking backward. A backward search shows nothing of the past it looks at: what is published, and
      * what is read meanwhile, is where the simulation stands. «Reiniciar» forgets it; a failure or one of the engine's
      * limits ends it without a report, being told by themselves. Any thread.
      */
-    public void searchNetChange(NetChangeRequest request) {
+    public void searchNetChange(ChangeRequest request) {
         requests.addOrJoin(new QueuedNetChangeSearch(request, this::searchNetChangeNow),
                 last -> QueuedNetChangeSearch.joined(last, request));
     }
@@ -536,7 +598,7 @@ public final class SimulationThread implements AutoCloseable {
      * got, backward it is where it began. It must be the same object that was asked for: an equal one may be another
      * window's, whose search goes on. Any thread.
      */
-    public void stopNetChangeSearch(NetChangeRequest request) {
+    public void stopNetChangeSearch(ChangeRequest request) {
         requests.add(new HarmlessToPlayback(() -> stopSearchOf(request)));
     }
 
@@ -554,13 +616,15 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /** On the simulation thread: starts looking, from the next slice on. */
-    private void searchNetChangeNow(NetChangeRequest request) {
-        if (running || search.going() || !search.canStart(request)) {
+    private void searchNetChangeNow(ChangeRequest request) {
+        boolean refused = running && !(request instanceof InstructionRequest);
+        if (refused || search.going() || !search.canStart(request)) {
             return;
         }
         stopPlaybackForARequest();
         finishStep();
         pauseForPart(); // a pause asked before it began does not end it
+        running = false; // a CPU part's button pressed while running: the run ends first, as «Pausar» does
         pendingUnits = 0;
         if (request.backward() || !publicationWaiters.isEmpty()) {
             publishWhereItStands();
@@ -570,7 +634,7 @@ public final class SimulationThread implements AutoCloseable {
         netChangeProgress = search.progress();
     }
 
-    private void startSearch(NetChangeRequest request, int maximumEventsPerInstant) {
+    private void startSearch(ChangeRequest request, int maximumEventsPerInstant) {
         liveValuesBeforeSearch = request.backward() ? Optional.of(engine.liveValueParameters()) : Optional.empty();
         search.start(request, maximumEventsPerInstant);
     }
@@ -601,7 +665,7 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /** {@link #stopSearch}, only of the search that very {@code request} asked for, not an equal one's. */
-    private void stopSearchOf(NetChangeRequest request) {
+    private void stopSearchOf(ChangeRequest request) {
         if (search.going() && search.progress().request() == request) {
             stopSearch();
         }
@@ -972,6 +1036,9 @@ public final class SimulationThread implements AutoCloseable {
     private void resumeNow() {
         finishStep();
         latestStep = null; // a later pause has no step of its own to tell until the next one
+        if (!running) {
+            pendingUnits = 0; // what a run fell behind before the pause is not made up for after it
+        }
         running = true;
         failure = null;
     }
@@ -1075,7 +1142,10 @@ public final class SimulationThread implements AutoCloseable {
         requests.add(new HarmlessToPlayback(() -> speed = unitsPerMillisecond));
     }
 
-    /** The speed the engine thread is aiming at now (a {@link #setSpeed} request counts once it has been handled). */
+    /**
+     * The chosen speed (a {@link #setSpeed} request counts once it has been handled): what the engine thread aims at,
+     * except while {@link #setSteadySound} is on.
+     */
     public double speed() {
         return speed;
     }
@@ -1648,11 +1718,14 @@ public final class SimulationThread implements AutoCloseable {
         long elapsedNanos = firstTick ? 0 : now - lastTickNanos;
         firstTick = false;
         lastTickNanos = now;
+        runThisTick = false;
         try {
             serveRequests();
             pauseForPart();
+            passOnTheShortReserve();
             moveOn(elapsedNanos, now);
             publishShown(now);
+            deliverSound(elapsedNanos, now);
         } catch (RuntimeException exception) {
             LOGGER.error("Simulation failed; pausing", exception);
             playback.abandon();
@@ -1664,6 +1737,42 @@ public final class SimulationThread implements AutoCloseable {
         }
         if (stepInProgress == null && !search.going()) {
             completePublicationWaiters();
+        }
+    }
+
+    /** The sound of this tick goes to the listener: forward after a run, reversed in a playback; else it is dropped. */
+    private void deliverSound(long elapsedNanos, long now) {
+        Map<String, int[]> sound = Map.of();
+        if (playback.playing()) {
+            sound = playback.takeSound();
+        } else if (runThisTick) {
+            sound = engine.takeSound();
+        } else {
+            engine.discardSound();
+        }
+        if (!sound.isEmpty()) {
+            soundListener.accept(sound);
+        }
+        if (!runThisTick) {
+            steadySpeed.interrupted();
+        } else if (steadySpeed.isOn()) {
+            boolean changed = steadySpeed.ran(elapsedNanos, nanoClock.getAsLong() - now, unitsThisTick,
+                    SteadySpeed.samplesIn(sound));
+            publishSteadySound(changed);
+        }
+    }
+
+    private void passOnTheShortReserve() {
+        if (soundReserveShort) {
+            soundReserveShort = false;
+            steadySpeed.reserveShort();
+        }
+    }
+
+    private void publishSteadySound(boolean changed) {
+        steadySoundShare = steadySpeed.share();
+        if (changed) {
+            steadySoundListener.accept(steadySoundShare.orElseThrow());
         }
     }
 
@@ -1681,7 +1790,10 @@ public final class SimulationThread implements AutoCloseable {
             return;
         }
         if (running) {
-            advanceFor(elapsedNanos);
+            long before = engine.now();
+            advanceFor(elapsedNanos, steadySpeed.aim(speed));
+            unitsThisTick = engine.now() - before;
+            runThisTick = true;
             snapshotStale = true;
             pauseForPart();
             return;
@@ -1822,19 +1934,20 @@ public final class SimulationThread implements AutoCloseable {
     }
 
     /**
-     * Advances the engine by the units owed for {@code elapsedNanos} at the current speed (all it can at an unlimited
-     * one), in slices, until they are done or the tick's real-time budget is spent. What the engine could not run in
-     * time is dropped rather than owed: the simulation then goes as fast as the engine can, and every tick stays
-     * short enough to publish a frame and serve the requests. At an unlimited speed the time jumps from event to event
-     * and does not move while nothing is pending ({@link SimulationEngine#advanceThroughEventsUntilPause}); a finite
-     * one keeps real time, idle or not.
+     * Advances the engine by the units owed for {@code elapsedNanos} at the speed {@code aim} (all it can at an
+     * unlimited one), in slices, until they are done or the tick's real-time budget is spent. What the engine could
+     * not run in time is dropped rather than owed: the simulation then goes as fast as the engine can, and every tick
+     * stays short enough to publish a frame and serve the requests. At an unlimited speed the time jumps from event to
+     * event and does not move while nothing is pending ({@link SimulationEngine#advanceThroughEventsUntilPause}); a
+     * finite one keeps real time, idle or not. Only the steady speed of «Sonido continuo» owes a little: a late tick
+     * is made up for in the next ones, or the sound would lack what it dropped.
      */
-    private void advanceFor(long elapsedNanos) {
-        boolean unlimited = Double.isInfinite(speed);
+    private void advanceFor(long elapsedNanos, double aim) {
+        boolean unlimited = Double.isInfinite(aim);
         if (!unlimited) {
             double elapsedMilliseconds = Math.min(elapsedNanos / (double) NANOS_PER_MILLISECOND,
                     MAXIMUM_MILLISECONDS_PER_TICK);
-            pendingUnits += elapsedMilliseconds * speed;
+            pendingUnits += elapsedMilliseconds * aim;
         }
         long sliceStart = nanoClock.getAsLong();
         if (!unlimited && Double.isInfinite(achievedUnitsPerMillisecond)) {
@@ -1868,7 +1981,9 @@ public final class SimulationThread implements AutoCloseable {
                 break;
             }
         }
-        if (pendingUnits >= 1) {
+        if (steadySpeed.share().isPresent()) {
+            pendingUnits = Math.min(pendingUnits, aim * SteadySpeed.DEBT_MILLISECONDS);
+        } else if (pendingUnits >= 1) {
             pendingUnits -= Math.floor(pendingUnits);
         }
         if (unlimited) {

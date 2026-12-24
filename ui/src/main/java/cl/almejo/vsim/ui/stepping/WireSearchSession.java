@@ -1,8 +1,8 @@
 package cl.almejo.vsim.ui.stepping;
 
+import cl.almejo.vsim.core.simulation.ChangeRequest;
 import cl.almejo.vsim.core.simulation.NetChangeProgress;
 import cl.almejo.vsim.core.simulation.NetChangeReport;
-import cl.almejo.vsim.core.simulation.NetChangeRequest;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.FrameTicker;
 
@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
- * The search for a wire's change this view asked for, from the request to its end (spec
+ * The search this view asked for, of a wire's change or of a CPU part's instruction, from the request to its end (spec
  * 2026-12-16-hasta-que-cambie-un-cable §3.3, §3.4): the strip over the circuit once it takes more than 0.3 s, and the
  * notice of how it ended. The simulation thread says what happens ({@link Engine}); a ticker polls it, so nothing
  * depends on a snapshot being published (a search backward publishes none). It tells this view's search from the AI's
@@ -29,10 +29,10 @@ final class WireSearchSession {
 
     /** The simulation thread, as far as a search is concerned. */
     interface Engine {
-        void search(NetChangeRequest request);
+        void search(ChangeRequest request);
 
         /** Stops the search {@code request} (that very object) asked for, begun or not, and no other. */
-        void stop(NetChangeRequest request);
+        void stop(ChangeRequest request);
 
         Optional<NetChangeReport> latest();
 
@@ -44,12 +44,12 @@ final class WireSearchSession {
         static Engine of(OpenDocument openDocument) {
             return new Engine() {
                 @Override
-                public void search(NetChangeRequest request) {
+                public void search(ChangeRequest request) {
                     openDocument.searchNetChange(request);
                 }
 
                 @Override
-                public void stop(NetChangeRequest request) {
+                public void stop(ChangeRequest request) {
                     openDocument.stopNetChangeSearch(request);
                 }
 
@@ -85,9 +85,9 @@ final class WireSearchSession {
     private final Consumer<String> notices;
     private final FrameTicker ticker;
     private final LongSupplier clock;
-    private NetChangeRequest issued;
+    private ChangeRequest issued;
     /** The last one asked for, kept once forgotten: the engine may still begin it. */
-    private NetChangeRequest lastIssued;
+    private ChangeRequest lastIssued;
     private long sequenceAtIssue;
     private long pausesAtIssue;
     private long issuedAt;
@@ -106,7 +106,7 @@ final class WireSearchSession {
      * Asks the engine for {@code request}; ignored while this view's last one has neither ended nor expired, also
      * while the engine has not begun it (a held key never piles up).
      */
-    void start(NetChangeRequest request) {
+    void start(ChangeRequest request) {
         if (going()) {
             return;
         }
@@ -165,7 +165,7 @@ final class WireSearchSession {
     }
 
     /** The very request this view asked for: an equal one is another view's on the same wire. */
-    private boolean isMine(NetChangeRequest request) {
+    private boolean isMine(ChangeRequest request) {
         return request == issued;
     }
 

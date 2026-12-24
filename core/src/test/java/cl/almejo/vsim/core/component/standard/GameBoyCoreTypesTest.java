@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.component.standard;
 import cl.almejo.vsim.core.component.ComponentCategory;
 import cl.almejo.vsim.core.component.ComponentSubcategory;
 import cl.almejo.vsim.core.component.ComponentType;
+import cl.almejo.vsim.core.component.CpuButtonsParameter;
 import cl.almejo.vsim.core.component.ParameterSpec;
 import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.component.PinSpec;
@@ -28,21 +29,24 @@ class GameBoyCoreTypesTest {
     }
 
     @Test
-    void everyOtherStandardTypeHasNoSubcategory() {
+    void onlyTheGameBoyPartsHaveASubcategory() {
         assertThat(StandardComponentTypes.registry().all().stream()
                 .filter(other -> other.subcategory().isPresent()).map(ComponentType::id))
-                .containsExactly(StandardComponentTypes.GAME_BOY_CORE);
+                .containsExactlyInAnyOrder(StandardComponentTypes.GAME_BOY_CORE,
+                        StandardComponentTypes.GAME_BOY_VIDEO, StandardComponentTypes.GAME_BOY_SYSTEM,
+                        StandardComponentTypes.GAME_BOY_CARTRIDGE,
+                        StandardComponentTypes.GAME_BOY_SOUND);
     }
 
     @Test
     void itHasTheContractsPinsWithTheirWidths() {
-        assertThat(type.pins()).extracting(PinSpec::name).containsExactly("CLK", "RST", "DI", "IRQ", "A", "DO", "RD",
-                "WR", "HALT", "IACK");
-        assertThat(type.pins()).extracting(PinSpec::width).containsExactly(1, 1, 8, 5, 16, 8, 1, 1, 1, 5);
+        assertThat(type.pins()).extracting(PinSpec::name).containsExactly("CLK", "RST", "DI", "IRQ", "DMA", "A",
+                "DO", "RD", "WR", "HALT", "IACK", "BOOT");
+        assertThat(type.pins()).extracting(PinSpec::width).containsExactly(1, 1, 8, 5, 1, 16, 8, 1, 1, 1, 5, 1);
         assertThat(type.pins()).extracting(PinSpec::direction).containsExactly(PinDirection.INPUT,
-                PinDirection.INPUT, PinDirection.INPUT, PinDirection.INPUT, PinDirection.OUTPUT,
+                PinDirection.INPUT, PinDirection.INPUT, PinDirection.INPUT, PinDirection.INPUT,
                 PinDirection.OUTPUT, PinDirection.OUTPUT, PinDirection.OUTPUT, PinDirection.OUTPUT,
-                PinDirection.OUTPUT);
+                PinDirection.OUTPUT, PinDirection.OUTPUT, PinDirection.OUTPUT);
     }
 
     @Test
@@ -59,10 +63,13 @@ class GameBoyCoreTypesTest {
 
         assertThat(defaults).containsEntry(GameBoyCoreTypes.BOOT, GameBoyCoreTypes.BOOT_FROM_ZERO)
                 .containsEntry(GameBoyCoreTypes.UNANSWERED_READ, GameBoyCoreTypes.STOP_AND_WARN)
+                .containsEntry(GameBoyCoreTypes.INTERNAL_HIGH_RAM, GameBoyCoreTypes.NO)
                 .containsEntry(GameBoyCoreTypes.SHOW_BUS, true)
-                .containsEntry(GameBoyCoreTypes.SHOW_REGISTERS, true);
+                .containsEntry(GameBoyCoreTypes.SHOW_REGISTERS, true)
+                .containsEntry(CpuButtonsParameter.NAME, true);
         assertThat(type.parameters()).extracting(ParameterSpec::name).containsExactly(GameBoyCoreTypes.BOOT,
-                GameBoyCoreTypes.UNANSWERED_READ, GameBoyCoreTypes.SHOW_BUS, GameBoyCoreTypes.SHOW_REGISTERS);
+                GameBoyCoreTypes.UNANSWERED_READ, GameBoyCoreTypes.INTERNAL_HIGH_RAM, GameBoyCoreTypes.SHOW_BUS,
+                GameBoyCoreTypes.SHOW_REGISTERS, CpuButtonsParameter.NAME);
     }
 
     @Test
@@ -73,6 +80,12 @@ class GameBoyCoreTypesTest {
                 Sm83Options.StartRegisters.GAME_BOY, false));
         assertThat(GameBoyCoreTypes.options(type.resolveParameters(Map.of(GameBoyCoreTypes.UNANSWERED_READ,
                 GameBoyCoreTypes.READ_FF)))).isEqualTo(new Sm83Options(0, Sm83Options.StartRegisters.ZERO, true));
+    }
+
+    @Test
+    void theHighRamChoiceMapsOntoTheCoresOptions() {
+        assertThat(GameBoyCoreTypes.options(type.resolveParameters(Map.of(GameBoyCoreTypes.INTERNAL_HIGH_RAM,
+                GameBoyCoreTypes.YES)))).isEqualTo(new Sm83Options(0, Sm83Options.StartRegisters.ZERO, false, true));
     }
 
     @Test
@@ -131,8 +144,9 @@ class GameBoyCoreTypesTest {
     @Test
     void thePinNamesAreTheContractsOnes() {
         assertThat(List.of(GameBoyCoreTypes.PIN_CLK, GameBoyCoreTypes.PIN_RST, GameBoyCoreTypes.PIN_DI,
-                GameBoyCoreTypes.PIN_IRQ, GameBoyCoreTypes.PIN_A, GameBoyCoreTypes.PIN_DO, GameBoyCoreTypes.PIN_RD,
-                GameBoyCoreTypes.PIN_WR, GameBoyCoreTypes.PIN_HALT, GameBoyCoreTypes.PIN_IACK))
+                GameBoyCoreTypes.PIN_IRQ, GameBoyCoreTypes.PIN_DMA, GameBoyCoreTypes.PIN_A, GameBoyCoreTypes.PIN_DO,
+                GameBoyCoreTypes.PIN_RD, GameBoyCoreTypes.PIN_WR, GameBoyCoreTypes.PIN_HALT,
+                GameBoyCoreTypes.PIN_IACK, GameBoyCoreTypes.PIN_BOOT))
                 .containsExactlyElementsOf(type.pins().stream().map(PinSpec::name).toList());
     }
 }

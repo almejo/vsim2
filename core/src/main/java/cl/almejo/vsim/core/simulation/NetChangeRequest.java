@@ -7,7 +7,7 @@ import java.util.Objects;
  * net {@code netId} changes value. {@code label} is the name the user gave it («Lleno»), kept as it is so the answer
  * can say it even when the circuit was edited meanwhile.
  */
-public record NetChangeRequest(String netId, String label, boolean backward) {
+public record NetChangeRequest(String netId, String label, boolean backward) implements ChangeRequest {
 
     public NetChangeRequest {
         Objects.requireNonNull(netId, "netId");

@@ -7,7 +7,8 @@ import java.util.Objects;
  * is seen in the part and in Problemas instead of the program running on a wrong byte.
  *
  * @param kind    what went wrong
- * @param address for an illegal opcode, the address of the opcode; for a failed read, the address read
+ * @param address for an illegal opcode, the address of the opcode; for a failed read or an access during DMA, the
+ *                address
  */
 public record Sm83Problem(Kind kind, int address) {
 
@@ -20,7 +21,9 @@ public record Sm83Problem(Kind kind, int address) {
         /** A read answered by two drivers with different values. */
         CONFLICT_READ,
         /** A read whose data wires were undefined. */
-        UNDEFINED_READ
+        UNDEFINED_READ,
+        /** An access that needs the bus while another part owns it (DMA), without «Leer FF». */
+        BUS_DURING_DMA
     }
 
     public Sm83Problem {

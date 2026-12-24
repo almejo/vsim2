@@ -9,8 +9,10 @@ import java.util.Objects;
  * @param startAddress      where the program counter starts after a reset, 0–FFFF
  * @param startRegisters    the other registers after a reset
  * @param unansweredReadsFF whether a read nobody answered (Z) reads FF, as in many real machines, instead of stopping
+ * @param internalHighRam   whether FF80–FFFE (127 bytes) and IE at FFFF live inside the core: «RAM alta interna»
  */
-public record Sm83Options(int startAddress, StartRegisters startRegisters, boolean unansweredReadsFF) {
+public record Sm83Options(int startAddress, StartRegisters startRegisters, boolean unansweredReadsFF,
+                          boolean internalHighRam) {
 
     private static final int LAST_ADDRESS = 0xFFFF;
 
@@ -22,6 +24,11 @@ public record Sm83Options(int startAddress, StartRegisters startRegisters, boole
         GAME_BOY
     }
 
+    /** Options with no high RAM inside: everything is outside, as in the first version of the core. */
+    public Sm83Options(int startAddress, StartRegisters startRegisters, boolean unansweredReadsFF) {
+        this(startAddress, startRegisters, unansweredReadsFF, false);
+    }
+
     public Sm83Options {
         Objects.requireNonNull(startRegisters, "startRegisters");
         if (startAddress < 0 || startAddress > LAST_ADDRESS) {
@@ -29,8 +36,8 @@ public record Sm83Options(int startAddress, StartRegisters startRegisters, boole
         }
     }
 
-    /** The part's defaults: start at 0000, registers at zero, an unanswered read stops. */
+    /** The part's defaults: start at 0000, registers at zero, an unanswered read stops, no high RAM inside. */
     public static Sm83Options defaults() {
-        return new Sm83Options(0, StartRegisters.ZERO, false);
+        return new Sm83Options(0, StartRegisters.ZERO, false, false);
     }
 }

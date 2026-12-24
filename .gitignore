@@ -11,3 +11,8 @@ examples/ignored/
 # Private notes (almejo/vsim2-notas, cloned here) and the CLAUDE.md link to them
 docs/interno/
 CLAUDE.md
+
+# Game ROMs, boot ROMs and saves never enter the repository (the Game Boy parts load them from the user's files)
+*.gb
+*.gbc
+*.sav

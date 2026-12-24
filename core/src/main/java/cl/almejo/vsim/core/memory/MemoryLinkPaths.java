@@ -140,7 +140,7 @@ public final class MemoryLinkPaths {
     }
 
     public static boolean isMemory(Component component) {
-        return MemoryTypes.kindOf(component.typeId()).isPresent();
+        return MemoryTypes.carriesContents(component.typeId());
     }
 
     private static Component withLink(Component component, String link) {

@@ -44,6 +44,7 @@ import cl.almejo.vsim.ui.library.TemplateActions;
 import cl.almejo.vsim.ui.machine.MachineCreation;
 import cl.almejo.vsim.ui.machine.PlaceMachineTool;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.MemoryPainter;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.paint.TextFonts;
@@ -111,6 +112,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -195,6 +197,8 @@ public final class EditorView extends JPanel implements CanvasHost {
     private final LabelFeatures labelFeatures;
     private final InlineTextEditor inlineEditor;
     private final List<InlineTextEditor> otherInlineEditors = new ArrayList<>();
+    /** What a click on a CPU part's button does ({@link #setCpuButtonPresser}); nothing until one is set. */
+    private BiConsumer<Component, CpuButtonsFace.Control> cpuButtonPresser = (component, control) -> { };
     /** Which part has the keyboard of this window (a Teclado after a click on it), shared by every pane. */
     private final KeyboardCapture keyboardCapture;
     private final CapturedKeys capturedKeys;
@@ -1095,6 +1099,17 @@ public final class EditorView extends JPanel implements CanvasHost {
     }
 
     @Override
+    public void pressCpuButton(Component component, CpuButtonsFace.Control control) {
+        cpuButtonPresser.accept(component, control);
+    }
+
+    /** What a click on a CPU part's button does, until the returned runnable takes it back. */
+    public Runnable setCpuButtonPresser(BiConsumer<Component, CpuButtonsFace.Control> presser) {
+        cpuButtonPresser = Objects.requireNonNull(presser, "presser");
+        return () -> cpuButtonPresser = (component, control) -> { };
+    }
+
+    @Override
     public void captureKeyboard(Component component) {
         keyboardCapture.capture(component.id().value());
     }
@@ -1611,7 +1626,7 @@ public final class EditorView extends JPanel implements CanvasHost {
         if (pane == canvas()) {
             statusBar.showSnapshot(snapshot, runStateOf(snapshot));
             statusBar.showPauseNotice(openDocument.latestPauseNotice());
-            statusBar.showSpeed(openDocument.achievedSpeed());
+            statusBar.showSpeed(openDocument.achievedSpeed(), openDocument.steadySoundShare());
             actions.refreshSimulationButtons(snapshot.running());
         }
     }

@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
+import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -15,7 +16,11 @@ import cl.almejo.vsim.core.simulation.DriverRef;
 import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
+import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
+import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
+import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
+import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 import cl.almejo.vsim.core.simulation.Problem;
@@ -24,7 +29,11 @@ import cl.almejo.vsim.core.simulation.TunnelProblem;
 import cl.almejo.vsim.core.simulation.WidthMismatch;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.i18n.PinNames;
+import cl.almejo.vsim.ui.paint.GameBoyCartridgeTexts;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
+import cl.almejo.vsim.ui.paint.GameBoySoundTexts;
+import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
+import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
 import cl.almejo.vsim.ui.window.InstanceNames;
 
 import java.util.Comparator;
@@ -55,11 +64,11 @@ public final class ProblemText {
             case WidthMismatch mismatch -> 1;
             case TunnelProblem tunnel when !tunnel.isWarning() -> 2;
             case MachineProblem machine when !machine.isWarning() -> 2;
-            case GameBoyCoreProblem core when !core.isWarning() -> 2;
+            case GameBoyPartProblem part when !part.isWarning() -> 2;
             case DisplayBusOverride display -> 3;
             case TunnelProblem tunnel -> 4;
             case MachineProblem machine -> 4;
-            case GameBoyCoreProblem core -> 4;
+            case GameBoyPartProblem part -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };
@@ -110,6 +119,14 @@ public final class ProblemText {
             case LinkedFileProblem linkedFile -> linkedFile(linkedFile, document);
             case MachineProblem machine -> MachineProblemText.describe(machine, document);
             case GameBoyCoreProblem core -> GameBoyCoreTexts.sentence(core, pieceName(core.componentId(), document));
+            case GameBoyVideoProblem video -> GameBoyVideoTexts.sentence(video,
+                    pieceName(video.componentId(), document));
+            case GameBoySystemProblem system -> GameBoySystemTexts.sentence(system,
+                    pieceName(system.componentId(), document));
+            case GameBoyCartridgeProblem cartridge -> GameBoyCartridgeTexts.sentence(cartridge,
+                    pieceName(cartridge.componentId(), document));
+            case GameBoySoundProblem sound -> GameBoySoundTexts.sentence(sound,
+                    pieceName(sound.componentId(), document));
         };
     }
 

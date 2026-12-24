@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.stepping;
 
+import cl.almejo.vsim.core.simulation.ChangeRequest;
 import cl.almejo.vsim.core.simulation.NetChangeProgress;
 import cl.almejo.vsim.core.simulation.NetChangeReport;
 import cl.almejo.vsim.core.simulation.NetChangeReport.Outcome;
@@ -13,20 +14,20 @@ import java.util.Optional;
 /** A simulation thread by hand for the tests of a search: what it was asked, how far it got, how it ended. */
 final class FakeSearchEngine implements WireSearchSession.Engine {
 
-    private final List<NetChangeRequest> asked = new ArrayList<>();
+    private final List<ChangeRequest> asked = new ArrayList<>();
     private Optional<NetChangeProgress> progress = Optional.empty();
     private Optional<NetChangeReport> latest = Optional.empty();
     private long userPauses;
-    private final List<NetChangeRequest> stopped = new ArrayList<>();
+    private final List<ChangeRequest> stopped = new ArrayList<>();
     private long sequence;
 
     @Override
-    public void search(NetChangeRequest request) {
+    public void search(ChangeRequest request) {
         asked.add(request);
     }
 
     @Override
-    public void stop(NetChangeRequest request) {
+    public void stop(ChangeRequest request) {
         stopped.add(request);
     }
 
@@ -45,8 +46,18 @@ final class FakeSearchEngine implements WireSearchSession.Engine {
         return userPauses;
     }
 
+    /** The wire searches asked. */
     List<NetChangeRequest> asked() {
+        return wires(asked);
+    }
+
+    /** Every search asked, of any kind. */
+    List<ChangeRequest> askedOfAnyKind() {
         return asked;
+    }
+
+    private static List<NetChangeRequest> wires(List<ChangeRequest> requests) {
+        return requests.stream().map(NetChangeRequest.class::cast).toList();
     }
 
     int stops() {
@@ -55,16 +66,16 @@ final class FakeSearchEngine implements WireSearchSession.Engine {
 
     /** The requests whose search was asked to stop. */
     List<NetChangeRequest> stopped() {
-        return stopped;
+        return wires(stopped);
     }
 
     /** The search got to {@code time}. */
-    void goesOn(NetChangeRequest request, long time) {
+    void goesOn(ChangeRequest request, long time) {
         progress = Optional.of(new NetChangeProgress(request, time));
     }
 
     /** The search ended with a report. */
-    void ends(NetChangeRequest request, Outcome outcome, long time) {
+    void ends(ChangeRequest request, Outcome outcome, long time) {
         progress = Optional.empty();
         latest = Optional.of(new NetChangeReport(++sequence, request, outcome, Value.ZERO, Value.ONE, time));
     }

@@ -1,0 +1,472 @@
+== compile
+net n:p:c1#0 width=1 mismatch=false
+  wires [w19, w21, w23, w25, w27, w28, w29, w31]
+  pins [c1#0, c154#0, c156#0, c158#0, c159#0, c160#0, c161#0, c162#0, c163#0, c3#0, c4#10, c5#0, c6#0, c7#0, c8#4, c9#1]
+  points [GridPoint[x=17, y=34], GridPoint[x=20, y=34], GridPoint[x=39, y=112], GridPoint[x=39, y=115], GridPoint[x=118, y=114], GridPoint[x=118, y=117], GridPoint[x=120, y=52], GridPoint[x=120, y=55], GridPoint[x=123, y=163], GridPoint[x=123, y=166], GridPoint[x=162, y=62], GridPoint[x=162, y=65], GridPoint[x=170, y=142], GridPoint[x=170, y=145], GridPoint[x=178, y=70], GridPoint[x=181, y=70]]
+net n:p:c11#1 width=4 mismatch=false
+  wires [w138]
+  pins [c11#1, c12#0]
+  points [GridPoint[x=63, y=98], GridPoint[x=63, y=100]]
+net n:p:c11#2 width=1 mismatch=false
+  wires [w141, w142, w143]
+  pins [c11#2, c17#0]
+  points [GridPoint[x=66, y=95], GridPoint[x=68, y=95], GridPoint[x=68, y=104], GridPoint[x=76, y=104]]
+net n:p:c13#1 width=4 mismatch=false
+  wires [w139]
+  pins [c13#1, c14#0]
+  points [GridPoint[x=63, y=112], GridPoint[x=63, y=114]]
+net n:p:c13#2 width=1 mismatch=false
+  wires [w144, w145, w146]
+  pins [c13#2, c17#1]
+  points [GridPoint[x=66, y=109], GridPoint[x=70, y=106], GridPoint[x=70, y=109], GridPoint[x=76, y=106]]
+net n:p:c15#1 width=4 mismatch=false
+  wires [w140]
+  pins [c15#1, c16#0]
+  points [GridPoint[x=63, y=126], GridPoint[x=63, y=128]]
+net n:p:c15#2 width=1 mismatch=false
+  wires [w147]
+  pins [c15#2, c18#0]
+  points [GridPoint[x=66, y=123], GridPoint[x=70, y=123]]
+net n:p:c17#2 width=1 mismatch=false
+  wires [w148, w149]
+  pins [c17#2, c18#1]
+  points [GridPoint[x=74, y=108], GridPoint[x=74, y=123], GridPoint[x=76, y=108]]
+net n:p:c2#0 width=1 mismatch=false
+  wires [w20, w22, w24, w26, w30, w32]
+  pins [c155#0, c157#0, c164#0, c165#0, c166#0, c167#0, c2#0, c3#1, c4#11, c5#1, c6#1, c7#1]
+  points [GridPoint[x=17, y=40], GridPoint[x=20, y=40], GridPoint[x=126, y=52], GridPoint[x=126, y=55], GridPoint[x=130, y=114], GridPoint[x=130, y=117], GridPoint[x=135, y=163], GridPoint[x=135, y=166], GridPoint[x=176, y=142], GridPoint[x=176, y=145], GridPoint[x=180, y=77], GridPoint[x=183, y=77]]
+net n:p:c3#10 width=5 mismatch=false
+  wires [w107, w108, w109, w110, w111]
+  pins [c3#10, c5#8]
+  points [GridPoint[x=78, y=59], GridPoint[x=82, y=59], GridPoint[x=82, y=74], GridPoint[x=142, y=88], GridPoint[x=148, y=74], GridPoint[x=148, y=88]]
+net n:p:c3#11 width=1 mismatch=false
+  wires [w112, w113, w114, w115, w116]
+  pins [c3#11, c5#13]
+  points [GridPoint[x=78, y=61], GridPoint[x=80, y=61], GridPoint[x=80, y=72], GridPoint[x=142, y=108], GridPoint[x=152, y=72], GridPoint[x=152, y=108]]
+net n:p:c3#2 width=8 mismatch=false
+  wires [w83, w84, w85, w86, w87, w88, w89, w90, w91, w92, w93, w94, w95, w96]
+  pins [c3#2, c4#1, c5#6, c6#6, c7#6, c8#5]
+  points [GridPoint[x=14, y=48], GridPoint[x=14, y=70], GridPoint[x=20, y=48], GridPoint[x=44, y=104], GridPoint[x=48, y=70], GridPoint[x=48, y=84], GridPoint[x=48, y=104], GridPoint[x=96, y=29], GridPoint[x=96, y=70], GridPoint[x=96, y=100], GridPoint[x=96, y=151], GridPoint[x=96, y=188], GridPoint[x=106, y=29], GridPoint[x=106, y=100], GridPoint[x=106, y=151], GridPoint[x=193, y=142], GridPoint[x=193, y=188]]
+net n:p:c3#3 width=5 mismatch=false
+  wires [w102, w103, w104, w105, w106]
+  pins [c3#3, c5#7]
+  points [GridPoint[x=18, y=56], GridPoint[x=18, y=76], GridPoint[x=20, y=56], GridPoint[x=142, y=84], GridPoint[x=150, y=76], GridPoint[x=150, y=84]]
+net n:p:c3#4 width=1 mismatch=false
+  wires [w100, w101, w97, w98, w99]
+  pins [c3#4, c4#5]
+  points [GridPoint[x=16, y=60], GridPoint[x=16, y=68], GridPoint[x=20, y=60], GridPoint[x=99, y=46], GridPoint[x=99, y=68], GridPoint[x=106, y=46]]
+net n:p:c3#5 width=16 mismatch=false
+  wires [w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50]
+  pins [c11#0, c13#0, c15#0, c3#5, c4#0, c5#2, c6#2, c7#2, c8#0]
+  points [GridPoint[x=26, y=104], GridPoint[x=26, y=127], GridPoint[x=30, y=104], GridPoint[x=56, y=86], GridPoint[x=56, y=95], GridPoint[x=56, y=109], GridPoint[x=56, y=123], GridPoint[x=56, y=127], GridPoint[x=60, y=95], GridPoint[x=60, y=109], GridPoint[x=60, y=123], GridPoint[x=78, y=34], GridPoint[x=84, y=25], GridPoint[x=84, y=34], GridPoint[x=84, y=84], GridPoint[x=84, y=86], GridPoint[x=84, y=135], GridPoint[x=84, y=176], GridPoint[x=106, y=25], GridPoint[x=106, y=84], GridPoint[x=106, y=135], GridPoint[x=180, y=142], GridPoint[x=180, y=176]]
+net n:p:c3#6 width=8 mismatch=false
+  wires [w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62]
+  pins [c3#6, c4#2, c5#3, c6#3, c7#3, c8#1]
+  points [GridPoint[x=28, y=106], GridPoint[x=28, y=134], GridPoint[x=30, y=106], GridPoint[x=78, y=40], GridPoint[x=87, y=33], GridPoint[x=87, y=40], GridPoint[x=87, y=88], GridPoint[x=87, y=134], GridPoint[x=87, y=139], GridPoint[x=87, y=179], GridPoint[x=106, y=33], GridPoint[x=106, y=88], GridPoint[x=106, y=139], GridPoint[x=184, y=142], GridPoint[x=184, y=179]]
+net n:p:c3#7 width=1 mismatch=false
+  wires [w63, w64, w65, w66, w67, w68, w69, w70, w71]
+  pins [c3#7, c4#3, c5#4, c6#4, c7#4]
+  points [GridPoint[x=78, y=46], GridPoint[x=90, y=37], GridPoint[x=90, y=46], GridPoint[x=90, y=92], GridPoint[x=90, y=143], GridPoint[x=90, y=182], GridPoint[x=106, y=37], GridPoint[x=106, y=92], GridPoint[x=106, y=143], GridPoint[x=187, y=142], GridPoint[x=187, y=182]]
+net n:p:c3#8 width=1 mismatch=false
+  wires [w72, w73, w74, w75, w76, w77, w78, w79, w80, w81, w82]
+  pins [c3#8, c4#4, c5#5, c6#5, c7#5, c8#2]
+  points [GridPoint[x=35, y=112], GridPoint[x=35, y=138], GridPoint[x=78, y=50], GridPoint[x=93, y=40], GridPoint[x=93, y=50], GridPoint[x=93, y=96], GridPoint[x=93, y=138], GridPoint[x=93, y=147], GridPoint[x=93, y=185], GridPoint[x=106, y=40], GridPoint[x=106, y=96], GridPoint[x=106, y=147], GridPoint[x=190, y=142], GridPoint[x=190, y=185]]
+net n:p:c3#9 width=1 mismatch=false
+  wires []
+  pins [c3#9]
+  points [GridPoint[x=78, y=54]]
+net n:p:c4#6 width=16 mismatch=false
+  wires [w120]
+  pins [c4#6, c9#0]
+  points [GridPoint[x=142, y=26], GridPoint[x=160, y=26]]
+net n:p:c4#7 width=1 mismatch=false
+  wires [w121, w122, w123, w124]
+  pins [c4#7, c9#2]
+  points [GridPoint[x=142, y=29], GridPoint[x=154, y=29], GridPoint[x=154, y=78], GridPoint[x=164, y=62], GridPoint[x=164, y=78]]
+net n:p:c4#8 width=1 mismatch=false
+  wires [w125, w126, w127, w128]
+  pins [c4#8, c9#4]
+  points [GridPoint[x=142, y=32], GridPoint[x=156, y=32], GridPoint[x=156, y=80], GridPoint[x=168, y=62], GridPoint[x=168, y=80]]
+net n:p:c4#9 width=2 mismatch=false
+  wires [w117, w118, w119]
+  pins [c4#9, c5#9]
+  points [GridPoint[x=142, y=42], GridPoint[x=142, y=92], GridPoint[x=146, y=42], GridPoint[x=146, y=92]]
+net n:p:c5#10 width=8 mismatch=false
+  wires [w129, w130, w131, w132, w133]
+  pins [c10#0, c5#10]
+  points [GridPoint[x=142, y=96], GridPoint[x=144, y=96], GridPoint[x=144, y=102], GridPoint[x=188, y=92], GridPoint[x=191, y=92], GridPoint[x=191, y=102]]
+net n:p:c5#11 width=1 mismatch=false
+  wires [w134, w135, w136, w137]
+  pins [c5#11, c6#7]
+  points [GridPoint[x=142, y=100], GridPoint[x=143, y=163], GridPoint[x=143, y=170], GridPoint[x=158, y=100], GridPoint[x=158, y=170]]
+net n:p:c5#12 width=1 mismatch=false
+  wires []
+  pins [c5#12]
+  points [GridPoint[x=142, y=104]]
+net n:p:c8#3 width=1 mismatch=false
+  wires [w150, w151, w152, w153]
+  pins [c17#3, c8#3]
+  points [GridPoint[x=37, y=112], GridPoint[x=37, y=142], GridPoint[x=80, y=106], GridPoint[x=82, y=106], GridPoint[x=82, y=142]]
+net n:p:c9#3 width=1 mismatch=false
+  wires []
+  pins [c9#3]
+  points [GridPoint[x=166, y=62]]
+pin c1#0 -> n:p:c1#0
+pin c2#0 -> n:p:c2#0
+pin c3#0 -> n:p:c1#0
+pin c3#1 -> n:p:c2#0
+pin c3#2 -> n:p:c3#2
+pin c3#3 -> n:p:c3#3
+pin c3#4 -> n:p:c3#4
+pin c3#5 -> n:p:c3#5
+pin c3#6 -> n:p:c3#6
+pin c3#7 -> n:p:c3#7
+pin c3#8 -> n:p:c3#8
+pin c3#9 -> n:p:c3#9
+pin c3#10 -> n:p:c3#10
+pin c3#11 -> n:p:c3#11
+pin c4#0 -> n:p:c3#5
+pin c4#1 -> n:p:c3#2
+pin c4#2 -> n:p:c3#6
+pin c4#3 -> n:p:c3#7
+pin c4#4 -> n:p:c3#8
+pin c4#5 -> n:p:c3#4
+pin c4#6 -> n:p:c4#6
+pin c4#7 -> n:p:c4#7
+pin c4#8 -> n:p:c4#8
+pin c4#9 -> n:p:c4#9
+pin c4#10 -> n:p:c1#0
+pin c4#11 -> n:p:c2#0
+pin c5#0 -> n:p:c1#0
+pin c5#1 -> n:p:c2#0
+pin c5#2 -> n:p:c3#5
+pin c5#3 -> n:p:c3#6
+pin c5#4 -> n:p:c3#7
+pin c5#5 -> n:p:c3#8
+pin c5#6 -> n:p:c3#2
+pin c5#7 -> n:p:c3#3
+pin c5#8 -> n:p:c3#10
+pin c5#9 -> n:p:c4#9
+pin c5#10 -> n:p:c5#10
+pin c5#11 -> n:p:c5#11
+pin c5#12 -> n:p:c5#12
+pin c5#13 -> n:p:c3#11
+pin c6#0 -> n:p:c1#0
+pin c6#1 -> n:p:c2#0
+pin c6#2 -> n:p:c3#5
+pin c6#3 -> n:p:c3#6
+pin c6#4 -> n:p:c3#7
+pin c6#5 -> n:p:c3#8
+pin c6#6 -> n:p:c3#2
+pin c6#7 -> n:p:c5#11
+pin c7#0 -> n:p:c1#0
+pin c7#1 -> n:p:c2#0
+pin c7#2 -> n:p:c3#5
+pin c7#3 -> n:p:c3#6
+pin c7#4 -> n:p:c3#7
+pin c7#5 -> n:p:c3#8
+pin c7#6 -> n:p:c3#2
+pin c8#0 -> n:p:c3#5
+pin c8#1 -> n:p:c3#6
+pin c8#2 -> n:p:c3#8
+pin c8#3 -> n:p:c8#3
+pin c8#4 -> n:p:c1#0
+pin c8#5 -> n:p:c3#2
+pin c9#0 -> n:p:c4#6
+pin c9#1 -> n:p:c1#0
+pin c9#2 -> n:p:c4#7
+pin c9#3 -> n:p:c9#3
+pin c9#4 -> n:p:c4#8
+pin c10#0 -> n:p:c5#10
+pin c11#0 -> n:p:c3#5
+pin c11#1 -> n:p:c11#1
+pin c11#2 -> n:p:c11#2
+pin c12#0 -> n:p:c11#1
+pin c13#0 -> n:p:c3#5
+pin c13#1 -> n:p:c13#1
+pin c13#2 -> n:p:c13#2
+pin c14#0 -> n:p:c13#1
+pin c15#0 -> n:p:c3#5
+pin c15#1 -> n:p:c15#1
+pin c15#2 -> n:p:c15#2
+pin c16#0 -> n:p:c15#1
+pin c17#0 -> n:p:c11#2
+pin c17#1 -> n:p:c13#2
+pin c17#2 -> n:p:c17#2
+pin c17#3 -> n:p:c8#3
+pin c18#0 -> n:p:c15#2
+pin c18#1 -> n:p:c17#2
+pin c154#0 -> n:p:c1#0
+pin c155#0 -> n:p:c2#0
+pin c156#0 -> n:p:c1#0
+pin c157#0 -> n:p:c2#0
+pin c158#0 -> n:p:c1#0
+pin c159#0 -> n:p:c1#0
+pin c160#0 -> n:p:c1#0
+pin c161#0 -> n:p:c1#0
+pin c162#0 -> n:p:c1#0
+pin c163#0 -> n:p:c1#0
+pin c164#0 -> n:p:c2#0
+pin c165#0 -> n:p:c2#0
+pin c166#0 -> n:p:c2#0
+pin c167#0 -> n:p:c2#0
+== compileAsDrawn
+net n:p:c1#0 width=1 mismatch=false
+  wires [w19]
+  pins [c1#0, c154#0]
+  points [GridPoint[x=178, y=70], GridPoint[x=181, y=70]]
+net n:p:c11#1 width=4 mismatch=false
+  wires [w138]
+  pins [c11#1, c12#0]
+  points [GridPoint[x=63, y=98], GridPoint[x=63, y=100]]
+net n:p:c11#2 width=1 mismatch=false
+  wires [w141, w142, w143]
+  pins [c11#2, c17#0]
+  points [GridPoint[x=66, y=95], GridPoint[x=68, y=95], GridPoint[x=68, y=104], GridPoint[x=76, y=104]]
+net n:p:c13#1 width=4 mismatch=false
+  wires [w139]
+  pins [c13#1, c14#0]
+  points [GridPoint[x=63, y=112], GridPoint[x=63, y=114]]
+net n:p:c13#2 width=1 mismatch=false
+  wires [w144, w145, w146]
+  pins [c13#2, c17#1]
+  points [GridPoint[x=66, y=109], GridPoint[x=70, y=106], GridPoint[x=70, y=109], GridPoint[x=76, y=106]]
+net n:p:c15#1 width=4 mismatch=false
+  wires [w140]
+  pins [c15#1, c16#0]
+  points [GridPoint[x=63, y=126], GridPoint[x=63, y=128]]
+net n:p:c15#2 width=1 mismatch=false
+  wires [w147]
+  pins [c15#2, c18#0]
+  points [GridPoint[x=66, y=123], GridPoint[x=70, y=123]]
+net n:p:c17#2 width=1 mismatch=false
+  wires [w148, w149]
+  pins [c17#2, c18#1]
+  points [GridPoint[x=74, y=108], GridPoint[x=74, y=123], GridPoint[x=76, y=108]]
+net n:p:c2#0 width=1 mismatch=false
+  wires [w20]
+  pins [c155#0, c2#0]
+  points [GridPoint[x=180, y=77], GridPoint[x=183, y=77]]
+net n:p:c3#0 width=1 mismatch=false
+  wires [w21]
+  pins [c156#0, c3#0]
+  points [GridPoint[x=17, y=34], GridPoint[x=20, y=34]]
+net n:p:c3#1 width=1 mismatch=false
+  wires [w22]
+  pins [c157#0, c3#1]
+  points [GridPoint[x=17, y=40], GridPoint[x=20, y=40]]
+net n:p:c3#10 width=5 mismatch=false
+  wires [w107, w108, w109, w110, w111]
+  pins [c3#10, c5#8]
+  points [GridPoint[x=78, y=59], GridPoint[x=82, y=59], GridPoint[x=82, y=74], GridPoint[x=142, y=88], GridPoint[x=148, y=74], GridPoint[x=148, y=88]]
+net n:p:c3#11 width=1 mismatch=false
+  wires [w112, w113, w114, w115, w116]
+  pins [c3#11, c5#13]
+  points [GridPoint[x=78, y=61], GridPoint[x=80, y=61], GridPoint[x=80, y=72], GridPoint[x=142, y=108], GridPoint[x=152, y=72], GridPoint[x=152, y=108]]
+net n:p:c3#2 width=8 mismatch=false
+  wires [w83, w84, w85, w86, w87, w88, w89, w90, w91, w92, w93, w94, w95, w96]
+  pins [c3#2, c4#1, c5#6, c6#6, c7#6, c8#5]
+  points [GridPoint[x=14, y=48], GridPoint[x=14, y=70], GridPoint[x=20, y=48], GridPoint[x=44, y=104], GridPoint[x=48, y=70], GridPoint[x=48, y=84], GridPoint[x=48, y=104], GridPoint[x=96, y=29], GridPoint[x=96, y=70], GridPoint[x=96, y=100], GridPoint[x=96, y=151], GridPoint[x=96, y=188], GridPoint[x=106, y=29], GridPoint[x=106, y=100], GridPoint[x=106, y=151], GridPoint[x=193, y=142], GridPoint[x=193, y=188]]
+net n:p:c3#3 width=5 mismatch=false
+  wires [w102, w103, w104, w105, w106]
+  pins [c3#3, c5#7]
+  points [GridPoint[x=18, y=56], GridPoint[x=18, y=76], GridPoint[x=20, y=56], GridPoint[x=142, y=84], GridPoint[x=150, y=76], GridPoint[x=150, y=84]]
+net n:p:c3#4 width=1 mismatch=false
+  wires [w100, w101, w97, w98, w99]
+  pins [c3#4, c4#5]
+  points [GridPoint[x=16, y=60], GridPoint[x=16, y=68], GridPoint[x=20, y=60], GridPoint[x=99, y=46], GridPoint[x=99, y=68], GridPoint[x=106, y=46]]
+net n:p:c3#5 width=16 mismatch=false
+  wires [w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50]
+  pins [c11#0, c13#0, c15#0, c3#5, c4#0, c5#2, c6#2, c7#2, c8#0]
+  points [GridPoint[x=26, y=104], GridPoint[x=26, y=127], GridPoint[x=30, y=104], GridPoint[x=56, y=86], GridPoint[x=56, y=95], GridPoint[x=56, y=109], GridPoint[x=56, y=123], GridPoint[x=56, y=127], GridPoint[x=60, y=95], GridPoint[x=60, y=109], GridPoint[x=60, y=123], GridPoint[x=78, y=34], GridPoint[x=84, y=25], GridPoint[x=84, y=34], GridPoint[x=84, y=84], GridPoint[x=84, y=86], GridPoint[x=84, y=135], GridPoint[x=84, y=176], GridPoint[x=106, y=25], GridPoint[x=106, y=84], GridPoint[x=106, y=135], GridPoint[x=180, y=142], GridPoint[x=180, y=176]]
+net n:p:c3#6 width=8 mismatch=false
+  wires [w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62]
+  pins [c3#6, c4#2, c5#3, c6#3, c7#3, c8#1]
+  points [GridPoint[x=28, y=106], GridPoint[x=28, y=134], GridPoint[x=30, y=106], GridPoint[x=78, y=40], GridPoint[x=87, y=33], GridPoint[x=87, y=40], GridPoint[x=87, y=88], GridPoint[x=87, y=134], GridPoint[x=87, y=139], GridPoint[x=87, y=179], GridPoint[x=106, y=33], GridPoint[x=106, y=88], GridPoint[x=106, y=139], GridPoint[x=184, y=142], GridPoint[x=184, y=179]]
+net n:p:c3#7 width=1 mismatch=false
+  wires [w63, w64, w65, w66, w67, w68, w69, w70, w71]
+  pins [c3#7, c4#3, c5#4, c6#4, c7#4]
+  points [GridPoint[x=78, y=46], GridPoint[x=90, y=37], GridPoint[x=90, y=46], GridPoint[x=90, y=92], GridPoint[x=90, y=143], GridPoint[x=90, y=182], GridPoint[x=106, y=37], GridPoint[x=106, y=92], GridPoint[x=106, y=143], GridPoint[x=187, y=142], GridPoint[x=187, y=182]]
+net n:p:c3#8 width=1 mismatch=false
+  wires [w72, w73, w74, w75, w76, w77, w78, w79, w80, w81, w82]
+  pins [c3#8, c4#4, c5#5, c6#5, c7#5, c8#2]
+  points [GridPoint[x=35, y=112], GridPoint[x=35, y=138], GridPoint[x=78, y=50], GridPoint[x=93, y=40], GridPoint[x=93, y=50], GridPoint[x=93, y=96], GridPoint[x=93, y=138], GridPoint[x=93, y=147], GridPoint[x=93, y=185], GridPoint[x=106, y=40], GridPoint[x=106, y=96], GridPoint[x=106, y=147], GridPoint[x=190, y=142], GridPoint[x=190, y=185]]
+net n:p:c3#9 width=1 mismatch=false
+  wires []
+  pins [c3#9]
+  points [GridPoint[x=78, y=54]]
+net n:p:c4#10 width=1 mismatch=false
+  wires [w23]
+  pins [c158#0, c4#10]
+  points [GridPoint[x=120, y=52], GridPoint[x=120, y=55]]
+net n:p:c4#11 width=1 mismatch=false
+  wires [w24]
+  pins [c164#0, c4#11]
+  points [GridPoint[x=126, y=52], GridPoint[x=126, y=55]]
+net n:p:c4#6 width=16 mismatch=false
+  wires [w120]
+  pins [c4#6, c9#0]
+  points [GridPoint[x=142, y=26], GridPoint[x=160, y=26]]
+net n:p:c4#7 width=1 mismatch=false
+  wires [w121, w122, w123, w124]
+  pins [c4#7, c9#2]
+  points [GridPoint[x=142, y=29], GridPoint[x=154, y=29], GridPoint[x=154, y=78], GridPoint[x=164, y=62], GridPoint[x=164, y=78]]
+net n:p:c4#8 width=1 mismatch=false
+  wires [w125, w126, w127, w128]
+  pins [c4#8, c9#4]
+  points [GridPoint[x=142, y=32], GridPoint[x=156, y=32], GridPoint[x=156, y=80], GridPoint[x=168, y=62], GridPoint[x=168, y=80]]
+net n:p:c4#9 width=2 mismatch=false
+  wires [w117, w118, w119]
+  pins [c4#9, c5#9]
+  points [GridPoint[x=142, y=42], GridPoint[x=142, y=92], GridPoint[x=146, y=42], GridPoint[x=146, y=92]]
+net n:p:c5#0 width=1 mismatch=false
+  wires [w25]
+  pins [c159#0, c5#0]
+  points [GridPoint[x=118, y=114], GridPoint[x=118, y=117]]
+net n:p:c5#1 width=1 mismatch=false
+  wires [w26]
+  pins [c165#0, c5#1]
+  points [GridPoint[x=130, y=114], GridPoint[x=130, y=117]]
+net n:p:c5#10 width=8 mismatch=false
+  wires [w129, w130, w131, w132, w133]
+  pins [c10#0, c5#10]
+  points [GridPoint[x=142, y=96], GridPoint[x=144, y=96], GridPoint[x=144, y=102], GridPoint[x=188, y=92], GridPoint[x=191, y=92], GridPoint[x=191, y=102]]
+net n:p:c5#11 width=1 mismatch=false
+  wires [w134, w135, w136, w137]
+  pins [c5#11, c6#7]
+  points [GridPoint[x=142, y=100], GridPoint[x=143, y=163], GridPoint[x=143, y=170], GridPoint[x=158, y=100], GridPoint[x=158, y=170]]
+net n:p:c5#12 width=1 mismatch=false
+  wires []
+  pins [c5#12]
+  points [GridPoint[x=142, y=104]]
+net n:p:c6#0 width=1 mismatch=false
+  wires [w29]
+  pins [c162#0, c6#0]
+  points [GridPoint[x=123, y=163], GridPoint[x=123, y=166]]
+net n:p:c6#1 width=1 mismatch=false
+  wires [w30]
+  pins [c166#0, c6#1]
+  points [GridPoint[x=135, y=163], GridPoint[x=135, y=166]]
+net n:p:c7#0 width=1 mismatch=false
+  wires [w31]
+  pins [c163#0, c7#0]
+  points [GridPoint[x=170, y=142], GridPoint[x=170, y=145]]
+net n:p:c7#1 width=1 mismatch=false
+  wires [w32]
+  pins [c167#0, c7#1]
+  points [GridPoint[x=176, y=142], GridPoint[x=176, y=145]]
+net n:p:c8#3 width=1 mismatch=false
+  wires [w150, w151, w152, w153]
+  pins [c17#3, c8#3]
+  points [GridPoint[x=37, y=112], GridPoint[x=37, y=142], GridPoint[x=80, y=106], GridPoint[x=82, y=106], GridPoint[x=82, y=142]]
+net n:p:c8#4 width=1 mismatch=false
+  wires [w28]
+  pins [c161#0, c8#4]
+  points [GridPoint[x=39, y=112], GridPoint[x=39, y=115]]
+net n:p:c9#1 width=1 mismatch=false
+  wires [w27]
+  pins [c160#0, c9#1]
+  points [GridPoint[x=162, y=62], GridPoint[x=162, y=65]]
+net n:p:c9#3 width=1 mismatch=false
+  wires []
+  pins [c9#3]
+  points [GridPoint[x=166, y=62]]
+pin c1#0 -> n:p:c1#0
+pin c2#0 -> n:p:c2#0
+pin c3#0 -> n:p:c3#0
+pin c3#1 -> n:p:c3#1
+pin c3#2 -> n:p:c3#2
+pin c3#3 -> n:p:c3#3
+pin c3#4 -> n:p:c3#4
+pin c3#5 -> n:p:c3#5
+pin c3#6 -> n:p:c3#6
+pin c3#7 -> n:p:c3#7
+pin c3#8 -> n:p:c3#8
+pin c3#9 -> n:p:c3#9
+pin c3#10 -> n:p:c3#10
+pin c3#11 -> n:p:c3#11
+pin c4#0 -> n:p:c3#5
+pin c4#1 -> n:p:c3#2
+pin c4#2 -> n:p:c3#6
+pin c4#3 -> n:p:c3#7
+pin c4#4 -> n:p:c3#8
+pin c4#5 -> n:p:c3#4
+pin c4#6 -> n:p:c4#6
+pin c4#7 -> n:p:c4#7
+pin c4#8 -> n:p:c4#8
+pin c4#9 -> n:p:c4#9
+pin c4#10 -> n:p:c4#10
+pin c4#11 -> n:p:c4#11
+pin c5#0 -> n:p:c5#0
+pin c5#1 -> n:p:c5#1
+pin c5#2 -> n:p:c3#5
+pin c5#3 -> n:p:c3#6
+pin c5#4 -> n:p:c3#7
+pin c5#5 -> n:p:c3#8
+pin c5#6 -> n:p:c3#2
+pin c5#7 -> n:p:c3#3
+pin c5#8 -> n:p:c3#10
+pin c5#9 -> n:p:c4#9
+pin c5#10 -> n:p:c5#10
+pin c5#11 -> n:p:c5#11
+pin c5#12 -> n:p:c5#12
+pin c5#13 -> n:p:c3#11
+pin c6#0 -> n:p:c6#0
+pin c6#1 -> n:p:c6#1
+pin c6#2 -> n:p:c3#5
+pin c6#3 -> n:p:c3#6
+pin c6#4 -> n:p:c3#7
+pin c6#5 -> n:p:c3#8
+pin c6#6 -> n:p:c3#2
+pin c6#7 -> n:p:c5#11
+pin c7#0 -> n:p:c7#0
+pin c7#1 -> n:p:c7#1
+pin c7#2 -> n:p:c3#5
+pin c7#3 -> n:p:c3#6
+pin c7#4 -> n:p:c3#7
+pin c7#5 -> n:p:c3#8
+pin c7#6 -> n:p:c3#2
+pin c8#0 -> n:p:c3#5
+pin c8#1 -> n:p:c3#6
+pin c8#2 -> n:p:c3#8
+pin c8#3 -> n:p:c8#3
+pin c8#4 -> n:p:c8#4
+pin c8#5 -> n:p:c3#2
+pin c9#0 -> n:p:c4#6
+pin c9#1 -> n:p:c9#1
+pin c9#2 -> n:p:c4#7
+pin c9#3 -> n:p:c9#3
+pin c9#4 -> n:p:c4#8
+pin c10#0 -> n:p:c5#10
+pin c11#0 -> n:p:c3#5
+pin c11#1 -> n:p:c11#1
+pin c11#2 -> n:p:c11#2
+pin c12#0 -> n:p:c11#1
+pin c13#0 -> n:p:c3#5
+pin c13#1 -> n:p:c13#1
+pin c13#2 -> n:p:c13#2
+pin c14#0 -> n:p:c13#1
+pin c15#0 -> n:p:c3#5
+pin c15#1 -> n:p:c15#1
+pin c15#2 -> n:p:c15#2
+pin c16#0 -> n:p:c15#1
+pin c17#0 -> n:p:c11#2
+pin c17#1 -> n:p:c13#2
+pin c17#2 -> n:p:c17#2
+pin c17#3 -> n:p:c8#3
+pin c18#0 -> n:p:c15#2
+pin c18#1 -> n:p:c17#2
+pin c154#0 -> n:p:c1#0
+pin c155#0 -> n:p:c2#0
+pin c156#0 -> n:p:c3#0
+pin c157#0 -> n:p:c3#1
+pin c158#0 -> n:p:c4#10
+pin c159#0 -> n:p:c5#0
+pin c160#0 -> n:p:c9#1
+pin c161#0 -> n:p:c8#4
+pin c162#0 -> n:p:c6#0
+pin c163#0 -> n:p:c7#0
+pin c164#0 -> n:p:c4#11
+pin c165#0 -> n:p:c5#1
+pin c166#0 -> n:p:c6#1
+pin c167#0 -> n:p:c7#1

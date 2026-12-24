@@ -9,6 +9,9 @@ import java.util.Optional;
 /** Simulation logic of one component instance. Called only from the simulation thread. */
 public interface Behavior {
 
+    /** What a part that makes no sound gives. */
+    int[] NO_SOUND_FRAMES = new int[0];
+
     /** Called once when the instance joins the simulation; inputs are already connected. */
     default void initialize(BehaviorContext context) {
     }
@@ -24,6 +27,14 @@ public interface Behavior {
      * when the instance is built. Default: none, every change is told.
      */
     default Optional<ClockStep> ignoredStep(int pinIndex) {
+        return Optional.empty();
+    }
+
+    /**
+     * Where this part is in its program, for a CPU part (the buttons |◀ ▶| on its face and the instruction search).
+     * Read on the simulation thread from the state the part has committed. Default: empty, the part is no CPU.
+     */
+    default Optional<InstructionProgress> instructionProgress() {
         return Optional.empty();
     }
 
@@ -122,5 +133,26 @@ public interface Behavior {
      * nor drives pins: the engine restores the queue and the pins itself. Default: nothing to restore.
      */
     default void restoreState(BehaviorState state) {
+    }
+
+    /**
+     * Whether this behaviour makes sound frames the engine hands to whoever listens ({@link #takeSoundFrames}). False
+     * for every part but a sound chip.
+     */
+    default boolean makesSound() {
+        return false;
+    }
+
+    /**
+     * The sound frames made since the last call, oldest first (packed as {@code GameBoySoundFrame} says); none are
+     * kept after. Side output of the running part: a «Play hacia atrás» piece collects them while it re-simulates, so
+     * the sound can be played reversed.
+     */
+    default int[] takeSoundFrames() {
+        return NO_SOUND_FRAMES;
+    }
+
+    /** Drops the sound frames not taken (a step, a rewind or a walk nobody listens to). */
+    default void discardSoundFrames() {
     }
 }

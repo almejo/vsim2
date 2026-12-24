@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GameBoyCoreProblemTest {
 
     private static final List<Cause> STOPPING = List.of(Cause.ILLEGAL_OPCODE, Cause.UNANSWERED_READ,
-            Cause.CONFLICT_READ, Cause.UNDEFINED_READ);
+            Cause.CONFLICT_READ, Cause.UNDEFINED_READ, Cause.BUS_DURING_DMA);
 
     @Test
     void onlyTheCausesThatStopTheCoreAreErrors() {

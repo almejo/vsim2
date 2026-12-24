@@ -1,9 +1,9 @@
 package cl.almejo.vsim.core.simulation;
 
+import cl.almejo.vsim.core.component.InstructionProgress;
 import cl.almejo.vsim.core.component.Behavior;
 import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.VisibleState;
-import cl.almejo.vsim.core.component.standard.GameBoyCoreBehavior;
 import cl.almejo.vsim.core.component.standard.MemoryBehavior;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalBehavior;
@@ -42,6 +42,8 @@ public final class SimulationEngine {
 
     private final Scheduler scheduler = new Scheduler();
     private Map<String, ComponentInstance> instances = new LinkedHashMap<>();
+    /** The parts that make sound frames, in {@link #instances}' order; empty for most circuits. */
+    private List<ComponentInstance> soundInstances = List.of();
     private Map<String, RuntimeNet> nets = new LinkedHashMap<>();
     private long revision;
     private long token;
@@ -185,6 +187,7 @@ public final class SimulationEngine {
             }
         }
         instances = nextInstances;
+        soundInstances = instances.values().stream().filter(instance -> instance.behavior.makesSound()).toList();
         try {
             rewireAndInitialize(circuit, created);
         } catch (RuntimeException exception) {
@@ -288,6 +291,7 @@ public final class SimulationEngine {
             instance.removed = true;
         }
         instances = new LinkedHashMap<>();
+        soundInstances = List.of();
         nets = new LinkedHashMap<>();
         aliasRoots = Map.of();
         scheduler.reset();
@@ -1057,6 +1061,15 @@ public final class SimulationEngine {
     }
 
     /**
+     * Where the CPU part {@code componentId} (flat id) is in its program; empty for an unknown id and for a part that
+     * is no CPU. Simulation thread only.
+     */
+    public Optional<InstructionProgress> instructionProgress(String componentId) {
+        ComponentInstance instance = instances.get(componentId);
+        return instance == null ? Optional.empty() : instance.behavior.instructionProgress();
+    }
+
+    /**
      * The value net {@code netId} (or one of its aliases) carries now, as {@link #snapshot()} would give it, without
      * copying every net: high impedance for an unknown id.
      */
@@ -1162,6 +1175,31 @@ public final class SimulationEngine {
         }
     }
 
+    /**
+     * The sound frames the parts that make sound produced since the last call, by part id (none for a part that made
+     * none); empty and free for a circuit without them. Simulation thread only.
+     */
+    public Map<String, int[]> takeSound() {
+        if (soundInstances.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, int[]> taken = new LinkedHashMap<>();
+        for (ComponentInstance instance : soundInstances) {
+            int[] frames = instance.behavior.takeSoundFrames();
+            if (frames.length > 0) {
+                taken.put(instance.id, frames);
+            }
+        }
+        return taken;
+    }
+
+    /** Drops the sound frames nobody takes: a step, a rewind or a search is silent. */
+    void discardSound() {
+        for (ComponentInstance instance : soundInstances) {
+            instance.behavior.discardSoundFrames();
+        }
+    }
+
     /** Every problem of the circuit now: shorts and what is wrong in the wiring. */
     List<Problem> problems() {
         List<Problem> problems = new ArrayList<>();
@@ -1181,8 +1219,8 @@ public final class SimulationEngine {
         problems.addAll(connectivityProblems);
         for (ComponentInstance instance : instances.values()) {
             displayBusOverride(instance).ifPresent(problems::add);
-            if (instance.behavior instanceof GameBoyCoreBehavior core) {
-                problems.addAll(core.problems(instance.id));
+            if (instance.behavior instanceof ProblemSource source) {
+                problems.addAll(source.problems(instance.id));
             }
         }
         return problems;

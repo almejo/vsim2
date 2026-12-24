@@ -18,17 +18,21 @@ import java.util.Set;
 public final class MirrorRules {
 
     /** The bundle key of the reason each part that cannot be mirrored gives, by its type id (core's list, in words). */
-    private static final Map<String, String> REASONS = Map.of(
-            StandardComponentTypes.GAME_PAD, "reason.noMirror.gamePad",
-            StandardComponentTypes.TERMINAL, "reason.noMirror.terminal",
-            StandardComponentTypes.KEYBOARD, "reason.noMirror.keyboard",
-            StandardComponentTypes.UART_16550, "reason.noMirror.uart",
-            StandardComponentTypes.TIME_DIAGRAM, "reason.noMirror.timeDiagram",
-            StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, "reason.noMirror.sevenSegments",
-            StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE, "reason.noMirror.sevenSegments",
-            StandardComponentTypes.LED_MATRIX, "reason.noMirror.ledMatrix",
-            StandardComponentTypes.PIXEL_SCREEN, "reason.noMirror.pixelScreen",
-            StandardComponentTypes.GAME_BOY_CORE, "reason.noMirror.gameBoyCore");
+    private static final Map<String, String> REASONS = Map.ofEntries(
+            Map.entry(StandardComponentTypes.GAME_PAD, "reason.noMirror.gamePad"),
+            Map.entry(StandardComponentTypes.TERMINAL, "reason.noMirror.terminal"),
+            Map.entry(StandardComponentTypes.KEYBOARD, "reason.noMirror.keyboard"),
+            Map.entry(StandardComponentTypes.UART_16550, "reason.noMirror.uart"),
+            Map.entry(StandardComponentTypes.TIME_DIAGRAM, "reason.noMirror.timeDiagram"),
+            Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY, "reason.noMirror.sevenSegments"),
+            Map.entry(StandardComponentTypes.SEVEN_SEGMENTS_DISPLAY_DOUBLE, "reason.noMirror.sevenSegments"),
+            Map.entry(StandardComponentTypes.LED_MATRIX, "reason.noMirror.ledMatrix"),
+            Map.entry(StandardComponentTypes.PIXEL_SCREEN, "reason.noMirror.pixelScreen"),
+            Map.entry(StandardComponentTypes.GAME_BOY_CORE, "reason.noMirror.gameBoyCore"),
+            Map.entry(StandardComponentTypes.GAME_BOY_VIDEO, "reason.noMirror.gameBoyVideo"),
+            Map.entry(StandardComponentTypes.GAME_BOY_SYSTEM, "reason.noMirror.gameBoySystem"),
+            Map.entry(StandardComponentTypes.GAME_BOY_CARTRIDGE, "reason.noMirror.gameBoyCartridge"),
+            Map.entry(StandardComponentTypes.GAME_BOY_SOUND, "reason.noMirror.gameBoySound"));
 
     /** The reason of a part that cannot be mirrored but has no words of its own (a type added to core's list). */
     private static final String GENERIC_REASON = "reason.noMirror.generic";

@@ -32,7 +32,7 @@ public final class Sm83Core {
 
     public Sm83Core(Sm83Options options) {
         this.options = Objects.requireNonNull(options, "options");
-        machine = new Sm83Machine(options.unansweredReadsFF());
+        machine = new Sm83Machine(options);
         reset();
     }
 
@@ -41,8 +41,19 @@ public final class Sm83Core {
      * 0 first; the bits above 4 are ignored).
      */
     public void cycle(Sm83Bus bus, int interruptsRequested) {
+        cycle(bus, interruptsRequested, false);
+    }
+
+    /**
+     * As {@link #cycle(Sm83Bus, int)}, and {@code busReleased} says that someone else (the video's DMA) owns the bus in
+     * this cycle: the core keeps executing, but an access that needs the bus never reaches it. Only FF80–FFFE of the
+     * high RAM inside answer; FFFF (IE) counts as bus, as Pan Docs says only HRAM is reachable. What the core does then
+     * follows «Lectura sin respuesta»: it stops with {@link Sm83Problem.Kind#BUS_DURING_DMA}, or the read gives FF and
+     * the write is lost, and the first such address is kept in {@link Sm83State#busDuringDmaAddress()}.
+     */
+    public void cycle(Sm83Bus bus, int interruptsRequested, boolean busReleased) {
         Objects.requireNonNull(bus, "bus");
-        machine.beginCycle(bus, interruptsRequested & INTERRUPT_LINES);
+        machine.beginCycle(bus, interruptsRequested & INTERRUPT_LINES, busReleased);
         try {
             switch (machine.mode) {
                 case RUNNING -> run();
@@ -76,6 +87,7 @@ public final class Sm83Core {
         machine.cyclesOfInstruction = 0;
         machine.lastAccess = Sm83Access.none(registers.pc);
         machine.interruptTaken = 0;
+        machine.resetInside();
     }
 
     /** An immutable copy of the whole state, to show it or to {@link #restore} it later. */

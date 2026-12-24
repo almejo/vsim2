@@ -25,20 +25,27 @@ public final class GameBoyCoreTexts {
         return String.format(Locale.ROOT, "%0" + digits + "X", value);
     }
 
-    /** What the bus did in the cycle: «RD 0006 → 48», «WR FFFC ← 0A», or the internal cycle. */
+    /**
+     * What the bus did in the cycle: «RD 0006 → 48», «WR FFFC ← 0A», the same with «(adentro)» for an access the core
+     * served inside (its high RAM: nothing outside answered), or the internal cycle.
+     */
     public static String access(Sm83Access access) {
+        String suffix = access.inside() ? "Inside" : "";
         return switch (access.kind()) {
-            case READ -> Messages.format("gameBoyCore.bus.read", hex(access.address(), 4), hex(access.value(), 2));
-            case WRITE -> Messages.format("gameBoyCore.bus.write", hex(access.address(), 4), hex(access.value(), 2));
+            case READ -> Messages.format("gameBoyCore.bus.read" + suffix, hex(access.address(), 4),
+                    hex(access.value(), 2));
+            case WRITE -> Messages.format("gameBoyCore.bus.write" + suffix, hex(access.address(), 4),
+                    hex(access.value(), 2));
             case NONE -> Messages.text("gameBoyCore.bus.internal");
         };
     }
 
     /** What the pins announce for the next cycle: «sigue: RD 0007», «sigue: WR FFFC ← 0A» or the internal cycle. */
     public static String next(Sm83Access access) {
+        String suffix = access.inside() ? "Inside" : "";
         return switch (access.kind()) {
-            case READ -> Messages.format("gameBoyCore.bus.nextRead", hex(access.address(), 4));
-            case WRITE -> Messages.format("gameBoyCore.bus.nextWrite", hex(access.address(), 4),
+            case READ -> Messages.format("gameBoyCore.bus.nextRead" + suffix, hex(access.address(), 4));
+            case WRITE -> Messages.format("gameBoyCore.bus.nextWrite" + suffix, hex(access.address(), 4),
                     hex(access.value(), 2));
             case NONE -> Messages.text("gameBoyCore.bus.nextInternal");
         };

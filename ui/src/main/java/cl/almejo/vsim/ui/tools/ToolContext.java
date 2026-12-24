@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.tools;
 
+import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.DocumentElement;
@@ -11,6 +12,8 @@ import cl.almejo.vsim.ui.canvas.Selection;
 import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.CpuButtonsFace;
+import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
 import cl.almejo.vsim.ui.snap.Snapper;
 import cl.almejo.vsim.ui.wiring.SelectionMoves;
 
@@ -24,6 +27,11 @@ import java.util.Optional;
 public interface ToolContext {
 
     OpenDocument openDocument();
+
+    /** The simulation snapshot the faces on screen are drawn with: what a click on a face answers for. */
+    default SimulationSnapshot displayedSnapshot() {
+        return openDocument().latestSnapshot();
+    }
 
     Selection selection();
 
@@ -169,5 +177,14 @@ public interface ToolContext {
      * it (decision 5); by default (hosts without a capture) nothing happens.
      */
     default void captureKeyboard(Component component) {
+    }
+
+    /** The painter of {@code component} when it is a CPU part with buttons; empty otherwise. */
+    default Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
+        return Optional.empty();
+    }
+
+    /** A click on a button of a CPU part's face that works. */
+    default void pressCpuButton(Component component, CpuButtonsFace.Control control) {
     }
 }

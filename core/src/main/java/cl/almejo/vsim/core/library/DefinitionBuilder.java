@@ -139,7 +139,7 @@ public final class DefinitionBuilder {
     }
 
     private static boolean isLinkedMemory(Component component) {
-        return MemoryTypes.kindOf(component.typeId()).isPresent()
+        return MemoryTypes.carriesContents(component.typeId())
                 && !String.valueOf(component.parameters().getOrDefault(MemoryTypes.LINK, "")).isBlank();
     }
 

@@ -88,7 +88,7 @@ public final class MemoryEditorExtension implements EditorExtension {
             Set<ElementId> selected = view.selection().ids();
             boolean memoryShown = selected.size() == 1 && view.openDocument().document()
                     .component(selected.iterator().next())
-                    .filter(component -> MemoryTypes.kindOf(component.typeId()).isPresent()).isPresent();
+                    .filter(component -> MemoryTypes.carriesContents(component.typeId())).isPresent();
             if (memoryShown) {
                 properties.refresh();
             }

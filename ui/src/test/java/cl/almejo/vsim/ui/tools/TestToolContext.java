@@ -12,6 +12,10 @@ import cl.almejo.vsim.ui.canvas.Selection;
 import cl.almejo.vsim.ui.canvas.ViewState;
 import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.CpuButtonsFace;
+import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.paint.TestCpuPart;
 import cl.almejo.vsim.ui.paint.MemoryPainter;
 import cl.almejo.vsim.ui.snap.Snapper;
 import cl.almejo.vsim.ui.wiring.SelectionMoves;
@@ -64,6 +68,10 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
     public Dimension paneSize = new Dimension(800, 600);
     /** Every view a tool asked to zoom to ({@link #zoomTo}), in order; each is also shown on {@link #viewport}. */
     public final List<ViewState> zoomTargets = new ArrayList<>();
+    /** The standard painters and the test CPUs'. */
+    public final PainterRegistry painters = TestCpuPart.register(PainterRegistry.standard());
+    /** The buttons of a CPU part the tool pressed, in order. */
+    public final List<CpuButtonsFace.Control> cpuPresses = new ArrayList<>();
     private final OpenDocument openDocument;
     private final HitTester hitTester;
 
@@ -259,6 +267,17 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
     @Override
     public boolean memoryFoldToggleAt(Component component, Point2D gridPosition) {
         return MemoryPainter.isOnFoldToggle(openDocument.registry().typeOf(component), component, gridPosition);
+    }
+
+    @Override
+    public Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
+        return painters.painterFor(component.typeId()) instanceof CpuButtonsPainter painter
+                ? Optional.of(painter) : Optional.empty();
+    }
+
+    @Override
+    public void pressCpuButton(Component component, CpuButtonsFace.Control control) {
+        cpuPresses.add(control);
     }
 
     @Override

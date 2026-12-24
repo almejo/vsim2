@@ -3,7 +3,6 @@ package cl.almejo.vsim.ui.memory;
 import cl.almejo.vsim.ui.app.UserFolders;
 import cl.almejo.vsim.ui.i18n.Messages;
 
-import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -15,26 +14,28 @@ final class SwingMemoryLinkPrompts implements MemoryLinkPrompts {
 
     @Override
     public Optional<Path> chooseLinkFile(java.awt.Component parent) {
-        return choose(parent, "memory.link.title");
+        return chooseLink(parent).map(ChosenFile::file);
     }
 
     @Override
     public Optional<Path> chooseMemoryFile(java.awt.Component parent) {
+        return chooseMemory(parent).map(ChosenFile::file);
+    }
+
+    @Override
+    public Optional<ChosenFile> chooseLink(java.awt.Component parent) {
+        return choose(parent, "memory.link.title");
+    }
+
+    @Override
+    public Optional<ChosenFile> chooseMemory(java.awt.Component parent) {
         return choose(parent, "memory.importComponent.title");
     }
 
-    private Optional<Path> choose(java.awt.Component parent, String titleKey) {
-        JFileChooser chooser = new JFileChooser(lastFolder.toFile());
-        chooser.setDialogTitle(Messages.text(titleKey));
-        if (chooser.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) {
-            return Optional.empty();
-        }
-        Path chosen = chooser.getSelectedFile().toPath();
-        Path folder = chosen.toAbsolutePath().getParent();
-        if (folder != null) {
-            lastFolder = folder;
-        }
-        return Optional.of(chosen);
+    private Optional<ChosenFile> choose(java.awt.Component parent, String titleKey) {
+        Optional<ChosenFile> chosen = MemoryOpenChooser.choose(parent, lastFolder, titleKey);
+        chosen.map(file -> file.file().toAbsolutePath().getParent()).ifPresent(folder -> lastFolder = folder);
+        return chosen;
     }
 
     @Override

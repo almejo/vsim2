@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MemoryFormatsTest {
 
     @Test
-    void theListIsVsimThenLogisim() {
-        assertThat(MemoryFormats.all()).extracting(MemoryFileFormat::id).containsExactly("vsim", "logisim");
+    void theListIsVsimThenLogisimThenBinary() {
+        assertThat(MemoryFormats.all()).extracting(MemoryFileFormat::id).containsExactly("vsim", "logisim", "binary");
     }
 
     @Test

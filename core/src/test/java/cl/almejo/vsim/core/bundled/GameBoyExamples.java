@@ -40,6 +40,11 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDT
 public final class GameBoyExamples {
 
     /** The program, hex bytes from 0000, 0030 and 0040: see {@link #SOURCE} for what they are. */
+    /** The core's pins by their position in the part (CLK 0, RST 1, DI 2, IRQ 3, DMA 4, A 5, DO 6, RD 7, WR 8). */
+    private static final int CORE_ADDRESS = 5;
+    private static final int CORE_DATA_OUT = 6;
+    private static final int CORE_WRITE = 8;
+
     private static final int[] MAIN_PROGRAM = {
         0x31, 0xFE, 0xFF,       // 0000  LD SP,FFFE
         0x21, 0x40, 0x00,       // 0003  LD HL,0040
@@ -154,12 +159,12 @@ public final class GameBoyExamples {
 
         // A to the ROM, with a branch to the selector and a tunnel «A» for the RAM.
         builder.route(new GridPoint(82, 18), new GridPoint(150, 18));
-        builder.link(core, 4, rom, 0);
+        builder.link(core, CORE_ADDRESS, rom, 0);
         builder.route(new GridPoint(94, 18), new GridPoint(94, 31), new GridPoint(96, 31));
-        builder.link(core, 4, selector, 0);
+        builder.link(core, CORE_ADDRESS, selector, 0);
         Component addressEntrance = entrance(builder, new GridPoint(128, 21), Rotation.R90, "A", 1);
         builder.route(new GridPoint(128, 18), new GridPoint(128, 21));
-        builder.link(core, 4, addressEntrance, 0);
+        builder.link(core, CORE_ADDRESS, addressEntrance, 0);
         Component addressExit = exit(builder, new GridPoint(146, 46), Rotation.R0, "A");
         builder.route(new GridPoint(146, 46), new GridPoint(150, 46));
         builder.link(addressEntrance, 0, addressExit, 0);
@@ -168,7 +173,7 @@ public final class GameBoyExamples {
         // DO and WR leave through tunnels too.
         Component dataEntrance = entrance(builder, new GridPoint(84, 24), Rotation.R0, "DO", 2);
         builder.route(new GridPoint(82, 24), new GridPoint(84, 24));
-        builder.link(core, 5, dataEntrance, 0);
+        builder.link(core, CORE_DATA_OUT, dataEntrance, 0);
         Component ramData = exit(builder, new GridPoint(146, 48), Rotation.R0, "DO");
         builder.route(new GridPoint(146, 48), new GridPoint(150, 48));
         builder.link(dataEntrance, 0, ramData, 0);
@@ -179,7 +184,7 @@ public final class GameBoyExamples {
         builder.link(terminalData, 0, terminal, 0);
         Component writeEntrance = entrance(builder, new GridPoint(84, 34), Rotation.R0, "WR", 3);
         builder.route(new GridPoint(82, 34), new GridPoint(84, 34));
-        builder.link(core, 7, writeEntrance, 0);
+        builder.link(core, CORE_WRITE, writeEntrance, 0);
         Component ramWrite = exit(builder, new GridPoint(155, 58), Rotation.R270, "WR");
         builder.route(new GridPoint(155, 54), new GridPoint(155, 58));
         builder.link(writeEntrance, 0, ramWrite, 0);

@@ -36,17 +36,37 @@ final class Sm83Machine {
     /** The interrupts asked for in the current cycle (the IRQ pins). */
     int interruptsRequested;
 
+    /** The high RAM and IE inside, {@code null} without «RAM alta interna». */
+    Sm83HighRam highRam;
+    /** The address of the first access lost during DMA with «Leer FF», {@link Sm83State#NO_ADDRESS} when none. */
+    int busDuringDmaAddress = Sm83State.NO_ADDRESS;
+
     private final boolean unansweredReadsFF;
+    private final boolean internalHighRam;
+    /** Whether the bus belongs to someone else (DMA) in the current cycle. */
+    private boolean busReleased;
     private Sm83Bus bus;
 
-    Sm83Machine(boolean unansweredReadsFF) {
-        this.unansweredReadsFF = unansweredReadsFF;
+    Sm83Machine(Sm83Options options) {
+        unansweredReadsFF = options.unansweredReadsFF();
+        internalHighRam = options.internalHighRam();
+        resetInside();
     }
 
-    /** A new machine cycle on {@code cycleBus}: no access yet, no interrupt taken. */
-    void beginCycle(Sm83Bus cycleBus, int requests) {
+    /** The high RAM and IE empty (or none) and no lost access: at the start and after every reset. */
+    void resetInside() {
+        highRam = internalHighRam ? Sm83HighRam.empty() : null;
+        busDuringDmaAddress = Sm83State.NO_ADDRESS;
+    }
+
+    /**
+     * A new machine cycle on {@code cycleBus}: no access yet, no interrupt taken. {@code requests} are the interrupts
+     * asked for; with a high RAM inside, IE masks them here. {@code released} says that someone else owns the bus.
+     */
+    void beginCycle(Sm83Bus cycleBus, int requests, boolean released) {
         bus = cycleBus;
-        interruptsRequested = requests;
+        busReleased = released;
+        interruptsRequested = highRam == null ? requests : requests & highRam.interruptEnable();
         lastAccess = Sm83Access.none(lastAccess.address());
         interruptTaken = 0;
     }
@@ -69,6 +89,14 @@ final class Sm83Machine {
      * processor with its problem and ends the cycle here ({@link Sm83ReadFailed}), before anything else changes.
      */
     int read(int address) {
+        if (isInside(address)) {
+            int stored = highRam.at(address);
+            lastAccess = new Sm83Access(address, stored, Sm83Access.Kind.READ, true);
+            return stored;
+        }
+        if (busReleased) {
+            return readDuringDma(address);
+        }
         int value = bus.read(address);
         if (value == Sm83Bus.UNANSWERED && unansweredReadsFF) {
             value = BYTE;
@@ -92,8 +120,37 @@ final class Sm83Machine {
 
     void write(int address, int value) {
         int written = value & BYTE;
-        bus.write(address, written);
-        lastAccess = new Sm83Access(address, written, Sm83Access.Kind.WRITE);
+        lastAccess = new Sm83Access(address, written, Sm83Access.Kind.WRITE, isInside(address));
+        if (lastAccess.inside()) {
+            highRam = highRam.with(address, written);
+        } else if (busReleased) {
+            loseAccessDuringDma(address);
+        } else {
+            bus.write(address, written);
+        }
+    }
+
+    private boolean isInside(int address) {
+        return highRam != null && Sm83HighRam.covers(address)
+                && !(busReleased && address == Sm83HighRam.INTERRUPT_ENABLE_ADDRESS);
+    }
+
+    /** A read that needs the bus while DMA owns it: never made; FF with «Leer FF», else it stops the processor. */
+    private int readDuringDma(int address) {
+        lastAccess = new Sm83Access(address, unansweredReadsFF ? BYTE : 0, Sm83Access.Kind.READ);
+        loseAccessDuringDma(address);
+        return BYTE;
+    }
+
+    /** The access needs the bus during DMA: with «Leer FF» it is lost and kept as a warning, else it stops. */
+    private void loseAccessDuringDma(int address) {
+        if (!unansweredReadsFF) {
+            stopBy(new Sm83Problem(Sm83Problem.Kind.BUS_DURING_DMA, address));
+            throw new Sm83ReadFailed();
+        }
+        if (busDuringDmaAddress == Sm83State.NO_ADDRESS) {
+            busDuringDmaAddress = address;
+        }
     }
 
     /** The byte at the program counter, which moves on. */
@@ -152,7 +209,7 @@ final class Sm83Machine {
                 registers.d, registers.e, registers.h, registers.l, registers.sp, registers.pc);
         Sm83State.Instruction instruction = new Sm83State.Instruction(instructionAddress, opcode, prefixed,
                 cycleInInstruction, cyclesOfInstruction);
-        return new Sm83State(copy, ime, mode, problem, instruction, progress);
+        return new Sm83State(copy, ime, mode, problem, instruction, progress, highRam, busDuringDmaAddress);
     }
 
     void restore(Sm83State state) {
@@ -176,6 +233,8 @@ final class Sm83Machine {
         cycleInInstruction = state.instruction().cycle();
         cyclesOfInstruction = state.instruction().cycles();
         restoreProgress(state.progress());
+        highRam = internalHighRam && state.highRam() == null ? Sm83HighRam.empty() : state.highRam();
+        busDuringDmaAddress = state.busDuringDmaAddress();
     }
 
     private void restoreProgress(Sm83State.Progress progress) {
@@ -189,7 +248,7 @@ final class Sm83Machine {
         interruptTaken = progress.interruptTaken();
     }
 
-    /** Thrown by {@link #read} when the read stopped the processor: the rest of the cycle does not happen. */
+    /** Thrown when an access stopped the processor (a failed read or one during DMA): the cycle ends there. */
     static final class Sm83ReadFailed extends RuntimeException {
 
         private static final long serialVersionUID = 1L;

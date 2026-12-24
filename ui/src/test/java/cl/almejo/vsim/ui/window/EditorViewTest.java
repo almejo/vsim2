@@ -397,6 +397,14 @@ class EditorViewTest {
     }
 
     @Test
+    void configureIsDisabledForAComponentWhoseParametersAreAllHidden() {
+        // the Game Boy sound chip keeps only its listening controls, hidden from Configurar (the user, 2026-12-23)
+        Component sound = place(openDocument, StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of());
+        view.canvas().selection().select(sound.id());
+        assertThat(view.actions().configure().isEnabled()).isFalse();
+    }
+
+    @Test
     void rotateAndDeleteAreCanvasBindingsNotGlobalAccelerators() {
         assertThat(view.actions().delete().getValue(Action.ACCELERATOR_KEY)).isNull();
         assertThat(view.actions().rotateClockwise().getValue(Action.ACCELERATOR_KEY)).isNull();
