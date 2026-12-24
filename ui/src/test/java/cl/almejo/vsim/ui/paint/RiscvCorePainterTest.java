@@ -130,7 +130,8 @@ class RiscvCorePainterTest {
                 assertThat(row.getMaxX()).isLessThanOrEqualTo(608 - 62));
         assertThat(painter.buttonsRow(FULL, Map.of(), 400, 608)).hasValueSatisfying(row ->
                 assertThat(row.getMaxX()).isLessThanOrEqualTo(400));
-        assertThat(painter.buttonsRow(FULL, Map.of(CpuButtonsParameter.SHOW_BUTTONS.name(), false), 608, 400)).isEmpty();
+        assertThat(painter.buttonsRow(FULL, Map.of(CpuButtonsParameter.SHOW_BUTTONS.name(), false), 608, 400))
+                .isEmpty();
         assertThat(painter.stopped(RiscvCoreSamples.after(1, RiscvCoreSamples.ECALL_PROGRAM))).isTrue();
         assertThat(painter.stopped(storing())).isFalse();
     }

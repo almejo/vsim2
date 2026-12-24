@@ -33,7 +33,8 @@ public final class RiscvCoreProblemViews {
             case UNANSWERED_FETCH -> unanswered("instruction fetch", problem);
             case UNANSWERED_LOAD -> unanswered("load", problem);
             case UNANSWERED_ATOMIC -> unanswered("atomic operation", problem);
-            case UNDEFINED_CLOCK -> "The CLK of a RISC-V processor is driven Z or in conflict: it is never a clock edge";
+            case UNDEFINED_CLOCK ->
+                    "The CLK of a RISC-V processor is driven Z or in conflict: it is never a clock edge";
             case UNDEFINED_RESET -> "The RST of a RISC-V processor was not 0 or 1 at the last edge: it did not reset";
             case UNDEFINED_EXTERNAL -> undefinedRequest("EXT");
             case UNDEFINED_TIMER -> undefinedRequest("TMR");

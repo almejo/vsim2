@@ -60,8 +60,8 @@ public final class GameBoyInspectorFaceView extends JComponent {
      * (when it has one), then {@code summary}; the formats are {@code keyPrefix} + «accessibleName» or
      * «accessibleNameLabelled».
      */
-    public static String accessibleName(OpenDocument openDocument, ElementId componentId, String typeId, String keyPrefix,
-                                 String summary) {
+    public static String accessibleName(OpenDocument openDocument, ElementId componentId, String typeId,
+                                        String keyPrefix, String summary) {
         String typeName = Messages.componentName(typeId);
         String label = openDocument.document().component(componentId).map(Component::label).orElse("");
         return label.isBlank() ? Messages.format(keyPrefix + "accessibleName", typeName, summary)
