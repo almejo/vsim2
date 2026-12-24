@@ -25,6 +25,7 @@ import cl.almejo.vsim.core.simulation.FlatPinRef;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.SimulationEngine;
 import cl.almejo.vsim.core.value.Value;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,8 @@ final class CoreComparison {
     private final Map<Register, String> registerNets = new EnumMap<>(Register.class);
     private long cycles;
     private long longestCycle;
+    /** The Java core's state since the last edge, read once: a snapshot goes through every part. */
+    private Sm83State state;
 
     /** Both start with the 64 KB of {@code memory}, everything at zero and PC at 0000. */
     CoreComparison(int[] memory) {
@@ -143,6 +146,7 @@ final class CoreComparison {
         }
         write(core);
         write(parts);
+        state = null;
         driveBoth(Net.CLK, 1);
         long time = settle();
         cycles++;
@@ -163,7 +167,30 @@ final class CoreComparison {
     }
 
     Sm83State state() {
-        return ((GameBoyCoreState) engine.snapshot().componentState(core.box.id().value())).state();
+        if (state == null) {
+            state = ((GameBoyCoreState) engine.snapshot().componentState(core.box.id().value())).state();
+        }
+        return state;
+    }
+
+    /** The Java core's pin {@code net} now; the parts' one is equal whenever a cycle has passed. */
+    long output(Net net) {
+        return output(core, net).bits();
+    }
+
+    /**
+     * Starts again with {@code memory} in both, resetting the two CPUs. The high RAM of the CPU made of parts keeps
+     * what it had, as real ones do: a program that reads it has to write it first ({@link ProgramImage}).
+     */
+    void load(int[] memory) {
+        System.arraycopy(memory, 0, core.memory, 0, memory.length);
+        System.arraycopy(memory, 0, parts.memory, 0, memory.length);
+        cycle(0, false, true);
+    }
+
+    /** Whether everything both CPUs wrote outside is the same. */
+    boolean sameMemories() {
+        return Arrays.equals(core.memory, parts.memory);
     }
 
     /** The most simulation units from an edge to everything quiet, with a memory that answers at once. */
@@ -177,7 +204,7 @@ final class CoreComparison {
     }
 
     private void compareRegisters() {
-        Sm83State state = state();
+        state();
         registerNets.forEach((register, net) -> {
             Value value = engine.netValue(net);
             long actual = register == Register.F ? value.bits() << FLAGS_SHIFT : value.bits();

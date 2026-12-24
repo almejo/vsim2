@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
+import static cl.almejo.vsim.core.bundled.sm83.EdgeValues.edge;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
@@ -25,8 +26,6 @@ class MicrocodeInterpreterTest {
     private static final int LONGEST_INSTRUCTION = 6;
     private static final int PROGRAMS = 1_500;
     private static final int PROGRAM_CYCLES = 400;
-    /** Values where carries, borrows and signs change. */
-    private static final int[] EDGES = {0x00, 0x01, 0x09, 0x0F, 0x10, 0x7F, 0x80, 0x99, 0x9A, 0xF0, 0xFE, 0xFF};
 
     /** 64 KB where A000–BFFF answers nobody. */
     private static final class Memory implements Sm83Bus {
@@ -91,10 +90,6 @@ class MicrocodeInterpreterTest {
         boolean stoppedByProblem() {
             return core.state().mode() == Sm83State.Mode.STOPPED_BY_PROBLEM;
         }
-    }
-
-    private static int edge(Random random) {
-        return random.nextInt(3) == 0 ? random.nextInt(256) : EDGES[random.nextInt(EDGES.length)];
     }
 
     /** Random bytes at FF80–FFFE and in IE. */
