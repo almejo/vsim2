@@ -293,6 +293,11 @@ public sealed interface VisibleState {
 
             /** Every input as it should be. */
             public static final Undefined NONE = new Undefined(false, false, false, false, false);
+
+            /** Whether any input is wrong. */
+            public boolean any() {
+                return clock || reset || external || timer || software;
+            }
         }
 
         public RiscvCoreState {

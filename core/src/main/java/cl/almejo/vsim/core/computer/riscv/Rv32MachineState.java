@@ -31,6 +31,21 @@ public record Rv32MachineState(Mode mode, int mstatus, Interrupts interrupts, Ha
      * @param requested {@code mip}: the pins at the last edge
      */
     public record Interrupts(int enabled, int requested) {
+
+        /** Whether the external interrupt (EXT) is requested. */
+        public boolean externalRequested() {
+            return (requested & Rv32Csrs.EXTERNAL) != 0;
+        }
+
+        /** Whether the timer's interrupt (TMR) is requested. */
+        public boolean timerRequested() {
+            return (requested & Rv32Csrs.TIMER) != 0;
+        }
+
+        /** Whether the software interrupt (SFT) is requested. */
+        public boolean softwareRequested() {
+            return (requested & Rv32Csrs.SOFTWARE) != 0;
+        }
     }
 
     /**

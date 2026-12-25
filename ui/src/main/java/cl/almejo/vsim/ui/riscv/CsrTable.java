@@ -3,9 +3,9 @@ package cl.almejo.vsim.ui.riscv;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.RiscvCoreState;
 import cl.almejo.vsim.core.computer.riscv.Rv32Csr;
-import cl.almejo.vsim.ui.gameboy.RefreshWhileShown;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.RiscvCoreTexts;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -13,6 +13,7 @@ import javax.swing.table.AbstractTableModel;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.function.Supplier;
@@ -25,7 +26,6 @@ final class CsrTable extends JScrollPane {
 
     private static final int VISIBLE_ROWS = 12;
     private static final int REFRESH_MILLISECONDS = 200;
-    private static final String EVENT_PREFIX = "mhpm";
     private static final String NO_VALUE = "—";
 
     private final Model model;
@@ -45,12 +45,8 @@ final class CsrTable extends JScrollPane {
     /** The addresses in the order of the rows. */
     private static List<Integer> addresses() {
         List<Integer> ordered = new ArrayList<>(Rv32Csr.addresses());
-        ordered.sort((first, second) -> Boolean.compare(isEventCounter(first), isEventCounter(second)));
+        ordered.sort(Comparator.comparing(Rv32Csr::isEventCounter));
         return ordered;
-    }
-
-    private static boolean isEventCounter(int address) {
-        return Rv32Csr.name(address).startsWith(EVENT_PREFIX);
     }
 
     private static final class Model extends AbstractTableModel {

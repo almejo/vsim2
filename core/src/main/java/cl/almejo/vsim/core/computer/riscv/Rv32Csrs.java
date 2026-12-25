@@ -18,9 +18,9 @@ final class Rv32Csrs {
     private static final int TW = 1 << 21;
 
     /** Bits of {@code mie} and {@code mip}; each one's number is the cause of its interrupt. */
-    private static final int SOFTWARE = 1 << 3;
-    private static final int TIMER = 1 << 7;
-    private static final int EXTERNAL = 1 << 11;
+    static final int SOFTWARE = 1 << 3;
+    static final int TIMER = 1 << 7;
+    static final int EXTERNAL = 1 << 11;
     private static final int EVERY_INTERRUPT = SOFTWARE | TIMER | EXTERNAL;
     /** An answer of {@link #interruptToTake()}: none. The cause of an interrupt is never 0. */
     static final int NO_INTERRUPT = 0;

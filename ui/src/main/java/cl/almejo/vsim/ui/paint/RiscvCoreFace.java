@@ -71,8 +71,14 @@ final class RiscvCoreFace {
     private static final float NAME_SIZE = 14f;
     private static final float BUS_SIZE = 11f;
     private static final float NEXT_SIZE = 9.5f;
+    /** The instruction in a narrow panel, where it may take two lines. */
+    private static final float NARROW_NAME_SIZE = BUS_SIZE + 1;
+    /** Under the notes of a narrow panel, between the reason's first line and the next, and of the dots and the tag. */
+    private static final double AFTER_NOTES_GAP = 2;
+    private static final double AFTER_HEADLINE_GAP = 4;
+    private static final double DOTS_LIFT = 1;
+    private static final double NARROW_TAG_LIFT = LINE_STEP + 1;
     private static final String COMPRESSED_MARK = "C";
-    private static final String NOTES_SEPARATOR = " · ";
     private static final RiscvCoreState SAMPLE = new RiscvCoreState(new Rv32Core(Rv32Options.defaults()).state(),
             RiscvCoreState.LastClock.NONE, RiscvCoreState.Undefined.NONE);
 
@@ -143,7 +149,7 @@ final class RiscvCoreFace {
         double top = instruction.getMaxY() + PANEL_GAP;
         if (frame.registers()) {
             Rectangle2D registers = RiscvCoreRegisters.area(left, top, width, frame.wide());
-            RiscvCoreRegisters.paint(graphics, registers, shown, scheme);
+            RiscvCoreRegisters.paint(graphics, registers, shown, frame.wide(), scheme);
             top = registers.getMaxY() + PANEL_GAP;
         }
         RiscvCoreStatePanel.paint(graphics, left, top, width, frame.narrow(), shown, scheme);
@@ -155,11 +161,11 @@ final class RiscvCoreFace {
         InstructionContent content = InstructionContent.of(graphics, frame, shown, width);
         Rectangle2D panel = new Rectangle2D.Double(left, frame.instructionTop(), width, content.height());
         PartPanels.panel(graphics, panel, Messages.text("riscvCore.face.instruction"), scheme);
-        warnings(graphics, panel, content, scheme);
-        if (shown.state().problem().isPresent()) {
+        warnings(graphics, panel, content, frame.narrow(), scheme);
+        if (shown.state().isStopped()) {
             stopped(graphics, panel, content, scheme);
         } else {
-            instruction(graphics, panel, content, shown, scheme);
+            instruction(graphics, panel, content, frame.narrow(), shown, scheme);
             busLines(graphics, panel, content, frame, shown, scheme);
         }
         return panel;
@@ -202,7 +208,7 @@ final class RiscvCoreFace {
 
         private static List<String> nameLines(Graphics2D graphics, Frame frame, RiscvCoreState shown, double room) {
             String name = RiscvCoreTexts.name(shown.state());
-            return frame.narrow() ? PartPanels.wrapped(graphics, name, BUS_SIZE + 1, true, room) : List.of(name);
+            return frame.narrow() ? PartPanels.wrapped(graphics, name, NARROW_NAME_SIZE, true, room) : List.of(name);
         }
 
         /** The notes about undefined inputs, as many to a line as fit {@code room}. */
@@ -214,22 +220,7 @@ final class RiscvCoreFace {
             addIf(notes, undefined.external(), "riscvCore.face.externalUndefined");
             addIf(notes, undefined.timer(), "riscvCore.face.timerUndefined");
             addIf(notes, undefined.software(), "riscvCore.face.softwareUndefined");
-            List<String> lines = new ArrayList<>();
-            String current = "";
-            for (String note : notes) {
-                String joined = current.isEmpty() ? note : current + NOTES_SEPARATOR + note;
-                if (!current.isEmpty()
-                        && PartPanels.width(graphics, joined, PartPanels.LETTER_SIZE, false) > room) {
-                    lines.add(current);
-                    current = note;
-                } else {
-                    current = joined;
-                }
-            }
-            if (!current.isEmpty()) {
-                lines.add(current);
-            }
-            return lines;
+            return PartPanels.packed(graphics, notes, room);
         }
 
         private static void addIf(List<String> notes, boolean wrong, String key) {
@@ -262,7 +253,7 @@ final class RiscvCoreFace {
         static Rows narrow(int noteLines, List<String> headline, List<String> name, List<String> access,
                            List<String> next) {
             double notes = PartPanels.TITLE_STRIP + NOTE_ROW;
-            double address = notes + LINE_STEP * noteLines + (noteLines == 0 ? 0 : 2);
+            double address = notes + LINE_STEP * noteLines + (noteLines == 0 ? 0 : AFTER_NOTES_GAP);
             double nameRow = address + ROW_GAP;
             double accessRow = nameRow + NAME_STEP * name.size() + ROW_GAP;
             double nextRow = accessRow + LINE_STEP * access.size() + 1;
@@ -273,9 +264,8 @@ final class RiscvCoreFace {
     }
 
     private static void warnings(Graphics2D graphics, Rectangle2D panel, InstructionContent content,
-                                 ColorScheme scheme) {
+                                 boolean narrow, ColorScheme scheme) {
         Color color = PartPanels.readable(scheme.warning(), scheme);
-        boolean narrow = panel.getWidth() < NARROW_UNDER - 2 * STACKED_SIDE;
         for (int line = 0; line < content.notes().size(); line++) {
             PartPanels.text(graphics, content.notes().get(line),
                     narrow ? panel.getX() + TEXT_LEFT : panel.getMaxX() - TEXT_RIGHT,
@@ -290,16 +280,16 @@ final class RiscvCoreFace {
         double top = panel.getY() + content.rows().address();
         for (int line = 0; line < content.headline().size(); line++) {
             String text = content.headline().get(line);
-            PartPanels.text(graphics, text, panel.getX() + TEXT_LEFT, top + line * LINE_STEP + (line == 0 ? 0 : 4),
+            PartPanels.text(graphics, text, panel.getX() + TEXT_LEFT,
+                    top + line * LINE_STEP + (line == 0 ? 0 : AFTER_HEADLINE_GAP),
                     PartPanels.fitted(graphics, text, line == 0 ? NAME_SIZE : BUS_SIZE, false,
                             panel.getWidth() - TEXT_LEFT - TEXT_RIGHT), red, PainterSupport.ALIGN_LEFT, false);
         }
     }
 
     private static void instruction(Graphics2D graphics, Rectangle2D panel, InstructionContent content,
-                                    RiscvCoreState shown, ColorScheme scheme) {
+                                    boolean narrow, RiscvCoreState shown, ColorScheme scheme) {
         Rv32State.Instruction instruction = shown.state().instruction();
-        boolean narrow = panel.getWidth() < NARROW_UNDER - 2 * STACKED_SIDE;
         int address = instruction.form() == Rv32State.Instruction.Form.NONE ? shown.state().pc()
                 : instruction.address();
         Rows rows = content.rows();
@@ -307,7 +297,7 @@ final class RiscvCoreFace {
                 ADDRESS_SIZE, PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
         int cycles = shown.last().cycles();
         double dotsLeft = panel.getMaxX() - CycleLine.dotsWidth(cycles);
-        CycleLine.dots(graphics, panel.getMaxX() - CycleLine.DOTS_RIGHT, panel.getY() + rows.address() - 1,
+        CycleLine.dots(graphics, panel.getMaxX() - CycleLine.DOTS_RIGHT, panel.getY() + rows.address() - DOTS_LIFT,
                 shown.last().cycle(), cycles, scheme);
         if (instruction.form() == Rv32State.Instruction.Form.COMPRESSED) {
             PartPanels.text(graphics, COMPRESSED_MARK, dotsLeft - COMPRESSED_GAP, panel.getY() + rows.address(),
@@ -319,8 +309,8 @@ final class RiscvCoreFace {
         for (int line = 0; line < content.name().size(); line++) {
             String text = content.name().get(line);
             PartPanels.text(graphics, text, left, panel.getY() + rows.name() + line * NAME_STEP,
-                    PartPanels.fitted(graphics, text, narrow ? BUS_SIZE + 1 : NAME_SIZE, true, room), scheme.text(),
-                    PainterSupport.ALIGN_LEFT, true);
+                    PartPanels.fitted(graphics, text, narrow ? NARROW_NAME_SIZE : NAME_SIZE, true, room),
+                    scheme.text(), PainterSupport.ALIGN_LEFT, true);
         }
     }
 
@@ -333,15 +323,20 @@ final class RiscvCoreFace {
         Rows rows = content.rows();
         double textLeft = panel.getX() + (frame.narrow() ? TEXT_LEFT : BUS_TEXT_LEFT);
         CycleLine.tag(graphics, Messages.text("riscvCore.face.bus"), panel.getX() + CycleLine.TAG_LEFT,
-                panel.getY() + rows.access() - (frame.narrow() ? LINE_STEP + 1 : 0), scheme);
-        Color color = shown.last().taken().map(taken -> switch (taken.kind()) {
+                panel.getY() + rows.access() - (frame.narrow() ? NARROW_TAG_LIFT : 0), scheme);
+        lines(graphics, content.access(), textLeft, panel.getY() + rows.access(), panel, BUS_SIZE,
+                accessColor(shown.last(), scheme));
+        lines(graphics, content.next(), textLeft, panel.getY() + rows.next(), panel, NEXT_SIZE,
+                PartPanels.dim(scheme));
+    }
+
+    /** What the last clock did on the bus has the colour of a read or of a write; nothing is dim. */
+    private static Color accessColor(RiscvCoreState.LastClock last, ColorScheme scheme) {
+        return last.taken().map(taken -> switch (taken.kind()) {
             case READ -> PartPanels.readable(PartPanels.read(scheme), scheme);
             case WRITE -> PartPanels.readable(PartPanels.write(scheme), scheme);
             case NONE -> PartPanels.dim(scheme);
         }).orElse(PartPanels.dim(scheme));
-        lines(graphics, content.access(), textLeft, panel.getY() + rows.access(), panel, BUS_SIZE, color);
-        lines(graphics, content.next(), textLeft, panel.getY() + rows.next(), panel, NEXT_SIZE,
-                PartPanels.dim(scheme));
     }
 
     /** {@code lines}, monospaced, one under the other from {@code top}, each shrunk to the panel if it must. */

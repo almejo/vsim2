@@ -15,6 +15,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoySoundInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoySoundTexts;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 

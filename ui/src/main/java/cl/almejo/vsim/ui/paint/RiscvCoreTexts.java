@@ -9,8 +9,6 @@ import cl.almejo.vsim.core.computer.riscv.Rv32State;
 import cl.almejo.vsim.core.simulation.RiscvCoreProblem;
 import cl.almejo.vsim.ui.i18n.Messages;
 
-import java.util.Locale;
-
 /** The words the «CPU RISC-V» says about what it did and why it stopped, shared by its drawing and its lists. */
 public final class RiscvCoreTexts {
 
@@ -26,14 +24,13 @@ public final class RiscvCoreTexts {
 
     /** An address or a word as 8 hexadecimal digits, capitals: «0000000C». */
     public static String hex(int value) {
-        return String.format(Locale.ROOT, "%0" + WORD_DIGITS + "X", value);
+        return GameBoyCoreTexts.hex(value, WORD_DIGITS);
     }
 
     /** The name of the trap {@code mcauseValue}: of an exception by its number, of an interrupt by its source. */
     static String trapName(int mcauseValue) {
-        String suffix = (mcauseValue & Rv32Cause.INTERRUPT) != 0 ? "i" + (mcauseValue & ~Rv32Cause.INTERRUPT)
-                : Integer.toString(mcauseValue);
-        return Messages.text(TRAP_PREFIX + suffix);
+        String kind = Rv32Cause.isInterrupt(mcauseValue) ? "i" : "";
+        return Messages.text(TRAP_PREFIX + kind + Rv32Cause.number(mcauseValue));
     }
 
     /** The instruction the processor is in: its assembly, «Interrupción: temporizador», or «—» before the first. */
@@ -71,8 +68,8 @@ public final class RiscvCoreTexts {
     /** The bytes written, without the lanes that are not: two digits for each. */
     private static String written(Rv32Access write) {
         int digits = Integer.bitCount(write.mask()) * 2;
-        long value = Integer.toUnsignedLong(write.value()) >>> Integer.numberOfTrailingZeros(write.mask()) * Byte.SIZE;
-        return String.format(Locale.ROOT, "%0" + digits + "X", value);
+        int value = write.value() >>> Integer.numberOfTrailingZeros(write.mask()) * Byte.SIZE;
+        return GameBoyCoreTexts.hex(value, digits);
     }
 
     /** The headline of a stop in the part: «Detenida: ecall en 00000020». */

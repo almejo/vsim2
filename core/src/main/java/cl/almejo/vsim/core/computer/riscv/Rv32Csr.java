@@ -111,6 +111,14 @@ public final class Rv32Csr {
         return IMPLEMENTED;
     }
 
+    /** Whether it is one of the counters of events or what one counts: here they only read 0. */
+    public static boolean isEventCounter(int address) {
+        int counter = address & LAST_EVENT_COUNTER;
+        int group = address - counter;
+        return counter >= FIRST_EVENT_COUNTER
+                && (group == EVENT_COUNTERS || group == EVENT_COUNTERS_HIGH || group == EVENTS);
+    }
+
     /** The official name of the register, or its address in hexadecimal when it has none here. */
     public static String name(int address) {
         String name = NAMES[address];

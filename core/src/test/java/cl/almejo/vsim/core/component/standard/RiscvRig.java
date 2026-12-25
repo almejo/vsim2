@@ -96,6 +96,14 @@ final class RiscvRig {
         engine.advance(SETTLE);
     }
 
+    /** Edits the CPU's parameters while it runs, without letting any time pass. */
+    void change(Map<String, Object> parameters) {
+        FlatComponent changed = new FlatComponent(CPU,
+                registry.require(StandardComponentTypes.RISCV_CORE).specializedFor(parameters), parameters);
+        components.replaceAll(component -> component.id().equals(CPU) ? changed : component);
+        engine.update(new FlatCircuit(components, nets));
+    }
+
     private void addMemories(Setup setup, List<FlatPinRef> clock, List<FlatPinRef> address, List<FlatPinRef> data,
                              List<FlatPinRef> write, List<FlatPinRef> dataOut) {
         String contents = "@0 " + IntStream.of(setup.program()).mapToObj(word -> String.format("%08X", word))

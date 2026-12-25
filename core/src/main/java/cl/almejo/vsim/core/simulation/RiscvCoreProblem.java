@@ -18,10 +18,10 @@ import java.util.Objects;
  * @param trap        the cause of the trap as {@code mcause} says it (see {@link Rv32Cause}), 0 for an input
  */
 public record RiscvCoreProblem(String netId, String componentId, Cause cause, int address, int value, int trap)
-        implements Problem {
+        implements PartProblem {
 
     /** The start of every problem's key. */
-    public static final String PREFIX = "riscv-core:";
+    private static final String PREFIX = "riscv-core:";
 
     /** What is wrong. */
     public enum Cause {
@@ -75,13 +75,9 @@ public record RiscvCoreProblem(String netId, String componentId, Cause cause, in
     }
 
     /** Warnings are only listed; a processor stopped by itself is an error and counts on the red badge. */
+    @Override
     public boolean isWarning() {
         return !cause.stopsTheCore();
-    }
-
-    /** Whether there is an address to say: a stopped processor has one, an undefined input does not. */
-    public boolean hasAddress() {
-        return cause.stopsTheCore();
     }
 
     /** The problem that stopped the processor of part {@code componentId}. */

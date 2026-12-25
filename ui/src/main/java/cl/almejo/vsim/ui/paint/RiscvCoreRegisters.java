@@ -43,13 +43,13 @@ final class RiscvCoreRegisters {
         return wide ? ROW_STEP : STACKED_ROW_STEP;
     }
 
-    static void paint(Graphics2D graphics, Rectangle2D area, RiscvCoreState shown, ColorScheme scheme) {
+    static void paint(Graphics2D graphics, Rectangle2D area, RiscvCoreState shown, boolean wide,
+                      ColorScheme scheme) {
         PartPanels.panel(graphics, area, Messages.text("riscvCore.face.registers"), scheme);
-        boolean wide = area.getHeight() < ROW_TOP + Rv32Registers.COUNT / STACKED_COLUMNS * STACKED_ROW_STEP;
         int columns = columns(wide);
         int perColumn = Rv32Registers.COUNT / columns;
         double cellWidth = (area.getWidth() - 2 * SIDE - (columns - 1) * COLUMN_GAP) / columns;
-        boolean running = shown.state().problem().isEmpty();
+        boolean running = !shown.state().isStopped();
         for (int register = 0; register < Rv32Registers.COUNT; register++) {
             Rectangle2D cell = new Rectangle2D.Double(
                     area.getX() + SIDE + register / perColumn * (cellWidth + COLUMN_GAP),

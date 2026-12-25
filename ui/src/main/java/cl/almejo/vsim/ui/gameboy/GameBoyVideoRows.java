@@ -15,6 +15,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoyVideoFace;
 import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JLabel;

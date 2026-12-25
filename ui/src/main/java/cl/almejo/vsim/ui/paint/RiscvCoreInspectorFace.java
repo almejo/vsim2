@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.paint;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.RiscvCoreState;
 import cl.almejo.vsim.core.computer.riscv.Rv32MachineState;
+import cl.almejo.vsim.core.computer.riscv.Rv32Problem;
 import cl.almejo.vsim.ui.i18n.Messages;
 
 import java.awt.Color;
@@ -61,9 +62,9 @@ public final class RiscvCoreInspectorFace {
     /** The one-line summary of the state, for the accessible name. */
     public static String summary(VisibleState state) {
         RiscvCoreState shown = shownOf(state);
-        if (shown.state().problem().isPresent()) {
-            return RiscvCoreTexts.headline(shown.state().problem().get()) + ", "
-                    + RiscvCoreTexts.reason(shown.state().problem().get());
+        if (shown.state().isStopped()) {
+            Rv32Problem problem = shown.state().problem().orElseThrow();
+            return RiscvCoreTexts.headline(problem) + ", " + RiscvCoreTexts.reason(problem);
         }
         return Messages.format("riscvCore.inspector.state", RiscvCoreTexts.hex(shown.state().pc()),
                 RiscvCoreTexts.name(shown.state()),

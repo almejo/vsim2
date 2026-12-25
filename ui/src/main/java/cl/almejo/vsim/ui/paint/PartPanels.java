@@ -183,7 +183,29 @@ final class PartPanels {
         return lines;
     }
 
-    /** The same, in the monospaced font without bold (the 16-bit values, quieter than the halves). */
+    /**
+     * {@code notes} of a face, in little letters, as many to a line as fit {@code room} with
+     * {@link #NOTES_SEPARATOR} between them; no line without notes.
+     */
+    static List<String> packed(Graphics2D graphics, List<String> notes, double room) {
+        List<String> lines = new ArrayList<>();
+        String current = "";
+        for (String note : notes) {
+            String joined = current.isEmpty() ? note : current + NOTES_SEPARATOR + note;
+            if (!current.isEmpty() && width(graphics, joined, LETTER_SIZE, false) > room) {
+                lines.add(current);
+                current = note;
+            } else {
+                current = joined;
+            }
+        }
+        if (!current.isEmpty()) {
+            lines.add(current);
+        }
+        return lines;
+    }
+
+    /** The same as {@link #text}, in the monospaced font without bold (the 16-bit values, quieter than the halves). */
     static void quietText(Graphics2D graphics, String text, double x, double y, float size, Color color,
                           double alignment) {
         PainterSupport.uprightText(graphics, text, x, y, size, color, PainterSupport.alongLocalX(graphics, alignment),

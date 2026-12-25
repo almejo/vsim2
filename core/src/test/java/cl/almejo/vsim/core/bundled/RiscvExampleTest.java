@@ -89,6 +89,15 @@ class RiscvExampleTest {
     }
 
     @Test
+    void backspaceErasesALetterOfSeveralBytesWhole() {
+        ExampleSimulation simulation = started();
+
+        type(simulation, "Bego\u00F1\u007F\u00F1a\u007F\u007F\n");
+
+        assertThat(screen(simulation)).isEqualTo(GREETING + " Bego\n¡Hola, Bego!\n¿Cómo te llamas?");
+    }
+
+    @Test
     void theNoteSaysHowToRunLinuxAndTheRomDescribesTheComputerToIt() {
         assertThat(RiscvExample.computer().document().labels()).anySatisfy(label -> assertThat(label.text())
                 .contains("https://github.com/cnlohr/mini-rv32ima-images").contains("Importar…").contains("root"));

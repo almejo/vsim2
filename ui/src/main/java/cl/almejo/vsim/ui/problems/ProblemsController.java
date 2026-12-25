@@ -18,11 +18,9 @@ import cl.almejo.vsim.core.simulation.ConnectivityProblem;
 import cl.almejo.vsim.core.simulation.InstancePath;
 import cl.almejo.vsim.core.simulation.LinkedFileProblem;
 import cl.almejo.vsim.core.simulation.ListedProblems;
-import cl.almejo.vsim.core.simulation.Cpu6502Problem;
-import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
+import cl.almejo.vsim.core.simulation.PartProblem;
 import cl.almejo.vsim.core.simulation.Problem;
-import cl.almejo.vsim.core.simulation.RiscvCoreProblem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.simulation.TunnelProblem;
@@ -400,10 +398,10 @@ public final class ProblemsController {
     }
 
     /**
-     * Errors are the short circuits, the width mismatches, the tunnel errors (what the status bar alarms about) and
-     * the state machines' errors and a Núcleo Game Boy stopped by itself; everything else the list holds
-     * is a warning: display, tunnel and machine warnings,
-     * outdated pieces, linked-file problems and the library files that did not load.
+     * Errors are the short circuits, the width mismatches, the tunnel errors (what the status bar alarms about)
+     * and the state machines' errors and a processor stopped by itself; everything else the list holds is a
+     * warning: display, tunnel, machine and part warnings, outdated pieces, linked-file problems and the library
+     * files that did not load.
      */
     static Counts countsOf(List<Problem> problems, int libraryProblems) {
         int errors = 0;
@@ -412,9 +410,7 @@ public final class ProblemsController {
             boolean isError = problem instanceof ShortCircuit || problem instanceof WidthMismatch
                     || problem instanceof TunnelProblem tunnel && !tunnel.isWarning()
                     || problem instanceof MachineProblem machine && !machine.isWarning()
-                    || problem instanceof GameBoyCoreProblem core && !core.isWarning()
-                    || problem instanceof Cpu6502Problem cpu && !cpu.isWarning()
-                    || problem instanceof RiscvCoreProblem processor && !processor.isWarning();
+                    || problem instanceof PartProblem part && !part.isWarning();
             if (isError) {
                 errors++;
             } else {

@@ -125,6 +125,11 @@ public final class RiscvCoreTypes {
         return Boolean.TRUE.equals(parameters.get(SHOW_REGISTERS));
     }
 
+    /** Whether the resolved {@code parameters} show the lines of the bus. */
+    public static boolean showsBus(Map<String, Object> parameters) {
+        return !Boolean.FALSE.equals(parameters.get(SHOW_BUS));
+    }
+
     private static ComponentShape shape(Map<String, Object> parameters) {
         boolean full = showsRegisters(parameters);
         List<Integer> rows = full ? FULL_ROWS : COMPACT_ROWS;

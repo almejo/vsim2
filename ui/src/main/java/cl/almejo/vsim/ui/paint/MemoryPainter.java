@@ -382,17 +382,22 @@ public final class MemoryPainter implements ComponentPainter {
                 titleBar.getWidth() - 2 * TEXT_INSET, FILE_ROW_HEIGHT);
     }
 
-    /**
-     * «cartucho.gb · binario», the name elided with «…» so the whole fits {@code room}; just the name when the format
-     * is not known.
-     */
-    static String fileLineText(Graphics2D graphics, String name, String format, double room) {
-        String formatText = switch (format) {
+    /** «texto» or «binario» for a memory's {@code format}, "" when it does not know how its file was read. */
+    public static String formatName(String format) {
+        return switch (format) {
             case MemoryTypes.SOURCE_FORMAT_BINARY, MemoryTypes.SOURCE_FORMAT_BINARY_BIG_ENDIAN ->
                     Messages.text("memory.face.format.binary");
             case MemoryTypes.SOURCE_FORMAT_TEXT -> Messages.text("memory.face.format.text");
             default -> "";
         };
+    }
+
+    /**
+     * «cartucho.gb · binario», the name elided with «…» so the whole fits {@code room}; just the name when the format
+     * is not known.
+     */
+    static String fileLineText(Graphics2D graphics, String name, String format, double room) {
+        String formatText = formatName(format);
         String suffix = formatText.isEmpty() ? "" : Messages.format("memory.face.file", "", formatText);
         double nameRoom = room - textWidth(graphics, suffix, FILE_SIZE, Font.BOLD);
         String shown = name;

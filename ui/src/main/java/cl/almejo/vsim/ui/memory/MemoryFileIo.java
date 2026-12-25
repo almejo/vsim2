@@ -120,9 +120,7 @@ public final class MemoryFileIo {
         String name = String.valueOf(file.getFileName());
         MemoryFileFormat format = MemoryFormats.forBytes(name, bytes, encoding);
         try {
-            ByteOrder order = encoding == MemoryFileEncoding.BINARY_BIG_ENDIAN ? ByteOrder.BIG_ENDIAN
-                    : ByteOrder.LITTLE_ENDIAN;
-            return new Loaded(format.read(bytes), format, bytes.length, name, order);
+            return new Loaded(format.read(bytes), format, bytes.length, name, encoding.byteOrder());
         } catch (MemoryFileProblem problem) {
             throw new Unreadable(describe(file, problem));
         } catch (RuntimeException exception) {
@@ -146,6 +144,10 @@ public final class MemoryFileIo {
         Object[] arguments = problem.arguments().stream().map(String::valueOf).toArray();
         if (problem.messageKey().equals("memory.file.notText")) {
             return Messages.format("memory.file.notText", file.getFileName());
+        }
+        if (problem.messageKey().equals("memory.file.binaryOverLimit")) {
+            return Messages.format("memory.file.problemNoLine", file.getFileName(),
+                    Messages.format(problem.messageKey(), arguments));
         }
         return Messages.format("memory.file.problem", file.getFileName(), problem.line(),
                 Messages.format(problem.messageKey(), arguments));

@@ -2,10 +2,8 @@ package cl.almejo.vsim.ui.riscv;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
-import cl.almejo.vsim.ui.gameboy.GameBoyInspectorFaceView;
 import cl.almejo.vsim.ui.gameboy.GameBoyLegend;
 import cl.almejo.vsim.ui.gameboy.GameBoyRowSources;
 import cl.almejo.vsim.ui.gameboy.GameBoyWrappedText;
@@ -49,7 +47,8 @@ public final class RiscvCoreRows implements PropertiesPanel.ComponentRows {
             return;
         }
         rows.addSection(Messages.text("riscvCore.inspector.section"));
-        rows.addWide(face(component.id()));
+        rows.addWide(sources.viewOf(component, new GameBoyRowSources.Face(FACE_NAME, RiscvCoreInspectorFace.size(),
+                RiscvCoreInspectorFace::paint, ACCESSIBLE_KEY_PREFIX, RiscvCoreInspectorFace::summary)));
         rows.addWide(GameBoyWrappedText.note("riscvCore.inspector.note"));
         rows.addSection(Messages.text("riscvCore.inspector.csr"));
         rows.addWide(new CsrTable(() -> sources.stateOf(component.id())));
@@ -67,13 +66,5 @@ public final class RiscvCoreRows implements PropertiesPanel.ComponentRows {
             case REQUEST -> "riscvCore.legend.request";
             case STOPPED -> "riscvCore.legend.stopped";
         };
-    }
-
-    private GameBoyInspectorFaceView face(ElementId componentId) {
-        return new GameBoyInspectorFaceView(FACE_NAME, RiscvCoreInspectorFace.size(),
-                painter -> RiscvCoreInspectorFace.paint(painter, sources.stateOf(componentId), sources.colors()),
-                () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
-                        StandardComponentTypes.RISCV_CORE, ACCESSIBLE_KEY_PREFIX,
-                        RiscvCoreInspectorFace.summary(sources.stateOf(componentId))));
     }
 }

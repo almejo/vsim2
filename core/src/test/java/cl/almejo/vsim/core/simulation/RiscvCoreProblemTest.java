@@ -15,6 +15,5 @@ class RiscvCoreProblemTest {
         assertThat(stop.netId()).isEqualTo("riscv-core:c1:TRAP_WITHOUT_HANDLER");
         assertThat(stop.isWarning()).isFalse();
         assertThat(warning.isWarning()).isTrue();
-        assertThat(warning.hasAddress()).isFalse();
     }
 }

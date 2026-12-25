@@ -1,4 +1,4 @@
-package cl.almejo.vsim.ui.gameboy;
+package cl.almejo.vsim.ui.panels;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;

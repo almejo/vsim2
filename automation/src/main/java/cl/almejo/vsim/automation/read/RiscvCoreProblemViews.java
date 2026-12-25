@@ -1,6 +1,7 @@
 package cl.almejo.vsim.automation.read;
 
 import cl.almejo.vsim.core.component.standard.RiscvCoreTypes;
+import cl.almejo.vsim.core.computer.riscv.Rv32Cause;
 import cl.almejo.vsim.core.simulation.RiscvCoreProblem;
 
 /**
@@ -11,11 +12,13 @@ public final class RiscvCoreProblemViews {
 
     private static final String RESET_AGAIN = "; a reset (RST = 1 at a clock edge) starts it again";
 
+    private static final String KIND_PREFIX = "RISCV_";
+
     private RiscvCoreProblemViews() {
     }
 
     static String kindOf(RiscvCoreProblem problem) {
-        return "RISCV_" + problem.cause().name();
+        return KIND_PREFIX + problem.cause().name();
     }
 
     static ProblemView view(ReadSource source, RiscvCoreProblem problem) {
@@ -54,7 +57,7 @@ public final class RiscvCoreProblemViews {
     }
 
     private static String mcause(int cause) {
-        return (cause < 0 ? "interrupt " : "") + (cause & Integer.MAX_VALUE);
+        return (Rv32Cause.isInterrupt(cause) ? "interrupt " : "") + Rv32Cause.number(cause);
     }
 
     private static String hex(int value) {

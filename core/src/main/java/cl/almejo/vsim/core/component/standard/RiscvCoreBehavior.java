@@ -6,10 +6,12 @@ import cl.almejo.vsim.core.component.BehaviorState;
 import cl.almejo.vsim.core.component.ClockStep;
 import cl.almejo.vsim.core.component.InstructionProgress;
 import cl.almejo.vsim.core.component.VisibleState;
+import cl.almejo.vsim.core.component.VisibleState.RiscvCoreState.Undefined;
 import cl.almejo.vsim.core.computer.riscv.Rv32Access;
 import cl.almejo.vsim.core.computer.riscv.Rv32Bus;
 import cl.almejo.vsim.core.computer.riscv.Rv32Core;
 import cl.almejo.vsim.core.computer.riscv.Rv32Inputs;
+import cl.almejo.vsim.core.computer.riscv.Rv32Options;
 import cl.almejo.vsim.core.computer.riscv.Rv32Problem;
 import cl.almejo.vsim.core.computer.riscv.Rv32State;
 import cl.almejo.vsim.core.simulation.ProblemSource;
@@ -29,7 +31,8 @@ import java.util.Optional;
  * <p>After an edge the part puts A, DO, RD, WR and HALT of the cycle that is about to run; at the next edge it takes
  * DI. So a RAM on the same clock works whether it writes on the rising edge (it sees at the edge the pins of the cycle
  * before) or on the falling one (it writes in the middle of the cycle). One without a clock writes all the time WR is
- * on, so WR goes off first, then A and DO change, and only then WR goes on again: one unit apart each.
+ * on, so WR goes off first, then A and DO change, and only then WR goes on again: one unit apart each. A gate between A
+ * and the chip select of such a RAM is one unit late too, so it may still take a store meant for something else.
  *
  * <p>RST = 1 at an edge resets the processor, and while RST = 1 RD and WR are 0. Unconnected RST and interrupts count
  * as 0; one that is not a 0 or a 1 changes nothing and is shown as a problem, as is a CLK driven Z or in conflict
@@ -51,6 +54,7 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     static final int READ = 8;
     static final int WRITE = 9;
     static final int HALT = 10;
+    private static final int PIN_COUNT = 11;
 
     /** WR goes off this many units after the edge: a RAM on the same clock still sees the old one at it. */
     private static final long WRITE_OFF_DELAY = 1;
@@ -59,19 +63,20 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     /** WR goes on when A and DO are there already. */
     private static final long WRITE_ON_DELAY = 3;
     private static final Value NO_BYTES = Value.of(RiscvCoreTypes.WRITE_WIDTH, 0);
-    private static final int UNDEFINED = -1;
     private static final int LANES = 4;
     private static final int LANE_BITS = 0xFF;
-    private static final int LONG_CYCLES = 2;
-    private static final int ATOMIC_CYCLES = 3;
-    private static final long STATE_BYTES = 800;
+    private static final long STATE_BYTES = 1_000;
 
+    private final Rv32Options options;
     private final Rv32Core core;
     private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.RISING);
     private final DataBus bus = new DataBus();
     /** One for each way the three requests can be, so that an edge allocates none. */
     private final Rv32Inputs[] inputs = everyInput();
 
+    private final EdgeOutputs outputs = new EdgeOutputs(PIN_COUNT);
+    /** The part goes on from the one it replaces ({@link #adoptStateFrom}): it does not start again. */
+    private boolean adopted;
     /** The access the last edge took the answer of (null before the first one, after a reset and once stopped). */
     private Rv32Access taken;
     /** The word DI gave at that edge, and whether any byte the processor needed was missing. */
@@ -84,15 +89,12 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     private boolean permissionChanged;
     private long begun;
     private boolean beganAtLastEdge;
-    private boolean clockUndefined;
-    private boolean resetUndefined;
-    private boolean externalUndefined;
-    private boolean timerUndefined;
-    private boolean softwareUndefined;
+    private Undefined undefined = Undefined.NONE;
     private VisibleState visibleState;
 
     RiscvCoreBehavior(Map<String, Object> parameters) {
-        core = new Rv32Core(RiscvCoreTypes.options(parameters));
+        options = RiscvCoreTypes.options(parameters);
+        core = new Rv32Core(options);
     }
 
     private static Rv32Inputs[] everyInput() {
@@ -105,11 +107,51 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
 
     @Override
     public void initialize(BehaviorContext context) {
-        edge.start(context.input(CLOCK));
-        clockUndefined = isUndefinedClock(context, context.input(CLOCK));
-        driveCycle(context, 0);
-        driveRead(context, 0);
-        context.drive(WRITE, NO_BYTES, 0);
+        if (!adopted) {
+            edge.start(context.input(CLOCK));
+            undefined = withClock(GameBoyBusPins.isUndefinedClock(context, CLOCK));
+        }
+        driveSince(context, adopted ? outputs.sinceEdge(context) : WRITE_ON_DELAY);
+        adopted = false;
+    }
+
+    /**
+     * «Mostrar registros» changes the part's size and nothing of what it does: the processor goes on where it was. With
+     * another start address or another «Lectura sin respuesta» it is another processor, and starts again.
+     */
+    @Override
+    public void adoptStateFrom(Behavior previous) {
+        if (previous instanceof RiscvCoreBehavior processor && processor.options.equals(options)) {
+            restoreState(processor.saveState());
+            adopted = true;
+        }
+    }
+
+    /**
+     * Every output when the last edge was {@code sinceEdge} units ago: what that edge had still on its way arrives when
+     * it would have, and until then the pins have what they had.
+     */
+    private void driveSince(BehaviorContext context, long sinceEdge) {
+        if (sinceEdge < OUTPUT_DELAY) {
+            outputs.putBack(context, ADDRESS);
+            outputs.putBack(context, DATA_OUT);
+            outputs.putBack(context, HALT);
+            outputs.putBack(context, READ);
+        }
+        if (sinceEdge < WRITE_OFF_DELAY) {
+            outputs.putBack(context, WRITE);
+        }
+        long outputDelay = Math.max(0, OUTPUT_DELAY - sinceEdge);
+        driveCycle(context, outputDelay);
+        driveRead(context, outputDelay);
+        if (sinceEdge < WRITE_ON_DELAY) {
+            outputs.drive(context, WRITE, NO_BYTES, Math.max(0, WRITE_OFF_DELAY - sinceEdge));
+        }
+        outputs.drive(context, WRITE, bytesWritten(context), Math.max(0, WRITE_ON_DELAY - sinceEdge));
+    }
+
+    private Undefined withClock(boolean clock) {
+        return new Undefined(clock, undefined.reset(), undefined.external(), undefined.timer(), undefined.software());
     }
 
     /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
@@ -128,9 +170,9 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
             return;
         }
         Value clock = context.input(CLOCK);
-        boolean undefined = isUndefinedClock(context, clock);
-        if (undefined != clockUndefined) {
-            clockUndefined = undefined;
+        boolean clockUndefined = GameBoyBusPins.isUndefinedClock(context, CLOCK);
+        if (clockUndefined != undefined.clock()) {
+            undefined = withClock(clockUndefined);
             visibleState = null;
         }
         if (edge.step(clock)) {
@@ -138,19 +180,13 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         }
     }
 
-    private static boolean isUndefinedClock(BehaviorContext context, Value clock) {
-        return !clock.isFullyDefined() && context.isDriven(CLOCK);
-    }
-
     private void atEdge(BehaviorContext context) {
-        int reset = bit(context, RESET);
-        int external = bit(context, EXTERNAL);
-        int timer = bit(context, TIMER);
-        int software = bit(context, SOFTWARE);
-        resetUndefined = reset == UNDEFINED;
-        externalUndefined = external == UNDEFINED;
-        timerUndefined = timer == UNDEFINED;
-        softwareUndefined = software == UNDEFINED;
+        outputs.beginEdge(context);
+        int reset = GameBoyBusPins.bit(context, RESET);
+        int external = GameBoyBusPins.bit(context, EXTERNAL);
+        int timer = GameBoyBusPins.bit(context, TIMER);
+        int software = GameBoyBusPins.bit(context, SOFTWARE);
+        noteUndefined(reset, external, timer, software);
         int counter = core.pc();
         boolean permission = core.interruptsAllowed();
         if (reset == 1) {
@@ -165,6 +201,16 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         driveCycle(context, OUTPUT_DELAY);
         driveRead(context, OUTPUT_DELAY);
         driveWrite(context);
+    }
+
+    /** Notes which of the inputs read at an edge are not a 0 or a 1; a new record only when that changes. */
+    private void noteUndefined(int reset, int external, int timer, int software) {
+        boolean anyUndefined = (reset | external | timer | software) < 0;
+        if (anyUndefined || undefined.any()) {
+            undefined = new Undefined(undefined.clock(), reset == GameBoyBusPins.UNDEFINED,
+                    external == GameBoyBusPins.UNDEFINED, timer == GameBoyBusPins.UNDEFINED,
+                    software == GameBoyBusPins.UNDEFINED);
+        }
     }
 
     private static int isOne(int bit) {
@@ -204,11 +250,7 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         if (beganAtLastEdge) {
             begun++;
             cycle = 1;
-            cycles = switch (core.stage()) {
-                case LOAD, STORE -> LONG_CYCLES;
-                case MODIFY -> ATOMIC_CYCLES;
-                case FETCH, WAITING, STOPPED -> 1;
-            };
+            cycles = core.clocksOfBegunInstruction();
         } else if (cycle < cycles) {
             cycle++;
         } else {
@@ -225,9 +267,13 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     /** A, DO and HALT of the cycle that is about to run. */
     private void driveCycle(BehaviorContext context, long delay) {
         Rv32Access access = core.access();
-        context.drive(ADDRESS, Value.of(RiscvCoreTypes.WORD_WIDTH, Integer.toUnsignedLong(access.address())), delay);
-        context.drive(DATA_OUT, Value.of(RiscvCoreTypes.WORD_WIDTH, Integer.toUnsignedLong(access.value())), delay);
-        context.drive(HALT, Value.of(core.isWaiting()), delay);
+        outputs.drive(context, ADDRESS, word(access.address()), delay);
+        outputs.drive(context, DATA_OUT, word(access.value()), delay);
+        outputs.drive(context, HALT, Value.of(core.isWaiting()), delay);
+    }
+
+    private static Value word(int bits) {
+        return Value.of(RiscvCoreTypes.WORD_WIDTH, Integer.toUnsignedLong(bits));
     }
 
     /**
@@ -236,7 +282,7 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
      */
     private void driveRead(BehaviorContext context, long delay) {
         boolean reading = core.access().kind() == Rv32Access.Kind.READ;
-        context.drive(READ, Value.of(reading && bit(context, RESET) != 1), delay);
+        outputs.drive(context, READ, Value.of(reading && !isReset(context)), delay);
     }
 
     /**
@@ -245,23 +291,24 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
      * told off at the instants it could arrive.
      */
     private void driveWrite(BehaviorContext context) {
-        Rv32Access access = core.access();
-        context.drive(WRITE, NO_BYTES, WRITE_OFF_DELAY);
-        if (bit(context, RESET) == 1) {
-            context.drive(WRITE, NO_BYTES, OUTPUT_DELAY);
-            context.drive(WRITE, NO_BYTES, WRITE_ON_DELAY);
-        } else if (access.kind() == Rv32Access.Kind.WRITE) {
-            context.drive(WRITE, Value.of(RiscvCoreTypes.WRITE_WIDTH, access.mask()), WRITE_ON_DELAY);
+        outputs.drive(context, WRITE, NO_BYTES, WRITE_OFF_DELAY);
+        if (isReset(context)) {
+            outputs.drive(context, WRITE, NO_BYTES, OUTPUT_DELAY);
+            outputs.drive(context, WRITE, NO_BYTES, WRITE_ON_DELAY);
+        } else if (core.access().kind() == Rv32Access.Kind.WRITE) {
+            outputs.drive(context, WRITE, bytesWritten(context), WRITE_ON_DELAY);
         }
     }
 
-    /** A 1-bit input as 0 or 1: unconnected counts as 0, a driven Z or a conflict is {@link #UNDEFINED}. */
-    private static int bit(BehaviorContext context, int pinIndex) {
-        Value value = context.input(pinIndex);
-        if (value.isFullyDefined()) {
-            return (int) value.bits();
-        }
-        return value.isFullyHighImpedance() && !context.isDriven(pinIndex) ? 0 : UNDEFINED;
+    /** What WR ends at in this cycle: a bit for each byte the access writes, none while RST is 1. */
+    private Value bytesWritten(BehaviorContext context) {
+        Rv32Access access = core.access();
+        return access.kind() == Rv32Access.Kind.WRITE && !isReset(context)
+                ? Value.of(RiscvCoreTypes.WRITE_WIDTH, access.mask()) : NO_BYTES;
+    }
+
+    private static boolean isReset(BehaviorContext context) {
+        return GameBoyBusPins.bit(context, RESET) == 1;
     }
 
     /**
@@ -295,7 +342,7 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     record State(Rv32State core, Value previousClock, Rv32Access taken, int takenWord, boolean takenUndefined,
                  int cycle, int cycles, boolean counterChanged, boolean permissionChanged, long begun,
-                 boolean beganAtLastEdge, Inputs undefined) implements BehaviorState {
+                 boolean beganAtLastEdge, Undefined undefined, EdgeOutputs.Snapshot outputs) implements BehaviorState {
 
         @Override
         public long estimatedBytes() {
@@ -303,18 +350,10 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         }
     }
 
-    /** Which inputs are not a 0 or a 1. */
-    record Inputs(boolean clock, boolean reset, boolean external, boolean timer, boolean software) {
-    }
-
-    private Inputs undefinedInputs() {
-        return new Inputs(clockUndefined, resetUndefined, externalUndefined, timerUndefined, softwareUndefined);
-    }
-
     @Override
     public BehaviorState saveState() {
         return new State(core.state(), edge.previousClock(), taken, takenWord, takenUndefined, cycle, cycles,
-                counterChanged, permissionChanged, begun, beganAtLastEdge, undefinedInputs());
+                counterChanged, permissionChanged, begun, beganAtLastEdge, undefined, outputs.save());
     }
 
     @Override
@@ -331,11 +370,8 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         permissionChanged = state.permissionChanged();
         begun = state.begun();
         beganAtLastEdge = state.beganAtLastEdge();
-        clockUndefined = state.undefined().clock();
-        resetUndefined = state.undefined().reset();
-        externalUndefined = state.undefined().external();
-        timerUndefined = state.undefined().timer();
-        softwareUndefined = state.undefined().software();
+        undefined = state.undefined();
+        outputs.restore(state.outputs());
         visibleState = null;
     }
 
@@ -345,9 +381,7 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         if (shown == null) {
             shown = new VisibleState.RiscvCoreState(core.state(),
                     new VisibleState.RiscvCoreState.LastClock(Optional.ofNullable(taken), takenWord, takenUndefined,
-                            cycle, cycles, counterChanged, permissionChanged),
-                    new VisibleState.RiscvCoreState.Undefined(clockUndefined, resetUndefined, externalUndefined,
-                            timerUndefined, softwareUndefined));
+                            cycle, cycles, counterChanged, permissionChanged), undefined);
             visibleState = shown;
         }
         return shown;
@@ -362,11 +396,11 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
         Objects.requireNonNull(componentId, "componentId");
         List<RiscvCoreProblem> problems = new ArrayList<>();
         core.problem().ifPresent(problem -> problems.add(stoppedBy(componentId, problem)));
-        addIf(problems, clockUndefined, componentId, RiscvCoreProblem.Cause.UNDEFINED_CLOCK);
-        addIf(problems, resetUndefined, componentId, RiscvCoreProblem.Cause.UNDEFINED_RESET);
-        addIf(problems, externalUndefined, componentId, RiscvCoreProblem.Cause.UNDEFINED_EXTERNAL);
-        addIf(problems, timerUndefined, componentId, RiscvCoreProblem.Cause.UNDEFINED_TIMER);
-        addIf(problems, softwareUndefined, componentId, RiscvCoreProblem.Cause.UNDEFINED_SOFTWARE);
+        addIf(problems, undefined.clock(), componentId, RiscvCoreProblem.Cause.UNDEFINED_CLOCK);
+        addIf(problems, undefined.reset(), componentId, RiscvCoreProblem.Cause.UNDEFINED_RESET);
+        addIf(problems, undefined.external(), componentId, RiscvCoreProblem.Cause.UNDEFINED_EXTERNAL);
+        addIf(problems, undefined.timer(), componentId, RiscvCoreProblem.Cause.UNDEFINED_TIMER);
+        addIf(problems, undefined.software(), componentId, RiscvCoreProblem.Cause.UNDEFINED_SOFTWARE);
         return problems;
     }
 

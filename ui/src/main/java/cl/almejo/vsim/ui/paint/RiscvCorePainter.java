@@ -34,7 +34,7 @@ public final class RiscvCorePainter implements CpuButtonsPainter {
 
     @Override
     public boolean stopped(VisibleState state) {
-        return state instanceof RiscvCoreState core && core.state().problem().isPresent();
+        return state instanceof RiscvCoreState core && core.state().isStopped();
     }
 
     @Override
@@ -42,14 +42,14 @@ public final class RiscvCorePainter implements CpuButtonsPainter {
                       ColorScheme scheme, CpuButtonsFace.Look look) {
         Map<String, Object> resolved = type.resolveParameters(parameters);
         RiscvCoreState shown = state instanceof RiscvCoreState core ? core : RiscvCoreFace.sample();
-        PartBody.paint(graphics, type, shown.state().problem().isPresent(), scheme,
+        PartBody.paint(graphics, type, shown.state().isStopped(), scheme,
                 face -> paintFace(face, type, resolved, shown, scheme, look));
     }
 
     private void paintFace(PartBody.Face face, ComponentType type, Map<String, Object> resolved, RiscvCoreState shown,
                            ColorScheme scheme, CpuButtonsFace.Look look) {
         RiscvCoreFace.Frame frame = new RiscvCoreFace.Frame(face.frame().width(), face.frame().height(),
-                RiscvCoreTypes.showsRegisters(resolved), !Boolean.FALSE.equals(resolved.get(RiscvCoreTypes.SHOW_BUS)),
+                RiscvCoreTypes.showsRegisters(resolved), RiscvCoreTypes.showsBus(resolved),
                 CpuButtonsFace.shown(resolved));
         RiscvCoreFace.paint(face.graphics(), Messages.componentName(type.id()), frame, shown, scheme);
         buttonsRow(type, resolved, frame.width(), frame.height())

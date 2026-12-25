@@ -11,9 +11,12 @@ import java.util.Locale;
 public final class BinaryMemoryFormat implements MemoryFileFormat {
 
     public static final String ID = "binary";
+    /** The longest file VSim reads, whatever the memory. */
+    public static final int MAXIMUM_BYTES = VsimMemoryFormat.MAXIMUM_WORDS;
     private static final List<String> EXTENSIONS = List.of(".gb", ".bin", ".rom");
     private static final int BYTE_WIDTH = 8;
     private static final int BYTE_MASK = 0xFF;
+    private static final int BYTES_PER_MEGABYTE = 1 << 20;
 
     @Override
     public String id() {
@@ -53,9 +56,9 @@ public final class BinaryMemoryFormat implements MemoryFileFormat {
 
     @Override
     public MemoryFile read(byte[] bytes) throws MemoryFileProblem {
-        if (bytes.length > VsimMemoryFormat.MAXIMUM_WORDS) {
-            throw new MemoryFileProblem(1, "memory.file.binaryTooLarge",
-                    List.of(bytes.length, (long) VsimMemoryFormat.MAXIMUM_WORDS, BYTE_WIDTH));
+        if (bytes.length > MAXIMUM_BYTES) {
+            throw new MemoryFileProblem(1, "memory.file.binaryOverLimit",
+                    List.of(bytes.length, MAXIMUM_BYTES / BYTES_PER_MEGABYTE));
         }
         MutableMemoryContents contents = new MutableMemoryContents();
         for (int address = 0; address < bytes.length; address++) {

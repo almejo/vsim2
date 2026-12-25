@@ -28,12 +28,13 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Follows the linked files of one open document (memory spec §8.2): {@link #poll()} (every second, when a window gets
- * the focus, or by hand in tests) looks at each linked memory's file, and when it changed (and stayed the same for a
- * second poll) reads it and applies its
- * words as one undo step «Recargar contenido» — the same as any edit while simulating: that memory starts again
- * with the new program. A file that is missing or cannot be read is a problem of the part ({@link #problem}); the
- * circuit keeps simulating with the copy it saved. Nothing is ever written to the file. EDT only.
+ * Follows the linked files of one open document (memory spec §8.2): {@link #poll()} (every second, when a window
+ * gets the focus, or by hand in tests) looks at each linked memory's file, and when it changed (and stayed the same
+ * for a second poll) reads it and applies its words as one undo step «Recargar contenido» — the same as any edit
+ * while simulating: that memory starts again with the new program. A memory that got another width or size is read
+ * again too, as a binary file's bytes are grouped by its width. A file that is missing or cannot be read is a
+ * problem of the part ({@link #problem}); the circuit keeps simulating with the copy it saved. Nothing is ever
+ * written to the file. EDT only.
  */
 public final class LinkedMemoryWatcher {
 
@@ -45,6 +46,8 @@ public final class LinkedMemoryWatcher {
 
     private final OpenDocument document;
     private final Map<ElementId, Fingerprint> seen = new HashMap<>();
+    /** The words and the width each memory had when its file was read: with others, a binary's bytes go elsewhere. */
+    private final Map<ElementId, MemoryTypes.Capacity> readInto = new HashMap<>();
     /**
      * A file that changed since it was read, waiting for a second poll that finds it the same (a save in two writes).
      */
@@ -71,6 +74,7 @@ public final class LinkedMemoryWatcher {
             }
         }
         seen.keySet().retainAll(linked);
+        readInto.keySet().retainAll(linked);
         settling.keySet().retainAll(linked);
         problems.keySet().retainAll(linked);
         if (!problems.equals(before)) {
@@ -119,18 +123,21 @@ public final class LinkedMemoryWatcher {
             problems.put(id, new LinkedFileProblem(id.value(), shown, LinkedFileProblem.Kind.MISSING, ""));
             return;
         }
-        if (now.get().equals(seen.get(id))) {
+        MemoryTypes.Capacity capacity = capacityOf(component);
+        boolean sameFile = now.get().equals(seen.get(id));
+        if (sameFile && capacity.equals(readInto.get(id))) {
             settling.remove(id);
             return;
         }
         // A file read before is read again only once two polls in a row find it the same: an editor that saves in
         // two writes (truncate, then write) must not be read half done.
-        if (seen.containsKey(id) && !now.get().equals(settling.get(id))) {
+        if (seen.containsKey(id) && !sameFile && !now.get().equals(settling.get(id))) {
             settling.put(id, now.get());
             return;
         }
         settling.remove(id);
         seen.put(id, now.get());
+        readInto.put(id, capacity);
         try {
             MemoryFileIo.Loaded read = MemoryFileIo.load(file, encodingOf(component))
                     .forMemory(component, document.registry().typeOf(component));
@@ -146,6 +153,11 @@ public final class LinkedMemoryWatcher {
             problems.put(id, new LinkedFileProblem(id.value(), shown, LinkedFileProblem.Kind.UNREADABLE,
                     problem.detail()));
         }
+    }
+
+    private MemoryTypes.Capacity capacityOf(Component component) {
+        return MemoryTypes.capacityOf(component.typeId(),
+                document.registry().typeOf(component).resolveParameters(component.parameters()));
     }
 
     /** A file is read the way it was when it was linked, so a binary one stays binary and a text one text. */

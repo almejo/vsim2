@@ -311,7 +311,8 @@ public final class RiscvExample {
                 + "10000000  Consola: una UART 16550, un registro en cada palabra\n"
                 + "11000000  Temporizador: aviso por programa; 11004000 alarma; 1100BFF8 tiempo\n"
                 + "80000000  RAM\n\n"
-                + "El tiempo sube uno cada 16 ciclos; cuando llega a la alarma, TMR interrumpe a la CPU.");
+                + "El tiempo sube uno cada 16 ciclos; cuando llega a la alarma, TMR interrumpe a la CPU.\n"
+                + "Cuenta en 32 bits: a las 4,8 horas del reloj de Linux vuelve a 0 y hay que reiniciar.");
         builder.text(100, 190, "Programa (ensamblado a mano; está en la RAM):\n" + RiscvExampleProgram.SOURCE);
     }
 }

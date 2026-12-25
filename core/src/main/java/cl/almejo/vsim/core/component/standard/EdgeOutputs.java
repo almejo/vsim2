@@ -8,9 +8,10 @@ import java.util.List;
 
 /**
  * What a clocked part has put on its pins, for the part that takes its place while the simulation goes on. The outputs
- * move one unit after the edge. A part replaced at the very instant of an edge leaves them on their way, and the new
+ * move a little after the edge. A part replaced at the very instant of an edge leaves them on their way, and the new
  * one must not put them out early: a memory that answers at that edge would see them too soon. So this remembers what
- * the pins had before the last edge, and {@link #putBackAtTheEdge} shows it again.
+ * the pins had before the last edge, and {@link #putBackAtTheEdge} (or {@link #putBack}, for a part whose outputs move
+ * at different times) shows it again.
  *
  * <p>Belongs to the simulation thread.
  */
@@ -50,11 +51,21 @@ final class EdgeOutputs {
             return false;
         }
         for (int pinIndex = 0; pinIndex < beforeEdge.length; pinIndex++) {
-            if (beforeEdge[pinIndex] != null) {
-                context.drive(pinIndex, beforeEdge[pinIndex], 0);
-            }
+            putBack(context, pinIndex);
         }
         return true;
+    }
+
+    /** How long ago the last edge was; a very long time when there was none. */
+    long sinceEdge(BehaviorContext context) {
+        return context.now() - edgeTime;
+    }
+
+    /** Puts on {@code pinIndex}, at once, what it had before the last edge; nothing for a pin never given anything. */
+    void putBack(BehaviorContext context, int pinIndex) {
+        if (beforeEdge[pinIndex] != null) {
+            context.drive(pinIndex, beforeEdge[pinIndex], 0);
+        }
     }
 
     /** Everything it remembers; the lists may hold nulls, for the inputs. */

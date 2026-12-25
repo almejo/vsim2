@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.io.CircuitFormat;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.core.memory.BinaryMemoryFormat;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.memory.MemoryFileEncoding;
 import cl.almejo.vsim.ui.app.AppPreferences;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -186,6 +188,57 @@ class MemoryBinaryFilesTest {
         assertThat(contents.word(0)).isEqualTo(9);
         assertThat(contents.word(3)).isEqualTo(6);
         assertThat(watcher.problem(rom.id())).isEmpty();
+    }
+
+    private void change(Component component, Map<String, Object> changes) {
+        document.execute(MemoryLinks.changing(document, current(component), changes, "command.reloadMemory"));
+    }
+
+    @Test
+    void aLinkedBinaryIsGroupedAgainAtOnceWhenItsMemoryGetsAnotherWidth() throws IOException {
+        Component rom = rom("16", 8);
+        links.link(document, rom.id(), write("Image", new byte[]{0x13, 5, 0, 0, 7, 1}));
+        LinkedMemoryWatcher watcher = new LinkedMemoryWatcher(document);
+        watcher.poll();
+
+        change(rom, Map.of(MemoryTypes.WIDTH, 32));
+        watcher.poll();
+
+        assertThat(word(rom, 0)).isEqualTo(0x513);
+        assertThat(word(rom, 1)).isEqualTo(0x107);
+        long changes = document.changeCount();
+        watcher.poll();
+        assertThat(document.changeCount()).as("read once").isEqualTo(changes);
+    }
+
+    @Test
+    void aLinkedBinaryThatNoLongerFitsIsAProblemUntilItsMemoryGrowsAgain() throws IOException {
+        Component rom = rom("16", 8);
+        links.link(document, rom.id(), write("cartucho.gb", bytes(12)));
+        LinkedMemoryWatcher watcher = new LinkedMemoryWatcher(document);
+        watcher.poll();
+
+        change(rom, Map.of(MemoryTypes.WORDS, "8"));
+        watcher.poll();
+        assertThat(watcher.problem(rom.id())).hasValueSatisfying(text -> assertThat(text).contains("12"));
+
+        change(rom, Map.of(MemoryTypes.WORDS, "16"));
+        watcher.poll();
+        assertThat(watcher.problem(rom.id())).isEmpty();
+    }
+
+    @Test
+    void aBinaryFileOfMoreThan32MegabytesSaysTheLimitWhateverTheMemory() throws IOException {
+        Component rom = rom("16", 32);
+        Path file = folder.resolve("Image");
+        try (RandomAccessFile sparse = new RandomAccessFile(file.toFile(), "rw")) {
+            sparse.setLength(BinaryMemoryFormat.MAXIMUM_BYTES + 1L);
+        }
+
+        Optional<String> refusal = links.link(document, rom.id(), file);
+
+        assertThat(refusal).hasValueSatisfying(text -> assertThat(text).contains("Image").contains("32 MB")
+                .doesNotContain("línea"));
     }
 
     @Test

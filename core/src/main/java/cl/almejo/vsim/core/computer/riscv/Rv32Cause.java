@@ -20,4 +20,14 @@ public final class Rv32Cause {
 
     private Rv32Cause() {
     }
+
+    /** Whether {@code cause}, as {@code mcause} holds it, is an interrupt and not an exception. */
+    public static boolean isInterrupt(int cause) {
+        return (cause & INTERRUPT) != 0;
+    }
+
+    /** The number of {@code cause} without the bit that tells an interrupt. */
+    public static int number(int cause) {
+        return cause & ~INTERRUPT;
+    }
 }

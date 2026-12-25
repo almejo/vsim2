@@ -6,7 +6,6 @@ import cl.almejo.vsim.core.computer.riscv.Rv32Bus;
 import cl.almejo.vsim.core.computer.riscv.Rv32Core;
 import cl.almejo.vsim.core.computer.riscv.Rv32Inputs;
 import cl.almejo.vsim.core.computer.riscv.Rv32Options;
-import cl.almejo.vsim.core.computer.riscv.Rv32State;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,8 +52,7 @@ public final class RiscvCoreSamples {
             core.step(bus, clock == clocks - 1 ? last : Rv32Inputs.NONE);
             if (core.beganAtLastEdge()) {
                 cycle = 1;
-                cycles = core.stage() == Rv32State.Stage.LOAD || core.stage() == Rv32State.Stage.STORE ? 2
-                        : core.stage() == Rv32State.Stage.MODIFY ? 3 : 1;
+                cycles = core.clocksOfBegunInstruction();
             } else {
                 cycle = cycle < cycles ? cycle + 1 : 0;
                 cycles = cycle == 0 ? 0 : cycles;

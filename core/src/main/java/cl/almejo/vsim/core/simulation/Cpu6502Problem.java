@@ -14,7 +14,7 @@ import java.util.Objects;
  * @param pin         the name of the input, empty for the rest
  */
 public record Cpu6502Problem(String netId, String componentId, Cause cause, int address, String pin)
-        implements Problem {
+        implements PartProblem {
 
     /** An {@code address} that means «none». */
     public static final int NO_ADDRESS = -1;
@@ -48,6 +48,7 @@ public record Cpu6502Problem(String netId, String componentId, Cause cause, int 
     }
 
     /** Whether the CPU goes on in spite of it: a warning is only listed, an error counts on the red badge. */
+    @Override
     public boolean isWarning() {
         return switch (cause) {
             case UNANSWERED_READ, CONFLICT_READ, UNDEFINED_READ -> false;

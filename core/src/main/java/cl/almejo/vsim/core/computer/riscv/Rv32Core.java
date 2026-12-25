@@ -25,6 +25,8 @@ public final class Rv32Core {
     private static final int SHORT_LENGTH = 2;
     private static final int LONG_LENGTH = 4;
     private static final int HALF_MASK = 0xFFFF;
+    private static final int LONG_CLOCKS = 2;
+    private static final int ATOMIC_CLOCKS = 3;
     private static final int UPPER_HALF = 2;
     /** What an instruction does to a control register: the two lowest bits of its function. */
     private static final int CHANGE_MASK = 0b11;
@@ -134,6 +136,15 @@ public final class Rv32Core {
     /** Whether the last edge began an instruction. */
     public boolean beganAtLastEdge() {
         return beganAtLastEdge;
+    }
+
+    /** How many clocks the instruction takes that the last edge began; only means something right after that edge. */
+    public int clocksOfBegunInstruction() {
+        return switch (stage) {
+            case LOAD, STORE -> LONG_CLOCKS;
+            case MODIFY -> ATOMIC_CLOCKS;
+            case FETCH, WAITING, STOPPED -> 1;
+        };
     }
 
     /** An immutable copy of the whole state, to show it or to {@link #restore} it later. */

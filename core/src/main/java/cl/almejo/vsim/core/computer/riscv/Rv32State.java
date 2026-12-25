@@ -91,6 +91,11 @@ public record Rv32State(Rv32Registers registers, int pc, Stage stage, Instructio
         Objects.requireNonNull(problem, "problem");
     }
 
+    /** Whether a problem stopped the processor: it does nothing until a reset. */
+    public boolean isStopped() {
+        return problem.isPresent();
+    }
+
     /** What a program would read now in the control register at {@code address}, empty when it does not exist. */
     public OptionalInt csr(int address) {
         if (!Rv32Csr.exists(address)) {
