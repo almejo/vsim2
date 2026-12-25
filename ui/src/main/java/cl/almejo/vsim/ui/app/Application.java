@@ -68,6 +68,7 @@ import cl.almejo.vsim.ui.snap.SnapExtension;
 import cl.almejo.vsim.ui.karnaugh.KarnaughExtension;
 import cl.almejo.vsim.ui.cpu6502.Cpu6502Extension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCoreExtension;
+import cl.almejo.vsim.ui.gameboy.DmgCpuExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyVideoExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCartridgeExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySystemExtension;
@@ -449,6 +450,7 @@ public final class Application {
         // the Game Boy cartridge's face, file and registers in Propiedades, after the memories' (their watcher)
         editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
         editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
+        editorExtensions.add(new DmgCpuExtension()); // the DMG-CPU chip: BIOS and its four blocks in tabs
         editorExtensions.add(new RiscvCoreExtension()); // the RISC-V processor's state and control registers
         editorExtensions.add(new TerminalExtension(shared.background())); // windows, menus, sounds
         // which circuits are in view; its item ends Simulación, after every step's

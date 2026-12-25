@@ -357,6 +357,21 @@ public sealed interface VisibleState {
         }
     }
 
+    /**
+     * A «DMG-CPU», the Game Boy's chip in one part: what each of its blocks shows, the same as the loose part that
+     * does its work.
+     */
+    record DmgCpuState(GameBoyCoreState core, GameBoyVideoPartState video, GameBoySystemState system,
+                       GameBoySoundState sound) implements VisibleState {
+
+        public DmgCpuState {
+            Objects.requireNonNull(core, "core");
+            Objects.requireNonNull(video, "video");
+            Objects.requireNonNull(system, "system");
+            Objects.requireNonNull(sound, "sound");
+        }
+    }
+
     /** The value a constant drives, for its painter. */
     record ConstantState(Value value) implements VisibleState {
     }

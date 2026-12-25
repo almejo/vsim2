@@ -49,6 +49,8 @@ final class GameBoySystemFace {
     private static final int LAMP_GLOW_ALPHA = 70;
     private static final double FLAG_NAME_COLUMN = 28;
     private static final double ACKNOWLEDGE_COLUMN = 112;
+    /** Where a part that holds the interrupt enables shows them, between the names and «← IACK». */
+    private static final double ENABLED_COLUMN = 88;
     private static final double ACCESS_ROW = 204;
     private static final double BUTTONS_ROW = 224;
     /** The bottom of the lowest line, the buttons'. */
@@ -97,9 +99,35 @@ final class GameBoySystemFace {
      * and {@link #TIMER_TOP} … {@link #CONTENT_BOTTOM} down.
      */
     static void paintContent(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+        paintAboveButtons(graphics, shown, scheme);
+        buttonsLine(graphics, GameBoySystemTexts.buttons(shown.buttons()), BUTTONS_ROW, scheme);
+    }
+
+    /**
+     * {@link #paintContent} for a part that holds the system beside other things: a line of held buttons too long to
+     * be shrunk into {@link #CONTENT_WIDTH} is cut in several instead of running out of it.
+     */
+    static void paintContentInBlock(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+        paintAboveButtons(graphics, shown, scheme);
+        String buttons = GameBoySystemTexts.buttons(shown.buttons());
+        double room = CONTENT_WIDTH - ROW_LEFT;
+        List<String> lines = PartPanels.width(graphics, buttons, PartPanels.SMALLEST_SIZE, false) <= room
+                ? List.of(buttons) : PartPanels.wrapped(graphics, buttons, PartPanels.SMALL_SIZE, false, room);
+        for (int index = 0; index < lines.size(); index++) {
+            buttonsLine(graphics, lines.get(index), BUTTONS_ROW + index * NOTES_STEP, scheme);
+        }
+    }
+
+    private static void paintAboveButtons(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
         timer(graphics, shown.registers(), scheme);
         flags(graphics, shown.registers(), scheme);
-        bottomLines(graphics, shown, scheme);
+        lastAccessOrNotes(graphics, shown, scheme);
+    }
+
+    private static void buttonsLine(Graphics2D graphics, String text, double row, ColorScheme scheme) {
+        PartPanels.text(graphics, text, ROW_LEFT, row,
+                PartPanels.fitted(graphics, text, PartPanels.SMALL_SIZE, false,
+                        CONTENT_WIDTH - ROW_LEFT), PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
     }
 
     private static void timer(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
@@ -122,6 +150,20 @@ final class GameBoySystemFace {
                 PartPanels.VALUE_SIZE, scheme.text(), PainterSupport.ALIGN_LEFT, true);
     }
 
+    /**
+     * A second column of lamps in the flags' panel with its «IE» heading, one per bit of {@code enabled}, over what
+     * {@link #paintContent} drew.
+     */
+    static void paintEnabledColumn(Graphics2D graphics, int enabled, ColorScheme scheme) {
+        PartPanels.text(graphics, Messages.text("dmgCpu.face.enabled"), ENABLED_COLUMN,
+                FLAGS_TOP + PartPanels.TITLE_STRIP / 2, PartPanels.PANEL_TITLE_SIZE, PartPanels.dim(scheme),
+                PainterSupport.ALIGN_CENTER, false);
+        for (int bit = 0; bit < GameBoySystem.FLAG_COUNT; bit++) {
+            lamp(graphics, ENABLED_COLUMN, FLAGS_TOP + FIRST_FLAG_ROW + bit * FLAG_STEP, (enabled >> bit & 1) != 0,
+                    scheme);
+        }
+    }
+
     private static void flags(Graphics2D graphics, GameBoySystem.State registers, ColorScheme scheme) {
         PartPanels.panel(graphics, new Rectangle2D.Double(0, FLAGS_TOP, CONTENT_WIDTH, FLAGS_HEIGHT),
                 Messages.text("gameBoySystem.face.flags"), scheme);
@@ -141,7 +183,7 @@ final class GameBoySystemFace {
     }
 
     /** A flag's lamp: a glowing disc in the scheme's «1» colour when raised, a dark one when not. */
-    private static void lamp(Graphics2D graphics, double centerX, double centerY, boolean raised,
+    static void lamp(Graphics2D graphics, double centerX, double centerY, boolean raised,
                              ColorScheme scheme) {
         if (raised) {
             graphics.setColor(PainterSupport.withAlpha(scheme.wireOne(), LAMP_GLOW_ALPHA));
@@ -158,7 +200,7 @@ final class GameBoySystemFace {
         return new Ellipse2D.Double(centerX - radius, centerY - radius, 2 * radius, 2 * radius);
     }
 
-    private static void bottomLines(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
+    private static void lastAccessOrNotes(Graphics2D graphics, GameBoySystemState shown, ColorScheme scheme) {
         List<String> notes = GameBoySystemTexts.notes(shown);
         if (notes.isEmpty()) {
             String access = GameBoySystemTexts.access(shown.registers().lastAccess());
@@ -169,15 +211,11 @@ final class GameBoySystemFace {
         } else {
             noteLines(graphics, notes, scheme);
         }
-        String buttons = GameBoySystemTexts.buttons(shown.buttons());
-        PartPanels.text(graphics, buttons, ROW_LEFT, BUTTONS_ROW,
-                PartPanels.fitted(graphics, buttons, PartPanels.SMALL_SIZE, false,
-                        CONTENT_WIDTH - ROW_LEFT), PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
     }
 
     /** The notes about inputs it cannot read, cut into lines that fit, in the problem colour. */
     private static void noteLines(Graphics2D graphics, List<String> notes, ColorScheme scheme) {
-        List<String> lines = PartPanels.wrapped(graphics, String.join(" · ", notes),
+        List<String> lines = PartPanels.wrapped(graphics, String.join(PartPanels.NOTES_SEPARATOR, notes),
                 PartPanels.LETTER_SIZE, false, CONTENT_WIDTH - ROW_LEFT);
         for (int index = 0; index < lines.size(); index++) {
             PartPanels.text(graphics, lines.get(index), ROW_LEFT, NOTES_ROW + index * NOTES_STEP,

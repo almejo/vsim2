@@ -1,0 +1,51 @@
+{
+  "format" : "vsim2",
+  "savedWith" : "0.11",
+  "formatVersion" : 7,
+  "kind" : "circuit",
+  "name" : "Un Game Boy con una sola pieza",
+  "components" : [ {
+    "id" : "c1",
+    "type" : "clock",
+    "x" : 4,
+    "y" : 4,
+    "rotation" : 0,
+    "label" : "Reloj",
+    "parameters" : {
+      "time-down" : 1000,
+      "time-up" : 1000
+    }
+  }, {
+    "id" : "c2",
+    "type" : "dmg-cpu",
+    "x" : 10,
+    "y" : 2,
+    "rotation" : 0,
+    "label" : "",
+    "parameters" : {
+      "channel1-muted" : false,
+      "channel1-volume" : 100,
+      "channel2-muted" : false,
+      "channel2-volume" : 100,
+      "channel3-muted" : false,
+      "channel3-volume" : 100,
+      "channel4-muted" : false,
+      "channel4-volume" : 100,
+      "continuous" : true,
+      "form" : "tabs",
+      "muted" : false,
+      "open-block" : "core",
+      "show-buttons" : true,
+      "unanswered-read" : "read-ff",
+      "volume" : 100
+    }
+  } ],
+  "wires" : [ {
+    "id" : "w3",
+    "x1" : 6,
+    "y1" : 6,
+    "x2" : 10,
+    "y2" : 6
+  } ],
+  "labels" : [ ]
+}

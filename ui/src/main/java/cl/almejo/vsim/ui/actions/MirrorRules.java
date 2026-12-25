@@ -33,6 +33,7 @@ public final class MirrorRules {
             Map.entry(StandardComponentTypes.GAME_BOY_SYSTEM, "reason.noMirror.gameBoySystem"),
             Map.entry(StandardComponentTypes.GAME_BOY_CARTRIDGE, "reason.noMirror.gameBoyCartridge"),
             Map.entry(StandardComponentTypes.GAME_BOY_SOUND, "reason.noMirror.gameBoySound"),
+            Map.entry(StandardComponentTypes.DMG_CPU, "reason.noMirror.dmgCpu"),
             Map.entry(StandardComponentTypes.CPU_6502, "reason.noMirror.cpu6502"),
             Map.entry(StandardComponentTypes.RISCV_CORE, "reason.noMirror.riscvCore"));
 

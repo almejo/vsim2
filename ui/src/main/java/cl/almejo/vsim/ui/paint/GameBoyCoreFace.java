@@ -90,6 +90,8 @@ final class GameBoyCoreFace {
     private static final double NOTES_TITLE_ROOM = 90;
     /** Where the registers' panels start in a wide face: under the instruction panel. */
     static final double WIDE_PANELS_TOP = INSTRUCTION_TOP + WIDE_HEIGHT + WIDE_PANELS_GAP;
+    /** Where those panels start under the instruction panel's top, in a block ({@link #paintBlock}). */
+    static final double FLAGS_PANEL_TOP = WIDE_PANELS_TOP - INSTRUCTION_TOP;
     /** The bottom of the registers' panels in a wide face: the lowest thing it draws. */
     static final double WIDE_PANELS_BOTTOM = WIDE_PANELS_TOP + GameBoyCoreRegisters.REGISTERS_HEIGHT;
     /** The room the title leaves free of the face's width, and the notes' distance from a wide panel's right edge. */
@@ -113,7 +115,6 @@ final class GameBoyCoreFace {
     private static final int FIRST_ADDRESS_DIGITS = 4;
     /** The name of the instruction before the first cycle, and what joins the notes of several undefined inputs. */
     private static final String NO_INSTRUCTION = "—";
-    private static final String NOTES_SEPARATOR = " · ";
     private static final GameBoyCoreState SAMPLE = new GameBoyCoreState(
             new Sm83Core(Sm83Options.defaults()).state(), 0, new Sm83Access(0, 0, Sm83Access.Kind.READ), false, false,
             false);
@@ -220,6 +221,20 @@ final class GameBoyCoreFace {
         }
     }
 
+    /**
+     * The panels of the full wide face with their top left corner at the graphics' origin, {@code width} pixels
+     * across: what the core's block of a part that holds it shows.
+     */
+    static void paintBlock(Graphics2D graphics, GameBoyCoreState shown, double width, ColorScheme scheme) {
+        Graphics2D panels = (Graphics2D) graphics.create();
+        try {
+            panels.translate(-PANELS_LEFT, -INSTRUCTION_TOP);
+            paintPanels(panels, new Frame(width + 2 * PANELS_LEFT, FULL_HEIGHT, true, true, true), shown, scheme);
+        } finally {
+            panels.dispose();
+        }
+    }
+
     /** The name of the instruction in progress; «—» before the first cycle. */
     static String nameOf(Sm83State state) {
         return state.instruction().cycles() == 0 ? NO_INSTRUCTION : Sm83Disassembler.name(state);
@@ -292,12 +307,7 @@ final class GameBoyCoreFace {
         if (amongNotes) {
             mark.ifPresent(notes::add);
         }
-        if (shown.clockUndefined()) {
-            notes.add(Messages.text("gameBoyCore.face.clockUndefined"));
-        }
-        if (shown.resetUndefined()) {
-            notes.add(Messages.text("gameBoyCore.face.resetUndefined"));
-        }
+        notes.addAll(GameBoyCoreTexts.inputNotes(shown));
         if (shown.interruptsUndefined()) {
             notes.add(Messages.text("gameBoyCore.face.interruptsUndefined"));
         }
@@ -318,7 +328,7 @@ final class GameBoyCoreFace {
         List<String> lines = new ArrayList<>();
         String current = "";
         for (String note : notes) {
-            String joined = current.isEmpty() ? note : current + NOTES_SEPARATOR + note;
+            String joined = current.isEmpty() ? note : current + PartPanels.NOTES_SEPARATOR + note;
             if (!current.isEmpty() && PartPanels.width(graphics, joined, LETTER_SIZE, false) > room) {
                 lines.add(current);
                 current = note;
@@ -336,7 +346,7 @@ final class GameBoyCoreFace {
         double left = panel.getX();
         double top = panel.getY();
         Rows rows = content.rows();
-        int address = state.instruction().cycles() == 0 ? state.registers().pc() : state.instruction().address();
+        int address = GameBoyCoreTexts.shownAddress(state);
         PartPanels.text(graphics, GameBoyCoreTexts.hex(address, FIRST_ADDRESS_DIGITS), left + ADDRESS_LEFT,
                 top + rows.address(), ADDRESS_SIZE, PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
         double nameLeft = frame.stacked() ? ADDRESS_LEFT : NAME_LEFT;

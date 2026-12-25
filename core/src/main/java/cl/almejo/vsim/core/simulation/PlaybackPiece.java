@@ -180,6 +180,7 @@ final class PlaybackPiece {
                 case VisibleState.MemoryState memory -> memory.window().size() * WINDOW_WORD_BYTES;
                 case VisibleState.LedMatrixState matrix -> matrix.rows().size() * VALUE_BYTES;
                 case VisibleState.GameBoySoundState chip -> SOUND_STATE_BYTES;
+                case VisibleState.DmgCpuState chip -> SOUND_STATE_BYTES;
                 case VisibleState.TerminalState terminal -> cellBytes(terminal.frame());
                 case VisibleState.UartState uart -> uart.screen().map(screen -> cellBytes(screen.frame())).orElse(0L);
                 default -> 0;

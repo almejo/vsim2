@@ -21,6 +21,8 @@ import java.util.List;
  */
 final class PartPanels {
 
+    /** Between two notes that share a line of a face. */
+    static final String NOTES_SEPARATOR = " · ";
     /** The height of a panel's title strip. */
     static final double TITLE_STRIP = 18;
     static final float PANEL_TITLE_SIZE = 7f;

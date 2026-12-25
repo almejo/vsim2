@@ -20,7 +20,7 @@ import java.util.Locale;
  * The header of a section of Propiedades: its name in small bold capitals, then a thin rule to the right edge. The
  * font and the colours are read from the look and feel every time it paints, so a theme switch never leaves it stale.
  */
-final class SectionHeader extends JComponent {
+public final class SectionHeader extends JComponent {
 
     private static final float FONT_FACTOR = 0.85f;
     private static final int GAP = 6;
@@ -28,7 +28,8 @@ final class SectionHeader extends JComponent {
 
     private final String text;
 
-    SectionHeader(String text) {
+    /** A header saying {@code text}; its accessible name is the same. */
+    public SectionHeader(String text) {
         this.text = text;
         setOpaque(false);
     }

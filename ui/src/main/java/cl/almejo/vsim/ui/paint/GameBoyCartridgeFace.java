@@ -111,7 +111,7 @@ final class GameBoyCartridgeFace {
         if (notes.isEmpty()) {
             lastWrite(graphics, shown.shown(), scheme);
         } else {
-            List<String> lines = PartPanels.wrapped(graphics, String.join(" · ", notes),
+            List<String> lines = PartPanels.wrapped(graphics, String.join(PartPanels.NOTES_SEPARATOR, notes),
                     PartPanels.LETTER_SIZE, false, CONTENT_WIDTH - 2 * LEFT);
             for (int index = 0; index < lines.size(); index++) {
                 PartPanels.text(graphics, lines.get(index), LEFT, WRITE_ROW - NOTES_STEP + index * NOTES_STEP,

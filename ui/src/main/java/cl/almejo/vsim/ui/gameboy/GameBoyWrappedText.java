@@ -6,24 +6,51 @@ import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.JLabel;
 
-/** The texts that wrap in the Game Boy parts' rows of «Propiedades»: a label wraps only when its HTML says how wide. */
+/**
+ * The texts that wrap in the Game Boy parts' rows of «Propiedades»: a label wraps only when its HTML says how wide.
+ * The widths are the ones that fit at the panel's usual width, also inside a tab of a «DMG-CPU». They are before the
+ * interface size, and in the units of HTML, which are 1.3 pixels.
+ */
 public final class GameBoyWrappedText {
 
-    /** The widths, before the interface size, of a note under a section and of a register's meaning. */
-    private static final int NOTE_WIDTH = 220;
-    private static final int MEANING_WIDTH = 200;
+    /** A note under a section, or a line as wide as the rows. */
+    private static final int LINE_WIDTH = 170;
+    /** A register's meaning, under its name. */
+    private static final int MEANING_WIDTH = 145;
+    /** A meaning in a table's last column. */
+    private static final int CELL_WIDTH = 75;
 
     private GameBoyWrappedText() {
     }
 
     /** The note of the bundle key {@code key}. */
     public static JLabel note(String key) {
-        return new JLabel(wrapped(Messages.text(key), NOTE_WIDTH));
+        return new JLabel(line(Messages.text(key)));
+    }
+
+    /** A label with {@code text} as it is when it fits in a line, and wrapped when it does not. */
+    static JLabel fitted(String text) {
+        JLabel label = new JLabel(text);
+        JLabel wrapped = new JLabel(line(text));
+        if (label.getPreferredSize().width > wrapped.getPreferredSize().width) {
+            label.setText(wrapped.getText());
+        }
+        return label;
+    }
+
+    /** {@code html}, a line as wide as the rows, ready to be a label's text. */
+    static String line(String html) {
+        return wrapped(html, LINE_WIDTH);
     }
 
     /** {@code html}, a register's meaning, ready to be a label's text. */
     static String meaning(String html) {
         return wrapped(html, MEANING_WIDTH);
+    }
+
+    /** {@code html}, a meaning in a table's last column, ready to be a label's text. */
+    static String cell(String html) {
+        return wrapped(html, CELL_WIDTH);
     }
 
     private static String wrapped(String html, int width) {

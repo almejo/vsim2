@@ -96,7 +96,7 @@ class GameBoyVideoRowsTest {
         List<String> texts = new ArrayList<>();
         for (java.awt.Component child : root.getComponents()) {
             if (child instanceof JLabel label) {
-                texts.add(label.getText());
+                texts.add(WrappedTexts.words(label.getText()));
             }
             if (child instanceof Container container) {
                 texts.addAll(labels(container));

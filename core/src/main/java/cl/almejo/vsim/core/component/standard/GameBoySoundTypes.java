@@ -51,7 +51,7 @@ public final class GameBoySoundTypes {
 
     static void register(ComponentTypeRegistry registry) {
         registry.register(new ComponentType(StandardComponentTypes.GAME_BOY_SOUND, ComponentCategory.COMPUTERS,
-                new GridSize(WIDTH, HEIGHT), pins(), parameters(), values -> new GameBoySoundBehavior())
+                new GridSize(WIDTH, HEIGHT), pins(), listeningParameters(), values -> new GameBoySoundBehavior())
                 .inSubcategory(ComponentSubcategory.GAME_BOY));
     }
 
@@ -65,7 +65,8 @@ public final class GameBoySoundTypes {
         return CHANNEL_PREFIX + (channel + 1) + VOLUME_SUFFIX;
     }
 
-    private static List<ParameterSpec> parameters() {
+    /** The listening controls, for every part with the sound chip inside: hidden and display only. */
+    static List<ParameterSpec> listeningParameters() {
         List<ParameterSpec> specs = new ArrayList<>();
         specs.add(listening(ParameterSpec.bool(MUTED, false)));
         specs.add(listening(ParameterSpec.integer(VOLUME, MAXIMUM_VOLUME, 0, MAXIMUM_VOLUME)));

@@ -240,7 +240,7 @@ final class Cpu6502Face {
             }
             Color color = shown.undefinedInputs().isEmpty() ? scheme.text() : warning();
             if (!narrow) {
-                note(String.join(NOTES_SEPARATOR, notes), rows.notes(), NOTES_LEFT, color);
+                note(String.join(PartPanels.NOTES_SEPARATOR, notes), rows.notes(), NOTES_LEFT, color);
                 return;
             }
             for (int index = 0; index < notes.size(); index++) {
@@ -255,7 +255,6 @@ final class Cpu6502Face {
                     PainterSupport.ALIGN_RIGHT, false);
         }
 
-        private static final String NOTES_SEPARATOR = " · ";
         private static final double NOTE_STEP = 12;
         private static final double UNDER = 20;
         private static final double LINE_STEP = 14;

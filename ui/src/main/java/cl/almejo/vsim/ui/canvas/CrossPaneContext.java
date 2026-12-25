@@ -8,6 +8,8 @@ import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.FaceChoicePainter;
+import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.snap.Snapper;
 import cl.almejo.vsim.ui.tools.CanvasCursor;
 import cl.almejo.vsim.ui.tools.ToolContext;
@@ -90,6 +92,16 @@ final class CrossPaneContext implements ToolContext {
     @Override
     public Optional<javax.swing.KeyStroke> shortcut(String id) {
         return owner.shortcut(id);
+    }
+
+    @Override
+    public Optional<SoundControlsPainter> soundControlsPainter(Component component) {
+        return over.soundControlsPainter(component);
+    }
+
+    @Override
+    public Optional<FaceChoicePainter> faceChoicePainter(Component component) {
+        return over.faceChoicePainter(component);
     }
 
     @Override
@@ -183,6 +195,11 @@ final class CrossPaneContext implements ToolContext {
     @Override
     public void enterComponent(Component component) {
         owner.enterComponent(component);
+    }
+
+    @Override
+    public void showInProperties(Component component, String section) {
+        owner.showInProperties(component, section);
     }
 
     @Override

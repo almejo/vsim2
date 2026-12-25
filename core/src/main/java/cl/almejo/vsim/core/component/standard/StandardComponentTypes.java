@@ -83,6 +83,8 @@ public final class StandardComponentTypes {
     public static final String GAME_BOY_VIDEO = "game-boy-video";
     /** «Sistema Game Boy»: the timer, the interrupt flags, the joypad and FF50, in «Computadoras ▸ Game Boy». */
     public static final String GAME_BOY_SYSTEM = "game-boy-system";
+    /** «DMG-CPU», the Game Boy's whole chip in one part (see {@link DmgCpuTypes}). */
+    public static final String DMG_CPU = "dmg-cpu";
     /** «Cartucho Game Boy» (see {@link GameBoyCartridgeTypes}). */
     public static final String GAME_BOY_CARTRIDGE = "game-boy-cartridge";
     /** The «Sonido Game Boy»: the sound chip on the same bus. */
@@ -274,6 +276,7 @@ public final class StandardComponentTypes {
         KeyboardTypes.register(registry);
         UartTypes.register(registry);
         GamePadTypes.register(registry);
+        DmgCpuTypes.register(registry);
         GameBoyCoreTypes.register(registry);
         GameBoyVideoTypes.register(registry);
         GameBoySystemTypes.register(registry);
@@ -672,7 +675,7 @@ public final class StandardComponentTypes {
      */
     private static final Set<String> NEVER_MIRRORED = Set.of(TERMINAL, KEYBOARD, UART_16550, TIME_DIAGRAM,
             SEVEN_SEGMENTS_DISPLAY, SEVEN_SEGMENTS_DISPLAY_DOUBLE, LED_MATRIX, PIXEL_SCREEN,
-            GAME_PAD, GAME_BOY_CORE, GAME_BOY_VIDEO, GAME_BOY_SYSTEM, GAME_BOY_CARTRIDGE, GAME_BOY_SOUND,
+            GAME_PAD, GAME_BOY_CORE, GAME_BOY_VIDEO, GAME_BOY_SYSTEM, GAME_BOY_CARTRIDGE, GAME_BOY_SOUND, DMG_CPU,
             CPU_6502, RISCV_CORE);
 
     /** Whether a part of type {@code typeId} can be mirrored (every part but those of {@link #NEVER_MIRRORED}). */

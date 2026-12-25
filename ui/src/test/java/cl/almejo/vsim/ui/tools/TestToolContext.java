@@ -14,7 +14,9 @@ import cl.almejo.vsim.ui.canvas.Viewport;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.CpuButtonsFace;
 import cl.almejo.vsim.ui.paint.CpuButtonsPainter;
+import cl.almejo.vsim.ui.paint.FaceChoicePainter;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.paint.SoundControlsPainter;
 import cl.almejo.vsim.ui.paint.TestCpuPart;
 import cl.almejo.vsim.ui.paint.MemoryPainter;
 import cl.almejo.vsim.ui.snap.Snapper;
@@ -50,6 +52,8 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
     public Component terminalEdited;
     /** The user component a double click, Enter or the «Entrar ↘» chip asked to enter ({@link #enterComponent}). */
     public Component entered;
+    /** The sections of «Propiedades» a click on a face asked for ({@link #showInProperties}), in order. */
+    public final List<String> shownSections = new ArrayList<>();
     public int repaints;
     public double selectionDashPhase;
     public final List<CanvasCursor> cursors = new ArrayList<>();
@@ -149,6 +153,11 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
         target.mousePressed(this, withModifiers(fromX, fromY, shiftDown, controlDown));
         target.mouseDragged(this, withModifiers(toX, toY, shiftDown, controlDown));
         target.mouseReleased(this, withModifiers(toX, toY, shiftDown, controlDown));
+    }
+
+    @Override
+    public void showInProperties(Component component, String section) {
+        shownSections.add(section);
     }
 
     @Override
@@ -272,6 +281,18 @@ public final class TestToolContext implements ToolContext, AutoCloseable {
     @Override
     public Optional<CpuButtonsPainter> cpuButtonsPainter(Component component) {
         return painters.painterFor(component.typeId()) instanceof CpuButtonsPainter painter
+                ? Optional.of(painter) : Optional.empty();
+    }
+
+    @Override
+    public Optional<SoundControlsPainter> soundControlsPainter(Component component) {
+        return painters.painterFor(component.typeId()) instanceof SoundControlsPainter painter
+                ? Optional.of(painter) : Optional.empty();
+    }
+
+    @Override
+    public Optional<FaceChoicePainter> faceChoicePainter(Component component) {
+        return painters.painterFor(component.typeId()) instanceof FaceChoicePainter painter
                 ? Optional.of(painter) : Optional.empty();
     }
 
