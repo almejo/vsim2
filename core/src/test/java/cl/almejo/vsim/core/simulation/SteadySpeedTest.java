@@ -91,7 +91,7 @@ class SteadySpeedTest {
     @Test
     void itFallsWhenTheEngineIsBehind() {
         found(0.87);
-        runFor(2, 0.6);
+        runFor(3, 0.6); // more than the 250 ms it makes up for later
 
         assertThat(share()).isEqualTo(0.56);
     }
@@ -182,9 +182,9 @@ class SteadySpeedTest {
     }
 
     @Test
-    void aBadSecondIsMadeUpForSoon() {
+    void aBadStretchIsMadeUpForSoon() {
         found(0.87);
-        runFor(2, 0.6);
+        runFor(3, 0.6);
         assertThat(share()).isEqualTo(0.56);
         runFor(45, 0.87);
 

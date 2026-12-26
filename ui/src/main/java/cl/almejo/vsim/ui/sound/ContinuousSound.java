@@ -5,7 +5,7 @@ import java.util.OptionalDouble;
 
 /**
  * The sound of «Sonido continuo»: stretched by the steady share of real speed so it lasts as long as it takes to make,
- * and played from a reserve of about 100 ms so the line never runs dry. It stays silent until the share is known,
+ * and played from a reserve of about 250 ms so the line never runs dry. It stays silent until the share is known,
  * then holds back the first sound until the reserve is full. A small correction of the stretch (at most 2 %, the pitch
  * does not change) keeps the reserve at its mark; when it runs short anyway the simulation is told, once each time it
  * falls under the short mark (again only after it was back over half). Found empty without having been short first (a
@@ -16,8 +16,8 @@ final class ContinuousSound {
 
     static final int WINDOW = 1024;
     static final int SEARCH = 256;
-    /** About 100 ms of sound. */
-    static final int RESERVE_FRAMES = PcmSink.SAMPLE_RATE / 10;
+    /** About 250 ms of sound: as long as the delay the steady speed makes up for later. */
+    static final int RESERVE_FRAMES = PcmSink.SAMPLE_RATE / 4;
     static final int SHORT_FRAMES = RESERVE_FRAMES / 4;
     static final int RECOVERED_FRAMES = RESERVE_FRAMES / 2;
     static final double MOST_CORRECTION = 0.02;

@@ -155,9 +155,9 @@ class ContinuousSoundTest {
         steady.share = OptionalDouble.of(0.75);
         run(2, 0.75);
 
-        run(0.6, 0.6);
+        run(1.1, 0.6); // 220 of the 250 ms are spent: under the short mark
         int toldOnce = steady.shortTold;
-        run(0.3, 0.6);
+        run(0.1, 0.6);
 
         assertThat(toldOnce).isEqualTo(1);
         assertThat(steady.shortTold).isEqualTo(1);

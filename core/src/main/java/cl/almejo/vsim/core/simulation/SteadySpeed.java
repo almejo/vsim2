@@ -26,8 +26,13 @@ final class SteadySpeed {
     private static final double MARGIN = 0.95;
     /** The engine is behind when it lost more than this part of a second for good. */
     private static final double LOST = 0.03;
-    /** A delay of at most this long is made up for later, so it is not lost: about what the sound's reserve covers. */
-    static final double DEBT_MILLISECONDS = 100;
+    /**
+     * A delay of at most this long is made up for later, so it is not lost: what the sound's reserve covers (the
+     * «Sonido Game Boy» player's 250 ms). With 100 a laptop whose cores keep changing their clock fell often and cut
+     * the sound; 250 held the real speed through its slowest seconds, with no cut, and the sound's lag behind the
+     * screen was hardly noticed.
+     */
+    static final double DEBT_MILLISECONDS = 250;
     /** A chip whose clock changed this much makes the speed be found again. */
     private static final double SAME_PACE = 0.05;
     private static final long SECOND = 1_000_000_000L;
