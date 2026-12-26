@@ -91,18 +91,18 @@ final class BusPortSheet {
         drawing.wire(fetching, WiredDrawing.group(code, 1), 12);
         Component access = drawing.decoder(fetchBit + 1, 20, 8, "Access");
         drawing.wire(drawing.end(code, "bus"), drawing.end(access, "A"));
-        Component reads = drawing.gate(OR, 2, false, 36, 12, "Reads");
-        drawing.wire(drawing.end(access, "Y" + MicroSignals.Bus.READ.ordinal()), drawing.end(reads, "in0"));
+        Component reads = drawing.gate(OR, 2, 36, 12, "Reads");
+        drawing.wire(drawing.line(access, MicroSignals.Bus.READ), drawing.end(reads, "in0"));
         drawing.branch(4, 24, fetching, drawing.end(reads, "in1"), 28, 32);
 
-        End writes = drawing.end(access, "Y" + MicroSignals.Bus.WRITE.ordinal());
+        End writes = drawing.line(access, MicroSignals.Bus.WRITE);
         drawing.wire(writes, drawing.end(inside, InsideMemorySheet.WRITES), 28);
         End goesOut = goesOut();
-        Component readStrobe = drawing.gate(AND, 2, false, 84, 14, "Read");
+        Component readStrobe = drawing.gate(AND, 2, 84, 14, "Read");
         drawing.wire(drawing.end(reads, "out"), drawing.end(readStrobe, "in0"));
         drawing.wire(goesOut, drawing.end(readStrobe, "in1"), 78);
         drawing.wire(drawing.end(readStrobe, "out"), drawing.end(readPin, "in"));
-        Component writeStrobe = drawing.gate(AND, 2, false, 84, 26, "Write");
+        Component writeStrobe = drawing.gate(AND, 2, 84, 26, "Write");
         drawing.branch(28, 26, writes, drawing.end(writeStrobe, "in0"));
         drawing.branch(78, 30, goesOut, drawing.end(writeStrobe, "in1"));
         drawing.wire(drawing.end(writeStrobe, "out"), drawing.end(writePin, "in"));
@@ -113,7 +113,7 @@ final class BusPortSheet {
     private End goesOut() {
         End reset = drawing.input(Net.RST, 0, 71);
         drawing.wire(reset, drawing.end(inside, Net.RST.text()), 36);
-        Component goesOut = drawing.gate(OR, 2, true, 70, 36, "Goes out");
+        Component goesOut = drawing.negatedGate(OR, 2, 70, 36, "Goes out");
         drawing.branch(12, 71, reset, drawing.end(goesOut, "in0"));
         drawing.wire(insideAnswer, drawing.end(goesOut, "in1"), 66);
         return drawing.end(goesOut, "out");

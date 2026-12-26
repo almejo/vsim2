@@ -18,8 +18,6 @@ final class NetBench {
     /** More simulation times than any sheet needs to be quiet: past them, it oscillates. */
     private static final int MOST_TIMES = 500;
 
-    private static final int HALF_MASK = (1 << MicroField.HALF_WIDTH) - 1;
-
     private final ExampleSimulation simulation;
     private long longestSettling;
 
@@ -47,8 +45,7 @@ final class NetBench {
 
     /** Both halves of the word of {@code row}. */
     NetBench set(MicroRow row) {
-        long word = row.encode();
-        return set(Net.COMPUTE, word & HALF_MASK).set(Net.STORE, word >>> MicroField.HALF_WIDTH);
+        return set(Net.COMPUTE, row.computeHalf()).set(Net.STORE, row.storeHalf());
     }
 
     NetBench release(Net net) {

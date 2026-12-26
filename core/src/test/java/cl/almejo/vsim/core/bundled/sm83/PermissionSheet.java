@@ -56,10 +56,10 @@ final class PermissionSheet {
                 "fetch is what sets IME. DI and taking an interrupt clear it; RETI sets it.");
         Component noted = drawing.register(1, 8, 8, "EI noted");
         drawing.wire(drawing.input(ENABLE_LATER, 1, 0, 10), drawing.end(noted, "D"));
-        Component acts = drawing.gate(AND, 2, false, 30, 10, "EI acts");
+        Component acts = drawing.gate(AND, 2, 30, 10, "EI acts");
         drawing.wire(drawing.end(noted, "Q"), drawing.end(acts, "in0"));
         drawing.wire(drawing.input(Net.FETCHING, 0, 24), drawing.end(acts, "in1"), 26);
-        Component now = drawing.gate(OR, 2, false, 44, 12, "IME now");
+        Component now = drawing.gate(OR, 2, 44, 12, "IME now");
         End justEnabled = drawing.end(acts, "out");
         drawing.wire(justEnabled, drawing.end(now, "in0"));
         drawing.branch(37, 12, justEnabled, drawing.output(JUST_ENABLED, 1, OUTPUTS, 31));
@@ -74,14 +74,14 @@ final class PermissionSheet {
 
     /** IME after the edge; it goes back to {@code previous}, the OR of this cycle's one. */
     private Component stored(End now, End previous) {
-        Component keeps = drawing.gate(AND, 2, false, 58, 14, "Stays");
+        Component keeps = drawing.gate(AND, 2, 58, 14, "Stays");
         drawing.wire(now, drawing.end(keeps, "in0"));
         drawing.branch(52, 14, now, drawing.output(NOW, 1, OUTPUTS, 7), 7);
-        Component nobodyClears = drawing.gate(OR, 2, true, 40, 34, "Nobody clears it");
+        Component nobodyClears = drawing.negatedGate(OR, 2, 40, 34, "Nobody clears it");
         drawing.wire(drawing.input(DISABLE, 1, 0, 34), drawing.end(nobodyClears, "in0"));
         drawing.wire(drawing.input(TAKES, 1, 0, 38), drawing.end(nobodyClears, "in1"));
         drawing.wire(drawing.end(nobodyClears, "out"), drawing.end(keeps, "in1"), 54);
-        Component next = drawing.gate(OR, 2, false, 72, 16, "New IME");
+        Component next = drawing.gate(OR, 2, 72, 16, "New IME");
         drawing.wire(drawing.end(keeps, "out"), drawing.end(next, "in0"));
         drawing.wire(drawing.input(ENABLE, 1, 0, 44), drawing.end(next, "in1"), 68);
         Component stored = drawing.register(1, 84, 16, "IME");

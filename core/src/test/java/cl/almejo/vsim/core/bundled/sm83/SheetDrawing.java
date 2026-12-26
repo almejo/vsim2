@@ -41,11 +41,6 @@ final class SheetDrawing extends SheetParts {
         return end(busPart, "b" + group);
     }
 
-    /** The data input of {@code mux} that the code of {@code signal} chooses. */
-    End data(Component mux, Enum<?> signal) {
-        return end(mux, "D" + signal.ordinal());
-    }
-
     /**
      * Joins two pins. It leaves {@code source} horizontally and turns at each lane: a column, then a row, then a
      * column… After the last lane it goes on to {@code target}'s row or column, and then to the pin.

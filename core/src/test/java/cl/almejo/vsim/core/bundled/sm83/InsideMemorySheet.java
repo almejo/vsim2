@@ -95,10 +95,10 @@ final class InsideMemorySheet {
 
     /** From FF80 on, but not FFFF while the bus is the copy's. */
     private End inside(End above, End isEnable) {
-        Component allowed = drawing.gate(AND, 2, true, 38, 28, "Not FFFF in DMA");
+        Component allowed = drawing.negatedGate(AND, 2, 38, 28, "Not FFFF in DMA");
         drawing.wire(isEnable, drawing.end(allowed, "in0"));
         drawing.wire(drawing.input(Net.DMA, 0, 38), drawing.end(allowed, "in1"), 34);
-        Component inside = drawing.gate(AND, 2, false, 52, 14, "Inside");
+        Component inside = drawing.gate(AND, 2, 52, 14, "Inside");
         drawing.wire(above, drawing.end(inside, "in0"));
         drawing.wire(drawing.end(allowed, "out"), drawing.end(inside, "in1"), 47);
         End answer = drawing.end(inside, "out");
@@ -108,7 +108,7 @@ final class InsideMemorySheet {
 
     /** Nothing is written at an edge that starts over. */
     private End writesInside(End inside) {
-        Component writes = drawing.gate(AND, 3, false, 54, 34, "Writes");
+        Component writes = drawing.gate(AND, 3, 54, 34, "Writes");
         drawing.branch(60, 16, inside, drawing.end(writes, "in0"), 24, 51);
         Component running = drawing.not(1, 38, 40, "Runs");
         drawing.wire(drawing.input(Net.RST, 0, 42), drawing.end(running, "in"));
@@ -132,7 +132,7 @@ final class InsideMemorySheet {
     private Component enable(End writes, End isEnable) {
         Component enable = drawing.register(Net.DATA.width(), 98, 72, "Interrupt enable");
         drawing.branch(10, 58, result, drawing.end(enable, "D"));
-        Component stores = drawing.gate(AND, 2, false, 90, 86, "Writes FFFF");
+        Component stores = drawing.gate(AND, 2, 90, 86, "Writes FFFF");
         drawing.wire(writes, drawing.end(stores, "in0"), 64);
         drawing.branch(31, 28, isEnable, drawing.end(stores, "in1"));
         drawing.wire(drawing.end(stores, "out"), drawing.end(enable, "EN"));

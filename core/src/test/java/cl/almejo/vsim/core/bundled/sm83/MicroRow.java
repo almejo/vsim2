@@ -48,6 +48,16 @@ record MicroRow(Map<MicroField, MicroSignals.Signal> signals) {
         return word;
     }
 
+    /** The half of the word in the ROM «Compute». */
+    long computeHalf() {
+        return encode() & (1L << MicroField.HALF_WIDTH) - 1;
+    }
+
+    /** The half of the word in the ROM «Store». */
+    long storeHalf() {
+        return encode() >> MicroField.HALF_WIDTH;
+    }
+
     /** The row whose word has these halves, as the two microcode ROMs give them. */
     static MicroRow decode(long compute, long store) {
         long word = store << MicroField.HALF_WIDTH | compute;

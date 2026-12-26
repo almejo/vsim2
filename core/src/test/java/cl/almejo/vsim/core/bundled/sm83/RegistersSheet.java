@@ -3,26 +3,16 @@ package cl.almejo.vsim.core.bundled.sm83;
 import static cl.almejo.vsim.core.bundled.sm83.RoutedDrawing.data;
 import static cl.almejo.vsim.core.bundled.sm83.RoutedDrawing.result;
 import static cl.almejo.vsim.core.bundled.sm83.RoutedDrawing.select;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.DECODER;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.NEGATE;
-import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.OR;
+import static cl.almejo.vsim.core.bundled.sm83.SheetParts.bus;
+import static cl.almejo.vsim.core.bundled.sm83.SheetParts.group;
 
-import cl.almejo.vsim.core.bundled.sm83.MicroSignals.ByteStore;
-import cl.almejo.vsim.core.bundled.sm83.MicroSignals.PairSelect;
 import cl.almejo.vsim.core.bundled.sm83.MicroSignals.PairSource;
-import cl.almejo.vsim.core.bundled.sm83.MicroSignals.PairStore;
 import cl.almejo.vsim.core.bundled.sm83.RoutedDrawing.Box;
-import cl.almejo.vsim.core.bundled.sm83.RoutedDrawing.Part;
-import cl.almejo.vsim.core.bundled.sm83.SheetBody.Pin;
 import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * «Registers»: A, F, B, C, D, E, H and L. The sheet splits the fields of the word, «Targets» says which register is
@@ -30,15 +20,20 @@ import java.util.Optional;
  */
 final class RegistersSheet {
 
-    private static final List<String> NAMES = List.of("B", "C", "D", "E", "H", "L", "A");
+    /** The registers of 8 bits, as the bank has them. */
+    static final List<String> NAMES = List.of("B", "C", "D", "E", "H", "L", "A");
     /** The code of the opcodes of each name of {@link #NAMES}. */
-    private static final int[] CODES = {0, 1, 2, 3, 4, 5, 7};
-    /** The pair each name of {@link #NAMES} belongs to. */
-    private static final List<String> PAIRS = List.of("BC", "BC", "DE", "DE", "HL", "HL", "AF");
-    /** The first output of a decoder. */
-    private static final int DECODER_OUTPUTS = 2;
-    /** How many rows lower the outputs of «Reading» begin, to leave by the middle of its shape. */
-    private static final int READING_ROWS = 4;
+    static final List<Integer> CODES = List.of(0, 1, 2, 3, 4, 5, 7);
+    static final List<String> PAIRS = List.of("BC", "DE", "HL", "AF");
+
+    private final RoutedDrawing drawing = new RoutedDrawing(Sheet.REGISTERS.title());
+    private final Component stored = drawing.fields(20, 32, "STORE", MicroField.PAIR_SOURCE, MicroField.PAIR_STORE);
+    private final Component computed = drawing.fields(20, 42, "COMPUTE", MicroField.BYTE_STORE, MicroField.PAIR_SELECT);
+    private final Component high = drawing.mux(2, 8, 54, 0, "High byte");
+    private final Component low = drawing.mux(2, 8, 54, 14, "Low byte");
+    private final Box targets = drawing.box(RegisterTargetsSheet.part(), 54, 32, "Targets");
+    private final Box bank = drawing.box(RegisterBankSheet.part(), 98, 20, "Bank");
+    private final Box reading = drawing.box(RegisterReadingSheet.part(), 138, 20, "Reading");
 
     private RegistersSheet() {
     }
@@ -48,60 +43,73 @@ final class RegistersSheet {
     }
 
     static CircuitBuilder body() {
-        RoutedDrawing drawing = new RoutedDrawing(Sheet.REGISTERS.title());
+        RegistersSheet sheet = new RegistersSheet();
+        sheet.draw();
+        return sheet.drawing.finish();
+    }
+
+    private void draw() {
         drawing.explain(0, -16, "«Targets» says which registers store, «Bank» keeps them and «Reading» picks "
                 + "what leaves. When CLK rises they store the ALU's result (RES) or a 16-bit pair.");
-        End resultByte = drawing.input(Net.RESULT, 0, -6);
-        End sum = drawing.input(Net.SUM, 0, 2);
-        End latch = drawing.input(Net.LATCH, 0, 23);
-        End store = drawing.input(Net.STORE, 0, 32);
-        End compute = drawing.input(Net.COMPUTE, 0, 42);
-        End opcode = drawing.input(Net.OPCODE, 0, 52);
-        End newFlags = drawing.input(Net.NEW_FLAGS, 0, 70);
-        End clear = drawing.input(Net.CLEAR, 0, 76);
-        End clock = drawing.input(Net.CLK, 0, 82);
-        End stackPointer = drawing.input(Net.STACK_POINTER, 0, 94);
+        pairBytes();
+        bank();
+        orders();
+        outputs();
+    }
 
+    /** The two bytes a pair takes: the halves of the sum, or the result and Z. */
+    private void pairBytes() {
         Component halves = drawing.splitter(16, "8-15|0-7", 20, 2, "SUM");
-        Component stored = drawing.fields(20, 32, "STORE", MicroField.PAIR_SOURCE, MicroField.PAIR_STORE);
-        Component computed = drawing.fields(20, 42, "COMPUTE", MicroField.BYTE_STORE, MicroField.PAIR_SELECT);
-        Component high = drawing.mux(2, 8, 54, 0, "High byte");
-        Component low = drawing.mux(2, 8, 54, 14, "Low byte");
-        Box targets = drawing.box(targets(), 54, 32, "Targets");
-        Box bank = drawing.box(bank(), 98, 20, "Bank");
-        Box reading = drawing.box(reading(), 138, 20, "Reading");
+        End sum = drawing.input(Net.SUM, 0, 2);
+        drawing.wire(sum, bus(halves));
+        End store = drawing.input(Net.STORE, 0, 32);
+        drawing.wire(store, bus(stored));
+        End compute = drawing.input(Net.COMPUTE, 0, 42);
+        drawing.wire(compute, bus(computed));
+        drawing.wire(group(stored, 0), select(high), select(low));
+        drawing.wire(group(halves, 0), drawing.data(high, PairSource.SUM));
+        drawing.wire(group(halves, 1), drawing.data(low, PairSource.SUM));
+        End resultByte = drawing.input(Net.RESULT, 0, -6);
+        drawing.wire(resultByte, drawing.data(high, PairSource.RESULT_AND_LATCH), bank.pin("RES"));
+        End latch = drawing.input(Net.LATCH, 0, 23);
+        drawing.wire(latch, drawing.data(low, PairSource.RESULT_AND_LATCH), bank.pin("Z"));
+    }
 
-        drawing.wire(sum, new End(halves, 0));
-        drawing.wire(store, new End(stored, 0));
-        drawing.wire(compute, new End(computed, 0));
-        drawing.wire(new End(stored, 1), select(high), select(low));
-        drawing.wire(new End(halves, 1), data(high, PairSource.SUM.ordinal()));
-        drawing.wire(new End(halves, 2), data(low, PairSource.SUM.ordinal()));
-        drawing.wire(resultByte, data(high, PairSource.RESULT_AND_LATCH.ordinal()), bank.pin("RES"));
-        drawing.wire(latch, data(low, PairSource.RESULT_AND_LATCH.ordinal()), bank.pin("Z"));
-
+    /** Which registers store, and what they keep. */
+    private void bank() {
         for (String name : NAMES) {
             drawing.wire(targets.pin("RES_" + name), bank.pin("RES_" + name));
         }
-        for (String pair : List.of("BC", "DE", "HL", "AF")) {
+        for (String pair : PAIRS) {
             drawing.wire(targets.pin("PAIR_" + pair), bank.pin("PAIR_" + pair));
         }
         for (String name : NAMES) {
             drawing.wire(bank.pin(name), reading.pin(name));
         }
         drawing.wire(bank.pin("F"), reading.pin("F"));
+    }
 
-        drawing.wire(new End(stored, 2), targets.pin("PAIR"));
-        drawing.wire(new End(computed, 1), targets.pin("BYTE"));
-        drawing.wire(new End(computed, 2), targets.pin("WHICH"), reading.pin("WHICH"));
+    /** What each box needs besides. */
+    private void orders() {
+        drawing.wire(group(stored, 1), targets.pin("PAIR"));
+        drawing.wire(group(computed, 0), targets.pin("BYTE"));
+        drawing.wire(group(computed, 1), targets.pin("WHICH"), reading.pin("WHICH"));
+        End opcode = drawing.input(Net.OPCODE, 0, 52);
         drawing.wire(opcode, targets.pin("IR"), reading.pin("IR"));
         drawing.wire(result(high), bank.pin("HIGH"));
         drawing.wire(result(low), bank.pin("LOW"));
+        End newFlags = drawing.input(Net.NEW_FLAGS, 0, 70);
         drawing.wire(newFlags, bank.pin("FLAGS"));
+        End clear = drawing.input(Net.CLEAR, 0, 76);
         drawing.wire(clear, bank.pin("CLR"));
+        End clock = drawing.input(Net.CLK, 0, 82);
         drawing.wire(clock, bank.pin("CLK"));
+        End stackPointer = drawing.input(Net.STACK_POINTER, 0, 94);
         drawing.wire(stackPointer, reading.pin("SP"));
+    }
 
+    /** What leaves the sheet. */
+    private void outputs() {
         drawing.wire(reading.pin("R"), drawing.output(Net.REGISTER_LOW, 180, 31));
         drawing.wire(reading.pin("R2"), drawing.output(Net.REGISTER_MIDDLE, 180, 38));
         drawing.wire(reading.pin("PAIR"), drawing.output(Net.PAIR, 180, 45));
@@ -109,198 +117,5 @@ final class RegistersSheet {
         drawing.wire(bank.pin("F"), drawing.output(Net.FLAGS, 180, 64));
         drawing.wire(bank.pin("A"), drawing.output(Net.ACCUMULATOR, 180, 72));
         drawing.wire(bank.pin("C"), drawing.output(Net.REGISTER_C, 180, 80));
-        return drawing.finish();
-    }
-
-    /** One 8-bit register with its two ways in: a half of a pair, or the ALU's result, which wins. */
-    private static Part register() {
-        RoutedDrawing drawing = new RoutedDrawing("Register with two inputs");
-        drawing.explain(0, -6, "Stores half of a pair or the ALU's result; if both come, the ALU wins.");
-        End clock = drawing.input("CLK", 1, 0, 34);
-        End clear = drawing.input("CLR", 1, 0, 28);
-        End pair = drawing.input("FROM_PAIR", 8, 0, 3);
-        End resultByte = drawing.input("RES", 8, 0, 9);
-        End fromPair = drawing.input("IF_PAIR", 1, 0, 16);
-        End fromResult = drawing.input("IF_RES", 1, 0, 22);
-        Component choose = drawing.mux(2, 8, 18, 0, "Which");
-        Component either = drawing.gate(OR, 2, 18, 16, "Store");
-        Component kept = drawing.register(8, 34, 6, "Register");
-        drawing.wire(pair, data(choose, 0));
-        drawing.wire(resultByte, data(choose, 1));
-        drawing.wire(fromResult, select(choose), new End(either, 1));
-        drawing.wire(fromPair, new End(either, 0));
-        drawing.wire(result(choose), new End(kept, 0));
-        drawing.wire(new End(either, 2), new End(kept, 1));
-        drawing.wire(clear, new End(kept, 2));
-        drawing.wire(clock, new End(kept, 3));
-        drawing.wire(new End(kept, 4), drawing.output("Q", 8, 58, 8));
-        return RoutedDrawing.define("sm83-register", "Register with two inputs",
-                List.of(new Pin("FROM_PAIR", 8), new Pin("RES", 8), new Pin("IF_PAIR", 1), new Pin("IF_RES", 1),
-                        new Pin("CLR", 1), new Pin("CLK", 1)),
-                List.of(new Pin("Q", 8)), drawing.finish(), 0, size -> Optional.of(Shapes.register(size, "8 bits")));
-    }
-
-    /** Which registers the edge writes. */
-    private static Part targets() {
-        RoutedDrawing drawing = new RoutedDrawing("Targets");
-        drawing.explain(0, -8, "Which registers are written: by the field and by the digits of the opcode in IR.");
-        End byteStore = drawing.input("BYTE", MicroField.BYTE_STORE.width(), 0, 4);
-        End opcode = drawing.input("IR", 8, 0, 20);
-        End pairStore = drawing.input("PAIR", MicroField.PAIR_STORE.width(), 0, 66);
-        End pairSelect = drawing.input("WHICH", MicroField.PAIR_SELECT.width(), 0, 84);
-
-        Component kind = drawing.place(DECODER, 14, 2, Map.of("inputBits", MicroField.BYTE_STORE.width()), "Byte");
-        drawing.wire(byteStore, new End(kind, 0));
-        Component fields = drawing.splitter(8, "0-2|3-5", 12, 24, "Digits");
-        drawing.wire(opcode, new End(fields, 0));
-        Component low = drawing.place(DECODER, 32, 14, Map.of("inputBits", 3), "IR 2-0");
-        Component middle = drawing.place(DECODER, 32, 38, Map.of("inputBits", 3), "IR 5-3");
-        drawing.wire(new End(fields, 1), new End(low, 0));
-        drawing.wire(new End(fields, 2), new End(middle, 0));
-        drawing.wire(outputOf(kind, ByteStore.REGISTER_LOW), new End(low, 1));
-        drawing.wire(outputOf(kind, ByteStore.REGISTER_MIDDLE), new End(middle, 1));
-
-        Component bits = drawing.splitter(8, "3|4|5", 12, 56, "IR 5-3");
-        drawing.wire(opcode, new End(bits, 0));
-        Component notCompare = drawing.place(AND, 30, 62, Map.of("inputs", 3, NEGATE, true), "Not CP");
-        for (int bit = 0; bit < 3; bit++) {
-            drawing.wire(new End(bits, 1 + bit), new End(notCompare, bit));
-        }
-        Component unless = drawing.gate(AND, 2, 44, 60, "Except CP");
-        drawing.wire(outputOf(kind, ByteStore.ACCUMULATOR_UNLESS_COMPARE), new End(unless, 0));
-        drawing.wire(new End(notCompare, 3), new End(unless, 1));
-
-        List<Pin> outputs = new ArrayList<>();
-        for (int index = 0; index < NAMES.size() - 1; index++) {
-            Component either = drawing.gate(OR, 2, 60, 2 + 8 * index, "Write " + NAMES.get(index));
-            drawing.wire(new End(low, DECODER_OUTPUTS + CODES[index]), new End(either, 0));
-            drawing.wire(new End(middle, DECODER_OUTPUTS + CODES[index]), new End(either, 1));
-            drawing.wire(new End(either, 2), drawing.output("RES_" + NAMES.get(index), 1, 96, 4 + 8 * index));
-        }
-        Component accumulator = drawing.gate(OR, 4, 60, 52, "Write A");
-        drawing.wire(new End(low, DECODER_OUTPUTS + 7), new End(accumulator, 0));
-        drawing.wire(new End(middle, DECODER_OUTPUTS + 7), new End(accumulator, 1));
-        drawing.wire(outputOf(kind, ByteStore.ACCUMULATOR), new End(accumulator, 2));
-        drawing.wire(new End(unless, 2), new End(accumulator, 3));
-        drawing.wire(new End(accumulator, 4), drawing.output("RES_A", 1, 96, 54));
-        NAMES.forEach(name -> outputs.add(new Pin("RES_" + name, 1)));
-
-        Component pairKind = drawing.place(DECODER, 14, 68, Map.of("inputBits", MicroField.PAIR_STORE.width()),
-                "Pair");
-        drawing.wire(pairStore, new End(pairKind, 0));
-        Component code = drawing.splitter(8, "4-5", 12, 81, "IR 5-4");
-        drawing.wire(opcode, new End(code, 0));
-        Component which = drawing.place(DECODER, 32, 68, Map.of("inputBits", 2), "rr");
-        drawing.wire(new End(code, 1), new End(which, 0));
-        drawing.wire(outputOf(pairKind, PairStore.SELECTED), new End(which, 1));
-        Component selection = drawing.place(DECODER, 14, 86, Map.of("inputBits", MicroField.PAIR_SELECT.width()),
-                "Which pair");
-        drawing.wire(pairSelect, new End(selection, 0));
-
-        drawing.wire(new End(which, DECODER_OUTPUTS), drawing.output("PAIR_BC", 1, 96, 66));
-        drawing.wire(new End(which, DECODER_OUTPUTS + 1), drawing.output("PAIR_DE", 1, 96, 72));
-        Component pairHl = drawing.gate(OR, 2, 60, 74, "Write HL");
-        drawing.wire(new End(which, DECODER_OUTPUTS + 2), new End(pairHl, 0));
-        drawing.wire(outputOf(pairKind, PairStore.HL), new End(pairHl, 1));
-        drawing.wire(new End(pairHl, 2), drawing.output("PAIR_HL", 1, 96, 78));
-        Component pops = drawing.gate(AND, 2, 60, 84, "POP AF");
-        drawing.wire(new End(which, DECODER_OUTPUTS + 3), new End(pops, 0));
-        drawing.wire(outputOf(selection, PairSelect.STACK), new End(pops, 1));
-        drawing.wire(new End(pops, 2), drawing.output("PAIR_AF", 1, 96, 86));
-        List.of("BC", "DE", "HL", "AF").forEach(pair -> outputs.add(new Pin("PAIR_" + pair, 1)));
-        return RoutedDrawing.define("sm83-targets", "Targets",
-                List.of(new Pin("PAIR", MicroField.PAIR_STORE.width()), new Pin("BYTE", MicroField.BYTE_STORE.width()),
-                        new Pin("WHICH", MicroField.PAIR_SELECT.width()), new Pin("IR", 8)),
-                outputs, drawing.finish());
-    }
-
-    private static End outputOf(Component decoder, MicroSignals.Signal signal) {
-        return new End(decoder, DECODER_OUTPUTS + signal.ordinal());
-    }
-
-    /** The eight registers. */
-    private static Part bank() {
-        List<Pin> inputs = new ArrayList<>(List.of(new Pin("RES", 8), new Pin("HIGH", 8), new Pin("LOW", 8),
-                new Pin("Z", 8)));
-        NAMES.forEach(name -> inputs.add(new Pin("RES_" + name, 1)));
-        List.of("BC", "DE", "HL", "AF").forEach(pair -> inputs.add(new Pin("PAIR_" + pair, 1)));
-        inputs.addAll(List.of(new Pin("FLAGS", 4), new Pin("CLR", 1), new Pin("CLK", 1)));
-        List<Pin> outputs = new ArrayList<>();
-        NAMES.forEach(name -> outputs.add(new Pin(name, 8)));
-        outputs.add(new Pin("F", 4));
-        return RoutedDrawing.define("sm83-bank", "Register bank", inputs, outputs,
-                RegisterBankSheet.body(register().bundle()));
-    }
-
-    /** What leaves the registers: the two registers of the opcode's digits and the pairs. */
-    private static Part reading() {
-        RoutedDrawing drawing = new RoutedDrawing("Register reading");
-        drawing.explain(0, -8, "Picks what leaves: a register, as IR says, and a 16-bit pair, as the row says.");
-        List<Pin> inputs = new ArrayList<>();
-        List<End> registers = new ArrayList<>();
-        for (int index = 0; index < NAMES.size(); index++) {
-            registers.add(drawing.input(NAMES.get(index), 8, 0, 4 + 10 * index));
-            inputs.add(new Pin(NAMES.get(index), 8));
-        }
-        End flags = drawing.input("F", 4, 0, 76);
-        End stackPointer = drawing.input("SP", 16, 0, 90);
-        End opcode = drawing.input("IR", 8, 0, 104);
-        End pairSelect = drawing.input("WHICH", MicroField.PAIR_SELECT.width(), 0, 118);
-        inputs.addAll(List.of(new Pin("F", 4), new Pin("SP", 16), new Pin("IR", 8),
-                new Pin("WHICH", MicroField.PAIR_SELECT.width())));
-
-        End nothing = drawing.constant(8, 0, 30, 76);
-        Component digits = drawing.splitter(8, "0-2|3-5", 20, 102, "Digits");
-        drawing.wire(opcode, new End(digits, 0));
-        Component low = drawing.mux(8, 8, 40, 2, "R");
-        Component middle = drawing.mux(8, 8, 40, 30, "R2");
-        for (int index = 0; index < NAMES.size(); index++) {
-            drawing.wire(registers.get(index), data(low, CODES[index]), data(middle, CODES[index]));
-        }
-        drawing.wire(nothing, data(low, 6), data(middle, 6));
-        drawing.wire(new End(digits, 1), select(low));
-        drawing.wire(new End(digits, 2), select(middle));
-
-        List<Component> pairs = new ArrayList<>();
-        for (int index = 0; index < 3; index++) {
-            Component pair = drawing.joiner(16, "8-15|0-7", 68, 2 + 10 * index, PAIRS.get(2 * index));
-            drawing.wire(registers.get(2 * index), new End(pair, 1));
-            drawing.wire(registers.get(2 * index + 1), new End(pair, 2));
-            pairs.add(pair);
-        }
-        Component accumulatorAndFlags = drawing.joiner(16, "8-15|4-7|0-3", 68, 40, "AF");
-        drawing.wire(registers.get(6), new End(accumulatorAndFlags, 1));
-        drawing.wire(flags, new End(accumulatorAndFlags, 2));
-        drawing.wire(drawing.constant(4, 0, 58, 50), new End(accumulatorAndFlags, 3));
-
-        Component selection = drawing.place(DECODER, 30, 116, Map.of("inputBits", MicroField.PAIR_SELECT.width()),
-                "Which pair");
-        drawing.wire(pairSelect, new End(selection, 0));
-        Component last = drawing.mux(2, 16, 82, 60, "SP or AF");
-        drawing.wire(stackPointer, data(last, 0));
-        drawing.wire(new End(accumulatorAndFlags, 0), data(last, 1));
-        drawing.wire(new End(selection, DECODER_OUTPUTS + PairSelect.STACK.ordinal()), select(last));
-        Component digitsOfPair = drawing.splitter(8, "4-5", 80, 104, "IR 5-4");
-        drawing.wire(opcode, new End(digitsOfPair, 0));
-        Component byOpcode = drawing.mux(4, 16, 98, 40, "Pair rr");
-        for (int index = 0; index < 3; index++) {
-            drawing.wire(new End(pairs.get(index), 0), data(byOpcode, index));
-        }
-        drawing.wire(result(last), data(byOpcode, 3));
-        drawing.wire(new End(digitsOfPair, 1), select(byOpcode));
-        Component selected = drawing.mux(4, 16, 118, 42, "PAIR");
-        drawing.wire(result(byOpcode), data(selected, PairSelect.OPCODE.ordinal()),
-                data(selected, PairSelect.STACK.ordinal()));
-        drawing.wire(new End(pairs.get(2), 0), data(selected, PairSelect.HL.ordinal()));
-        drawing.wire(stackPointer, data(selected, PairSelect.SP.ordinal()));
-        drawing.wire(pairSelect, select(selected));
-
-        drawing.wire(result(low), drawing.output("R", 8, 140, 6));
-        drawing.wire(result(middle), drawing.output("R2", 8, 140, 22));
-        drawing.wire(result(selected), drawing.output("PAIR", 16, 140, 46));
-        drawing.wire(new End(pairs.get(2), 0), drawing.output("HL", 16, 140, 70));
-        return RoutedDrawing.define("sm83-reading", "Register reading", inputs,
-                List.of(new Pin("R", 8), new Pin("R2", 8), new Pin("PAIR", 16), new Pin("HL", 16)), drawing.finish(),
-                READING_ROWS, size -> Optional.of(Shapes.selector(size)));
     }
 }

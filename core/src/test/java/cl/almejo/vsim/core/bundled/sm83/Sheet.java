@@ -1,6 +1,5 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
-import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.appearance.SymbolDrawing;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -61,7 +60,6 @@ enum Sheet {
             Map.entry(Net.RESULT, new GridPoint(28, 18)), Map.entry(Net.NEW_FLAGS, new GridPoint(28, 21)),
             Map.entry(Net.CARRY, new GridPoint(28, 24)));
     private static final int BOX_WIDTH = 24;
-    private static final int PIN_SPACING = 3;
 
     private final String id;
     private final String title;
@@ -110,20 +108,21 @@ enum Sheet {
         return SheetBody.boxSize(BOX_WIDTH, inputs.size(), outputs.size());
     }
 
-    private PinSpec pinSpec(int index) {
-        Net net = pins().get(index);
-        boolean input = index < inputs.size();
-        GridPoint position;
-        if (this == CPU) {
-            position = StandardComponentTypes.registry().require(StandardComponentTypes.GAME_BOY_CORE).pin(index)
-                    .position();
-        } else if (this == ALU) {
-            position = ALU_PINS.get(net);
-        } else {
-            int row = input ? index : index - inputs.size();
-            position = new GridPoint(input ? 0 : BOX_WIDTH, PIN_SPACING * (row + 1));
-        }
-        return new PinSpec(net.text(), position, input ? PinDirection.INPUT : PinDirection.OUTPUT, net.width());
+    /** Its pins in the order of the box; the CPU's are where the Java core has them. */
+    private List<PinSpec> pinSpecs() {
+        List<PinSpec> sides = SheetBody.sides(size().width(), inputs.stream().map(SheetBody.Pin::of).toList(),
+                outputs.stream().map(SheetBody.Pin::of).toList(), 0);
+        return switch (this) {
+            case CPU -> IntStream.range(0, sides.size()).mapToObj(index -> moved(sides.get(index), StandardComponentTypes
+                    .registry().require(StandardComponentTypes.GAME_BOY_CORE).pin(index).position())).toList();
+            case ALU -> IntStream.range(0, sides.size()).mapToObj(index -> moved(sides.get(index),
+                    ALU_PINS.get(pins().get(index)))).toList();
+            default -> sides;
+        };
+    }
+
+    private static PinSpec moved(PinSpec pin, GridPoint position) {
+        return new PinSpec(pin.name(), position, pin.direction(), pin.width());
     }
 
     /**
@@ -132,10 +131,6 @@ enum Sheet {
      */
     DefinitionBundle define(CircuitBuilder body) {
         return SheetBody.define(id, title, size(), pinSpecs(), shape(), body);
-    }
-
-    private List<PinSpec> pinSpecs() {
-        return IntStream.range(0, pins().size()).mapToObj(this::pinSpec).toList();
     }
 
     /** How its box looks, when it is not a plain one. */

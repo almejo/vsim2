@@ -89,26 +89,22 @@ final class InterruptsSheet {
         drawing.wire(drawing.input(Net.STORE, 0, 36), drawing.end(field, "bus"));
         Component effect = drawing.decoder(MicroField.EFFECT.width(), 20, 34, "Effect");
         drawing.wire(WiredDrawing.group(field, 0), drawing.end(effect, "A"));
-        drawing.wire(line(effect, MicroSignals.Effect.HALT), drawing.end(waiting, WaitingSheet.HALTS), 96);
-        drawing.wire(line(effect, MicroSignals.Effect.STOP), drawing.end(waiting, WaitingSheet.STOPS), 48, 36, 94);
-        drawing.wire(line(effect, MicroSignals.Effect.DISABLE_INTERRUPTS),
+        drawing.wire(drawing.line(effect, MicroSignals.Effect.HALT), drawing.end(waiting, WaitingSheet.HALTS), 96);
+        drawing.wire(drawing.line(effect, MicroSignals.Effect.STOP), drawing.end(waiting, WaitingSheet.STOPS), 48, 36, 94);
+        drawing.wire(drawing.line(effect, MicroSignals.Effect.DISABLE_INTERRUPTS),
                 drawing.end(permission, PermissionSheet.DISABLE), 44);
-        drawing.wire(line(effect, MicroSignals.Effect.ENABLE_INTERRUPTS_LATER),
+        drawing.wire(drawing.line(effect, MicroSignals.Effect.ENABLE_INTERRUPTS_LATER),
                 drawing.end(permission, PermissionSheet.ENABLE_LATER), 42);
-        drawing.wire(line(effect, MicroSignals.Effect.ENABLE_INTERRUPTS),
+        drawing.wire(drawing.line(effect, MicroSignals.Effect.ENABLE_INTERRUPTS),
                 drawing.end(permission, PermissionSheet.ENABLE), 40);
-        End takes = line(effect, MicroSignals.Effect.ACKNOWLEDGE);
+        End takes = drawing.line(effect, MicroSignals.Effect.ACKNOWLEDGE);
         drawing.wire(takes, drawing.end(permission, PermissionSheet.TAKES), 38);
         drawing.branch(34, 48, takes, drawing.end(priority, PrioritySheet.TAKES));
     }
 
-    private End line(Component effect, MicroSignals.Effect value) {
-        return drawing.end(effect, "Y" + value.ordinal());
-    }
-
     private void ready() {
         End any = drawing.end(priority, PrioritySheet.ANY);
-        Component ready = drawing.gate(AND, 2, false, 108, 14, "Can start");
+        Component ready = drawing.gate(AND, 2, 108, 14, "Can start");
         drawing.wire(any, drawing.end(ready, "in0"));
         drawing.branch(90, 14, any, drawing.end(waiting, WaitingSheet.ANY));
         drawing.wire(drawing.end(permission, PermissionSheet.STORED), drawing.end(ready, "in1"), 86);

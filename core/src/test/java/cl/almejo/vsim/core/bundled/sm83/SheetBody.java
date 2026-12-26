@@ -17,11 +17,14 @@ import cl.almejo.vsim.core.library.InterfacePins;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 /** Makes a component of a drawn sheet: how its box is laid out and which drawn pin is each of the box's. */
 final class SheetBody {
 
     private static final int PIN_SPACING = 3;
+    /** The width of the box of a sheet inside another. */
+    private static final int INNER_WIDTH = 18;
 
     private SheetBody() {
     }
@@ -59,6 +62,13 @@ final class SheetBody {
             GridPoint position = new GridPoint(column, PIN_SPACING * (rows + row + 1));
             pins.add(new PinSpec(side.get(row).name(), position, direction, side.get(row).width()));
         }
+    }
+
+    /** The sheet drawn in {@code body} as the box of a sheet inside another, its pins down its two sides. */
+    static DefinitionBundle define(String id, String title, List<Pin> inputs, List<Pin> outputs, int outputRows,
+                                   Function<GridSize, Optional<SymbolDrawing>> shape, CircuitBuilder body) {
+        GridSize size = boxSize(INNER_WIDTH, inputs.size(), outputs.size());
+        return define(id, title, size, sides(INNER_WIDTH, inputs, outputs, outputRows), shape.apply(size), body);
     }
 
     /**

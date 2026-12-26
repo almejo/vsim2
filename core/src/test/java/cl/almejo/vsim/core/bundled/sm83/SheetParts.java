@@ -69,6 +69,22 @@ abstract class SheetParts {
                 label);
     }
 
+    /** A gate of {@code inputs} one-bit inputs. */
+    Component gate(String typeId, int inputs, int left, int top, String label) {
+        return place(typeId, left, top, Map.of(StandardComponentTypes.GATE_INPUTS, inputs), label);
+    }
+
+    /** The same with its output negated. */
+    Component negatedGate(String typeId, int inputs, int left, int top, String label) {
+        return place(typeId, left, top, Map.of(StandardComponentTypes.GATE_INPUTS, inputs,
+                StandardComponentTypes.NEGATE, true), label);
+    }
+
+    /** A decoder of {@code inputBits}; {@link #line} gives its outputs. */
+    Component decoder(int inputBits, int left, int top, String label) {
+        return place(StandardComponentTypes.DECODER, left, top, Map.of("inputBits", inputBits), label);
+    }
+
     /** A register on the rising edge. */
     Component register(int width, int left, int top, String label) {
         return place(StandardComponentTypes.REGISTER, left, top,
@@ -104,6 +120,26 @@ abstract class SheetParts {
     End end(Component component, String pinName) {
         return new End(component, builder.registry().typeOf(component).pinIndexOf(pinName).orElseThrow(
                 () -> new IllegalArgumentException(component.typeId() + " has no pin " + pinName)));
+    }
+
+    /** The output of {@code decoder} that is 1 for the code of {@code signal}. */
+    End line(Component decoder, Enum<?> signal) {
+        return end(decoder, "Y" + signal.ordinal());
+    }
+
+    /** The data input of {@code mux} that the code of {@code signal} chooses. */
+    End data(Component mux, Enum<?> signal) {
+        return end(mux, "D" + signal.ordinal());
+    }
+
+    /** The whole bus of a splitter or a joiner. */
+    static End bus(Component busPart) {
+        return new End(busPart, 0);
+    }
+
+    /** The pin of the {@code index}-th group of a splitter or a joiner, as its groups were written. */
+    static End group(Component busPart, int index) {
+        return new End(busPart, index + 1);
     }
 
     protected GridPoint location(End end) {

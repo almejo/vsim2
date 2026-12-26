@@ -6,26 +6,24 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDT
 
 import cl.almejo.vsim.core.bundled.ExampleChecks;
 import cl.almejo.vsim.core.bundled.sm83.SheetBody.Pin;
-import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.appearance.SymbolDrawing;
-import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.WiringTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.library.DefinitionBundle;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The drawing of one sheet: places VSim's parts and sheets of its own, remembers what joins what and lets
  * {@link SheetRouter} draw the wires. An {@link End} is one pin of a placed part.
  */
 final class RoutedDrawing extends SheetParts {
-
-    private static final int BOX_WIDTH = 18;
 
     /** A placed sheet of its own, asked for its pins by name. */
     record Box(Component component, List<String> names) {
@@ -43,11 +41,39 @@ final class RoutedDrawing extends SheetParts {
     record Part(DefinitionBundle bundle, List<String> names) {
     }
 
+    private final String title;
     private final SheetRouter router;
+    /** The pins of the sheet by name, as wide as they were drawn. */
+    private final Map<String, Pin> pins = new HashMap<>();
 
     RoutedDrawing(String title) {
         super(title);
+        this.title = title;
         router = new SheetRouter(builder);
+    }
+
+    @Override
+    End input(String name, int width, int x, int y) {
+        pins.put(name, new Pin(name, width));
+        return super.input(name, width, x, y);
+    }
+
+    @Override
+    End output(String name, int width, int x, int y) {
+        pins.put(name, new Pin(name, width));
+        return super.output(name, width, x, y);
+    }
+
+    /** The finished drawing as a sheet of its own, whose box has its pins in this order. */
+    Part part(String id, List<String> inputs, List<String> outputs) {
+        return part(id, inputs, outputs, 0, size -> Optional.empty());
+    }
+
+    /** The same with a box of its own look, whose outputs begin {@code outputRows} rows lower. */
+    Part part(String id, List<String> inputs, List<String> outputs, int outputRows,
+              Function<GridSize, Optional<SymbolDrawing>> shape) {
+        return define(id, title, inputs.stream().map(pins::get).toList(), outputs.stream().map(pins::get).toList(),
+                finish(), outputRows, shape);
     }
 
     /** The finished drawing, its wires drawn. */
@@ -55,11 +81,6 @@ final class RoutedDrawing extends SheetParts {
     CircuitBuilder finish() {
         router.routeAll();
         return builder;
-    }
-
-    /** A gate of {@code inputs} one-bit inputs (ports 0 … inputs−1); its output is port {@code inputs}. */
-    Component gate(String typeId, int inputs, int x, int y, String label) {
-        return place(typeId, x, y, Map.of(StandardComponentTypes.GATE_INPUTS, inputs), label);
     }
 
     static End data(Component mux, int index) {
@@ -116,16 +137,13 @@ final class RoutedDrawing extends SheetParts {
         return define(id, title, inputs, outputs, body, 0, size -> Optional.empty());
     }
 
-    /** The same with a box of its own look, whose outputs begin {@code outputRows} rows lower. */
-    static Part define(String id, String title, List<Pin> inputs, List<Pin> outputs, CircuitBuilder body,
+    private static Part define(String id, String title, List<Pin> inputs, List<Pin> outputs, CircuitBuilder body,
                        int outputRows, Function<GridSize, Optional<SymbolDrawing>> shape) {
         List<String> problems = ExampleChecks.wiringProblems(body);
         if (!problems.isEmpty()) {
             throw new IllegalStateException(title + ": " + problems);
         }
-        GridSize size = SheetBody.boxSize(BOX_WIDTH, inputs.size(), outputs.size());
-        List<PinSpec> pins = SheetBody.sides(BOX_WIDTH, inputs, outputs, outputRows);
-        return new Part(SheetBody.define(id, title, size, pins, shape.apply(size), body),
-                pins.stream().map(PinSpec::name).toList());
+        return new Part(SheetBody.define(id, title, inputs, outputs, outputRows, shape, body),
+                Stream.concat(inputs.stream(), outputs.stream()).map(Pin::name).toList());
     }
 }

@@ -36,12 +36,6 @@ final class WiredDrawing extends SheetParts {
         return builder;
     }
 
-    /** A gate of {@code inputs} one-bit inputs. */
-    Component gate(String typeId, int inputs, boolean negated, int left, int top, String label) {
-        return place(typeId, left, top, Map.of(StandardComponentTypes.GATE_INPUTS, inputs,
-                StandardComponentTypes.NEGATE, negated), label);
-    }
-
     /** A NOT of {@code width} bits. */
     Component not(int width, int left, int top, String label) {
         return place(StandardComponentTypes.BUFFER, left, top,
@@ -50,11 +44,6 @@ final class WiredDrawing extends SheetParts {
 
     Component triState(int width, int left, int top, String label) {
         return place(StandardComponentTypes.TRI_STATE, left, top, Map.of(WIDTH, width), label);
-    }
-
-    /** A decoder of {@code inputBits}, whose output {@code Yn} is the line of code n. */
-    Component decoder(int inputBits, int left, int top, String label) {
-        return place(StandardComponentTypes.DECODER, left, top, Map.of("inputBits", inputBits), label);
     }
 
     /**
@@ -88,11 +77,6 @@ final class WiredDrawing extends SheetParts {
                 Map.of(WIDTH, width, StandardComponentTypes.VALUE, String.valueOf(value), ConstantValue.FORMAT,
                         width == 1 ? ConstantValue.BINARY : ConstantValue.HEX), label);
         return new End(constant, 0);
-    }
-
-    /** The pin of the {@code index}-th group of a splitter or a joiner, as its groups were written. */
-    static End group(Component busPart, int index) {
-        return new End(busPart, index + 1);
     }
 
     /** A box of one of the sheet's own components. */

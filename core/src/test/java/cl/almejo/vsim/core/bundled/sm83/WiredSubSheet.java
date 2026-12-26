@@ -12,8 +12,6 @@ import java.util.Optional;
  */
 record WiredSubSheet(String id, String title, List<Pin> inputs, List<Pin> outputs) {
 
-    private static final int BOX_WIDTH = 18;
-
     WiredSubSheet {
         inputs = List.copyOf(inputs);
         outputs = List.copyOf(outputs);
@@ -21,7 +19,6 @@ record WiredSubSheet(String id, String title, List<Pin> inputs, List<Pin> output
 
     /** The sheet drawn in {@code body} as a component, with the ones it uses. */
     DefinitionBundle define(CircuitBuilder body) {
-        return SheetBody.define(id, title, SheetBody.boxSize(BOX_WIDTH, inputs.size(), outputs.size()),
-                SheetBody.sides(BOX_WIDTH, inputs, outputs, 0), Optional.empty(), body);
+        return SheetBody.define(id, title, inputs, outputs, 0, size -> Optional.empty(), body);
     }
 }

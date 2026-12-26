@@ -127,7 +127,7 @@ final class MicrocodeInterpreter {
         if (signals.get(MicroField.BUS) == MicroSignals.Bus.WRITE) {
             write(bus, address, result.value(), busReleased);
         }
-        boolean holdProgramCounter = holdsProgramCounter(signals, fetching, enabledNow);
+        boolean holdProgramCounter = takeProgramCounterHold(signals, fetching, enabledNow);
         boolean condition = condition();
         store(signals, result, sum, fetching, holdProgramCounter);
         applyEffect(signals);
@@ -156,7 +156,7 @@ final class MicrocodeInterpreter {
      * The HALT bug, and a HALT right after EI with a request waiting: the fetch does not add one to PC. A JP HL read
      * that way still jumps.
      */
-    private boolean holdsProgramCounter(MicroRow signals, boolean fetching, boolean enabledNow) {
+    private boolean takeProgramCounterHold(MicroRow signals, boolean fetching, boolean enabledNow) {
         boolean bug = fetching && haltBug;
         if (fetching) {
             haltBug = false;

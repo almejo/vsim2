@@ -1,9 +1,13 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
+import static cl.almejo.vsim.core.bundled.sm83.RegistersSheet.NAMES;
+import static cl.almejo.vsim.core.bundled.sm83.RegistersSheet.PAIRS;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.REGISTER;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TRIGGER;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
+import cl.almejo.vsim.core.bundled.sm83.RoutedDrawing.Part;
+import cl.almejo.vsim.core.bundled.sm83.SheetBody.Pin;
 import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.document.Component;
@@ -21,7 +25,6 @@ final class RegisterBankSheet {
 
     private static final List<String> HIGH_NAMES = List.of("B", "D", "H", "A");
     private static final List<String> LOW_NAMES = List.of("C", "E", "L");
-    private static final List<String> PAIRS = List.of("BC", "DE", "HL", "AF");
 
     private static final int LEFT_BOX = 40;
     private static final int RIGHT_BOX = 92;
@@ -56,6 +59,20 @@ final class RegisterBankSheet {
     private final List<Component> highs = new ArrayList<>();
     private final List<Component> lows = new ArrayList<>();
     private final Component flags;
+
+    /** «Register bank» as a box. */
+    static Part part() {
+        List<Pin> inputs = new ArrayList<>(List.of(new Pin("RES", 8), new Pin("HIGH", 8), new Pin("LOW", 8),
+                new Pin("Z", 8)));
+        NAMES.forEach(name -> inputs.add(Pin.bit("RES_" + name)));
+        PAIRS.forEach(pair -> inputs.add(Pin.bit("PAIR_" + pair)));
+        inputs.addAll(List.of(Pin.of(Net.NEW_FLAGS), Pin.of(Net.CLEAR), Pin.of(Net.CLK)));
+        List<Pin> outputs = new ArrayList<>();
+        NAMES.forEach(name -> outputs.add(new Pin(name, 8)));
+        outputs.add(Pin.of(Net.FLAGS));
+        return RoutedDrawing.define("sm83-bank", "Register bank", inputs, outputs,
+                body(RegisterCellSheet.part().bundle()));
+    }
 
     private RegisterBankSheet(DefinitionBundle register) {
         for (int row = 0; row < HIGH_NAMES.size(); row++) {

@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.bundled.sm83;
 
 import cl.almejo.vsim.core.memory.MemoryContents;
 import java.util.List;
+import java.util.function.ToLongFunction;
 
 /**
  * The control ROMs, made from {@link Microcode}, and the same table as text for people: the map and the microcode,
@@ -32,20 +33,19 @@ final class MicrocodeRoms {
 
     /** «Compute»: the first half of each row's word ({@link MicroField#isInFirstHalf}). */
     static MemoryContents compute() {
-        return half(0);
+        return half(MicroRow::computeHalf);
     }
 
     /** «Store»: the second half of each row's word. */
     static MemoryContents store() {
-        return half(MicroField.HALF_WIDTH);
+        return half(MicroRow::storeHalf);
     }
 
-    private static MemoryContents half(int firstBit) {
+    private static MemoryContents half(ToLongFunction<MicroRow> half) {
         MemoryContents contents = MemoryContents.empty();
         List<MicroRow> rows = Microcode.rows();
-        long mask = (1L << MicroField.HALF_WIDTH) - 1;
         for (int address = 0; address < rows.size(); address++) {
-            contents = contents.with(address, rows.get(address).encode() >> firstBit & mask);
+            contents = contents.with(address, half.applyAsLong(rows.get(address)));
         }
         return contents;
     }

@@ -79,7 +79,7 @@ final class ControlSheet {
         Component encoder = drawing.place("priority-encoder", 60, 52,
                 Map.of("inputs", String.valueOf(CHOICES)), "The bottom input wins");
         drawing.wire(drawing.constant(1, 1, 58, 54, ""), drawing.end(encoder, "I" + FETCH));
-        Component fetches = drawing.gate(OR, 3, true, 60, 70, "Fetch");
+        Component fetches = drawing.negatedGate(OR, 3, 60, 70, "Fetch");
         End interrupts = interruptNow();
         drawing.wire(interrupts, drawing.end(encoder, "I" + INTERRUPT));
         drawing.branch(50, 56, interrupts, drawing.end(fetches, "in0"));
@@ -99,7 +99,7 @@ final class ControlSheet {
         End page = following(WhatFollowsSheet.PREFIX_PAGE);
         drawing.wire(page, WiredDrawing.group(address, 1), 128, 106, 34, 26);
         drawing.branch(34, 60, page, drawing.end(base, "in"));
-        Component now = drawing.gate(AND, 2, false, 44, 54, "Interrupt");
+        Component now = drawing.gate(AND, 2, 44, 54, "Interrupt");
         drawing.wire(drawing.input(Net.INTERRUPT_READY, 0, 54), drawing.end(now, "in0"));
         drawing.wire(drawing.end(base, "out"), drawing.end(now, "in1"), 42);
         return drawing.end(now, "out");

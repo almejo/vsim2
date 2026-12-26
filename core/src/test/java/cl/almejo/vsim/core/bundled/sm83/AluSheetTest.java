@@ -32,7 +32,6 @@ class AluSheetTest {
     private static final int CCF = 0x3F;
     private static final int RANDOM_PAIRS = 1_000;
     private static final int INPUTS_PER_ROW = 150;
-    private static final long COMPUTE_MASK = (1L << MicroField.HALF_WIDTH) - 1;
     /** Measured: 26 at the most over 60 000 random changes and every ADC carry. */
     private static final int LONGEST_SETTLING = 30;
     /** Values where carries, borrows and signs change. */
@@ -49,9 +48,8 @@ class AluSheetTest {
     }
 
     private static AluModel.Outcome run(MicroRow row, AluModel.Inputs inputs) {
-        long word = row.encode();
-        bench.set(Net.COMPUTE.text(), word & COMPUTE_MASK)
-                .set(Net.STORE.text(), word >> MicroField.HALF_WIDTH)
+        bench.set(Net.COMPUTE.text(), row.computeHalf())
+                .set(Net.STORE.text(), row.storeHalf())
                 .set(Net.OPCODE.text(), inputs.opcode())
                 .set(Net.DATA.text(), inputs.data())
                 .set(Net.LATCH.text(), inputs.latch())
@@ -226,10 +224,10 @@ class AluSheetTest {
         }
         builder.attach(box, Sheet.ALU.pinIndex(Net.RESULT), InterfacePins.OUTPUT_PIN, Map.of(InterfacePins.WIDTH,
                 Net.RESULT.width()), Net.RESULT.text(), 2);
-        long word = row(false, aluOpcode(0)).encode();
+        MicroRow row = row(false, aluOpcode(0));
         SheetBench boxed = new SheetBench(builder).set(Net.ACCUMULATOR.text(), 0x3C).set(Net.REGISTER_LOW.text(), 5)
-                .set(Net.OPCODE.text(), aluOpcode(0)).set(Net.COMPUTE.text(), word & COMPUTE_MASK)
-                .set(Net.STORE.text(), word >> MicroField.HALF_WIDTH).set(Net.FLAGS.text(), 0);
+                .set(Net.OPCODE.text(), aluOpcode(0)).set(Net.COMPUTE.text(), row.computeHalf())
+                .set(Net.STORE.text(), row.storeHalf()).set(Net.FLAGS.text(), 0);
         boxed.settle();
         assertThat(boxed.output(Net.RESULT.text())).isEqualTo(0x41);
     }
