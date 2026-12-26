@@ -4,7 +4,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.OR;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.XOR;
 
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -43,28 +43,28 @@ final class OneBitSheet {
         End subtract = drawing.pin(SHEET, "SUB", 4, 24);
         End choice = drawing.pin(SHEET, "PICK", 4, 50);
 
-        Component invert = drawing.part(XOR, 10, 18, Map.of(), "invert b");
+        Component invert = drawing.place(XOR, 10, 18, Map.of(), "invert b");
         drawing.wire(right, drawing.end(invert, "in0"));
         drawing.wire(subtract, drawing.end(invert, "in1"), 8);
         End operand = drawing.end(invert, "out");
-        Component different = drawing.part(XOR, 20, 10, Map.of(), "a XOR b");
+        Component different = drawing.place(XOR, 20, 10, Map.of(), "a XOR b");
         drawing.wire(left, drawing.end(different, "in0"));
         drawing.wire(operand, drawing.end(different, "in1"), OPERAND_LANE);
-        Component sum = drawing.part(XOR, 30, 8, Map.of(), "sum");
+        Component sum = drawing.place(XOR, 30, 8, Map.of(), "sum");
         drawing.wire(carryIn, drawing.end(sum, "in0"), CARRY_LANE);
         drawing.wire(drawing.end(different, "out"), drawing.end(sum, "in1"));
 
-        Component both = drawing.part(AND, 30, 20, Map.of(), "a AND b");
+        Component both = drawing.place(AND, 30, 20, Map.of(), "a AND b");
         drawing.wire(left, drawing.end(both, "in0"), LEFT_LANE);
         drawing.wire(operand, drawing.end(both, "in1"), OPERAND_LANE);
-        Component passes = drawing.part(AND, 30, 30, Map.of(), "passes");
+        Component passes = drawing.place(AND, 30, 30, Map.of(), "passes");
         drawing.wire(drawing.end(different, "out"), drawing.end(passes, "in0"), 26);
         drawing.wire(carryIn, drawing.end(passes, "in1"), CARRY_LANE);
-        Component either = drawing.part(OR, 30, 40, Map.of(), "a OR b");
+        Component either = drawing.place(OR, 30, 40, Map.of(), "a OR b");
         drawing.wire(left, drawing.end(either, "in0"), LEFT_LANE);
         drawing.wire(operand, drawing.end(either, "in1"), OPERAND_LANE);
 
-        Component carry = drawing.part(OR, 44, 24, Map.of(), "carry");
+        Component carry = drawing.place(OR, 44, 24, Map.of(), "carry");
         drawing.wire(drawing.end(both, "out"), drawing.end(carry, "in0"), 40);
         drawing.wire(drawing.end(passes, "out"), drawing.end(carry, "in1"), 42);
         drawing.wire(drawing.end(carry, "out"), drawing.pin(SHEET, "COUT", 68, 26));
@@ -77,7 +77,7 @@ final class OneBitSheet {
         drawing.wire(choice, drawing.end(chosen, "S"));
         drawing.wire(drawing.end(chosen, "Y"), drawing.pin(SHEET, "RES", 68, 11));
 
-        drawing.text(2, 55, """
+        drawing.explain(2, 55, """
                 A one-bit adder: a + b + what comes in. There is a carry if a and b are 1, or if one of them is 1 and
                 a carry comes in («passes»). To subtract, SUB inverts b, and a 1 enters the first bit.
                 PICK: 0 sum, 1 a XOR b, 2 a AND b, 3 a OR b. The ALU has eight sheets like this one, one per bit.""");

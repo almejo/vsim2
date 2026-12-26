@@ -34,7 +34,7 @@ class ControlSheetTest {
     private static final int ILLEGAL_CYCLES = 4;
 
     private final Random random = new Random(20261223);
-    private final WiredSheetBench bench = new WiredSheetBench(ControlSheet.body());
+    private final NetBench bench = new NetBench(ControlSheet.body());
     /** What the interpreter keeps for the control: a row to go on with (−1: begin), the page and the opcode. */
     private int row = -1;
     private boolean prefixPage;

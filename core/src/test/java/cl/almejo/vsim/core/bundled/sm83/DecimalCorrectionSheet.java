@@ -7,7 +7,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.COMP
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.NEGATE;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -34,32 +34,32 @@ final class DecimalCorrectionSheet {
         End accumulator = drawing.pin(SHEET, "ACC", 4, 6);
         Component lowDigit = drawing.splitter(8, "0-3", 10, 6);
         drawing.wire(accumulator, drawing.end(lowDigit, "bus"));
-        Component overNine = drawing.part(COMPARATOR, 24, 5, Map.of(WIDTH, 4), "over 9?");
+        Component overNine = drawing.place(COMPARATOR, 24, 5, Map.of(WIDTH, 4), "over 9?");
         drawing.wire(drawing.group(lowDigit, "0-3"), drawing.end(overNine, "A"));
         drawing.wire(drawing.constant("9", 4, 20, 11), drawing.end(overNine, "B"));
-        Component overNinetyNine = drawing.part(COMPARATOR, 24, 23, Map.of(WIDTH, 8), "over 99?");
+        Component overNinetyNine = drawing.place(COMPARATOR, 24, 23, Map.of(WIDTH, 8), "over 99?");
         drawing.wire(accumulator, drawing.end(overNinetyNine, "A"), 8);
         drawing.wire(drawing.constant("0x99", 8, 20, 29), drawing.end(overNinetyNine, "B"));
 
         Component flags = drawing.splitter(4, "0|1|2", 8, 40);
         drawing.wire(drawing.pin(SHEET, "F", 4, 40), drawing.end(flags, "bus"));
-        Component afterAddition = drawing.part(BUFFER, 18, 41, Map.of(NEGATE, true), "was a sum?");
+        Component afterAddition = drawing.place(BUFFER, 18, 41, Map.of(NEGATE, true), "was a sum?");
         drawing.wire(drawing.group(flags, "2"), drawing.end(afterAddition, "in"));
-        Component lowWrong = drawing.part(AND, 40, 11, Map.of(), "");
+        Component lowWrong = drawing.place(AND, 40, 11, Map.of(), "");
         drawing.wire(drawing.end(overNine, "A>B"), drawing.end(lowWrong, "in0"));
         drawing.wire(drawing.end(afterAddition, "out"), drawing.end(lowWrong, "in1"), 36);
-        Component highWrong = drawing.part(AND, 40, 29, Map.of(), "");
+        Component highWrong = drawing.place(AND, 40, 29, Map.of(), "");
         drawing.wire(drawing.end(overNinetyNine, "A>B"), drawing.end(highWrong, "in0"));
         drawing.wire(drawing.end(afterAddition, "out"), drawing.end(highWrong, "in1"), 36);
 
-        Component six = drawing.part(OR, 48, 13, Map.of(), "06?");
+        Component six = drawing.place(OR, 48, 13, Map.of(), "06?");
         drawing.wire(drawing.end(lowWrong, "out"), drawing.end(six, "in0"));
         drawing.wire(drawing.group(flags, "1"), drawing.end(six, "in1"), 14, 36, 46);
-        Component sixty = drawing.part(OR, 48, 31, Map.of(), "60?");
+        Component sixty = drawing.place(OR, 48, 31, Map.of(), "60?");
         drawing.wire(drawing.end(highWrong, "out"), drawing.end(sixty, "in0"));
         drawing.wire(drawing.group(flags, "0"), drawing.end(sixty, "in1"), 12, 38, 44);
         joinDigits(drawing, drawing.end(six, "out"), drawing.end(sixty, "out"));
-        drawing.text(2, 50, """
+        drawing.explain(2, 50, """
                 Two decimal digits in a byte: if the lower one went over 9 it is corrected with 06, and if the number
                 went over 99, with 60. H and C remember that a digit had already gone over. After a subtraction only H
                 and C count.""");

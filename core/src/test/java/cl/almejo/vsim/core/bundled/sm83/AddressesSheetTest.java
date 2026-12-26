@@ -128,8 +128,9 @@ class AddressesSheetTest {
     }
 
     private void check(Inputs inputs, String when) {
-        assertThat(new int[] {bench.get(Net.PROGRAM_COUNTER), bench.get(Net.STACK_POINTER), bench.get(Net.LATCH),
-                bench.get(Net.KEPT_CARRY), bench.get(Net.SUM), bench.get(Net.ADDRESS)})
+        assertThat(new long[] {bench.number(Net.PROGRAM_COUNTER), bench.number(Net.STACK_POINTER),
+                bench.number(Net.LATCH), bench.number(Net.KEPT_CARRY), bench.number(Net.SUM),
+                bench.number(Net.ADDRESS)})
                 .as("PC SP Z GUARDADO SUMA DIR %s of %s: %s", when, inputs, inputs.row().text())
                 .containsExactly(model.programCounter, model.stackPointer, model.latchLow, model.keptCarry,
                         model.sum(inputs), model.address(inputs));
@@ -170,18 +171,18 @@ class AddressesSheetTest {
         loadStackPointer(0xFFFF);
         cycle(new Inputs(MicroRow.of(Base.STACK_POINTER, Step.PLUS_ONE, Address.SUM), 0, false, false, 0, 0, 0, 0, 0,
                 0x40));
-        assertThat(bench.get(Net.SUM)).isZero();
+        assertThat(bench.number(Net.SUM)).isZero();
         loadStackPointer(0x0000);
         cycle(new Inputs(MicroRow.of(Base.STACK_POINTER, Step.MINUS_ONE, Address.SUM), 0, false, false, 0, 0, 0, 0, 0,
                 0x40));
-        assertThat(bench.get(Net.SUM)).isEqualTo(WORD);
+        assertThat(bench.number(Net.SUM)).isEqualTo(WORD);
         MicroRow offset = MicroRow.of(Base.PAIR, Step.OFFSET, Address.SUM);
         load(LatchStore.LOW, 0x80);
         cycle(new Inputs(offset, 0, false, false, 0, 0, 0x0010, 0, 0, 0x40));
-        assertThat(bench.get(Net.SUM)).isEqualTo(0xFF90);
+        assertThat(bench.number(Net.SUM)).isEqualTo(0xFF90);
         load(LatchStore.LOW, 0x7F);
         cycle(new Inputs(offset, 0, false, false, 0, 0, 0xFFF0, 0, 0, 0x40));
-        assertThat(bench.get(Net.SUM)).isEqualTo(0x006F);
+        assertThat(bench.number(Net.SUM)).isEqualTo(0x006F);
     }
 
     @Test
@@ -189,14 +190,14 @@ class AddressesSheetTest {
         load(LatchStore.HIGH, 0xC0);
         load(LatchStore.LOW, 0x23);
         cycle(new Inputs(MicroRow.of(Base.LATCHES, Step.PLUS_ONE, Address.BASE), 0, false, false, 0, 0, 0, 0, 0, 0x40));
-        assertThat(bench.get(Net.ADDRESS)).isEqualTo(0xC023);
+        assertThat(bench.number(Net.ADDRESS)).isEqualTo(0xC023);
         for (int times = 0; times < 2; times++) {
             cycle(new Inputs(MicroRow.of(Base.PAIR), 0, false, false, 0, 0, 0x1234, 0, 0, 0x40));
-            assertThat(bench.get(Net.ADDRESS)).isEqualTo(0xC023);
+            assertThat(bench.number(Net.ADDRESS)).isEqualTo(0xC023);
         }
         cycle(new Inputs(MicroRow.of(Base.HIGH_PAGE_C, Step.PLUS_ONE, Address.SUM), 0, false, false, 0, 0, 0, 0, 0x44,
                 0x40));
-        assertThat(bench.get(Net.ADDRESS)).isEqualTo(0xFF45);
+        assertThat(bench.number(Net.ADDRESS)).isEqualTo(0xFF45);
     }
 
     @Test
@@ -214,22 +215,22 @@ class AddressesSheetTest {
     @Test
     void theAddressOfAFetchDoesNotDependOnTheWordNorOnTheOpcode() {
         cycle(new Inputs(MicroRow.of(ProgramCounter.HL), 0, false, false, 0, 0, 0, 0xC123, 0, 0x40));
-        bench.disconnect(Net.COMPUTE);
-        bench.disconnect(Net.STORE);
-        bench.disconnect(Net.OPCODE);
+        bench.release(Net.COMPUTE);
+        bench.release(Net.STORE);
+        bench.release(Net.OPCODE);
         bench.set(Net.FETCHING, 1);
         bench.set(Net.HOLD, 0);
         bench.settle();
-        assertThat(bench.get(Net.ADDRESS)).isEqualTo(0xC123);
-        assertThat(bench.get(Net.SUM)).isEqualTo(0xC124);
+        assertThat(bench.number(Net.ADDRESS)).isEqualTo(0xC123);
+        assertThat(bench.number(Net.SUM)).isEqualTo(0xC124);
     }
 
     @Test
     void jumpHlWorksInAFetchThatDoesNotAddOne() {
         cycle(new Inputs(MicroRow.of(ProgramCounter.HL), 0xE9, true, true, 0, 0, 0, 0xBEEF, 0, 0x40));
-        assertThat(bench.get(Net.PROGRAM_COUNTER)).isEqualTo(0xBEEF);
+        assertThat(bench.number(Net.PROGRAM_COUNTER)).isEqualTo(0xBEEF);
         cycle(new Inputs(MicroRow.of(), 0, true, true, 0, 0, 0, 0, 0, 0x40));
-        assertThat(bench.get(Net.PROGRAM_COUNTER)).isEqualTo(0xBEEF);
+        assertThat(bench.number(Net.PROGRAM_COUNTER)).isEqualTo(0xBEEF);
     }
 
     /** With RETIENE the sheet's SUMA is PC itself, so no first row may store the sum in anything but PC. */
@@ -254,11 +255,11 @@ class AddressesSheetTest {
         cycle(new Inputs(MicroRow.of(ProgramCounter.HL), 0, false, false, 0, 0, 0, 0x789A, 0, 0x40));
         bench.set(Net.CLEAR, 1);
         bench.settle();
-        assertThat(bench.get(Net.PROGRAM_COUNTER) | bench.get(Net.STACK_POINTER) | bench.get(Net.LATCH)
-                | bench.get(Net.KEPT_CARRY)).isZero();
+        assertThat(bench.number(Net.PROGRAM_COUNTER) | bench.number(Net.STACK_POINTER) | bench.number(Net.LATCH)
+                | bench.number(Net.KEPT_CARRY)).isZero();
         bench.set(Net.CLEAR, 0);
         bench.settle();
-        assertThat(bench.get(Net.ADDRESS)).isZero();
+        assertThat(bench.number(Net.ADDRESS)).isZero();
     }
 
     @Test

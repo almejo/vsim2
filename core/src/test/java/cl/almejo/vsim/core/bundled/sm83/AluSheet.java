@@ -1,7 +1,7 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 import cl.almejo.vsim.core.bundled.sm83.MicroSignals.Operation;
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -55,7 +55,7 @@ final class AluSheet {
         joinOperands();
         joinResult();
         joinCarriesAndFlags();
-        drawing.text(2, 122, """
+        drawing.explain(2, 122, """
                 Everything is computed always: the sum, the rotations and the bits. The microcode only picks which
                 leaves. To subtract is to add b inverted plus 1, so one adder is enough, and that adder is eight times
                 «One bit»: go in there to reach the gates.""");

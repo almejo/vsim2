@@ -1,7 +1,7 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
-import cl.almejo.vsim.core.bundled.sm83.WiredSubSheet.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetBody.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -48,7 +48,7 @@ final class PrioritySheet {
     static CircuitBuilder body() {
         PrioritySheet sheet = new PrioritySheet();
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     private void draw() {

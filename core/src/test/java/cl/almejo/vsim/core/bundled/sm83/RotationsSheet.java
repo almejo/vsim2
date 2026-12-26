@@ -1,7 +1,7 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -56,7 +56,7 @@ final class RotationsSheet {
         chooseWhatEnters();
         chooseTheRotation();
         chooseWhatLeaves();
-        drawing.text(2, 92, """
+        drawing.explain(2, 92, """
                 To the left (RLC, RL, SLA) each bit goes up one place, and to the right (RRC, RR, SRA, SRL) it goes
                 down one. SWAP exchanges the two halves. All that is left is which bit enters the empty place: the one
                 that left at the other side, the flag C, a 0, or bit 7 itself (SRA). The bit that leaves goes to the

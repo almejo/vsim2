@@ -2,7 +2,7 @@ package cl.almejo.vsim.core.bundled.sm83;
 
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
 
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -97,7 +97,7 @@ final class PartsCpu {
         inputs(pins);
         outputs(gaps[ABOVE.size()] + STEP * TRACKS.get(ABOVE.size()).size() + BEFORE_BOX);
         targets.forEach((net, places) -> places.forEach(target -> wire(net, target)));
-        drawing.text(0, pins - 1, """
+        drawing.explain(0, pins - 1, """
                 Every cycle Control reads a row of the microcode and gives its orders on COMPUTE
                 and STORE. Registers and Addresses put their values on the wires, the ALU works
                 with them, and when CLK rises the results are stored.""");
@@ -161,12 +161,12 @@ final class PartsCpu {
                     new Place(drawing.input(nets.get(index), column, row + PIN_ROWS * index), 2));
         }
         End clock = drawing.input(Net.CLK, column, row + PIN_ROWS * (nets.size() + 1));
-        Component clear = drawing.part(AND, column + 12, row + PIN_ROWS * nets.size() - 1, Map.of(), "clears");
+        Component clear = drawing.place(AND, column + 12, row + PIN_ROWS * nets.size() - 1, Map.of(), "clears");
         drawing.wire(sources.get(Net.RST).end(), drawing.end(clear, "in0"), column + 6);
         drawing.wire(clock, drawing.end(clear, "in1"), column + 6);
         sources.put(Net.CLK, new Place(clock, 2));
         sources.put(Net.CLEAR, new Place(drawing.end(clear, "out"), 2));
-        drawing.text(column, row + PIN_ROWS * (nets.size() + 2), """
+        drawing.explain(column, row + PIN_ROWS * (nets.size() + 2), """
                 RST clears the registers while CLK is 1: at once if it
                 is pressed then, at the next edge if CLK is 0.""");
     }

@@ -6,7 +6,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TRIG
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TRIGGER_HIGH;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -34,7 +34,7 @@ final class InterruptsSheet {
     static CircuitBuilder body() {
         InterruptsSheet sheet = new InterruptsSheet();
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     static DefinitionBundle bundle() {
@@ -85,7 +85,7 @@ final class InterruptsSheet {
 
     /** What the row does to the interrupts, one line each. */
     private void effects() {
-        Component field = drawing.splitter(MicroField.HALF_WIDTH, WiredDrawing.groupOf(MicroField.EFFECT), 6, 36);
+        Component field = drawing.splitter(MicroField.HALF_WIDTH, WiredDrawing.bitsOf(MicroField.EFFECT), 6, 36);
         drawing.wire(drawing.input(Net.STORE, 0, 36), drawing.end(field, "bus"));
         Component effect = drawing.decoder(MicroField.EFFECT.width(), 20, 34, "Effect");
         drawing.wire(WiredDrawing.group(field, 0), drawing.end(effect, "A"));

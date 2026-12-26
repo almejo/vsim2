@@ -4,17 +4,10 @@ import cl.almejo.vsim.core.component.PinDirection;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.appearance.SymbolDrawing;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
-import cl.almejo.vsim.core.document.CircuitDocument;
-import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.document.DocumentElement;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
-import cl.almejo.vsim.core.io.CircuitFragment;
-import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBundle;
-import cl.almejo.vsim.core.library.DefinitionPin;
-import cl.almejo.vsim.core.library.InterfacePins;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -114,7 +107,7 @@ enum Sheet {
         if (this == ALU) {
             return ALU_SIZE;
         }
-        return new GridSize(BOX_WIDTH, PIN_SPACING * (Math.max(inputs.size(), outputs.size()) + 1));
+        return SheetBody.boxSize(BOX_WIDTH, inputs.size(), outputs.size());
     }
 
     private PinSpec pinSpec(int index) {
@@ -138,41 +131,21 @@ enum Sheet {
      * the signal's name and as wide as it. The components of its own that it uses come along.
      */
     DefinitionBundle define(CircuitBuilder body) {
-        CircuitDocument document = body.document();
-        List<DefinitionPin> pinout = new ArrayList<>();
-        for (int index = 0; index < pins().size(); index++) {
-            PinSpec spec = pinSpec(index);
-            pinout.add(new DefinitionPin(spec, pinOf(document, spec).id()));
-        }
-        CircuitFragment drawn = CircuitFragment.of(document,
-                document.elements().stream().map(DocumentElement::id).toList(), body.registry());
-        CircuitFragment plain = new CircuitFragment(drawn.components(), drawn.wires(), drawn.labels(), List.of(),
-                drawn.frames(), drawn.stickyNotes());
-        return new DefinitionBundle(new ComponentDefinition(id, title, "", size(), pinout, plain, shape(), 1),
-                document.definitions());
+        return SheetBody.define(id, title, size(), pinSpecs(), shape(), body);
+    }
+
+    private List<PinSpec> pinSpecs() {
+        return IntStream.range(0, pins().size()).mapToObj(this::pinSpec).toList();
     }
 
     /** How its box looks, when it is not a plain one. */
     private Optional<SymbolDrawing> shape() {
         return switch (this) {
-            case ALU -> Optional.of(Shapes.alu(size(), IntStream.range(0, pins().size()).mapToObj(this::pinSpec)
-                    .toList(), title));
+            case ALU -> Optional.of(Shapes.alu(size(), pinSpecs(), title));
             case REGISTERS -> Optional.of(Shapes.cells(size(), 8, 6, new GridSize(4, 5), 2,
                     List.of("A", "F", "B", "C", "D", "E", "H", "L")));
             case CONTROL -> Optional.of(Shapes.table(size()));
             default -> Optional.empty();
         };
-    }
-
-    private Component pinOf(CircuitDocument document, PinSpec spec) {
-        String typeId = spec.direction() == PinDirection.INPUT ? InterfacePins.INPUT_PIN : InterfacePins.OUTPUT_PIN;
-        List<Component> found = document.components().stream()
-                .filter(component -> component.typeId().equals(typeId) && component.label().equals(spec.name()))
-                .toList();
-        if (found.size() != 1 || InterfacePins.widthOf(found.getFirst()) != spec.width()) {
-            throw new IllegalStateException(title + " needs one pin «" + spec.name() + "» of " + spec.width()
-                    + " bits, and has " + found);
-        }
-        return found.getFirst();
     }
 }

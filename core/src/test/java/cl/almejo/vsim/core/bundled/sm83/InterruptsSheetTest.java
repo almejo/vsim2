@@ -26,7 +26,7 @@ class InterruptsSheetTest {
     private static final int[] OPCODES = {NOP, NOP, HALT, HALT, STOP, DI, EI, EI, EI, RETI, 0x36, 0x20};
 
     private final Random random = new Random(20261224);
-    private final WiredSheetBench bench = new WiredSheetBench(InterruptsSheet.body());
+    private final NetBench bench = new NetBench(InterruptsSheet.body());
     private final Expected expected = new Expected();
 
     private enum Mode { RUNNING, HALTED, STOPPED }

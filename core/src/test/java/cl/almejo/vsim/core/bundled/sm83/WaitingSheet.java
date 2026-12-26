@@ -3,8 +3,8 @@ package cl.almejo.vsim.core.bundled.sm83;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.OR;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
-import cl.almejo.vsim.core.bundled.sm83.WiredSubSheet.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetBody.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -48,7 +48,7 @@ final class WaitingSheet {
     static CircuitBuilder body() {
         WaitingSheet sheet = new WaitingSheet();
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     private void draw() {

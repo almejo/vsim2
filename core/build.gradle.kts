@@ -41,6 +41,8 @@ tasks.named<Test>("test") {
     inputs.files(moduleNames.map { moduleName ->
         fileTree(rootProject.layout.projectDirectory.dir("$moduleName/src/main/java")) { include("**/*.java") }
     }).withPropertyName("allMainSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The CPU made of parts compares more cases with this variable, so the short run does not stand for the whole one.
+    inputs.property("sm83Full", System.getenv("VSIM_SM83_FULL") != null)
     val toolVariables = listOf("VSIM_WRITE_BUNDLED", "VSIM_MIGRATE_PATHS", "VSIM_WRITE_SHOWCASE",
         "VSIM_WRITE_PARTS_SHOWCASE")
     if (toolVariables.any { variable -> System.getenv(variable) != null }) {

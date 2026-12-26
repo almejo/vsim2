@@ -5,15 +5,12 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDT
 import cl.almejo.vsim.core.component.standard.ConstantValue;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
-import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.library.DefinitionBundle;
-import cl.almejo.vsim.core.library.InterfacePins;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +19,7 @@ import java.util.Map;
  * Draws a sheet with its wires in sight: parts placed by their top-left corner and wires that run by the lanes they are
  * given, every one declared as an intended join.
  */
-final class WiredDrawing {
+final class WiredDrawing extends SheetParts {
 
     /** How far under a register its clear and its clock run. */
     private static final int CLEAR_DROP = 2;
@@ -30,44 +27,13 @@ final class WiredDrawing {
     private static final String REGISTER_CLEAR = "CLR";
     private static final String REGISTER_CLOCK = "CLK";
 
-    /** One pin of a placed part. */
-    record End(Component component, int pin) {
-    }
-
-    private final CircuitBuilder builder;
-
     WiredDrawing(String title) {
-        builder = new CircuitBuilder(title);
+        super(title);
     }
 
-    CircuitBuilder builder() {
+    @Override
+    CircuitBuilder finish() {
         return builder;
-    }
-
-    /** An input pin of the sheet whose wire starts at ({@code x}, {@code y}). */
-    End input(String name, int width, int x, int y) {
-        return new End(pin(InterfacePins.INPUT_PIN, name, width, x, y), 0);
-    }
-
-    End input(Net net, int x, int y) {
-        return input(net.text(), net.width(), x, y);
-    }
-
-    /** An output pin of the sheet whose wire ends at ({@code x}, {@code y}). */
-    End output(String name, int width, int x, int y) {
-        return new End(pin(InterfacePins.OUTPUT_PIN, name, width, x, y), 0);
-    }
-
-    End output(Net net, int x, int y) {
-        return output(net.text(), net.width(), x, y);
-    }
-
-    private Component pin(String typeId, String name, int width, int x, int y) {
-        return builder.placeByPin(typeId, new GridPoint(x, y), 0, Rotation.R0, Map.of(WIDTH, width), name);
-    }
-
-    Component place(String typeId, int left, int top, Map<String, Object> parameters, String label) {
-        return builder.placeByBox(typeId, left, top, Rotation.R0, parameters, label);
     }
 
     /** A gate of {@code inputs} one-bit inputs. */
@@ -86,20 +52,9 @@ final class WiredDrawing {
         return place(StandardComponentTypes.TRI_STATE, left, top, Map.of(WIDTH, width), label);
     }
 
-    Component mux(int inputs, int width, int left, int top, String label) {
-        return place(StandardComponentTypes.MUX, left, top, Map.of(WIDTH, width, "inputs", String.valueOf(inputs)),
-                label);
-    }
-
     /** A decoder of {@code inputBits}, whose output {@code Yn} is the line of code n. */
     Component decoder(int inputBits, int left, int top, String label) {
         return place(StandardComponentTypes.DECODER, left, top, Map.of("inputBits", inputBits), label);
-    }
-
-    /** A register on the rising edge; {@link #clocks} brings its clock and its clear. */
-    Component register(int width, int left, int top, String label) {
-        return place(StandardComponentTypes.REGISTER, left, top,
-                Map.of(WIDTH, width, StandardComponentTypes.TRIGGER, StandardParameters.RISING), label);
     }
 
     /**
@@ -114,7 +69,7 @@ final class WiredDrawing {
     }
 
     private void fromColumn(End source, int column, End pin, int drop, boolean first) {
-        int row = builder.pin(pin.component(), pin.pin()).y() + drop;
+        int row = location(pin).y() + drop;
         if (first) {
             wire(source, pin, column, row);
         } else {
@@ -135,27 +90,9 @@ final class WiredDrawing {
         return new End(constant, 0);
     }
 
-    /** A splitter whose bus pin is at ({@code x}, {@code y}); {@link #group} gives its other pins. */
-    Component splitter(int width, String groups, int x, int y) {
-        return builder.placeByPin(StandardComponentTypes.BUS_SPLITTER, new GridPoint(x, y), 0, Rotation.R0,
-                Map.of(WIDTH, width, StandardComponentTypes.GROUPS, groups), "");
-    }
-
-    /** A joiner by its top-left corner; its first group enters one row below the top. */
-    Component joiner(int width, String groups, int left, int top) {
-        return place(StandardComponentTypes.BUS_JOINER, left, top,
-                Map.of(WIDTH, width, StandardComponentTypes.GROUPS, groups), "");
-    }
-
     /** The pin of the {@code index}-th group of a splitter or a joiner, as its groups were written. */
     static End group(Component busPart, int index) {
         return new End(busPart, index + 1);
-    }
-
-    /** The bits {@code field} takes in its half of the word, as a splitter names a group. */
-    static String groupOf(MicroField field) {
-        int first = field.firstBitInHalf();
-        return field.width() == 1 ? String.valueOf(first) : first + "-" + (first + field.width() - 1);
     }
 
     /** A box of one of the sheet's own components. */
@@ -163,22 +100,12 @@ final class WiredDrawing {
         return box(bundle, left, top, bundle.root().name());
     }
 
-    Component box(DefinitionBundle bundle, int left, int top, String label) {
-        bundle.all().forEach(builder::define);
-        return place(SubcircuitTypes.typeIdOf(bundle.root().id()), left, top, Map.of(), label);
-    }
-
-    End end(Component component, String pinName) {
-        return new End(component, builder.registry().typeOf(component).pinIndexOf(pinName).orElseThrow(
-                () -> new IllegalArgumentException(component.typeId() + " has no pin " + pinName)));
-    }
-
     /**
      * A wire that leaves {@code from} sideways and turns at each lane: a column, a row, a column… After the last one it
      * turns towards {@code to}.
      */
     void wire(End from, End to, int... lanes) {
-        draw(builder.pin(from.component(), from.pin()), true, from, to, lanes);
+        draw(location(from), true, from, to, lanes);
     }
 
     /**
@@ -194,7 +121,7 @@ final class WiredDrawing {
     }
 
     private void draw(GridPoint start, boolean sideways, End from, End to, int... lanes) {
-        GridPoint target = builder.pin(to.component(), to.pin());
+        GridPoint target = location(to);
         List<GridPoint> points = new ArrayList<>(List.of(start));
         boolean horizontal = sideways;
         for (int lane : lanes) {
@@ -210,10 +137,5 @@ final class WiredDrawing {
     private static void addTurn(List<GridPoint> points, boolean horizontal, int lane) {
         GridPoint last = points.getLast();
         points.add(horizontal ? new GridPoint(lane, last.y()) : new GridPoint(last.x(), lane));
-    }
-
-    /** The short explanation of the sheet, for a student. */
-    void explain(int x, int y, String... lines) {
-        builder.text(x, y, String.join("\n", lines));
     }
 }

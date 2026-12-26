@@ -4,7 +4,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.REGI
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.TRIGGER;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -72,7 +72,7 @@ final class RegisterBankSheet {
     static CircuitBuilder body(DefinitionBundle register) {
         RegisterBankSheet sheet = new RegisterBankSheet(register);
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     private static int topOf(int row) {

@@ -6,8 +6,8 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDT
 import static org.assertj.core.api.Assertions.assertThat;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
-import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState.Register;
+import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;

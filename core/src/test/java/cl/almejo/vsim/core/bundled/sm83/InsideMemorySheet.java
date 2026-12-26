@@ -5,8 +5,8 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.COMP
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.RAM;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
-import cl.almejo.vsim.core.bundled.sm83.WiredSubSheet.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetBody.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardParameters;
 import cl.almejo.vsim.core.computer.sm83.Sm83HighRam;
@@ -59,7 +59,7 @@ final class InsideMemorySheet {
     static CircuitBuilder body() {
         InsideMemorySheet sheet = new InsideMemorySheet();
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     private void draw() {

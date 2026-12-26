@@ -3,7 +3,7 @@ package cl.almejo.vsim.core.bundled.sm83;
 
 import cl.almejo.vsim.core.bundled.sm83.MicroSignals.Operation;
 import cl.almejo.vsim.core.bundled.sm83.OneBitSheet.Choice;
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -57,7 +57,7 @@ final class CarriesSheet {
         drawing.wire(drawing.constant("0", 1, 62, 45), drawing.data(carry, Operation.BITS));
         drawing.wire(drawing.pin(SHEET, "OP", 4, 58), drawing.end(carry, "S"));
         drawing.wire(drawing.end(carry, "Y"), drawing.pin(SHEET, "CARRY", 92, 32));
-        drawing.text(2, 63, """
+        drawing.explain(2, 63, """
                 Only a sum or a subtraction leaves carries: AND, OR and XOR leave 0, except that AND always turns H on
                 (the real CPU does so). DAA tells if it corrected with 60, and a rotation gives the bit that left.""");
         return drawing.finish();

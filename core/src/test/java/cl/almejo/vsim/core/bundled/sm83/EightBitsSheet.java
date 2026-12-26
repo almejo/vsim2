@@ -1,7 +1,7 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -44,7 +44,7 @@ final class EightBitsSheet {
         joinBuses(drawing, bits);
         joinControls(drawing, bits);
         joinCarries(drawing, bits);
-        drawing.text(2, LAST_ROW + 28, """
+        drawing.explain(2, LAST_ROW + 28, """
                 The carry goes down from one bit to the next, as when adding by hand. The one that leaves bit 3 is the
                 half carry (the flag H), and the one that leaves bit 7 is the carry (the flag C).""");
         return drawing.finish();

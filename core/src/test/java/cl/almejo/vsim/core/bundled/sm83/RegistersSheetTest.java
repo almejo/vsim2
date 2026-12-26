@@ -95,9 +95,9 @@ class RegistersSheetTest {
     }
 
     private void check(Inputs inputs, String when) {
-        assertThat(new int[] {bench.get(Net.ACCUMULATOR), bench.get(Net.FLAGS), bench.get(Net.REGISTER_LOW),
-                bench.get(Net.REGISTER_MIDDLE), bench.get(Net.PAIR), bench.get(Net.PAIR_HL),
-                bench.get(Net.REGISTER_C)})
+        assertThat(new long[] {bench.number(Net.ACCUMULATOR), bench.number(Net.FLAGS), bench.number(Net.REGISTER_LOW),
+                bench.number(Net.REGISTER_MIDDLE), bench.number(Net.PAIR), bench.number(Net.PAIR_HL),
+                bench.number(Net.REGISTER_C)})
                 .as("A F R R2 PAR HL C %s of %s, opcode %02X: %s", when, inputs, inputs.opcode(),
                         inputs.row().text())
                 .containsExactly(model.bytes[ACCUMULATOR], model.flags, model.register(inputs.opcode() & 7),
@@ -159,9 +159,9 @@ class RegistersSheetTest {
         Random random = new Random(4);
         MicroRow pop = MicroRow.of(PairStore.SELECTED, PairSource.RESULT_AND_LATCH, PairSelect.STACK);
         cycle(new Inputs(pop, 0xF1, 0x12, 0x5, 0, 0xAF, 0));
-        assertThat(bench.get(Net.ACCUMULATOR)).isEqualTo(0x12);
-        assertThat(bench.get(Net.FLAGS)).isEqualTo(0xA);
-        assertThat(bench.get(Net.PAIR)).isEqualTo(0x12A0);
+        assertThat(bench.number(Net.ACCUMULATOR)).isEqualTo(0x12);
+        assertThat(bench.number(Net.FLAGS)).isEqualTo(0xA);
+        assertThat(bench.number(Net.PAIR)).isEqualTo(0x12A0);
         cycle(random(random, MicroRow.of(), 0xF1));
     }
 
@@ -175,8 +175,8 @@ class RegistersSheetTest {
         check(waiting, "without an edge");
         bench.set(Net.CLEAR, 1);
         bench.settle();
-        assertThat(bench.get(Net.ACCUMULATOR) | bench.get(Net.FLAGS) | bench.get(Net.PAIR_HL)
-                | bench.get(Net.PAIR) | bench.get(Net.REGISTER_C)).isZero();
+        assertThat(bench.number(Net.ACCUMULATOR) | bench.number(Net.FLAGS) | bench.number(Net.PAIR_HL)
+                | bench.number(Net.PAIR) | bench.number(Net.REGISTER_C)).isZero();
     }
 
     @Test

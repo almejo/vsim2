@@ -6,8 +6,8 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.OR;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.XOR;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
-import cl.almejo.vsim.core.bundled.sm83.WiredSubSheet.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetBody.Pin;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -51,7 +51,7 @@ final class WhatFollowsSheet {
     static CircuitBuilder body() {
         WhatFollowsSheet sheet = new WhatFollowsSheet();
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     private void draw() {
@@ -60,7 +60,7 @@ final class WhatFollowsSheet {
                 "bits 4 and 3 of the opcode choose NZ, Z, NC or C, with the flags as they are before the edge.");
         End word = drawing.input(Net.STORE, 0, 10);
         Component fields = drawing.splitter(MicroField.HALF_WIDTH,
-                WiredDrawing.groupOf(MicroField.NEXT) + "|" + WiredDrawing.groupOf(MicroField.EFFECT), 6, 10);
+                WiredDrawing.bitsOf(MicroField.NEXT) + "|" + WiredDrawing.bitsOf(MicroField.EFFECT), 6, 10);
         drawing.wire(word, drawing.end(fields, "bus"));
         Component next = drawing.decoder(MicroField.NEXT.width(), 20, 8, "What follows?");
         drawing.wire(WiredDrawing.group(fields, 0), drawing.end(next, "A"));

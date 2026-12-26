@@ -3,7 +3,7 @@ package cl.almejo.vsim.core.bundled.sm83;
 
 import cl.almejo.vsim.core.bundled.sm83.MicroSignals.OperandA;
 import cl.almejo.vsim.core.bundled.sm83.MicroSignals.OperandB;
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -45,7 +45,7 @@ final class OperandsSheet {
         drawing.wire(drawing.pin(SHEET, "COMPUTE", 4, 84), drawing.end(fields, "bus"));
         chooseB();
         chooseA();
-        drawing.text(2, 96, """
+        drawing.explain(2, 96, """
                 What is read from memory also goes through the ALU, as 0 + data: so everything that reaches an 8-bit
                 register always comes from the same place. b has ten sources, so it is picked in two steps.""");
         return drawing.finish();

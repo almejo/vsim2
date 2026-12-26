@@ -4,7 +4,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.OR;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.library.DefinitionBundle;
@@ -33,7 +33,7 @@ final class BusPortSheet {
     static CircuitBuilder body() {
         BusPortSheet sheet = new BusPortSheet();
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     static DefinitionBundle bundle() {
@@ -82,7 +82,7 @@ final class BusPortSheet {
     /** The two strobes; gives whether the cycle writes, wherever it is. */
     private End strobes(Component readPin, Component writePin) {
         End word = drawing.input(Net.COMPUTE, 0, 11);
-        Component field = drawing.splitter(MicroField.HALF_WIDTH, WiredDrawing.groupOf(MicroField.BUS), 6, 11);
+        Component field = drawing.splitter(MicroField.HALF_WIDTH, WiredDrawing.bitsOf(MicroField.BUS), 6, 11);
         drawing.wire(word, drawing.end(field, "bus"));
         End fetching = drawing.input(Net.FETCHING, 0, 24);
         int fetchBit = MicroField.BUS.width();

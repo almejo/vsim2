@@ -8,7 +8,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.GATE
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.NEGATE;
 
 import cl.almejo.vsim.core.bundled.sm83.MicroSignals.Operation;
-import cl.almejo.vsim.core.bundled.sm83.SheetDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
@@ -63,7 +63,7 @@ final class OperationSheet {
         drawing.wire(drawing.end(subtracts, "Y"), drawing.pin(SHEET, "SUB", OUTPUT_COLUMN, 8));
         drawing.wire(drawing.end(carryIn, "Y"), drawing.pin(SHEET, "CIN", OUTPUT_COLUMN, 38));
         drawing.wire(drawing.end(choice, "Y"), drawing.pin(SHEET, "PICK", OUTPUT_COLUMN, 68));
-        drawing.text(2, 94, """
+        drawing.explain(2, 94, """
                 Each input of a selector is an operation of the microcode: a + b, a + b + 1, with the kept carry, XOR,
                 DAA, the one of the instruction, rotations and bits. In the sixth, bits 5 to 3 of the instruction
                 decide: ADD ADC SUB SBC AND XOR OR CP. To subtract is to add b inverted plus 1; SBC and ADC use the
@@ -107,19 +107,19 @@ final class OperationSheet {
     /** SUB, SBC and CP subtract; ADC and SBC use C, and a borrow enters the other way round. */
     private void ordersOfArithmetic() {
         End bit0 = drawing.group(opcode, "3");
-        Component notLogic = drawing.part(BUFFER, 24, 16, Map.of(NEGATE, true), "");
+        Component notLogic = drawing.place(BUFFER, 24, 16, Map.of(NEGATE, true), "");
         drawing.wire(drawing.group(opcode, "5"), drawing.end(notLogic, "in"), BIT2_LANE);
-        Component candidate = drawing.part(OR, 34, 14, Map.of(), "");
+        Component candidate = drawing.place(OR, 34, 14, Map.of(), "");
         drawing.wire(bit0, drawing.end(candidate, "in0"), BIT0_LANE);
         drawing.wire(drawing.end(notLogic, "out"), drawing.end(candidate, "in1"));
-        Component subtraction = drawing.part(AND, 42, 12, Map.of(), "subtract?");
+        Component subtraction = drawing.place(AND, 42, 12, Map.of(), "subtract?");
         drawing.wire(drawing.group(opcode, "4"), drawing.end(subtraction, "in0"));
         drawing.wire(drawing.end(candidate, "out"), drawing.end(subtraction, "in1"));
-        Component usesCarry = drawing.part(AND, 34, 24, Map.of(GATE_INPUTS, 3), "uses C");
+        Component usesCarry = drawing.place(AND, 34, 24, Map.of(GATE_INPUTS, 3), "uses C");
         drawing.wire(bit0, drawing.end(usesCarry, "in0"), BIT0_LANE);
         drawing.wire(drawing.end(notLogic, "out"), drawing.end(usesCarry, "in1"), 30);
         drawing.wire(drawing.group(flags, "0"), drawing.end(usesCarry, "in2"));
-        Component enters = drawing.part(XOR, 50, 22, Map.of(), "");
+        Component enters = drawing.place(XOR, 50, 22, Map.of(), "");
         drawing.wire(drawing.end(subtraction, "out"), drawing.end(enters, "in0"), 48);
         drawing.wire(drawing.end(usesCarry, "out"), drawing.end(enters, "in1"));
         drawing.wire(drawing.end(subtraction, "out"), drawing.data(subtracts, Operation.OPCODE), 48);
@@ -130,15 +130,15 @@ final class OperationSheet {
     private void ordersOfLogic() {
         End bit0 = drawing.group(opcode, "3");
         End bit2 = drawing.group(opcode, "5");
-        Component different = drawing.part(XOR, 24, 62, Map.of(), "");
+        Component different = drawing.place(XOR, 24, 62, Map.of(), "");
         drawing.wire(drawing.group(opcode, "4"), drawing.end(different, "in0"), BIT1_LANE);
         drawing.wire(bit0, drawing.end(different, "in1"), BIT0_LANE);
-        Component low = drawing.part(AND, 34, 64, Map.of(), "");
+        Component low = drawing.place(AND, 34, 64, Map.of(), "");
         drawing.wire(drawing.end(different, "out"), drawing.end(low, "in0"));
         drawing.wire(bit2, drawing.end(low, "in1"), BIT2_LANE);
-        Component even = drawing.part(BUFFER, 24, 72, Map.of(NEGATE, true), "");
+        Component even = drawing.place(BUFFER, 24, 72, Map.of(NEGATE, true), "");
         drawing.wire(bit0, drawing.end(even, "in"), BIT0_LANE);
-        Component high = drawing.part(AND, 34, 70, Map.of(), "");
+        Component high = drawing.place(AND, 34, 70, Map.of(), "");
         drawing.wire(bit2, drawing.end(high, "in0"), BIT2_LANE, 68, 32);
         drawing.wire(drawing.end(even, "out"), drawing.end(high, "in1"));
         Component code = drawing.joiner(2, "", 46, 67);

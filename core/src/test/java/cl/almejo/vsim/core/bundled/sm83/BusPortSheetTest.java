@@ -22,7 +22,7 @@ class BusPortSheetTest {
             0xFF00, 0xFF44, 0xFF7E, 0xFF7F, FIRST_INSIDE, 0xFF81, 0xFFC0, 0xFFFD, 0xFFFE, ENABLE_ADDRESS);
 
     private final Random random = new Random(20261225);
-    private final WiredSheetBench bench = new WiredSheetBench(BusPortSheet.body());
+    private final NetBench bench = new NetBench(BusPortSheet.body());
     private Sm83HighRam inside = Sm83HighRam.empty();
     private Port port = new Port(MicroSignals.Bus.NONE, false, 0, 0, Value.of(DATA_WIDTH, 0), false, false);
 
@@ -55,7 +55,7 @@ class BusPortSheetTest {
         }
     }
 
-    private WiredSheetBench apply(Port next) {
+    private NetBench apply(Port next) {
         port = next;
         return bench.set(Net.COMPUTE, computeWord(next.access())).set(Net.FETCHING, next.fetching())
                 .set(Net.ADDRESS, next.address()).set(Net.RESULT, next.result()).set(Net.DATA_IN, next.answer())

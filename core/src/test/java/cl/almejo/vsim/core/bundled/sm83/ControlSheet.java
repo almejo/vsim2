@@ -6,7 +6,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.LED;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.OR;
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
-import cl.almejo.vsim.core.bundled.sm83.WiredDrawing.End;
+import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.component.standard.BreakpointTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.WiringTypes;
@@ -50,7 +50,7 @@ final class ControlSheet {
     static CircuitBuilder body() {
         ControlSheet sheet = new ControlSheet();
         sheet.draw();
-        return sheet.drawing.builder();
+        return sheet.drawing.finish();
     }
 
     static DefinitionBundle bundle() {
