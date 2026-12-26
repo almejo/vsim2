@@ -122,13 +122,45 @@ class SteadySpeedTest {
     }
 
     @Test
-    void itRisesOneStepAfterAQuietStretch() {
+    void afterAQuietStretchItRisesAtOnceToWhatTheStretchHeld() {
         found(0.6);
         assertThat(share()).isEqualTo(0.56);
         runFor(1, 0.87);
         assertThat(share()).isEqualTo(0.56);
 
         runFor(3, 0.87);
+        assertThat(share()).isEqualTo(0.82);
+    }
+
+    @Test
+    void theWorstSecondOfTheQuietStretchSaysHowHighItRises() {
+        found(0.6);
+        runFor(1, 1.2);
+        runFor(1, 0.87);
+        runFor(1, 1.2);
+        runFor(1, 1.2);
+
+        assertThat(share()).isEqualTo(0.82);
+    }
+
+    @Test
+    void aFirstSecondMeasuredColdIsLeftBehindWithinSeconds() {
+        found(0.36);
+        assertThat(share()).isEqualTo(0.34);
+
+        runFor(4, 1.1);
+
+        assertThat(share()).isEqualTo(1);
+    }
+
+    @Test
+    void aMachineWithRoomForOneMoreStepRisesOneStep() {
+        found(0.6);
+        for (int tick = 0; tick < 4 * TICKS_PER_SECOND; tick++) {
+            double wanted = steadySpeed.aim(CHOSEN) / REAL_UNITS_PER_MILLISECOND;
+            run(wanted, (long) (TICK_NANOS * wanted / 0.615), REAL_UNITS_PER_MILLISECOND);
+        }
+
         assertThat(share()).isEqualTo(0.58);
     }
 
@@ -163,7 +195,7 @@ class SteadySpeedTest {
     void afterARiseThatDidNotHoldItWaitsTwiceAsLong() {
         found(0.6);
         runFor(4, 0.87);
-        assertThat(share()).isEqualTo(0.58);
+        assertThat(share()).isEqualTo(0.82);
         runFor(1, 0.6);
         steadySpeed.reserveShort();
         runFor(1, 0.6);
@@ -172,7 +204,7 @@ class SteadySpeedTest {
         runFor(5, 0.87);
         assertThat(share()).isEqualTo(0.56);
         runFor(2, 0.87);
-        assertThat(share()).isEqualTo(0.58);
+        assertThat(share()).isEqualTo(0.82);
     }
 
     @Test

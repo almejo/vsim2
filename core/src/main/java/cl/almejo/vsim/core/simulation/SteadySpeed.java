@@ -13,9 +13,10 @@ import java.util.OptionalDouble;
  *
  * <p>It waits at the chosen speed until a chip makes sound, runs one second at full speed to see what the machine can
  * do, and settles somewhat below. It goes down when the engine loses time for good, or when the sound's reserve runs
- * short and the machine has no room left. It goes up one step after three seconds with time to spare, and waits
- * longer, up to twelve, after each rise that did not hold, so the tempo does not wander on its own. It has no clock
- * and no thread: {@link SimulationThread} tells it what each tick did.
+ * short and the machine has no room left. After three seconds with time to spare it goes up at once to what the worst
+ * of them held: that first second is often measured before Java has made the code fast, and the machine's room changes
+ * from one second to the next. It waits longer, up to twelve seconds, after each rise that did not hold, so the tempo
+ * does not wander on its own. It has no clock and no thread: {@link SimulationThread} tells it what each tick did.
  */
 final class SteadySpeed {
 
@@ -56,6 +57,8 @@ final class SteadySpeed {
     private boolean reserveShort;
     /** How long there has been time to spare, how long there has to be, and the time since the last rise. */
     private long quietNanos;
+    /** The share the worst second of the stretch with time to spare could hold. */
+    private int quietLowestStep = STEPS;
     private long quietNeededNanos = FIRST_QUIET_NANOS;
     private long sinceRiseNanos = TRIAL_NANOS;
 
@@ -145,7 +148,7 @@ final class SteadySpeed {
             phase = Phase.STEADY;
             step = stepFor(possible);
             owed = 0;
-            quietNanos = 0;
+            endQuiet();
             sinceRiseNanos = TRIAL_NANOS;
             return true;
         }
@@ -163,18 +166,25 @@ final class SteadySpeed {
     }
 
     private boolean riseAfterQuiet(double possible) {
-        if (step >= STEPS || stepFor(possible) <= step) {
-            quietNanos = 0;
+        int held = stepFor(possible);
+        if (step >= STEPS || held <= step) {
+            endQuiet();
             return false;
         }
         quietNanos += windowNanos;
+        quietLowestStep = Math.min(quietLowestStep, held);
         if (quietNanos < quietNeededNanos) {
             return false;
         }
-        quietNanos = 0;
+        step = quietLowestStep;
+        endQuiet();
         sinceRiseNanos = 0;
-        step++;
         return true;
+    }
+
+    private void endQuiet() {
+        quietNanos = 0;
+        quietLowestStep = STEPS;
     }
 
     /**
@@ -190,7 +200,7 @@ final class SteadySpeed {
             quietNeededNanos = Math.min(LONGEST_QUIET_NANOS, 2 * quietNeededNanos);
         }
         sinceRiseNanos = TRIAL_NANOS;
-        quietNanos = 0;
+        endQuiet();
         int before = step;
         step = Math.max(1, lower);
         startWindow();
