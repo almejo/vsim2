@@ -98,7 +98,7 @@ class RegistersSheetTest {
         assertThat(new long[] {bench.number(Net.ACCUMULATOR), bench.number(Net.FLAGS), bench.number(Net.REGISTER_LOW),
                 bench.number(Net.REGISTER_MIDDLE), bench.number(Net.PAIR), bench.number(Net.PAIR_HL),
                 bench.number(Net.REGISTER_C)})
-                .as("A F R R2 PAR HL C %s of %s, opcode %02X: %s", when, inputs, inputs.opcode(),
+                .as("A F R R2 PAIR HL C %s of %s, opcode %02X: %s", when, inputs, inputs.opcode(),
                         inputs.row().text())
                 .containsExactly(model.bytes[ACCUMULATOR], model.flags, model.register(inputs.opcode() & 7),
                         model.register(inputs.opcode() >> 3 & 7), model.pair(inputs), model.registerPair(2),
@@ -193,6 +193,6 @@ class RegistersSheetTest {
                 cycle(random(random, row, random.nextInt(256)));
             }
         }
-        System.out.println("Registros: " + rows.size() + " rows, settles in " + bench.longestSettling());
+        assertThat(bench.longestSettling()).as("from a change to quiet").isLessThan(PartsCpuFile.CLOCK_LOW);
     }
 }

@@ -1,6 +1,8 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.AND;
+import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.OR;
+import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDTH;
 
 import cl.almejo.vsim.core.bundled.sm83.SheetParts.End;
 import cl.almejo.vsim.core.document.Component;
@@ -61,6 +63,8 @@ final class PartsCpu {
     /** The signals that come up to the ALU's lower edge, each on a row of its own under it. */
     private static final List<Net> UNDER_ALU = List.of(Net.FLAGS, Net.KEPT_CARRY);
     private static final int PIN_ROWS = 4;
+    /** From an input pin to its gate, with room for the constant. */
+    private static final int INPUT_ROOM = 14;
     /** Each output of the bus is this much further than the one above, so their labels have room. */
     private static final int OUTPUT_STAIR = 10;
 
@@ -149,26 +153,40 @@ final class PartsCpu {
         targets.computeIfAbsent(net, ignored -> new ArrayList<>()).add(new Place(end, gap));
     }
 
-    /** IRQ next to «Interrupts» and the rest under «Addresses», next to «Bus port»; CLR is RST AND CLK. */
+    /**
+     * IRQ next to «Interrupts» and the rest under «Addresses», next to «Bus port»; CLR is RST AND CLK. A pin that no
+     * wire reaches counts as 0, as in the Java core: the ones that may be left free pass through an OR with 0.
+     */
     private void inputs(int row) {
         int requestsRow = drawing.rowOf(new End(boxes.get(Sheet.INTERRUPTS),
                 Sheet.INTERRUPTS.pinIndex(Net.INTERRUPT_REQUESTS)));
-        sources.put(Net.INTERRUPT_REQUESTS, new Place(drawing.input(Net.INTERRUPT_REQUESTS, 0, requestsRow), 0));
+        restingAtZero(Net.INTERRUPT_REQUESTS, -BEFORE_BOX - 4, requestsRow - 2, 0);
         int column = gaps[2] - BEFORE_BOX - Sheet.ADDRESSES.size().width();
-        List<Net> nets = List.of(Net.DATA_IN, Net.DMA, Net.RST);
-        for (int index = 0; index < nets.size(); index++) {
-            sources.put(nets.get(index),
-                    new Place(drawing.input(nets.get(index), column, row + PIN_ROWS * index), 2));
-        }
-        End clock = drawing.input(Net.CLK, column, row + PIN_ROWS * (nets.size() + 1));
-        Component clear = drawing.place(AND, column + 12, row + PIN_ROWS * nets.size() - 1, Map.of(), "clears");
-        drawing.wire(sources.get(Net.RST).end(), drawing.end(clear, "in0"), column + 6);
-        drawing.wire(clock, drawing.end(clear, "in1"), column + 6);
+        int left = column - INPUT_ROOM;
+        sources.put(Net.DATA_IN, new Place(drawing.input(Net.DATA_IN, left, row), 2));
+        restingAtZero(Net.DMA, column, row + PIN_ROWS + 1, 2);
+        restingAtZero(Net.RST, column, row + 3 * PIN_ROWS + 1, 2);
+        int clockRow = row + 6 * PIN_ROWS;
+        End clock = drawing.input(Net.CLK, left, clockRow);
+        Component clear = drawing.place(AND, column + 12, clockRow - PIN_ROWS - 1, Map.of(), "clears");
+        drawing.wire(sources.get(Net.RST).end(), drawing.end(clear, "in0"), column + 8);
+        drawing.wire(clock, drawing.end(clear, "in1"), column + 8);
         sources.put(Net.CLK, new Place(clock, 2));
         sources.put(Net.CLEAR, new Place(drawing.end(clear, "out"), 2));
-        drawing.explain(column, row + PIN_ROWS * (nets.size() + 2), """
+        drawing.explain(left, clockRow + PIN_ROWS, """
                 RST clears the registers while CLK is 1: at once if it
-                is pressed then, at the next edge if CLK is 0.""");
+                is pressed then, at the next edge if CLK is 0.
+                The high RAM keeps what it has, as in the real one.
+                RST, IRQ and DMA count as 0 if no wire reaches them.""");
+    }
+
+    /** The pin {@code net} and, at {@code left}, its OR with a constant 0; it answers two rows under {@code top}. */
+    private void restingAtZero(Net net, int left, int top, int gap) {
+        Component gate = drawing.place(OR, left, top, Map.of(WIDTH, net.width()), "");
+        drawing.wire(drawing.input(net, left - INPUT_ROOM, top + 1), drawing.end(gate, "in0"));
+        End zero = drawing.constant("0", net.width(), left - BESIDE_LANES, top + 3);
+        drawing.wire(zero, drawing.end(gate, "in1"));
+        sources.put(net, new Place(drawing.end(gate, "out"), gap));
     }
 
     private void outputs(int column) {

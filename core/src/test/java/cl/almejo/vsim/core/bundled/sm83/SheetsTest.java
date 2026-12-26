@@ -52,7 +52,7 @@ class SheetsTest {
         assertThat(cpu.size()).isEqualTo(core.size());
     }
 
-    /** The whole component compiles and runs without a problem in the engine, even while its sheets are empty. */
+    /** The whole component compiles and runs without a problem in the engine. */
     @Test
     void theCpuCanBePlacedAndSimulated() {
         CircuitBuilder builder = new CircuitBuilder("test");

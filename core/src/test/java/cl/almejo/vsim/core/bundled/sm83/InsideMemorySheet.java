@@ -49,6 +49,10 @@ final class InsideMemorySheet {
     private final End address = drawing.input(Net.ADDRESS, 0, ADDRESS_ROW);
     private final End result = drawing.input(Net.RESULT, 0, 58);
 
+    /** The labels of the two parts that keep something. */
+    static final String HIGH_RAM = "High RAM";
+    static final String ENABLE_LABEL = "Interrupt enable";
+
     private InsideMemorySheet() {
     }
 
@@ -120,7 +124,7 @@ final class InsideMemorySheet {
     private Component highRam() {
         Component memory = drawing.place(RAM, 72, 52, Map.of(MemoryTypes.WORDS, String.valueOf(WORDS),
                 MemoryTypes.WIDTH, Net.DATA.width(), StandardParameters.EDGE.name(), StandardParameters.RISING),
-                "High RAM");
+                HIGH_RAM);
         Component word = drawing.splitter(Net.ADDRESS.width(), WORD_BITS, 40, 55);
         drawing.branch(4, ADDRESS_ROW, address, drawing.end(word, "bus"));
         drawing.wire(WiredDrawing.group(word, 0), drawing.end(memory, "A"));
@@ -130,7 +134,7 @@ final class InsideMemorySheet {
 
     /** IE: eight bits that read back whole; the interrupts look at five. */
     private Component enable(End writes, End isEnable) {
-        Component enable = drawing.register(Net.DATA.width(), 98, 72, "Interrupt enable");
+        Component enable = drawing.register(Net.DATA.width(), 98, 72, ENABLE_LABEL);
         drawing.branch(10, 58, result, drawing.end(enable, "D"));
         Component stores = drawing.gate(AND, 2, 90, 86, "Writes FFFF");
         drawing.wire(writes, drawing.end(stores, "in0"), 64);

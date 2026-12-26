@@ -90,7 +90,8 @@ final class InterruptsSheet {
         Component effect = drawing.decoder(MicroField.EFFECT.width(), 20, 34, "Effect");
         drawing.wire(WiredDrawing.group(field, 0), drawing.end(effect, "A"));
         drawing.wire(drawing.line(effect, MicroSignals.Effect.HALT), drawing.end(waiting, WaitingSheet.HALTS), 96);
-        drawing.wire(drawing.line(effect, MicroSignals.Effect.STOP), drawing.end(waiting, WaitingSheet.STOPS), 48, 36, 94);
+        drawing.wire(drawing.line(effect, MicroSignals.Effect.STOP), drawing.end(waiting, WaitingSheet.STOPS),
+                48, 36, 94);
         drawing.wire(drawing.line(effect, MicroSignals.Effect.DISABLE_INTERRUPTS),
                 drawing.end(permission, PermissionSheet.DISABLE), 44);
         drawing.wire(drawing.line(effect, MicroSignals.Effect.ENABLE_INTERRUPTS_LATER),

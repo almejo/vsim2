@@ -21,8 +21,7 @@ import org.junit.jupiter.api.Test;
  * is a row of blocks: one block loads the registers with POP, sets SP and runs one instruction. The conditional ones
  * run with all the flags at 0 and at 1, and the test fails if an opcode, or one outcome of a condition, did not run.
  * The normal run is a short set; with the environment variable {@code VSIM_SM83_FULL} set, every opcode runs with twice
- * as many register values and the arithmetic cases with every edge value (with Gradle's {@code --rerun}: the variable
- * alone does not make it run the tests again).
+ * as many register values and the arithmetic cases with every edge value.
  */
 class PartsCpuInstructionsTest {
 

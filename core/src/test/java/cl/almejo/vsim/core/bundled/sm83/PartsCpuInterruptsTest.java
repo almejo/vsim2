@@ -14,8 +14,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Interrupts, EI, HALT, STOP, the video's DMA and RST at every moment that matters, in the CPU made of parts and in the
  * Java core. Every test asserts that what it is about happened, besides the comparison at every cycle. The normal run
- * tries fewer lengths of DMA and RST; with {@code VSIM_SM83_FULL} set it tries all of them at every cycle (and with
- * Gradle's {@code --rerun}: the variable alone does not make it run the tests again).
+ * tries fewer lengths of DMA and RST; with {@code VSIM_SM83_FULL} set it tries all of them at every cycle.
  */
 class PartsCpuInterruptsTest {
 

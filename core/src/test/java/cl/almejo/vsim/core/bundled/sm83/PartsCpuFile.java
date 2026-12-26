@@ -1,6 +1,7 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
+import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -8,20 +9,25 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.io.CircuitFormat;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.library.DefinitionBundle;
+import cl.almejo.vsim.core.library.DefinitionPin;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Puts the CPU made of parts in the place of the «Núcleo Game Boy (SM83)» of a circuit file, and saves the result as
- * another file with a name of its own, the {@link StartRom} added and the sound silenced:
- * {@code java … PartsCpuFile <source.vsim> <target.vsim> <circuit name>}. The source is only read.
+ * another file with a name of its own, the {@link StartRom} and the {@link ResetRegister} added and the sound silenced:
+ * {@code java … PartsCpuFile <source.vsim> <target.vsim> <circuit name> [--replace]}. The source is only read.
  */
 final class PartsCpuFile {
+
+    /** The argument that allows writing over a file. */
+    static final String REPLACE = "--replace";
 
     /** The labels of the circuit the CPU goes into, as this example says them. */
     private static final Map<String, String> ENGLISH_LABELS = Map.of("Reloj", "Clock", "Reinicio", "Reset",
@@ -38,23 +44,40 @@ final class PartsCpuFile {
     private PartsCpuFile() {
     }
 
-    /** {@code arguments}: the file to read, the one to write (never the same) and the new circuit's name. */
+    /**
+     * {@code arguments}: the file to read, the one to write and the new circuit's name. A file that exists is not
+     * written over unless {@link #REPLACE} is the fourth, and the source never is.
+     */
     public static void main(String[] arguments) throws IOException, CircuitFormatException {
         Path source = Path.of(arguments[0]).toRealPath();
         Path target = Path.of(arguments[1]).toAbsolutePath().normalize();
-        if (Files.exists(target) && Files.isSameFile(source, target)) {
-            throw new IllegalArgumentException("The source is never written: " + source);
+        boolean replaces = arguments.length > 3 && arguments[3].equals(REPLACE);
+        if (Files.exists(target)) {
+            if (Files.isSameFile(source, target)) {
+                throw new IllegalArgumentException("The source is never written: " + source);
+            }
+            if (!replaces) {
+                throw new IllegalArgumentException(target + " exists; add " + REPLACE + " to write over it");
+            }
         }
         ComponentTypeRegistry registry = StandardComponentTypes.registry();
         CircuitDocument document = new CircuitFormat(registry).read(Files.readString(source));
+        convert(document, registry);
+        document.setName(arguments[2]);
+        Path written = Files.createTempFile(target.getParent(), "parts-cpu", ".vsim");
+        Files.writeString(written, new CircuitFormat(registry).write(document));
+        Files.move(written, target, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Everything that changes in the circuit but its name; one it was not drawn for is refused. */
+    static void convert(CircuitDocument document, ComponentTypeRegistry registry) {
         registry.addResolver(SubcircuitTypes.resolverFor(document));
-        replaceCore(document, registry);
+        Component processor = replaceCore(new CircuitEdit(document, registry));
         slowClock(document);
         silence(document);
-        StartRom.addTo(document, registry);
+        StartRom.addTo(document, registry, processor);
+        ResetRegister.addTo(document, registry);
         labelInEnglish(document);
-        document.setName(arguments[2]);
-        Files.writeString(target, new CircuitFormat(registry).write(document));
     }
 
     private static void slowClock(CircuitDocument document) {
@@ -93,15 +116,18 @@ final class PartsCpuFile {
     }
 
     /** The core's component becomes the CPU made of parts, at the same place: its wires end on the same pins. */
-    static void replaceCore(CircuitDocument document, ComponentTypeRegistry registry) {
-        Component core = document.components().stream()
-                .filter(component -> component.typeId().equals(StandardComponentTypes.GAME_BOY_CORE))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("The circuit has no Game Boy core"));
+    private static Component replaceCore(CircuitEdit edit) {
+        Component core = edit.only(StandardComponentTypes.GAME_BOY_CORE);
         DefinitionBundle bundle = PartsCpu.bundle();
-        bundle.all().forEach(document::putDefinition);
-        document.remove(core.id());
-        document.add(registry.require(SubcircuitTypes.typeIdOf(bundle.root().id())).newComponent(core.id(),
-                core.position(), core.rotation(), Map.of(), bundle.root().name()));
+        List<PinSpec> pins = bundle.root().pinout().stream().map(DefinitionPin::spec).toList();
+        if (!edit.registry().typeOf(core).specializedFor(core.parameters()).pins().equals(pins)) {
+            throw new IllegalArgumentException("The core's pins are not where the CPU made of parts has them");
+        }
+        bundle.all().forEach(edit.document()::putDefinition);
+        Component processor = edit.registry().require(SubcircuitTypes.typeIdOf(bundle.root().id()))
+                .newComponent(core.id(), core.position(), core.rotation(), Map.of(), bundle.root().name());
+        edit.document().remove(core.id());
+        edit.document().add(processor);
+        return processor;
     }
 }

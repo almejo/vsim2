@@ -164,16 +164,14 @@ class MicrocodeInterpreterTest {
             }
             pair.start(registers(random, random.nextInt(FLAG_VALUES) << 4, random.nextInt(0x10000)),
                     random.nextBoolean(), highRam(random));
-            int requests = 0;
-            boolean busReleased = false;
+            RandomProgram.Surroundings around = new RandomProgram.Surroundings(random);
             for (int cycle = 0; cycle < PROGRAM_CYCLES && !pair.stoppedByProblem(); cycle++) {
-                requests = random.nextInt(8) == 0 ? random.nextInt(32) : requests;
-                busReleased = random.nextInt(40) == 0 ? !busReleased : busReleased;
-                pair.cycle(requests, busReleased);
+                around.next();
+                pair.cycle(around.requests(), around.busReleased());
                 cyclesByMode[pair.core.state().mode().ordinal()]++;
                 interruptsTaken += pair.core.interruptTaken() == 0 ? 0 : 1;
             }
-            pair.cycle(requests, busReleased);
+            pair.cycle(around.requests(), around.busReleased());
             pair.sameMemory();
         }
         assertThat(cyclesByMode).as("cycles in each mode").doesNotContain(0);

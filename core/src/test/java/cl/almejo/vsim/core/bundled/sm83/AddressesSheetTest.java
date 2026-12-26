@@ -131,7 +131,7 @@ class AddressesSheetTest {
         assertThat(new long[] {bench.number(Net.PROGRAM_COUNTER), bench.number(Net.STACK_POINTER),
                 bench.number(Net.LATCH), bench.number(Net.KEPT_CARRY), bench.number(Net.SUM),
                 bench.number(Net.ADDRESS)})
-                .as("PC SP Z GUARDADO SUMA DIR %s of %s: %s", when, inputs, inputs.row().text())
+                .as("PC SP Z KEPT SUM ADDR %s of %s: %s", when, inputs, inputs.row().text())
                 .containsExactly(model.programCounter, model.stackPointer, model.latchLow, model.keptCarry,
                         model.sum(inputs), model.address(inputs));
     }
@@ -233,7 +233,7 @@ class AddressesSheetTest {
         assertThat(bench.number(Net.PROGRAM_COUNTER)).isEqualTo(0xBEEF);
     }
 
-    /** With RETIENE the sheet's SUMA is PC itself, so no first row may store the sum in anything but PC. */
+    /** With HOLD the sheet's SUM is PC itself, so no first row may store the sum in anything but PC. */
     @Test
     void noFirstRowStoresTheSum() {
         for (Microcode.Family family : Microcode.families()) {
@@ -280,6 +280,6 @@ class AddressesSheetTest {
                 cycle(random(random, row, fetching, random.nextInt(4) == 0));
             }
         }
-        System.out.println("Direcciones: " + rows.size() + " rows, settles in " + bench.longestSettling());
+        assertThat(bench.longestSettling()).as("from a change to quiet").isLessThan(PartsCpuFile.CLOCK_LOW);
     }
 }

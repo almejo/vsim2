@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.bundled.sm83;
 
+import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.PinSpec;
 import cl.almejo.vsim.core.component.appearance.SymbolDrawing;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
@@ -112,11 +113,12 @@ enum Sheet {
     private List<PinSpec> pinSpecs() {
         List<PinSpec> sides = SheetBody.sides(size().width(), inputs.stream().map(SheetBody.Pin::of).toList(),
                 outputs.stream().map(SheetBody.Pin::of).toList(), 0);
+        ComponentType core = StandardComponentTypes.registry().require(StandardComponentTypes.GAME_BOY_CORE);
         return switch (this) {
-            case CPU -> IntStream.range(0, sides.size()).mapToObj(index -> moved(sides.get(index), StandardComponentTypes
-                    .registry().require(StandardComponentTypes.GAME_BOY_CORE).pin(index).position())).toList();
-            case ALU -> IntStream.range(0, sides.size()).mapToObj(index -> moved(sides.get(index),
-                    ALU_PINS.get(pins().get(index)))).toList();
+            case CPU -> IntStream.range(0, sides.size())
+                    .mapToObj(index -> moved(sides.get(index), core.pin(index).position())).toList();
+            case ALU -> IntStream.range(0, sides.size())
+                    .mapToObj(index -> moved(sides.get(index), ALU_PINS.get(pins().get(index)))).toList();
             default -> sides;
         };
     }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import org.junit.jupiter.api.Test;
 
+/** The program of the Start ROM, run by both processors. */
 class StartRomTest {
 
     private static final int ENTRY = 0x100;

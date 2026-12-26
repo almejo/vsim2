@@ -19,7 +19,7 @@ enum Net {
     COMPUTE("COMPUTE", MicroField.HALF_WIDTH),
     /** The second half: what is stored, the flags, what comes next and the effect. */
     STORE("STORE", MicroField.HALF_WIDTH),
-    /** The opcode: while {@link #FETCHING}, DATO itself; after it, the one kept. */
+    /** The opcode: while {@link #FETCHING}, {@link #DATA} itself; after it, the one kept. */
     OPCODE("IR", 8),
     /** 1 in a cycle that reads an opcode, the second one of CB too. It forces PC on the address, a read and PC + 1. */
     FETCHING("FETCH", 1),
