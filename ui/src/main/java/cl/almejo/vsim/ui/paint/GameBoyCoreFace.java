@@ -318,26 +318,9 @@ final class GameBoyCoreFace {
             notes.add(Messages.format("gameBoyCore.face.busLost", GameBoyCoreTexts.hex(
                     shown.state().busDuringDmaAddress(), FIRST_ADDRESS_DIGITS)));
         }
-        return new Notes(notes.isEmpty() ? List.of() : packed(graphics, notes, room),
+        return new Notes(PartPanels.packed(graphics, notes, room),
                 frame.stacked() ? Optional.empty() : mark.filter(text -> amongNotes),
                 amongNotes ? Optional.empty() : mark);
-    }
-
-    /** {@code notes} joined with a separator, starting a new line when the next one would pass {@code room}. */
-    private static List<String> packed(Graphics2D graphics, List<String> notes, double room) {
-        List<String> lines = new ArrayList<>();
-        String current = "";
-        for (String note : notes) {
-            String joined = current.isEmpty() ? note : current + PartPanels.NOTES_SEPARATOR + note;
-            if (!current.isEmpty() && PartPanels.width(graphics, joined, LETTER_SIZE, false) > room) {
-                lines.add(current);
-                current = note;
-            } else {
-                current = joined;
-            }
-        }
-        lines.add(current);
-        return lines;
     }
 
     private static void instruction(Graphics2D graphics, Rectangle2D panel, Content content, Frame frame,

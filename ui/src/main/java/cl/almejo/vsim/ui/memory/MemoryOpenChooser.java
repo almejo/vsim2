@@ -12,7 +12,7 @@ import java.util.Optional;
 
 /**
  * The window that opens a memory file to load, link or import: every file by default (VSim finds out its format), and
- * two choices, «Texto» and «Binario», for when the detection is wrong.
+ * three choices for when the detection is wrong: «Texto», «Binario» and «Binario, byte mayor primero».
  */
 final class MemoryOpenChooser {
 
@@ -27,14 +27,17 @@ final class MemoryOpenChooser {
         FileFilter text = groupFilter("memory.format.group.text");
         FileFilter binary = groupFilter("memory.format.group.binary");
         chooser.addChoosableFileFilter(text);
+        FileFilter bigEndian = groupFilter("memory.format.group.binaryBigEndian");
         chooser.addChoosableFileFilter(binary);
+        chooser.addChoosableFileFilter(bigEndian);
         chooser.setFileFilter(automatic);
         if (chooser.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) {
             return Optional.empty();
         }
         FileFilter picked = chooser.getFileFilter();
         MemoryFileEncoding encoding = picked == text ? MemoryFileEncoding.TEXT
-                : picked == binary ? MemoryFileEncoding.BINARY : MemoryFileEncoding.AUTO;
+                : picked == binary ? MemoryFileEncoding.BINARY
+                : picked == bigEndian ? MemoryFileEncoding.BINARY_BIG_ENDIAN : MemoryFileEncoding.AUTO;
         return Optional.of(new ChosenFile(chooser.getSelectedFile().toPath(), encoding));
     }
 

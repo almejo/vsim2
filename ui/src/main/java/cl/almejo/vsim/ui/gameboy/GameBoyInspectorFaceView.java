@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 import com.formdev.flatlaf.util.UIScale;
 
 import javax.accessibility.AccessibleContext;

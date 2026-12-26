@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
-import cl.almejo.vsim.core.simulation.Cpu6502Problem;
-import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
+import cl.almejo.vsim.core.simulation.PartProblem;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
@@ -173,8 +172,7 @@ public final class ProblemLocator {
             case ConnectivityProblem connectivity -> ids.add(connectivity.elementId());
             case LinkedFileProblem linkedFile -> ids.add(linkedFile.elementId());
             case MachineProblem machine -> machine.instancePath().ifPresent(ids::add);
-            case GameBoyPartProblem part -> ids.add(part.componentId());
-            case Cpu6502Problem cpu -> ids.add(cpu.componentId());
+            case PartProblem part -> ids.add(part.componentId());
         }
         List<Component> instances = ids.stream()
                 .filter(InstancePath::isNested)

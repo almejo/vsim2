@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.gameboy;
 
 import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 
 import javax.accessibility.AccessibleContext;
 import javax.swing.JComponent;

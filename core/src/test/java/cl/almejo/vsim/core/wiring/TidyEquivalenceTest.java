@@ -396,9 +396,9 @@ class TidyEquivalenceTest {
      * every component's visible state sampled while the circuit runs, its switches clicked one after another.
      */
     /**
-     * A Terminal's or a pixel screen's state carries a number unique to each behaviour (so a restarted screen never
-     * looks like an older one); two engines on the same circuit therefore never agree on it, and only the rest is
-     * compared.
+     * A Terminal's, a UART's or a pixel screen's state carries a number unique to each behaviour (so a restarted
+     * screen never looks like an older one); two engines on the same circuit therefore never agree on it, and only
+     * the rest is compared.
      */
     private static Object withoutOwner(VisibleState state) {
         if (state instanceof VisibleState.TerminalState terminal) {
@@ -409,6 +409,10 @@ class TidyEquivalenceTest {
             // in full: two states with the same owner and version are equal whatever they show
             return List.of(screen.version(), screen.image(), screen.cursorColumn(), screen.cursorRow(),
                     screen.outOfRange(), screen.writes());
+        }
+        if (state instanceof VisibleState.UartState uart) {
+            return List.of(uart.registers(), uart.received(), uart.screen().map(VisibleState.TerminalState::version),
+                    uart.screen().map(screen -> screen.frame().text()));
         }
         return state;
     }

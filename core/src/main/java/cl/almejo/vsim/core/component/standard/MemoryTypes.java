@@ -64,10 +64,12 @@ public final class MemoryTypes {
      * face shows it under the title bar, and it survives saving and opening.
      */
     public static final String SOURCE = "source";
-    /** How that file was read: {@link #SOURCE_FORMAT_TEXT} or {@link #SOURCE_FORMAT_BINARY} ("" when not known). */
+    /** How that file was read: {@link #SOURCE_FORMAT_TEXT}, {@link #SOURCE_FORMAT_BINARY}… ("" when not known). */
     public static final String SOURCE_FORMAT = "source-format";
     public static final String SOURCE_FORMAT_TEXT = "text";
     public static final String SOURCE_FORMAT_BINARY = "binary";
+    /** A binary file whose first byte is each word's highest one. */
+    public static final String SOURCE_FORMAT_BINARY_BIG_ENDIAN = "binary-big-endian";
 
     /** 25 address bits, one more than Logisim-evolution and Digital: 128 MB with words of 32 bits. */
     public static final int MAXIMUM_ADDRESS_BITS = 25;

@@ -1,7 +1,6 @@
 package cl.almejo.vsim.ui.problems;
 
 import cl.almejo.vsim.core.simulation.Cpu6502Problem;
-import cl.almejo.vsim.core.simulation.GameBoyPartProblem;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.document.CircuitDocument;
@@ -23,6 +22,8 @@ import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.core.simulation.GameBoySystemProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import cl.almejo.vsim.core.simulation.MachineProblem;
+import cl.almejo.vsim.core.simulation.PartProblem;
+import cl.almejo.vsim.core.simulation.RiscvCoreProblem;
 import cl.almejo.vsim.core.simulation.OutdatedPieceChecks;
 import cl.almejo.vsim.core.simulation.Problem;
 import cl.almejo.vsim.core.simulation.ShortCircuit;
@@ -36,6 +37,7 @@ import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.paint.GameBoySoundTexts;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
 import cl.almejo.vsim.ui.paint.GameBoyVideoTexts;
+import cl.almejo.vsim.ui.paint.RiscvCoreTexts;
 import cl.almejo.vsim.ui.window.InstanceNames;
 
 import java.util.Comparator;
@@ -66,13 +68,11 @@ public final class ProblemText {
             case WidthMismatch mismatch -> 1;
             case TunnelProblem tunnel when !tunnel.isWarning() -> 2;
             case MachineProblem machine when !machine.isWarning() -> 2;
-            case GameBoyPartProblem part when !part.isWarning() -> 2;
-            case Cpu6502Problem cpu when !cpu.isWarning() -> 2;
+            case PartProblem part when !part.isWarning() -> 2;
             case DisplayBusOverride display -> 3;
             case TunnelProblem tunnel -> 4;
             case MachineProblem machine -> 4;
-            case GameBoyPartProblem part -> 4;
-            case Cpu6502Problem cpu -> 4;
+            case PartProblem part -> 4;
             case ConnectivityProblem connectivity -> 5;
             case LinkedFileProblem linkedFile -> 6;
         };
@@ -123,6 +123,8 @@ public final class ProblemText {
             case LinkedFileProblem linkedFile -> linkedFile(linkedFile, document);
             case MachineProblem machine -> MachineProblemText.describe(machine, document);
             case Cpu6502Problem cpu -> Cpu6502Texts.sentence(cpu, pieceName(cpu.componentId(), document));
+            case RiscvCoreProblem processor -> RiscvCoreTexts.sentence(processor,
+                    pieceName(processor.componentId(), document));
             case GameBoyCoreProblem core -> GameBoyCoreTexts.sentence(core, pieceName(core.componentId(), document));
             case GameBoyVideoProblem video -> GameBoyVideoTexts.sentence(video,
                     pieceName(video.componentId(), document));

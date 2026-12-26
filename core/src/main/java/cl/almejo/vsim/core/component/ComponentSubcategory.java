@@ -11,7 +11,9 @@ public enum ComponentSubcategory {
     /** «Game Boy»: the parts of the Game Boy's chip, the core today, its video and system parts later. */
     GAME_BOY(ComponentCategory.COMPUTERS),
     /** «6502»: the CPU 6502. */
-    CPU_6502(ComponentCategory.COMPUTERS);
+    CPU_6502(ComponentCategory.COMPUTERS),
+    /** «RISC-V»: the processor today; its timer and serial port later. */
+    RISC_V(ComponentCategory.COMPUTERS);
 
     private final ComponentCategory category;
 

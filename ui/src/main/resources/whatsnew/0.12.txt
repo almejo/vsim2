@@ -4,4 +4,5 @@
 palette | whatsNew.pixelScreen.title | whatsNew.pixelScreen.text | -
 menu.file | whatsNew.gameBoy.title | whatsNew.gameBoy.text | -
 palette | whatsNew.cpu6502.title | whatsNew.cpu6502.text | -
+palette | whatsNew.riscvCore.title | whatsNew.riscvCore.text | -
 menu.simulation | whatsNew.background.title | whatsNew.background.text | -

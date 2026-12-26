@@ -5,6 +5,8 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoyVideoState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyCartridge;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
+import cl.almejo.vsim.core.computer.riscv.Rv32Access;
+import cl.almejo.vsim.core.computer.riscv.Rv32State;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Flags;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
@@ -253,6 +255,55 @@ public sealed interface VisibleState {
         /** The bit of the interrupt the last cycle took, 0 when none. */
         public int interruptTaken() {
             return state.progress().interruptTaken();
+        }
+    }
+
+    /**
+     * A «CPU RISC-V» as its painter and Propiedades show it: the processor's whole {@code state} after the last clock
+     * (its registers, the instruction, what the pins show now, its control registers and why it stopped), what that
+     * clock did ({@code last}) and which inputs are not a 0 or a 1.
+     */
+    record RiscvCoreState(Rv32State state, LastClock last, Undefined undefined) implements VisibleState {
+
+        /**
+         * What the last clock did.
+         *
+         * @param taken             the access whose answer it took, empty before the first clock and after a reset
+         * @param word              the word DI gave, for a read
+         * @param wordUndefined     whether a byte the read needed was not defined
+         * @param cycle             which clock of its instruction it was, from 1; 0 when it belongs to none
+         * @param cycles            how many clocks that instruction takes
+         * @param counterChanged    whether the program counter moved
+         * @param permissionChanged whether interrupts became allowed or forbidden
+         */
+        public record LastClock(Optional<Rv32Access> taken, int word, boolean wordUndefined, int cycle, int cycles,
+                                boolean counterChanged, boolean permissionChanged) {
+
+            /** Nothing yet: what a processor that has not run shows. */
+            public static final LastClock NONE =
+                    new LastClock(Optional.empty(), 0, false, 0, 0, false, false);
+
+            public LastClock {
+                Objects.requireNonNull(taken, "taken");
+            }
+        }
+
+        /** The inputs that are not a 0 or a 1: CLK now, RST and the three requests at the last clock. */
+        public record Undefined(boolean clock, boolean reset, boolean external, boolean timer, boolean software) {
+
+            /** Every input as it should be. */
+            public static final Undefined NONE = new Undefined(false, false, false, false, false);
+
+            /** Whether any input is wrong. */
+            public boolean any() {
+                return clock || reset || external || timer || software;
+            }
+        }
+
+        public RiscvCoreState {
+            Objects.requireNonNull(state, "state");
+            Objects.requireNonNull(last, "last");
+            Objects.requireNonNull(undefined, "undefined");
         }
     }
 

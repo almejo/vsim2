@@ -2,6 +2,7 @@ package cl.almejo.vsim.core.memory;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
@@ -33,11 +34,11 @@ class BinaryMemoryFormatTest {
     }
 
     @Test
-    void aWiderMemoryIsRefusedWithAMessage() {
-        assertThatThrownBy(() -> BinaryMemoryFormat.checkFits(10, 256, 16))
+    void wordsThatAreNotWholeBytesAreRefusedWithAMessage() {
+        assertThatThrownBy(() -> BinaryMemoryFormat.checkFits(10, 256, 12))
                 .isInstanceOfSatisfying(MemoryFileProblem.class, problem -> {
                     assertThat(problem.messageKey()).isEqualTo("memory.file.binaryWidth");
-                    assertThat(problem.arguments()).containsExactly(16);
+                    assertThat(problem.arguments()).containsExactly(12);
                 });
     }
 
@@ -46,8 +47,31 @@ class BinaryMemoryFormatTest {
         assertThatThrownBy(() -> BinaryMemoryFormat.checkFits(257, 256, 8))
                 .isInstanceOfSatisfying(MemoryFileProblem.class, problem -> {
                     assertThat(problem.messageKey()).isEqualTo("memory.file.binaryTooLarge");
-                    assertThat(problem.arguments()).containsExactly(257, 256L);
+                    assertThat(problem.arguments()).containsExactly(257, 256L, 8);
                 });
+    }
+
+    @Test
+    void aMemoryOfWiderWordsHoldsMoreBytes() throws MemoryFileProblem {
+        BinaryMemoryFormat.checkFits(1024, 256, 32);
+
+        assertThatThrownBy(() -> BinaryMemoryFormat.checkFits(1025, 256, 32)).isInstanceOf(MemoryFileProblem.class);
+    }
+
+    @Test
+    void theBytesAreGroupedInWordsInTheOrderAskedFor() throws MemoryFileProblem {
+        byte[] bytes = {0x11, 0x22, 0x33, (byte) 0x84, 0x55, 0x66};
+        MemoryContents read = format.read(bytes).contents();
+
+        MemoryContents little = BinaryMemoryFormat.inWords(read, bytes.length, 32, ByteOrder.LITTLE_ENDIAN);
+        assertThat(little.word(0)).isEqualTo(0x84332211L);
+        assertThat(little.word(1)).isEqualTo(0x6655L);
+        MemoryContents big = BinaryMemoryFormat.inWords(read, bytes.length, 32, ByteOrder.BIG_ENDIAN);
+        assertThat(big.word(0)).isEqualTo(0x11223384L);
+        assertThat(big.word(1)).isEqualTo(0x55660000L);
+        assertThat(BinaryMemoryFormat.inWords(read, bytes.length, 16, ByteOrder.LITTLE_ENDIAN).word(1))
+                .isEqualTo(0x8433L);
+        assertThat(BinaryMemoryFormat.inWords(read, bytes.length, 8, ByteOrder.BIG_ENDIAN)).isEqualTo(read);
     }
 
     @Test

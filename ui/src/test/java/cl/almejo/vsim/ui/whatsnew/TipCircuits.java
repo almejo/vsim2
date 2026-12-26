@@ -111,6 +111,7 @@ final class TipCircuits {
         builders.put("instruction-step.vsim", TipCircuits::instructionStep);
         builders.put("cpu-6502.vsim", TipCircuits::cpu6502);
         builders.put("dmg-cpu.vsim", TipCircuits::dmgCpu);
+        builders.put("riscv-core.vsim", TipCircuits::riscvCore);
         builders.put("runs-alone.vsim", TipCircuits::runsAlone);
         return builders;
     }
@@ -898,6 +899,28 @@ final class TipCircuits {
         builder.wire(68, 6, 80, 6);
         builder.wire(68, 12, 72, 12, 72, 20, 98, 20, 98, 6, 94, 6);
         builder.text(10, 46, "Prueba: el programa de la ROM es INC A y volver: mira subir A en el panel de la CPU");
+        return builder.document;
+    }
+
+    /**
+     * «Corre Linux en tu circuito»: the CPU and a ROM holding addi a0,a0,1 / jal zero back to it: a0 counts up in the
+     * CPU's panel. The whole computer, and Linux, are in its example.
+     */
+    private static CircuitDocument riscvCore() {
+        Builder builder = new Builder("Corre Linux en tu circuito");
+        builder.placeByPin(StandardComponentTypes.CLOCK, new GridPoint(6, 6), 0, NO_PARAMETERS, "Reloj");
+        builder.placeByPin(StandardComponentTypes.PUSH_BUTTON, new GridPoint(8, 15), 0, NO_PARAMETERS, "Reset");
+        builder.placeByPin(StandardComponentTypes.RISCV_CORE, new GridPoint(10, 6), 0, NO_PARAMETERS, "CPU");
+        builder.placeByPin(StandardComponentTypes.BUS_SPLITTER, new GridPoint(90, 6), 0,
+                Map.of(StandardComponentTypes.WIDTH, 32, "groups", "2-7"), "");
+        builder.placeByPin(StandardComponentTypes.ROM, new GridPoint(98, 7), 0, Map.of(MemoryTypes.WORDS, "64",
+                StandardComponentTypes.WIDTH, 32, MemoryTypes.CONTENTS, "@0 150513 FFDFF06F"), "ROM");
+        builder.wire(6, 6, 10, 6);
+        builder.wire(8, 15, 10, 15);
+        builder.wire(86, 6, 90, 6);
+        builder.wire(93, 7, 98, 7);
+        builder.wire(116, 7, 120, 7, 120, 56, 0, 56, 0, 23, 10, 23);
+        builder.text(10, 60, "Prueba: el programa de la ROM suma 1 a a0 y vuelve: mira subir a0 en el panel de la CPU");
         return builder.document;
     }
 

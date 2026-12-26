@@ -37,6 +37,8 @@ class PainterGalleryTest {
 
     /** At 2.5 the image of every part took some 500 MB, and the test JVM ran out of memory (2026-12-24). */
     private static final double SCALE = 1.5;
+    /** The longest side of a drawing, in image pixels: a processor is drawn smaller, so the image fits in memory. */
+    private static final double LONGEST_SIDE = 900;
     private static final int LABEL_HEIGHT = 20;
     private static final int PADDING = 10;
     /** Painters may draw this far outside their bounds (leads, shadows, glows); see PaintersTest. */
@@ -66,10 +68,18 @@ class PainterGalleryTest {
         return typeId.equals(StandardComponentTypes.TERMINAL) || typeId.equals(StandardComponentTypes.UART_16550);
     }
 
+    /** The longest side of a type with its margins, unscaled. */
+    private static double longestSide(ComponentType type) {
+        return Math.max(type.size().width(), type.size().height()) * PainterSupport.UNIT + 2 * MARGIN;
+    }
+
+    private static double scaleOf(ComponentType type) {
+        return Math.min(SCALE, LONGEST_SIDE / longestSide(type));
+    }
+
     /** Side of the square area a type needs below its label, in image pixels, in any rotation. */
     static int drawingSide(ComponentType type) {
-        double largest = Math.max(type.size().width(), type.size().height()) * PainterSupport.UNIT + 2 * MARGIN;
-        return (int) Math.ceil(largest * SCALE) + 2 * PADDING;
+        return (int) Math.ceil(longestSide(type) * scaleOf(type)) + 2 * PADDING;
     }
 
     @Test
@@ -90,6 +100,7 @@ class PainterGalleryTest {
         graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
         for (int row = 0; row < types.size(); row++) {
             ComponentType type = types.get(row);
+            double scale = scaleOf(type);
             for (int column = 0; column < columns; column++) {
                 boolean stateColumn = column == Rotation.values().length;
                 Rotation rotation = stateColumn ? Rotation.R0 : Rotation.values()[column];
@@ -103,13 +114,13 @@ class PainterGalleryTest {
                         hasScreen(type.id()) ? GALLERY_TERMINAL : Map.of(), "");
                 Rectangle2D bounds = ComponentDrawing.documentBounds(type, component);
                 Rectangle2D reach = new Rectangle2D.Double(
-                        drawingArea.getCenterX() - (bounds.getWidth() / 2 + MARGIN) * SCALE,
-                        drawingArea.getCenterY() - (bounds.getHeight() / 2 + MARGIN) * SCALE,
-                        (bounds.getWidth() + 2 * MARGIN) * SCALE, (bounds.getHeight() + 2 * MARGIN) * SCALE);
+                        drawingArea.getCenterX() - (bounds.getWidth() / 2 + MARGIN) * scale,
+                        drawingArea.getCenterY() - (bounds.getHeight() / 2 + MARGIN) * scale,
+                        (bounds.getWidth() + 2 * MARGIN) * scale, (bounds.getHeight() + 2 * MARGIN) * scale);
                 assertThat(drawingArea.contains(reach)).as(type.id() + " " + rotation + " fits its cell").isTrue();
                 Graphics2D cell = (Graphics2D) graphics.create();
                 cell.translate(drawingArea.getCenterX(), drawingArea.getCenterY());
-                cell.scale(SCALE, SCALE);
+                cell.scale(scale, scale);
                 cell.translate(-bounds.getCenterX(), -bounds.getCenterY());
                 ComponentDrawing.paint(cell, type, component, state, PaintersTest.SCHEME, painters);
                 cell.dispose();

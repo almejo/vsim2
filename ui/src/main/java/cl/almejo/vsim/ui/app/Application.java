@@ -73,6 +73,7 @@ import cl.almejo.vsim.ui.gameboy.GameBoyVideoExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCartridgeExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySystemExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySoundExtension;
+import cl.almejo.vsim.ui.riscv.RiscvCoreExtension;
 import cl.almejo.vsim.ui.sound.PcmSinks;
 import cl.almejo.vsim.ui.pixels.PixelScreenExtension;
 import cl.almejo.vsim.ui.terminal.TerminalExtension;
@@ -450,6 +451,7 @@ public final class Application {
         editorExtensions.add(new GameBoyCartridgeExtension(memoryLinks));
         editorExtensions.add(new GameBoySoundExtension(PcmSinks.forEnvironment())); // the Game Boy sound: rows, playing
         editorExtensions.add(new DmgCpuExtension()); // the DMG-CPU chip: BIOS and its four blocks in tabs
+        editorExtensions.add(new RiscvCoreExtension()); // the RISC-V processor's state and control registers
         editorExtensions.add(new TerminalExtension(shared.background())); // windows, menus, sounds
         // which circuits are in view; its item ends Simulación, after every step's
         editorExtensions.add(new BackgroundExtension(shared.background()));

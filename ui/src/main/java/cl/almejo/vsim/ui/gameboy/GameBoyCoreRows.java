@@ -3,7 +3,6 @@ package cl.almejo.vsim.ui.gameboy;
 import cl.almejo.vsim.core.component.standard.GameBoyCoreTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
-import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
@@ -82,11 +81,7 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
 
     /** The core's contents with the latest state of the simulation, drawn again while it is on screen. */
     private GameBoyInspectorFaceView face(Component component) {
-        ElementId componentId = component.id();
-        return new GameBoyInspectorFaceView(FACE_NAME, GameBoyCoreInspectorFace.size(),
-                painter -> GameBoyCoreInspectorFace.paint(painter, sources.stateOf(componentId), sources.colors()),
-                () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
-                        component.typeId(), ACCESSIBLE_KEY_PREFIX,
-                        GameBoyCoreInspectorFace.summary(sources.stateOf(componentId))));
+        return sources.viewOf(component, new GameBoyRowSources.Face(FACE_NAME, GameBoyCoreInspectorFace.size(),
+                GameBoyCoreInspectorFace::paint, ACCESSIBLE_KEY_PREFIX, GameBoyCoreInspectorFace::summary));
     }
 }

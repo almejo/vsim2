@@ -4,7 +4,6 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
-import cl.almejo.vsim.ui.gameboy.GameBoyInspectorFaceView;
 import cl.almejo.vsim.ui.gameboy.GameBoyLegend;
 import cl.almejo.vsim.ui.gameboy.GameBoyRowSources;
 import cl.almejo.vsim.ui.gameboy.GameBoyWrappedText;
@@ -26,6 +25,7 @@ public final class Cpu6502Rows implements PropertiesPanel.ComponentRows {
     /** The names of the face and of the legend, for tests. */
     public static final String FACE_NAME = "cpu6502.face";
     public static final String LEGEND_NAME = "cpu6502.legend";
+    private static final String ACCESSIBLE_KEY_PREFIX = "cpu6502.inspector.";
     private static final String LEGEND_PREFIX = "cpu6502.legend.";
 
     private final GameBoyRowSources sources;
@@ -45,11 +45,8 @@ public final class Cpu6502Rows implements PropertiesPanel.ComponentRows {
             return;
         }
         rows.addSection(Messages.text("cpu6502.inspector.section"));
-        rows.addWide(new GameBoyInspectorFaceView(FACE_NAME, Cpu6502InspectorFace.size(),
-                painter -> Cpu6502InspectorFace.paint(painter, sources.stateOf(component.id()), sources.colors()),
-                () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), component.id(),
-                        component.typeId(), "cpu6502.inspector.",
-                        Cpu6502InspectorFace.summary(sources.stateOf(component.id())))));
+        rows.addWide(sources.viewOf(component, new GameBoyRowSources.Face(FACE_NAME, Cpu6502InspectorFace.size(),
+                Cpu6502InspectorFace::paint, ACCESSIBLE_KEY_PREFIX, Cpu6502InspectorFace::summary)));
         rows.addWide(GameBoyWrappedText.note("cpu6502.inspector.note"));
         rows.addSection(Messages.text("cpu6502.inspector.legend"));
         rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),

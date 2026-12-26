@@ -4,6 +4,7 @@ import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.computer.sm83.Sm83HighRam;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JLabel;

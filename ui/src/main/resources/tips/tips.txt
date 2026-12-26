@@ -70,5 +70,6 @@ pixel-screen         | before-after | tip.pixelScreen.title       | tip.pixelScr
 game-boy-core        | circuit      | tip.gameBoyCore.title       | tip.gameBoyCore.text       | game-boy-core.vsim                                | -                    | circuit
 instruction-step    | circuit      | tip.instructionStep.title   | tip.instructionStep.text   | instruction-step.vsim                             | -                    | circuit
 cpu-6502            | circuit      | tip.cpu6502.title           | tip.cpu6502.text           | cpu-6502.vsim                                     | -                    | circuit
+riscv-core          | circuit      | tip.riscvCore.title         | tip.riscvCore.text         | riscv-core.vsim                                   | -                    | circuit
 dmg-cpu             | circuit      | tip.dmgCpu.title            | tip.dmgCpu.text            | dmg-cpu.vsim                                      | -                    | -
 runs-alone          | circuit      | tip.runsAlone.title         | tip.runsAlone.text         | runs-alone.vsim                                   | -                    | circuit

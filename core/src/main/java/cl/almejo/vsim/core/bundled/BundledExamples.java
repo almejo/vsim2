@@ -48,6 +48,7 @@ public final class BundledExamples {
             example("game-boy"),
             example("game-boy-dmg-cpu"),
             example("computador-6502"),
+            example("computador-riscv"),
             example("semaforo"),
             example("detector-de-secuencia"),
             example("detector-11"),
@@ -62,11 +63,11 @@ public final class BundledExamples {
             "porton", "cerradura");
 
     /**
-     * The examples of the «Computadoras de 8 bits» submenu of Archivo ▸ Ejemplos, in menu order; they are also in
+     * The examples of the «Computadoras» submenu of Archivo ▸ Ejemplos, in menu order; they are also in
      * {@link #ids()}.
      */
     private static final List<String> COMPUTER_IDS = List.of("cpu-que-saluda", "game-boy",
-            "game-boy-dmg-cpu", "computador-6502");
+            "game-boy-dmg-cpu", "computador-6502", "computador-riscv");
 
     private BundledExamples() {
     }

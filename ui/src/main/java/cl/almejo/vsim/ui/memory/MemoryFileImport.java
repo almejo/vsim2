@@ -145,13 +145,14 @@ public final class MemoryFileImport {
                 : prompts.chooseKind(view, String.valueOf(file.getFileName()), proposal);
         if (chosen.isPresent()) {
             try {
-                loaded.checkFits(chosen.get().words(), chosen.get().width());
+                loaded = loaded.forMemory(chosen.get().words(), chosen.get().width());
             } catch (MemoryFileIo.Unreadable problem) {
                 prompts.inform(view, problem.getMessage());
                 return Optional.empty();
             }
         }
-        return chosen.map(memory -> add(view, memory, loaded, file, position));
+        MemoryFileIo.Loaded fitted = loaded;
+        return chosen.map(memory -> add(view, memory, fitted, file, position));
     }
 
     private static Component add(EditorView view, Proposal proposal, MemoryFileIo.Loaded loaded, Path file,

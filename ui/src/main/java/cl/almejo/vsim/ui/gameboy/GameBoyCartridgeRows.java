@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.memory.MemoryLinkPaths;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 import cl.almejo.vsim.ui.theme.WrappedErrorText;
 import cl.almejo.vsim.ui.memory.LinkedMemoryWatcher;
 import cl.almejo.vsim.ui.memory.MemoryLinkActions;

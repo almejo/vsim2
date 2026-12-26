@@ -9,6 +9,7 @@ import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.memory.MemoryLinkPaths;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.MemoryPainter;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import cl.almejo.vsim.ui.theme.WrappedErrorText;
 import cl.almejo.vsim.ui.window.EditorView;
@@ -96,11 +97,8 @@ final class MemoryInspectorRows implements PropertiesPanel.ComponentRows {
 
     /** «texto» or «binario», "" when the memory does not know how its file was read. */
     private static String formatName(Component component) {
-        return switch (String.valueOf(component.parameters().getOrDefault(MemoryTypes.SOURCE_FORMAT, ""))) {
-            case MemoryTypes.SOURCE_FORMAT_BINARY -> Messages.text("memory.face.format.binary");
-            case MemoryTypes.SOURCE_FORMAT_TEXT -> Messages.text("memory.face.format.text");
-            default -> "";
-        };
+        return MemoryPainter.formatName(
+                String.valueOf(component.parameters().getOrDefault(MemoryTypes.SOURCE_FORMAT, "")));
     }
 
     private static String withFormat(String place, String format) {

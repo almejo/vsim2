@@ -130,8 +130,9 @@ class PalettePanelTest {
     }
 
     @Test
-    void computersHasASecondLevelWithTheGameBoyCoreAndThe6502() {
-        assertThat(palette.visibleSubsections()).containsExactly("Game Boy", "6502");
+    void computersHasASecondLevelForEachComputer() {
+        assertThat(palette.visibleSubsections()).containsExactly("Game Boy", "6502", "RISC-V");
+        assertThat(palette.subsectionOf(StandardComponentTypes.RISCV_CORE)).contains("RISC-V");
         assertThat(palette.subsectionOf(StandardComponentTypes.CPU_6502)).contains("6502");
         assertThat(palette.subsectionOf(StandardComponentTypes.GAME_BOY_CORE)).contains("Game Boy");
         assertThat(palette.subsectionOf(StandardComponentTypes.AND)).isEmpty();

@@ -16,6 +16,7 @@ import cl.almejo.vsim.ui.paint.GameBoySystemInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoySystemInspectorFace.Meaning;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
+import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JLabel;
@@ -91,12 +92,8 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
 
     /** The system's contents with the latest state of the simulation, drawn again while it is on screen. */
     private GameBoyInspectorFaceView face(Component component) {
-        ElementId componentId = component.id();
-        return new GameBoyInspectorFaceView(FACE_NAME, GameBoySystemInspectorFace.size(),
-                painter -> GameBoySystemInspectorFace.paint(painter, sources.stateOf(componentId), sources.colors()),
-                () -> GameBoyInspectorFaceView.accessibleName(sources.openDocument(), componentId,
-                        component.typeId(), ACCESSIBLE_KEY_PREFIX,
-                        GameBoySystemInspectorFace.summary(sources.stateOf(componentId))));
+        return sources.viewOf(component, new GameBoyRowSources.Face(FACE_NAME, GameBoySystemInspectorFace.size(),
+                GameBoySystemInspectorFace::paint, ACCESSIBLE_KEY_PREFIX, GameBoySystemInspectorFace::summary));
     }
 
     /** The registers, each with its value and meaning now, and the flags: refreshed while on screen. */
