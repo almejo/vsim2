@@ -30,7 +30,7 @@ class GameBoySoundSharingTest {
     private final Object tabPane = new Object();
     private OpenDocument circuit;
     private OpenDocument tab;
-    private Component muted;
+    private Component quiet;
     private GameBoySoundSharing sharing;
 
     @BeforeEach
@@ -38,7 +38,7 @@ class GameBoySoundSharingTest {
         circuit = OpenDocument.createEmpty(StandardComponentTypes.registry());
         circuit.execute(new PutDefinitionsCommand(List.of(new ComponentDefinition("pieza", "Pieza", "",
                 new GridSize(4, 4), List.of(), new CircuitFragment(List.of(), List.of(), List.of())))));
-        muted = place(circuit, StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of(GameBoySoundTypes.MUTED, true));
+        quiet = place(circuit, StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of(GameBoySoundTypes.VOLUME, 40));
         tab = circuit.openBody("pieza", Optional.empty());
         sharing = new GameBoySoundSharing(pcm -> { }, later::add);
     }
@@ -56,7 +56,7 @@ class GameBoySoundSharingTest {
     }
 
     @Test
-    void aComponentTabKeepsTheChipMutedAndTheSoundContinuous() {
+    void aComponentTabKeepsTheChipsVolumeAndTheSoundContinuous() {
         GameBoySoundSharing.Seat main = sharing.join(circuit);
         main.shown(circuitPane, true);
         List<Boolean> steady = new ArrayList<>();
@@ -67,7 +67,7 @@ class GameBoySoundSharingTest {
         opened.shown(tabPane, true);
         runLater();
 
-        assertThat(opened.hearing().listeningOf(muted.id().value()).muted()).isTrue();
+        assertThat(opened.hearing().listeningOf(quiet.id().value()).volume()).isEqualTo(40);
         assertThat(circuit.steadySoundOn()).isTrue();
         assertThat(steady).doesNotContain(false);
 

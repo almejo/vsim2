@@ -10,6 +10,7 @@ import cl.almejo.vsim.core.simulation.SimulationSnapshot;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.GameBoySoundFace;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -237,6 +238,33 @@ class GameBoySoundRowsTest {
         assertThat(openDocument.document().component(part.id()).orElseThrow().parameters())
                 .containsEntry(GameBoySoundTypes.CONTINUOUS, false);
         openDocument.history().undo();
+        assertThat(openDocument.document().component(part.id()).orElseThrow().parameters())
+                .doesNotContainEntry(GameBoySoundTypes.CONTINUOUS, false);
+    }
+
+    @Test
+    void continuousSoundIsGreyedWhileThePartIsSilentAndKeepsWhatWasChosen() {
+        String tip = control(GameBoySoundRows.CONTINUOUS_NAME, JCheckBox.class).getToolTipText();
+
+        control(GameBoySoundRows.PART_PREFIX + GameBoySoundRows.SWITCH_SUFFIX, JCheckBox.class).doClick();
+        JCheckBox silent = control(GameBoySoundRows.CONTINUOUS_NAME, JCheckBox.class);
+
+        assertThat(silent.isEnabled()).isFalse();
+        assertThat(silent.isSelected()).isTrue();
+        assertThat(silent.getToolTipText()).startsWith("Sin efecto mientras el sonido está en silencio");
+        control(GameBoySoundRows.PART_PREFIX + GameBoySoundRows.SWITCH_SUFFIX, JCheckBox.class).doClick();
+        JCheckBox sounding = control(GameBoySoundRows.CONTINUOUS_NAME, JCheckBox.class);
+        assertThat(sounding.isEnabled()).isTrue();
+        assertThat(sounding.getToolTipText()).isEqualTo(tip);
+    }
+
+    @Test
+    void aClickOnTheGreyedSwitchOfTheFaceChangesNothing() {
+        GameBoySoundControls.setMuted(openDocument, part, true);
+        Component muted = openDocument.document().component(part.id()).orElseThrow();
+
+        GameBoySoundControls.click(openDocument, muted, GameBoySoundFace.Control.CONTINUOUS);
+
         assertThat(openDocument.document().component(part.id()).orElseThrow().parameters())
                 .doesNotContainEntry(GameBoySoundTypes.CONTINUOUS, false);
     }

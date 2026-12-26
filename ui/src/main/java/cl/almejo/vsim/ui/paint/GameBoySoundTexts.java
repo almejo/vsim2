@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.paint;
 import cl.almejo.vsim.core.component.VisibleState.GameBoySoundState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySound;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySoundFrame;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySoundMixer.Listening;
 import cl.almejo.vsim.core.simulation.GameBoySoundProblem;
 import cl.almejo.vsim.ui.i18n.Messages;
 
@@ -37,6 +38,15 @@ public final class GameBoySoundTexts {
     private static final String LIST_SEPARATOR = ", ";
 
     private GameBoySoundTexts() {
+    }
+
+    /**
+     * The switch's line for a part with {@code listening}: what {@link #continuous(boolean)} says, or that a silent
+     * part leaves it without effect.
+     */
+    public static String continuous(Listening listening) {
+        return listening.silent() ? Messages.text("gameBoySound.face.continuousSilent")
+                : continuous(listening.continuous());
     }
 
     /**

@@ -126,7 +126,7 @@ final class DmgCpuSummaries {
     /** « · ×0,76» while «Sonido continuo» sounds at a share of real speed. */
     private static String shareSuffix(Listening listening) {
         SteadySoundShown.Shown shown = SteadySoundShown.shown();
-        if (!listening.continuous() || shown.setAside() || shown.share().isEmpty()) {
+        if (!listening.holdsSpeed() || shown.setAside() || shown.share().isEmpty()) {
             return "";
         }
         return PartPanels.NOTES_SEPARATOR + Messages.format("dmgCpu.face.share", shown.share().getAsDouble());

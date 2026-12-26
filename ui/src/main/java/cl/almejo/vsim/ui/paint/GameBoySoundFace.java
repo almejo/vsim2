@@ -195,7 +195,7 @@ public final class GameBoySoundFace {
      * the second line, the pair then in the middle.
      */
     private static double blockSwitchRow(Listening listening) {
-        boolean twoLines = listening.continuous() && GameBoySoundTexts.continuousDrop().isPresent();
+        boolean twoLines = listening.holdsSpeed() && GameBoySoundTexts.continuousDrop().isPresent();
         return twoLines ? (SWITCH_HEIGHT - SWITCH_LINE_STEP) / 2 : SWITCH_HEIGHT / 2;
     }
 
@@ -346,29 +346,35 @@ public final class GameBoySoundFace {
                 PartPanels.SMALL_SIZE, color, PainterSupport.ALIGN_RIGHT, true);
     }
 
-    /** The «Sonido continuo» row: the switch and, when on, the share it sounds at (and where it came down from). */
+    /**
+     * The «Sonido continuo» row: the switch and, when on, the share it sounds at (and where it came down from); greyed,
+     * saying it has no effect, while the part is silent.
+     */
     private static void continuousRow(Graphics2D graphics, Rectangle2D box, double firstRow, Listening listening,
                                       ColorScheme scheme) {
-        boolean on = listening.continuous();
-        Color accent = scheme.wireOne();
+        boolean on = listening.holdsSpeed();
+        boolean chosen = listening.continuous();
+        Color accent = listening.silent() ? PartPanels.dim(scheme) : scheme.wireOne();
+        Color dim = PainterSupport.withAlpha(scheme.text(), DIM_ALPHA);
         graphics.setStroke(THIN);
         graphics.setColor(on ? PainterSupport.withAlpha(accent, SCOPE_FILL_ALPHA) : scheme.background());
         graphics.fill(box);
-        graphics.setColor(on ? accent : PainterSupport.withAlpha(scheme.text(), DIM_ALPHA));
+        graphics.setColor(on ? accent : dim);
         graphics.draw(box);
         RoundRectangle2D toggle = new RoundRectangle2D.Double(box.getX() + TOGGLE_MARGIN,
                 box.getY() + firstRow - TOGGLE_HEIGHT / 2, TOGGLE_WIDTH, TOGGLE_HEIGHT, TOGGLE_HEIGHT,
                 TOGGLE_HEIGHT);
-        if (on) {
+        graphics.setColor(chosen ? accent : dim);
+        if (chosen) {
             graphics.fill(toggle);
         } else {
             graphics.draw(toggle);
         }
-        double knobX = on ? toggle.getMaxX() - TOGGLE_HEIGHT + 2 : toggle.getX() + 2;
-        graphics.setColor(on ? scheme.background() : PainterSupport.withAlpha(scheme.text(), DIM_ALPHA));
+        double knobX = chosen ? toggle.getMaxX() - TOGGLE_HEIGHT + 2 : toggle.getX() + 2;
+        graphics.setColor(chosen ? scheme.background() : dim);
         graphics.fill(new Ellipse2D.Double(knobX, toggle.getY() + 2, TOGGLE_HEIGHT - 4,
                 TOGGLE_HEIGHT - 4));
-        String first = GameBoySoundTexts.continuous(on);
+        String first = GameBoySoundTexts.continuous(listening);
         double room = box.getWidth() - SWITCH_TEXT_LEFT - TOGGLE_MARGIN;
         PartPanels.text(graphics, first, box.getX() + SWITCH_TEXT_LEFT, box.getY() + firstRow,
                 PartPanels.fitted(graphics, first, PartPanels.SMALL_SIZE, false, room),

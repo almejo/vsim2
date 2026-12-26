@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.gameboy;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySoundMixer.Listening;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.app.ParameterEdits;
@@ -38,15 +39,24 @@ public final class GameBoySoundControls {
 
     /**
      * A click on {@code control}: the speaker silences or unsilences the part, a step sets its volume, the switch turns
-     * «Sonido continuo» on or off.
+     * «Sonido continuo» on or off (greyed while the part is silent, it does nothing then).
      */
     public static void click(OpenDocument openDocument, Component component, Control control) {
         switch (control.kind()) {
             case SPEAKER -> setMuted(openDocument, component, !flag(openDocument, component, GameBoySoundTypes.MUTED));
             case STEP -> setVolume(openDocument, component, control.percent());
-            case CONTINUOUS -> setContinuous(openDocument, component,
-                    !flag(openDocument, component, GameBoySoundTypes.CONTINUOUS));
+            case CONTINUOUS -> {
+                Listening listening = listeningOf(openDocument, component);
+                if (!listening.silent()) {
+                    setContinuous(openDocument, component, !listening.continuous());
+                }
+            }
         }
+    }
+
+    private static Listening listeningOf(OpenDocument openDocument, Component component) {
+        Component current = openDocument.document().component(component.id()).orElse(component);
+        return Listening.of(openDocument.registry().typeOf(current).resolveParameters(current.parameters()));
     }
 
     private static boolean flag(OpenDocument openDocument, Component component, String name) {

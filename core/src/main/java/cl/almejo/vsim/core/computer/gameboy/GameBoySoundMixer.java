@@ -49,6 +49,16 @@ public final class GameBoySoundMixer {
             return Math.max(0, Math.min(GameBoySoundTypes.MAXIMUM_VOLUME, volume));
         }
 
+        /** Nothing of the part can be heard: silenced as a whole or at volume 0 (four silent channels do not count). */
+        public boolean silent() {
+            return muted || volume == 0;
+        }
+
+        /** «Sonido continuo» holds the speed: it is on and something can be heard; a silent part leaves it waiting. */
+        public boolean holdsSpeed() {
+            return continuous && !silent();
+        }
+
         public boolean isChannelMuted(int channel) {
             return channelMuted.get(channel);
         }

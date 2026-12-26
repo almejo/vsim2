@@ -95,7 +95,7 @@ public final class GameBoySoundHearing {
     }
 
     private void wantSteady() {
-        boolean anyContinuous = listenings.values().stream().anyMatch(Listening::continuous);
+        boolean anyContinuous = listenings.values().stream().anyMatch(Listening::holdsSpeed);
         document.wantSteadySound(hearing && anyContinuous);
         showSteady();
     }

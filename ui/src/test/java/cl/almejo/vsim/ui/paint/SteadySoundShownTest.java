@@ -1,9 +1,12 @@
 package cl.almejo.vsim.ui.paint;
 
+import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
+import cl.almejo.vsim.core.computer.gameboy.GameBoySoundMixer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -35,6 +38,15 @@ class SteadySoundShownTest {
 
         assertThat(GameBoySoundTexts.continuous(true)).isEqualTo("continuo · suena a ×0,75");
         assertThat(GameBoySoundTexts.continuousDrop()).isEmpty();
+    }
+
+    @Test
+    void aSilentPartSaysItsSwitchHasNoEffect() {
+        GameBoySoundMixer.Listening muted = GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.MUTED, true));
+
+        assertThat(GameBoySoundTexts.continuous(muted)).isEqualTo("continuo · sin efecto en silencio");
+        assertThat(GameBoySoundTexts.continuous(GameBoySoundMixer.Listening.FULL))
+                .isEqualTo("continuo · buscando la velocidad");
     }
 
     @Test

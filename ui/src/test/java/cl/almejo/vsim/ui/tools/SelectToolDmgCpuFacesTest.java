@@ -102,10 +102,11 @@ class SelectToolDmgCpuFacesTest {
         clickContent(part, FULL, 419, 29);
         assertThat(latest(part).parameters()).containsEntry(GameBoySoundTypes.MUTED, true);
         clickContent(part, FULL, 234 + 204 + 3 * 11, 29);
+        clickContent(part, FULL, 419, 29); // sounding again: the switch is greyed while the chip is silent
         clickContent(part, FULL, 100, 519);
 
         assertThat(latest(part).parameters()).containsEntry(GameBoySoundTypes.VOLUME, 57)
-                .containsEntry(GameBoySoundTypes.CONTINUOUS, false);
+                .containsEntry(GameBoySoundTypes.MUTED, false).containsEntry(GameBoySoundTypes.CONTINUOUS, false);
         assertThat(context.shownSections).isEmpty();
     }
 

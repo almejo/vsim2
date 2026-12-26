@@ -70,6 +70,28 @@ class GameBoySoundHearingTest {
     }
 
     @Test
+    void aSilentPartLetsGoOfTheSpeedAndTakesItBackWhenItSoundsAgain() {
+        Component part = place(openDocument, StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of());
+        hearing.hear(true);
+        assertThat(openDocument.steadySoundOn()).isTrue();
+
+        setParameter(part, GameBoySoundTypes.MUTED, true);
+        assertThat(openDocument.steadySoundOn()).isFalse();
+        setParameter(part, GameBoySoundTypes.MUTED, false);
+        assertThat(openDocument.steadySoundOn()).isTrue();
+        setParameter(part, GameBoySoundTypes.VOLUME, 0);
+        assertThat(openDocument.steadySoundOn()).isFalse();
+    }
+
+    private void setParameter(Component placed, String name, Object value) {
+        Component part = openDocument.document().component(placed.id()).orElseThrow();
+        Map<String, Object> parameters = new HashMap<>(part.parameters());
+        parameters.put(name, value);
+        openDocument.execute(new ChangeParametersCommand(part.id(), openDocument.registry().typeOf(part),
+                parameters));
+    }
+
+    @Test
     void aDeletedPartIsForgotten() {
         Component part = place(openDocument, StandardComponentTypes.GAME_BOY_SOUND, 0, 0, Map.of());
         openDocument.execute(new RemoveElementsCommand(

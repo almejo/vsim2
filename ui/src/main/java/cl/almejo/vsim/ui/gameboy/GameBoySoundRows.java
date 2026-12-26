@@ -209,6 +209,9 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
                     sliders.get(whole).setValue(listening.volume());
                 }
                 continuous.setSelected(listening.continuous());
+                continuous.setEnabled(!listening.silent());
+                continuous.setToolTipText(Messages.text(KEY + (listening.silent() ? "continuousSilentTip"
+                        : "continuousTip")));
             } finally {
                 syncing = false;
             }

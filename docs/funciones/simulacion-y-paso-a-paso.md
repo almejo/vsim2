@@ -20,7 +20,7 @@ Un circuito que no está a la vista se detiene solo y continúa cuando vuelves a
 
 ## Velocidad con sonido continuo
 
-- Mientras se oye un [Sonido Game Boy](componentes.md#sonido-game-boy) con «Sonido continuo» (activado de fábrica), la velocidad elegida en el selector espera: la simulación va a una parte fija de la velocidad real de la Game Boy, la que la máquina sostiene, como mucho ×1. El selector cerrado muestra «♪ ×0,76» y la barra de estado explica por qué. Apaga el interruptor en la pieza, o elige una velocidad a mano, para correr a la velocidad que quieras. La velocidad guardada en el archivo no cambia.
+- Mientras se oye un [Sonido Game Boy](componentes.md#sonido-game-boy) con «Sonido continuo» (activado de fábrica), la velocidad elegida en el selector espera: la simulación va a una parte fija de la velocidad real de la Game Boy, la que la máquina sostiene, como mucho ×1. El selector cerrado muestra «♪ ×0,76» y la barra de estado explica por qué. Apaga el interruptor en la pieza, o elige una velocidad a mano, para correr a la velocidad que quieras. Con la pieza en silencio (o con volumen 0) no espera: nadie lo escucha, así que va a la velocidad del selector. La velocidad guardada en el archivo no cambia.
 
 ## Cortocircuitos
 

@@ -3,6 +3,7 @@ package cl.almejo.vsim.core.computer.gameboy;
 import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -154,5 +155,30 @@ class GameBoySoundMixerTest {
     void continuousSoundIsOnUnlessThePartSaysOff() {
         assertThat(GameBoySoundMixer.Listening.FULL.continuous()).isTrue();
         assertThat(GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.CONTINUOUS, false)).continuous()).isFalse();
+    }
+
+    @Test
+    void continuousSoundHoldsTheSpeedOnlyWhileSomethingCanBeHeard() {
+        assertThat(GameBoySoundMixer.Listening.FULL.holdsSpeed()).isTrue();
+        GameBoySoundMixer.Listening muted = GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.MUTED, true));
+        GameBoySoundMixer.Listening atZero = GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.VOLUME, 0));
+
+        assertThat(muted.silent()).isTrue();
+        assertThat(muted.continuous()).isTrue();
+        assertThat(muted.holdsSpeed()).isFalse();
+        assertThat(atZero.silent()).isTrue();
+        assertThat(atZero.holdsSpeed()).isFalse();
+        assertThat(GameBoySoundMixer.Listening.of(Map.of(GameBoySoundTypes.CONTINUOUS, false)).holdsSpeed())
+                .isFalse();
+    }
+
+    @Test
+    void fourSilencedChannelsDoNotCountAsASilentPart() {
+        Map<String, Object> parameters = new HashMap<>();
+        for (int channel = 0; channel < GameBoySoundFrame.CHANNELS; channel++) {
+            parameters.put(GameBoySoundTypes.channelMuted(channel), true);
+        }
+
+        assertThat(GameBoySoundMixer.Listening.of(parameters).holdsSpeed()).isTrue();
     }
 }
