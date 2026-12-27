@@ -7,11 +7,17 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -120,5 +126,34 @@ class LinuxControllersTest {
         controllers(Runnable::run).scan();
 
         assertThat(told).isEmpty();
+    }
+
+    @Test
+    void aNameThatIsNotTextLeavesTheOtherDevicesInTheList() throws IOException {
+        byte[] list = ("N: Name=\"Cut ?\"\n\n" + JoystickDevicesTest.PLAYSTATION).getBytes(StandardCharsets.UTF_8);
+        list["N: Name=\"Cut ".length()] = (byte) 0xC3; // the first half of a letter of two bytes
+        Files.write(deviceList, list);
+        send(event(BUTTON, 0, 1));
+
+        controllers(Runnable::run).scan();
+
+        assertThat(told).containsExactly("+4", "gone");
+    }
+
+    @Test
+    void aSearchThatFailsDoesNotStopTheNextOnes() throws Exception {
+        CountDownLatch searches = new CountDownLatch(2);
+        LinuxControllers controllers = controllers(reader -> {
+            searches.countDown();
+            throw new IllegalStateException("no thread for it");
+        });
+        ScheduledExecutorService scanner = Executors.newSingleThreadScheduledExecutor();
+        try {
+            controllers.scanEvery(scanner, Duration.ofMillis(1));
+
+            assertThat(searches.await(10, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            scanner.shutdownNow();
+        }
     }
 }

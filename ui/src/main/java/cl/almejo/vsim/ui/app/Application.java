@@ -259,7 +259,8 @@ public final class Application {
                         new OpenFolder(this::activeCircuitDirectory, circuitFolder::remember),
                         new AiExtension(aiServer, automationHost::documentId, proposals,
                                 applicationWindows::settingsOverride), presentation, new PrintExtension(sheetAnchors),
-                        new SharedByWindows(sheetAnchors, startHold, background)));
+                        new SharedByWindows(sheetAnchors, startHold, background,
+                                Controllers.forEnvironment())));
         // Lives as long as the application: it follows the preferences and is never disposed.
         this.themeManager = ThemeManager.forCurrentPlatform(preferences, appearance);
         this.presentingWindows = new PresentingWindows<>(themeManager::setPresenting);
@@ -347,7 +348,8 @@ public final class Application {
 
     /**
      * The extensions with the import's file chooser starting in the user's home and remembering nothing, and no
-     * printers (tests, also outside this package: every extension in every pane; none may reach a real printer).
+     * printers nor game controllers (tests, also outside this package: every extension in every pane; none
+     * may reach a real printer or controller).
      */
     public static List<EditorExtension> editorExtensions(LibraryService libraryService, LibraryDialogs libraryDialogs) {
         SheetAnchors sheetAnchors = new SheetAnchors();
@@ -355,7 +357,8 @@ public final class Application {
                 new OpenFolder(() -> Path.of(System.getProperty("user.home")), path -> { }), AiExtension.inactive(),
                 PresentationExtension.inactive(),
                 new PrintExtension(PrinterAccess.none(), sheetAnchors),
-                new SharedByWindows(sheetAnchors, new StartupHold(), BackgroundCircuits.holdingNothing()));
+                new SharedByWindows(sheetAnchors, new StartupHold(), BackgroundCircuits.holdingNothing(),
+                        Controllers.none()));
     }
 
     /** The folder «Abrir» starts in, and {@code chosen}, which remembers the one the user picks. */
@@ -364,9 +367,11 @@ public final class Application {
 
     /**
      * What the extensions of every window share: where the shown print sheets of each document are anchored, what keeps
-     * the start's popups back while its recovery question is open, and which circuits simulate.
+     * the start's popups back while its recovery question is open, which circuits simulate, and the game controllers
+     * connected to the computer.
      */
-    record SharedByWindows(SheetAnchors sheetAnchors, StartupHold startHold, BackgroundCircuits background) {
+    record SharedByWindows(SheetAnchors sheetAnchors, StartupHold startHold, BackgroundCircuits background,
+                           Controllers controllers) {
     }
 
     /**
@@ -446,7 +451,7 @@ public final class Application {
         editorExtensions.add(new WaveformsToolbarExtension()); // the «Formas de onda» toggle, right after «Presentar»
         editorExtensions.add(new MemoryEditorExtension(memoryLauncher, memoryLinks));
         editorExtensions.add(new PixelScreenExtension()); // the pixel screen's tooltips and own palette
-        editorExtensions.add(new ControllerExtension(Controllers.forEnvironment())); // real ones play the Game pad
+        editorExtensions.add(new ControllerExtension(shared.controllers())); // real ones play the Game pad
         editorExtensions.add(new GameBoyCoreExtension()); // the Game Boy core's face and legend in Propiedades
         editorExtensions.add(new Cpu6502Extension()); // the 6502's face and legend in Propiedades
         editorExtensions.add(new CpuButtonsExtension()); // the buttons on any CPU part's face: clicks, tooltips

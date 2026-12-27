@@ -97,6 +97,6 @@ final class ControllerPlay implements Controllers.Listener {
     }
 
     private boolean isGamePad(ElementId id) {
-        return openDocument.document().component(id).filter(GamePadMouse::isGamePad).isPresent();
+        return GamePadMouse.isGamePad(openDocument.document(), id);
     }
 }

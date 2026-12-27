@@ -29,15 +29,20 @@ public interface Controllers {
         void gone(Object controller);
     }
 
-    /** The real ones on Linux; none on the other systems, which only give them to native code, nor in a headless run. */
+    /** No controllers at all. */
+    static Controllers none() {
+        return listener -> () -> { };
+    }
+
+    /** The real ones on Linux; none on the other systems, which only give them to native code, nor in headless runs. */
     static Controllers forEnvironment() {
         boolean linux = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux");
         if (!linux || GraphicsEnvironment.isHeadless()) {
-            return listener -> () -> { };
+            return none();
         }
         LinuxControllers controllers = new LinuxControllers(Path.of("/proc/bus/input/devices"), Path.of("/dev/input"),
                 DaemonThreads.asNeeded("vsim-controller"), SwingUtilities::invokeLater);
-        controllers.scanEvery(DaemonThreads.scheduled("vsim-controller-scan"));
+        controllers.scanEvery(DaemonThreads.scheduled("vsim-controller-scan"), LinuxControllers.SCAN_PERIOD);
         return controllers;
     }
 }

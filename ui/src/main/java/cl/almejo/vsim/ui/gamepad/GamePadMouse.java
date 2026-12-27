@@ -2,7 +2,9 @@ package cl.almejo.vsim.ui.gamepad;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
+import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
+import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.ui.paint.GamePadLayout;
 import cl.almejo.vsim.ui.paint.PartTransform;
 import cl.almejo.vsim.ui.tools.ToolContext;
@@ -22,6 +24,11 @@ public final class GamePadMouse {
     /** Whether {@code component} is a control. */
     public static boolean isGamePad(Component component) {
         return component.typeId().equals(StandardComponentTypes.GAME_PAD);
+    }
+
+    /** Whether {@code id} is a control of {@code document}. */
+    public static boolean isGamePad(CircuitDocument document, ElementId id) {
+        return document.component(id).filter(GamePadMouse::isGamePad).isPresent();
     }
 
     /** The button of {@code component} drawn at {@code gridPosition}; empty when it is not a control or none is. */
