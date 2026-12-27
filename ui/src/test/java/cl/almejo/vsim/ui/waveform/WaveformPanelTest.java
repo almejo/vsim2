@@ -20,6 +20,7 @@ import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.problems.Blink;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.search.FindIcons;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 class WaveformPanelTest {
+
+    /** The icons of the toolbar's buttons, in order. */
+    private static final List<String> TOOLBAR_ICONS = List.of(WaveformIcons.FOLLOW, WaveformIcons.ZOOM_IN,
+            WaveformIcons.ZOOM_OUT, WaveformIcons.FIT_ALL, WaveformIcons.SHOW_DELAYS, WaveformIcons.CLEAR,
+            FindIcons.CLOSE);
 
     private final Deque<Optional<String>> answers = new ArrayDeque<>();
     private final List<String> prefilled = new ArrayList<>();
@@ -119,6 +125,17 @@ class WaveformPanelTest {
     }
 
     @Test
+    void theToolbarEndsWithTheScaleThePinAndTheFindBarsCross() {
+        AbstractButton hide = panel.button("Ocultar");
+        List<java.awt.Component> bar = List.of(hide.getParent().getComponents());
+
+        assertThat(bar.subList(bar.size() - 3, bar.size())).as("no text between the pin and the cross")
+                .containsExactly(panel.scaleLabel(), panel.pinButton(), hide);
+        assertThat(hide.getIcon()).isSameAs(Icons.get(FindIcons.CLOSE, Icons.MENU_SIZE));
+        assertThat(hide.getAccessibleContext().getAccessibleName()).isEqualTo("Ocultar");
+    }
+
+    @Test
     void theToolbarButtonsShowOnlyAnIconWithATooltip() {
         List<String> names = panel.toolBarTexts();
         List<String> tooltips = new ArrayList<>();
@@ -126,11 +143,12 @@ class WaveformPanelTest {
             AbstractButton button = panel.button(names.get(index));
             assertThat(button.getText()).as(names.get(index)).isNullOrEmpty();
             assertThat(button.getIcon()).as(names.get(index))
-                    .isSameAs(Icons.get(WaveformIcons.names().get(index), Icons.MENU_SIZE));
+                    .isSameAs(Icons.get(TOOLBAR_ICONS.get(index), Icons.MENU_SIZE));
             tooltips.add(button.getToolTipText());
         }
         assertThat(tooltips).containsExactly("Seguir el tiempo actual", "Acercar", "Alejar", "Ver todo lo registrado",
-                "Ver retardos: 20 px por unidad", "Limpiar trazas", "Ocultar el panel");
+                "Ver retardos: 20 px por unidad", "Limpiar trazas",
+                "Ocultar el panel. Vuelve con Ver ▸ Paneles ▸ Formas de onda o con su botón en la barra");
         assertThat(panel.button("Seguir")).isSameAs(panel.followButton());
     }
 

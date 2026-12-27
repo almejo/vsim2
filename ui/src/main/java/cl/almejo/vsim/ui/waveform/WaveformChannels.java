@@ -51,6 +51,6 @@ public interface WaveformChannels {
     /** What the panel's toolbar says first («Onda de Detector 11»); empty says nothing. */
     Optional<String> title();
 
-    /** Links in the panel's toolbar, after the title. */
+    /** Links in the panel's toolbar, before the scale. */
     List<Action> headerActions();
 }

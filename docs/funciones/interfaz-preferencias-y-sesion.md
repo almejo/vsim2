@@ -237,7 +237,7 @@ Cuando el circuito no tiene nada (ni piezas, ni cables, ni textos, ni notas, ni 
   muestra en este modo.
 - Si el circuito tiene alguna sonda, el borde de abajo guarda las formas de onda, aunque su panel estuviera cerrado:
   al entrar se esconden de inmediato y suben desde abajo por encima del circuito, a todo el ancho, como las otras
-  barras. Su botón «Ocultar» solo las baja (las sondas siguen y el borde sigue funcionando). En el modo, su barra de
+  barras. Su ✕ solo las baja (las sondas siguen y el borde sigue funcionando). En el modo, su barra de
   herramientas muestra un pin («Fijar las formas de onda»; inclinado y gris, o derecho y rojo cuando está apretado):
   apretado, el panel queda abajo fijo y el circuito se acorta para dejarle espacio; soltándolo, el panel vuelve a esconderse cuando el puntero sale de él. VSim recuerda el pin para la
   próxima vez. Abrir el panel en el modo (Ver ▸ Paneles ▸ Formas de onda, su botón de la barra de herramientas, «Ver en formas

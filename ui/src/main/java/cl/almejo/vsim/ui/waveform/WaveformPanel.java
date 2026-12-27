@@ -15,6 +15,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.problems.Blink;
+import cl.almejo.vsim.ui.search.FindIcons;
 import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 
 import javax.swing.AbstractButton;
@@ -135,15 +136,15 @@ public final class WaveformPanel extends JPanel {
         addTool(toolAction("waveform.fitAll", WaveformIcons.FIT_ALL, this::fitAll));
         addTool(toolAction("waveform.showDelays", WaveformIcons.SHOW_DELAYS, this::showDelays));
         addTool(toolAction("waveform.clear", WaveformIcons.CLEAR, openDocument::clearWaveforms));
-        addTool(toolAction("waveform.hide", WaveformIcons.HIDE, hide));
         toolBar.add(Box.createHorizontalGlue());
         selectedCountLabel.setBorder(BorderFactory.createEmptyBorder(0, SCALE_LABEL_MARGIN, 0, SCALE_LABEL_MARGIN));
         selectedCountLabel.setVisible(false);
         toolBar.add(selectedCountLabel);
-        toolBar.add(pinButton);
         scaleLabel.setToolTipText(Messages.text("waveform.scaleTip"));
         scaleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, SCALE_LABEL_MARGIN));
         toolBar.add(scaleLabel);
+        toolBar.add(pinButton); // next to the cross: no text between the two icons
+        addTool(toolAction("waveform.hide", FindIcons.CLOSE, hide));
         refreshScale();
         JScrollPane scroll = new JScrollPane(plot, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -993,7 +994,7 @@ public final class WaveformPanel extends JPanel {
         blinkingProbe = null;
         headerButtons.forEach(toolBar::remove);
         headerButtons.clear();
-        int index = toolBar.getComponentIndex(pinButton);
+        int index = toolBar.getComponentIndex(scaleLabel);
         for (Action action : shown.headerActions()) {
             JButton button = new JButton(action);
             headerButtons.add(button);
@@ -1059,6 +1060,7 @@ public final class WaveformPanel extends JPanel {
     private void addTool(Action action) {
         JButton button = new JButton(action);
         button.setHideActionText(true);
+        button.getAccessibleContext().setAccessibleName((String) action.getValue(Action.NAME));
         toolBar.add(button);
     }
 

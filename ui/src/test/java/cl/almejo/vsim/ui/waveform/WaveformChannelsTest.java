@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.value.Value;
 import cl.almejo.vsim.core.waveform.ChannelTrace;
 import cl.almejo.vsim.core.waveform.Trace;
 import cl.almejo.vsim.core.waveform.WaveformSnapshot;
+import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -99,7 +100,7 @@ class WaveformChannelsTest {
 
         @Override
         public List<Action> headerActions() {
-            return List.of();
+            return List.of(Actions.of("Ver la tabla", () -> { }));
         }
     }
 
@@ -130,7 +131,13 @@ class WaveformChannelsTest {
 
         assertThat(panel.channelNames()).containsExactly("x", "estado", "Z");
         assertThat(panel.title()).contains("Onda de Detector 11");
+        assertThat(panel.toolBarTexts()).as("the source's links stay before the cross")
+                .endsWith("Ver la tabla", "Ocultar");
+        List<java.awt.Component> bar = List.of(panel.scaleLabel().getParent().getComponents());
+        assertThat(bar.indexOf(panel.pinButton())).as("a link never comes between the scale, the pin and the cross")
+                .isEqualTo(bar.indexOf(panel.scaleLabel()) + 1).isEqualTo(bar.size() - 2);
         restorer.run();
+        assertThat(panel.toolBarTexts()).doesNotContain("Ver la tabla");
         assertThat(panel.channelNames()).containsExactly("c1.out", "c2.out");
         assertThat(panel.title()).isEmpty();
     }
