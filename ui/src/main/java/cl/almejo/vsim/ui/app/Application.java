@@ -954,7 +954,10 @@ public final class Application {
                 .flatMap(OpenDocument::path));
     }
 
-    /** The next Abrir, Guardar como or Importar starts where {@code file} is, also in the next session. */
+    /**
+     * The next Abrir, Guardar como or Importar starts where {@code file} is, also in the next session, unless the
+     * circuit it is asked from has a file of its own.
+     */
     public void rememberDirectory(Path file) {
         circuitFolder.remember(file);
     }
