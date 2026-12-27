@@ -527,9 +527,7 @@ public final class CircuitWindow extends JFrame implements WindowCommands {
     }
 
     private boolean trySaveAs(OpenDocument document) {
-        return FileDialogs.chooseSave(this,
-                document.path().map(Path::getParent).orElseGet(application::initialDirectory),
-                document.suggestedFileName(),
+        return FileDialogs.chooseSave(this, application.initialDirectory(document), document.suggestedFileName(),
                 target -> SaveAsTargets.confirmed(target, document, application::documentBackedBy,
                         this::refuseSaveAs, file -> FileDialogs.confirmOverwrite(this, file)).isPresent())
                 .map(target -> writeTo(document, target))

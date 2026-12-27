@@ -552,7 +552,12 @@ public final class MemoryEditorDialog {
         if (!unlinkedForImport()) {
             return;
         }
-        prompts.chooseImportFile().ifPresent(chosen -> importFile(chosen.file(), chosen.encoding()));
+        prompts.chooseImportFile(MemoryFolder.startOf(view)).ifPresent(this::importChosen);
+    }
+
+    private void importChosen(ChosenFile chosen) {
+        MemoryFolder.remember(view, chosen.file());
+        importFile(chosen.file(), chosen.encoding());
     }
 
     void importFile(Path file) {
@@ -572,7 +577,15 @@ public final class MemoryEditorDialog {
     }
 
     private void exportToFile() {
-        prompts.chooseSave(suggestedName(), "memory.export.title", this::linkedRefusal).ifPresent(this::exportTo);
+        chooseSave("memory.export.title").ifPresent(this::exportTo);
+    }
+
+    /** Asks for a file to write in the window titled {@code titleKey}, and remembers its folder. */
+    private Optional<MemoryEditorPrompts.SaveChoice> chooseSave(String titleKey) {
+        Optional<MemoryEditorPrompts.SaveChoice> choice = prompts.chooseSave(MemoryFolder.startOf(view),
+                suggestedName(), titleKey, this::linkedRefusal);
+        choice.ifPresent(chosen -> MemoryFolder.remember(view, chosen.path()));
+        return choice;
     }
 
     void exportTo(MemoryEditorPrompts.SaveChoice choice) {
@@ -595,7 +608,7 @@ public final class MemoryEditorDialog {
     }
 
     void dumpToFile() {
-        prompts.chooseSave(suggestedName(), "memory.dump.title", this::linkedRefusal).ifPresent(this::dumpTo);
+        chooseSave("memory.dump.title").ifPresent(this::dumpTo);
     }
 
     /**

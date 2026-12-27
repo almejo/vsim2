@@ -118,8 +118,12 @@ public final class MemoryFileImport {
 
     /** Archivo ▸ Importar ▸ «Memoria desde archivo…»: asks for a file and places it in the middle of the canvas. */
     void chooseAndImport(EditorView view) {
-        prompts.chooseMemory(view).ifPresent(chosen ->
-                importFile(view, chosen.file(), middleOf(view.canvas()), chosen.encoding()));
+        prompts.chooseMemory(view, MemoryFolder.startOf(view)).ifPresent(chosen -> importChosen(view, chosen));
+    }
+
+    private void importChosen(EditorView view, ChosenFile chosen) {
+        MemoryFolder.remember(view, chosen.file());
+        importFile(view, chosen.file(), middleOf(view.canvas()), chosen.encoding());
     }
 
     /** Reads {@code file} and adds its memory at {@code position}; an unreadable file is explained, nothing added. */

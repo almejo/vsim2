@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.ExampleDefinitions;
+import cl.almejo.vsim.ui.app.UserFolders;
 import cl.almejo.vsim.ui.clipboard.FileListTransferable;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.ImportMenu;
@@ -76,6 +77,17 @@ class LibraryImportTest {
         assertThat(fixture.library.find("inverter")).contains(inverter);
         assertThat(directory.resolve("library").resolve("inverter.vsimcomponent.json")).isRegularFile();
         assertThat(fixture.view.palette().visibleTypeIds()).contains("subcircuit:inverter");
+    }
+
+    @Test
+    void importingAndExportingStartInTheFolderOfTheLastComponentFile() throws Exception {
+        Path file = outside("inverter.vsimcomponent.json", inverter);
+        fixture.dialogs.importFiles.add(List.of(file));
+
+        perform(fixture.features.importComponent());
+        perform(fixture.features.importComponent());
+
+        assertThat(fixture.dialogs.startFolders).containsExactly(UserFolders.documents(), file.getParent());
     }
 
     @Test

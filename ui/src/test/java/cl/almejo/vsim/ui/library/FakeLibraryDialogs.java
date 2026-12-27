@@ -20,6 +20,8 @@ final class FakeLibraryDialogs implements LibraryDialogs {
     final List<String> describedNames = new ArrayList<>();
     final Deque<Optional<Path>> exportTargets = new ArrayDeque<>();
     final Deque<List<Path>> importFiles = new ArrayDeque<>();
+    /** The folder each file chooser started in. */
+    final List<Path> startFolders = new ArrayList<>();
     final List<Boolean> replaceOffered = new java.util.ArrayList<>();
     final Deque<ImportChoice> collisions = new ArrayDeque<>();
     final List<String> collisionNames = new ArrayList<>();
@@ -65,12 +67,14 @@ final class FakeLibraryDialogs implements LibraryDialogs {
     }
 
     @Override
-    public Optional<Path> chooseExportFile(java.awt.Component parent, String suggestedFileName) {
+    public Optional<Path> chooseExportFile(java.awt.Component parent, Path folder, String suggestedFileName) {
+        startFolders.add(folder);
         return exportTargets.isEmpty() ? Optional.empty() : exportTargets.removeFirst();
     }
 
     @Override
-    public List<Path> chooseImportFiles(java.awt.Component parent) {
+    public List<Path> chooseImportFiles(java.awt.Component parent, Path folder) {
+        startFolders.add(folder);
         return importFiles.isEmpty() ? List.of() : importFiles.removeFirst();
     }
 

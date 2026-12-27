@@ -112,9 +112,13 @@ public final class MemoryLinks implements MemoryLinkActions {
 
     @Override
     public void link(EditorView view, ElementId componentId) {
-        prompts.chooseLink(view).ifPresent(chosen ->
-                link(view.openDocument(), componentId, chosen.file(), chosen.encoding())
-                        .ifPresent(message -> prompts.inform(view, message)));
+        prompts.chooseLink(view, MemoryFolder.startOf(view)).ifPresent(chosen -> linkChosen(view, componentId, chosen));
+    }
+
+    private void linkChosen(EditorView view, ElementId componentId, ChosenFile chosen) {
+        MemoryFolder.remember(view, chosen.file());
+        link(view.openDocument(), componentId, chosen.file(), chosen.encoding())
+                .ifPresent(message -> prompts.inform(view, message));
     }
 
     /**

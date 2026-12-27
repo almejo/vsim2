@@ -438,12 +438,12 @@ class MemoryLinksScenarioTest {
         final List<String> informed = new ArrayList<>();
 
         @Override
-        public Optional<Path> chooseLinkFile(java.awt.Component parent) {
+        public Optional<Path> chooseLinkFile(java.awt.Component parent, Path folder) {
             return linkFile;
         }
 
         @Override
-        public Optional<Path> chooseMemoryFile(java.awt.Component parent) {
+        public Optional<Path> chooseMemoryFile(java.awt.Component parent, Path folder) {
             return Optional.empty();
         }
 
@@ -486,12 +486,12 @@ class MemoryLinksScenarioTest {
         }
 
         @Override
-        public Optional<Path> chooseExportFile(java.awt.Component parent, String suggestedFileName) {
+        public Optional<Path> chooseExportFile(java.awt.Component parent, Path folder, String suggestedFileName) {
             return Optional.empty();
         }
 
         @Override
-        public List<Path> chooseImportFiles(java.awt.Component parent) {
+        public List<Path> chooseImportFiles(java.awt.Component parent, Path folder) {
             return List.of();
         }
 

@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.memory;
 
-import cl.almejo.vsim.ui.app.UserFolders;
 import cl.almejo.vsim.core.memory.MemoryFileFormat;
 import cl.almejo.vsim.core.memory.MemoryFormats;
 import cl.almejo.vsim.ui.app.FileDialogs;
@@ -27,28 +26,25 @@ import java.util.function.Supplier;
 public final class SwingMemoryEditorPrompts implements MemoryEditorPrompts {
 
     private final Supplier<Component> parent;
-    private Path lastFolder = UserFolders.documents();
 
     public SwingMemoryEditorPrompts(Supplier<Component> parent) {
         this.parent = parent;
     }
 
     @Override
-    public Optional<Path> chooseImport() {
-        return chooseImportFile().map(ChosenFile::file);
+    public Optional<Path> chooseImport(Path folder) {
+        return chooseImportFile(folder).map(ChosenFile::file);
     }
 
     @Override
-    public Optional<ChosenFile> chooseImportFile() {
-        Optional<ChosenFile> chosen = MemoryOpenChooser.choose(parent.get(), lastFolder, "memory.import.title");
-        chosen.ifPresent(file -> remember(file.file()));
-        return chosen;
+    public Optional<ChosenFile> chooseImportFile(Path folder) {
+        return MemoryOpenChooser.choose(parent.get(), folder, "memory.import.title");
     }
 
     @Override
-    public Optional<SaveChoice> chooseSave(String suggestedName, String titleKey,
+    public Optional<SaveChoice> chooseSave(Path folder, String suggestedName, String titleKey,
                                            Function<Path, Optional<String>> refusal) {
-        JFileChooser chooser = new JFileChooser(lastFolder.toFile());
+        JFileChooser chooser = new JFileChooser(folder.toFile());
         chooser.setDialogTitle(Messages.text(titleKey));
         chooser.setAcceptAllFileFilterUsed(false);
         List<MemoryFileFormat> formats = MemoryFormats.all().stream().filter(MemoryFileFormat::canWrite).toList();
@@ -56,7 +52,7 @@ public final class SwingMemoryEditorPrompts implements MemoryEditorPrompts {
             chooser.addChoosableFileFilter(filterOf(format));
         }
         chooser.setFileFilter(chooser.getChoosableFileFilters()[0]);
-        chooser.setSelectedFile(new File(lastFolder.toFile(), suggestedName));
+        chooser.setSelectedFile(new File(folder.toFile(), suggestedName));
         if (chooser.showSaveDialog(parent.get()) != JFileChooser.APPROVE_OPTION) {
             return Optional.empty();
         }
@@ -71,7 +67,6 @@ public final class SwingMemoryEditorPrompts implements MemoryEditorPrompts {
         if (!FileDialogs.confirmOverwrite(parent.get(), target)) {
             return Optional.empty();
         }
-        remember(target);
         return Optional.of(new SaveChoice(target, format));
     }
 
@@ -89,13 +84,6 @@ public final class SwingMemoryEditorPrompts implements MemoryEditorPrompts {
                 return description;
             }
         };
-    }
-
-    private void remember(Path chosen) {
-        Path folder = chosen.toAbsolutePath().getParent();
-        if (folder != null) {
-            lastFolder = folder;
-        }
     }
 
     @Override

@@ -7,9 +7,16 @@ import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
+import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.memory.MemoryContents;
 import cl.almejo.vsim.core.simulation.SimulationSnapshot;
+import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.app.UserFolders;
+import cl.almejo.vsim.ui.window.EditorServices;
+import cl.almejo.vsim.ui.paint.Appearance;
+import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
+import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
@@ -64,16 +72,19 @@ class MemoryEditorDialogTest {
         String clipboard;
         final List<String> fillDefaults = new ArrayList<>();
         final List<String> saveTitles = new ArrayList<>();
+        final List<Path> startFolders = new ArrayList<>();
 
         @Override
-        public Optional<Path> chooseImport() {
+        public Optional<Path> chooseImport(Path folder) {
+            startFolders.add(folder);
             return importFile;
         }
 
         @Override
-        public Optional<SaveChoice> chooseSave(String suggestedName, String titleKey,
+        public Optional<SaveChoice> chooseSave(Path folder, String suggestedName, String titleKey,
                                                java.util.function.Function<Path, Optional<String>> refusal) {
             saveTitles.add(titleKey);
+            startFolders.add(folder);
             return saveChoice;
         }
 
@@ -318,6 +329,27 @@ class MemoryEditorDialogTest {
         dialog.goTo(0x21);
         assertThat(dialog.table().getSelectedRow()).isEqualTo(2);
         assertThat(dialog.table().getSelectedColumn()).isEqualTo(2);
+    }
+
+    @Test
+    void importingAndExportingStartInTheFolderOfTheLastMemoryFile() throws IOException {
+        EditorView view = new EditorView(document, new EditorServices(PainterRegistry.standard(),
+                new Appearance(ColorScheme.LIGHT), AppPreferences.inMemory(), new ComponentLibrary(), List.of()),
+                NO_WINDOW);
+        MemoryEditorDialog dialog = new MemoryEditorDialog(document, rom(Map.of()).id(), view, new RecordingLinks(),
+                prompts);
+        Path programs = Files.createDirectory(folder.resolve("programas"));
+        Path exported = Files.createDirectory(folder.resolve("exportados"));
+        prompts.importFile = Optional.of(Files.writeString(programs.resolve("rom.hex"), "3A\n"));
+        prompts.saveChoice = Optional.of(new MemoryEditorPrompts.SaveChoice(exported.resolve("copia.hex"),
+                cl.almejo.vsim.core.memory.MemoryFormats.all().get(0)));
+
+        button(dialog.content(), "memory.import").doClick();
+        button(dialog.content(), "memory.export").doClick();
+        button(dialog.content(), "memory.import").doClick();
+
+        assertThat(prompts.startFolders).containsExactly(UserFolders.documents(), programs, exported);
+        view.dispose();
     }
 
     @Test

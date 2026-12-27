@@ -16,14 +16,18 @@ final class FakeLinkPrompts implements MemoryLinkPrompts {
     boolean cancelKind;
     final List<MemoryFileImport.Proposal> askedKinds = new ArrayList<>();
     final List<String> informed = new ArrayList<>();
+    /** The folder each file chooser started in. */
+    final List<Path> startFolders = new ArrayList<>();
 
     @Override
-    public Optional<Path> chooseLinkFile(java.awt.Component parent) {
+    public Optional<Path> chooseLinkFile(java.awt.Component parent, Path folder) {
+        startFolders.add(folder);
         return linkFile;
     }
 
     @Override
-    public Optional<Path> chooseMemoryFile(java.awt.Component parent) {
+    public Optional<Path> chooseMemoryFile(java.awt.Component parent, Path folder) {
+        startFolders.add(folder);
         return memoryFile;
     }
 

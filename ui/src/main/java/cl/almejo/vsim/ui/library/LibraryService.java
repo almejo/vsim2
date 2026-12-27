@@ -9,6 +9,8 @@ import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
 import cl.almejo.vsim.ui.app.AppPreferences;
+import cl.almejo.vsim.ui.app.FileKind;
+import cl.almejo.vsim.ui.app.LastFolder;
 import cl.almejo.vsim.ui.i18n.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -97,6 +99,11 @@ public final class LibraryService implements AutoCloseable {
     /** For tests: views and extensions must remove the problems listeners they add when disposed. */
     public int problemsListenerCount() {
         return problemListeners.size();
+    }
+
+    /** Where the choosers that import and export component files start; not the library's own directory. */
+    LastFolder lastFolder() {
+        return new LastFolder(preferences, FileKind.COMPONENTS);
     }
 
     /**

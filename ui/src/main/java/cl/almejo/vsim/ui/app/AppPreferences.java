@@ -712,6 +712,18 @@ public final class AppPreferences {
         put(HISTORY_MEGABYTES, Integer.toString(megabytes));
     }
 
+    // --- The last folder of each kind of file ---
+
+    /** The folder last used for files of {@code kind}, there or not; empty until the first one ({@link LastFolder}). */
+    Optional<Path> lastFolder(FileKind kind) {
+        return optional(kind.preferenceKey()).flatMap(stored -> storedDirectory(stored, "folder of " + kind));
+    }
+
+    void setLastFolder(FileKind kind, Path directory) {
+        Objects.requireNonNull(directory, "directory");
+        put(kind.preferenceKey(), directory.toAbsolutePath().toString());
+    }
+
     // --- M6.2 export image ---
 
     /** The folder of the last image export; empty until the first one. */

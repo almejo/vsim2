@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.library;
 
-import cl.almejo.vsim.ui.app.UserFolders;
 import cl.almejo.vsim.core.io.DefinitionFormat;
 import cl.almejo.vsim.core.io.LibraryDirectory;
 import cl.almejo.vsim.ui.actions.TextPrompt;
@@ -39,8 +38,6 @@ public final class SwingLibraryDialogs implements LibraryDialogs {
     /** The size of the «Editar descripción…» text: a few short paragraphs. */
     private static final int DESCRIPTION_ROWS = 6;
     private static final int DESCRIPTION_COLUMNS = 40;
-
-    private Path lastDirectory = UserFolders.documents();
 
     private SwingLibraryDialogs() {
     }
@@ -101,9 +98,9 @@ public final class SwingLibraryDialogs implements LibraryDialogs {
     }
 
     @Override
-    public Optional<Path> chooseExportFile(java.awt.Component parent, String suggestedFileName) {
-        JFileChooser chooser = chooser(Messages.text("library.export.title"));
-        chooser.setSelectedFile(lastDirectory.resolve(suggestedFileName).toFile());
+    public Optional<Path> chooseExportFile(java.awt.Component parent, Path folder, String suggestedFileName) {
+        JFileChooser chooser = chooser(Messages.text("library.export.title"), folder);
+        chooser.setSelectedFile(folder.resolve(suggestedFileName).toFile());
         if (chooser.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) {
             return Optional.empty();
         }
@@ -111,7 +108,6 @@ public final class SwingLibraryDialogs implements LibraryDialogs {
         if (!LibraryDirectory.isComponentFile(chosen)) {
             chosen = chosen.resolveSibling(chosen.getFileName() + DefinitionFormat.FILE_SUFFIX);
         }
-        remember(chosen);
         if (Files.exists(chosen) && JOptionPane.showConfirmDialog(parent,
                 Messages.format("dialog.overwrite.message", chosen.getFileName()),
                 Messages.text("dialog.overwrite.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
@@ -122,17 +118,13 @@ public final class SwingLibraryDialogs implements LibraryDialogs {
     }
 
     @Override
-    public List<Path> chooseImportFiles(java.awt.Component parent) {
-        JFileChooser chooser = chooser(Messages.text("library.import.title"));
+    public List<Path> chooseImportFiles(java.awt.Component parent, Path folder) {
+        JFileChooser chooser = chooser(Messages.text("library.import.title"), folder);
         chooser.setMultiSelectionEnabled(true);
         if (chooser.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) {
             return List.of();
         }
-        List<Path> files = Arrays.stream(chooser.getSelectedFiles()).map(File::toPath).toList();
-        if (!files.isEmpty()) {
-            remember(files.get(0));
-        }
-        return files;
+        return Arrays.stream(chooser.getSelectedFiles()).map(File::toPath).toList();
     }
 
     @Override
@@ -207,8 +199,8 @@ public final class SwingLibraryDialogs implements LibraryDialogs {
         JOptionPane.showMessageDialog(parent, message, Messages.text("library.title"), JOptionPane.ERROR_MESSAGE);
     }
 
-    private JFileChooser chooser(String title) {
-        JFileChooser chooser = new JFileChooser(lastDirectory.toFile());
+    private JFileChooser chooser(String title, Path folder) {
+        JFileChooser chooser = new JFileChooser(folder.toFile());
         chooser.setDialogTitle(title);
         chooser.setFileFilter(new FileFilter() {
             @Override
@@ -222,12 +214,5 @@ public final class SwingLibraryDialogs implements LibraryDialogs {
             }
         });
         return chooser;
-    }
-
-    private void remember(Path file) {
-        Path parent = file.toAbsolutePath().getParent();
-        if (parent != null) {
-            lastDirectory = parent;
-        }
     }
 }

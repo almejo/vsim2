@@ -7,6 +7,7 @@ import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.DefinitionIds;
 import cl.almejo.vsim.core.library.DefinitionNames;
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.app.LastFolder;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.icons.Icons;
 import org.slf4j.Logger;
@@ -51,10 +52,16 @@ public final class LibraryImport {
 
     /** The menu action: chooses files with {@code parent} as dialog owner and imports them. */
     public Action action(java.awt.Component parent) {
-        Action action = Actions.of(Messages.text("action.importComponent"),
-                () -> importFiles(parent, dialogs.chooseImportFiles(parent)));
+        Action action = Actions.of(Messages.text("action.importComponent"), () -> chooseAndImport(parent));
         Icons.install(action, TemplateIcons.IMPORT_COMPONENT);
         return action;
+    }
+
+    private void chooseAndImport(java.awt.Component parent) {
+        LastFolder lastFolder = service.lastFolder();
+        List<Path> files = dialogs.chooseImportFiles(parent, lastFolder.rememberedFirst(Optional.empty()));
+        files.stream().findFirst().ifPresent(lastFolder::remember);
+        importFiles(parent, files);
     }
 
     /** Imports each file; the ones that fail are reported together at the end, the others are still imported. */

@@ -99,12 +99,12 @@ class MemoryNamesTest {
         final List<String> suggested = new ArrayList<>();
 
         @Override
-        public Optional<Path> chooseImport() {
+        public Optional<Path> chooseImport(Path folder) {
             return Optional.empty();
         }
 
         @Override
-        public Optional<SaveChoice> chooseSave(String suggestedName, String titleKey,
+        public Optional<SaveChoice> chooseSave(Path folder, String suggestedName, String titleKey,
                 Function<Path, Optional<String>> refusal) {
             suggested.add(suggestedName);
             return Optional.empty();

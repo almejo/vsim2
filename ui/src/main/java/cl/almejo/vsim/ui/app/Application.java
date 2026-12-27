@@ -199,7 +199,8 @@ public final class Application {
     private final AutosaveService autosave;
     // Autosave shutdown stops the timer, drains the pending writes, then deletes this run's recovery folder.
     private final SessionEnding sessionEnding = new SessionEnding(this::saveSession, this::shutdownAutosave);
-    private Path lastDirectory;
+    /** Where Abrir, Guardar, Guardar como and Importar start. */
+    private final LastFolder circuitFolder;
     // IA.1: one AI server per process, an application service (A§4.2); off until started.
     private final AiServerService aiServer;
     private final EditorAutomationHost automationHost;
@@ -229,6 +230,7 @@ public final class Application {
         // Where each document's print sheets are anchored while some view shows them; one for the whole application.
         SheetAnchors sheetAnchors = new SheetAnchors();
         this.preferences = preferences;
+        this.circuitFolder = new LastFolder(preferences, FileKind.CIRCUITS);
         this.background = BackgroundCircuits.of(preferences, windows, SwingUtilities::invokeLater);
         this.aiCircuits = new AiCircuits(background, Delay.swing());
         followBackgroundCircuits();
@@ -252,7 +254,7 @@ public final class Application {
                 presentationControls, automationHost::documentId, placeMarks);
         this.services = new EditorServices(PainterRegistry.standard(), appearance, preferences, library,
                 editorExtensions(libraryService, SwingLibraryDialogs.INSTANCE,
-                        new OpenFolder(this::initialDirectory, this::rememberDirectory),
+                        new OpenFolder(this::activeCircuitDirectory, circuitFolder::remember),
                         new AiExtension(aiServer, automationHost::documentId, proposals,
                                 applicationWindows::settingsOverride), presentation, new PrintExtension(sheetAnchors),
                         new SharedByWindows(sheetAnchors, startHold, background)));
@@ -605,10 +607,9 @@ public final class Application {
         switch (opening) {
             case StartupSequence.Recovered copy -> openRecovered(copy, reopened)
                     .ifPresent(document -> noteRecovered(copy, document, openedSoFar));
-            case StartupSequence.FromSession session -> read(session.path(), null).ifPresent(document -> {
-                rememberDirectory(session.path());
-                openedSoFar.opened().put(FileNames.normalized(session.path()), document);
-            });
+            // the last folder stays: reopening the session is not the user choosing one
+            case StartupSequence.FromSession session -> read(session.path(), null).ifPresent(document ->
+                    openedSoFar.opened().put(FileNames.normalized(session.path()), document));
         }
     }
 
@@ -724,7 +725,13 @@ public final class Application {
 
     public void open(CircuitWindow requester) {
         // A chosen component file is imported into the library instead of being read as a circuit (as a drop does).
-        FileDialogs.chooseOpen(requester, initialDirectory()).ifPresent(path -> requester.openOrImport(List.of(path)));
+        FileDialogs.chooseOpen(requester, initialDirectory(requester.activeDocument()))
+                .ifPresent(path -> openChosen(path, requester));
+    }
+
+    private void openChosen(Path path, CircuitWindow requester) {
+        rememberDirectory(path); // also of a component file, which is imported and never reaches openFile
+        requester.openOrImport(List.of(path));
     }
 
     /**
@@ -936,24 +943,20 @@ public final class Application {
         return windows.viewNumber(document, window, mainTabIndex, CircuitWindow::mainTabCount);
     }
 
-    public Path initialDirectory() {
-        if (lastDirectory != null) {
-            return lastDirectory;
-        }
-        for (String candidate : List.of("examples", "../examples")) {
-            Path examples = Path.of(candidate).toAbsolutePath().normalize();
-            if (Files.isDirectory(examples)) {
-                return examples;
-            }
-        }
-        return UserFolders.documents();
+    /** Where a file chooser asked for from {@code document} starts: its folder, else the last used, else Documents. */
+    public Path initialDirectory(OpenDocument document) {
+        return circuitFolder.circuitFirst(document.path());
     }
 
+    /** {@link #initialDirectory} of the circuit the user works on: the imports ask from the active window. */
+    private Path activeCircuitDirectory() {
+        return circuitFolder.circuitFirst(windows.active().map(CircuitWindow::activeDocument)
+                .flatMap(OpenDocument::path));
+    }
+
+    /** The next Abrir, Guardar como or Importar starts where {@code file} is, also in the next session. */
     public void rememberDirectory(Path file) {
-        Path parent = file.toAbsolutePath().getParent();
-        if (parent != null) {
-            lastDirectory = parent;
-        }
+        circuitFolder.remember(file);
     }
 
     /**

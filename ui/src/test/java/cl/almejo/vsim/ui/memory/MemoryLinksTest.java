@@ -128,6 +128,22 @@ class MemoryLinksTest {
     }
 
     @Test
+    void linkingAndImportingStartInTheFolderOfTheLastMemoryFileAlsoInTheNextSession() throws IOException {
+        AppPreferences preferences = AppPreferences.inMemory();
+        OpenDocument document = newDocument();
+        document.save(program("curso/cpu.vsim", ""));
+        Component rom = place(document, StandardComponentTypes.ROM, 0, 0, Map.of());
+        Path file = program("programas/rom.hex", "3A\n");
+        prompts.linkFile = Optional.of(file);
+
+        links.link(view(document, preferences), rom.id());
+        EditorView nextSession = view(newDocument(), preferences);
+        links.fileImport().chooseAndImport(nextSession);
+
+        assertThat(prompts.startFolders).containsExactly(folder.resolve("curso"), folder.resolve("programas"));
+    }
+
+    @Test
     void linkingAnUnreadableFileExplainsAndChangesNothing() throws IOException {
         OpenDocument document = newDocument();
         Component rom = place(document, StandardComponentTypes.ROM, 0, 0, Map.of());

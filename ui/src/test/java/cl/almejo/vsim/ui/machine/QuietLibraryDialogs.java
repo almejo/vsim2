@@ -35,12 +35,12 @@ final class QuietLibraryDialogs implements LibraryDialogs {
     }
 
     @Override
-    public Optional<Path> chooseExportFile(java.awt.Component parent, String suggestedFileName) {
+    public Optional<Path> chooseExportFile(java.awt.Component parent, Path folder, String suggestedFileName) {
         return Optional.empty();
     }
 
     @Override
-    public List<Path> chooseImportFiles(java.awt.Component parent) {
+    public List<Path> chooseImportFiles(java.awt.Component parent, Path folder) {
         return List.of();
     }
 

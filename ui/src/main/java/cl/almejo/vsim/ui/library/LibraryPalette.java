@@ -292,10 +292,13 @@ public final class LibraryPalette {
     }
 
     private void export(String id) {
-        dialogs.chooseExportFile(view, id + DefinitionFormat.FILE_SUFFIX).ifPresent(target -> exportTo(id, target));
+        Path folder = service.lastFolder().rememberedFirst(Optional.empty());
+        dialogs.chooseExportFile(view, folder, id + DefinitionFormat.FILE_SUFFIX)
+                .ifPresent(target -> exportTo(id, target));
     }
 
     private void exportTo(String id, Path target) {
+        service.lastFolder().remember(target);
         try {
             service.export(id, target);
         } catch (IOException exception) {

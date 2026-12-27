@@ -26,10 +26,11 @@ public interface LibraryDialogs {
      */
     Optional<String> editDescription(java.awt.Component parent, String componentName, String current);
 
-    Optional<Path> chooseExportFile(java.awt.Component parent, String suggestedFileName);
+    /** Where to export a component, starting with {@code suggestedFileName} in {@code folder}. */
+    Optional<Path> chooseExportFile(java.awt.Component parent, Path folder, String suggestedFileName);
 
-    /** Empty when the user cancels. */
-    List<Path> chooseImportFiles(java.awt.Component parent);
+    /** The component files to import, starting in {@code folder}; empty when the user cancels. */
+    List<Path> chooseImportFiles(java.awt.Component parent, Path folder);
 
     /**
      * Asks what to do with an imported component the library already has. {@code canReplace} is false when the clash

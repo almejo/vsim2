@@ -8,6 +8,8 @@ import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.ExampleDefinitions;
 import cl.almejo.vsim.core.value.Value;
+import cl.almejo.vsim.ui.app.FileKind;
+import cl.almejo.vsim.ui.app.LastFolder;
 import cl.almejo.vsim.ui.panels.PalettePanel;
 import cl.almejo.vsim.ui.tools.TestToolContext;
 import org.junit.jupiter.api.AfterEach;
@@ -102,6 +104,8 @@ class LibraryPaletteMenuTest {
         click(menuFor(inverter, true), "Mostrar en carpeta");
 
         assertThat(fixture.service.read(target)).isEqualTo(inverter);
+        assertThat(new LastFolder(fixture.preferences, FileKind.COMPONENTS).rememberedFirst(Optional.empty()))
+                .isEqualTo(directory);
         assertThat(fixture.dialogs.shownInFolder).containsExactly(libraryFile("inverter"));
     }
 

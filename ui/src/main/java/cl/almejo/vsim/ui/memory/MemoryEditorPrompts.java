@@ -18,19 +18,21 @@ public interface MemoryEditorPrompts {
     record FillRequest(String firstAddress, String lastAddress, String value) {
     }
 
-    Optional<Path> chooseImport();
+    /** A file to load; the chooser starts in {@code folder}. */
+    Optional<Path> chooseImport(Path folder);
 
     /** {@link #chooseImport} with the format the user picked; the file is detected unless this is overridden. */
-    default Optional<ChosenFile> chooseImportFile() {
-        return chooseImport().map(file -> new ChosenFile(file, MemoryFileEncoding.AUTO));
+    default Optional<ChosenFile> chooseImportFile(Path folder) {
+        return chooseImport(folder).map(file -> new ChosenFile(file, MemoryFileEncoding.AUTO));
     }
 
     /**
-     * A file to save and its format, chosen among the formats that can write. {@code titleKey} is the bundle key of
-     * the window title; {@code refusal} gives the reason a chosen file must not be written (shown at once, before
-     * any overwrite question, and the choice is then cancelled). An existing file was confirmed.
+     * A file to save and its format, chosen among the formats that can write, starting with {@code suggestedName} in
+     * {@code folder}. {@code titleKey} is the bundle key of the window title; {@code refusal} gives the reason a chosen
+     * file must not be written (shown at once, before any overwrite question, and the choice is then cancelled). An
+     * existing file was confirmed.
      */
-    Optional<SaveChoice> chooseSave(String suggestedName, String titleKey,
+    Optional<SaveChoice> chooseSave(Path folder, String suggestedName, String titleKey,
                                     Function<Path, Optional<String>> refusal);
 
     Optional<FillRequest> askFill(String firstAddress, String lastAddress);
