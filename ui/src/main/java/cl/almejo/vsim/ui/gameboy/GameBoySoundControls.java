@@ -55,13 +55,17 @@ public final class GameBoySoundControls {
     }
 
     private static Listening listeningOf(OpenDocument openDocument, Component component) {
-        Component current = openDocument.document().component(component.id()).orElse(component);
+        Component current = current(openDocument, component);
         return Listening.of(openDocument.registry().typeOf(current).resolveParameters(current.parameters()));
     }
 
     private static boolean flag(OpenDocument openDocument, Component component, String name) {
-        return Boolean.TRUE.equals(openDocument.document().component(component.id()).orElse(component).parameters()
-                .get(name));
+        return Boolean.TRUE.equals(current(openDocument, component).parameters().get(name));
+    }
+
+    /** {@code component} as the document holds it now (a click may come after an edit the caller did not see). */
+    private static Component current(OpenDocument openDocument, Component component) {
+        return openDocument.document().component(component.id()).orElse(component);
     }
 
     /** Turns «Sonido continuo» on or off for the part. */

@@ -195,9 +195,12 @@ public final class OpenDocument implements AutoCloseable {
     private boolean travelling;
     private final Listeners<Runnable> historySwitchListeners = new Listeners<>();
     private final Listeners<Runnable> speedListeners = new Listeners<>();
-    /** «Sonido continuo»: a heard sound part has its switch on. */
+    /** «Sonido continuo»: a heard sound part has its switch on and is not silent (muted or at volume 0). */
     private volatile boolean steadySoundWanted;
-    /** A speed was picked by hand while «Sonido continuo» was on: it stays off until the switch is turned again. */
+    /**
+     * A speed was picked by hand while «Sonido continuo» was on: it stays off until it is no longer wanted (the switch
+     * turned off, the part silenced, the circuit out of view) and wanted again.
+     */
     private volatile boolean steadySoundSetAside;
     private final Listeners<Runnable> steadySoundListeners = new Listeners<>();
     /** The speed last handed to the engine; on a body place unused (the parent's engine is the one). */
@@ -1427,7 +1430,8 @@ public final class OpenDocument implements AutoCloseable {
 
     /**
      * «Sonido continuo» wanted or not (the hearing says it on the EDT: the circuit is on screen and a sound part has
-     * its switch on). Turning it off forgets a speed picked by hand, so the next time it is on it holds again.
+     * its switch on and can be heard). Turning it off forgets a speed picked by hand, so the next time it is on it
+     * holds again.
      */
     public void wantSteadySound(boolean wanted) {
         if (body != null) {

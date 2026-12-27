@@ -155,7 +155,6 @@ public final class GameBoySoundRows implements PropertiesPanel.ComponentRows {
                     percent -> GameBoySoundControls.setVolume(sources.openDocument(), currentPart(componentId),
                             percent));
             continuous.setName(CONTINUOUS_NAME);
-            continuous.setToolTipText(Messages.text(KEY + "continuousTip"));
             continuous.addActionListener(event -> continuousClicked());
             add(continuous, "span 2");
             refresh();

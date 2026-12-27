@@ -24,9 +24,9 @@ import java.util.OptionalDouble;
  * listening controls of each part as the document holds them (read on the EDT after every change, left in a volatile
  * map the simulation thread reads without waiting) and, while {@link #hear} says the circuit is on screen, gives its
  * sound frames to a {@link GameBoySoundPlayer}. Only the circuit the user looks at plays. While it plays and one of its
- * parts has «Sonido continuo» on, it asks the document for the steady speed, stretches the sound to it (not while it
- * plays backwards: that sounds as it comes) and keeps the faces told ({@link SteadySoundShown}). Its views share one
- * ({@link GameBoySoundSharing}).
+ * parts holds the speed ({@link Listening#holdsSpeed}: «Sonido continuo» on and the part not silent), it asks the
+ * document for the steady speed, stretches the sound to it (not while it plays backwards: that sounds as it comes) and
+ * keeps the faces told ({@link SteadySoundShown}). Its views share one ({@link GameBoySoundSharing}).
  */
 public final class GameBoySoundHearing {
 
