@@ -8,6 +8,7 @@ import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -28,7 +29,7 @@ import java.util.function.Consumer;
 final class LinuxControllers implements Controllers {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LinuxControllers.class);
-    /** Soon enough for who just switched a controller on; the list it reads each time is a few kilobytes. */
+    /** Soon enough for who just switched a controller on; each time it reads two short files of each new device. */
     static final Duration SCAN_PERIOD = Duration.ofSeconds(2);
 
     private final JoystickDevices devices;
@@ -38,7 +39,7 @@ final class LinuxControllers implements Controllers {
     private final Listeners<Listener> listeners = new Listeners<>();
     /** The files being read, by name. */
     private final Set<String> reading = ConcurrentHashMap.newKeySet();
-    /** The controllers that could not be read, told in the log once and tried again each time. */
+    /** The connected devices that could not be read, told in the log once and tried again each time. */
     private final Set<String> refused = ConcurrentHashMap.newKeySet();
     /** Whether the devices could not be listed the last time, told in the log once. Only for the thread that scans. */
     private boolean listRefused;
@@ -85,6 +86,8 @@ final class LinuxControllers implements Controllers {
     private Optional<JoystickDevice> controller(String node) {
         try {
             return devices.controller(node);
+        } catch (NoSuchFileException exception) {
+            return Optional.empty(); // switched off since it was listed
         } catch (IOException exception) {
             if (refused.add(node)) {
                 LOGGER.warn("Cannot tell whether {} is a game controller", node, exception);
@@ -110,6 +113,7 @@ final class LinuxControllers implements Controllers {
         try {
             List<String> nodes = devices.nodes();
             listRefused = false;
+            refused.retainAll(nodes); // the next one with the name of one that is gone is another device
             return nodes;
         } catch (IOException exception) {
             if (!listRefused) {
