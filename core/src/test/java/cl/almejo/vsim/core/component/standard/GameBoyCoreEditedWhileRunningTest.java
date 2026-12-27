@@ -85,17 +85,8 @@ class GameBoyCoreEditedWhileRunningTest {
         GameBoyConsoleRig rig = console(DmgCpuPrograms.timer("05"), 200);
         rig.engine().setHistoryEnabled(true, HISTORY_BYTES);
         showRegisters(rig, false);
-        long changed = rig.engine().now();
-        GameBoyCoreState atTheChange = shown(rig);
-        rig.engine().advance(1); // the next input is never at the time of a moment
-        rig.edges(30);
-        long end = rig.engine().now();
-        GameBoyCoreState atTheEnd = shown(rig);
 
-        assertThat(rig.engine().goToTime(changed)).isPresent();
-        assertThat(shown(rig)).isEqualTo(atTheChange).isNotEqualTo(atTheEnd);
-        assertThat(rig.engine().goToTime(end)).isPresent();
-        assertThat(shown(rig)).isEqualTo(atTheEnd);
+        EditedPartHistory.assertGoesBackAndForward(rig.engine(), () -> shown(rig), () -> rig.edges(30));
     }
 
     @Test

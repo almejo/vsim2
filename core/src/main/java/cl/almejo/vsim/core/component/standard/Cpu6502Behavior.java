@@ -49,8 +49,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     private final boolean allPins;
     private final W65c02Core core = new W65c02Core();
     private final EdgeOutputs outputs = new EdgeOutputs(Cpu6502Pinout.ALL_PIN_COUNT);
-    /** The part goes on from the one it replaces ({@link #adoptStateFrom}): it does not start again. */
-    private boolean adopted;
+    private final StateHandover handover = new StateHandover();
     private final ClockEdgeDetector fall = ClockEdgeDetector.forEdge(StandardParameters.FALLING);
     private final ClockEdgeDetector rise = ClockEdgeDetector.forEdge(StandardParameters.RISING);
     private Cpu6502Inputs inputs = Cpu6502Inputs.NONE;
@@ -72,8 +71,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     @Override
     public void initialize(BehaviorContext context) {
         inputs = Cpu6502Inputs.read(context, allPins);
-        if (adopted) {
-            adopted = false;
+        if (handover.finish()) {
             int pinCount = allPins ? Cpu6502Pinout.ALL_PIN_COUNT : Cpu6502Pinout.BASIC_PIN_COUNT;
             drive(context, outputs.putBackAtTheEdge(context, pinCount) ? OUTPUT_DELAY : 0);
             return;
@@ -93,8 +91,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     @Override
     public void adoptStateFrom(Behavior previousPart) {
         if (previousPart instanceof Cpu6502Behavior processor) {
-            restoreState(processor.saveState());
-            adopted = true;
+            handover.take(processor, this);
         }
     }
 

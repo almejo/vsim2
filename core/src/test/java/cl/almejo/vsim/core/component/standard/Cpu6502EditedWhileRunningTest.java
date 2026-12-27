@@ -1,6 +1,5 @@
 package cl.almejo.vsim.core.component.standard;
 
-import cl.almejo.vsim.core.component.VisibleState.Cpu6502State;
 import cl.almejo.vsim.core.component.VisibleState.Cpu6502State.Register;
 import cl.almejo.vsim.core.value.Value;
 import org.junit.jupiter.api.Test;
@@ -22,10 +21,12 @@ class Cpu6502EditedWhileRunningTest {
     /** INC $10 · LDA $10 · STA $11 · PHA · PLA · BRA to the start: an edit meets reads, writes and the stack. */
     private static final String COUNTING = "E6 10 A5 10 85 11 48 68 80 F6";
     private static final Map<String, Object> ALL_PINS = Map.of(Cpu6502Types.ALL_PINS, true);
+    /** Neither the registers nor the extra pins. */
+    private static final Map<String, Object> WITHOUT_REGISTERS = Map.of(GameBoyCoreTypes.SHOW_REGISTERS, false);
     /** What the part is changed to, one after the other: registers or not, with every pin or not. */
     private static final List<Map<String, Object>> LOOKS = List.of(
             Map.of(Cpu6502Types.ALL_PINS, true, GameBoyCoreTypes.SHOW_REGISTERS, false),
-            Map.of(GameBoyCoreTypes.SHOW_REGISTERS, false), Map.of(), ALL_PINS);
+            WITHOUT_REGISTERS, Map.of(), ALL_PINS);
 
     private static Cpu6502Rig started() {
         Cpu6502Rig rig = new Cpu6502Rig(COUNTING);
@@ -80,7 +81,7 @@ class Cpu6502EditedWhileRunningTest {
         for (Cpu6502Rig rig : List.of(edited, alone)) {
             rig.pulse("NMIB");
         }
-        edited.change(LOOKS.get(1));
+        edited.change(WITHOUT_REGISTERS);
         for (Cpu6502Rig rig : List.of(edited, alone)) {
             rig.cycles(12);
         }
@@ -92,7 +93,7 @@ class Cpu6502EditedWhileRunningTest {
     @Test
     void theExtraPinsShownWorkAtOnce() {
         Cpu6502Rig rig = started();
-        rig.change(LOOKS.get(1));
+        rig.change(WITHOUT_REGISTERS);
         rig.set("BE", Value.ZERO);
         assertThat(rig.net("A").isFullyHighImpedance()).isFalse();
 
@@ -107,17 +108,8 @@ class Cpu6502EditedWhileRunningTest {
     void theHistoryAfterTheChangeGoesBackToEachInstant() {
         Cpu6502Rig rig = started();
         rig.engine().setHistoryEnabled(true, HISTORY_BYTES);
-        rig.change(LOOKS.get(1));
-        long changed = rig.engine().now();
-        Cpu6502State atTheChange = rig.shown();
-        rig.engine().advance(1); // the next input is never at the time of a moment
-        rig.cycles(30);
-        long end = rig.engine().now();
-        Cpu6502State atTheEnd = rig.shown();
+        rig.change(WITHOUT_REGISTERS);
 
-        assertThat(rig.engine().goToTime(changed)).isPresent();
-        assertThat(rig.shown()).isEqualTo(atTheChange).isNotEqualTo(atTheEnd);
-        assertThat(rig.engine().goToTime(end)).isPresent();
-        assertThat(rig.shown()).isEqualTo(atTheEnd);
+        EditedPartHistory.assertGoesBackAndForward(rig.engine(), rig::shown, () -> rig.cycles(30));
     }
 }

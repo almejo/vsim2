@@ -73,8 +73,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     private boolean interruptsUndefined;
     private boolean dmaUndefined;
     private final boolean bootsFromZero;
-    /** The part goes on from the one it replaces ({@link #adoptStateFrom}): it does not start again. */
-    private boolean adopted;
+    private final StateHandover handover = new StateHandover();
     private VisibleState visibleState;
 
     GameBoyCoreBehavior(Map<String, Object> parameters) {
@@ -86,8 +85,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     @Override
     public void initialize(BehaviorContext context) {
         outputs.drive(context, BOOT, Value.of(bootsFromZero), 0);
-        if (adopted) {
-            adopted = false;
+        if (handover.finish()) {
             // the same cycle as before, with the interrupts it was announced with
             announce(context, outputs.putBackAtTheEdge(context) ? OUTPUT_DELAY : 0, cycle.interrupts());
             return;
@@ -105,8 +103,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     @Override
     public void adoptStateFrom(Behavior previous) {
         if (previous instanceof GameBoyCoreBehavior core && core.options.equals(options)) {
-            restoreState(core.saveState());
-            adopted = true;
+            handover.take(core, this);
         }
     }
 

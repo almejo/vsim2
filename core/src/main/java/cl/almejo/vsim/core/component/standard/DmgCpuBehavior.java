@@ -79,8 +79,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     private final EdgeOutputs outputs = new EdgeOutputs(PIN_COUNT);
     private int buttons;
     private boolean resetUndefined;
-    /** The chip goes on from the one it replaces ({@link #adoptStateFrom}): it does not start again. */
-    private boolean adopted;
+    private final StateHandover handover = new StateHandover();
     /** What A, DO and D were last given, so an edge drives only those that changed. */
     private int drivenAddress = UNKNOWN;
     private int drivenDataOut = UNKNOWN;
@@ -95,13 +94,13 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
 
     @Override
     public void initialize(BehaviorContext context) {
-        if (!adopted) {
+        boolean goesOn = handover.finish();
+        if (!goesOn) {
             clock.start(context);
             core.announce(0, false);
         }
         buttons = GameBoyBusPins.numberOf(context, BUTTONS);
-        boolean outputsOnTheirWay = adopted && outputs.putBackAtTheEdge(context);
-        adopted = false;
+        boolean outputsOnTheirWay = goesOn && outputs.putBackAtTheEdge(context);
         drive(context, outputsOnTheirWay ? OUTPUT_DELAY : 0);
     }
 
@@ -112,8 +111,7 @@ public final class DmgCpuBehavior implements Behavior, ProblemSource {
     @Override
     public void adoptStateFrom(Behavior previous) {
         if (previous instanceof DmgCpuBehavior chip && chip.options.equals(options)) {
-            restoreState(chip.saveState());
-            adopted = true;
+            handover.take(chip, this);
         }
     }
 

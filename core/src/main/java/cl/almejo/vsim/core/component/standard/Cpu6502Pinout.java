@@ -29,9 +29,6 @@ final class Cpu6502Pinout {
     static final int BUS_ENABLE = 10;
     static final int VECTOR_PULL = 11;
     static final int MEMORY_LOCK = 12;
-    /** How many pins the part has with all of them shown, and without the last four. */
-    static final int ALL_PIN_COUNT = 13;
-    static final int BASIC_PIN_COUNT = 9;
 
     static final int ADDRESS_WIDTH = 16;
     static final int DATA_WIDTH = 8;
@@ -44,6 +41,10 @@ final class Cpu6502Pinout {
     /** The rows of the pins, in the order of their indices, with the registers shown and without them. */
     private static final List<Integer> FULL_ROWS = List.of(4, 10, 16, 21, 26, 4, 10, 18, 26, 31, 35, 31, 35);
     private static final List<Integer> COMPACT_ROWS = List.of(3, 6, 9, 11, 13, 3, 6, 9, 12, 15, 17, 15, 17);
+
+    /** How many pins the part has with all of them shown, and without the last four. */
+    static final int ALL_PIN_COUNT = shape(true, true).pins().size();
+    static final int BASIC_PIN_COUNT = shape(true, false).pins().size();
 
     private Cpu6502Pinout() {
     }

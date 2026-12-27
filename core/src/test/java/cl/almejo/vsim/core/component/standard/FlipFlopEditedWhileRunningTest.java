@@ -73,4 +73,15 @@ class FlipFlopEditedWhileRunningTest {
 
         assertThat(engine.netValue("Q")).isEqualTo(Value.ONE);
     }
+
+    @Test
+    void anotherDelayKeepsTheBit() {
+        update(StandardComponentTypes.FLIP_FLOP_DATA, Map.of(StandardComponentTypes.CLEAR_AND_PRESET, true));
+        pulsePreset();
+
+        update(StandardComponentTypes.FLIP_FLOP_DATA, Map.of(StandardComponentTypes.CLEAR_AND_PRESET, true,
+                StandardComponentTypes.DELAY.name(), 3));
+
+        assertThat(engine.netValue("Q")).isEqualTo(Value.ONE);
+    }
 }

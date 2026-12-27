@@ -66,8 +66,7 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
     private final int delay;
     private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.FALLING);
     private Outputs current = Outputs.POWER_ON;
-    /** It goes on from the flip-flop it replaces ({@link #adoptStateFrom}): it does not start again. */
-    private boolean adopted;
+    private final StateHandover handover = new StateHandover();
 
     ClockedFlipFlopBehavior(int clockPin, int outputPin, int notOutputPin, AsyncPins asyncPins, int delay) {
         this.clockPin = clockPin;
@@ -122,10 +121,9 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
 
     @Override
     public final void initialize(BehaviorContext context) {
-        if (!adopted) {
+        if (!handover.finish()) {
             edge.start(context.input(clockPin));
         }
-        adopted = false;
         // Power-on reset: Q is 0 and Q̅ is 1 before the first falling edge (an unconnected input still reads Z).
         drive(context, current, 0);
         applyAsync(context);
@@ -138,8 +136,7 @@ abstract sealed class ClockedFlipFlopBehavior implements Behavior
     @Override
     public final void adoptStateFrom(Behavior previous) {
         if (previous instanceof ClockedFlipFlopBehavior flipFlop) {
-            restoreState(flipFlop.saveState());
-            adopted = true;
+            handover.take(flipFlop, this);
         }
     }
 
