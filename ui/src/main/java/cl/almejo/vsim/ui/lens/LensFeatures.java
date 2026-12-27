@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.lens;
 
 import cl.almejo.vsim.ui.actions.Actions;
+import cl.almejo.vsim.ui.app.ActiveWindow;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.KeyDispatchers;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
@@ -25,7 +26,6 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import java.awt.Graphics2D;
 import java.awt.KeyEventDispatcher;
-import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.geom.Point2D;
@@ -34,7 +34,6 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -116,7 +115,7 @@ public final class LensFeatures {
     private boolean disposed;
 
     public LensFeatures(EditorView view) {
-        this(view, KeyDispatchers.focusManager(), LensFeatures::watchTheActiveWindow);
+        this(view, KeyDispatchers.focusManager(), ActiveWindow::onDeactivated);
     }
 
     /** With the key hooks and the window watch of a test. */
@@ -433,18 +432,6 @@ public final class LensFeatures {
         public void paintMagnified(Graphics2D screen, Point2D centre, double factor) {
             pane.paintSceneMagnified(screen, centre, factor);
         }
-    }
-
-    /** The real watch: the focus manager's active window becoming another one (a dialog, another app). */
-    private static Runnable watchTheActiveWindow(EditorView view, Runnable whenDeactivated) {
-        KeyboardFocusManager focusManager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-        PropertyChangeListener listener = event -> {
-            if (event.getNewValue() != SwingUtilities.getWindowAncestor(view)) {
-                whenDeactivated.run();
-            }
-        };
-        focusManager.addPropertyChangeListener("activeWindow", listener);
-        return () -> focusManager.removePropertyChangeListener("activeWindow", listener);
     }
 
     public void dispose() {

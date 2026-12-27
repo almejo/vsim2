@@ -73,6 +73,8 @@ import cl.almejo.vsim.ui.gameboy.GameBoyVideoExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoyCartridgeExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySystemExtension;
 import cl.almejo.vsim.ui.gameboy.GameBoySoundExtension;
+import cl.almejo.vsim.ui.gamepad.controller.ControllerExtension;
+import cl.almejo.vsim.ui.gamepad.controller.Controllers;
 import cl.almejo.vsim.ui.riscv.RiscvCoreExtension;
 import cl.almejo.vsim.ui.sound.PcmSinks;
 import cl.almejo.vsim.ui.pixels.PixelScreenExtension;
@@ -444,6 +446,7 @@ public final class Application {
         editorExtensions.add(new WaveformsToolbarExtension()); // the «Formas de onda» toggle, right after «Presentar»
         editorExtensions.add(new MemoryEditorExtension(memoryLauncher, memoryLinks));
         editorExtensions.add(new PixelScreenExtension()); // the pixel screen's tooltips and own palette
+        editorExtensions.add(new ControllerExtension(Controllers.forEnvironment())); // real ones play the Game pad
         editorExtensions.add(new GameBoyCoreExtension()); // the Game Boy core's face and legend in Propiedades
         editorExtensions.add(new Cpu6502Extension()); // the 6502's face and legend in Propiedades
         editorExtensions.add(new CpuButtonsExtension()); // the buttons on any CPU part's face: clicks, tooltips

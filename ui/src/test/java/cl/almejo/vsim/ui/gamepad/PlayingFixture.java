@@ -22,7 +22,7 @@ import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** A hand on a control: its keys and clicks on a canvas as Swing sends them, and what the circuit gets. */
-final class PlayingFixture {
+public final class PlayingFixture {
 
     static final int RIGHT = 0;
     static final int UP = 2;
@@ -87,7 +87,7 @@ final class PlayingFixture {
     }
 
     /** The circuit gets exactly {@code buttons} held, once everything asked so far was served. */
-    static void expectHeld(OpenDocument document, Component pad, int... buttons) {
+    public static void expectHeld(OpenDocument document, Component pad, int... buttons) {
         long held = 0;
         for (int button : buttons) {
             held |= 1L << button;
