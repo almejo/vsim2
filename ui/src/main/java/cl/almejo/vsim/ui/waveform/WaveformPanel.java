@@ -24,6 +24,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
@@ -36,6 +37,7 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.HierarchyEvent;
@@ -145,6 +147,7 @@ public final class WaveformPanel extends JPanel {
         toolBar.add(scaleLabel);
         toolBar.add(pinButton); // next to the cross: no text between the two icons
         addTool(toolAction("waveform.hide", FindIcons.CLOSE, hide));
+        List.of(titleLabel, selectedCountLabel, scaleLabel).forEach(WaveformPanel::shrinkBeforeTheIcons);
         refreshScale();
         JScrollPane scroll = new JScrollPane(plot, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -997,6 +1000,7 @@ public final class WaveformPanel extends JPanel {
         int index = toolBar.getComponentIndex(scaleLabel);
         for (Action action : shown.headerActions()) {
             JButton button = new JButton(action);
+            shrinkBeforeTheIcons(button);
             headerButtons.add(button);
             toolBar.add(button, index++);
         }
@@ -1055,6 +1059,11 @@ public final class WaveformPanel extends JPanel {
         names.repaint();
         plot.repaint();
         ruler.repaint();
+    }
+
+    /** In a panel too narrow for the toolbar {@code text} is cut («…»), so the pin and the cross stay in sight. */
+    private static void shrinkBeforeTheIcons(JComponent text) {
+        text.setMinimumSize(new Dimension(0, 0));
     }
 
     private void addTool(Action action) {

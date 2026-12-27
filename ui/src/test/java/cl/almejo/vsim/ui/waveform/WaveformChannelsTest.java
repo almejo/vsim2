@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
@@ -120,6 +121,23 @@ class WaveformChannelsTest {
             channel.append(((Number) timesAndValues[index]).longValue(), (Value) timesAndValues[index + 1]);
         }
         return channel.snapshot();
+    }
+
+    /** A machine's strip has a title and a link: the cross was past the right end of a panel narrower than them. */
+    @Test
+    void inANarrowPanelTheTextsShrinkBeforeTheCrossIsCut() {
+        panel.showChannels(new Strip());
+        panel.pinButton().setVisible(true);
+        java.awt.Container bar = panel.scaleLabel().getParent();
+        AbstractButton cross = panel.button("Ocultar");
+        int width = bar.getPreferredSize().width - panel.scaleLabel().getPreferredSize().width;
+
+        bar.setSize(width, bar.getPreferredSize().height);
+        bar.doLayout();
+
+        assertThat(cross.getX() + cross.getWidth()).isLessThanOrEqualTo(width);
+        assertThat(cross.getWidth()).isEqualTo(cross.getPreferredSize().width);
+        assertThat(panel.pinButton().getWidth()).isEqualTo(panel.pinButton().getPreferredSize().width);
     }
 
     @Test
