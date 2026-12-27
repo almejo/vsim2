@@ -112,9 +112,15 @@ final class GameBoyConsoleRig {
 
     /** Changes the chip's «Cara» now, as the editor does: another part takes the place of the running one. */
     void changeFace(String form) {
-        Map<String, Object> parameters = new HashMap<>(components.get(CHIP).parameters());
-        parameters.put(DmgCpuTypes.FORM, form);
-        place(CHIP, StandardComponentTypes.DMG_CPU, parameters);
+        change(CHIP, DmgCpuTypes.FORM, form);
+    }
+
+    /** Changes one property of {@code part} now, as the editor does: another takes the place of the running one. */
+    void change(String part, String parameter, Object value) {
+        FlatComponent running = components.get(part);
+        Map<String, Object> parameters = new HashMap<>(running.parameters());
+        parameters.put(parameter, value);
+        place(part, running.type().id(), parameters);
         updateCircuit();
     }
 

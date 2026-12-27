@@ -29,6 +29,9 @@ final class Cpu6502Pinout {
     static final int BUS_ENABLE = 10;
     static final int VECTOR_PULL = 11;
     static final int MEMORY_LOCK = 12;
+    /** How many pins the part has with all of them shown, and without the last four. */
+    static final int ALL_PIN_COUNT = 13;
+    static final int BASIC_PIN_COUNT = 9;
 
     static final int ADDRESS_WIDTH = 16;
     static final int DATA_WIDTH = 8;

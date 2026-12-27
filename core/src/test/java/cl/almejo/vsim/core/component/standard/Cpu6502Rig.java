@@ -94,6 +94,21 @@ final class Cpu6502Rig {
         return part;
     }
 
+    /**
+     * Gives the CPU {@code parameters} now, as the editor does: another part takes the place of the running one. The
+     * wires of the pins it no longer has stay where they are, without it.
+     */
+    void change(Map<String, Object> parameters) {
+        FlatComponent changed = new FlatComponent(CPU, registry.require(StandardComponentTypes.CPU_6502)
+                .specializedFor(parameters), parameters);
+        components.replaceAll(component -> component.id().equals(CPU) ? changed : component);
+        int pinCount = changed.type().pinCount();
+        List<FlatNet> joined = nets.stream().map(net -> new FlatNet(net.id(), net.pins().stream()
+                .filter(pin -> !pin.componentId().equals(CPU) || pin.pinIndex() < pinCount).toList(), net.width(),
+                false)).filter(net -> !net.pins().isEmpty()).toList();
+        engine.update(new FlatCircuit(components, joined));
+    }
+
     private FlatComponent not(String id) {
         return part(id + "Gate", StandardComponentTypes.BUFFER, Map.of(StandardComponentTypes.NEGATE, true));
     }
