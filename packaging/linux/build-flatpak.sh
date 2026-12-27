@@ -43,6 +43,8 @@ for icon in "$packaging_directory"/icons/"$application_id"-*.png; do
       - install -Dm644 $application_id-$size.png /app/share/icons/hicolor/${size}x${size}/apps/$application_id.png"
 done
 
+# --device=all, for the game controllers (/dev/input/js*) besides the graphics card: the permission for controllers alone
+# (--device=input) needs Flatpak 1.15.6, and older ones, as Ubuntu 24.04's, refuse it.
 cat > "$work_directory/$application_id.yml" <<MANIFEST
 app-id: $application_id
 runtime: org.freedesktop.Platform
@@ -53,7 +55,7 @@ finish-args:
   - --share=ipc
   - --socket=x11
   - --share=network
-  - --device=dri
+  - --device=all
   - --filesystem=home
 modules:
   - name: vsim2

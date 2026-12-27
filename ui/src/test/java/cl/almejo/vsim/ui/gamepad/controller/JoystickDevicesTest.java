@@ -1,54 +1,63 @@
 package cl.almejo.vsim.ui.gamepad.controller;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-import java.util.List;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Finding the game controllers in the list Linux keeps of its input devices. */
+/** Finding the game controllers in the folders Linux has for its input devices. */
 class JoystickDevicesTest {
 
-    /** What Linux lists for a PlayStation 4 controller, after a keyboard: three devices, only one with buttons. */
-    static final String PLAYSTATION = """
-            I: Bus=0011 Vendor=0001 Product=0001 Version=ab41
-            N: Name="AT Translated Set 2 keyboard"
-            H: Handlers=sysrq kbd event3 leds
-            B: EV=120013
-            B: KEY=402000000 3803078f800d001 feffffdfffefffff fffffffffffffffe
+    @TempDir
+    Path folder;
 
-            I: Bus=0005 Vendor=054c Product=09cc Version=8100
-            N: Name="Wireless Controller"
-            H: Handlers=event16 js0
-            B: EV=20000b
-            B: KEY=7fdb000000000000 0 0 0 0
-            B: ABS=3003f
+    /** What Linux has for the buttons of a PlayStation 4 controller. */
+    static void addPlayStation(Path folder, String node) throws IOException {
+        add(folder, node, "Wireless Controller", "7fdb000000000000 0 0 0 0", "3003f");
+    }
 
-            I: Bus=0005 Vendor=054c Product=09cc Version=8100
-            N: Name="Wireless Controller Motion Sensors"
-            H: Handlers=event17 js1
-            B: EV=19
-            B: ABS=3f
+    static void add(Path folder, String node, String name, String buttons, String axes) throws IOException {
+        Path device = folder.resolve(node).resolve("device");
+        Files.createDirectories(device.resolve("capabilities"));
+        Files.writeString(device.resolve("name"), name + "\n");
+        Files.writeString(device.resolve("capabilities/key"), buttons + "\n");
+        Files.writeString(device.resolve("capabilities/abs"), axes + "\n");
+    }
 
-            I: Bus=0005 Vendor=054c Product=09cc Version=8100
-            N: Name="Wireless Controller Touchpad"
-            H: Handlers=mouse3 event18
-            B: EV=b
-            B: KEY=2420 10000 0 0 0 0
-            B: ABS=260800000000003
-            """;
-
-    @Test
-    void ofAPlayStationControllersThreeDevicesOnlyTheOneWithButtonsIsAController() {
-        List<JoystickDevice> devices = JoystickDevices.parse(PLAYSTATION.lines().toList());
-
-        assertThat(devices).extracting(JoystickDevice::node).containsExactly("js0");
-        assertThat(devices.getFirst().name()).isEqualTo("Wireless Controller");
+    private JoystickDevices devices() {
+        return new JoystickDevices(folder);
     }
 
     @Test
-    void itsButtonsAndAxesComeInTheOrderTheDriverNumbersThem() {
-        JoystickDevice device = JoystickDevices.parse(PLAYSTATION.lines().toList()).getFirst();
+    void onlyTheFilesOfAControllersEventsAreLookedAt() throws IOException {
+        addPlayStation(folder, "js0");
+        addPlayStation(folder, "js12");
+        Files.createDirectories(folder.resolve("event16/device"));
+        Files.createDirectories(folder.resolve("mouse3/device"));
+
+        assertThat(devices().nodes()).containsExactlyInAnyOrder("js0", "js12");
+    }
+
+    @Test
+    void ofAPlayStationControllersDevicesTheMotionSensorsAreNoController() throws IOException {
+        addPlayStation(folder, "js0");
+        add(folder, "js1", "Wireless Controller Motion Sensors", "0", "3f");
+
+        assertThat(devices().controller("js0")).get().extracting(JoystickDevice::name)
+                .isEqualTo("Wireless Controller");
+        assertThat(devices().controller("js1")).isEmpty();
+    }
+
+    @Test
+    void itsButtonsAndAxesComeInTheOrderTheDriverNumbersThem() throws IOException {
+        addPlayStation(folder, "js0");
+
+        JoystickDevice device = devices().controller("js0").orElseThrow();
 
         assertThat(device.buttonCodes()).containsExactly(0x130, 0x131, 0x133, 0x134, 0x136, 0x137, 0x138, 0x139,
                 0x13a, 0x13b, 0x13c, 0x13d, 0x13e);
@@ -56,16 +65,29 @@ class JoystickDevicesTest {
     }
 
     @Test
-    void theButtonsUnderTheFirstJoystickCodeAreNumberedLast() {
-        List<String> lines = List.of("N: Name=\"Odd\"", "H: Handlers=js2", "B: KEY=1 100000001 0 0 0 0");
+    void theButtonsUnderTheFirstJoystickCodeAreNumberedLast() throws IOException {
+        add(folder, "js2", "Odd", "1 100000001 0 0 0 0", "0");
 
-        assertThat(JoystickDevices.parse(lines).getFirst().buttonCodes()).containsExactly(0x120, 0x140, 0x100);
+        assertThat(devices().controller("js2").orElseThrow().buttonCodes()).containsExactly(0x120, 0x140, 0x100);
     }
 
     @Test
-    void aListThatIsNotUnderstoodHasNoControllers() {
-        List<String> lines = List.of("H: Handlers=js0", "B: KEY=what is this", "nonsense", "", "B: ABS=");
+    void aDeviceThatIsNotUnderstoodIsNoController() throws IOException {
+        add(folder, "js0", "Odd", "what is this", "");
 
-        assertThat(JoystickDevices.parse(lines)).isEmpty();
+        assertThat(devices().controller("js0")).isEmpty();
+    }
+
+    @Test
+    void aNameThatIsMissingOrIsNotTextDoesNotLoseTheController() throws IOException {
+        addPlayStation(folder, "js0");
+        Path name = folder.resolve("js0/device/name");
+        byte[] cut = "Cut ?".getBytes(StandardCharsets.UTF_8);
+        cut[cut.length - 1] = (byte) 0xC3; // the first half of a letter of two bytes
+        Files.write(name, cut);
+        assertThat(devices().controller("js0").orElseThrow().name()).startsWith("Cut ");
+
+        Files.delete(name);
+        assertThat(devices().controller("js0").orElseThrow().name()).isEqualTo("js0");
     }
 }

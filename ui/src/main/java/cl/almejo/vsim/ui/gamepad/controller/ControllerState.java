@@ -15,7 +15,7 @@ final class ControllerState {
     /** How near the centre it comes back to let go: less than {@link #HOLD_AT}, so a trembling hand does not. */
     private static final int LET_GO_AT = 12_288;
 
-    /** Who is told what the controller holds: only the changes. */
+    /** Who is told what the controller holds: a press for each new way of holding a button, one release at the end. */
     interface Buttons {
 
         void press(int button);
@@ -84,14 +84,13 @@ final class ControllerState {
 
     /**
      * The event's button or axis holds {@code button} or not. What only says the state never presses: some controllers
-     * say their sticks are at one end until they first move.
+     * say their sticks are at one end until they first move. Each new way presses, also when another one holds the
+     * button: leaving the window may have let go of it meanwhile.
      */
     private void hold(JoystickEvent event, int button, boolean holds) {
         Source source = new Source(event.kind(), event.number(), button);
         if (holds && !event.stateOnly()) {
-            boolean alreadyHeld = held.containsValue(button);
-            held.put(source, button);
-            if (!alreadyHeld) {
+            if (held.put(source, button) == null) {
                 buttons.press(button);
             }
         } else if (!holds && held.remove(source) != null && !held.containsValue(button)) {

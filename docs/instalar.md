@@ -101,6 +101,9 @@ Necesita tener Flathub configurado, porque el archivo usa el runtime de Flathub:
 flatpak install --user ./VSim2-<v>-linux-x86_64.flatpak
 ```
 
+Pide acceso a los dispositivos del computador para poder leer los controles de juego: Flatpak recién tiene un permiso
+solo para controles desde la versión 1.15.6, y muchas distribuciones traen una anterior.
+
 ### Snap (`.snap`)
 
 Es una instalación local, por eso lleva `--dangerous` (el paquete no viene de la tienda de Snap):
@@ -113,6 +116,12 @@ Para abrir o guardar circuitos en discos USB u otros medios extraíbles:
 
 ```
 sudo snap connect vsim2:removable-media
+```
+
+Para jugar con un control de verdad (PlayStation, Xbox y otros) en el Control de juego:
+
+```
+sudo snap connect vsim2:joystick
 ```
 
 ## Cualquier sistema: el jar

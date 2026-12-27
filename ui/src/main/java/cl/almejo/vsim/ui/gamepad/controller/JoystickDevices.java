@@ -1,55 +1,69 @@
 package cl.almejo.vsim.ui.gamepad.controller;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /**
- * Finds the game controllers in {@code /proc/bus/input/devices}, where Linux lists every input device: a paragraph for
- * each, with its files ({@code H: Handlers=event16 js0}) and a bitmap of the codes of its buttons and its axes. A
- * controller often comes as several devices (its touchpad, its motion sensors); only the one with buttons counts.
+ * Finds the game controllers in {@code /sys/class/input}, where Linux has a folder for each file of events
+ * ({@code js0}) with the bitmaps of the codes of its device's buttons and axes. It is what the sandboxes of Flatpak and
+ * Snap let a program read. A controller often comes as several devices (its touchpad, its motion sensors); only the one
+ * with buttons counts.
  */
 final class JoystickDevices {
 
-    private static final Pattern NAME = Pattern.compile("N: Name=\"(.*)\"");
-    private static final Pattern NODE = Pattern.compile("H: Handlers=.*\\b(js\\d+)\\b.*");
-    private static final Pattern BUTTONS = Pattern.compile("B: KEY=(.*)");
-    private static final Pattern AXES = Pattern.compile("B: ABS=(.*)");
+    private static final String NODES = "js[0-9]*";
     /** The first code that is a button, not a key; the driver of the js files leaves the keys out. */
     private static final int FIRST_BUTTON = 0x100;
     private static final int HEXADECIMAL = 16;
 
-    private JoystickDevices() {
+    private final Path folder;
+
+    /** The devices {@code folder} has. */
+    JoystickDevices(Path folder) {
+        this.folder = Objects.requireNonNull(folder, "folder");
     }
 
-    /** The controllers among the devices {@code lines} lists. */
-    static List<JoystickDevice> parse(List<String> lines) {
-        List<JoystickDevice> devices = new ArrayList<>();
-        List<String> paragraph = new ArrayList<>();
-        for (String line : lines) {
-            if (line.isBlank()) {
-                controller(paragraph).ifPresent(devices::add);
-                paragraph.clear();
-            } else {
-                paragraph.add(line);
-            }
+    /** The names of the files of events there are now. */
+    List<String> nodes() throws IOException {
+        List<String> nodes = new ArrayList<>();
+        try (DirectoryStream<Path> found = Files.newDirectoryStream(folder, NODES)) {
+            found.forEach(node -> nodes.add(node.getFileName().toString()));
         }
-        controller(paragraph).ifPresent(devices::add);
-        return devices;
+        return nodes;
     }
 
-    private static Optional<JoystickDevice> controller(List<String> paragraph) {
-        BitSet buttons = bits(find(paragraph, BUTTONS));
+    /** The controller whose file of events is {@code node}; empty when that device is not a controller. */
+    Optional<JoystickDevice> controller(String node) throws IOException {
+        Path device = folder.resolve(node).resolve("device");
+        BitSet buttons = bits(text(device.resolve("capabilities/key")));
         if (!buttons.get(ControllerLayout.BOTTOM_BUTTON) && !buttons.get(ControllerLayout.FIRST_NUMBERED_BUTTON)) {
             return Optional.empty();
         }
-        List<Integer> axes = bits(find(paragraph, AXES)).stream().boxed().toList();
-        return find(paragraph, NODE).map(node -> new JoystickDevice(find(paragraph, NAME).orElse(node), node,
-                numbered(buttons), axes));
+        List<Integer> axes = bits(text(device.resolve("capabilities/abs"))).stream().boxed().toList();
+        return Optional.of(new JoystickDevice(name(device, node), node, numbered(buttons), axes));
+    }
+
+    /** The name, only for the log: the sandbox of Snap does not let it be read, and the file's serves then. */
+    private static String name(Path device, String node) {
+        try {
+            return text(device.resolve("name"));
+        } catch (IOException exception) {
+            return node;
+        }
+    }
+
+    /** Not readString: a device's name is any bytes, and one that is not text would lose the controller. */
+    private static String text(Path file) throws IOException {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8).strip();
     }
 
     /** The buttons as the driver numbers them: from the first joystick button on, and then the ones before it. */
@@ -59,21 +73,16 @@ final class JoystickDevices {
                 buttons.stream().filter(code -> code >= FIRST_BUTTON && code < firstNumbered)).boxed().toList();
     }
 
-    private static Optional<String> find(List<String> paragraph, Pattern pattern) {
-        return paragraph.stream().map(pattern::matcher).filter(Matcher::matches).map(matcher -> matcher.group(1))
-                .findFirst();
-    }
-
     /** The bits of a bitmap written as 64-bit words in hexadecimal, the highest first; none when it is not one. */
-    private static BitSet bits(Optional<String> bitmap) {
-        String[] words = bitmap.orElse("0").strip().split(" ");
+    private static BitSet bits(String bitmap) {
+        String[] words = bitmap.split(" ");
         long[] values = new long[words.length];
         try {
             for (int index = 0; index < words.length; index++) {
                 values[words.length - 1 - index] = Long.parseUnsignedLong(words[index], HEXADECIMAL);
             }
         } catch (NumberFormatException exception) {
-            return new BitSet(); // not a list we know: that device is not a controller for us
+            return new BitSet(); // not a bitmap we know: that device is not a controller for us
         }
         return BitSet.valueOf(values);
     }

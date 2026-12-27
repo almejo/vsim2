@@ -91,6 +91,29 @@ class ControllerPlayTest {
     }
 
     @Test
+    void backInTheWindowTheStickHoldsTheArrowThatTheCrossNeverLetGoOf() {
+        ControllerState state = new ControllerState(
+                new JoystickDevice("pad", "js0", List.of(ControllerLayout.BOTTOM_BUTTON), List.of(0x00, 0x10)),
+                new ControllerState.Buttons() {
+                    @Override
+                    public void press(int button) {
+                        controllers.listener().pressed(controller, button);
+                    }
+
+                    @Override
+                    public void release(int button) {
+                        controllers.listener().released(controller, button);
+                    }
+                });
+        state.accept(new JoystickEvent(JoystickEvent.Kind.AXIS, 1, 32767, false));
+        windowDeactivated.run();
+
+        state.accept(new JoystickEvent(JoystickEvent.Kind.AXIS, 0, 32767, false));
+
+        expectHeld(pad, GamePadTypes.RIGHT);
+    }
+
+    @Test
     void leavingTheTabLetsGoOfWhatTheControllerHolds() {
         controllers.listener().pressed(controller, A);
 

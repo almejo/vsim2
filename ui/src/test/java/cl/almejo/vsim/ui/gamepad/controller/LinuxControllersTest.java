@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -31,16 +30,17 @@ class LinuxControllersTest {
 
     private final List<String> told = new ArrayList<>();
     private final List<Object> hands = new ArrayList<>();
-    private Path deviceList;
+    private Path devices;
 
     @BeforeEach
     void listAController() throws IOException {
-        deviceList = folder.resolve("devices");
-        Files.writeString(deviceList, JoystickDevicesTest.PLAYSTATION);
+        devices = folder.resolve("devices");
+        JoystickDevicesTest.addPlayStation(devices, "js0");
     }
 
     private LinuxControllers controllers(Executor readers) {
-        LinuxControllers controllers = new LinuxControllers(deviceList, folder, readers, Runnable::run);
+        LinuxControllers controllers = new LinuxControllers(new JoystickDevices(devices), folder, readers,
+                Runnable::run);
         controllers.listen(new Controllers.Listener() {
             @Override
             public void pressed(Object controller, int button) {
@@ -120,8 +120,8 @@ class LinuxControllersTest {
     }
 
     @Test
-    void withoutTheListOfDevicesThereAreNoControllers() throws IOException {
-        Files.delete(deviceList);
+    void withoutTheFolderOfDevicesThereAreNoControllers() {
+        devices = folder.resolve("missing");
 
         controllers(Runnable::run).scan();
 
@@ -129,10 +129,8 @@ class LinuxControllersTest {
     }
 
     @Test
-    void aNameThatIsNotTextLeavesTheOtherDevicesInTheList() throws IOException {
-        byte[] list = ("N: Name=\"Cut ?\"\n\n" + JoystickDevicesTest.PLAYSTATION).getBytes(StandardCharsets.UTF_8);
-        list["N: Name=\"Cut ".length()] = (byte) 0xC3; // the first half of a letter of two bytes
-        Files.write(deviceList, list);
+    void aDeviceThatCannotBeReadDoesNotHideTheOthers() throws IOException {
+        Files.createDirectories(devices.resolve("js1"));
         send(event(BUTTON, 0, 1));
 
         controllers(Runnable::run).scan();

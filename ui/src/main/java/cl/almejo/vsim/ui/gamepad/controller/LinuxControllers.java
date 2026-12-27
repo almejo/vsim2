@@ -7,12 +7,12 @@ import org.slf4j.LoggerFactory;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -31,24 +31,24 @@ final class LinuxControllers implements Controllers {
     /** Soon enough for who just switched a controller on; the list it reads each time is a few kilobytes. */
     static final Duration SCAN_PERIOD = Duration.ofSeconds(2);
 
-    private final Path deviceList;
+    private final JoystickDevices devices;
     private final Path deviceFolder;
     private final Executor readers;
     private final Executor eventThread;
     private final Listeners<Listener> listeners = new Listeners<>();
     /** The files being read, by name. */
     private final Set<String> reading = ConcurrentHashMap.newKeySet();
-    /** The files that could not be opened, told in the log once and tried again each time. */
+    /** The controllers that could not be read, told in the log once and tried again each time. */
     private final Set<String> refused = ConcurrentHashMap.newKeySet();
-    /** Whether the list could not be read the last time, told in the log once. Only of the thread that searches. */
+    /** Whether the devices could not be listed the last time, told in the log once. Only for the thread that scans. */
     private boolean listRefused;
 
     /**
-     * The controllers {@code deviceList} names, with their files in {@code deviceFolder}: each read by a task of
+     * The controllers among {@code devices}, with their files in {@code deviceFolder}: each read by a task of
      * {@code readers}, which waits for events, and told on {@code eventThread}.
      */
-    LinuxControllers(Path deviceList, Path deviceFolder, Executor readers, Executor eventThread) {
-        this.deviceList = Objects.requireNonNull(deviceList, "deviceList");
+    LinuxControllers(JoystickDevices devices, Path deviceFolder, Executor readers, Executor eventThread) {
+        this.devices = Objects.requireNonNull(devices, "devices");
         this.deviceFolder = Objects.requireNonNull(deviceFolder, "deviceFolder");
         this.readers = Objects.requireNonNull(readers, "readers");
         this.eventThread = Objects.requireNonNull(eventThread, "eventThread");
@@ -75,14 +75,26 @@ final class LinuxControllers implements Controllers {
 
     /** Starts reading every controller that is not being read yet. */
     void scan() {
-        for (JoystickDevice device : connected()) {
-            if (reading.add(device.node())) {
-                startReading(device);
+        for (String node : nodes()) {
+            if (!reading.contains(node)) {
+                controller(node).ifPresent(this::startReading);
             }
         }
     }
 
+    private Optional<JoystickDevice> controller(String node) {
+        try {
+            return devices.controller(node);
+        } catch (IOException exception) {
+            if (refused.add(node)) {
+                LOGGER.warn("Cannot tell whether {} is a game controller", node, exception);
+            }
+            return Optional.empty();
+        }
+    }
+
     private void startReading(JoystickDevice device) {
+        reading.add(device.node());
         boolean started = false;
         try {
             readers.execute(() -> readUntilGone(device));
@@ -94,15 +106,14 @@ final class LinuxControllers implements Controllers {
         }
     }
 
-    private List<JoystickDevice> connected() {
+    private List<String> nodes() {
         try {
-            // not readAllLines: a device's name is any bytes, and one that is not text would lose the whole list
-            String list = new String(Files.readAllBytes(deviceList), StandardCharsets.UTF_8);
+            List<String> nodes = devices.nodes();
             listRefused = false;
-            return JoystickDevices.parse(list.lines().toList());
+            return nodes;
         } catch (IOException exception) {
             if (!listRefused) {
-                LOGGER.warn("Cannot read the list of input devices {}", deviceList, exception);
+                LOGGER.warn("Cannot list the input devices", exception);
             }
             listRefused = true;
             return List.of();

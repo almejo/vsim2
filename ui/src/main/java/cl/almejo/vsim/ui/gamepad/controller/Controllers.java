@@ -40,8 +40,8 @@ public interface Controllers {
         if (!linux || GraphicsEnvironment.isHeadless()) {
             return none();
         }
-        LinuxControllers controllers = new LinuxControllers(Path.of("/proc/bus/input/devices"), Path.of("/dev/input"),
-                DaemonThreads.asNeeded("vsim-controller"), SwingUtilities::invokeLater);
+        LinuxControllers controllers = new LinuxControllers(new JoystickDevices(Path.of("/sys/class/input")),
+                Path.of("/dev/input"), DaemonThreads.asNeeded("vsim-controller"), SwingUtilities::invokeLater);
         controllers.scanEvery(DaemonThreads.scheduled("vsim-controller-scan"), LinuxControllers.SCAN_PERIOD);
         return controllers;
     }

@@ -27,6 +27,7 @@ apps:
       - removable-media
       - network
       - network-bind
+      - joystick # real game controllers; the user connects it: snap connect vsim2:joystick
 
 parts:
   vsim2:

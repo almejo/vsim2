@@ -106,11 +106,23 @@ class ControllerStateTest {
 
         state.accept(axis(0, FULL));
         state.accept(axis(3, FULL));
+        told.clear();
         state.accept(axis(0, 0));
-        assertThat(told).containsExactly("+0");
+        assertThat(told).isEmpty();
 
         state.accept(axis(3, 0));
-        assertThat(told).containsExactly("+0", "-0");
+        assertThat(told).containsExactly("-0");
+    }
+
+    @Test
+    void eachNewWayOfHoldingAnArrowPressesItInCaseItWasLetGoMeanwhile() {
+        ControllerState state = gamepad();
+
+        state.accept(axis(3, FULL)); // and leaving the window lets go of it, with the cross still held
+        state.accept(axis(0, FULL));
+        state.accept(axis(0, 30000));
+
+        assertThat(told).containsExactly("+0", "+0");
     }
 
     @Test
