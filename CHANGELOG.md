@@ -50,6 +50,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 
 ### Arreglado
 
+- Cambiar «Mostrar registros» en el Núcleo Game Boy o en la CPU 6502 (y «Todos los pines» en la 6502) mientras la simulación corre ya no reinicia el procesador: sigue en la misma instrucción, con sus registros. Lo mismo con un flip-flop al cambiar «Mostrar Q̅», «CLR y PRE» o «Retardo»: conserva su bit.
 - En Propiedades, los textos de las piezas de la Game Boy sueltas ya no se cortan con el panel en su ancho habitual.
 - La paleta, la inserción rápida y el árbol del circuito agrandan sus íconos con «Tamaño de la interfaz», y las filas de la paleta crecen con la letra: antes, a 200 %, las filas quedaban más bajas que los nombres.
 - **Propiedades** parte desde arriba al elegir otra pieza: antes quedaba con el scroll donde estaba la anterior.

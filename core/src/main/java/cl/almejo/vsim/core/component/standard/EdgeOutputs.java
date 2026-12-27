@@ -22,7 +22,7 @@ final class EdgeOutputs {
 
     /** What the pins were last given, by pin index; null for a pin that was given nothing (an input). */
     private Value[] given;
-    /** The same just before the last edge. */
+    /** The same just before the last edge, and what was put out at once after it: what they have until it arrives. */
     private Value[] beforeEdge;
     private long edgeTime = NEVER;
 
@@ -39,6 +39,9 @@ final class EdgeOutputs {
 
     void drive(BehaviorContext context, int pinIndex, Value value, long delay) {
         given[pinIndex] = value;
+        if (delay == 0) {
+            beforeEdge[pinIndex] = value;
+        }
         context.drive(pinIndex, value, delay);
     }
 
@@ -47,10 +50,15 @@ final class EdgeOutputs {
      * the edge changes is still to be put out, with its delay.
      */
     boolean putBackAtTheEdge(BehaviorContext context) {
+        return putBackAtTheEdge(context, beforeEdge.length);
+    }
+
+    /** {@link #putBackAtTheEdge(BehaviorContext)} for a part that has only the first {@code pinCount} pins now. */
+    boolean putBackAtTheEdge(BehaviorContext context, int pinCount) {
         if (context.now() != edgeTime) {
             return false;
         }
-        for (int pinIndex = 0; pinIndex < beforeEdge.length; pinIndex++) {
+        for (int pinIndex = 0; pinIndex < pinCount; pinIndex++) {
             putBack(context, pinIndex);
         }
         return true;

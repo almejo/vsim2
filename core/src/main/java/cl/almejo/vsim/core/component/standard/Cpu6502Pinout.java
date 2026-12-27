@@ -42,6 +42,10 @@ final class Cpu6502Pinout {
     private static final List<Integer> FULL_ROWS = List.of(4, 10, 16, 21, 26, 4, 10, 18, 26, 31, 35, 31, 35);
     private static final List<Integer> COMPACT_ROWS = List.of(3, 6, 9, 11, 13, 3, 6, 9, 12, 15, 17, 15, 17);
 
+    /** How many pins the part has with all of them shown, and without the last four. */
+    static final int ALL_PIN_COUNT = shape(true, true).pins().size();
+    static final int BASIC_PIN_COUNT = shape(true, false).pins().size();
+
     private Cpu6502Pinout() {
     }
 

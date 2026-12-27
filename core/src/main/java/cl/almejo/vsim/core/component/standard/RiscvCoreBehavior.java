@@ -75,8 +75,7 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     private final Rv32Inputs[] inputs = everyInput();
 
     private final EdgeOutputs outputs = new EdgeOutputs(PIN_COUNT);
-    /** The part goes on from the one it replaces ({@link #adoptStateFrom}): it does not start again. */
-    private boolean adopted;
+    private final StateHandover handover = new StateHandover();
     /** The access the last edge took the answer of (null before the first one, after a reset and once stopped). */
     private Rv32Access taken;
     /** The word DI gave at that edge, and whether any byte the processor needed was missing. */
@@ -107,12 +106,12 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
 
     @Override
     public void initialize(BehaviorContext context) {
-        if (!adopted) {
+        boolean goesOn = handover.finish();
+        if (!goesOn) {
             edge.start(context.input(CLOCK));
             undefined = withClock(GameBoyBusPins.isUndefinedClock(context, CLOCK));
         }
-        driveSince(context, adopted ? outputs.sinceEdge(context) : WRITE_ON_DELAY);
-        adopted = false;
+        driveSince(context, goesOn ? outputs.sinceEdge(context) : WRITE_ON_DELAY);
     }
 
     /**
@@ -122,8 +121,7 @@ public final class RiscvCoreBehavior implements Behavior, ProblemSource {
     @Override
     public void adoptStateFrom(Behavior previous) {
         if (previous instanceof RiscvCoreBehavior processor && processor.options.equals(options)) {
-            restoreState(processor.saveState());
-            adopted = true;
+            handover.take(processor, this);
         }
     }
 

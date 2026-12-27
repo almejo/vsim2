@@ -8,6 +8,7 @@ import cl.almejo.vsim.core.component.InstructionProgress;
 import cl.almejo.vsim.core.component.VisibleState;
 import cl.almejo.vsim.core.computer.sm83.Sm83Access;
 import cl.almejo.vsim.core.computer.sm83.Sm83Bus;
+import cl.almejo.vsim.core.computer.sm83.Sm83Options;
 import cl.almejo.vsim.core.simulation.GameBoyCoreProblem;
 import cl.almejo.vsim.core.simulation.ProblemSource;
 import cl.almejo.vsim.core.value.Value;
@@ -53,6 +54,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     static final int HALT = 9;
     static final int ACKNOWLEDGE = 10;
     static final int BOOT = 11;
+    private static final int PIN_COUNT = 12;
 
     /** The outputs move this many units after the edge: a RAM on the same clock still sees the old ones at it. */
     static final long OUTPUT_DELAY = 1;
@@ -60,31 +62,49 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     private static final int DATA_WIDTH = 8;
     private static final int INTERRUPT_WIDTH = 5;
     private static final int UNDEFINED = -1;
-    private static final long STATE_BYTES = 400;
+    private static final long STATE_BYTES = 700;
 
+    private final Sm83Options options;
     private final CoreCycle cycle;
+    private final EdgeOutputs outputs = new EdgeOutputs(PIN_COUNT);
     private final ClockEdgeDetector edge = ClockEdgeDetector.forEdge(StandardParameters.RISING);
     private boolean clockUndefined;
     private boolean resetUndefined;
     private boolean interruptsUndefined;
     private boolean dmaUndefined;
     private final boolean bootsFromZero;
-    /** When the last edge was. */
-    private long edgeTime = EdgeOutputs.NEVER;
+    private final StateHandover handover = new StateHandover();
     private VisibleState visibleState;
 
     GameBoyCoreBehavior(Map<String, Object> parameters) {
-        cycle = new CoreCycle(GameBoyCoreTypes.options(parameters));
+        options = GameBoyCoreTypes.options(parameters);
+        cycle = new CoreCycle(options);
         bootsFromZero = GameBoyCoreTypes.bootsFromZero(parameters);
     }
 
     @Override
     public void initialize(BehaviorContext context) {
+        outputs.drive(context, BOOT, Value.of(bootsFromZero), 0);
+        if (handover.finish()) {
+            // the same cycle as before, with the interrupts it was announced with
+            announce(context, outputs.putBackAtTheEdge(context) ? OUTPUT_DELAY : 0, cycle.interrupts());
+            return;
+        }
         edge.start(context.input(CLOCK));
         clockUndefined = isUndefinedClock(context, context.input(CLOCK));
         dmaUndefined = bit(context, DMA) == UNDEFINED;
-        context.drive(BOOT, Value.of(bootsFromZero), 0);
         announce(context, 0);
+    }
+
+    /**
+     * «Mostrar registros» changes the part's size and nothing of what it does: the core goes on where it was. With
+     * another «Arranque», «Lectura sin respuesta» or «RAM alta interna» it is another core, and starts again.
+     */
+    @Override
+    public void adoptStateFrom(Behavior previous) {
+        if (previous instanceof GameBoyCoreBehavior core && core.options.equals(options)) {
+            handover.take(core, this);
+        }
     }
 
     /** The clean fall of CLK changes nothing: the part acts on the rise, and Z or a conflict is always told. */
@@ -141,7 +161,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
      */
     private void interruptsChanged(BehaviorContext context) {
         int interrupts = requested(context);
-        if (context.now() == edgeTime + OUTPUT_DELAY && interrupts != cycle.interrupts()) {
+        if (outputs.sinceEdge(context) == OUTPUT_DELAY && interrupts != cycle.interrupts()) {
             visibleState = null;
             announce(context, 0, interrupts);
         }
@@ -163,7 +183,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     }
 
     private void atEdge(BehaviorContext context) {
-        edgeTime = context.now();
+        outputs.beginEdge(context);
         int reset = bit(context, RESET);
         resetUndefined = reset == UNDEFINED;
         interruptsUndefined = bits(context, INTERRUPTS) == UNDEFINED;
@@ -191,13 +211,13 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
         Sm83Access access = cycle.access();
         boolean released = cycle.released();
         boolean write = access.kind() == Sm83Access.Kind.WRITE;
-        context.drive(ADDRESS, released ? Value.highImpedance(ADDRESS_WIDTH)
+        outputs.drive(context, ADDRESS, released ? Value.highImpedance(ADDRESS_WIDTH)
                 : Value.of(ADDRESS_WIDTH, access.address()), delay);
-        context.drive(DATA_OUT, released ? Value.highImpedance(DATA_WIDTH)
+        outputs.drive(context, DATA_OUT, released ? Value.highImpedance(DATA_WIDTH)
                 : Value.of(DATA_WIDTH, write ? access.value() : 0), delay);
         driveStrobes(context, delay);
-        context.drive(HALT, Value.of(cycle.waiting()), delay);
-        context.drive(ACKNOWLEDGE, Value.of(INTERRUPT_WIDTH, cycle.interruptTaken()), delay);
+        outputs.drive(context, HALT, Value.of(cycle.waiting()), delay);
+        outputs.drive(context, ACKNOWLEDGE, Value.of(INTERRUPT_WIDTH, cycle.interruptTaken()), delay);
     }
 
     /**
@@ -206,8 +226,8 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
      */
     private void driveStrobes(BehaviorContext context, long delay) {
         boolean resetting = bit(context, RESET) == 1;
-        context.drive(READ, strobe(cycle.reads(resetting)), delay);
-        context.drive(WRITE, strobe(cycle.writes(resetting)), delay);
+        outputs.drive(context, READ, strobe(cycle.reads(resetting)), delay);
+        outputs.drive(context, WRITE, strobe(cycle.writes(resetting)), delay);
     }
 
     private Value strobe(boolean active) {
@@ -250,7 +270,8 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
 
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     record State(CoreCycle.Snapshot cycle, Value previousClock, boolean clockUndefined, boolean resetUndefined,
-                 boolean interruptsUndefined, boolean dmaUndefined, long edgeTime) implements BehaviorState {
+                 boolean interruptsUndefined, boolean dmaUndefined, EdgeOutputs.Snapshot outputs)
+            implements BehaviorState {
 
         @Override
         public long estimatedBytes() {
@@ -261,7 +282,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
     @Override
     public BehaviorState saveState() {
         return new State(cycle.save(), edge.previousClock(), clockUndefined, resetUndefined, interruptsUndefined,
-                dmaUndefined, edgeTime);
+                dmaUndefined, outputs.save());
     }
 
     @Override
@@ -273,7 +294,7 @@ public final class GameBoyCoreBehavior implements Behavior, ProblemSource {
         resetUndefined = state.resetUndefined();
         interruptsUndefined = state.interruptsUndefined();
         dmaUndefined = state.dmaUndefined();
-        edgeTime = state.edgeTime();
+        outputs.restore(state.outputs());
         visibleState = null;
     }
 

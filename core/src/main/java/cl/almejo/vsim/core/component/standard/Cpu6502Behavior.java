@@ -41,13 +41,15 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
 
     /** The outputs move this many units after the edge of PHI2: a RAM on the same clock still sees the old ones. */
     static final long OUTPUT_DELAY = 1;
-    private static final long STATE_BYTES = 600;
+    private static final long STATE_BYTES = 900;
     private static final Value ADDRESS_RELEASED = Value.highImpedance(Cpu6502Pinout.ADDRESS_WIDTH);
     private static final Value DATA_RELEASED = Value.highImpedance(Cpu6502Pinout.DATA_WIDTH);
     private static final W65c02Bus PROBE_BUS = new ProbeBus();
 
     private final boolean allPins;
     private final W65c02Core core = new W65c02Core();
+    private final EdgeOutputs outputs = new EdgeOutputs(Cpu6502Pinout.ALL_PIN_COUNT);
+    private final StateHandover handover = new StateHandover();
     private final ClockEdgeDetector fall = ClockEdgeDetector.forEdge(StandardParameters.FALLING);
     private final ClockEdgeDetector rise = ClockEdgeDetector.forEdge(StandardParameters.RISING);
     private Cpu6502Inputs inputs = Cpu6502Inputs.NONE;
@@ -68,13 +70,29 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
 
     @Override
     public void initialize(BehaviorContext context) {
+        inputs = Cpu6502Inputs.read(context, allPins);
+        if (handover.finish()) {
+            int pinCount = allPins ? Cpu6502Pinout.ALL_PIN_COUNT : Cpu6502Pinout.BASIC_PIN_COUNT;
+            drive(context, outputs.putBackAtTheEdge(context, pinCount) ? OUTPUT_DELAY : 0);
+            return;
+        }
         Value clock = context.input(Cpu6502Pinout.CLOCK);
         fall.start(clock);
         rise.start(clock);
-        inputs = Cpu6502Inputs.read(context, allPins);
         overflowWasLow = inputs.isLow(Cpu6502Pinout.SET_OVERFLOW);
         announce();
         drive(context, 0);
+    }
+
+    /**
+     * None of the part's parameters changes what the CPU does, only its size and which pins it shows: it always goes on
+     * where it was. SOB and BE count as 1 while they are hidden.
+     */
+    @Override
+    public void adoptStateFrom(Behavior previousPart) {
+        if (previousPart instanceof Cpu6502Behavior processor) {
+            handover.take(processor, this);
+        }
     }
 
     @Override
@@ -109,6 +127,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
 
     /** The second half of the cycle: SOB is looked at and a write puts its byte on D. */
     private void atRise(BehaviorContext context) {
+        outputs.beginEdge(context);
         boolean overflowLow = inputs.isLow(Cpu6502Pinout.SET_OVERFLOW);
         if (overflowLow && !overflowWasLow) {
             core.setOverflow();
@@ -122,6 +141,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
 
     /** The end of the cycle: the core does it with what D holds now, and the pins go on to the next one. */
     private void atFall(BehaviorContext context) {
+        outputs.beginEdge(context);
         boolean reset = inputs.isLow(Cpu6502Pinout.RESET);
         boolean held = !reset && inputs.isLow(Cpu6502Pinout.READY);
         boolean begins = !reset && !held && committed.mode() == W65c02State.Mode.RUNNING
@@ -147,10 +167,12 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     private void drive(BehaviorContext context, long delay) {
         driveBus(context, delay);
         W65c02Access.Signal signal = announced.signal();
-        context.drive(Cpu6502Pinout.SYNC, Value.of(signal == W65c02Access.Signal.OPCODE_FETCH), delay);
+        outputs.drive(context, Cpu6502Pinout.SYNC, Value.of(signal == W65c02Access.Signal.OPCODE_FETCH), delay);
         if (allPins) {
-            context.drive(Cpu6502Pinout.VECTOR_PULL, Value.of(signal != W65c02Access.Signal.VECTOR_PULL), delay);
-            context.drive(Cpu6502Pinout.MEMORY_LOCK, Value.of(signal != W65c02Access.Signal.MEMORY_LOCK), delay);
+            outputs.drive(context, Cpu6502Pinout.VECTOR_PULL, Value.of(signal != W65c02Access.Signal.VECTOR_PULL),
+                    delay);
+            outputs.drive(context, Cpu6502Pinout.MEMORY_LOCK, Value.of(signal != W65c02Access.Signal.MEMORY_LOCK),
+                    delay);
         }
     }
 
@@ -159,10 +181,10 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
         boolean enabled = !inputs.isLow(Cpu6502Pinout.BUS_ENABLE);
         boolean write = announced.kind() == W65c02Access.Kind.WRITE;
         boolean secondHalf = context.input(Cpu6502Pinout.CLOCK).equals(Value.ONE);
-        context.drive(Cpu6502Pinout.ADDRESS, enabled ? Value.of(Cpu6502Pinout.ADDRESS_WIDTH, announced.address())
-                : ADDRESS_RELEASED, delay);
-        context.drive(Cpu6502Pinout.READ_WRITE, enabled ? Value.of(!write) : Value.HIGH_IMPEDANCE, delay);
-        context.drive(Cpu6502Pinout.DATA, enabled && write && secondHalf
+        outputs.drive(context, Cpu6502Pinout.ADDRESS, enabled
+                ? Value.of(Cpu6502Pinout.ADDRESS_WIDTH, announced.address()) : ADDRESS_RELEASED, delay);
+        outputs.drive(context, Cpu6502Pinout.READ_WRITE, enabled ? Value.of(!write) : Value.HIGH_IMPEDANCE, delay);
+        outputs.drive(context, Cpu6502Pinout.DATA, enabled && write && secondHalf
                 ? Value.of(Cpu6502Pinout.DATA_WIDTH, announced.value()) : DATA_RELEASED, delay);
     }
 
@@ -218,7 +240,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     /** What the part keeps between events; the engine restores the pins and the queue itself. */
     private record State(W65c02State committed, W65c02State previous, W65c02Access announced, Cpu6502Inputs inputs,
                          Value clock, boolean nonMaskableSeen, boolean overflowWasLow,
-                         LastCycle last) implements BehaviorState {
+                         LastCycle last, EdgeOutputs.Snapshot outputs) implements BehaviorState {
 
         @Override
         public long estimatedBytes() {
@@ -229,7 +251,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
     @Override
     public BehaviorState saveState() {
         return new State(committed, previous, announced, inputs, fall.previousClock(), nonMaskableSeen,
-                overflowWasLow, last);
+                overflowWasLow, last, outputs.save());
     }
 
     @Override
@@ -245,6 +267,7 @@ public final class Cpu6502Behavior implements Behavior, ProblemSource {
         nonMaskableSeen = state.nonMaskableSeen();
         overflowWasLow = state.overflowWasLow();
         last = state.last();
+        outputs.restore(state.outputs());
         visibleState = null;
     }
 
