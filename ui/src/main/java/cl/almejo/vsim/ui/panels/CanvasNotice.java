@@ -50,7 +50,7 @@ public final class CanvasNotice extends JComponent {
     private static final long FADE_MILLISECONDS = 180;
     private static final int BACKGROUND_ALPHA = 224;
     /** What the edge of a control needs against what is behind it (conventions.md §7). */
-    private static final double OUTLINE_CONTRAST = 3;
+    private static final double OUTLINE_CONTRAST = ReadableColors.MINIMUM_GRAPHIC_CONTRAST;
     private static final String SHOWN_PROPERTY = "vsim.canvasNotice";
 
     private final String text;

@@ -126,6 +126,20 @@ class ComponentIconTest {
         });
     }
 
+    @Test
+    void theShrunkPainterGrowsWithTheInterfaceSizeAndIsDrawnWhereTheIconGoes() throws Exception {
+        ComponentType type = registry.require(StandardComponentTypes.AND);
+        int side = 2 * PALETTE_SIZE;
+        UiTestSupport.atDoubleUiScale(() -> {
+            BufferedImage drawn = new BufferedImage(side + 20, side + 20, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics = drawn.createGraphics();
+            icon(type.id(), ColorSchemes.DARK, PALETTE_SIZE).paintIcon(null, graphics, 10, 10);
+            graphics.dispose();
+            assertThat(differentPixels(drawn.getSubimage(10, 10, side, side),
+                    shrunkPainter(type, ColorSchemes.DARK, side))).isZero();
+        });
+    }
+
     private ComponentIcon icon(String typeId, ColorScheme scheme, int size) {
         return new ComponentIcon(registry.require(typeId), painters.painterFor(typeId), scheme, size);
     }
@@ -140,14 +154,18 @@ class ComponentIconTest {
 
     /** The whole part drawn by its canvas painter, shrunk to fit the palette's icon. */
     private BufferedImage shrunkPainter(ComponentType type, ColorScheme scheme) {
-        BufferedImage image = new BufferedImage(PALETTE_SIZE, PALETTE_SIZE, BufferedImage.TYPE_INT_ARGB);
+        return shrunkPainter(type, scheme, PALETTE_SIZE);
+    }
+
+    private BufferedImage shrunkPainter(ComponentType type, ColorScheme scheme, int side) {
+        BufferedImage image = new BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         double width = type.size().width() * UNIT + 2 * ICON_PADDING;
         double height = type.size().height() * UNIT + 2 * ICON_PADDING;
-        double scale = Math.min(PALETTE_SIZE / width, PALETTE_SIZE / height);
-        graphics.clipRect(0, 0, PALETTE_SIZE, PALETTE_SIZE);
-        graphics.translate((PALETTE_SIZE - width * scale) / 2, (PALETTE_SIZE - height * scale) / 2);
+        double scale = Math.min(side / width, side / height);
+        graphics.clipRect(0, 0, side, side);
+        graphics.translate((side - width * scale) / 2, (side - height * scale) / 2);
         graphics.scale(scale, scale);
         graphics.translate(ICON_PADDING, ICON_PADDING);
         painters.painterFor(type.id()).paint(graphics, type, type.resolveParameters(Map.of()), VisibleState.NONE,
