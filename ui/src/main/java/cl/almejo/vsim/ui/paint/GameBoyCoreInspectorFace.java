@@ -5,7 +5,6 @@ import cl.almejo.vsim.core.component.VisibleState.GameBoyCoreState;
 import cl.almejo.vsim.core.computer.sm83.Sm83State;
 import cl.almejo.vsim.ui.i18n.Messages;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 
@@ -20,7 +19,19 @@ public final class GameBoyCoreInspectorFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
     public enum Meaning {
-        CHANGED, READ, WRITE, FLAG, STOPPED
+        CHANGED(PanelColor.LIT), READ(PanelColor.READ), WRITE(PanelColor.WRITE), FLAG(PanelColor.SIGNAL),
+        STOPPED(PanelColor.STOPPED);
+
+        private final PanelColor panelColor;
+
+        Meaning(PanelColor panelColor) {
+            this.panelColor = panelColor;
+        }
+
+        /** The role of the colour the face draws this meaning with. */
+        public PanelColor panelColor() {
+            return panelColor;
+        }
     }
 
     /** The air around the panels, so their frames are never cut. */
@@ -32,17 +43,6 @@ public final class GameBoyCoreInspectorFace {
     private static final int WORD_DIGITS = 4;
 
     private GameBoyCoreInspectorFace() {
-    }
-
-    /** The colour the face uses for {@code meaning} in {@code scheme}. */
-    public static Color color(Meaning meaning, ColorScheme scheme) {
-        return switch (meaning) {
-            case CHANGED -> PartPanels.lit(scheme);
-            case READ -> PartPanels.read(scheme);
-            case WRITE -> PartPanels.write(scheme);
-            case FLAG -> scheme.wireOne();
-            case STOPPED -> PartPanels.stopped(scheme);
-        };
     }
 
     /** The face's size in pixels at scale 1: the panels of a full face and a little air around them. */

@@ -131,7 +131,7 @@ final class GameBoySpriteList extends GameBoyRowList {
             GameBoyVideoView.Sprite sprite = sprites.get(number);
             int top = number * rowHeight();
             if (sprite.onLine()) {
-                tint(painter, GameBoyVideoFace.color(GameBoyVideoFace.Meaning.LINE_MARK, colors), MARK_ALPHA, top);
+                tint(painter, GameBoyVideoFace.Meaning.LINE_MARK.panelColor().color(colors), MARK_ALPHA, top);
             }
             int baseline = baseline(painter, top);
             painter.setColor(colors.text());

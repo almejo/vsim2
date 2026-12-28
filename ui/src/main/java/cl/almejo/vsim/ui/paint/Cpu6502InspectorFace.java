@@ -5,7 +5,6 @@ import cl.almejo.vsim.core.component.VisibleState.Cpu6502State;
 import cl.almejo.vsim.core.computer.w65c02.W65c02State;
 import cl.almejo.vsim.ui.i18n.Messages;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
@@ -17,7 +16,21 @@ import java.awt.geom.Rectangle2D;
 public final class Cpu6502InspectorFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
-    public enum Meaning { CHANGED, READ, WRITE, UNUSED, FLAG, STOPPED }
+    public enum Meaning {
+        CHANGED(PanelColor.LIT), READ(PanelColor.READ), WRITE(PanelColor.WRITE), UNUSED(PanelColor.DIM),
+        FLAG(PanelColor.SIGNAL), STOPPED(PanelColor.STOPPED);
+
+        private final PanelColor panelColor;
+
+        Meaning(PanelColor panelColor) {
+            this.panelColor = panelColor;
+        }
+
+        /** The role of the colour the face draws this meaning with. */
+        public PanelColor panelColor() {
+            return panelColor;
+        }
+    }
 
     /** The air around the panels, so their frames are never cut. */
     private static final double MARGIN = 2;
@@ -25,18 +38,6 @@ public final class Cpu6502InspectorFace {
             Cpu6502Face.PANELS_WIDTH + 2 * Cpu6502Face.PANELS_LEFT, true, true, false);
 
     private Cpu6502InspectorFace() {
-    }
-
-    /** The colour the face uses for {@code meaning} in {@code scheme}. */
-    public static Color color(Meaning meaning, ColorScheme scheme) {
-        return switch (meaning) {
-            case CHANGED -> PartPanels.lit(scheme);
-            case READ -> PartPanels.read(scheme);
-            case WRITE -> PartPanels.write(scheme);
-            case UNUSED -> PartPanels.dim(scheme);
-            case FLAG -> scheme.wireOne();
-            case STOPPED -> PartPanels.stopped(scheme);
-        };
     }
 
     /** The panels' size in pixels at scale 1, with a little air around them. */

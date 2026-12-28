@@ -5,7 +5,6 @@ import cl.almejo.vsim.core.component.VisibleState.GameBoyCartridgeState;
 import cl.almejo.vsim.core.computer.gameboy.GameBoyCartridge.Shown;
 import cl.almejo.vsim.ui.i18n.Messages;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.geom.RoundRectangle2D;
@@ -19,7 +18,18 @@ public final class GameBoyCartridgeInspectorFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
     public enum Meaning {
-        BANK, WRITE, FILE, PROBLEM
+        BANK(PanelColor.LIT), WRITE(PanelColor.WRITE), FILE(PanelColor.READ), PROBLEM(PanelColor.STOPPED);
+
+        private final PanelColor panelColor;
+
+        Meaning(PanelColor panelColor) {
+            this.panelColor = panelColor;
+        }
+
+        /** The role of the colour the face draws this meaning with. */
+        public PanelColor panelColor() {
+            return panelColor;
+        }
     }
 
     private static final double MARGIN = 2;
@@ -28,16 +38,6 @@ public final class GameBoyCartridgeInspectorFace {
     private static final double HEIGHT = GameBoyCartridgeFace.CONTENT_HEIGHT + 2 * MARGIN;
 
     private GameBoyCartridgeInspectorFace() {
-    }
-
-    /** The colour the face uses for {@code meaning} in {@code scheme}. */
-    public static Color color(Meaning meaning, ColorScheme scheme) {
-        return switch (meaning) {
-            case BANK -> PartPanels.lit(scheme);
-            case WRITE -> PartPanels.write(scheme);
-            case FILE -> PartPanels.read(scheme);
-            case PROBLEM -> PartPanels.stopped(scheme);
-        };
     }
 
     /** The face's size in pixels at scale 1: the content and a little air around it. */

@@ -101,7 +101,7 @@ final class GameBoyTileGrid extends GameBoyLiveViewer {
                     (column + 1) * side, (row + 1) * side, null);
         }
         if (selected >= 0) {
-            painter.setColor(GameBoyVideoFace.color(GameBoyVideoFace.Meaning.LINE_MARK, scheme()));
+            painter.setColor(GameBoyVideoFace.Meaning.LINE_MARK.panelColor().color(scheme()));
             painter.drawRect(selected % GameBoyVideoImages.GRID_COLUMNS * cell(),
                     selected / GameBoyVideoImages.GRID_COLUMNS * cell(), tileSide() - 1, tileSide() - 1);
         }

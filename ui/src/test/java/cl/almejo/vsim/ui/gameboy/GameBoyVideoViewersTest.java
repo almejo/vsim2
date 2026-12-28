@@ -176,7 +176,7 @@ class GameBoyVideoViewersTest {
         assertThat(grid.selected()).isEqualTo(18);
         BufferedImage image = paint(grid);
         assertThat(image.getRGB(2 * grid.cell(), grid.cell()))
-                .isEqualTo(GameBoyVideoFace.color(GameBoyVideoFace.Meaning.LINE_MARK, scheme).getRGB());
+                .isEqualTo(GameBoyVideoFace.Meaning.LINE_MARK.panelColor().color(scheme).getRGB());
     }
 
     @Test
@@ -287,7 +287,7 @@ class GameBoyVideoViewersTest {
         write(LCDC, 0x91);
         GameBoyMapView view = new GameBoyMapView(shown::get, () -> scheme, () -> false);
         BufferedImage image = paint(view);
-        int mark = GameBoyVideoFace.color(GameBoyVideoFace.Meaning.LINE_MARK, scheme).getRGB();
+        int mark = GameBoyVideoFace.Meaning.LINE_MARK.panelColor().color(scheme).getRGB();
 
         assertThat(image.getRGB(250, 150)).isEqualTo(mark);
         assertThat(image.getRGB(250, 255)).isEqualTo(mark);
