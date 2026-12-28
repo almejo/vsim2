@@ -19,7 +19,7 @@ import java.util.function.Supplier;
  */
 final class GameBoyInterruptEnableLines {
 
-    /** The name of the title, for tests. */
+    /** The component name of the title label. */
     private static final String TITLE_NAME = "gameBoyCore.highRam.interruptEnable";
 
     private static final int INTERRUPT_LINES = 5;
