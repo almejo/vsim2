@@ -3,8 +3,9 @@ package cl.almejo.vsim.ui.paint;
 import java.awt.Color;
 
 /**
- * The role a colour plays on the face of a part. Each inspector's {@link PanelMeaning} names one, and its legend line
- * and the face's marks for that meaning ask it. The colour itself is read from the scheme every time it is asked for.
+ * The role a colour plays on the face of a part. Each inspector's {@link PanelMeaning} names one and its legend asks
+ * it; the face asks it for the marks of one meaning, while the cells and lamps {@link PartPanels} shares among the
+ * faces take the same colours from there. The colour is read from the scheme every time it is asked for.
  */
 public enum PanelColor {
     /** Lit: what changed, or is in use. */

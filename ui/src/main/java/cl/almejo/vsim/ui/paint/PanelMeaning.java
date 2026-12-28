@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /**
  * A colour of a face that the inspector's legend explains: implemented by the {@code Meaning} enum of each inspector
- * face, so the legend and the faces' marks ask the same {@link PanelColor}.
+ * face, so the legend and the face can ask the same {@link PanelColor}.
  */
 public interface PanelMeaning {
 
