@@ -7,7 +7,6 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.machine.MachineNote;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.canvas.PaintPolicy;
-import cl.almejo.vsim.ui.canvas.MarchingAnts;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.sticky.StickyNoteLayout;
 import cl.almejo.vsim.ui.sticky.StickyNotePainter;
@@ -17,7 +16,6 @@ import cl.almejo.vsim.ui.sticky.StickyPart;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -38,6 +36,8 @@ final class MachineNotePainting {
     static final double RESIZE_CORNER_PIXELS = StickyNoteLayout.RESIZE_SIZE;
     private static final float SELECTION_WIDTH = 2f;
     private static final double SELECTION_MARGIN = 3;
+    private static final MachineBoxElements.SelectionLook SELECTION =
+            new MachineBoxElements.SelectionLook(SELECTION_MARGIN, SELECTION_WIDTH);
 
     private MachineNotePainting() {
     }
@@ -106,21 +106,12 @@ final class MachineNotePainting {
 
     /** The marching ants of a selected note, a little outside its paper, in {@code MachineColors.selection}. */
     static void paintSelection(Graphics2D graphics, MachineNote note, ColorScheme scheme, double antsPhase) {
-        Rectangle2D paper = paperOf(note);
-        MarchingAnts.draw(graphics, new Rectangle2D.Double(paper.getX() - SELECTION_MARGIN,
-                paper.getY() - SELECTION_MARGIN, paper.getWidth() + 2 * SELECTION_MARGIN,
-                paper.getHeight() + 2 * SELECTION_MARGIN), MachineColors.selection(scheme), SELECTION_WIDTH, antsPhase);
+        MachineBoxElements.paintSelection(graphics, paperOf(note), SELECTION, scheme, antsPhase);
     }
 
     /** The topmost note of {@code machine} under {@code point} (the last painted wins); empty over none. */
     static Optional<MachineNote> noteAt(StateMachine machine, Point2D point) {
-        List<MachineNote> notes = machine.notes();
-        for (int index = notes.size() - 1; index >= 0; index--) {
-            if (paperOf(notes.get(index)).contains(point)) {
-                return Optional.of(notes.get(index));
-            }
-        }
-        return Optional.empty();
+        return MachineBoxElements.topmost(machine.notes(), MachineNotePainting::paperOf, point);
     }
 
     /**
