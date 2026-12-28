@@ -77,7 +77,7 @@ final class GameBoyCartridgeFace {
     private static void rows(Graphics2D graphics, Shown banks, ColorScheme scheme) {
         row(graphics, 0, "0000–3FFF", GameBoyCartridgeTexts.bank(banks, banks.fixedRomBank()), null, scheme);
         row(graphics, 1, "4000–7FFF", GameBoyCartridgeTexts.bank(banks, banks.switchableRomBank()),
-                GameBoyCartridgeInspectorFace.color(Meaning.BANK, scheme), scheme);
+                Meaning.BANK.panelColor().color(scheme), scheme);
         row(graphics, 2, "A000–BFFF", GameBoyCartridgeTexts.ram(banks), null, scheme);
         String mode = GameBoyCartridgeTexts.mode(banks);
         if (!mode.isEmpty()) {
@@ -125,7 +125,7 @@ final class GameBoyCartridgeFace {
     private static void lastWrite(Graphics2D graphics, Shown banks, ColorScheme scheme) {
         String write = GameBoyCartridgeTexts.lastWrite(banks.registers());
         boolean written = banks.registers().lastAddress() >= 0;
-        Color color = GameBoyCartridgeInspectorFace.color(Meaning.WRITE, scheme);
+        Color color = Meaning.WRITE.panelColor().color(scheme);
         if (written) {
             swatch(graphics, color, WRITE_ROW);
         }
@@ -153,7 +153,7 @@ final class GameBoyCartridgeFace {
 
     /** The file's icon and name (or «sin archivo») in the memories' read colour. */
     private static void file(Graphics2D graphics, String fileName, ColorScheme scheme) {
-        Color color = GameBoyCartridgeInspectorFace.color(Meaning.FILE, scheme);
+        Color color = Meaning.FILE.panelColor().color(scheme);
         graphics.setColor(color);
         graphics.fill(fileIcon(LEFT, FILE_ROW - FILE_ICON_HEIGHT / 2));
         String line = GameBoyCartridgeTexts.fileLine(fileName);

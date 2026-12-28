@@ -53,18 +53,19 @@ public final class GameBoyVideoFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
     public enum Meaning {
-        LINE_MARK, READ, WRITE, BLOCKED, REQUEST
-    }
+        LINE_MARK(PanelColor.LIT), READ(PanelColor.READ), WRITE(PanelColor.WRITE), BLOCKED(PanelColor.STOPPED),
+        REQUEST(PanelColor.SIGNAL);
 
-    /** The colour the face uses for {@code meaning} in {@code scheme}. */
-    public static Color color(Meaning meaning, ColorScheme scheme) {
-        return switch (meaning) {
-            case LINE_MARK -> PartPanels.lit(scheme);
-            case READ -> PartPanels.read(scheme);
-            case WRITE -> PartPanels.write(scheme);
-            case BLOCKED -> PartPanels.stopped(scheme);
-            case REQUEST -> scheme.wireOne();
-        };
+        private final PanelColor panelColor;
+
+        Meaning(PanelColor panelColor) {
+            this.panelColor = panelColor;
+        }
+
+        /** The role of the colour the face draws this meaning with. */
+        public PanelColor panelColor() {
+            return panelColor;
+        }
     }
 
     /** Paints the face for {@code shown} with its top left corner at the graphics' origin. */
@@ -99,7 +100,7 @@ public final class GameBoyVideoFace {
         graphics.fill(new Rectangle2D.Double(visible, BAR_TOP, WIDTH - visible, BAR_HEIGHT));
         if (state.screenOn()) {
             double markX = WIDTH * state.line() / GameBoyVideo.LINES;
-            graphics.setColor(color(Meaning.LINE_MARK, scheme));
+            graphics.setColor(Meaning.LINE_MARK.panelColor().color(scheme));
             graphics.fill(new Rectangle2D.Double(markX - 1, BAR_TOP - MARK_OVERHANG, MARK_WIDTH,
                     BAR_HEIGHT + 2 * MARK_OVERHANG));
         }
@@ -115,7 +116,7 @@ public final class GameBoyVideoFace {
         }
         graphics.setColor(PainterSupport.withAlpha(scheme.text(), VISIBLE_ALPHA));
         graphics.fill(new Rectangle2D.Double(0, DMA_BAR_TOP, WIDTH, BAR_HEIGHT));
-        graphics.setColor(color(Meaning.READ, scheme));
+        graphics.setColor(Meaning.READ.panelColor().color(scheme));
         double copied = WIDTH * state.dma().copied() / GameBoyDma.LENGTH;
         graphics.fill(new Rectangle2D.Double(0, DMA_BAR_TOP, copied, BAR_HEIGHT));
     }
@@ -129,9 +130,9 @@ public final class GameBoyVideoFace {
     /** The colour of the last access: reads (and the DMA, which reads the bus) blue, writes orange, blocked red. */
     private static Color lastColor(GameBoyVideoEvent event, ColorScheme scheme) {
         Color color = switch (event.kind()) {
-            case READ, DMA_COPY -> color(Meaning.READ, scheme);
-            case WRITE -> color(Meaning.WRITE, scheme);
-            case BLOCKED_READ, BLOCKED_WRITE -> color(Meaning.BLOCKED, scheme);
+            case READ, DMA_COPY -> Meaning.READ.panelColor().color(scheme);
+            case WRITE -> Meaning.WRITE.panelColor().color(scheme);
+            case BLOCKED_READ, BLOCKED_WRITE -> Meaning.BLOCKED.panelColor().color(scheme);
             case NONE, PIXELS, FRAME -> scheme.text();
         };
         return PartPanels.readable(color, scheme);

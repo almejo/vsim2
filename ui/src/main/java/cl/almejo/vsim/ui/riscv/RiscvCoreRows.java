@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.gameboy.GameBoyRowSources;
 import cl.almejo.vsim.ui.gameboy.GameBoyWrappedText;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
+import cl.almejo.vsim.ui.paint.PanelColor;
 import cl.almejo.vsim.ui.paint.RiscvCoreInspectorFace;
 import cl.almejo.vsim.ui.paint.RiscvCoreInspectorFace.Meaning;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
@@ -29,6 +30,7 @@ public final class RiscvCoreRows implements PropertiesPanel.ComponentRows {
 
     /** The start of the keys of the accessible name's formats. */
     private static final String ACCESSIBLE_KEY_PREFIX = "riscvCore.inspector.";
+    private static final String LEGEND_PREFIX = "riscvCore.legend.";
 
     private final GameBoyRowSources sources;
 
@@ -54,17 +56,7 @@ public final class RiscvCoreRows implements PropertiesPanel.ComponentRows {
         rows.addWide(new CsrTable(() -> sources.stateOf(component.id())));
         rows.addSection(Messages.text("riscvCore.inspector.legend"));
         rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
-                meaning -> RiscvCoreInspectorFace.color(meaning, sources.colors()),
-                meaning -> Messages.text(legendKey(meaning))));
-    }
-
-    private static String legendKey(Meaning meaning) {
-        return switch (meaning) {
-            case CHANGED -> "riscvCore.legend.changed";
-            case READ -> "riscvCore.legend.read";
-            case WRITE -> "riscvCore.legend.write";
-            case REQUEST -> "riscvCore.legend.request";
-            case STOPPED -> "riscvCore.legend.stopped";
-        };
+                meaning -> meaning.panelColor().color(sources.colors()),
+                meaning -> Messages.text(PanelColor.legendKey(LEGEND_PREFIX, meaning))));
     }
 }

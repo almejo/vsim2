@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace.Meaning;
+import cl.almejo.vsim.ui.paint.PanelColor;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 
 import java.util.function.Function;
@@ -28,7 +29,7 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
 
     /** The start of the keys of the accessible name's formats. */
     private static final String ACCESSIBLE_KEY_PREFIX = "gameBoyCore.inspector.";
-    /** The width the explanation under the face wraps at, before the interface size. */
+    private static final String LEGEND_PREFIX = "gameBoyCore.legend.";
 
     private final GameBoyRowSources sources;
 
@@ -65,18 +66,8 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
         }
         rows.addSection(Messages.text("gameBoyCore.inspector.legend"));
         rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
-                meaning -> GameBoyCoreInspectorFace.color(meaning, sources.colors()),
-                meaning -> Messages.text(legendKey(meaning))));
-    }
-
-    private static String legendKey(Meaning meaning) {
-        return switch (meaning) {
-            case CHANGED -> "gameBoyCore.legend.changed";
-            case READ -> "gameBoyCore.legend.read";
-            case WRITE -> "gameBoyCore.legend.write";
-            case FLAG -> "gameBoyCore.legend.flag";
-            case STOPPED -> "gameBoyCore.legend.stopped";
-        };
+                meaning -> meaning.panelColor().color(sources.colors()),
+                meaning -> Messages.text(PanelColor.legendKey(LEGEND_PREFIX, meaning))));
     }
 
     /** The core's contents with the latest state of the simulation, drawn again while it is on screen. */

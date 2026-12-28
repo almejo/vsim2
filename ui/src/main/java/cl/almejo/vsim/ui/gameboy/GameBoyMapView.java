@@ -83,7 +83,7 @@ final class GameBoyMapView extends GameBoyLiveViewer {
                     wrapped.drawImage(window, 0, 0, GameBoyVideoView.SCREEN_WIDTH * scale,
                             GameBoyVideoView.SCREEN_HEIGHT * scale, null);
                 }
-                wrapped.setColor(GameBoyVideoFace.color(GameBoyVideoFace.Meaning.LINE_MARK, scheme()));
+                wrapped.setColor(GameBoyVideoFace.Meaning.LINE_MARK.panelColor().color(scheme()));
                 wrapped.drawRect(0, 0, GameBoyVideoView.SCREEN_WIDTH * scale - 1,
                         GameBoyVideoView.SCREEN_HEIGHT * scale - 1);
                 wrapped.dispose();

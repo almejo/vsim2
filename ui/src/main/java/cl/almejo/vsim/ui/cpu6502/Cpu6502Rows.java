@@ -11,6 +11,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.Cpu6502InspectorFace;
 import cl.almejo.vsim.ui.paint.Cpu6502InspectorFace.Meaning;
+import cl.almejo.vsim.ui.paint.PanelColor;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 
 import java.util.function.Function;
@@ -50,7 +51,7 @@ public final class Cpu6502Rows implements PropertiesPanel.ComponentRows {
         rows.addWide(GameBoyWrappedText.note("cpu6502.inspector.note"));
         rows.addSection(Messages.text("cpu6502.inspector.legend"));
         rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
-                meaning -> Cpu6502InspectorFace.color(meaning, sources.colors()),
-                meaning -> Messages.text(LEGEND_PREFIX + meaning.name())));
+                meaning -> meaning.panelColor().color(sources.colors()),
+                meaning -> Messages.text(PanelColor.legendKey(LEGEND_PREFIX, meaning))));
     }
 }
