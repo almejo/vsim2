@@ -7,7 +7,6 @@ import cl.almejo.vsim.core.machine.DiagramPoint;
 import cl.almejo.vsim.core.machine.MachineText;
 import cl.almejo.vsim.core.machine.StateMachine;
 import cl.almejo.vsim.ui.canvas.LabelLayout;
-import cl.almejo.vsim.ui.canvas.MarchingAnts;
 import cl.almejo.vsim.ui.canvas.NotePainter;
 import cl.almejo.vsim.ui.canvas.PaintPolicy;
 import cl.almejo.vsim.ui.paint.ColorScheme;
@@ -15,7 +14,6 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -30,6 +28,8 @@ final class MachineTextPainting {
     private static final PaintPolicy POLICY = PaintPolicy.CANVAS;
     private static final float SELECTION_WIDTH = 1.5f;
     private static final double SELECTION_GAP = 3;
+    private static final MachineBoxElements.SelectionLook SELECTION =
+            new MachineBoxElements.SelectionLook(SELECTION_GAP, SELECTION_WIDTH);
 
     private MachineTextPainting() {
     }
@@ -73,21 +73,12 @@ final class MachineTextPainting {
 
     /** The marching ants of a selected text, a little outside its box, in the diagram's selection colour. */
     static void paintSelection(Graphics2D graphics, MachineText text, ColorScheme scheme, double antsPhase) {
-        Rectangle2D box = box(text);
-        MarchingAnts.draw(graphics, new Rectangle2D.Double(box.getX() - SELECTION_GAP, box.getY() - SELECTION_GAP,
-                box.getWidth() + 2 * SELECTION_GAP, box.getHeight() + 2 * SELECTION_GAP),
-                MachineColors.selection(scheme), SELECTION_WIDTH, antsPhase);
+        MachineBoxElements.paintSelection(graphics, box(text), SELECTION, scheme, antsPhase);
     }
 
     /** The topmost text of {@code machine} under {@code point} (the last painted wins); empty over none. */
     static Optional<MachineText> textAt(StateMachine machine, Point2D point) {
-        List<MachineText> texts = machine.texts();
-        for (int index = texts.size() - 1; index >= 0; index--) {
-            if (box(texts.get(index)).contains(point)) {
-                return Optional.of(texts.get(index));
-            }
-        }
-        return Optional.empty();
+        return MachineBoxElements.topmost(machine.texts(), MachineTextPainting::box, point);
     }
 
     /** The box of every text of {@code machine} together; empty without texts. */
