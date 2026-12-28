@@ -29,8 +29,7 @@ final class RiscvCoreStatePanel {
     private static final double NARROW_CELL_STEP = 24;
     private static final double NARROW_LAMP_ROW = 88;
     private static final double NARROW_LAMP_NAME_ROW = 108;
-    private static final double LETTER_INSET = 5;
-    private static final double VALUE_INSET = 6;
+    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(5, 6);
     private static final double CELL_GAP = 6;
 
     /** One lamp: the key of its name, whether it is on and whether the last clock changed it. */
@@ -47,16 +46,17 @@ final class RiscvCoreStatePanel {
         boolean running = !shown.state().isStopped();
         boolean counterLit = running && shown.last().counterChanged();
         double cellsWidth = narrow ? width - 2 * SIDE : COUNTER_WIDTH;
-        cell(graphics, new Rectangle2D.Double(left + SIDE, top + (narrow ? NARROW_CELL_TOP : CELL_TOP), cellsWidth,
-                CELL_HEIGHT), Messages.text("riscvCore.face.pc"), RiscvCoreTexts.hex(shown.state().pc()), counterLit,
-                scheme);
+        PartPanels.valueCell(graphics, new Rectangle2D.Double(left + SIDE, top + (narrow ? NARROW_CELL_TOP : CELL_TOP),
+                cellsWidth, CELL_HEIGHT), Messages.text("riscvCore.face.pc"), PartPanels.SMALL_SIZE,
+                RiscvCoreTexts.hex(shown.state().pc()), counterLit, INSETS, scheme);
         Rv32MachineState machine = shown.state().machine();
         double modeLeft = narrow ? left + SIDE : left + SIDE + COUNTER_WIDTH + CELL_GAP;
         double modeTop = top + (narrow ? NARROW_CELL_TOP + NARROW_CELL_STEP : CELL_TOP);
-        cell(graphics, new Rectangle2D.Double(modeLeft, modeTop, narrow ? cellsWidth : MODE_WIDTH, CELL_HEIGHT),
-                Messages.text("riscvCore.face.mode"),
-                Messages.text(machine.mode() == Rv32MachineState.Mode.MACHINE ? "riscvCore.face.machine"
-                        : "riscvCore.face.user"), false, scheme);
+        String mode = Messages.text(machine.mode() == Rv32MachineState.Mode.MACHINE ? "riscvCore.face.machine"
+                : "riscvCore.face.user");
+        PartPanels.valueCell(graphics,
+                new Rectangle2D.Double(modeLeft, modeTop, narrow ? cellsWidth : MODE_WIDTH, CELL_HEIGHT),
+                Messages.text("riscvCore.face.mode"), PartPanels.SMALL_SIZE, mode, false, INSETS, scheme);
         double lampLeft = narrow ? left + LAMP_AFTER_CELLS
                 : modeLeft + MODE_WIDTH + LAMP_AFTER_CELLS;
         List<Lamp> lamps = lamps(shown, running);
@@ -80,14 +80,5 @@ final class RiscvCoreStatePanel {
                 new Lamp("riscvCore.face.ext", interrupts.externalRequested(), false),
                 new Lamp("riscvCore.face.tmr", interrupts.timerRequested(), false),
                 new Lamp("riscvCore.face.sft", interrupts.softwareRequested(), false));
-    }
-
-    private static void cell(Graphics2D graphics, Rectangle2D area, String label, String value, boolean lit,
-                             ColorScheme scheme) {
-        PartPanels.cell(graphics, area, lit, scheme);
-        PartPanels.text(graphics, label, area.getX() + LETTER_INSET, area.getCenterY(), PartPanels.SMALL_SIZE,
-                lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
-        PartPanels.text(graphics, value, area.getMaxX() - VALUE_INSET, area.getCenterY(), PartPanels.VALUE_SIZE,
-                PartPanels.textOn(lit, scheme), PainterSupport.ALIGN_RIGHT, true);
     }
 }

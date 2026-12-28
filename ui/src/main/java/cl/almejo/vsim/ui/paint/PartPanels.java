@@ -33,6 +33,11 @@ final class PartPanels {
     static final float PAIR_SIZE = SMALL_SIZE + 1;
     /** The smallest a text is shrunk to so that it fits. */
     static final float SMALLEST_SIZE = 6.5f;
+
+    /** How far a cell's label sits from its left edge and its value from its right one. */
+    record CellInsets(double label, double value) {
+    }
+
     private static final double PANEL_ARC = 5;
     /** How far a panel's title sits from its left edge. */
     private static final double TITLE_LEFT = 8;
@@ -110,6 +115,19 @@ final class PartPanels {
         graphics.setColor(lit ? lit(scheme) : scheme.background());
         graphics.fill(new RoundRectangle2D.Double(area.getX(), area.getY(), area.getWidth(), area.getHeight(),
                 CELL_ARC, CELL_ARC));
+    }
+
+    /**
+     * A {@link #cell} with its {@code label} at the left, dim unless the cell is lit, and its monospaced {@code value}
+     * at the right: a register and what it holds.
+     */
+    static void valueCell(Graphics2D graphics, Rectangle2D area, String label, float labelSize, String value,
+                          boolean lit, CellInsets insets, ColorScheme scheme) {
+        cell(graphics, area, lit, scheme);
+        text(graphics, label, area.getX() + insets.label(), area.getCenterY(), labelSize,
+                lit ? textOn(true, scheme) : dim(scheme), PainterSupport.ALIGN_LEFT, false);
+        text(graphics, value, area.getMaxX() - insets.value(), area.getCenterY(), VALUE_SIZE, textOn(lit, scheme),
+                PainterSupport.ALIGN_RIGHT, true);
     }
 
     /** The colour of the text drawn on a cell: the normal one, or a readable one on the lit gold. */

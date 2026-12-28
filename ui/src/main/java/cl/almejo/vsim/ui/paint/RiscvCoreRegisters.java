@@ -22,8 +22,7 @@ final class RiscvCoreRegisters {
     private static final double ROW_STEP = 21;
     private static final double STACKED_ROW_STEP = 20;
     private static final double CELL_HEIGHT = 18;
-    private static final double LETTER_INSET = 5;
-    private static final double VALUE_INSET = 5;
+    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(5, 5);
     private static final double BOTTOM = 2;
 
     private RiscvCoreRegisters() {
@@ -55,13 +54,8 @@ final class RiscvCoreRegisters {
                     area.getX() + SIDE + register / perColumn * (cellWidth + COLUMN_GAP),
                     area.getY() + ROW_TOP + register % perColumn * step(wide), cellWidth, CELL_HEIGHT);
             boolean lit = running && register != 0 && shown.state().progress().changedRegister() == register;
-            PartPanels.cell(graphics, cell, lit, scheme);
-            PartPanels.text(graphics, Rv32Disassembler.register(register), cell.getX() + LETTER_INSET,
-                    cell.getCenterY(), PartPanels.SMALL_SIZE, lit ? PartPanels.textOn(true, scheme)
-                            : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
-            PartPanels.text(graphics, RiscvCoreTexts.hex(shown.state().registers().get(register)),
-                    cell.getMaxX() - VALUE_INSET, cell.getCenterY(), PartPanels.VALUE_SIZE,
-                    PartPanels.textOn(lit, scheme), PainterSupport.ALIGN_RIGHT, true);
+            PartPanels.valueCell(graphics, cell, Rv32Disassembler.register(register), PartPanels.SMALL_SIZE,
+                    RiscvCoreTexts.hex(shown.state().registers().get(register)), lit, INSETS, scheme);
         }
     }
 }
