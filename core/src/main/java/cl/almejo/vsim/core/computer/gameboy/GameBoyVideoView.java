@@ -22,9 +22,8 @@ public final class GameBoyVideoView {
     /** The maps are this many tiles wide and tall, and so many pixels. */
     public static final int MAP_SIDE = GameBoyTiles.MAP_SIDE;
     public static final int MAP_PIXELS = MAP_SIDE * TILE_SIZE;
-    /** The sprites of the OAM and the ones one line can show. */
+    /** The sprites of the OAM. */
     public static final int SPRITE_COUNT = GameBoySprites.COUNT;
-    public static final int SPRITES_PER_LINE = GameBoySprites.PER_LINE;
     /** The screen's size in pixels. */
     public static final int SCREEN_WIDTH = GameBoyLinePixels.WIDTH;
     public static final int SCREEN_HEIGHT = GameBoyVideo.VISIBLE_LINES;

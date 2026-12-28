@@ -339,11 +339,6 @@ public final class GameBoySound {
         return channels[channel].isOn();
     }
 
-    /** Whether the chip is on (NR52 bit 7). */
-    public boolean isPowered() {
-        return power;
-    }
-
     /** The chip as it is now, for the face and for «volver atrás». */
     public State state() {
         int[][] channelData = new int[channels.length][];

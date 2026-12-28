@@ -143,10 +143,6 @@ public final class GameBoyVideoRegisters {
         return values[LYC - FIRST];
     }
 
-    public int dma() {
-        return values[DMA - FIRST];
-    }
-
     public int bgp() {
         return values[BGP - FIRST];
     }

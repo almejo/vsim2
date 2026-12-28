@@ -116,9 +116,4 @@ final class GameBoyTileHexList extends GameBoyRowList {
         }
         painter.dispose();
     }
-
-    /** The tile marked, or −1; for tests. */
-    int selected() {
-        return selected;
-    }
 }

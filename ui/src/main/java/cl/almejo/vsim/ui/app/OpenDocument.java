@@ -1460,7 +1460,7 @@ public final class OpenDocument implements AutoCloseable {
         return circuit.steadySoundWanted && circuit.steadySoundSetAside;
     }
 
-    /** The share of real speed held now ({@link SimulationThread#steadySoundShare}); empty while off. */
+    /** The share of real speed held now ({@link SimulationThread#steadySoundShare()}); empty while off. */
     public OptionalDouble steadySoundShare() {
         return steadySoundOn() ? circuit().simulation.steadySoundShare() : OptionalDouble.empty();
     }

@@ -15,7 +15,6 @@ import java.util.Objects;
  */
 public record W65c02Opcode(int code, W65c02Operation operation, W65c02Mode mode, int bit) {
 
-    static final int BREAK = 0x00;
     private static final int OPCODES = 256;
     private static final int COLUMNS = 16;
     private static final int HIGH_DIGIT_SHIFT = 4;

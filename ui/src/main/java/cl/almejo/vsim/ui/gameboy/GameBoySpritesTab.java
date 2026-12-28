@@ -58,10 +58,6 @@ final class GameBoySpritesTab extends GameBoyLiveViewer {
                 : Messages.format("gameBoyVideo.sprites.line", state.line()));
     }
 
-    GameBoySpriteList spriteList() {
-        return list;
-    }
-
     JLabel status() {
         return status;
     }

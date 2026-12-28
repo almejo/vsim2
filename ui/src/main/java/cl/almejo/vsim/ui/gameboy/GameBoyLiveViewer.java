@@ -59,10 +59,6 @@ abstract class GameBoyLiveViewer extends JComponent {
         return redraws;
     }
 
-    final GameBoyVideoState state() {
-        return source.get();
-    }
-
     /** The colours in use now (never kept). */
     final ColorScheme scheme() {
         return scheme.get();

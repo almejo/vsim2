@@ -28,10 +28,8 @@ final class CsrTable extends JScrollPane {
     private static final int REFRESH_MILLISECONDS = 200;
     private static final String NO_VALUE = "—";
 
-    private final Model model;
-
     CsrTable(Supplier<VisibleState> source) {
-        model = new Model(source);
+        Model model = new Model(source);
         JTable table = new JTable(model);
         table.setFont(new Font(Font.MONOSPACED, Font.PLAIN, table.getFont().getSize()));
         table.setFillsViewportHeight(true);
