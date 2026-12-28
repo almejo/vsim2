@@ -17,7 +17,7 @@ import java.awt.geom.RoundRectangle2D;
 public final class GameBoyCartridgeInspectorFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
-    public enum Meaning {
+    public enum Meaning implements PanelMeaning {
         BANK(PanelColor.LIT), WRITE(PanelColor.WRITE), FILE(PanelColor.READ), PROBLEM(PanelColor.STOPPED);
 
         private final PanelColor panelColor;
@@ -26,7 +26,7 @@ public final class GameBoyCartridgeInspectorFace {
             this.panelColor = panelColor;
         }
 
-        /** The role of the colour the face draws this meaning with. */
+        @Override
         public PanelColor panelColor() {
             return panelColor;
         }

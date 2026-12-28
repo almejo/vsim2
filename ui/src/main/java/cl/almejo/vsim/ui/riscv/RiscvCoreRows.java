@@ -9,7 +9,6 @@ import cl.almejo.vsim.ui.gameboy.GameBoyRowSources;
 import cl.almejo.vsim.ui.gameboy.GameBoyWrappedText;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
-import cl.almejo.vsim.ui.paint.PanelColor;
 import cl.almejo.vsim.ui.paint.RiscvCoreInspectorFace;
 import cl.almejo.vsim.ui.paint.RiscvCoreInspectorFace.Meaning;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
@@ -55,8 +54,7 @@ public final class RiscvCoreRows implements PropertiesPanel.ComponentRows {
         rows.addSection(Messages.text("riscvCore.inspector.csr"));
         rows.addWide(new CsrTable(() -> sources.stateOf(component.id())));
         rows.addSection(Messages.text("riscvCore.inspector.legend"));
-        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
-                meaning -> meaning.panelColor().color(sources.colors()),
-                meaning -> Messages.text(PanelColor.legendKey(LEGEND_PREFIX, meaning))));
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(), LEGEND_PREFIX,
+                sources.scheme()));
     }
 }

@@ -79,9 +79,8 @@ public final class GameBoyVideoRows implements PropertiesPanel.ComponentRows {
         rows.addSection(Messages.text("gameBoyVideo.inspector.section"));
         rows.addWide(face(component));
         rows.addSection(Messages.text("gameBoyVideo.inspector.legend"));
-        rows.addWide(GameBoyLegend.of(LEGEND_NAME, GameBoyVideoFace.Meaning.values(),
-                meaning -> meaning.panelColor().color(sources.scheme().get()),
-                meaning -> Messages.text(LEGEND_PREFIX + meaning.name())));
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, GameBoyVideoFace.Meaning.values(), LEGEND_PREFIX,
+                sources.scheme()));
         rows.addSection(Messages.text("gameBoyVideo.inspector.tabs"));
         JTabbedPane tabs = new GameBoyInspectorTabs();
         tabs.setName(TABS_NAME);

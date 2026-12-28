@@ -58,15 +58,13 @@ class PanelColorTest {
                         lowerCaseKeys("riscvCore.legend.", RiscvCoreInspectorFace.Meaning.values()),
                         lowerCaseKeys("gameBoyCartridge.legend.", GameBoyCartridgeInspectorFace.Meaning.values()),
                         lowerCaseKeys("gameBoySystem.legend.", GameBoySystemInspectorFace.Meaning.values()),
-                        // The video's keys carry the constant's name as it is.
-                        Stream.of(GameBoyVideoFace.Meaning.values())
-                                .map(meaning -> "gameBoyVideo.legend." + meaning.name()))
+                        lowerCaseKeys("gameBoyVideo.legend.", GameBoyVideoFace.Meaning.values()))
                 .flatMap(Function.identity())
                 .map(Arguments::of);
     }
 
-    private static Stream<String> lowerCaseKeys(String prefix, Enum<?>[] meanings) {
-        return Stream.of(meanings).map(meaning -> PanelColor.legendKey(prefix, meaning));
+    private static Stream<String> lowerCaseKeys(String prefix, PanelMeaning[] meanings) {
+        return Stream.of(meanings).map(meaning -> meaning.legendKey(prefix));
     }
 
     @ParameterizedTest

@@ -9,7 +9,6 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoyCoreInspectorFace.Meaning;
-import cl.almejo.vsim.ui.paint.PanelColor;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 
 import java.util.function.Function;
@@ -65,9 +64,8 @@ public final class GameBoyCoreRows implements PropertiesPanel.ComponentRows {
             rows.addWide(new GameBoyCoreHighRamPanel(() -> sources.stateOf(component.id())));
         }
         rows.addSection(Messages.text("gameBoyCore.inspector.legend"));
-        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
-                meaning -> meaning.panelColor().color(sources.colors()),
-                meaning -> Messages.text(PanelColor.legendKey(LEGEND_PREFIX, meaning))));
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(), LEGEND_PREFIX,
+                sources.scheme()));
     }
 
     /** The core's contents with the latest state of the simulation, drawn again while it is on screen. */

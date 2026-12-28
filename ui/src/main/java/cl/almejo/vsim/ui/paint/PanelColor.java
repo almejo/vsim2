@@ -1,11 +1,10 @@
 package cl.almejo.vsim.ui.paint;
 
 import java.awt.Color;
-import java.util.Locale;
 
 /**
- * The role a colour plays on the face of a part: what each inspector's meaning is drawn with, so the face and its
- * legend cannot disagree. The colour itself is read from the scheme every time it is asked for.
+ * The role a colour plays on the face of a part. Each inspector's {@link PanelMeaning} names one, and its legend line
+ * and the face's marks for that meaning ask it. The colour itself is read from the scheme every time it is asked for.
  */
 public enum PanelColor {
     /** Lit: what changed, or is in use. */
@@ -33,8 +32,16 @@ public enum PanelColor {
         };
     }
 
-    /** The bundle key of the legend line of {@code meaning}: {@code prefix} and its name in lower case. */
-    public static String legendKey(String prefix, Enum<?> meaning) {
-        return prefix + meaning.name().toLowerCase(Locale.ROOT);
+    /** The role of an access of a bus or of memory: a read, a write, or quiet when it is neither. */
+    static PanelColor ofAccess(boolean read, boolean write) {
+        if (read) {
+            return READ;
+        }
+        return write ? WRITE : DIM;
+    }
+
+    /** The colour of a text in this role: darkened as far as it needs to be read, except the quiet one. */
+    Color text(ColorScheme scheme) {
+        return this == DIM ? color(scheme) : PartPanels.readable(color(scheme), scheme);
     }
 }

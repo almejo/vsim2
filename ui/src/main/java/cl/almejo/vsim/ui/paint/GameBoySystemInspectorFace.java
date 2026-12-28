@@ -17,7 +17,7 @@ import java.awt.Graphics2D;
 public final class GameBoySystemInspectorFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
-    public enum Meaning {
+    public enum Meaning implements PanelMeaning {
         FLAG(PanelColor.SIGNAL), ACKNOWLEDGED(PanelColor.LIT), READ(PanelColor.READ), WRITE(PanelColor.WRITE),
         PROBLEM(PanelColor.STOPPED);
 
@@ -27,7 +27,7 @@ public final class GameBoySystemInspectorFace {
             this.panelColor = panelColor;
         }
 
-        /** The role of the colour the face draws this meaning with. */
+        @Override
         public PanelColor panelColor() {
             return panelColor;
         }

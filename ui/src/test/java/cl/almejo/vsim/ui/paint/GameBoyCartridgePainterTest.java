@@ -143,8 +143,8 @@ class GameBoyCartridgePainterTest {
     void theSwitchableBankAndTheLastWriteHaveTheirColoursAtPaintTime() {
         for (ColorScheme scheme : List.of(ColorScheme.LIGHT, ColorSchemes.DARK)) {
             BufferedImage busy = draw(GameBoyCartridgeSamples.busy(), scheme);
-            assertThat(contains(busy, GameBoyCartridgeInspectorFace.Meaning.WRITE.panelColor().color(scheme))).as("write")
-                    .isTrue();
+            assertThat(contains(busy, GameBoyCartridgeInspectorFace.Meaning.WRITE.panelColor().color(scheme)))
+                    .as("write").isTrue();
             assertThat(contains(busy, GameBoyCartridgeInspectorFace.Meaning.BANK.panelColor().color(scheme))).as("bank")
                     .isTrue();
         }

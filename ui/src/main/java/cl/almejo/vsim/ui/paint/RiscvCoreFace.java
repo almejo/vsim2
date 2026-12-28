@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.VisibleState.RiscvCoreState;
 import cl.almejo.vsim.core.component.standard.RiscvCoreTypes;
+import cl.almejo.vsim.core.computer.riscv.Rv32Access;
 import cl.almejo.vsim.core.computer.riscv.Rv32Core;
 import cl.almejo.vsim.core.computer.riscv.Rv32Options;
 import cl.almejo.vsim.core.computer.riscv.Rv32Problem;
@@ -276,7 +277,7 @@ final class RiscvCoreFace {
 
     private static void stopped(Graphics2D graphics, Rectangle2D panel, InstructionContent content,
                                 ColorScheme scheme) {
-        Color red = PartPanels.readable(PartPanels.stopped(scheme), scheme);
+        Color red = RiscvCoreInspectorFace.Meaning.STOPPED.panelColor().text(scheme);
         double top = panel.getY() + content.rows().address();
         for (int line = 0; line < content.headline().size(); line++) {
             String text = content.headline().get(line);
@@ -301,8 +302,8 @@ final class RiscvCoreFace {
                 shown.last().cycle(), cycles, scheme);
         if (instruction.form() == Rv32State.Instruction.Form.COMPRESSED) {
             PartPanels.text(graphics, COMPRESSED_MARK, dotsLeft - COMPRESSED_GAP, panel.getY() + rows.address(),
-                    ADDRESS_SIZE, PartPanels.readable(PartPanels.read(scheme), scheme), PainterSupport.ALIGN_CENTER,
-                    true);
+                    ADDRESS_SIZE, RiscvCoreInspectorFace.Meaning.READ.panelColor().text(scheme),
+                    PainterSupport.ALIGN_CENTER, true);
         }
         double left = panel.getX() + (narrow ? TEXT_LEFT : NAME_LEFT);
         double room = narrow ? panel.getWidth() - TEXT_LEFT - TEXT_RIGHT : dotsLeft - 2 * COMPRESSED_GAP - left;
@@ -332,11 +333,10 @@ final class RiscvCoreFace {
 
     /** What the last clock did on the bus has the colour of a read or of a write; nothing is dim. */
     private static Color accessColor(RiscvCoreState.LastClock last, ColorScheme scheme) {
-        return last.taken().map(taken -> switch (taken.kind()) {
-            case READ -> PartPanels.readable(PartPanels.read(scheme), scheme);
-            case WRITE -> PartPanels.readable(PartPanels.write(scheme), scheme);
-            case NONE -> PartPanels.dim(scheme);
-        }).orElse(PartPanels.dim(scheme));
+        return last.taken()
+                .map(taken -> PanelColor.ofAccess(taken.kind() == Rv32Access.Kind.READ,
+                        taken.kind() == Rv32Access.Kind.WRITE))
+                .orElse(PanelColor.DIM).text(scheme);
     }
 
     /** {@code lines}, monospaced, one under the other from {@code top}, each shrunk to the panel if it must. */

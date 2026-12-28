@@ -355,11 +355,8 @@ final class GameBoyCoreFace {
         CycleLine.tag(graphics, Messages.text("gameBoyCore.face.bus"), panel.getX() + CycleLine.TAG_LEFT,
                 panel.getY() + rows.tag(), scheme);
         double textLeft = panel.getX() + (frame.stacked() && !frame.tight() ? ADDRESS_LEFT : BUS_TEXT_LEFT);
-        Color color = switch (shown.access().kind()) {
-            case READ -> PartPanels.readable(PartPanels.read(scheme), scheme);
-            case WRITE -> PartPanels.readable(PartPanels.write(scheme), scheme);
-            case NONE -> PartPanels.dim(scheme);
-        };
+        Sm83Access.Kind kind = shown.access().kind();
+        Color color = PanelColor.ofAccess(kind == Sm83Access.Kind.READ, kind == Sm83Access.Kind.WRITE).text(scheme);
         lines(graphics, content.access(), textLeft, panel.getY() + rows.access(), BUS_SIZE, color);
         content.next().ifPresent(next -> nextLine(graphics, next, panel, textLeft, rows, scheme));
     }
@@ -383,7 +380,7 @@ final class GameBoyCoreFace {
     }
 
     private static void stopped(Graphics2D graphics, Rectangle2D panel, Content content, ColorScheme scheme) {
-        Color red = PartPanels.readable(PartPanels.stopped(scheme), scheme);
+        Color red = GameBoyCoreInspectorFace.Meaning.STOPPED.panelColor().text(scheme);
         PartPanels.text(graphics, Messages.text("gameBoyCore.face.stopped"), panel.getX() + ADDRESS_LEFT,
                 panel.getY() + content.rows().address(), ADDRESS_SIZE + 2, red, PainterSupport.ALIGN_LEFT, true);
         for (int line = 0; line < content.reason().size(); line++) {

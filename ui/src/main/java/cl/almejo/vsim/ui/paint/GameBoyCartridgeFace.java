@@ -115,7 +115,7 @@ final class GameBoyCartridgeFace {
                     PartPanels.LETTER_SIZE, false, CONTENT_WIDTH - 2 * LEFT);
             for (int index = 0; index < lines.size(); index++) {
                 PartPanels.text(graphics, lines.get(index), LEFT, WRITE_ROW - NOTES_STEP + index * NOTES_STEP,
-                        PartPanels.LETTER_SIZE, PartPanels.stopped(scheme), PainterSupport.ALIGN_LEFT,
+                        PartPanels.LETTER_SIZE, Meaning.PROBLEM.panelColor().color(scheme), PainterSupport.ALIGN_LEFT,
                         false);
             }
         }

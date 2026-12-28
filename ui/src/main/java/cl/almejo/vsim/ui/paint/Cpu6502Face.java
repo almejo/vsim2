@@ -200,11 +200,8 @@ final class Cpu6502Face {
         }
 
         private Color busColor(W65c02Access access) {
-            if (!access.used()) {
-                return PartPanels.dim(scheme);
-            }
-            return PartPanels.readable(access.kind() == W65c02Access.Kind.READ ? PartPanels.read(scheme)
-                    : PartPanels.write(scheme), scheme);
+            return PanelColor.ofAccess(access.used() && access.kind() == W65c02Access.Kind.READ,
+                    access.used() && access.kind() == W65c02Access.Kind.WRITE).text(scheme);
         }
 
         private Color warning() {
@@ -219,7 +216,7 @@ final class Cpu6502Face {
         }
 
         private void stoppedByProblem(W65c02State state) {
-            Color red = PartPanels.readable(PartPanels.stopped(scheme), scheme);
+            Color red = Cpu6502InspectorFace.Meaning.STOPPED.panelColor().text(scheme);
             line(Messages.text("cpu6502.face.stopped"), rows.address(), NAME_SIZE, red);
             wrapped(Cpu6502Texts.reason(state), rows.address() + UNDER, LINE_SIZE, red);
         }
