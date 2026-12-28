@@ -75,7 +75,7 @@ final class Cpu6502Registers {
         String text = register == Register.PC ? Cpu6502Texts.word(value) : Cpu6502Texts.byteOf(value);
         PartPanels.valueCell(graphics, area, register.name(), PartPanels.SMALL_SIZE, text, lit, INSETS, scheme);
         if (register == Register.S) {
-            double right = area.getMaxX() - INSET;
+            double right = area.getMaxX() - INSETS.value();
             PartPanels.text(graphics, STACK_PAGE,
                     right - PartPanels.width(graphics, text, PartPanels.VALUE_SIZE, true), area.getCenterY(),
                     PartPanels.VALUE_SIZE, lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme),

@@ -111,7 +111,7 @@ final class PartPanels {
     }
 
     /** A rounded cell: dark, or {@code lit} when its value changed. */
-    static void cell(Graphics2D graphics, Rectangle2D area, boolean lit, ColorScheme scheme) {
+    private static void cell(Graphics2D graphics, Rectangle2D area, boolean lit, ColorScheme scheme) {
         graphics.setColor(lit ? lit(scheme) : scheme.background());
         graphics.fill(new RoundRectangle2D.Double(area.getX(), area.getY(), area.getWidth(), area.getHeight(),
                 CELL_ARC, CELL_ARC));
