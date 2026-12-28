@@ -1,9 +1,12 @@
 [versions]
 # One version for all. The MCP SDK's Jackson 2 adapter (mcp-json-jackson2 2.1.0) is built on 2.21.1: stay on 2.21.x.
-# 2.21.10 and logback 1.5.38 since 2026-12-17: the earlier ones have published vulnerabilities (OSV).
+# 2.21.10 since 2026-12-17: the earlier ones have published vulnerabilities (OSV).
 jackson = "2.21.10"
-slf4j = "2.0.17"
-logback = "1.5.38"
+# logback 1.6.10 since 2026-12-28: 1.5.38, the last 1.5, has Mend's WS-2026-0188 (a crafted stream to a socket receiver
+# loops or overflows the stack; fixed in 1.6.6). VSim only logs to the console, so it was not reachable. slf4j as the
+# one logback 1.6.10 is built on.
+slf4j = "2.0.19"
+logback = "1.6.10"
 junit = "5.11.4"
 assertj = "3.27.3"
 flatlaf = "3.5.4"

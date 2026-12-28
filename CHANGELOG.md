@@ -64,6 +64,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - Al encender la IA en un computador muy ocupado, VSim ya no confunde otro VSim que tarda en responder con «otro programa».
 - Si la IA envía un pedido de más de 1 MB, recibe siempre la respuesta «demasiado grande»: antes VSim podía cortar la conexión sin explicar nada.
 
+### Seguridad
+
+- La biblioteca logback va en su versión 1.6.10 (y slf4j en 2.0.19): la 1.5.38 tenía una falla publicada en una parte que VSim no usa (recibir registros por la red).
+
 ## Versión 0.11 — 2026-12-18
 
 Volver atrás en la simulación: retroceder por evento, flanco o ciclo, reproducir hacia atrás y arrastrar el «ahora» de
