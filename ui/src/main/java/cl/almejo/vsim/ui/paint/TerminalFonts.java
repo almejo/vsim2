@@ -27,6 +27,11 @@ public final class TerminalFonts {
     private static final String RESOURCE_FOLDER = "/fonts/";
     /** The letter whose advance is a cell's width. */
     static final String WIDEST_LETTER = "M";
+    /**
+     * Measures without zoom and without rounding to pixels: with the context of a paint from far away a letter's width
+     * comes out rounded up to a whole pixel, and the tiny font that fits it would be kept for every zoom.
+     */
+    private static final FontRenderContext UNROUNDED = new FontRenderContext(null, true, true);
     /** Letters that reach the top and the bottom of a line. */
     static final String TALL_SAMPLE = "Mg|";
 
@@ -50,22 +55,22 @@ public final class TerminalFonts {
 
     /**
      * The largest font whose advance fits {@code cellWidthPixels} and whose line height fits {@code cellHeightPixels}.
-     * Cached per (family, weight, cell size).
+     * Cached per (family, weight, cell size), the same at any zoom.
      */
     public static Font fitted(TerminalFontFamily family, boolean bold, double cellWidthPixels,
-                              double cellHeightPixels, FontRenderContext context) {
+                              double cellHeightPixels) {
         FitKey key = new FitKey(family, bold, cellWidthPixels, cellHeightPixels);
         Font cached = FITTED.get(key);
         if (cached != null) {
             return cached;
         }
         Font reference = font(family, bold).deriveFont(REFERENCE_SIZE);
-        double advance = reference.getStringBounds(WIDEST_LETTER, context).getWidth();
-        double height = reference.getLineMetrics(TALL_SAMPLE, context).getHeight();
+        double advance = reference.getStringBounds(WIDEST_LETTER, UNROUNDED).getWidth();
+        double height = reference.getLineMetrics(TALL_SAMPLE, UNROUNDED).getHeight();
         double scale = Math.min(cellWidthPixels / advance, cellHeightPixels / height);
         float size = (float) Math.max(MINIMUM_SIZE, Math.floor(REFERENCE_SIZE * scale / SIZE_STEP) * SIZE_STEP);
         Font fitted = reference.deriveFont(size);
-        while (size > MINIMUM_SIZE && !fits(fitted, cellWidthPixels, cellHeightPixels, context)) {
+        while (size > MINIMUM_SIZE && !fits(fitted, cellWidthPixels, cellHeightPixels)) {
             size -= SIZE_STEP;
             fitted = reference.deriveFont(size);
         }
@@ -73,9 +78,9 @@ public final class TerminalFonts {
         return fitted;
     }
 
-    private static boolean fits(Font font, double width, double height, FontRenderContext context) {
-        return font.getStringBounds(WIDEST_LETTER, context).getWidth() <= width
-                && font.getLineMetrics(TALL_SAMPLE, context).getHeight() <= height;
+    private static boolean fits(Font font, double width, double height) {
+        return font.getStringBounds(WIDEST_LETTER, UNROUNDED).getWidth() <= width
+                && font.getLineMetrics(TALL_SAMPLE, UNROUNDED).getHeight() <= height;
     }
 
     private static Font load(TerminalFontFamily family, boolean bold) {

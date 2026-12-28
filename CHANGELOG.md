@@ -56,6 +56,7 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - En Propiedades, los textos de las piezas de la Game Boy sueltas ya no se cortan con el panel en su ancho habitual.
 - La paleta, la inserción rápida y el árbol del circuito agrandan sus íconos con «Tamaño de la interfaz», y las filas de la paleta crecen con la letra: antes, a 200 %, las filas quedaban más bajas que los nombres.
 - **Propiedades** parte desde arriba al elegir otra pieza: antes quedaba con el scroll donde estaba la anterior.
+- Las letras de la Terminal y de la consola UART llenan su celda a cualquier zoom: antes, si la pieza se dibujaba por primera vez con el circuito muy alejado, quedaban chicas y separadas («s c h e d») hasta cerrar VSim.
 - «Play hacia atrás» muestra en Problemas lo que de verdad pasaba en cada instante con un Núcleo Game Boy: si se detuvo porque nadie respondió a una lectura, el aviso aparece y desaparece al pasar por ese momento.
 
 ## Versión 0.11 — 2026-12-18

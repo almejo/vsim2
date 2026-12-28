@@ -36,7 +36,7 @@ class TerminalFontsTest {
     void aFittedFontFitsTheCell(TerminalFontFamily family) {
         for (boolean bold : new boolean[] {false, true}) {
             for (double[] cell : CELLS) {
-                Font font = TerminalFonts.fitted(family, bold, cell[0], cell[1], CONTEXT);
+                Font font = TerminalFonts.fitted(family, bold, cell[0], cell[1]);
 
                 assertThat(font.getStringBounds("M", CONTEXT).getWidth()).isLessThanOrEqualTo(cell[0]);
                 assertThat((double) font.getLineMetrics("Mg|", CONTEXT).getHeight()).isLessThanOrEqualTo(cell[1]);
@@ -47,10 +47,10 @@ class TerminalFontsTest {
 
     @Test
     void aFittedFontIsCachedPerCellSize() {
-        Font first = TerminalFonts.fitted(TerminalFontFamily.PLEX_MONO, false, 8, 16, CONTEXT);
+        Font first = TerminalFonts.fitted(TerminalFontFamily.PLEX_MONO, false, 8, 16);
 
-        assertThat(TerminalFonts.fitted(TerminalFontFamily.PLEX_MONO, false, 8, 16, CONTEXT)).isSameAs(first);
-        assertThat(TerminalFonts.fitted(TerminalFontFamily.PLEX_MONO, false, 16, 32, CONTEXT).getSize2D())
+        assertThat(TerminalFonts.fitted(TerminalFontFamily.PLEX_MONO, false, 8, 16)).isSameAs(first);
+        assertThat(TerminalFonts.fitted(TerminalFontFamily.PLEX_MONO, false, 16, 32).getSize2D())
                 .isGreaterThan(first.getSize2D());
     }
 }

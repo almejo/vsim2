@@ -373,8 +373,8 @@ final class TerminalScreenPainter {
 
     private static GlyphSetting glyphSetting(Graphics2D graphics, TerminalFontSize size, TerminalLook look) {
         FontRenderContext context = graphics.getFontRenderContext();
-        Font plain = TerminalFonts.fitted(look.font(), false, size.cellWidth(), size.cellHeight(), context);
-        Font bold = TerminalFonts.fitted(look.font(), true, size.cellWidth(), size.cellHeight(), context);
+        Font plain = TerminalFonts.fitted(look.font(), false, size.cellWidth(), size.cellHeight());
+        Font bold = TerminalFonts.fitted(look.font(), true, size.cellWidth(), size.cellHeight());
         LineMetrics metrics = plain.getLineMetrics(TerminalFonts.TALL_SAMPLE, context);
         double advance = plain.getStringBounds(TerminalFonts.WIDEST_LETTER, context).getWidth();
         return new GlyphSetting(plain, bold, (metrics.getAscent() - metrics.getDescent()) / 2, advance,
