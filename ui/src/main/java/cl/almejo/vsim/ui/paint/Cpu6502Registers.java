@@ -25,6 +25,7 @@ final class Cpu6502Registers {
     private static final double SECOND_ROW = 51;
     private static final double CELL_HEIGHT = 21;
     private static final double INSET = 7;
+    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(INSET, INSET);
     private static final double LAMP_ROW = 35;
     private static final double LETTER_ROW = 54;
     private static final double STRIP_ROW = PartPanels.TITLE_STRIP / 2;
@@ -70,15 +71,11 @@ final class Cpu6502Registers {
     private static void cell(Graphics2D graphics, Rectangle2D area, Register register, Cpu6502State shown,
                              ColorScheme scheme) {
         boolean lit = lit(shown, register);
-        PartPanels.cell(graphics, area, lit, scheme);
-        PartPanels.text(graphics, register.name(), area.getX() + INSET, area.getCenterY(), PartPanels.SMALL_SIZE,
-                lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, false);
         int value = shown.value(register);
         String text = register == Register.PC ? Cpu6502Texts.word(value) : Cpu6502Texts.byteOf(value);
-        double right = area.getMaxX() - INSET;
-        PartPanels.text(graphics, text, right, area.getCenterY(), PartPanels.VALUE_SIZE,
-                PartPanels.textOn(lit, scheme), PainterSupport.ALIGN_RIGHT, true);
+        PartPanels.valueCell(graphics, area, register.name(), PartPanels.SMALL_SIZE, text, lit, INSETS, scheme);
         if (register == Register.S) {
+            double right = area.getMaxX() - INSET;
             PartPanels.text(graphics, STACK_PAGE,
                     right - PartPanels.width(graphics, text, PartPanels.VALUE_SIZE, true), area.getCenterY(),
                     PartPanels.VALUE_SIZE, lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme),

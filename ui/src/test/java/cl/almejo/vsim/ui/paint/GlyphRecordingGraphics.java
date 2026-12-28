@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.paint;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
@@ -21,9 +22,9 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
 
     /**
      * A text drawn with {@code transform} (its whole linear part as the screen sees it) at {@code anchor}, its x, y on
-     * the image, with {@code localBounds} its estimated ink box before the transform.
+     * the image, with {@code localBounds} its estimated ink box before the transform, in {@code color}.
      */
-    record GlyphRun(String text, AffineTransform transform, Point2D anchor, Rectangle2D localBounds) {
+    record GlyphRun(String text, AffineTransform transform, Point2D anchor, Rectangle2D localBounds, Color color) {
 
         /** Where the text's ink box sits on screen. */
         Rectangle2D screenBounds() {
@@ -84,7 +85,8 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
 
     private void recordRun(String text, double x, double y, Rectangle2D localBounds) {
         AffineTransform current = getTransform();
-        glyphRuns.add(new GlyphRun(text, current, current.transform(new Point2D.Double(x, y), null), localBounds));
+        glyphRuns.add(new GlyphRun(text, current, current.transform(new Point2D.Double(x, y), null), localBounds,
+                getColor()));
     }
 
     @Override

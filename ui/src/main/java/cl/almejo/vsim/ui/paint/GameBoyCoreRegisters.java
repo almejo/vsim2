@@ -12,7 +12,6 @@ import java.util.List;
 import static cl.almejo.vsim.ui.paint.PartPanels.LETTER_SIZE;
 import static cl.almejo.vsim.ui.paint.PartPanels.PAIR_SIZE;
 import static cl.almejo.vsim.ui.paint.PartPanels.SMALL_SIZE;
-import static cl.almejo.vsim.ui.paint.PartPanels.VALUE_SIZE;
 
 /**
  * The three panels under the instruction: «Registros» (AF, BC, DE and HL, each pair one row with its two halves lit on
@@ -43,7 +42,7 @@ final class GameBoyCoreRegisters {
     private static final double DIVIDER_INSET = 3;
     private static final double LONG_VALUE_GAP = 8;
     private static final double LETTER_INSET = 5;
-    private static final double VALUE_INSET = 7;
+    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(LETTER_INSET, 7);
     private static final double LAMP_FIRST = 24;
     private static final double LAMP_STEP = 33;
     private static final double LAMP_ROW = 34;
@@ -119,14 +118,9 @@ final class GameBoyCoreRegisters {
     /** One 8-bit half: its letter small at the left and its value at the right, lit when it changed. */
     private static void half(Graphics2D graphics, Rectangle2D cell, Register register, GameBoyCoreState shown,
                              boolean running, ColorScheme scheme) {
-        boolean lit = running && shown.changed(register);
-        PartPanels.cell(graphics, cell, lit, scheme);
-        PartPanels.text(graphics, register.name(), cell.getX() + LETTER_INSET, cell.getCenterY(),
-                LETTER_SIZE, lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme),
-                PainterSupport.ALIGN_LEFT, false);
-        PartPanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), BYTE_DIGITS),
-                cell.getMaxX() - VALUE_INSET, cell.getCenterY(), VALUE_SIZE,
-                PartPanels.textOn(lit, scheme), PainterSupport.ALIGN_RIGHT, true);
+        PartPanels.valueCell(graphics, cell, register.name(), LETTER_SIZE,
+                GameBoyCoreTexts.hex(shown.value(register), BYTE_DIGITS), running && shown.changed(register), INSETS,
+                scheme);
     }
 
     private static void flags(Graphics2D graphics, Rectangle2D area, GameBoyCoreState shown, boolean running,
@@ -162,13 +156,8 @@ final class GameBoyCoreRegisters {
 
     private static void pointer(Graphics2D graphics, Rectangle2D area, Register register, GameBoyCoreState shown,
                                 boolean running, ColorScheme scheme) {
-        boolean lit = running && shown.changed(register);
-        PartPanels.cell(graphics, area, lit, scheme);
-        PartPanels.text(graphics, register.name(), area.getX() + LETTER_INSET, area.getCenterY(),
-                SMALL_SIZE, lit ? PartPanels.textOn(true, scheme) : PartPanels.dim(scheme),
-                PainterSupport.ALIGN_LEFT, false);
-        PartPanels.text(graphics, GameBoyCoreTexts.hex(shown.value(register), WORD_DIGITS),
-                area.getMaxX() - VALUE_INSET, area.getCenterY(), VALUE_SIZE, PartPanels.textOn(lit, scheme),
-                PainterSupport.ALIGN_RIGHT, true);
+        PartPanels.valueCell(graphics, area, register.name(), SMALL_SIZE,
+                GameBoyCoreTexts.hex(shown.value(register), WORD_DIGITS), running && shown.changed(register), INSETS,
+                scheme);
     }
 }
