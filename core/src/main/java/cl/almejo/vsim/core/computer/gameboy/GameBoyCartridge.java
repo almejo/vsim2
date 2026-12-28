@@ -216,11 +216,6 @@ public final class GameBoyCartridge {
         return header;
     }
 
-    /** How many bytes the ROM has: the header's, or the image's own size rounded up when the header says none. */
-    public int romBytes() {
-        return romBytes;
-    }
-
     public int ramBytes() {
         return ramBytes;
     }
@@ -388,10 +383,5 @@ public final class GameBoyCartridge {
     public void restore(State saved) {
         registers = saved.registers();
         ram = Arrays.copyOf(saved.ram(), ramBytes);
-    }
-
-    /** The RAM empty again (a restart of the simulation). */
-    public void clearRam() {
-        Arrays.fill(ram, (byte) 0);
     }
 }

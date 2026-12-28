@@ -11,8 +11,6 @@ import java.awt.Shape;
 final class IconInk {
 
     static final BasicStroke OUTLINE = new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-    /** WCAG's minimum contrast for a graphical object (1.4.11). */
-    private static final double MINIMUM_CONTRAST = 3;
 
     private IconInk() {
     }
@@ -31,6 +29,6 @@ final class IconInk {
 
     /** {@code color}, or the nearest colour that stands out from {@code background} whatever the scheme is. */
     static Color standingOut(Color color, Color background) {
-        return ReadableColors.readableOn(color, background, MINIMUM_CONTRAST);
+        return ReadableColors.readableOn(color, background, ReadableColors.MINIMUM_GRAPHIC_CONTRAST);
     }
 }

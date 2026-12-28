@@ -268,11 +268,6 @@ public final class GameBoySystem {
         return flags;
     }
 
-    /** What FF00's bits 5–4 were last written (the groups selected, 0 = selected). */
-    public int joypadSelect() {
-        return select;
-    }
-
     /** Whether the BIOS is on: it was at the last reset and nothing wrote FF50 since. */
     public boolean biosOn() {
         return biosOn;

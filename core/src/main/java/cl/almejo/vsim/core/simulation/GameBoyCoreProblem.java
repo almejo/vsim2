@@ -17,8 +17,6 @@ import java.util.Objects;
 public record GameBoyCoreProblem(String netId, String componentId, Cause cause, int address)
         implements GameBoyPartProblem {
 
-    /** The start of every problem's key. */
-    public static final String PREFIX = GameBoyBlock.CORE.prefix();
     /** An {@code address} that means «none». */
     public static final int NO_ADDRESS = -1;
 

@@ -8,7 +8,7 @@ import java.awt.Graphics2D;
  * ComponentPainter#iconDrawing()}.
  */
 @FunctionalInterface
-interface IconDrawing {
+public interface IconDrawing {
 
     /** The side of the square an icon is drawn on, in units. */
     double SIZE = 24;

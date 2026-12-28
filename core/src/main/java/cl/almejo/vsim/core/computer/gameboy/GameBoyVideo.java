@@ -89,11 +89,6 @@ public final class GameBoyVideo {
         return modeOf(registers.has(LCD_ON), line, cycle);
     }
 
-    /** LY: the line the video is on. */
-    public int line() {
-        return line;
-    }
-
     /** Whether the processor's access to {@code address}, one of the video's, is blocked now. */
     public boolean blocks(int address) {
         requireOwned(address);

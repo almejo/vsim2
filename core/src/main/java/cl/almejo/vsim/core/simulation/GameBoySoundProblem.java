@@ -15,9 +15,6 @@ import java.util.Objects;
 public record GameBoySoundProblem(String netId, String componentId, Cause cause)
         implements GameBoyPartProblem {
 
-    /** The start of every problem's key. */
-    public static final String PREFIX = GameBoyBlock.SOUND.prefix();
-
     /** Which input is not a 0 or a 1. */
     public enum Cause {
         /** CLK is driven Z or in conflict, so there is no edge. */

@@ -34,7 +34,6 @@ final class GameBoyCoreHighRamPanel extends JPanel {
     /** The names of the parts, for tests. */
     static final String GRID_NAME = "gameBoyCore.highRam.grid";
     static final String HEADER_NAME = "gameBoyCore.highRam.header";
-    static final String ENABLE_NAME = GameBoyInterruptEnableLines.TITLE_NAME;
 
     private static final int REFRESH_MILLISECONDS = 200;
     private static final int BYTES_PER_ROW = 8;

@@ -27,6 +27,8 @@ public final class ComponentIcon implements Icon {
     private final ColorScheme scheme;
     private final int size;
     private final Map<String, Object> parameters;
+    /** The painter's own drawing as an icon, when it has one; else the whole part is shrunk. */
+    private final Optional<VectorIcon> drawn;
 
     /** An icon {@code size} pixels wide before UI scaling. */
     public ComponentIcon(ComponentType type, ComponentPainter painter, ColorScheme scheme, int size) {
@@ -41,6 +43,7 @@ public final class ComponentIcon implements Icon {
         this.scheme = scheme;
         this.size = size;
         this.parameters = Map.copyOf(parameters);
+        this.drawn = painter.iconDrawing().map(drawing -> new DrawnIcon(drawing, scheme, size));
     }
 
     public ColorScheme scheme() {
@@ -51,14 +54,12 @@ public final class ComponentIcon implements Icon {
     public void paintIcon(java.awt.Component owner, Graphics graphics, int x, int y) {
         Graphics2D local = (Graphics2D) graphics.create();
         try {
-            local.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int side = getIconWidth();
             local.clipRect(x, y, side, side);
-            local.translate(x, y);
-            Optional<IconDrawing> drawing = painter.iconDrawing();
-            if (drawing.isPresent()) {
-                paintDrawing(local, drawing.get(), side);
+            if (drawn.isPresent()) {
+                drawn.get().paintIcon(owner, local, x, y);
             } else {
+                local.translate(x, y);
                 paintPart(local, side);
             }
         } finally {
@@ -66,14 +67,9 @@ public final class ComponentIcon implements Icon {
         }
     }
 
-    private void paintDrawing(Graphics2D graphics, IconDrawing drawing, int side) {
-        graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        graphics.scale(side / IconDrawing.SIZE, side / IconDrawing.SIZE);
-        drawing.paint(graphics, scheme);
-    }
-
     /** The whole part as the canvas draws it, shrunk to fit the square. */
     private void paintPart(Graphics2D graphics, int side) {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         double contentWidth = type.size().width() * UNIT + 2 * PADDING;
         double contentHeight = type.size().height() * UNIT + 2 * PADDING;
         double scale = Math.min(side / contentWidth, side / contentHeight);
@@ -91,5 +87,23 @@ public final class ComponentIcon implements Icon {
     @Override
     public int getIconHeight() {
         return UIScale.scale(size);
+    }
+
+    /** A painter's {@link IconDrawing}, in the colours of the scheme its icon was made with. */
+    private static final class DrawnIcon extends VectorIcon {
+
+        private final IconDrawing drawing;
+        private final ColorScheme scheme;
+
+        DrawnIcon(IconDrawing drawing, ColorScheme scheme, int size) {
+            super(size, IconDrawing.SIZE);
+            this.drawing = drawing;
+            this.scheme = scheme;
+        }
+
+        @Override
+        protected void paintDrawing(java.awt.Component owner, Graphics2D graphics) {
+            drawing.paint(graphics, scheme);
+        }
     }
 }

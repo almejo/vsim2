@@ -40,7 +40,6 @@ final class GameBoyCoreFace {
     static final double BODY_WIDTH = GameBoyCoreTypes.WIDTH * PainterSupport.UNIT;
     /** The height of the body with the registers and without them. */
     static final double FULL_HEIGHT = GameBoyCoreTypes.FULL_HEIGHT * PainterSupport.UNIT;
-    static final double COMPACT_HEIGHT = GameBoyCoreTypes.COMPACT_HEIGHT * PainterSupport.UNIT;
     /** The room the pins' names take along the top and the bottom edge of a stacked face (two lines of names). */
     static final double LABEL_STRIP = 26;
     /** A face narrower than this stacks its panels. */

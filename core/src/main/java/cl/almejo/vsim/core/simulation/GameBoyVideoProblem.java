@@ -16,9 +16,6 @@ import java.util.Objects;
 public record GameBoyVideoProblem(String netId, String componentId, Cause cause, int address)
         implements GameBoyPartProblem {
 
-    /** The start of every problem's key. */
-    public static final String PREFIX = GameBoyBlock.VIDEO.prefix();
-
     /** What happened. */
     public enum Cause {
         /** The processor read (FF) or wrote (lost) the VRAM in mode 3, or the OAM in modes 2 and 3 or during DMA. */

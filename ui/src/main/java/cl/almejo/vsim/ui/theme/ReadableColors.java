@@ -12,6 +12,8 @@ public final class ReadableColors {
 
     /** WCAG AA's minimum contrast for normal text (1.4.3). */
     public static final double MINIMUM_TEXT_CONTRAST = 4.5;
+    /** WCAG's minimum contrast for a graphical object, such as an icon (1.4.11). */
+    public static final double MINIMUM_GRAPHIC_CONTRAST = 3;
     /**
      * The contrast a small, faded text aims at where it is worked out from other colours (a machine's arrow
      * conditions, its unlit Moore/Mealy chip, its links, the place bar): clear of {@link #MINIMUM_TEXT_CONTRAST},

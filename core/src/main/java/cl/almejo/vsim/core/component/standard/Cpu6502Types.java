@@ -20,10 +20,6 @@ public final class Cpu6502Types {
 
     /** «Todos los pines»: SOB, BE, VPB and MLB too. */
     public static final String ALL_PINS = "all-pins";
-    /** The width of the part and its height with and without the registers, in grid units. */
-    public static final int WIDTH = Cpu6502Pinout.WIDTH;
-    public static final int FULL_HEIGHT = Cpu6502Pinout.FULL_HEIGHT;
-    public static final int COMPACT_HEIGHT = Cpu6502Pinout.COMPACT_HEIGHT;
 
     private static final String GROUP_APPEARANCE = "appearance";
     private static final List<ParameterSpec> PARAMETERS = List.of(

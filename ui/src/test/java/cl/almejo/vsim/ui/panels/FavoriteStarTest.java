@@ -27,7 +27,7 @@ class FavoriteStarTest {
                         .isEqualTo(UIManager.getColor("Label.disabledForeground"));
                 assertThat(filled.getRed()).as("warm").isGreaterThan(filled.getBlue() + 100);
                 assertThat(ReadableColors.contrast(filled, background)).as(lookAndFeel.getName())
-                        .isGreaterThanOrEqualTo(FavoriteStar.MINIMUM_CONTRAST);
+                        .isGreaterThanOrEqualTo(ReadableColors.MINIMUM_GRAPHIC_CONTRAST);
             }
         } finally {
             UIManager.setLookAndFeel(previous);

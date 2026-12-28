@@ -14,9 +14,6 @@ import java.util.Objects;
 public record GameBoyCartridgeProblem(String netId, String componentId, Cause cause)
         implements GameBoyPartProblem {
 
-    /** The start of every problem's key. */
-    public static final String PREFIX = GameBoyBlock.CARTRIDGE.prefix();
-
     /** What is wrong. */
     public enum Cause {
         /** CLK is driven Z or in conflict, so there is no edge. */
