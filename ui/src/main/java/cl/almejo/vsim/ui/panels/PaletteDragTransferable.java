@@ -14,7 +14,7 @@ import java.util.Optional;
 public final class PaletteDragTransferable extends TaggedFragmentTransferable<String> {
 
     /** JVM-local flavor whose data is the type id (a {@link String}); only this application's windows read it. */
-    public static final DataFlavor TYPE_FLAVOR = typeFlavor();
+    public static final DataFlavor TYPE_FLAVOR = localFlavor(String.class, "VSim palette type");
 
     public PaletteDragTransferable(String fragmentJson, String typeId) {
         super(fragmentJson, TYPE_FLAVOR, typeId);
@@ -23,10 +23,5 @@ public final class PaletteDragTransferable extends TaggedFragmentTransferable<St
     /** The id of the palette type {@code transferable} was dragged from; empty when it did not come from there. */
     public static Optional<String> typeIdOf(Transferable transferable) {
         return tagOf(transferable, TYPE_FLAVOR, String.class);
-    }
-
-    private static DataFlavor typeFlavor() {
-        return new DataFlavor(DataFlavor.javaJVMLocalObjectMimeType + ";class=java.lang.String",
-                "VSim palette type");
     }
 }

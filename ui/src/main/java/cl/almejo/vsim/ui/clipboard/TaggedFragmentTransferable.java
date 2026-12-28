@@ -4,7 +4,9 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.io.IOException;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * A fragment (VSim flavor and plain text, like {@link FragmentTransferable}) plus one tag under a flavor of its own:
@@ -12,23 +14,36 @@ import java.util.Optional;
  *
  * @param <T> what the tag says, such as where a canvas drag started
  */
-public class TaggedFragmentTransferable<T> implements Transferable {
+public abstract class TaggedFragmentTransferable<T> implements Transferable {
 
     private final FragmentTransferable fragment;
     private final DataFlavor tagFlavor;
     private final T tag;
 
-    public TaggedFragmentTransferable(String fragmentJson, DataFlavor tagFlavor, T tag) {
+    protected TaggedFragmentTransferable(String fragmentJson, DataFlavor tagFlavor, T tag) {
         this.fragment = new FragmentTransferable(fragmentJson);
-        this.tagFlavor = tagFlavor;
-        this.tag = tag;
+        this.tagFlavor = Objects.requireNonNull(tagFlavor, "tagFlavor");
+        this.tag = Objects.requireNonNull(tag, "tag");
+    }
+
+    /**
+     * A flavor called {@code name} whose data is an object of {@code type}, handed over inside this Java machine only:
+     * only windows of this application can read it.
+     */
+    protected static DataFlavor localFlavor(Class<?> type, String name) {
+        try {
+            return new DataFlavor(DataFlavor.javaJVMLocalObjectMimeType + ";class=" + type.getName(), name,
+                    type.getClassLoader());
+        } catch (ClassNotFoundException exception) {
+            throw new IllegalStateException(type.getName() + " must be loadable", exception);
+        }
     }
 
     /**
      * The tag {@code transferable} carries under {@code tagFlavor}; empty when it has none, when it is not a
      * {@code type} or when it cannot be read yet.
      */
-    public static <T> Optional<T> tagOf(Transferable transferable, DataFlavor tagFlavor, Class<T> type) {
+    protected static <T> Optional<T> tagOf(Transferable transferable, DataFlavor tagFlavor, Class<T> type) {
         if (transferable == null || !transferable.isDataFlavorSupported(tagFlavor)) {
             return Optional.empty();
         }
@@ -43,7 +58,8 @@ public class TaggedFragmentTransferable<T> implements Transferable {
 
     @Override
     public DataFlavor[] getTransferDataFlavors() {
-        return new DataFlavor[]{tagFlavor, FragmentTransferable.FRAGMENT_FLAVOR, DataFlavor.stringFlavor};
+        return Stream.concat(Stream.of(tagFlavor), Stream.of(fragment.getTransferDataFlavors()))
+                .toArray(DataFlavor[]::new);
     }
 
     @Override

@@ -12,7 +12,7 @@ import java.util.Optional;
  */
 final class CanvasDragTransferable extends TaggedFragmentTransferable<DragOrigin> {
 
-    static final DataFlavor ORIGIN_FLAVOR = originFlavor();
+    static final DataFlavor ORIGIN_FLAVOR = localFlavor(DragOrigin.class, "VSim drag origin");
 
     CanvasDragTransferable(String fragmentJson, DragOrigin origin) {
         super(fragmentJson, ORIGIN_FLAVOR, origin);
@@ -21,14 +21,5 @@ final class CanvasDragTransferable extends TaggedFragmentTransferable<DragOrigin
     /** The origin carried by {@code transferable}; empty when it has none or it cannot be read yet. */
     static Optional<DragOrigin> originOf(Transferable transferable) {
         return tagOf(transferable, ORIGIN_FLAVOR, DragOrigin.class);
-    }
-
-    private static DataFlavor originFlavor() {
-        try {
-            return new DataFlavor(DataFlavor.javaJVMLocalObjectMimeType + ";class=" + DragOrigin.class.getName(),
-                    "VSim drag origin", DragOrigin.class.getClassLoader());
-        } catch (ClassNotFoundException exception) {
-            throw new IllegalStateException("DragOrigin must be loadable", exception);
-        }
     }
 }
