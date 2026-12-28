@@ -13,13 +13,12 @@ import java.awt.geom.Path2D;
 /**
  * The favourites star, drawn as a vector shape (no font glyph): an outline in the theme's disabled text colour for
  * «mark this», filled in a warm amber for a favourite, and in the selection's text colour on a selected row. The
+ * filled star keeps {@link ReadableColors#MINIMUM_GRAPHIC_CONTRAST} on the tree's background. The
  * colours are read from the current theme at paint time, never cached.
  */
 final class FavoriteStar extends VectorIcon {
 
     private static final int SIZE = 18;
-    /** WCAG's minimum contrast for a graphical object (1.4.11): the filled star on the tree's background. */
-    static final double MINIMUM_CONTRAST = 3;
     /** 3.5:1 on white; a brighter yellow would vanish on a light theme. */
     private static final Color LIGHT_FILLED = new Color(0xB77E00);
     /** Over 5:1 on FlatLaf Dark's tree. */
