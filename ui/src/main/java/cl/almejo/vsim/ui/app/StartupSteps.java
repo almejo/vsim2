@@ -26,14 +26,20 @@ final class StartupSteps {
     }
 
     /**
-     * Runs {@code openings} and then, even if it threw (the exception is rethrown afterwards), {@link #finish}.
+     * Runs {@code openings} and then, even if it threw (the exception is rethrown afterwards), {@link #finish} and
+     * {@code tellProblems}: what could not open is told last, when there is a window for the message to sit over (a
+     * message without one stays behind other programs and out of the taskbar, and VSim seems not to start).
      */
     static void run(Runnable openings, BooleanSupplier hasWindows, Runnable newDocument, Runnable importComponents,
-                    Runnable startAutosave) {
+                    Runnable startAutosave, Runnable tellProblems) {
         try {
             openings.run();
         } finally {
-            finish(hasWindows, newDocument, importComponents, startAutosave);
+            try {
+                finish(hasWindows, newDocument, importComponents, startAutosave);
+            } finally {
+                guarded("tell what did not open", tellProblems);
+            }
         }
     }
 

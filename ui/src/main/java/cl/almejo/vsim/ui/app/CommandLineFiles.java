@@ -1,9 +1,11 @@
 package cl.almejo.vsim.ui.app;
 
+import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The command line's arguments as files. An argument that is not a valid path on this system (characters Windows
@@ -11,6 +13,16 @@ import java.util.List;
  * never stops the start.
  */
 record CommandLineFiles(List<Path> files, List<String> unusable) {
+
+    /** The files to open: all but the ones that are not there. */
+    List<Path> existing() {
+        return files.stream().filter(file -> !Files.notExists(file)).toList();
+    }
+
+    /** What names no file: the paths that are not there and the {@link #unusable()} arguments, as typed. */
+    List<String> missing() {
+        return Stream.concat(files.stream().filter(Files::notExists).map(Path::toString), unusable.stream()).toList();
+    }
 
     static CommandLineFiles parse(String[] arguments) {
         List<Path> files = new ArrayList<>();

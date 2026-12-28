@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.JComponent;
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import java.awt.Desktop;
 import java.awt.GraphicsEnvironment;
@@ -44,33 +43,25 @@ public final class Main {
         JComponent.setDefaultLocale(Messages.locale());
         Optional<StartupSplash> splash = StartupSplash.show(VsimVersion.current(), Messages.text("splash.loading"));
         CommandLineFiles commandLine = CommandLineFiles.parse(arguments);
-        List<Path> files = commandLine.files();
         // M6-D5: asked here, on the main thread, so the EDT never waits up to 2 s for the system's answer.
         ThemeManager.askSystemBeforeStart(preferences);
         // Installed now: macOS may send the open-file event before the Application exists; it waits in `incoming`.
         SystemOpenFiles incoming = new SystemOpenFiles();
         installOpenFileHandler(incoming);
         splash.ifPresent(StartupSplash::awaitFirstPaint);
-        SwingUtilities.invokeLater(() -> startApplication(preferences, incoming, splash, files, commandLine));
+        SwingUtilities.invokeLater(() -> startApplication(preferences, incoming, splash, commandLine));
     }
 
-    /** On the EDT: builds the application, installs the system handlers and opens {@code files}. */
+    /** On the EDT: builds the application, installs the system handlers and opens the files of {@code commandLine}. */
     private static void startApplication(AppPreferences preferences, SystemOpenFiles incoming,
-                                         Optional<StartupSplash> splash, List<Path> files,
-                                         CommandLineFiles commandLine) {
+                                         Optional<StartupSplash> splash, CommandLineFiles commandLine) {
         Application application = new Application(preferences);
         application.setSystemOpenFiles(incoming);
         installQuitHandler(application);
         installPreferencesHandler(application);
         installAboutHandler();
         installDockIcon();
-        application.start(files, () -> splash.ifPresent(StartupSplash::awaitMinimumTime));
-        if (!commandLine.unusable().isEmpty()) {
-            // The same message as any file that does not open; the start goes on behind it.
-            JOptionPane.showMessageDialog(null,
-                    Messages.format("session.missing", String.join(", ", commandLine.unusable())),
-                    Messages.text("startup.arguments.title"), JOptionPane.WARNING_MESSAGE);
-        }
+        application.start(commandLine, () -> splash.ifPresent(StartupSplash::awaitMinimumTime));
     }
 
     /** macOS Cmd+Q: ask to save modified documents instead of quitting at once. No-op elsewhere. */

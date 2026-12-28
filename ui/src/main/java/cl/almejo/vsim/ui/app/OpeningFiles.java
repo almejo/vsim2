@@ -8,14 +8,13 @@ import org.slf4j.LoggerFactory;
 
 import java.awt.Component;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Reads the circuit files the user asks for and, when one cannot be read, tells the user why ({@link FileProblem})
- * through the {@link FileProblemDialog} seam, besides logging it. Inside {@link #collecting} the problems wait and are
- * shown as one message at the end (the start, with a session of several files or several on the command line).
+ * through the {@link FileProblemDialog} seam, besides logging it. Inside {@link #collecting} the problems go to
+ * who asked instead (the start, which tells them all in one {@link UnopenedFiles} once a window is open).
  */
 final class OpeningFiles {
 
@@ -23,8 +22,8 @@ final class OpeningFiles {
 
     private final ComponentTypeRegistry registry;
     private final FileProblemDialog dialog;
-    /** Non-null while collecting. */
-    private List<FileProblem> collected;
+    /** Who keeps the problems while {@link #collecting}; empty otherwise. */
+    private Optional<Consumer<FileProblem>> collector = Optional.empty();
 
     OpeningFiles(ComponentTypeRegistry registry, FileProblemDialog dialog) {
         this.registry = registry;
@@ -43,40 +42,22 @@ final class OpeningFiles {
         }
     }
 
-    /** Logs and tells the user (or keeps for the end of {@link #collecting}) why {@code file} did not open. */
+    /** Logs and tells the user (or, inside {@link #collecting}, hands over) why {@code file} did not open. */
     void report(Path file, CircuitFormatException exception, Component requester) {
         LOGGER.warn("Could not open {}", file, exception);
         FileProblem problem = FileProblem.of(file, exception);
-        if (collected != null) {
-            collected.add(problem);
-        } else {
-            dialog.show(requester, Messages.text("fileproblem.title"), problem.message(), problem.details());
-        }
+        collector.ifPresentOrElse(keeper -> keeper.accept(problem), () -> dialog.show(requester,
+                Messages.text("fileproblem.title"), problem.message(), problem.details()));
     }
 
-    /** Runs {@code openings}; the problems met meanwhile come out as one message, even if it throws. */
-    void collecting(Runnable openings) {
-        List<FileProblem> previous = collected;
-        List<FileProblem> mine = new ArrayList<>();
-        collected = mine;
+    /** Runs {@code openings}; the problems met meanwhile go to {@code keeper} instead of a dialog each. */
+    void collecting(Consumer<FileProblem> keeper, Runnable openings) {
+        Optional<Consumer<FileProblem>> previous = collector;
+        collector = Optional.of(keeper);
         try {
             openings.run();
         } finally {
-            collected = previous;
-            showCollected(mine);
+            collector = previous;
         }
-    }
-
-    private void showCollected(List<FileProblem> problems) {
-        if (problems.isEmpty()) {
-            return;
-        }
-        if (problems.size() == 1) {
-            dialog.show(null, Messages.text("fileproblem.title"), problems.get(0).message(), problems.get(0).details());
-            return;
-        }
-        dialog.show(null, Messages.text("fileproblem.title.many"),
-                String.join("\n\n", problems.stream().map(FileProblem::message).toList()),
-                String.join("\n\n", problems.stream().map(FileProblem::details).toList()));
     }
 }

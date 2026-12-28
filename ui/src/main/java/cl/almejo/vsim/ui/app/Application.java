@@ -142,7 +142,6 @@ import cl.almejo.vsim.ui.window.panes.SplitViewsExtension;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import java.awt.Frame;
 import java.awt.GraphicsDevice;
@@ -181,7 +180,9 @@ public final class Application {
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
     /** Every way of opening a circuit file goes through it, so a file that cannot be read is explained to the user. */
-    private final OpeningFiles openingFiles = new OpeningFiles(registry, new SwingFileProblemDialog());
+    private final OpeningFiles openingFiles;
+    /** What the start could not open, told once a window is open. */
+    private final UnopenedFiles unopenedFiles;
     private final AppPreferences preferences;
     private final Appearance appearance = new Appearance(ColorScheme.LIGHT);
     private final ComponentLibrary library = new ComponentLibrary();
@@ -193,7 +194,7 @@ public final class Application {
     /** The windows in «Modo presentación» now; set once the theme manager exists. */
     private final PresentingWindows<CircuitWindow> presentingWindows;
     private SystemOpenFiles systemOpenFiles = new SystemOpenFiles();
-    /** Keeps «Qué hay de nuevo» and the tip of the day back while the start asks about recovery copies. */
+    /** Keeps «Qué hay de nuevo» and the tip of the day back until the start has asked and told what it must. */
     private final StartupHold startHold = new StartupHold();
     private final RecentFiles recentFiles;
     private final SessionStore sessionStore;
@@ -231,6 +232,9 @@ public final class Application {
         ApplicationWindows applicationWindows = new ApplicationWindows();
         // Where each document's print sheets are anchored while some view shows them; one for the whole application.
         SheetAnchors sheetAnchors = new SheetAnchors();
+        FileProblemDialog fileProblemDialog = new SwingFileProblemDialog();
+        this.openingFiles = new OpeningFiles(registry, fileProblemDialog);
+        this.unopenedFiles = new UnopenedFiles(fileProblemDialog);
         this.preferences = preferences;
         this.circuitFolder = new LastFolder(preferences, FileKind.CIRCUITS);
         this.background = BackgroundCircuits.of(preferences, windows, SwingUtilities::invokeLater);
@@ -495,29 +499,23 @@ public final class Application {
     /**
      * M6-B order at start: recovery dialog → last session (a recovered copy replaces its file) → command line. The
      * recovery folder is scanned off the EDT (it reads every copy); the dialog and the windows come on the EDT.
-     */
-    public void start(List<Path> files) {
-        start(files, () -> { });
-    }
-
-    /**
-     * Starts and runs {@code beforeWindows} on the recovery-scan thread, off the EDT, before the first window opens
+     * {@code beforeWindows} runs on the recovery-scan thread, off the EDT, before the first window opens
      * (the splash's minimum time, {@link StartupSplash}).
      */
-    public void start(List<Path> files, Runnable beforeWindows) {
+    void start(CommandLineFiles commandLine, Runnable beforeWindows) {
         themeManager.start();
         textFontManager.start();
         libraryService.start(); // spec §5.6: read the library before the first palette is shown
         aiServer.startAtLaunch(System.err);
         // Not a daemon: it keeps the JVM alive until the EDT has the rest of the start queued.
-        Thread scan = new Thread(() -> scanThenFinishStart(files, beforeWindows), "vsim-recovery-scan");
+        Thread scan = new Thread(() -> scanThenFinishStart(commandLine, beforeWindows), "vsim-recovery-scan");
         scan.start();
     }
 
     /**
      * On the scan thread: looks for recovery copies and runs {@code beforeWindows}, then hands the start to the EDT.
      */
-    private void scanThenFinishStart(List<Path> files, Runnable beforeWindows) {
+    private void scanThenFinishStart(CommandLineFiles commandLine, Runnable beforeWindows) {
         Optional<RecoveryChoices<RecoveryCopy>> choices = Optional.empty();
         try {
             choices = scanRecoveryCopies();
@@ -525,7 +523,7 @@ public final class Application {
         } finally {
             // Even after an Error on this thread the application starts, then without a recovery offer.
             Optional<RecoveryChoices<RecoveryCopy>> offered = choices;
-            SwingUtilities.invokeLater(() -> finishStart(files, offered));
+            SwingUtilities.invokeLater(() -> finishStart(commandLine, offered));
         }
     }
 
@@ -541,29 +539,39 @@ public final class Application {
      * The EDT half of the start. Each opening is guarded, and whatever fails the start ends with at least one window
      * and autosave running ({@link StartupSteps}).
      */
-    private void finishStart(List<Path> files, Optional<RecoveryChoices<RecoveryCopy>> choices) {
-        noteOpenedFiles(files);
+    private void finishStart(CommandLineFiles commandLine, Optional<RecoveryChoices<RecoveryCopy>> choices) {
+        noteOpenedFiles(commandLine.files());
+        List<Path> files = commandLine.existing();
+        unopenedFiles.missingFromCommandLine(commandLine.missing());
         List<Path> components = files.stream().filter(LibraryDirectory::isComponentFile).toList();
         List<Path> circuits = files.stream().filter(file -> !components.contains(file)).toList();
         List<RecoveryCopy> reopened = new ArrayList<>();
         // With a question to ask, an empty window of VSim opens first so the question sits over it (a parentless
         // dialog hangs on Swing's hidden frame: no taskbar entry, unreachable in GNOME); it goes once other things
-        // open. The start's popups (bubbles, tip) wait for the question and the documents, then show over the final
-        // window.
-        choices.ifPresent(offered -> startHold.hold());
+        // open. The start's popups (bubbles, tip) wait for the question, the documents and the notice of what did
+        // not open, then show over the final window.
+        startHold.hold();
         Optional<StandIn> standIn = choices.flatMap(offered -> openStandIn());
         // The first document that needs a window of its own takes the stand-in's place; null once it did.
         AtomicReference<StandIn> unused = new AtomicReference<>(standIn.orElse(null));
-        // The files that do not open at the start (session, recovered copies, command line) get one message together.
-        StartupSteps.run(() -> openingFiles.collecting(
+        // The files that do not open at the start (session, recovered copies, command line) get one message, last.
+        StartupSteps.run(() -> openingFiles.collecting(unopenedFiles::unreadable,
                         () -> openStartupFiles(choices, standIn, unused, circuits, reopened)),
-                () -> !windows.isEmpty(), this::newDocument, () -> importComponentFiles(components), () -> {
-            startAutosave(reopened);
-            // After this event, which closes the stand-in and settles the windows; always, whatever failed above.
-            SwingUtilities.invokeLater(startHold::release);
-        });
+                () -> !windows.isEmpty(), this::newDocument, () -> importComponentFiles(components),
+                () -> startAutosave(reopened),
+                // After this event, which closes the stand-in and settles the windows; always, whatever failed above.
+                () -> SwingUtilities.invokeLater(this::tellProblemsThenRelease));
         // Files the system sent while the start was running (macOS open-file events) open now, after the start's own.
         systemOpenFiles.attach(this::openFromSystem);
+    }
+
+    /** Over the window the user sees, so the message is never lost behind other programs; then the popups' turn. */
+    private void tellProblemsThenRelease() {
+        try {
+            unopenedFiles.showOver(windows.active());
+        } finally {
+            startHold.release();
+        }
     }
 
     /**
@@ -599,10 +607,7 @@ public final class Application {
         List<Map.Entry<RecoveryCopy, OpenDocument>> testsToResume = List.copyOf(recoveredDocuments.entrySet());
         startHold.whenReleased(() -> StartupSteps.openEach(testsToResume,
                 entry -> resumeRecoveredTests(entry.getKey(), entry.getValue())));
-        if (!notOpened.isEmpty()) {
-            JOptionPane.showMessageDialog(null, Messages.format("session.missing", String.join(", ", notOpened)),
-                    Messages.text("session.missing.title"), JOptionPane.WARNING_MESSAGE);
-        }
+        unopenedFiles.missingFromSession(notOpened);
         // Through the already-open check (a session file is only focused, never opened twice), as new groups of
         // the active window (the last restored one); one file each so a failure skips only that one.
         StartupSteps.openEach(plan.commandLineFiles(), file -> openPaths(List.of(file), null));

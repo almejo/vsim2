@@ -90,7 +90,7 @@ final class StartupNotices {
     }
 
     /**
-     * @param hold what keeps the notices back while the start asks its recovery question ({@link #whenStartIsFree})
+     * @param hold what keeps the notices back until the start is done ({@link #whenStartIsFree})
      */
     StartupNotices(AppPreferences preferences, String runningVersion, Predicate<String> hasNews, NewsRule rule,
                    TipRule tipRule, Supplier<LocalDate> today, StartupHold hold) {
@@ -116,8 +116,9 @@ final class StartupNotices {
     }
 
     /**
-     * {@code action} (a window asking what it may show) runs now, or once the start's recovery question is answered
-     * and its documents are open, so a window that closes meanwhile (the stand-in) never claims anything.
+     * {@code action} (a window asking what it may show) runs now, or once the start's recovery question is answered,
+     * its documents are open and the message of what did not open is closed, so a window that
+     * closes meanwhile (the stand-in) never claims anything.
      */
     void whenStartIsFree(Runnable action) {
         hold.whenReleased(action);

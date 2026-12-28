@@ -138,34 +138,28 @@ class OpeningFilesTest {
     }
 
     @Test
-    void severalBadFilesWhileCollectingGiveOneMessage() throws IOException {
+    void whileCollectingTheProblemsAreKeptAndNothingIsShown() throws IOException {
         Path first = write("uno.vsim", "no soy nada");
         Path second = write("dos.vsim",
                 "{\"format\":\"vsim2\",\"savedWith\":\"9.9\",\"formatVersion\":99,\"kind\":\"circuit\"}");
-        opening.collecting(() -> {
+        List<FileProblem> kept = new ArrayList<>();
+        opening.collecting(kept::add, () -> {
             opening.read(first, null);
             opening.read(second, null);
-            assertThat(shown).isEmpty();
-        });
-        assertThat(shown).singleElement().satisfies(one -> {
-            assertThat(one.message()).contains("uno.vsim").contains("dos.vsim");
-            assertThat(one.title()).isEqualTo(Messages.text("fileproblem.title.many"));
-        });
-    }
-
-    @Test
-    void oneBadFileWhileCollectingKeepsTheSingleTitle() throws IOException {
-        Path file = write("uno.vsim", "no soy nada");
-        opening.collecting(() -> opening.read(file, null));
-        assertThat(shown).singleElement().satisfies(one ->
-                assertThat(one.title()).isEqualTo(Messages.text("fileproblem.title")));
-    }
-
-    @Test
-    void nothingIsShownWhenCollectingFindsNoProblem() {
-        opening.collecting(() -> {
         });
         assertThat(shown).isEmpty();
+        assertThat(kept).extracting(FileProblem::message).satisfiesExactly(
+                message -> assertThat(message).contains("uno.vsim"),
+                message -> assertThat(message).contains("dos.vsim"));
+    }
+
+    @Test
+    void afterCollectingAProblemIsShownAtOnceAgain() throws IOException {
+        Path file = write("uno.vsim", "no soy nada");
+        opening.collecting(problem -> { }, () -> { });
+        opening.read(file, null);
+        assertThat(shown).singleElement().satisfies(one ->
+                assertThat(one.title()).isEqualTo(Messages.text("fileproblem.title")));
     }
 
     @Test

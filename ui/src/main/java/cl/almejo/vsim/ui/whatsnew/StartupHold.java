@@ -9,8 +9,9 @@ import java.util.Objects;
 
 /**
  * Keeps the start's popups (the bubbles of «Qué hay de nuevo», the tip of the day) back while the start asks its own
- * question (the recovery of copies) and opens its documents: they must not compete with it, nor show over a window
- * that is about to close. Never held, it changes nothing. EDT only.
+ * question (the recovery of copies), opens its documents and tells what did not open: they must not compete with those
+ * dialogs, nor show over a window that is about to close. Every start holds, until the last of them is closed.
+ * Never held, it changes nothing. EDT only.
  */
 public final class StartupHold {
 

@@ -63,13 +63,13 @@ class StartupStepsTest {
             StartupSteps.run(() -> {
                 throw new IllegalStateException("plan failed");
             }, () -> !windows.isEmpty(), () -> windows.add("empty document"), () -> events.add("components"),
-                    () -> events.add("autosave"));
+                    () -> events.add("autosave"), () -> events.add("notice"));
         } catch (IllegalStateException expected) {
             events.add("rethrown");
         }
 
         assertThat(windows).containsExactly("empty document");
-        assertThat(events).containsExactly("components", "autosave", "rethrown");
+        assertThat(events).containsExactly("components", "autosave", "notice", "rethrown");
     }
 
     @Test
