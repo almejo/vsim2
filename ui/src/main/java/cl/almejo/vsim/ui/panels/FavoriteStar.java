@@ -13,8 +13,8 @@ import java.awt.geom.Path2D;
 /**
  * The favourites star, drawn as a vector shape (no font glyph): an outline in the theme's disabled text colour for
  * «mark this», filled in a warm amber for a favourite, and in the selection's text colour on a selected row. The
- * filled star keeps {@link ReadableColors#MINIMUM_GRAPHIC_CONTRAST} on the tree's background. The
- * colours are read from the current theme at paint time, never cached.
+ * filled star keeps {@link ReadableColors#MINIMUM_GRAPHIC_CONTRAST} on the tree's background. The colours are read
+ * from the current theme at paint time, never cached.
  */
 final class FavoriteStar extends VectorIcon {
 

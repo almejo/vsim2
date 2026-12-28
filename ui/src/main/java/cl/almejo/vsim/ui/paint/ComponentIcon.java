@@ -2,7 +2,6 @@ package cl.almejo.vsim.ui.paint;
 
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.VisibleState;
-import com.formdev.flatlaf.util.UIScale;
 
 import javax.swing.Icon;
 import java.awt.Graphics;
@@ -81,12 +80,12 @@ public final class ComponentIcon implements Icon {
 
     @Override
     public int getIconWidth() {
-        return UIScale.scale(size);
+        return VectorIcon.scaledSide(size);
     }
 
     @Override
     public int getIconHeight() {
-        return UIScale.scale(size);
+        return getIconWidth();
     }
 
     /** A painter's {@link IconDrawing}, in the colours of the scheme its icon was made with. */

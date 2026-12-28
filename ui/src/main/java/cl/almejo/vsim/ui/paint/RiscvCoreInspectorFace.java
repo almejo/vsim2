@@ -17,7 +17,7 @@ import java.awt.Graphics2D;
 public final class RiscvCoreInspectorFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
-    public enum Meaning {
+    public enum Meaning implements PanelMeaning {
         CHANGED(PanelColor.LIT), READ(PanelColor.READ), WRITE(PanelColor.WRITE), REQUEST(PanelColor.SIGNAL),
         STOPPED(PanelColor.STOPPED);
 
@@ -27,7 +27,7 @@ public final class RiscvCoreInspectorFace {
             this.panelColor = panelColor;
         }
 
-        /** The role of the colour the face draws this meaning with. */
+        @Override
         public PanelColor panelColor() {
             return panelColor;
         }

@@ -22,7 +22,9 @@ final class RiscvCoreRegisters {
     private static final double ROW_STEP = 21;
     private static final double STACKED_ROW_STEP = 20;
     private static final double CELL_HEIGHT = 18;
-    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(5, 5);
+    private static final double LETTER_INSET = 5;
+    private static final double VALUE_INSET = 5;
+    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(LETTER_INSET, VALUE_INSET);
     private static final double BOTTOM = 2;
 
     private RiscvCoreRegisters() {

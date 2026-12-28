@@ -29,7 +29,9 @@ final class RiscvCoreStatePanel {
     private static final double NARROW_CELL_STEP = 24;
     private static final double NARROW_LAMP_ROW = 88;
     private static final double NARROW_LAMP_NAME_ROW = 108;
-    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(5, 6);
+    private static final double LETTER_INSET = 5;
+    private static final double VALUE_INSET = 6;
+    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(LETTER_INSET, VALUE_INSET);
     private static final double CELL_GAP = 6;
 
     /** One lamp: the key of its name, whether it is on and whether the last clock changed it. */

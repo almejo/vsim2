@@ -16,7 +16,7 @@ import java.awt.geom.Rectangle2D;
 public final class Cpu6502InspectorFace {
 
     /** What a colour of the face means; each has a line in the inspector's legend. */
-    public enum Meaning {
+    public enum Meaning implements PanelMeaning {
         CHANGED(PanelColor.LIT), READ(PanelColor.READ), WRITE(PanelColor.WRITE), UNUSED(PanelColor.DIM),
         FLAG(PanelColor.SIGNAL), STOPPED(PanelColor.STOPPED);
 
@@ -26,7 +26,7 @@ public final class Cpu6502InspectorFace {
             this.panelColor = panelColor;
         }
 
-        /** The role of the colour the face draws this meaning with. */
+        @Override
         public PanelColor panelColor() {
             return panelColor;
         }

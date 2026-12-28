@@ -17,7 +17,8 @@ class TaggedFragmentTransferableTest {
 
     @Test
     void offersItsTagBeforeTheFragmentAndItsText() throws UnsupportedFlavorException, IOException {
-        Transferable transferable = new TaggedFragmentTransferable<>("{}", TAG_FLAVOR, "tag");
+        Transferable transferable = new TaggedFragmentTransferable<>("{}", TAG_FLAVOR, "tag") {
+        };
 
         assertThat(transferable.getTransferDataFlavors()).containsExactly(TAG_FLAVOR,
                 FragmentTransferable.FRAGMENT_FLAVOR, DataFlavor.stringFlavor);

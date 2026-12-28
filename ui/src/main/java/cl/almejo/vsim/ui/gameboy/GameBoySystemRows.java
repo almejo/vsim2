@@ -15,7 +15,6 @@ import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
 import cl.almejo.vsim.ui.paint.GameBoySystemInspectorFace;
 import cl.almejo.vsim.ui.paint.GameBoySystemInspectorFace.Meaning;
 import cl.almejo.vsim.ui.paint.GameBoySystemTexts;
-import cl.almejo.vsim.ui.paint.PanelColor;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import cl.almejo.vsim.ui.panels.RefreshWhileShown;
 import net.miginfocom.swing.MigLayout;
@@ -85,9 +84,8 @@ public final class GameBoySystemRows implements PropertiesPanel.ComponentRows {
         rows.addWide(new Details(component.id()));
         rows.addWide(interruptEnable.get());
         rows.addSection(Messages.text("gameBoySystem.inspector.legend"));
-        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
-                meaning -> meaning.panelColor().color(sources.colors()),
-                meaning -> Messages.text(PanelColor.legendKey(LEGEND_KEY, meaning))));
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(), LEGEND_KEY,
+                sources.scheme()));
     }
 
     /** The system's contents with the latest state of the simulation, drawn again while it is on screen. */

@@ -30,9 +30,14 @@ public abstract class VectorIcon implements Icon {
         this.growsWithInterface = growsWithInterface;
     }
 
+    /** The side of an icon {@code size} pixels wide at the interface size of now. */
+    static int scaledSide(int size) {
+        return UIScale.scale(size);
+    }
+
     @Override
     public final int getIconWidth() {
-        return growsWithInterface ? UIScale.scale(size) : size;
+        return growsWithInterface ? scaledSide(size) : size;
     }
 
     @Override

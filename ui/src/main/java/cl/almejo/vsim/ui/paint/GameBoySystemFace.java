@@ -6,6 +6,7 @@ import cl.almejo.vsim.core.computer.gameboy.GameBoySystem;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Access;
 import cl.almejo.vsim.core.computer.gameboy.GameBoySystem.Kind;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.paint.GameBoySystemInspectorFace.Meaning;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -176,8 +177,8 @@ final class GameBoySystemFace {
                     PainterSupport.ALIGN_LEFT, false);
             if (registers.lastAcknowledged() == bit) {
                 PartPanels.text(graphics, Messages.text("gameBoySystem.acknowledged"), ACKNOWLEDGE_COLUMN,
-                        row, PartPanels.SMALL_SIZE, PartPanels.readable(
-                        PartPanels.lit(scheme), scheme), PainterSupport.ALIGN_LEFT, false);
+                        row, PartPanels.SMALL_SIZE, Meaning.ACKNOWLEDGED.panelColor().text(scheme),
+                        PainterSupport.ALIGN_LEFT, false);
             }
         }
     }
@@ -185,11 +186,12 @@ final class GameBoySystemFace {
     /** A flag's lamp: a glowing disc in the scheme's «1» colour when raised, a dark one when not. */
     static void lamp(Graphics2D graphics, double centerX, double centerY, boolean raised,
                              ColorScheme scheme) {
+        Color flag = Meaning.FLAG.panelColor().color(scheme);
         if (raised) {
-            graphics.setColor(PainterSupport.withAlpha(scheme.wireOne(), LAMP_GLOW_ALPHA));
+            graphics.setColor(PainterSupport.withAlpha(flag, LAMP_GLOW_ALPHA));
             graphics.fill(disc(centerX, centerY, LAMP_GLOW_RADIUS));
         }
-        graphics.setColor(raised ? scheme.wireOne() : scheme.background());
+        graphics.setColor(raised ? flag : scheme.background());
         graphics.fill(disc(centerX, centerY, LAMP_RADIUS));
         graphics.setColor(raised ? scheme.componentStroke() : PartPanels.dim(scheme));
         graphics.setStroke(LAMP_RIM);
@@ -219,17 +221,13 @@ final class GameBoySystemFace {
                 PartPanels.LETTER_SIZE, false, CONTENT_WIDTH - ROW_LEFT);
         for (int index = 0; index < lines.size(); index++) {
             PartPanels.text(graphics, lines.get(index), ROW_LEFT, NOTES_ROW + index * NOTES_STEP,
-                    PartPanels.LETTER_SIZE, PartPanels.stopped(scheme), PainterSupport.ALIGN_LEFT,
+                    PartPanels.LETTER_SIZE, Meaning.PROBLEM.panelColor().color(scheme), PainterSupport.ALIGN_LEFT,
                     false);
         }
     }
 
     /** The colour of the last access: the memories' blue for a read, their orange for a write, plain for none. */
     private static Color accessColor(Access access, ColorScheme scheme) {
-        if (access.kind() == Kind.NONE) {
-            return PartPanels.dim(scheme);
-        }
-        return PartPanels.readable(access.kind() == Kind.READ ? PartPanels.read(scheme)
-                : PartPanels.write(scheme), scheme);
+        return PanelColor.ofAccess(access.kind() == Kind.READ, access.kind() == Kind.WRITE).text(scheme);
     }
 }

@@ -68,7 +68,7 @@ public final class ColorSwatches<T> extends JPanel {
     private static final int RING_MARGIN = RING_GAP + (int) RING_WIDTH;
     private static final int ICON_SIZE = SWATCH_SIZE + 2 * RING_MARGIN;
     /** WCAG's minimum contrast for graphical objects that carry meaning (1.4.11): the ring must reach it. */
-    static final double MINIMUM_RING_CONTRAST = 3.0;
+    static final double MINIMUM_RING_CONTRAST = ReadableColors.MINIMUM_GRAPHIC_CONTRAST;
     /**
      * The ring's blue on a light and on a dark theme. The themes' own accent and link blues miss 3:1 against the
      * pressed swatch on FlatLaf Dark and on macOS light, so the ring has its own pair (checked on all four themes).

@@ -30,7 +30,7 @@ final class NotePalette {
     /** How far (in RGB units) a background must stand from the board to show as a box. */
     static final double MINIMUM_BACKGROUND_DISTANCE = 60;
     /** WCAG's minimum contrast for a graphical object (1.4.11): the quiet line around a box the board hides. */
-    static final double MINIMUM_OUTLINE_CONTRAST = 3.0;
+    static final double MINIMUM_OUTLINE_CONTRAST = ReadableColors.MINIMUM_GRAPHIC_CONTRAST;
     /** A colour that does not read yet moves towards black or white in this many steps, the last one reaching it. */
     private static final int STEPS = 20;
 

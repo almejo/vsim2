@@ -16,7 +16,7 @@ import java.util.Map;
 public final class SwitchPainter implements ComponentPainter {
 
     /** WCAG's graphics contrast: the switch's text is a single small bold character. */
-    private static final double MINIMUM_TEXT_CONTRAST = 3.0;
+    private static final double MINIMUM_TEXT_CONTRAST = ReadableColors.MINIMUM_GRAPHIC_CONTRAST;
 
     /**
      * The digits of a bit cell are smaller than the one-bit switch's: a cell is {@link MultiBitLayout#BIT_PITCH} pixels

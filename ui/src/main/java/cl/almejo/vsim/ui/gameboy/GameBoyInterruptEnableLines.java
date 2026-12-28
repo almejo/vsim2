@@ -20,7 +20,7 @@ import java.util.function.Supplier;
 final class GameBoyInterruptEnableLines {
 
     /** The name of the title, for tests. */
-    static final String TITLE_NAME = "gameBoyCore.highRam.interruptEnable";
+    private static final String TITLE_NAME = "gameBoyCore.highRam.interruptEnable";
 
     private static final int INTERRUPT_LINES = 5;
     private static final int REFRESH_MILLISECONDS = 200;

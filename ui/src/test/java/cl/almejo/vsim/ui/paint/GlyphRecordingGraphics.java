@@ -7,6 +7,7 @@ import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.text.AttributedCharacterIterator;
 import java.util.ArrayList;
@@ -49,9 +50,12 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
     private final List<GlyphRun> glyphRuns;
     private final List<AffineTransform> shapeTransforms;
 
+    private final List<Rectangle2D> roundedFills;
+
     private GlyphRecordingGraphics(Graphics2D delegate, List<GlyphRun> glyphRuns,
-                                   List<AffineTransform> shapeTransforms) {
+                                   List<AffineTransform> shapeTransforms, List<Rectangle2D> roundedFills) {
         super(delegate);
+        this.roundedFills = roundedFills;
         this.glyphRuns = glyphRuns;
         this.shapeTransforms = shapeTransforms;
     }
@@ -59,7 +63,7 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
     /** A recorder painting into a fresh image of {@code width} × {@code height} pixels. */
     static GlyphRecordingGraphics onImage(int width, int height) {
         Graphics2D image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB).createGraphics();
-        return new GlyphRecordingGraphics(image, new ArrayList<>(), new ArrayList<>());
+        return new GlyphRecordingGraphics(image, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
     }
 
     /** Every text drawn so far, by this graphics and every graphics created from it, in drawing order. */
@@ -72,9 +76,14 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
         return List.copyOf(shapeTransforms);
     }
 
+    /** Where every rounded rectangle filled so far sits on screen, in drawing order: the cells and panels. */
+    List<Rectangle2D> roundedFills() {
+        return List.copyOf(roundedFills);
+    }
+
     @Override
     protected Graphics2D wrap(Graphics2D created) {
-        return new GlyphRecordingGraphics(created, glyphRuns, shapeTransforms);
+        return new GlyphRecordingGraphics(created, glyphRuns, shapeTransforms, roundedFills);
     }
 
     private void recordText(String text, double x, double y) {
@@ -124,6 +133,9 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
     @Override
     public void fill(Shape shape) {
         shapeTransforms.add(getTransform());
+        if (shape instanceof RoundRectangle2D) {
+            roundedFills.add(getTransform().createTransformedShape(shape).getBounds2D());
+        }
         super.fill(shape);
     }
 

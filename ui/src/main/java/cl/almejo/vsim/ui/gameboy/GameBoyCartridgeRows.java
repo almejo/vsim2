@@ -20,7 +20,6 @@ import cl.almejo.vsim.ui.paint.GameBoyCartridgeInspectorFace.Meaning;
 import cl.almejo.vsim.ui.paint.GameBoyCartridgeTexts;
 import cl.almejo.vsim.ui.paint.GameBoyCartridgeTexts.RegisterRow;
 import cl.almejo.vsim.ui.paint.GameBoyCoreTexts;
-import cl.almejo.vsim.ui.paint.PanelColor;
 import cl.almejo.vsim.ui.panels.PropertiesPanel;
 import cl.almejo.vsim.ui.window.EditorView;
 import net.miginfocom.swing.MigLayout;
@@ -88,9 +87,8 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
         rows.addSection(Messages.text("gameBoyCartridge.inspector.registers"));
         rows.addWide(new Details(id));
         rows.addSection(Messages.text("gameBoyCartridge.inspector.legend"));
-        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(),
-                meaning -> meaning.panelColor().color(sources.colors()),
-                meaning -> Messages.text(PanelColor.legendKey(LEGEND_KEY, meaning))));
+        rows.addWide(GameBoyLegend.of(LEGEND_NAME, Meaning.values(), LEGEND_KEY,
+                sources.scheme()));
     }
 
     private String fileName(ElementId id) {

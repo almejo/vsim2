@@ -42,7 +42,8 @@ final class GameBoyCoreRegisters {
     private static final double DIVIDER_INSET = 3;
     private static final double LONG_VALUE_GAP = 8;
     private static final double LETTER_INSET = 5;
-    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(LETTER_INSET, 7);
+    private static final double VALUE_INSET = 7;
+    private static final PartPanels.CellInsets INSETS = new PartPanels.CellInsets(LETTER_INSET, VALUE_INSET);
     private static final double LAMP_FIRST = 24;
     private static final double LAMP_STEP = 33;
     private static final double LAMP_ROW = 34;
