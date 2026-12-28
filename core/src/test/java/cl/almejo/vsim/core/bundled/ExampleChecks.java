@@ -20,7 +20,6 @@ import cl.almejo.vsim.core.netlist.PinRef;
 
 import java.awt.Font;
 import java.awt.font.FontRenderContext;
-import java.awt.font.LineMetrics;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,6 +47,12 @@ public final class ExampleChecks {
     private static final double LABEL_GAP = 3 / PIXELS_PER_UNIT;
     /** Fonts differ a little between machines: texts are measured 10 % wider plus this margin on every side. */
     private static final double TEXT_MARGIN = 0.1;
+    /**
+     * The ascent and descent of {@link #FONT} in pixels with DejaVu Sans, the font the examples were laid out with.
+     * Fixed, not asked of the font: each system's adds its own air around the letters, and these checks look for
+     * letters on top of things.
+     */
+    private static final double LINE_HEIGHT = 11.64;
     /** Half the width of a drawn wire, in grid units, for the text checks. */
     private static final double WIRE_HALF_WIDTH = 0.2;
 
@@ -462,9 +467,8 @@ public final class ExampleChecks {
 
     /** One line's height times the number of lines of the text. */
     private static double textHeight(String text) {
-        LineMetrics metrics = FONT.getLineMetrics(" ", RENDER_CONTEXT);
         long lines = Math.max(1, text.lines().count());
-        return lines * (metrics.getAscent() + metrics.getDescent()) / PIXELS_PER_UNIT;
+        return lines * LINE_HEIGHT / PIXELS_PER_UNIT;
     }
 
     private static PinSpec spec(CircuitDocument document, ComponentTypeRegistry registry, PinRef pin) {

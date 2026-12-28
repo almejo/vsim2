@@ -4,6 +4,7 @@ import cl.almejo.vsim.automation.DocumentId;
 import cl.almejo.vsim.automation.TaskInfo;
 import cl.almejo.vsim.automation.edit.TaskStage;
 import cl.almejo.vsim.ui.EditorFixture;
+import cl.almejo.vsim.ui.OnTheSwingThread;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
@@ -12,6 +13,7 @@ import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.swing.AbstractButton;
 import javax.swing.JComponent;
@@ -41,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The floating panel's layout in a real window layout (the user's first look: the header alone on the left, the rest
  * cut off on the right, blank buttons, Next and Stop still there at the end), and moving it by its header.
  */
+@ExtendWith(OnTheSwingThread.class)
 class PresentationPanelLayoutTest {
 
     private static final DocumentId THIS_CIRCUIT = new DocumentId("this");

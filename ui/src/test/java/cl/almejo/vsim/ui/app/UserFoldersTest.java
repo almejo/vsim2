@@ -1,6 +1,7 @@
 package cl.almejo.vsim.ui.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,6 +40,7 @@ class UserFoldersTest {
     @Test
     void linuxAcceptsAnAbsoluteXdgPath() throws Exception {
         Path absolute = Files.createDirectories(home.resolve("absolute"));
+        assumeTrue(absolute.startsWith("/"), "a Linux path; on Windows the folder has a drive");
         userDirs("XDG_DOCUMENTS_DIR=\"" + absolute + "\"\n");
 
         assertThat(UserFolders.documents("Linux", Map.of(), home, () -> null)).isEqualTo(absolute);

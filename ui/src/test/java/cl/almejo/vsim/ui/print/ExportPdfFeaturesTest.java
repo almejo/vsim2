@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.EditorFixture;
 import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.app.OpenDocument;
+import cl.almejo.vsim.ui.app.UserFolders;
 import cl.almejo.vsim.ui.canvas.CircuitCanvas;
 import cl.almejo.vsim.ui.export.ExportIcons;
 import cl.almejo.vsim.ui.export.ExportImageFeatures;
@@ -154,7 +155,7 @@ class ExportPdfFeaturesTest {
     @Test
     void theFileChooserStartsInTheRememberedPdfFolder() {
         UiTestSupport.place(openDocument, StandardComponentTypes.SWITCH, 10, 10, Map.of());
-        assertThat(features.startDirectory()).isEqualTo(Path.of(System.getProperty("user.home")));
+        assertThat(features.startDirectory()).isEqualTo(UserFolders.documents());
         preferences.setPrintDirectory(directory);
         assertThat(features.startDirectory()).isEqualTo(directory.toAbsolutePath());
     }

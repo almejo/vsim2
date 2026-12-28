@@ -116,7 +116,7 @@ class LinkedMemoryWatcherTest {
         watcher.poll();
 
         assertThat(watcher.problem(rom.id())).contains(Messages.format("memory.link.missing",
-                file.toAbsolutePath().toString().replace('\\', '/')));
+                file.toAbsolutePath().toString()));
         assertThat(contentsOf(rom)).isEqualTo(MemoryContents.decode("@0 1"));
         assertThat(problemChanges).isEqualTo(1);
         assertThat(document.latestSnapshot().failure()).isEmpty();

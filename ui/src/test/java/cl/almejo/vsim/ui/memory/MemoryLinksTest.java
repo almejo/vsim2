@@ -209,12 +209,12 @@ class MemoryLinksTest {
 
         links.link(view(body, AppPreferences.inMemory()), new ElementId("c1"));
 
-        assertThat(MemoryLinkPaths.linkOf(innerRom(document))).isEqualTo(file.toString());
+        assertThat(Path.of(MemoryLinkPaths.linkOf(innerRom(document)))).isEqualTo(file);
         Path circuit = folder.resolve("curso/cpu.vsim");
         document.save(circuit);
         assertThat(Files.readString(circuit)).contains("\"link\" : \"programas/rom.hex\"");
         OpenDocument reopened = track(OpenDocument.open(circuit, StandardComponentTypes.registry()));
-        assertThat(MemoryLinkPaths.linkOf(innerRom(reopened))).isEqualTo(file.toString());
+        assertThat(Path.of(MemoryLinkPaths.linkOf(innerRom(reopened)))).isEqualTo(file);
         assertThat(MemoryContents.decode((String) innerRom(reopened).parameters().get(MemoryTypes.CONTENTS)))
                 .isEqualTo(MemoryContents.empty().with(0, 0x3A));
         assertThat(reopened.isModified()).isFalse();
@@ -233,7 +233,7 @@ class MemoryLinksTest {
 
         Component inside = document.document().definition("memoria").orElseThrow().body().components().stream()
                 .filter(component -> component.id().equals(dropped.id())).findFirst().orElseThrow();
-        assertThat(MemoryLinkPaths.linkOf(inside)).isEqualTo(file.toString());
+        assertThat(Path.of(MemoryLinkPaths.linkOf(inside))).isEqualTo(file);
     }
 
     /** «memoria»: a component with a ROM c1 inside and no pins. */

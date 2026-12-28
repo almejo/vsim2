@@ -237,9 +237,8 @@ public final class ShortcutsTableModel extends AbstractTableModel {
             return true;
         }
         return bindings.strokeFor(entry.id())
-                .map(stroke -> normalized(KeyNames.describe(stroke)).contains(filter)
-                        || normalized(KeyNames.describeInEnglish(stroke)).contains(filter)) // «shift» finds «Mayús»
-                .orElse(false);
+                .map(stroke -> KeyNames.searchTexts(stroke, KeyNames.MAC_NOTATION)).stream().flatMap(List::stream)
+                .anyMatch(text -> normalized(text).contains(filter));
     }
 
     private static String normalized(String text) {

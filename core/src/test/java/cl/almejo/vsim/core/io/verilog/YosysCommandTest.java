@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class YosysCommandTest {
 
@@ -32,14 +33,14 @@ class YosysCommandTest {
         Optional<YosysCommand> found = YosysCommand.findOnPath(
                 name -> available.contains(name) ? Optional.of(Path.of("/bin/" + name)) : Optional.empty());
 
-        assertThat(found).contains(new YosysCommand(List.of("/bin/yosys")));
+        assertThat(found).contains(new YosysCommand(List.of(Path.of("/bin/yosys").toString())));
     }
 
     @Test
     void yowaspYosysIsTheSecondChoiceAndNothingFoundIsEmpty() {
         assertThat(YosysCommand.findOnPath(name -> name.equals("yowasp-yosys")
                 ? Optional.of(Path.of("/x/yowasp-yosys")) : Optional.empty()))
-                .contains(new YosysCommand(List.of("/x/yowasp-yosys")));
+                .contains(new YosysCommand(List.of(Path.of("/x/yowasp-yosys").toString())));
         assertThat(YosysCommand.findOnPath(name -> Optional.empty())).isEmpty();
     }
 
@@ -54,7 +55,8 @@ class YosysCommandTest {
 
     @Test
     void aFileThatIsNotExecutableDoesNotCount() throws IOException {
-        Files.createFile(folder.resolve("yosys")).toFile().setExecutable(false);
+        Path program = Files.createFile(folder.resolve("yosys"));
+        assumeTrue(program.toFile().setExecutable(false), "Windows has no executable permission to take away");
 
         assertThat(YosysCommand.systemPath(List.of(folder), Path.of("/no/home")).apply("yosys")).isEmpty();
     }

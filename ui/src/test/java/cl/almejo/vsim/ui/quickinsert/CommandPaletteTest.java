@@ -9,6 +9,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.tools.CanvasMouseEvent;
 import cl.almejo.vsim.ui.window.EditorView;
 import cl.almejo.vsim.ui.window.MenuId;
@@ -35,6 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** The two tabs of the command palette, its keys, its actions and its notices, without showing a window. */
 class CommandPaletteTest {
+
+    private static final String CONTROL_K = KeyNames.describe(
+            KeyStroke.getKeyStroke(KeyEvent.VK_K, InputEvent.CTRL_DOWN_MASK));
 
     private final List<Runnable> later = new ArrayList<>();
     private final List<String> notices = new ArrayList<>();
@@ -263,7 +267,8 @@ class CommandPaletteTest {
         new KeyBindings(view.services().preferences()).assign("help.findAction", rebound);
         insert();
 
-        assertThat(shown.tabTitles()).containsExactly("Componentes · Insert", "Acciones · Ctrl+Mayús+J");
+        assertThat(shown.tabTitles()).containsExactly("Componentes · Insert",
+                "Acciones · " + KeyNames.describe(rebound));
         press(shown.searchField(), rebound);
         assertThat(shown.tab()).isEqualTo(PaletteTab.ACTIONS);
         assertThat(shown.searchField().getInputMap()
@@ -317,13 +322,15 @@ class CommandPaletteTest {
 
     @Test
     void theEmptyCanvasNamesTheCurrentKeyOfFindAnActionOnEveryPane() {
-        assertThat(view.canvas().emptyHintLines().get(2)).contains("Ctrl+K: ejecutar cualquier acción");
-        new KeyBindings(view.services().preferences()).assign("help.findAction",
-                KeyStroke.getKeyStroke(KeyEvent.VK_J, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK));
+        assertThat(view.canvas().emptyHintLines().get(2)).contains(CONTROL_K + ": ejecutar cualquier acción");
+        KeyStroke rebound = KeyStroke.getKeyStroke(KeyEvent.VK_J,
+                InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+        new KeyBindings(view.services().preferences()).assign("help.findAction", rebound);
         view.canvasPanes().split(Orientation.VERTICAL, 0.5);
 
         assertThat(view.panes()).allSatisfy(pane ->
-                assertThat(pane.emptyHintLines().get(2)).contains("Ctrl+Alt+J: ejecutar cualquier acción"));
+                assertThat(pane.emptyHintLines().get(2)).contains(
+                        KeyNames.describe(rebound) + ": ejecutar cualquier acción"));
         new KeyBindings(view.services().preferences()).clear("help.findAction");
         assertThat(view.canvas().emptyHintLines().get(2)).endsWith("· Ayuda ▸ Buscar una acción…");
     }
@@ -332,6 +339,6 @@ class CommandPaletteTest {
     void disposingLeavesTheEmptyCanvasWithoutTheKey() {
         features.dispose();
 
-        assertThat(view.canvas().emptyHintLines().get(2)).doesNotContain("Ctrl+K");
+        assertThat(view.canvas().emptyHintLines().get(2)).doesNotContain(CONTROL_K);
     }
 }

@@ -62,6 +62,13 @@ class ClippedPaintTest {
     }
 
     @Test
+    void aPieceOfAFreeTextIsAsInTheWhole() {
+        try (SteppedCircuit circuit = SteppedCircuit.of(FarTexts.notes())) {
+            assertEveryPieceIsAsInTheWhole(circuit, FAR_ZOOMS, 400);
+        }
+    }
+
+    @Test
     void aPieceOfATextOutsideAnOwnShapeIsAsInTheWhole() {
         try (SteppedCircuit circuit = SteppedCircuit.of(List.of(FarTexts.ownShape()), FarTexts.ownShapes())) {
             assertEveryPieceIsAsInTheWhole(circuit, FAR_ZOOMS, 400);

@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Executor;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 
@@ -46,10 +47,15 @@ final class TemplateFixture implements AutoCloseable {
     }
 
     TemplateFixture(Path libraryDirectory, OpenDocument openDocument) {
+        this(libraryDirectory, openDocument, Runnable::run);
+    }
+
+    /** What the library's watcher finds is handed to {@code uiExecutor}, as the application hands it to the EDT. */
+    TemplateFixture(Path libraryDirectory, OpenDocument openDocument, Executor uiExecutor) {
         this.preferences = AppPreferences.inMemory();
         preferences.setLibraryDirectory(Optional.of(libraryDirectory));
         this.library = new ComponentLibrary();
-        this.service = new LibraryService(preferences, library, StandardComponentTypes.registry(), Runnable::run);
+        this.service = new LibraryService(preferences, library, StandardComponentTypes.registry(), uiExecutor);
         this.ownsService = true;
         this.openDocument = openDocument;
         this.view = new EditorView(openDocument, services(), NO_WINDOW);

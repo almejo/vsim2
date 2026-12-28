@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.sheets;
 
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.ui.UiTestSupport;
 import org.junit.jupiter.api.Test;
 
 import java.lang.ref.WeakReference;
@@ -13,9 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SheetAnchorsTest {
-
-    /** How many collections the weak-key test asks for before giving up; one is nearly always enough. */
-    private static final int COLLECTION_ATTEMPTS = 50;
 
     private final SheetAnchors anchors = new SheetAnchors();
     private final CircuitDocument document = new CircuitDocument();
@@ -92,10 +90,11 @@ class SheetAnchorsTest {
     void aClosedDocumentDoesNotStayInMemoryForItsAnchor() {
         WeakReference<CircuitDocument> closed = takeOnAThrowawayDocument();
 
-        // the map drops the entry once the collector has queued the cleared key, which can take a few rounds
-        for (int attempt = 0; attempt < COLLECTION_ATTEMPTS && anchors.documentCount() > 0; attempt++) {
+        // the map drops the entry once another thread of the JVM queues the cleared key, a while after collecting
+        UiTestSupport.waitUntil(() -> {
             System.gc();
-        }
+            return anchors.documentCount() == 0;
+        });
 
         assertThat(closed.get()).isNull();
         assertThat(anchors.documentCount()).isZero();

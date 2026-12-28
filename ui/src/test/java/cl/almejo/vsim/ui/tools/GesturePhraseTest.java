@@ -11,10 +11,13 @@ import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.ui.app.AppPreferences;
 import cl.almejo.vsim.ui.i18n.Messages;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.KeyStroke;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** The line the status bar shows while a gesture is under way: what each tool says, and when it says nothing. */
 class GesturePhraseTest {
+
+    private static final String ROTATES = "R / " + key(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK) + ": gira";
+    private static final String MIRRORS = "M / " + key(KeyEvent.VK_M, InputEvent.SHIFT_DOWN_MASK) + ": espeja";
 
     private final TestToolContext context = TestToolContext.withNewDocument();
     private final SelectTool select = (SelectTool) context.defaultTool;
@@ -64,6 +70,10 @@ class GesturePhraseTest {
         context.selection.select(buffer.id());
         press(11, 11);
         dragTo(15, 11);
+    }
+
+    private static String key(int keyCode, int modifiers) {
+        return KeyNames.describe(KeyStroke.getKeyStroke(keyCode, modifiers));
     }
 
     @Test
@@ -160,7 +170,7 @@ class GesturePhraseTest {
         FloatingSelectionTool pasting = new FloatingSelectionTool(fragment, new GridPoint(3, 3));
         context.setTool(pasting);
 
-        assertThat(phrase(pasting)).startsWith("Pegando:").contains("Enter", "R / Mayús+R: gira", "M / Mayús+M: espeja",
+        assertThat(phrase(pasting)).startsWith("Pegando:").contains("Enter", ROTATES, MIRRORS,
                 "Esc: cancela");
         pasting.keyPressed(context, KeyEvent.VK_ESCAPE, false);
         assertThat(phrase(pasting)).isEmpty();
@@ -174,7 +184,7 @@ class GesturePhraseTest {
         FloatingSelectionTool pasting = new FloatingSelectionTool(fragment, new GridPoint(3, 3));
         context.setTool(pasting);
 
-        assertThat(phrase(pasting)).contains("R / Mayús+R: gira").doesNotContain("espeja");
+        assertThat(phrase(pasting)).contains(ROTATES).doesNotContain("espeja");
     }
 
     @Test
@@ -183,23 +193,26 @@ class GesturePhraseTest {
         PlaceComponentTool placing = new PlaceComponentTool(clock);
 
         assertThat(phrase(placing)).startsWith("Colocando " + Messages.componentName(clock) + ":")
-                .contains("R / Mayús+R: gira", "Mayús+clic: sigue colocando", "Esc: cancela");
+                .contains(ROTATES,
+                        KeyNames.withModifier(KeyEvent.VK_SHIFT, "clic") + ": sigue colocando", "Esc: cancela");
     }
 
     @Test
     void placingAPartThatCannotBeMirroredDoesNotOfferTheMirrorKeys() {
         ComponentType terminal = context.openDocument().registry().require(StandardComponentTypes.TERMINAL);
 
-        assertThat(phrase(new PlaceComponentTool(terminal))).contains("R / Mayús+R: gira").doesNotContain("espeja");
+        assertThat(phrase(new PlaceComponentTool(terminal))).contains(ROTATES).doesNotContain("espeja");
     }
 
     @Test
     void placingAPartNamesTheRotationKeysTheUserChose() {
         ComponentType clock = context.openDocument().registry().require(StandardComponentTypes.CLOCK);
-        context.keyBindings.assign("edit.rotateClockwise", javax.swing.KeyStroke.getKeyStroke(
-                java.awt.event.KeyEvent.VK_R, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        context.keyBindings.assign("edit.rotateClockwise", KeyStroke.getKeyStroke(
+                KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK));
 
-        assertThat(phrase(new PlaceComponentTool(clock))).contains("Ctrl+R / Mayús+R: gira");
+        assertThat(phrase(new PlaceComponentTool(clock))).contains(
+                key(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK) + " / "
+                        + key(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK) + ": gira");
     }
 
     @Test

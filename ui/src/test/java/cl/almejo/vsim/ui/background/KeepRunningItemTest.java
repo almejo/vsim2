@@ -20,6 +20,7 @@ import javax.swing.JMenuItem;
 import java.util.List;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Simulación ▸ «Seguir simulando en segundo plano»: it keeps this circuit; the preference keeps them all. */
@@ -66,10 +67,12 @@ class KeepRunningItemTest {
         assertThat(item().isSelected()).isFalse();
 
         item().doClick();
+        awaitSimulation(document); // it says it runs once it took the request
         assertThat(circuits.stateOf(document)).isEqualTo(CircuitState.RUNNING);
         assertThat(item().isSelected()).isTrue();
 
         item().doClick();
+        awaitSimulation(document);
         assertThat(circuits.stateOf(document)).isEqualTo(CircuitState.HELD);
         assertThat(item().isSelected()).isFalse();
     }

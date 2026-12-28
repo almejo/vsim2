@@ -22,7 +22,7 @@ final class InkBounds extends ForwardingGraphics {
      * How much of a text's width to allow for on each side: letters are placed on whole pixels of the screen, so in a
      * view from afar a text is wider, in the circuit's measures, than at 100 %.
      */
-    static final double TEXT_SLACK = 0.5;
+    private static final double TEXT_SLACK = 0.5;
 
     /** The box so far, shared with the children. */
     private static final class Reach {
@@ -52,6 +52,11 @@ final class InkBounds extends ForwardingGraphics {
         return reach.box;
     }
 
+    /** How far, on each side, the letters of a text {@code width} wide may go past it. */
+    static double textSlack(double width) {
+        return width * TEXT_SLACK;
+    }
+
     @Override
     protected Graphics2D wrap(Graphics2D created) {
         return new InkBounds(created, reach);
@@ -64,7 +69,7 @@ final class InkBounds extends ForwardingGraphics {
 
     private void addText(Rectangle2D box, float x, float y) {
         add(new Rectangle2D.Double(x + box.getX(), y + box.getY(), box.getWidth(), box.getHeight()),
-                box.getWidth() * TEXT_SLACK, 0);
+                textSlack(box.getWidth()), 0);
     }
 
     @Override

@@ -14,6 +14,7 @@ import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.minimap.MapItem;
 import cl.almejo.vsim.ui.minimap.MapLine;
@@ -27,9 +28,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ElementBoxesTest {
-
-    /* The collector may need a few rounds before it clears a weak reference. */
-    private static final int COLLECTION_ATTEMPTS = 20;
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
     private final OpenDocument open = OpenDocument.createEmpty(registry);
@@ -161,11 +159,11 @@ class ElementBoxesTest {
     void aClosedDocumentIsCollectedAfterItsBoxesWereBuilt() {
         WeakReference<OpenDocument> closed = boxesOfAThrowawayDocument();
 
-        for (int attempt = 0; attempt < COLLECTION_ATTEMPTS && closed.get() != null; attempt++) {
+        // its simulation's thread, which also holds it, ends a while after the close
+        UiTestSupport.waitUntil(() -> {
             System.gc();
-        }
-
-        assertThat(closed.get()).as("the closed document stays in memory").isNull();
+            return closed.get() == null;
+        });
     }
 
     private WeakReference<OpenDocument> boxesOfAThrowawayDocument() {

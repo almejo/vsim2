@@ -39,6 +39,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.perform;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,6 +79,7 @@ class MachineModeTest {
         services = new EditorServices(PainterRegistry.standard(), new Appearance(ColorScheme.LIGHT), preferences,
                 library, extensions);
         document = MachineFixtures.circuitWithMachines(2);
+        awaitSimulation(document); // until it answers, some views would find it running and others paused
     }
 
     @AfterEach

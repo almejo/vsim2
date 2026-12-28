@@ -1020,7 +1020,7 @@ public final class CircuitRenderer {
 
     private void paintTextLabels(Graphics2D graphics, RenderState state, ColorScheme scheme, Rectangle2D area) {
         for (TextLabel label : state.document().labels()) {
-            if (!shows(area, LabelLayout.noteBox(label))) {
+            if (!shows(area, drawnBox(label))) {
                 continue;
             }
             NotePainter.paint(graphics, label, scheme, state.policy());
@@ -1028,6 +1028,13 @@ public final class CircuitRenderer {
                 paintSelectionOutline(graphics, LabelLayout.noteBox(label), state, scheme);
             }
         }
+    }
+
+    /** All that {@code note} may draw: its box and the letters that stick out of it ({@link InkBounds#textSlack}). */
+    private static Rectangle2D drawnBox(TextLabel note) {
+        Rectangle2D box = LabelLayout.noteBox(note);
+        double slack = InkBounds.textSlack(box.getWidth());
+        return new Rectangle2D.Double(box.getX() - slack, box.getY(), box.getWidth() + 2 * slack, box.getHeight());
     }
 
     /**

@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.shortcuts.FixedKeys;
 import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.shortcuts.StandardKeys;
 
+import java.awt.event.KeyEvent;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -114,7 +115,8 @@ final class ShapeEditorTexts {
         }
         if (state.selectedFigures() > 0) {
             return Messages.format("shape.hint.figures", state.selectedFigures(),
-                    KeyNames.describe(FixedKeys.SHAPE_DUPLICATE));
+                    KeyNames.describe(FixedKeys.SHAPE_DUPLICATE),
+                    KeyNames.withModifier(KeyEvent.VK_SHIFT, Messages.text("gesture.click")));
         }
         return Messages.text("shape.hint.select");
     }

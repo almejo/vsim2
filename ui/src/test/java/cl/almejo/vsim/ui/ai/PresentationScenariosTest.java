@@ -1,10 +1,13 @@
 package cl.almejo.vsim.ui.ai;
 
 import cl.almejo.vsim.automation.AutomationApi;
+import cl.almejo.vsim.automation.AutomationListener;
 import cl.almejo.vsim.automation.TaskInfo;
 import cl.almejo.vsim.automation.edit.TaskStage;
+import cl.almejo.vsim.automation.present.Narration;
 import cl.almejo.vsim.automation.present.PresentationListener;
 import cl.almejo.vsim.automation.present.PresentationPace;
+import cl.almejo.vsim.automation.present.Question;
 import cl.almejo.vsim.automation.present.StepPacer;
 import cl.almejo.vsim.automation.present.StepPreview;
 import cl.almejo.vsim.automation.present.StepStatus;
@@ -112,6 +115,7 @@ class PresentationScenariosTest {
     /** The fake «user»: presses «Siguiente ▸» in the panel as soon as a step is proposed. */
     private volatile boolean pressesSiguiente;
     private Runnable stopListening;
+    private Runnable stopListeningToTasks;
     private OpenDocument circuit;
     private EditorView view;
     private JRootPane root;
@@ -140,6 +144,7 @@ class PresentationScenariosTest {
             layOut(root);
         });
         stopListening = api.addPresentationListener(new TheUser());
+        stopListeningToTasks = api.addListener(new TaskEnds());
         server = VsimMcpServer.start(api, new McpServerSettings(0, SECRET));
         client = McpClient.sync(HttpClientStreamableHttpTransport.builder("http://127.0.0.1:" + server.port())
                         .endpoint("/mcp")
@@ -156,6 +161,7 @@ class PresentationScenariosTest {
         client.close();
         server.stop();
         stopListening.run();
+        stopListeningToTasks.run();
         buttonsThread.shutdownNow();
         SwingUtilities.invokeAndWait(() -> view.dispose());
         open.forEach(OpenDocument::close);
@@ -605,6 +611,7 @@ class PresentationScenariosTest {
         Map<String, Object> begun = call("vsim_begin_stage", Map.of("taskId", task, "stageNumber", 1,
                 "narration", before));
         assertThat(begun).containsEntry("stageNumber", 1);
+        awaitHeard(event -> event.equals("narrated " + before));
         assertThat(onEditor(() -> PresentationProbe.subtitle(presentation, view))).contains(before);
         assertThat(onEditor(() -> PresentationProbe.cardLines(presentation, view))).contains(before);
 
@@ -612,6 +619,7 @@ class PresentationScenariosTest {
         Map<String, Object> saying = call("vsim_say", Map.of("taskId", task, "text", said));
         assertThat(saying).containsEntry("shown", true).containsEntry("presenting", true)
                 .containsEntry("stageNumber", 1);
+        awaitHeard(event -> event.equals("narrated " + said));
         assertThat(onEditor(() -> PresentationProbe.subtitle(presentation, view))).as("the new line replaces it")
                 .contains(said);
         assertThat(onEditor(() -> PresentationProbe.cardLines(presentation, view))).contains(said)
@@ -622,6 +630,7 @@ class PresentationScenariosTest {
                 "question", "¿De cuántos bits hago el contador?", "choices", List.of("2 bits", "3 bits", "4 bits")));
         assertThat(asked).containsEntry("status", "ASKED");
         String questionId = (String) asked.get("questionId");
+        awaitHeard(event -> event.equals("questionAsked " + questionId));
         onEditor(() -> {
             QuestionCard card = PresentationProbe.questionCard(presentation, view).orElseThrow();
             assertThat(card.question().text()).isEqualTo("¿De cuántos bits hago el contador?");
@@ -634,6 +643,7 @@ class PresentationScenariosTest {
         assertThat(answer).containsEntry("status", "ANSWERED").containsEntry("choice", "3 bits");
 
         call("vsim_end_task", Map.of("taskId", task));
+        awaitHeard(event -> event.equals("taskEnded " + task));
         assertThat(onEditor(() -> PresentationProbe.subtitle(presentation, view))).as("gone with the task")
                 .isEmpty();
         assertThat(onEditor(() -> PresentationProbe.questionCard(presentation, view))).isEmpty();
@@ -838,11 +848,41 @@ class PresentationScenariosTest {
         }
 
         @Override
+        public void narrated(Narration narration) {
+            heard.add("narrated " + narration.text());
+        }
+
+        @Override
+        public void questionAsked(Question question) {
+            heard.add("questionAsked " + question.questionId());
+        }
+
+        @Override
         public void stageChecked(String taskId, int stageIndex, boolean passed, String summary) {
             heard.add("stageChecked " + stageIndex + " " + passed);
         }
     }
 
+    private final class TaskEnds implements AutomationListener {
+
+        @Override
+        public void taskStarted(TaskInfo task) {
+        }
+
+        @Override
+        public void taskEnded(TaskInfo task, Set<String> changedElementIds) {
+            heard.add("taskEnded " + task.taskId());
+        }
+
+        @Override
+        public void taskStopped(TaskInfo task) {
+        }
+    }
+
+    /**
+     * Waits for an event the AI's call caused: it comes on a thread of its own, after the call's answer, and to the
+     * panel first. What the panel leaves for the EDT is done before the next {@link #onEditor}.
+     */
     private void awaitHeard(Predicate<String> wanted) throws InterruptedException {
         while (true) {
             String event = heard.poll(10, TimeUnit.SECONDS);

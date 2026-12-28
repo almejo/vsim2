@@ -242,6 +242,7 @@ class TerminalExtensionTest {
     void anOpenWindowKeepsItsCircuitSimulatingOutOfView() {
         BackgroundCircuits background = new BackgroundCircuits(() -> false, () -> List.of(document), Runnable::run);
         install(background);
+        awaitSimulation(document); // until it publishes that it runs, the circuit counts as paused
         background.refresh();
         assertThat(background.stateOf(document)).isEqualTo(CircuitState.HELD);
 

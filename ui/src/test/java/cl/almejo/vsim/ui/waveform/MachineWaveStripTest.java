@@ -61,6 +61,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -76,6 +77,8 @@ class MachineWaveStripTest {
     /** A switch starts at 1 by default; the clock and {@code x} start at 0. */
     private static final Map<String, Object> SWITCH_OFF = Map.of("value", "0");
     private static final String WRAPPER = "envoltura";
+    /** More than the delays from a pin of the machine to its outputs. */
+    private static final long SETTLING_TIME = 10;
 
     @TempDir
     Path directory;
@@ -152,8 +155,18 @@ class MachineWaveStripTest {
     }
 
     private void pulse(Component clock) {
-        document.interact(clock.id());
-        document.interact(clock.id());
+        click(clock);
+        click(clock);
+    }
+
+    /**
+     * A click and the time its effects take, with the simulation paused: clicks at the same instant would be edges
+     * the machine has no time to answer.
+     */
+    private void click(Component part) {
+        document.interact(part.id());
+        document.step(SETTLING_TIME);
+        UiTestSupport.awaitSimulation(document);
     }
 
     /** The texts of every value {@code channelId} took, oldest first, as the strip writes them. */
@@ -184,19 +197,19 @@ class MachineWaveStripTest {
         assertThat(panel.channelNames()).containsExactly("x", "estado", "Z");
         assertThat(panel.title()).contains("Onda de Detector 11");
 
-        document.interact(input.id());
+        document.pause();
+        click(input);
         pulse(clock);
         pulse(clock);
         pulse(clock);
-        UiTestSupport.awaitSimulation(document);
         String state = MachineChannels.stateChannelId(copy);
         String output = MachineChannels.outputChannelId(copy, "Z");
         UiTestSupport.waitUntil(() -> document.latestWaveforms().trace(state)
-                .filter(trace -> trace.eventCount() >= 4).isPresent()
+                .filter(trace -> trace.eventCount() >= 3).isPresent() // S0, S1 and S2; before S0 there may be none
                 && document.latestWaveforms().trace(output)
                 .filter(trace -> trace.eventValue(trace.eventCount() - 1).filter(Value.ONE::equals).isPresent())
                 .isPresent());
-        panel.timerTick();
+        refresh(panel);
 
         assertThat(history(panel, state)).containsSubsequence("S0", "S1", "S2");
         assertThat(history(panel, state).getLast()).isEqualTo("S2");
@@ -206,11 +219,13 @@ class MachineWaveStripTest {
         assertThat(panel.names().values()).containsExactly("1", "S1", "0");
 
         int stateRowMiddle = WaveformPainter.rowHeight() + WaveformPainter.rowHeight() / 2;
-        double atS1Pixel = panel.axis().xOf(atS1) + 1;
-        assertThat(panel.hoverText(atS1Pixel, stateRowMiddle)).as("hovering a state names it in full")
-                .isEqualTo("S1 · " + panel.hoverText(atS1Pixel));
-        assertThat(panel.hoverText(atS1Pixel, WaveformPainter.rowHeight() / 2)).as("a plain row: only the time")
-                .isEqualTo(panel.hoverText(atS1Pixel));
+        UiTestSupport.onEventThread(() -> { // where the strip's own frames cannot move it in between
+            double atS1Pixel = panel.axis().xOf(atS1) + 1;
+            assertThat(panel.hoverText(atS1Pixel, stateRowMiddle)).as("hovering a state names it in full")
+                    .isEqualTo("S1 · " + panel.hoverText(atS1Pixel));
+            assertThat(panel.hoverText(atS1Pixel, WaveformPainter.rowHeight() / 2)).as("a plain row: only the time")
+                    .isEqualTo(panel.hoverText(atS1Pixel));
+        });
     }
 
     @Test
@@ -255,7 +270,7 @@ class MachineWaveStripTest {
         document.rewind(RewindKind.EVENT);
         long time = UiTestSupport.awaitSimulation(document).time();
         UiTestSupport.waitUntil(() -> document.latestWaveforms().time() == time);
-        panel.timerTick();
+        refresh(panel);
 
         assertThat(document.latestWaveforms().headTime()).isGreaterThan(time);
         assertThat(panel.displayed().headTime()).isEqualTo(document.latestWaveforms().headTime());
@@ -274,14 +289,14 @@ class MachineWaveStripTest {
         WaveformPanel panel = panelOf(viewOf(placeOf(machine.id(), Optional.of(copy)), true));
 
         assertThat(panel.channelNames()).containsExactly("x", "y", "estado", "Z");
+        document.pause();
         pulse(clock);
         pulse(clock);
-        UiTestSupport.awaitSimulation(document);
         String output = MachineChannels.outputChannelId(copy, "Z");
         UiTestSupport.waitUntil(() -> document.latestWaveforms().trace(output)
                 .filter(trace -> trace.eventValue(trace.eventCount() - 1).filter(Value.ONE::equals).isPresent())
                 .isPresent());
-        panel.timerTick();
+        refresh(panel);
 
         assertThat(panel.names().values()).containsExactly("1", "0", "S2", "1");
         assertThat(history(panel, MachineChannels.inputChannelId(copy, "x"))).as("Z until the switch drives it")
@@ -299,6 +314,16 @@ class MachineWaveStripTest {
         throw new AssertionError("no " + value + " in the trace");
     }
 
+    /** Shows what was recorded, on the Swing thread: from here the panel's own refresh could put older traces back. */
+    private static void refresh(WaveformPanel panel) {
+        UiTestSupport.onEventThread(panel::timerTick);
+    }
+
+    private static boolean wentToOneAndBack(Trace trace) {
+        List<Optional<Value>> values = IntStream.range(0, trace.eventCount()).mapToObj(trace::eventValue).toList();
+        return values.contains(Optional.of(Value.ONE)) && values.getLast().equals(Optional.of(Value.ZERO));
+    }
+
     @Test
     void aMealyOutputChangesInTheStripBetweenTwoEdges() {
         StateMachine mealy = new StateMachine(
@@ -314,18 +339,17 @@ class MachineWaveStripTest {
         String copy = piece.id().value();
         WaveformPanel panel = panelOf(viewOf(placeOf(machine.id(), Optional.of(copy)), true));
 
-        document.interact(input.id());
-        UiTestSupport.awaitSimulation(document);
-        document.interact(input.id());
-        UiTestSupport.awaitSimulation(document);
+        document.pause();
+        click(input);
+        click(input);
         String output = MachineChannels.outputChannelId(copy, "Z");
         UiTestSupport.waitUntil(() -> document.latestWaveforms().trace(output)
-                .filter(trace -> trace.eventCount() >= 4).isPresent());
-        panel.timerTick();
+                .filter(MachineWaveStripTest::wentToOneAndBack).isPresent());
+        refresh(panel);
 
         assertThat(history(panel, output)).as("no clock edge at all").containsSubsequence("0", "1", "0");
         assertThat(history(panel, MachineChannels.stateChannelId(copy))).as("no state before S0, and no other")
-                .containsOnly(ChannelRows.NO_NAME, "S0");
+                .contains("S0").isSubsetOf(ChannelRows.NO_NAME, "S0");
     }
 
     @Test
@@ -396,7 +420,7 @@ class MachineWaveStripTest {
         UiTestSupport.awaitSimulation(document);
         UiTestSupport.waitUntil(() -> document.latestWaveforms().trace(MachineChannels.stateChannelId("w/m"))
                 .isPresent());
-        panel.timerTick();
+        refresh(panel);
 
         assertThat(panel.channelIds()).containsExactly(MachineChannels.inputChannelId("w/m", "x"),
                 MachineChannels.stateChannelId("w/m"), MachineChannels.outputChannelId("w/m", "Z"));

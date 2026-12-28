@@ -20,7 +20,8 @@ final class VsimProbe extends HttpServlet {
 
     static final String PATH = "/vsim";
     static final String ANSWER = "{\"vsim\":true}";
-    private static final Duration PROBE_TIMEOUT = Duration.ofSeconds(1);
+    /** A busy computer may take over a second to answer, and a VSim that is late would pass for another program. */
+    private static final Duration PROBE_TIMEOUT = Duration.ofSeconds(3);
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {

@@ -2,6 +2,7 @@ package cl.almejo.vsim.ui.whatsnew;
 
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.library.ComponentLibrary;
+import cl.almejo.vsim.ui.OnTheSwingThread;
 import cl.almejo.vsim.ui.UiTestSupport;
 import cl.almejo.vsim.ui.actions.Actions;
 import cl.almejo.vsim.ui.actions.KeyboardFocus;
@@ -25,6 +26,7 @@ import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.swing.Action;
@@ -50,6 +52,7 @@ import static cl.almejo.vsim.ui.UiTestSupport.layOut;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The bubbles of a release, one by one over a dimmed window, pointing at what is new. */
+@ExtendWith(OnTheSwingThread.class)
 class BubbleTourTest {
 
     @TempDir
@@ -140,11 +143,10 @@ class BubbleTourTest {
     }
 
     /**
-     * Hiding a component off the EDT queues a revalidation that the EDT lays out on its own time, while this thread
-     * reads the toolbar's buttons: wait for it before asking the tour about the targets.
+     * Hiding a component queues a revalidation: it is laid out here, before the tour is asked about the targets.
      */
     private static void settle() throws Exception {
-        UiTestSupport.onEditor(() -> null);
+        UiTestSupport.settle();
     }
 
     private JComponent target(String id) {

@@ -12,6 +12,7 @@ import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.ElementId;
 import cl.almejo.vsim.core.document.LabelOffset;
+import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.GridSize;
 import cl.almejo.vsim.core.geometry.Rotation;
@@ -37,6 +38,12 @@ final class FarTexts {
         return List.of(gate("c1", 0, 0, "lejos", Optional.of(new LabelOffset(40, 6))),
                 gate("c2", 0, 20, LONG, Optional.empty()),
                 gate("c3", 0, 36, LONG, Optional.of(new LabelOffset(-36, -4))));
+    }
+
+    /** Free texts, a long one and one of narrow letters: those that are drawn widest for their measure. */
+    static List<TextLabel> notes() {
+        return List.of(new TextLabel(new ElementId("t1"), new GridPoint(0, 0), LONG),
+                new TextLabel(new ElementId("t2"), new GridPoint(0, 20), "illi ".repeat(12).strip()));
     }
 
     static Component gate(String id, int x, int y, String label, Optional<LabelOffset> offset) {

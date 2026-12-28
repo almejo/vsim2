@@ -37,6 +37,9 @@ class ComponentIconTest {
     private static final double RECOGNISABLE_INK = 0.15;
     /** The same in any scheme: some («Pastel») have pale outlines on purpose, so only the sign counts. */
     private static final double READABLE_SIGN = 0.06;
+    /** The same at the smallest size, where the sign's letters are only as solid as each system's font makes them. */
+    private static final double READABLE_SMALL_SIGN = 0.03;
+    private static final int SMALLEST_SIZE = 16;
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
     private final PainterRegistry painters = PainterRegistry.standard();
@@ -47,12 +50,31 @@ class ComponentIconTest {
         for (String schemeId : ColorSchemes.ids()) {
             ColorScheme scheme = ColorSchemes.byId(schemeId).orElseThrow();
             double enough = List.of(ColorSchemes.LIGHT, ColorSchemes.DARK).contains(scheme) ? RECOGNISABLE_INK
-                    : READABLE_SIGN;
+                    : readableSign(size);
             for (String part : BIG_PARTS) {
                 assertThat(inkShare(image(part, scheme, size), scheme.componentFill()))
                         .as("%s at %d px in %s", part, size, schemeId).isGreaterThan(enough);
             }
         }
+    }
+
+    private static double readableSign(int size) {
+        return size == SMALLEST_SIZE ? READABLE_SMALL_SIGN : READABLE_SIGN;
+    }
+
+    /** In a scheme with pale outlines only the sign has ink, so an icon that lost it does not pass for a good one. */
+    @ParameterizedTest
+    @ValueSource(ints = {16, 24, 48})
+    void aChipWithoutItsSignIsNotReadableInAPaleScheme(int size) {
+        ColorScheme pastel = ColorSchemes.byId("pastel").orElseThrow();
+        BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        graphics.scale(size / IconDrawing.SIZE, size / IconDrawing.SIZE);
+        ChipIcon.with((signGraphics, scheme) -> { }).paint(graphics, pastel);
+        graphics.dispose();
+
+        assertThat(inkShare(image, pastel.componentFill())).isLessThan(readableSign(size));
     }
 
     @ParameterizedTest

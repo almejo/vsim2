@@ -155,6 +155,33 @@ class VsimMcpServerTest {
         assertThat(response.statusCode()).isEqualTo(413);
     }
 
+    /**
+     * The whole body is taken in before the answer: a server that hangs up on a client still writing resets the
+     * connection, and the client may see it cut instead of the 413.
+     */
+    @Test
+    void aBodyThatIsTooLargeIsReadBeforeItIsRefusedSoTheConnectionIsNotCut() throws Exception {
+        RunningServer server = start(new FixedHost(List.of()));
+        String head = "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + server.port() + "\r\nAuthorization: Bearer " + SECRET
+                + "\r\nContent-Length: ";
+
+        try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), server.port())) {
+            socket.setSoTimeout(10_000);
+            OutputStream output = socket.getOutputStream();
+            output.write((head + 2 * McpServerSettings.MAXIMUM_REQUEST_BYTES + "\r\n\r\n")
+                    .getBytes(StandardCharsets.US_ASCII));
+            output.flush();
+            output.write(new byte[2 * McpServerSettings.MAXIMUM_REQUEST_BYTES]);
+            output.flush();
+            BufferedReader answers = new BufferedReader(
+                    new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+
+            assertThat(answers.readLine()).contains(" 413 ");
+            assertThat(answers.lines().takeWhile(line -> !line.isEmpty()).toList())
+                    .noneMatch(line -> line.equalsIgnoreCase("Connection: close"));
+        }
+    }
+
     @Test
     void aFifthConcurrentRequestIsTurnedAwayWhileFourAreBeingServed() throws Exception {
         CountDownLatch editorBusy = new CountDownLatch(1);

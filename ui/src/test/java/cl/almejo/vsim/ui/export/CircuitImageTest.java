@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CircuitImageTest {
@@ -110,6 +111,7 @@ class CircuitImageTest {
         OpenDocument source = OpenDocument.createEmpty(StandardComponentTypes.registry());
         Component first = UiTestSupport.place(source, StandardComponentTypes.SWITCH, 10, 10, Map.of());
         Component second = UiTestSupport.place(source, StandardComponentTypes.LED, 60, 10, Map.of());
+        awaitSimulation(source); // both images show the same values
         CircuitImage selected = imageOf(source, ColorScheme.LIGHT, Optional.of(Set.of(second.id()))).orElseThrow();
         CircuitImage all = CircuitImage.of(source.document(), source.netlist(), source.netlistToken(),
                 source.latestSnapshot(), source.registry(), PainterRegistry.standard(), ColorScheme.LIGHT,

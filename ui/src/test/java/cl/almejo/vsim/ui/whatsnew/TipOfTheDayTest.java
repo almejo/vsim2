@@ -429,11 +429,12 @@ class TipOfTheDayTest {
 
     @Test
     void theAltOfLookingInsideIsAFixedKey() {
+        List<String> alt = KeyNames.keys(KeyStroke.getKeyStroke(KeyEvent.VK_ALT, 0), KeyNames.MAC_NOTATION);
         EditorView view = newView();
         TutorialFakes.helpItem(view, "action.tipOfTheDay").doClick(0);
 
-        assertThat(openCard(view).textKeys()).contains(List.of(Messages.text("keyName.alt")));
-        assertThat(openCard(view).pictureKey()).contains(List.of(Messages.text("keyName.alt")));
+        assertThat(openCard(view).textKeys()).contains(alt);
+        assertThat(openCard(view).pictureKey()).contains(alt);
     }
 
     // --- it never blocks ---

@@ -67,7 +67,7 @@ class OpenDocumentTest {
     @Test
     void startDirectoryIsThePreferredFolderElseTheDocumentsFolderElseHome(@TempDir Path directory) throws Exception {
         OpenDocument untitled = track(OpenDocument.createEmpty(registry));
-        assertThat(untitled.startDirectory(Optional.empty())).isEqualTo(Path.of(System.getProperty("user.home")));
+        assertThat(untitled.startDirectory(Optional.empty())).isEqualTo(UserFolders.documents());
         assertThat(untitled.startDirectory(Optional.of(directory))).isEqualTo(directory);
         Path file = directory.resolve("saved.vsim");
         untitled.save(file);

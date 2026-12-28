@@ -59,6 +59,10 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 - **Propiedades** parte desde arriba al elegir otra pieza: antes quedaba con el scroll donde estaba la anterior.
 - Las letras de la Terminal y de la consola UART llenan su celda a cualquier zoom: antes, si la pieza se dibujaba por primera vez con el circuito muy alejado, quedaban chicas y separadas («s c h e d») hasta cerrar VSim.
 - «Play hacia atrás» muestra en Problemas lo que de verdad pasaba en cada instante con un Núcleo Game Boy: si se detuvo porque nadie respondió a una lectura, el aviso aparece y desaparece al pasar por ese momento.
+- En Windows, la ruta de un archivo enlazado se ve como en el resto del sistema (`C:\Users\…`), no con `/`.
+- En macOS, Preferencias ▸ Atajos encuentra los atajos también por el nombre de la tecla («mayús»), no solo por su símbolo (⇧), y las pistas al colocar una pieza y al elegir figuras en el editor de formas escriben «⇧clic», con el mismo símbolo que los menús.
+- Al encender la IA en un computador muy ocupado, VSim ya no confunde otro VSim que tarda en responder con «otro programa».
+- Si la IA envía un pedido de más de 1 MB, recibe siempre la respuesta «demasiado grande»: antes VSim podía cortar la conexión sin explicar nada.
 
 ## Versión 0.11 — 2026-12-18
 

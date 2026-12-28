@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The one place that turns a shortcut into text for the user, in the user's language: «Ctrl+Mayús+S», «Supr»,
@@ -48,6 +49,25 @@ public final class KeyNames {
     public static String describeInEnglish(KeyStroke stroke) {
         ResourceBundle english = Messages.bundle(Locale.ENGLISH);
         return String.join(PLUS, keys(stroke, false, english::getString));
+    }
+
+    /**
+     * What a search of a shortcut looks in: {@code stroke} as this platform shows it, then with the names of its keys
+     * in VSim's language and in English, so «mayus» finds «⇧⌘S» on macOS and «shift» finds «Mayús».
+     */
+    public static List<String> searchTexts(KeyStroke stroke, boolean macNotation) {
+        return Stream.of(describe(stroke, macNotation), describe(stroke, false), describeInEnglish(stroke))
+                .distinct().toList();
+    }
+
+    /** A gesture made with a modifier held, in this platform's notation: «Mayús+clic», «⇧clic» on macOS. */
+    public static String withModifier(int modifierKey, String gesture) {
+        return withModifier(modifierKey, gesture, MAC_NOTATION);
+    }
+
+    static String withModifier(int modifierKey, String gesture, boolean macNotation) {
+        return String.join(macNotation ? "" : PLUS,
+                describe(KeyStroke.getKeyStroke(modifierKey, 0), macNotation), gesture);
     }
 
     /** The keys of {@code stroke} one by one (to draw each as a keycap): modifiers first, the key last. */

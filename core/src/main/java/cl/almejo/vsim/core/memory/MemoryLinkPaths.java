@@ -55,10 +55,15 @@ public final class MemoryLinkPaths {
                 .normalize();
     }
 
-    /** The link as the user reads it: relative to the circuit when it is saved («programas/rom.hex»). */
+    /**
+     * The link as the user reads it: relative to the circuit when it is saved («programas/rom.hex»); an absolute one
+     * as the system writes it («C:\Users\…» on Windows), not with the {@code /} it is stored with.
+     */
     public static String displayPath(String stored, Optional<Path> circuitFile) {
         try {
-            return storedLinkPath(resolve(stored, circuitFile), circuitFile);
+            String shown = storedLinkPath(resolve(stored, circuitFile), circuitFile);
+            Path path = Path.of(shown);
+            return path.isAbsolute() ? path.toString() : shown;
         } catch (InvalidPathException unusable) {
             return stored;
         }

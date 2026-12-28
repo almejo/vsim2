@@ -6,6 +6,7 @@ import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.wiring.InvertModifierNames;
 import cl.almejo.vsim.ui.wiring.WiresFollow;
 
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -77,12 +78,19 @@ final class GesturePhrases {
 
     /** A part from the palette following the pointer. */
     static String placing(String componentName, ToolContext context) {
-        return withRotateAndMirrorKeys(context, "gesture.placing", "gesture.placingNoRotate", componentName);
+        return withRotateAndMirrorKeys(context, "gesture.placing", "gesture.placingNoRotate", componentName,
+                keepPlacing());
     }
 
     /** A part that cannot be mirrored (a screen) following the pointer: only the rotate keys are offered. */
     static String placingWithoutMirror(String componentName, ToolContext context) {
-        return withRotateKeys(context, "gesture.placing", "gesture.placingNoRotate", componentName);
+        return withRotateKeys(context, "gesture.placing", "gesture.placingNoRotate", componentName,
+                keepPlacing());
+    }
+
+    /** «Mayús+clic», the click that keeps placing: its key written like those of the rest of the phrase. */
+    private static String keepPlacing() {
+        return KeyNames.withModifier(KeyEvent.VK_SHIFT, Messages.text("gesture.click"));
     }
 
     private static String withRotateKeys(ToolContext context, String key, String keyWithoutKeys, Object... leading) {

@@ -28,14 +28,19 @@ class VerilogSourcesTest {
         StringBuilder cells = new StringBuilder();
         for (int index = 0; index < sources.length; index++) {
             cells.append(index == 0 ? "" : ",").append("\"c").append(index).append("\": {\"type\": \"$and\", ")
-                    .append("\"attributes\": {\"src\": \"").append(sources[index]).append("\"}}");
+                    .append("\"attributes\": {\"src\": \"").append(escaped(sources[index])).append("\"}}");
         }
         if (machine) {
             cells.append(",\"f\": {\"type\": \"$fsm\"}");
         }
-        String json = "{\"modules\": {\"m\": {\"attributes\": {\"src\": \"" + sources[0] + "\"}, \"cells\": {"
+        String json = "{\"modules\": {\"m\": {\"attributes\": {\"src\": \"" + escaped(sources[0]) + "\"}, \"cells\": {"
                 + cells + "}}}}";
         return YosysNetlistReader.read(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    /** {@code source} inside a JSON string: a Windows path has backslashes. */
+    private static String escaped(String source) {
+        return source.replace("\\", "\\\\");
     }
 
     private static YosysNetlist netlist(String... sources) throws CircuitFormatException {

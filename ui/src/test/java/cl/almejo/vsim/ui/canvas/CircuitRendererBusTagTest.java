@@ -81,8 +81,10 @@ class CircuitRendererBusTagTest {
             BufferedImage withTag = render(scheme, true);
             Rectangle2D shownBody = body;
             BufferedImage withoutTag = render(scheme, false);
+            // the translucent backdrop goes this far past the text: over the pin's lead, never as far as the outline
+            double right = shownBody.getMaxX() - BusTags.BACKDROP;
             for (int pixelY = (int) shownBody.getMinY(); pixelY < shownBody.getMaxY(); pixelY++) {
-                for (int pixelX = (int) shownBody.getMinX(); pixelX < shownBody.getMaxX(); pixelX++) {
+                for (int pixelX = (int) shownBody.getMinX(); pixelX < right; pixelX++) {
                     assertThat(withTag.getRGB(pixelX, pixelY)).as("%d,%d", pixelX, pixelY)
                             .isEqualTo(withoutTag.getRGB(pixelX, pixelY));
                 }

@@ -337,7 +337,7 @@ public final class AiServerService {
 
     /**
      * «Encender»: listens, or shows why not ({@link AiServerState.PortInUse}, {@link AiServerState.OtherVsim}). The
-     * port is bound off the EDT (a taken one is probed there too, up to a second) while the state says
+     * port is bound off the EDT (a taken one is probed there too, a few seconds at most) while the state says
      * «Encendiendo…»; a no-op while running or starting.
      */
     public void activate() {

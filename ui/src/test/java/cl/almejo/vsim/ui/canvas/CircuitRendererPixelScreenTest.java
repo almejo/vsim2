@@ -34,6 +34,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static cl.almejo.vsim.ui.UiTestSupport.onEventThread;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static cl.almejo.vsim.ui.canvas.CanvasDragSupport.paint;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -121,12 +122,15 @@ class CircuitRendererPixelScreenTest {
 
     @Test
     void aHiddenTabFreesItsPicturesAndPaintsThemAgainWhenShown() {
-        paint(canvas);
-        canvas.addNotify();
-        canvas.showingChanged(false);
-        assertThat(renderer.pixelScreenPictures()).isZero();
-        paint(canvas);
-        assertThat(renderer.pixelScreenPictures()).isEqualTo(1);
+        onEventThread(() -> { // where the canvas's own frames cannot come in between
+            paint(canvas);
+            canvas.addNotify();
+            canvas.display(snapshot); // added, it took the simulation's own, which may have no image yet
+            canvas.showingChanged(false);
+            assertThat(renderer.pixelScreenPictures()).isZero();
+            paint(canvas);
+            assertThat(renderer.pixelScreenPictures()).isEqualTo(1);
+        });
     }
 
     @Test

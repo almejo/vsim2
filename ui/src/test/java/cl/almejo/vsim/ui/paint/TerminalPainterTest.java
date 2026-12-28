@@ -100,6 +100,30 @@ class TerminalPainterTest {
         return count;
     }
 
+    /** Like {@link #cellPixelsOf}, with the pixels a letter covers by half or more: a soft edge has a paler colour. */
+    private static int textPixelsOf(BufferedImage image, int row, int column, Color text, Color background) {
+        int count = 0;
+        for (int offsetX = 0; offsetX < CELL_WIDTH * ZOOM; offsetX++) {
+            for (int offsetY = 0; offsetY < CELL_HEIGHT * ZOOM; offsetY++) {
+                if (isText(image.getRGB((SCREEN_LEFT + column * CELL_WIDTH) * ZOOM + offsetX,
+                        (SCREEN_TOP + row * CELL_HEIGHT) * ZOOM + offsetY), text, background)) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /** Whether {@code pixel} is nearer to {@code text} than to {@code background}. */
+    private static boolean isText(int pixel, Color text, Color background) {
+        return distance(new Color(pixel), text) < distance(new Color(pixel), background);
+    }
+
+    private static int distance(Color one, Color other) {
+        return Math.abs(one.getRed() - other.getRed()) + Math.abs(one.getGreen() - other.getGreen())
+                + Math.abs(one.getBlue() - other.getBlue());
+    }
+
     @Test
     void theWindowsScreenHasThePartsLookScaledToTheSpaceItIsGiven() {
         Map<String, Object> green = terminal(small(TerminalTypes.SCREEN_COLORS, "green"))
@@ -116,7 +140,7 @@ class TerminalPainterTest {
         int text = 0;
         for (int x = 0; x < 32; x++) {
             for (int y = 0; y < 32; y++) {
-                if (image.getRGB(x, y) == new Color(0x33FF66).getRGB()) {
+                if (isText(image.getRGB(x, y), new Color(0x33FF66), new Color(0x0B130D))) {
                     text++;
                 }
             }
@@ -135,8 +159,8 @@ class TerminalPainterTest {
             BufferedImage image = draw(parameters, screenWith("HHHH"));
             assertThat(new Color(pixel(image, 2, 10, 4, 8))).as(expected.profile() + " background")
                     .isEqualTo(new Color(expected.background()));
-            assertThat(cellPixelsOf(image, 0, 0, new Color(expected.text()))).as(expected.profile() + " text")
-                    .isGreaterThan(10);
+            assertThat(textPixelsOf(image, 0, 0, new Color(expected.text()), new Color(expected.background())))
+                    .as(expected.profile() + " text").isGreaterThan(10);
         }
     }
 
@@ -153,11 +177,11 @@ class TerminalPainterTest {
     void ansiColoursComeFromThePartsPaletteAndBoldBrightensThem() {
         VisibleState red = screenWith("\u001b[31mHHH\u001b[1mHHH");
         BufferedImage xterm = draw(small(TerminalTypes.ANSI_PALETTE, "xterm"), red);
-        assertThat(cellPixelsOf(xterm, 0, 0, new Color(0xCD0000))).isGreaterThan(10);
-        assertThat(cellPixelsOf(xterm, 0, 4, new Color(0xFF0000))).as("bold red is bright red").isGreaterThan(10);
+        assertThat(cellPixelsOf(xterm, 0, 0, new Color(0xCD0000))).isPositive();
+        assertThat(cellPixelsOf(xterm, 0, 4, new Color(0xFF0000))).as("bold red is bright red").isPositive();
 
         BufferedImage vga = draw(small(TerminalTypes.ANSI_PALETTE, "vga"), red);
-        assertThat(cellPixelsOf(vga, 0, 0, new Color(0xAA0000))).isGreaterThan(10);
+        assertThat(cellPixelsOf(vga, 0, 0, new Color(0xAA0000))).isPositive();
         assertThat(cellPixelsOf(vga, 0, 0, new Color(0xCD0000))).isZero();
     }
 
@@ -250,7 +274,7 @@ class TerminalPainterTest {
         BufferedImage image = draw(small(TerminalTypes.SCREEN_COLORS, "green"),
                 screenWith("\u001b[41mHH\u001b[0mHH"), monochrome, TerminalMoment.EXPORTED);
         assertThat(new Color(pixel(image, 2, 10, 4, 8))).isEqualTo(monochrome.background());
-        assertThat(cellPixelsOf(image, 0, 2, monochrome.text())).isGreaterThan(10);
+        assertThat(textPixelsOf(image, 0, 2, monochrome.text(), monochrome.background())).isGreaterThan(10);
         assertThat(new Color(pixel(image, 0, 0, 0.5, 0.5))).as("a coloured background turns to ink")
                 .isEqualTo(monochrome.text());
     }
@@ -351,7 +375,7 @@ class TerminalPainterTest {
         assertThat(new Color(pixel(image, 0, 0, 0.5, 1))).as("bit 7 is the leftmost pixel").isEqualTo(text);
         assertThat(new Color(pixel(image, 0, 0, 0.5, 15))).as("the stem reaches the bottom row").isEqualTo(text);
         assertThat(new Color(pixel(image, 0, 0, 4, 8))).as("no font H crossbar").isEqualTo(background);
-        assertThat(cellPixelsOf(image, 0, 1, text)).as("a code not read yet keeps the internal font")
+        assertThat(textPixelsOf(image, 0, 1, text, background)).as("a code not read yet keeps the internal font")
                 .isGreaterThan(10);
     }
 

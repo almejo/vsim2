@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -136,6 +137,7 @@ class PresentationNeverOnPaperTest {
                 Map.of(StandardComponentTypes.NEGATE, true));
         Component doomed = place(openDocument, StandardComponentTypes.BUFFER, -10, 5,
                 Map.of(StandardComponentTypes.NEGATE, true));
+        awaitSimulation(openDocument); // its values change the black and white sheet
         byte[] plainPng = png("plain");
         String plainSvg = svg("plain");
         int[] plainSheet = pdfSheet(false);

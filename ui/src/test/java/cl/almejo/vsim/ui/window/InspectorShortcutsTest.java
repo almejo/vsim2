@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.shortcuts.ShortcutsExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -106,7 +107,8 @@ class InspectorShortcutsTest {
                         javax.swing.KeyStroke.getKeyStroke(digits[index], InputEvent.ALT_DOWN_MASK));
             }
             assertThat(((InspectorStrip) view.inspector().strip()).tooltip(InspectorPanel.PROPERTIES))
-                    .contains("Alt+3");
+                    .contains(KeyNames.describe(
+                            javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_3, InputEvent.ALT_DOWN_MASK)));
         } finally {
             uninstall.run();
         }

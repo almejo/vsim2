@@ -53,7 +53,7 @@ final class DrawnPlaces {
 
         static Optional<Label> of(ComponentType type, Component component) {
             return LabelLayout.componentLabel(type, component).map(text -> new Label(text, grown(text.bounds(),
-                    text.width() * InkBounds.TEXT_SLACK + PART_MARGIN, PART_MARGIN)));
+                    InkBounds.textSlack(text.width()) + PART_MARGIN, PART_MARGIN)));
         }
     }
 

@@ -232,7 +232,7 @@ public final class GameBoyCartridgeRows implements PropertiesPanel.ComponentRows
                 RegisterTableRows.add(this, row.range(), row.name(), values, meanings);
                 values.getLast().setText(row.value() == RegisterRow.NO_VALUE ? NO_VALUE_TEXT
                         : GameBoyCoreTexts.hex(row.value(), BYTE_DIGITS));
-                meanings.getLast().setText(GameBoyWrappedText.meaning(row.meaning()));
+                meanings.getLast().setText(GameBoyWrappedText.rangeMeaning(row.meaning()));
             }
             revalidate();
             repaint();

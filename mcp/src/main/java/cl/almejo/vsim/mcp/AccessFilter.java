@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +31,8 @@ final class AccessFilter extends HttpFilter {
     private static final Set<String> LOOPBACK_NAMES = Set.of("127.0.0.1", "localhost", "[::1]");
     private static final String BEARER = "Bearer ";
     private static final int MISDIRECTED_REQUEST = 421;
+    private static final long MAXIMUM_DISCARDED_BYTES = 16L * McpServerSettings.MAXIMUM_REQUEST_BYTES;
+    private static final int DISCARDED_PIECE_BYTES = 8192;
 
     private final byte[] expectedAuthorization;
     private final IntSupplier port;
@@ -60,6 +63,7 @@ final class AccessFilter extends HttpFilter {
             return;
         }
         if (request.getContentLengthLong() > McpServerSettings.MAXIMUM_REQUEST_BYTES) {
+            discardBody(request);
             response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
             return;
         }
@@ -72,6 +76,21 @@ final class AccessFilter extends HttpFilter {
             return;
         }
         serveWithinTheLimit(request, response, chain);
+    }
+
+    /**
+     * Reads the body and keeps nothing of it: answering a client that is still writing closes the connection under it,
+     * and the client may see it cut instead of the answer. Past {@link #MAXIMUM_DISCARDED_BYTES} it is cut anyway.
+     */
+    private static void discardBody(HttpServletRequest request) throws IOException {
+        InputStream body = request.getInputStream();
+        byte[] piece = new byte[DISCARDED_PIECE_BYTES];
+        long discarded = 0;
+        int read = body.read(piece);
+        while (read >= 0 && discarded < MAXIMUM_DISCARDED_BYTES) {
+            discarded += read;
+            read = body.read(piece);
+        }
     }
 
     private void serveWithinTheLimit(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

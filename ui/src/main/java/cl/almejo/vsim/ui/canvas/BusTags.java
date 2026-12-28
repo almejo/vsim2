@@ -19,7 +19,7 @@ final class BusTags {
     /** Gap between a bus and its value, in document pixels. */
     private static final double GAP = 4;
     /** How far the tag's backdrop goes past its text on each side. */
-    private static final double BACKDROP = 2;
+    static final double BACKDROP = 2;
 
     /** {@code text} written from {@code left} at {@code baseline}; its backdrop fills {@code box} (document pixels). */
     record Tag(String text, double left, double baseline, Rectangle2D box) {

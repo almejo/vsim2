@@ -11,6 +11,7 @@ import cl.almejo.vsim.ui.paint.Appearance;
 import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
@@ -401,13 +402,15 @@ class TutorialPanelTest {
 
     @Test
     void anActionIdInTheTextShowsTheKeyTheUserHasNow() throws Exception {
+        List<String> controlZ = KeyNames.keys(KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK),
+                KeyNames.MAC_NOTATION);
         TutorialPanel panel = panel();
         panel.showPage(2);
-        assertThat(keysOf(panel)).containsExactly(List.of("Ctrl", "Z"));
+        assertThat(keysOf(panel)).containsExactly(controlZ);
         new KeyBindings(preferences).assign("edit.undo",
                 KeyStroke.getKeyStroke(KeyEvent.VK_U, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
         panel.showPage(2);
-        assertThat(keysOf(panel)).doesNotContain(List.of("Ctrl", "Z")).hasSize(1);
+        assertThat(keysOf(panel)).doesNotContain(controlZ).hasSize(1);
     }
 
     private static List<List<String>> keysOf(TutorialPanel panel) {

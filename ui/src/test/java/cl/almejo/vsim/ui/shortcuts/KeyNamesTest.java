@@ -94,6 +94,24 @@ class KeyNamesTest {
     }
 
     @Test
+    void aGestureWithAModifierUsesTheNotationOfTheOtherKeys() {
+        Messages.initialize(Messages.SPANISH);
+
+        assertThat(KeyNames.withModifier(KeyEvent.VK_SHIFT, "clic", false)).isEqualTo("Mayús+clic");
+        assertThat(KeyNames.withModifier(KeyEvent.VK_SHIFT, "clic", true)).isEqualTo("⇧clic");
+    }
+
+    @Test
+    void aShortcutIsSearchedByItsSymbolsAndByItsNamesInBothLanguagesAlsoOnMacOs() {
+        Messages.initialize(Messages.SPANISH);
+
+        assertThat(KeyNames.searchTexts(stroke(KeyEvent.VK_S, CONTROL | SHIFT), true))
+                .containsExactly("⌃⇧S", "Ctrl+Mayús+S", "Ctrl+Shift+S");
+        assertThat(KeyNames.searchTexts(stroke(KeyEvent.VK_S, CONTROL | SHIFT), false))
+                .containsExactly("Ctrl+Mayús+S", "Ctrl+Shift+S");
+    }
+
+    @Test
     void theKeysOfAStrokeAreItsModifiersThenItsKey() {
         Messages.initialize(Messages.SPANISH);
 

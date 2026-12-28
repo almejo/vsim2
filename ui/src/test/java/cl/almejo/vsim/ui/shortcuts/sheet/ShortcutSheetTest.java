@@ -18,6 +18,7 @@ import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.panels.CanvasNotice;
 import cl.almejo.vsim.ui.preferences.PreferencesDialog;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.shortcuts.ShortcutCatalog;
 import cl.almejo.vsim.ui.shortcuts.ShortcutEchoExtension;
 import cl.almejo.vsim.ui.shortcuts.ShortcutsExtension;
@@ -281,14 +282,26 @@ class ShortcutSheetTest {
                 .extracting(SheetSelection.Item::group).containsExactly(SheetSelection.Group.EDIT);
     }
 
+    private static String control(int keyCode) {
+        return KeyNames.describe(KeyStroke.getKeyStroke(keyCode, InputEvent.CTRL_DOWN_MASK));
+    }
+
+    private static String controlShift(int keyCode) {
+        return KeyNames.describe(KeyStroke.getKeyStroke(keyCode,
+                InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
+    }
+
     @Test
     void theSheetShowsTheGroupsWithTheCurrentKeys() {
         ShortcutSheetPanel panel = openSheet();
 
         assertThat(panel.groupTitles()).containsExactly("Archivo", "Editar", "Ver", "Ventana", "Simulación", "Ayuda");
-        assertThat(panel.rows()).contains("Ctrl+T · Nueva pestaña vacía", "Ctrl+Mayús+T · Reabrir pestaña cerrada");
-        assertThat(panel.rows()).contains("Ctrl+N · Nuevo", "Ctrl+Z · Deshacer", "Supr · Borrar",
-                "Ctrl+Mayús+Z · Rehacer", "F6 · Avanzar N t", "? · Atajos de teclado");
+        assertThat(panel.rows()).contains(
+                control(KeyEvent.VK_T) + " · Nueva pestaña vacía",
+                controlShift(KeyEvent.VK_T) + " · Reabrir pestaña cerrada");
+        assertThat(panel.rows()).contains(control(KeyEvent.VK_N) + " · Nuevo",
+                control(KeyEvent.VK_Z) + " · Deshacer", "Supr · Borrar",
+                controlShift(KeyEvent.VK_Z) + " · Rehacer", "F6 · Avanzar N t", "? · Atajos de teclado");
         assertThat(panel.rows()).as("the waveforms toggle has no key by default").noneMatch(
                 row -> row.endsWith("· Formas de onda"));
     }
@@ -395,7 +408,8 @@ class ShortcutSheetTest {
         bindings.assign("edit.undo", KeyStroke.getKeyStroke(KeyEvent.VK_J, InputEvent.CTRL_DOWN_MASK));
         bindings.clear("edit.delete");
 
-        assertThat(panel.rows()).contains("Ctrl+J · Deshacer").noneMatch(row -> row.endsWith("· Borrar"));
+        assertThat(panel.rows()).contains(control(KeyEvent.VK_J) + " · Deshacer")
+                .noneMatch(row -> row.endsWith("· Borrar"));
     }
 
     @Test

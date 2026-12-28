@@ -1,6 +1,5 @@
 package cl.almejo.vsim.ui.paint;
 
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
@@ -43,6 +42,9 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
         }
     }
 
+    /** The highest and the lowest a text reaches; a font's own ascent and descent add each system's air. */
+    private static final String TALL_LETTERS = "Ágjpq|";
+
     private final List<GlyphRun> glyphRuns;
     private final List<AffineTransform> shapeTransforms;
 
@@ -75,9 +77,9 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
     }
 
     private void recordText(String text, double x, double y) {
-        FontMetrics metrics = getFontMetrics();
-        recordRun(text, x, y, new Rectangle2D.Double(x, y - metrics.getAscent(), metrics.stringWidth(text),
-                metrics.getAscent() + metrics.getDescent()));
+        Rectangle2D letters = getFont().createGlyphVector(getFontRenderContext(), TALL_LETTERS).getVisualBounds();
+        recordRun(text, x, y, new Rectangle2D.Double(x, y + letters.getY(), getFontMetrics().stringWidth(text),
+                letters.getHeight()));
     }
 
     private void recordRun(String text, double x, double y, Rectangle2D localBounds) {

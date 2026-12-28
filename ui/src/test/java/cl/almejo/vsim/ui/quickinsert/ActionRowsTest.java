@@ -7,6 +7,7 @@ import cl.almejo.vsim.ui.paint.ColorScheme;
 import cl.almejo.vsim.ui.paint.PainterRegistry;
 import cl.almejo.vsim.ui.preferences.PreferencesFeature;
 import cl.almejo.vsim.ui.shortcuts.KeyBindings;
+import cl.almejo.vsim.ui.shortcuts.KeyNames;
 import cl.almejo.vsim.ui.shortcuts.ShortcutsExtension;
 import cl.almejo.vsim.ui.window.EditorServices;
 import cl.almejo.vsim.ui.window.EditorView;
@@ -79,12 +80,14 @@ class ActionRowsTest {
 
     @Test
     void theShortcutIsTheCurrentOneAfterTheUserRebindsIt() {
-        assertThat(row("Guardar como…").shortcut()).contains("Ctrl+Mayús+S");
+        assertThat(row("Guardar como…").shortcut()).contains(KeyNames.describe(
+                KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK)));
 
-        new KeyBindings(view.services().preferences()).assign("file.saveAs",
-                KeyStroke.getKeyStroke(KeyEvent.VK_J, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK));
+        KeyStroke rebound = KeyStroke.getKeyStroke(KeyEvent.VK_J,
+                InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+        new KeyBindings(view.services().preferences()).assign("file.saveAs", rebound);
 
-        assertThat(row("Guardar como…").shortcut()).contains("Ctrl+Alt+J");
+        assertThat(row("Guardar como…").shortcut()).contains(KeyNames.describe(rebound));
     }
 
     @Test

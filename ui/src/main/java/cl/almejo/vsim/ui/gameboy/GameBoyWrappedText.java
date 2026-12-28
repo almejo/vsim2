@@ -17,6 +17,8 @@ public final class GameBoyWrappedText {
     private static final int LINE_WIDTH = 170;
     /** A register's meaning, under its name. */
     private static final int MEANING_WIDTH = 145;
+    /** The same beside a range of addresses («0000–1FFF»), whose column is wider. */
+    private static final int RANGE_MEANING_WIDTH = 130;
     /** A meaning in a table's last column. */
     private static final int CELL_WIDTH = 75;
 
@@ -46,6 +48,11 @@ public final class GameBoyWrappedText {
     /** {@code html}, a register's meaning, ready to be a label's text. */
     static String meaning(String html) {
         return wrapped(html, MEANING_WIDTH);
+    }
+
+    /** {@code html}, the meaning of a register written at a range of addresses, ready to be a label's text. */
+    static String rangeMeaning(String html) {
+        return wrapped(html, RANGE_MEANING_WIDTH);
     }
 
     /** {@code html}, a meaning in a table's last column, ready to be a label's text. */

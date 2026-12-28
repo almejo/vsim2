@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static cl.almejo.vsim.ui.UiTestSupport.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -59,6 +60,7 @@ class TidyGhostOverlayTest {
         canvas.applyViewState(new ViewState(1, 0, 0)); // shows x -25..25, y -18.75..18.75
         gate = place(openDocument, StandardComponentTypes.AND, -15, -8, Map.of());
         keptGate = place(openDocument, StandardComponentTypes.AND, -15, 8, Map.of());
+        awaitSimulation(openDocument); // the images compared show the same values
         overlay = new TidyGhostOverlay(fixture.view());
     }
 

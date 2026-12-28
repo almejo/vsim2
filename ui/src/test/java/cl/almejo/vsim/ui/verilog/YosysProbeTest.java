@@ -24,8 +24,10 @@ class YosysProbeTest {
     private final List<YosysProbe.Status> heard = new ArrayList<>();
     private final Executor queued = workerQueue::add;
 
+    private static final Path YOSYS = Path.of("/usr/bin/yosys");
+    private static final Path YOWASP = Path.of("/usr/bin/yowasp-yosys");
     private static final Function<String, Optional<Path>> FINDS_YOSYS = name -> name.equals("yosys")
-            ? Optional.of(Path.of("/usr/bin/yosys")) : Optional.empty();
+            ? Optional.of(YOSYS) : Optional.empty();
     private static final Function<String, Optional<Path>> FINDS_NOTHING = name -> Optional.empty();
 
     private static FakeYosysLauncher answering(String version) {
@@ -50,7 +52,7 @@ class YosysProbeTest {
         assertThat(heard).hasSize(2);
         assertThat(heard.get(1)).isInstanceOfSatisfying(YosysProbe.Status.Ready.class, ready -> {
             assertThat(ready.display()).isEqualTo("yosys 0.71");
-            assertThat(ready.command().words()).containsExactly("/usr/bin/yosys");
+            assertThat(ready.command().words()).containsExactly(YOSYS.toString());
         });
     }
 
@@ -145,7 +147,7 @@ class YosysProbeTest {
 
         assertThat(heard.getLast()).isInstanceOfSatisfying(YosysProbe.Status.TooOld.class, tooOld -> {
             assertThat(tooOld.found()).isEqualTo(new YosysVersion(0, 66));
-            assertThat(tooOld.command().words()).containsExactly("/usr/bin/yosys");
+            assertThat(tooOld.command().words()).containsExactly(YOSYS.toString());
         });
         assertThat(exactHeard.getLast()).isInstanceOf(YosysProbe.Status.Ready.class);
     }
@@ -164,14 +166,16 @@ class YosysProbeTest {
     void anOldNativeYosysGivesWayToYowaspAndTheImportRunsYowasp() {
         Function<String, Optional<Path>> findsBoth = name -> Optional.of(Path.of("/usr/bin/" + name));
         FakeYosysLauncher launcher = new FakeYosysLauncher((command, directory) ->
-                command.getFirst().endsWith("/yosys") ? "Yosys 0.33 (git sha1 x)\n" : "Yosys 0.71 (git sha1 y)\n");
+                command.getFirst().equals(YOSYS.toString()) ? "Yosys 0.33 (git sha1 x)\n"
+                        : "Yosys 0.71 (git sha1 y)\n");
         YosysProbe probe = new YosysProbe(findsBoth, launcher, Runnable::run, Runnable::run);
 
         probe.requestStatus(preferences, heard::add);
 
         assertThat(heard.getLast()).isInstanceOfSatisfying(YosysProbe.Status.Ready.class,
-                ready -> assertThat(ready.command().words()).containsExactly("/usr/bin/yowasp-yosys"));
-        assertThat(probe.commandFor(preferences).orElseThrow().words()).containsExactly("/usr/bin/yowasp-yosys");
+                ready -> assertThat(ready.command().words()).containsExactly(YOWASP.toString()));
+        assertThat(probe.commandFor(preferences).orElseThrow().words())
+                .containsExactly(YOWASP.toString());
     }
 
     @Test
@@ -182,6 +186,6 @@ class YosysProbeTest {
         probe.requestStatus(preferences, heard::add);
 
         assertThat(heard.getLast()).isInstanceOfSatisfying(YosysProbe.Status.TooOld.class,
-                tooOld -> assertThat(tooOld.command().words()).containsExactly("/usr/bin/yosys"));
+                tooOld -> assertThat(tooOld.command().words()).containsExactly(YOSYS.toString()));
     }
 }

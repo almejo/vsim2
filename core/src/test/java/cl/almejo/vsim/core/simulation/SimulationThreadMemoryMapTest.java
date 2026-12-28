@@ -1,12 +1,13 @@
 package cl.almejo.vsim.core.simulation;
 
 import cl.almejo.vsim.core.memory.MemoryContents;
+import cl.almejo.vsim.core.memory.SparseWords;
 import java.util.concurrent.CompletableFuture;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.VisibleState.MemoryAccess;
 import cl.almejo.vsim.core.component.standard.MemoryAccessLog.MemoryEvent;
-import cl.almejo.vsim.core.component.standard.MemoryBehavior;
+import cl.almejo.vsim.core.component.standard.MemoryImage;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.library.InterfacePins;
@@ -27,6 +28,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SimulationThreadMemoryMapTest {
 
     private static final long MILLISECOND = 1_000_000L;
+    /** What a cell of a frame may cost, whatever its size in words: its word and its counters, page by page. */
+    private static final long LOOKS_PER_CELL = 16;
 
     private final ComponentTypeRegistry registry = StandardComponentTypes.registry();
     private final AtomicLong clock = new AtomicLong();
@@ -278,8 +281,25 @@ class SimulationThreadMemoryMapTest {
         assertThat(stopped.recent()).as("what was re-simulated to get there is not recent").isEmpty();
     }
 
+    /** {@code words}, adding one to {@code looks} each time something is asked of them. */
+    private static SparseWords counting(SparseWords words, AtomicLong looks) {
+        return new SparseWords() {
+            @Override
+            public long word(long address) {
+                looks.incrementAndGet();
+                return words.word(address);
+            }
+
+            @Override
+            public boolean pageHolds(long address) {
+                looks.incrementAndGet();
+                return words.pageHolds(address);
+            }
+        };
+    }
+
     @Test
-    void aFrameOfABigMemoryIsBuiltQuickly() {
+    void aFrameOfABigMemoryNeverWalksTheWholeMemory() {
         thread.update(circuit("33554432"));
         thread.tick();
         for (long address = 0; address < 64; address++) {
@@ -287,21 +307,17 @@ class SimulationThreadMemoryMapTest {
         }
         writeAt(25, 0x1ABCDEF, 0x77);
         thread.tick();
-        MemoryBehavior memory = engine.memory("ram").orElseThrow();
-        MemoryMapRequest request = new MemoryMapRequest("ram", 0, 8192, 4096);
+        MemoryImage memory = engine.memory("ram").orElseThrow().liveImage();
+        AtomicLong looks = new AtomicLong();
+        MemoryImage counted = new MemoryImage(counting(memory.words(), looks), counting(memory.reads(), looks),
+                counting(memory.writes(), looks), memory.blockBits());
+        int cells = 4096;
 
-        for (int warmUp = 0; warmUp < 30; warmUp++) {
-            MemoryMapFrame.capture(memory.liveImage(), request, List.of(), 0);
-        }
-        int runs = 50;
-        long start = System.nanoTime();
-        MemoryMapFrame frame = null;
-        for (int run = 0; run < runs; run++) {
-            frame = MemoryMapFrame.capture(memory.liveImage(), request, List.of(), 0);
-        }
-        long averageNanos = (System.nanoTime() - start) / runs;
+        MemoryMapFrame frame = MemoryMapFrame.capture(counted, new MemoryMapRequest("ram", 0, 8192, cells),
+                List.of(), 0);
 
-        assertThat(averageNanos).as("average build time in ns").isLessThan(5 * MILLISECOND);
+        assertThat(looks.get()).as("words, counters and pages looked at, of a memory of 33554432 words")
+                .isLessThan(LOOKS_PER_CELL * cells);
         assertThat(frame.writesAt((int) (0x1ABCDEFL / 8192))).isEqualTo(1);
         assertThat(frame.valueAt((int) (0x1ABCDEFL / 8192))).as("the first word of that cell is 0").isZero();
     }

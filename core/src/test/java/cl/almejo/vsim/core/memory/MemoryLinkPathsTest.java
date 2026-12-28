@@ -31,4 +31,23 @@ class MemoryLinkPathsTest {
         assertThat(stored).isEqualTo("programas/rom.hex");
         assertThat(MemoryLinkPaths.resolve(stored, Optional.of(circuit))).isEqualTo(file);
     }
+
+    @Test
+    void anAbsoluteLinkIsStoredWithSlashesAndShownAsTheSystemWritesIt() {
+        Path file = folder.resolve("rom.hex").toAbsolutePath();
+
+        String stored = MemoryLinkPaths.storedLinkPath(file, Optional.empty());
+
+        assertThat(stored).doesNotContain("\\");
+        assertThat(Path.of(stored)).isEqualTo(file);
+        assertThat(MemoryLinkPaths.displayPath(stored, Optional.empty())).isEqualTo(file.toString());
+    }
+
+    @Test
+    void aLinkNearTheCircuitIsShownRelativeWithSlashesOnEverySystem() {
+        Path circuit = folder.resolve("curso/cpu.vsim");
+        String stored = MemoryLinkPaths.storedLinkPath(folder.resolve("curso/programas/rom.hex"), Optional.empty());
+
+        assertThat(MemoryLinkPaths.displayPath(stored, Optional.of(circuit))).isEqualTo("programas/rom.hex");
+    }
 }

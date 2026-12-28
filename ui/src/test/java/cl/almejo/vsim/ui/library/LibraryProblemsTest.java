@@ -1,10 +1,12 @@
 package cl.almejo.vsim.ui.library;
 
+import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.io.LibraryProblem;
 import cl.almejo.vsim.core.library.ComponentLibrary;
 import cl.almejo.vsim.core.library.DefinitionBundle;
 import cl.almejo.vsim.core.library.ExampleDefinitions;
+import cl.almejo.vsim.ui.app.OpenDocument;
 import cl.almejo.vsim.ui.i18n.Messages;
 import cl.almejo.vsim.ui.window.EditorView;
 import org.junit.jupiter.api.AfterEach;
@@ -17,6 +19,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static cl.almejo.vsim.ui.UiTestSupport.NO_WINDOW;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,10 +31,13 @@ class LibraryProblemsTest {
     Path directory;
 
     private TemplateFixture fixture;
+    /** What the library's watcher hands over, for the test's thread to run: a view is never changed by two threads. */
+    private final Queue<Runnable> handedOver = new ConcurrentLinkedQueue<>();
 
     @BeforeEach
     void create() {
-        fixture = new TemplateFixture(directory.resolve("library"));
+        fixture = new TemplateFixture(directory.resolve("library"),
+                OpenDocument.createEmpty(StandardComponentTypes.registry()), handedOver::add);
     }
 
     @AfterEach
@@ -114,13 +121,22 @@ class LibraryProblemsTest {
         try {
             Files.delete(library);
 
-            LibraryWatcherTest.eventually(() -> !fixture.view.problems().libraryProblems().isEmpty());
+            LibraryWatcherTest.eventually(() -> {
+                runWhatWasHandedOver();
+                return !fixture.view.problems().libraryProblems().isEmpty();
+            });
 
             assertThat(fixture.view.problems().libraryProblems()).singleElement().asString()
                     .startsWith("La carpeta de Mis componentes");
             assertThat(fixture.view.problems().libraryProblemsHeader()).isEqualTo("Mis componentes");
         } finally {
             fixture.service.close();
+        }
+    }
+
+    private void runWhatWasHandedOver() {
+        for (Runnable next = handedOver.poll(); next != null; next = handedOver.poll()) {
+            next.run();
         }
     }
 

@@ -14,8 +14,10 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.LongFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -248,6 +250,17 @@ class WaveformPainterTest {
                 .isFalse();
     }
 
+    /** The colours between the band's edges: only the screen's and the grid's when nothing is written there. */
+    private static Set<Color> coloursInside(BufferedImage image) {
+        Set<Color> colours = new HashSet<>();
+        for (int x = 61; x <= 99; x++) {
+            for (int y = HIGH + 3; y <= LOW - 3; y++) {
+                colours.add(at(image, x, y));
+            }
+        }
+        return colours;
+    }
+
     @Test
     void aNamedRowWritesTheNameOfEveryValueInABandOneBitTooAndADashForZ() {
         LongFunction<String> names = code -> "S" + code;
@@ -262,7 +275,8 @@ class WaveformPainterTest {
         assertThat(sameImage(drawNamed(codes, 8, axis(20), code -> "S1"), drawNamed(codes, 8, axis(20),
                 code -> "Espera"))).as("the name is what is written").isFalse();
         BufferedImage none = drawNamed(trace(0, Value.highImpedance(2)), 8, axis(20), names);
-        assertThat(count(none, TRACE, 61, 99, HIGH + 3, LOW - 3)).as("«—» inside the band").isPositive();
+        assertThat(coloursInside(none)).as("«—» inside the band")
+                .anyMatch(colour -> !colour.equals(SCREEN) && !colour.equals(GRID));
 
         assertThat(ChannelRows.valueText(java.util.Optional.of(Value.of(2, 2)), "hex", names)).isEqualTo("S2");
         assertThat(ChannelRows.valueText(java.util.Optional.of(Value.ONE), "hex", names)).isEqualTo("S1");

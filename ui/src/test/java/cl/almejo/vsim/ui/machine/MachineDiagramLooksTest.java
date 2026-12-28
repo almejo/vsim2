@@ -351,7 +351,9 @@ class MachineDiagramLooksTest {
         assertThat(coloured).as("a solid badge in %s", scheme).isGreaterThan(inside / 2);
         boolean mark = false;
         for (int y = (int) (centre.getY() - reach / 2); y <= centre.getY() + reach / 2; y++) {
-            mark |= distance(new Color(image.getRGB((int) Math.round(centre.getX()), y)), colour) > 2 * NEAR;
+            for (int x = (int) Math.round(centre.getX()) - 1; x <= Math.round(centre.getX()) + 1; x++) {
+                mark |= distance(new Color(image.getRGB(x, y)), colour) > 2 * NEAR; // a thin «!» may fall between two
+            }
         }
         assertThat(mark).as("an «!» on it in %s", scheme).isTrue();
     }

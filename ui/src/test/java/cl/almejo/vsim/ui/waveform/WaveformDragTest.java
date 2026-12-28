@@ -608,20 +608,23 @@ class WaveformDragTest {
             panel.axis().setCursor(END);
             openDocument.resume();
             settle();
-            double x = panel.axis().xOf(730);
+            double start = panel.axis().startTime(); // the view follows what ran since the resume
+            long x = Math.round(panel.axis().xOf(730));
+            long instant = Math.round(panel.axis().timeAt(x)); // a pixel is 2.5 units: 731, say, once the view moved
+            assertThat(instant).isCloseTo(730L, within(3L));
             javax.swing.JMenuItem item = jumpItem(x);
             assertThat(item.isEnabled()).isTrue();
-            assertThat(item.getText()).contains("730");
+            assertThat(item.getText()).contains(Long.toString(instant));
             item.doClick();
             settle();
 
-            assertThat(openDocument.latestSnapshot().time()).isEqualTo(730);
+            assertThat(openDocument.latestSnapshot().time()).isEqualTo(instant);
             assertThat(awaitSimulation(openDocument).running()).isFalse();
-            assertThat(panel.marks().now()).isEqualTo(730);
+            assertThat(panel.marks().now()).isEqualTo(instant);
             assertThat(panel.axis().cursor()).as("not even when it was at now").hasValue(END);
             assertThat(panel.selectedIds()).containsExactly(panel.channelIds().get(1));
             assertThat(panel.axis().isFollowing()).as("the view stays while Seguir waits").isTrue();
-            assertThat(panel.axis().startTime()).isCloseTo(0, within(1e-6));
+            assertThat(panel.axis().startTime()).isCloseTo(start, within(1e-6));
             assertNothingLeftRunning();
         });
     }

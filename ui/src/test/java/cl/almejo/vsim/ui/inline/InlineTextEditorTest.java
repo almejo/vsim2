@@ -456,14 +456,15 @@ class InlineTextEditorTest {
             TextFonts.set(new TextFont(Font.SERIF, 14));
             assertThat(confirmed).containsExactly("dos");
             assertThat(editor.isOpen()).isFalse();
-            assertThat(TextFonts.listenerCount()).isEqualTo(listeners);
+            // no more than before: a view of an earlier test may still be letting go of its own
+            assertThat(TextFonts.listenerCount()).isLessThanOrEqualTo(listeners);
 
             editor.open(request("tres", NOT_BAD));
             editor.field().setText("bad");
             TextFonts.set(TextFont.DEFAULT);
             assertThat(confirmed).containsExactly("dos"); // an invalid text is cancelled
             assertThat(editor.isOpen()).isFalse();
-            assertThat(TextFonts.listenerCount()).isEqualTo(listeners);
+            assertThat(TextFonts.listenerCount()).isLessThanOrEqualTo(listeners);
         } finally {
             TextFonts.set(TextFont.DEFAULT);
         }

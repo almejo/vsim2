@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 
+import static cl.almejo.vsim.ui.UiTestSupport.awaitSimulation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class PdfExportDialogTest {
@@ -530,6 +531,7 @@ class PdfExportDialogTest {
     @Test
     void theExporterGetsTheCircuitAsItWasWhenTheDialogOpened() {
         place(10, 10);
+        awaitSimulation(openDocument); // the dialog copies the same values
         PagePainter before = new PagePainter(capture(), PrintScopes.area(capture(), new PrintScope.WholeCircuit())
                 .orElseThrow(), PrintOptions.defaults(openDocument.displayName()),
                 PageLayout.of(PrintScopes.area(capture(), new PrintScope.WholeCircuit()).orElseThrow().gridArea(),
@@ -548,6 +550,7 @@ class PdfExportDialogTest {
         place(10, 10);
         open();
         place(300, 200);
+        awaitSimulation(openDocument); // the new copy and the one it is compared with have the same values
         PageLayout frozen = dialog.pageLayout().orElseThrow();
         dialog.refreshButton().doClick();
         assertThat(dialog.pageLayout().orElseThrow().scale()).isLessThan(frozen.scale());

@@ -7,8 +7,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -111,9 +111,10 @@ final class FakeYosys implements ProcessLauncher {
         }
     }
 
-    final List<List<String>> commands = new ArrayList<>();
-    final List<Path> directories = new ArrayList<>();
-    final List<FakeProcess> processes = new ArrayList<>();
+    /** Read by a test's other thread too, while the run fills them. */
+    final List<List<String>> commands = new CopyOnWriteArrayList<>();
+    final List<Path> directories = new CopyOnWriteArrayList<>();
+    final List<FakeProcess> processes = new CopyOnWriteArrayList<>();
     private final Work work;
     private final String output;
     private final int exitCode;

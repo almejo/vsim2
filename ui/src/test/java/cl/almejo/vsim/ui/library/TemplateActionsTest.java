@@ -18,6 +18,7 @@ import cl.almejo.vsim.core.library.ExampleDefinitions;
 import cl.almejo.vsim.core.library.InterfacePins;
 import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.machine.MachineDefinitions;
+import cl.almejo.vsim.core.memory.MemoryLinkPaths;
 import cl.almejo.vsim.core.netlist.NetId;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.value.Value;
@@ -47,6 +48,10 @@ import static cl.almejo.vsim.ui.UiTestSupport.waitUntil;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TemplateActionsTest {
+
+    /** An absolute link as VSim stores it: on Windows it has a drive («D:/home/…»). */
+    private static final String LINKED_FILE = MemoryLinkPaths.storedLinkPath(
+            Path.of("/home/curso/programas/datos.hex"), Optional.empty());
 
     @TempDir
     Path directory;
@@ -271,7 +276,7 @@ class TemplateActionsTest {
     void aLinkedMemoryWithTheChoiceUncheckedGoesWithItsWordsButWithoutItsLink() {
         List<Component> parts = new java.util.ArrayList<>(fixture.drawInverter(0, 0));
         parts.add(fixture.place(StandardComponentTypes.RAM, 0, 20, Map.of(MemoryTypes.CONTENTS, "@0 3A",
-                MemoryTypes.LINK, "/home/curso/programas/datos.hex")));
+                MemoryTypes.LINK, LINKED_FILE)));
         fixture.select(parts.toArray(Component[]::new));
         fixture.dialogs.acceptForm(form -> {
             form.setName("Con memoria");
@@ -291,7 +296,7 @@ class TemplateActionsTest {
     private List<Component> inverterWithLinkedRam() {
         List<Component> parts = new ArrayList<>(fixture.drawInverter(0, 0));
         parts.add(fixture.place(StandardComponentTypes.RAM, 0, 20, Map.of(MemoryTypes.CONTENTS, "@0 3A",
-                MemoryTypes.LINK, "/home/curso/programas/datos.hex")));
+                MemoryTypes.LINK, LINKED_FILE)));
         fixture.select(parts.toArray(Component[]::new));
         return parts;
     }
@@ -319,7 +324,7 @@ class TemplateActionsTest {
     void aLinkedMemoryOnlyInsideANestedPieceDoesNotOfferTheChoice() {
         Component innerRam = fixture.openDocument.registry().require(StandardComponentTypes.RAM).newComponent(
                 new cl.almejo.vsim.core.document.ElementId("c1"), new GridPoint(0, 0),
-                cl.almejo.vsim.core.geometry.Rotation.R0, Map.of(MemoryTypes.LINK, "/home/curso/programas/datos.hex"),
+                cl.almejo.vsim.core.geometry.Rotation.R0, Map.of(MemoryTypes.LINK, LINKED_FILE),
                 "");
         fixture.openDocument.execute(new cl.almejo.vsim.core.command.PutDefinitionsCommand(List.of(
                 new ComponentDefinition("memoria", "Memoria", "", new cl.almejo.vsim.core.geometry.GridSize(4, 4),
@@ -350,12 +355,12 @@ class TemplateActionsTest {
         perform(fixture.features.actions().createComponent());
 
         assertThat(innerRam("con-memoria").parameters()).containsEntry(MemoryTypes.CONTENTS, "@0 3A")
-                .containsEntry(MemoryTypes.LINK, "/home/curso/programas/datos.hex");
+                .containsEntry(MemoryTypes.LINK, LINKED_FILE);
         assertThat(fixture.dialogs.messages).isEmpty();
         assertThat(fixture.library.find("con-memoria").orElseThrow().root().body().components().stream()
                 .filter(component -> component.typeId().equals(StandardComponentTypes.RAM))
                 .map(component -> component.parameters().get(MemoryTypes.LINK))).containsExactly(
-                "/home/curso/programas/datos.hex");
+                LINKED_FILE);
         Path circuit = directory.resolve("curso/cpu.vsim");
         Files.createDirectories(circuit.getParent());
         fixture.openDocument.save(circuit);
@@ -364,7 +369,7 @@ class TemplateActionsTest {
             Component inner = reopened.document().definition("con-memoria").orElseThrow().body().components()
                     .stream().filter(component -> component.typeId().equals(StandardComponentTypes.RAM))
                     .findFirst().orElseThrow();
-            assertThat(inner.parameters()).containsEntry(MemoryTypes.LINK, "/home/curso/programas/datos.hex");
+            assertThat(inner.parameters()).containsEntry(MemoryTypes.LINK, LINKED_FILE);
         } finally {
             reopened.close();
         }
@@ -497,12 +502,12 @@ class TemplateActionsTest {
         perform(fixture.features.actions().updateComponent());
 
         assertThat(innerRam("negador").parameters()).containsEntry(MemoryTypes.CONTENTS, "@0 3A")
-                .containsEntry(MemoryTypes.LINK, "/home/curso/programas/datos.hex");
+                .containsEntry(MemoryTypes.LINK, LINKED_FILE);
         assertThat(fixture.dialogs.messages).isEmpty();
         assertThat(fixture.library.find("negador").orElseThrow().root().body().components().stream()
                 .filter(component -> component.typeId().equals(StandardComponentTypes.RAM))
                 .map(component -> component.parameters().get(MemoryTypes.LINK))).containsExactly(
-                "/home/curso/programas/datos.hex");
+                LINKED_FILE);
     }
 
     @Test

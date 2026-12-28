@@ -68,7 +68,9 @@ subprojects {
             val fonts = rootProject.file("gradle/test-fonts.conf")
             inputs.file(fonts).withPropertyName("testFonts").withPathSensitivity(PathSensitivity.NONE)
             environment("FONTCONFIG_FILE", fonts.absolutePath)
-            systemProperty("user.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
+            val testHome = layout.buildDirectory.dir("test-home").get().asFile
+            doFirst { testHome.mkdirs() } // a home that does not exist yet is not one the product ever sees
+            systemProperty("user.home", testHome.absolutePath)
         }
     }
 }
