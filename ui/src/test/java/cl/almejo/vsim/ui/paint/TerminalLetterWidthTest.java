@@ -3,6 +3,7 @@ package cl.almejo.vsim.ui.paint;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.component.standard.TerminalTypes;
 import cl.almejo.vsim.core.terminal.TerminalFontSize;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -25,7 +26,13 @@ class TerminalLetterWidthTest {
     private static final int ROWS = 4;
     private static final int COLUMNS = 20;
 
-    /** The least share of the cell the ink of an «M» covers: VT323 is a narrow letter, limited by the cell's height. */
+    /** The fonts other tests fitted would hide what a first paint from far away leaves. */
+    @BeforeEach
+    void startWithNoFittedFonts() {
+        TerminalFonts.forgetFittedFonts();
+    }
+
+    // The last value: the least share of the cell the ink of an «M» covers. VT323 is a narrow letter.
     @ParameterizedTest
     @CsvSource({
             "plex, small, 0.65", "plex, normal, 0.65", "plex, large, 0.65",

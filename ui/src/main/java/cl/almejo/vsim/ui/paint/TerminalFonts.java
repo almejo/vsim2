@@ -78,6 +78,11 @@ public final class TerminalFonts {
         return fitted;
     }
 
+    /** Empties the cache of fitted fonts, so a test starts like a VSim just opened. */
+    static void forgetFittedFonts() {
+        FITTED.clear();
+    }
+
     private static boolean fits(Font font, double width, double height) {
         return font.getStringBounds(WIDEST_LETTER, UNROUNDED).getWidth() <= width
                 && font.getLineMetrics(TALL_SAMPLE, UNROUNDED).getHeight() <= height;
