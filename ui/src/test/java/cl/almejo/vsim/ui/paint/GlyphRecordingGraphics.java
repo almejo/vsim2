@@ -44,18 +44,22 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
         }
     }
 
+    /** A shape filled with {@code color}: its kind and where it sits on screen. */
+    record Fill(Class<? extends Shape> kind, Rectangle2D bounds, Color color) {
+    }
+
     /** The highest and the lowest a text reaches; a font's own ascent and descent add each system's air. */
     private static final String TALL_LETTERS = "Ágjpq|";
 
     private final List<GlyphRun> glyphRuns;
     private final List<AffineTransform> shapeTransforms;
 
-    private final List<Rectangle2D> roundedFills;
+    private final List<Fill> fills;
 
     private GlyphRecordingGraphics(Graphics2D delegate, List<GlyphRun> glyphRuns,
-                                   List<AffineTransform> shapeTransforms, List<Rectangle2D> roundedFills) {
+                                   List<AffineTransform> shapeTransforms, List<Fill> fills) {
         super(delegate);
-        this.roundedFills = roundedFills;
+        this.fills = fills;
         this.glyphRuns = glyphRuns;
         this.shapeTransforms = shapeTransforms;
     }
@@ -76,14 +80,20 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
         return List.copyOf(shapeTransforms);
     }
 
+    /** Every shape filled so far, in drawing order. */
+    List<Fill> fills() {
+        return List.copyOf(fills);
+    }
+
     /** Where every rounded rectangle filled so far sits on screen, in drawing order: the cells and panels. */
     List<Rectangle2D> roundedFills() {
-        return List.copyOf(roundedFills);
+        return fills.stream().filter(fill -> RoundRectangle2D.class.isAssignableFrom(fill.kind())).map(Fill::bounds)
+                .toList();
     }
 
     @Override
     protected Graphics2D wrap(Graphics2D created) {
-        return new GlyphRecordingGraphics(created, glyphRuns, shapeTransforms, roundedFills);
+        return new GlyphRecordingGraphics(created, glyphRuns, shapeTransforms, fills);
     }
 
     private void recordText(String text, double x, double y) {
@@ -133,9 +143,7 @@ final class GlyphRecordingGraphics extends ForwardingGraphics {
     @Override
     public void fill(Shape shape) {
         shapeTransforms.add(getTransform());
-        if (shape instanceof RoundRectangle2D) {
-            roundedFills.add(getTransform().createTransformedShape(shape).getBounds2D());
-        }
+        fills.add(new Fill(shape.getClass(), getTransform().createTransformedShape(shape).getBounds2D(), getColor()));
         super.fill(shape);
     }
 

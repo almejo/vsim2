@@ -125,12 +125,12 @@ final class GameBoyCartridgeFace {
     private static void lastWrite(Graphics2D graphics, Shown banks, ColorScheme scheme) {
         String write = GameBoyCartridgeTexts.lastWrite(banks.registers());
         boolean written = banks.registers().lastAddress() >= 0;
-        Color color = Meaning.WRITE.panelColor().color(scheme);
+        PanelColor role = Meaning.WRITE.panelColor();
         if (written) {
-            swatch(graphics, color, WRITE_ROW);
+            swatch(graphics, role.color(scheme), WRITE_ROW);
         }
         PartPanels.text(graphics, write, LEFT, WRITE_ROW, PartPanels.fitted(graphics, write, ROW_SIZE,
-                true, CONTENT_WIDTH - 2 * LEFT), written ? PartPanels.readable(color, scheme)
+                true, CONTENT_WIDTH - 2 * LEFT), written ? role.text(scheme)
                 : PartPanels.dim(scheme), PainterSupport.ALIGN_LEFT, true);
     }
 
@@ -153,13 +153,13 @@ final class GameBoyCartridgeFace {
 
     /** The file's icon and name (or «sin archivo») in the memories' read colour. */
     private static void file(Graphics2D graphics, String fileName, ColorScheme scheme) {
-        Color color = Meaning.FILE.panelColor().color(scheme);
-        graphics.setColor(color);
+        PanelColor role = Meaning.FILE.panelColor();
+        graphics.setColor(role.color(scheme));
         graphics.fill(fileIcon(LEFT, FILE_ROW - FILE_ICON_HEIGHT / 2));
         String line = GameBoyCartridgeTexts.fileLine(fileName);
         PartPanels.text(graphics, line, FILE_TEXT_COLUMN, FILE_ROW, PartPanels.fitted(graphics, line,
                 ROW_SIZE, false, CONTENT_WIDTH - FILE_TEXT_COLUMN - LEFT),
-                fileName.isBlank() ? PartPanels.dim(scheme) : PartPanels.readable(color, scheme),
+                fileName.isBlank() ? PartPanels.dim(scheme) : role.text(scheme),
                 PainterSupport.ALIGN_LEFT, false);
     }
 }
