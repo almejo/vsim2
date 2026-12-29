@@ -1,6 +1,6 @@
 {
   "format" : "vsim2",
-  "savedWith" : "0.10",
+  "savedWith" : "0.12",
   "formatVersion" : 7,
   "kind" : "circuit",
   "name" : "Dibujo en la pantalla",

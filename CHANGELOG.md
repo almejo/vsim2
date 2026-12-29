@@ -7,7 +7,12 @@ funciones, con las fechas en que se hizo. El detalle de cada función está en
 [docs/funciones.md](docs/funciones.md). El primer párrafo de cada versión publicada (bajo su título, antes de
 «Agregado») es su «Resumen» de 2 a 4 líneas: es el texto que `packaging/release-notes.sh` pone en la página de la release.
 
-## Sin publicar
+## Versión 0.12 — 2026-12-29
+
+Computadores de verdad dentro del circuito: una Game Boy armada con piezas (también con su CPU hecha de compuertas, o
+con todo su chip en una sola pieza), una CPU 6502 y una CPU RISC-V que corre Linux, cada una con su ejemplo. Pantalla de
+píxeles y Control de juego, que en Linux se juega también con un control de verdad. Los circuitos que no estás mirando
+se pausan solos.
 
 ### Agregado
 
