@@ -10,8 +10,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.UnaryOperator;
 
 /**
  * Runs VSim with the parallel garbage collector also when it is opened with a plain {@code java -jar vsim2.jar}.
@@ -116,24 +119,46 @@ final class CollectorRelaunch {
      * code; otherwise returns and VSim starts here.
      */
     static void relaunchIfNeeded(String[] arguments) {
-        Start start = new Start(javaCommand(),
-                ManagementFactory.getRuntimeMXBean().getInputArguments(), System.getProperty("java.class.path", ""),
-                System.getProperty(RELAUNCHED_PROPERTY, ""), System.getProperty(SWITCH_PROPERTY, ""),
-                System.getProperty(APPLICATION_PATH_PROPERTY, ""), List.of(arguments));
+        Start start = start(System::getProperty, javaCommand(),
+                ManagementFactory.getRuntimeMXBean().getInputArguments(), List.of(arguments));
         Optional<List<String>> command = command(start);
         if (command.isEmpty()) {
             return;
         }
+        Process process;
         try {
-            Process process = new ProcessBuilder(command.get()).inheritIO().start();
-            System.exit(process.waitFor());
+            process = new ProcessBuilder(command.get()).inheritIO().start();
         } catch (IOException exception) {
             LOGGER.warn("Cannot start VSim again with the parallel collector; going on with the default one",
                     exception);
+            return;
+        }
+        System.exit(exitCodeOf(process, LOGGER::warn));
+    }
+
+    /** What this Java was started with, its properties read through {@code property} (a missing one reads empty). */
+    static Start start(UnaryOperator<String> property, String javaCommand, List<String> jvmOptions,
+                       List<String> arguments) {
+        return new Start(javaCommand, jvmOptions, valueOf(property, "java.class.path"),
+                valueOf(property, RELAUNCHED_PROPERTY), valueOf(property, SWITCH_PROPERTY),
+                valueOf(property, APPLICATION_PATH_PROPERTY), arguments);
+    }
+
+    private static String valueOf(UnaryOperator<String> property, String name) {
+        return Objects.requireNonNullElse(property.apply(name), "");
+    }
+
+    /**
+     * Waits for the second Java and gives its exit code. Interrupted, it tells {@code warning} why it stops waiting
+     * and gives 1.
+     */
+    static int exitCodeOf(Process process, BiConsumer<String, Throwable> warning) {
+        try {
+            return process.waitFor();
         } catch (InterruptedException exception) {
-            LOGGER.warn("Interrupted while waiting for VSim's second Java; ending with exit code 1", exception);
+            warning.accept("Interrupted while waiting for VSim's second Java; ending with exit code 1", exception);
             Thread.currentThread().interrupt();
-            System.exit(1);
+            return 1;
         }
     }
 }

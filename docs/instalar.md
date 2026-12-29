@@ -129,9 +129,10 @@ sudo snap connect vsim2:joystick
 1. Instala OpenJDK 21 (en Linux, el paquete `openjdk-21-jre` de tu distribución; en Windows y macOS, el instalador de
    OpenJDK 21 que prefieras).
 2. Descarga `vsim2-<v>.jar`.
-3. Ábrelo con doble clic, o en una terminal: `java -XX:+UseParallelGC -jar vsim2-<v>.jar`. Esa opción hace que la
-   simulación a «Máxima» corra más rápido; los instaladores ya la traen, y con doble clic o sin ella VSim funciona
-   igual, solo que más lento.
+3. Ábrelo con doble clic, o en una terminal: `java -jar vsim2-<v>.jar`. VSim se vuelve a abrir solo con el recolector
+   de memoria paralelo de Java, el mismo de los instaladores, que hace que la simulación a «Máxima» corra más rápido.
+   Si eliges un recolector tú mismo (por ejemplo `-XX:+UseG1GC`) o pones `-Dvsim.relaunch=false`, VSim respeta lo que
+   pusiste y no se vuelve a abrir.
 
 ## Dónde se guardan tus preferencias
 
