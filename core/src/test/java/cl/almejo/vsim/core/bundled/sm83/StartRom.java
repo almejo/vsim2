@@ -107,20 +107,20 @@ final class StartRom {
         edit.wire(at(168, 211), at(193, 211), DATA_TO);
         edit.document().add(new TextLabel(edit.document().newLabelId(), NOTE, texts.startNote()));
 
-        edit.requireJoined(new Pin(address, "bus"), new Pin(processor, Net.ADDRESS_PINS.text()));
-        edit.requireJoined(new Pin(address, "b0-7"), new Pin(memory, "A"));
-        edit.requireJoined(new Pin(address, "b8-15"), new Pin(inFirstPage, "A"));
-        edit.requireJoined(new Pin(zero, "out"), new Pin(inFirstPage, "B"));
-        edit.requireJoined(new Pin(starts, "in0"), new Pin(edit.only(StandardComponentTypes.GAME_BOY_SYSTEM),
+        edit.recordJoined(new Pin(address, "bus"), new Pin(processor, Net.ADDRESS_PINS.text()));
+        edit.recordJoined(new Pin(address, "b0-7"), new Pin(memory, "A"));
+        edit.recordJoined(new Pin(address, "b8-15"), new Pin(inFirstPage, "A"));
+        edit.recordJoined(new Pin(zero, "out"), new Pin(inFirstPage, "B"));
+        edit.recordJoined(new Pin(starts, "in0"), new Pin(edit.only(StandardComponentTypes.GAME_BOY_SYSTEM),
                 GameBoySystemTypes.PIN_BIOS));
-        edit.requireJoined(new Pin(starts, "in1"), new Pin(processor, Net.READ.text()));
-        edit.requireJoined(new Pin(starts, "in2"), new Pin(inFirstPage, "A=B"));
-        edit.requireJoined(new Pin(starts, "out"), new Pin(memory, "CS"));
-        edit.requireJoined(new Pin(starts, "out"), new Pin(negation, "in"));
-        edit.requireJoined(new Pin(goesOn, "in0"), new Pin(processor, Net.READ.text()));
-        edit.requireJoined(new Pin(goesOn, "in1"), new Pin(negation, "out"));
-        edit.requireJoined(new Pin(memory, "Q"), new Pin(processor, Net.DATA_IN.text()));
-        edit.requireJoined(new Pin(goesOn, "out"), new Pin(edit.only(StandardComponentTypes.GAME_BOY_CARTRIDGE),
+        edit.recordJoined(new Pin(starts, "in1"), new Pin(processor, Net.READ.text()));
+        edit.recordJoined(new Pin(starts, "in2"), new Pin(inFirstPage, "A=B"));
+        edit.recordJoined(new Pin(starts, "out"), new Pin(memory, "CS"));
+        edit.recordJoined(new Pin(starts, "out"), new Pin(negation, "in"));
+        edit.recordJoined(new Pin(goesOn, "in0"), new Pin(processor, Net.READ.text()));
+        edit.recordJoined(new Pin(goesOn, "in1"), new Pin(negation, "out"));
+        edit.recordJoined(new Pin(memory, "Q"), new Pin(processor, Net.DATA_IN.text()));
+        edit.recordJoined(new Pin(goesOn, "out"), new Pin(edit.only(StandardComponentTypes.GAME_BOY_CARTRIDGE),
                 GameBoyCartridgeTypes.PIN_RD));
     }
 

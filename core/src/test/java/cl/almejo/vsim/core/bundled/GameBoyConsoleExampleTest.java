@@ -10,7 +10,6 @@ import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.netlist.PinRef;
-import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 import cl.almejo.vsim.core.simulation.GameBoyVideoProblem;
 import org.junit.jupiter.api.Test;
 
@@ -140,9 +139,6 @@ class GameBoyConsoleExampleTest {
     void theOnlyProblemOfTheEmptyConsoleIsTheCartridgeWithoutImage() throws CircuitFormatException {
         ExampleSimulation simulation = new ExampleSimulation(console(), Map.of());
         simulation.engine().advance(3000);
-        assertThat(simulation.engine().snapshot().failure()).isEmpty();
-        assertThat(simulation.engine().snapshot().problems()).singleElement()
-                .isInstanceOfSatisfying(GameBoyCartridgeProblem.class, problem -> assertThat(problem.cause())
-                        .isEqualTo(GameBoyCartridgeProblem.Cause.NO_IMAGE));
+        ExampleChecks.assertOnlyTheCartridgeIsMissing(simulation);
     }
 }

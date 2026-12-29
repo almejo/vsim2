@@ -15,6 +15,7 @@ import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.PinRef;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -52,7 +53,7 @@ public final class CircuitBuilder {
 
     /** Pairs of pins the circuit means to connect; the nets of the document must be exactly their closure. */
     public List<List<PinRef>> links() {
-        return links;
+        return Collections.unmodifiableList(links);
     }
 
     /** Places a component so that its bounding box (after rotation) has its top-left corner at the given point. */
@@ -117,7 +118,21 @@ public final class CircuitBuilder {
     }
 
     public void link(Component first, int firstPin, Component second, int secondPin) {
-        links.add(List.of(new PinRef(first.id(), firstPin), new PinRef(second.id(), secondPin)));
+        link(new PinRef(first.id(), firstPin), new PinRef(second.id(), secondPin));
+    }
+
+    public void link(PinRef first, PinRef second) {
+        links.add(List.of(first, second));
+    }
+
+    /** The circuit no longer means to connect {@code pin} to anything. */
+    public void unlink(PinRef pin) {
+        links.removeIf(link -> link.contains(pin));
+    }
+
+    /** What was meant to connect to {@code before} connects to {@code after} now. */
+    public void relink(PinRef before, PinRef after) {
+        links.replaceAll(link -> link.stream().map(end -> end.equals(before) ? after : end).toList());
     }
 
     public TextLabel text(int x, int y, String text) {

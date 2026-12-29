@@ -9,14 +9,17 @@ import cl.almejo.vsim.core.document.StickyNote;
 import cl.almejo.vsim.core.document.StickyText;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.geometry.GridPoint;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.PinRef;
-import java.util.List;
 
 /**
  * The «Game Boy por dentro» example of Archivo ▸ Ejemplos: the sheet of «Game Boy» with the CPU made of parts in the
  * place of its core. It is there to be opened level by level, not to be played: it draws about two pictures a second.
  */
 public final class GameBoyInsideExample {
+
+    /** The type of the CPU made of parts as a part of the circuit. */
+    public static final String PROCESSOR_TYPE = SubcircuitTypes.typeIdOf(Sheet.CPU.id());
 
     static final String TITLE = "Game Boy por dentro";
     private static final String TRY = """
@@ -47,7 +50,7 @@ public final class GameBoyInsideExample {
     public static CircuitBuilder console() {
         CircuitBuilder builder = GameBoyConsoleExample.circuit(TITLE);
         CircuitEdit edit = PartsCpuFile.convert(builder.document(), builder.registry(), ConsoleTexts.SPANISH);
-        updateLinks(builder.links(), edit);
+        updateLinks(builder, edit);
         CircuitDocument document = builder.document();
         document.add(new StickyNote(document.newStickyNoteId(), new GridPoint(9, 146), 62, 38, StickyColor.YELLOW,
                 new StickyText(ABOUT), false));
@@ -56,13 +59,11 @@ public final class GameBoyInsideExample {
     }
 
     /** The joins of the console, as they are now: RST comes from the register and the cartridge's RD from a gate. */
-    private static void updateLinks(List<List<PinRef>> links, CircuitEdit edit) {
-        PinRef button = pin(edit, StandardComponentTypes.PUSH_BUTTON, "out");
-        PinRef register = pin(edit, StandardComponentTypes.REGISTER, "Q");
-        PinRef cartridgeRead = pin(edit, StandardComponentTypes.GAME_BOY_CARTRIDGE, GameBoyCartridgeTypes.PIN_RD);
-        links.removeIf(link -> link.contains(cartridgeRead));
-        links.replaceAll(link -> link.stream().map(end -> end.equals(button) ? register : end).toList());
-        links.addAll(edit.joins());
+    private static void updateLinks(CircuitBuilder builder, CircuitEdit edit) {
+        builder.unlink(pin(edit, StandardComponentTypes.GAME_BOY_CARTRIDGE, GameBoyCartridgeTypes.PIN_RD));
+        builder.relink(pin(edit, StandardComponentTypes.PUSH_BUTTON, "out"),
+                pin(edit, StandardComponentTypes.REGISTER, "Q"));
+        edit.joins().forEach(join -> builder.link(join.getFirst(), join.getLast()));
     }
 
     private static PinRef pin(CircuitEdit edit, String typeId, String name) {

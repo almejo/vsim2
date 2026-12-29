@@ -6,15 +6,12 @@ import cl.almejo.vsim.core.bundled.BundledExamples;
 import cl.almejo.vsim.core.bundled.ExampleChecks;
 import cl.almejo.vsim.core.bundled.ExampleSimulation;
 import cl.almejo.vsim.core.component.standard.GameBoySoundTypes;
-import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
 import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.StickyNote;
 import cl.almejo.vsim.core.document.StickyText;
 import cl.almejo.vsim.core.io.CircuitFormatException;
-import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -49,15 +46,7 @@ class GameBoyInsideExampleTest {
                         StandardComponentTypes.GAME_BOY_SOUND, StandardComponentTypes.PIXEL_SCREEN);
     }
 
-    @Test
-    void theCartridgeCarriesNoGame() throws CircuitFormatException {
-        Map<String, Object> parameters = parametersOf(StandardComponentTypes.GAME_BOY_CARTRIDGE);
-        for (String key : List.of(MemoryTypes.CONTENTS, MemoryTypes.LINK, MemoryTypes.SOURCE, "source-format")) {
-            assertThat(String.valueOf(parameters.getOrDefault(key, ""))).as(key).isEmpty();
-        }
-    }
-
-    /** Opened, it brings what «Game Boy» brings: the same parts with the same settings but for what the CPU asks. */
+    /** It brings what «Game Boy» brings, the empty cartridge too: the same settings but for what the CPU asks. */
     @Test
     void theOtherPartsAreThoseOfTheExampleGameBoy() throws CircuitFormatException {
         CircuitDocument console = BundledExamples.open("game-boy", StandardComponentTypes.registry());
@@ -104,9 +93,6 @@ class GameBoyInsideExampleTest {
     void theOnlyProblemAfterTheStartIsTheCartridgeWithoutImage() throws CircuitFormatException {
         ExampleSimulation simulation = new ExampleSimulation(example(), Map.of());
         simulation.engine().advance(START_UP);
-        assertThat(simulation.engine().snapshot().failure()).isEmpty();
-        assertThat(simulation.engine().snapshot().problems()).singleElement()
-                .isInstanceOfSatisfying(GameBoyCartridgeProblem.class, problem -> assertThat(problem.cause())
-                        .isEqualTo(GameBoyCartridgeProblem.Cause.NO_IMAGE));
+        ExampleChecks.assertOnlyTheCartridgeIsMissing(simulation);
     }
 }

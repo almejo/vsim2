@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.bundled;
 
+import cl.almejo.vsim.core.bundled.sm83.GameBoyInsideExample;
 import cl.almejo.vsim.core.component.ComponentType;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.PinSpec;
@@ -13,11 +14,11 @@ import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
-import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.netlist.PinRef;
+import cl.almejo.vsim.core.simulation.GameBoyCartridgeProblem;
 
 import java.awt.Font;
 import java.awt.font.FontRenderContext;
@@ -85,7 +86,7 @@ public final class ExampleChecks {
      * then drives.
      */
     private static final Map<String, Set<String>> RELEASED_BUS_PINS = Map.of(
-            SubcircuitTypes.typeIdOf("sm83-cpu"), Set.of("A", "RD"),
+            GameBoyInsideExample.PROCESSOR_TYPE, Set.of("A", "RD"),
             StandardComponentTypes.CPU_6502, Set.of("D"),
             StandardComponentTypes.GAME_BOY_CORE, Set.of("A", "RD"),
             StandardComponentTypes.GAME_BOY_VIDEO, Set.of("A", "RD", "DI"),
@@ -107,6 +108,14 @@ public final class ExampleChecks {
     /** The body of a user component (inside an example): wired and drawn cleanly, no title needed. */
     public static void assertCleanBody(CircuitBuilder builder) {
         assertThat(wiringProblems(builder)).as("problems of the body «%s»", builder.document().name()).isEmpty();
+    }
+
+    /** A console without a game: its only problem is the cartridge that has no image. */
+    public static void assertOnlyTheCartridgeIsMissing(ExampleSimulation simulation) {
+        assertThat(simulation.engine().snapshot().failure()).isEmpty();
+        assertThat(simulation.engine().snapshot().problems()).singleElement()
+                .isInstanceOfSatisfying(GameBoyCartridgeProblem.class, problem -> assertThat(problem.cause())
+                        .isEqualTo(GameBoyCartridgeProblem.Cause.NO_IMAGE));
     }
 
     /** Every wiring, geometry and overlap problem of the builder's document, as readable lines. */

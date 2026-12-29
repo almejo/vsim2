@@ -59,6 +59,8 @@ final class TipCircuits {
     private static final Map<String, Object> ON = Map.of("value", "1");
     private static final Map<String, Object> OFF = Map.of("value", "0");
     private static final Map<String, Object> NO_PARAMETERS = Map.of();
+    /** The component with one bit of the ALU in the example «Game Boy por dentro». */
+    private static final String ONE_BIT_ID = "sm83-one-bit";
     private static final String HALF_ADDER_ID = "semisumador";
 
     private TipCircuits() {
@@ -870,7 +872,7 @@ final class TipCircuits {
 
     /** «Abre una CPU hasta sus compuertas»: one bit of the ALU, as it is inside the example «Game Boy por dentro». */
     private static CircuitDocument gameBoyInside() {
-        ComponentDefinition bit = gameBoyInsideExample().definition("sm83-one-bit").orElseThrow();
+        ComponentDefinition bit = gameBoyInsideExample().definition(ONE_BIT_ID).orElseThrow();
         CircuitDocument document = new CircuitDocument();
         document.setName("One bit");
         // without its paragraph: a tip's picture has as little text as possible

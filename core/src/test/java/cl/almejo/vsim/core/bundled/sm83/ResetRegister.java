@@ -42,12 +42,12 @@ final class ResetRegister {
         edit.wire(BUTTON, at(186, 77));
         edit.wire(at(198, 77), at(TUNNEL.x() + MOVED, 77));
         edit.wire(at(196, 79), at(196, 81));
-        edit.requireJoined(new CircuitEdit.Pin(edit.only(StandardComponentTypes.PUSH_BUTTON), "out"),
+        edit.recordJoined(new CircuitEdit.Pin(edit.only(StandardComponentTypes.PUSH_BUTTON), "out"),
                 new CircuitEdit.Pin(register, "D"));
-        edit.requireJoined(new CircuitEdit.Pin(edit.only(StandardComponentTypes.CLOCK), "out"),
+        edit.recordJoined(new CircuitEdit.Pin(edit.only(StandardComponentTypes.CLOCK), "out"),
                 new CircuitEdit.Pin(register, "CLK"));
-        edit.requireJoined(new CircuitEdit.Pin(exit, "pin"), new CircuitEdit.Pin(register, "CLK"));
-        edit.requireJoined(new CircuitEdit.Pin(register, "Q"),
+        edit.recordJoined(new CircuitEdit.Pin(exit, "pin"), new CircuitEdit.Pin(register, "CLK"));
+        edit.recordJoined(new CircuitEdit.Pin(register, "Q"),
                 new CircuitEdit.Pin(edit.only(StandardComponentTypes.GAME_BOY_SYSTEM), "RST"));
     }
 }

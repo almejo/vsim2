@@ -74,6 +74,10 @@ enum Sheet {
         this.outputs = outputs;
     }
 
+    String id() {
+        return id;
+    }
+
     String title() {
         return title;
     }

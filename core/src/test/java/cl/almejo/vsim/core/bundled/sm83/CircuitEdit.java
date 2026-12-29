@@ -16,12 +16,17 @@ import java.util.Map;
 /**
  * Changes in a circuit that was drawn by hand: its parts are found by type, and new ones go at a point.
  *
- * @param joins the pins {@link #requireJoined} found on one net, by pairs
+ * @param joins the pins {@link #recordJoined} found on one net, by pairs
  */
 record CircuitEdit(CircuitDocument document, ComponentTypeRegistry registry, List<List<PinRef>> joins) {
 
     CircuitEdit(CircuitDocument document, ComponentTypeRegistry registry) {
         this(document, registry, new ArrayList<>());
+    }
+
+    @Override
+    public List<List<PinRef>> joins() {
+        return List.copyOf(joins);
     }
 
     /** A pin of a placed part. */
@@ -70,8 +75,8 @@ record CircuitEdit(CircuitDocument document, ComponentTypeRegistry registry, Lis
         document.remove(found.id());
     }
 
-    /** Refuses the circuit if the two pins are not on one net; if they are, {@link #joins} has them. */
-    void requireJoined(Pin one, Pin other) {
+    /** Adds the two pins to {@link #joins}, and refuses the circuit if they are not on one net. */
+    void recordJoined(Pin one, Pin other) {
         Netlist netlist = new NetlistCompiler(registry).compile(document);
         if (!netlist.netIdOf(reference(one)).equals(netlist.netIdOf(reference(other)))) {
             throw new IllegalArgumentException(one.name() + " of " + one.component().label() + " is not joined to "
