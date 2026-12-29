@@ -38,7 +38,7 @@ import static cl.almejo.vsim.core.component.standard.StandardComponentTypes.WIDT
  * <p>The work RAM is a 64 K one that only answers C000–DFFF: A15 AND A14 AND NOT A13, taken from A by three bit
  * selectors, is its CS. The layout is that of the circuit the user wired and tried, kept as tables of wire points.
  */
-final class GameBoyConsoleExample {
+public final class GameBoyConsoleExample {
 
     private static final int HALF_PERIOD = 5;
     private static final int RAM_WORDS = 65_536;
@@ -80,6 +80,7 @@ final class GameBoyConsoleExample {
         {66, 109, 70, 109, 70, 106, 76, 106}, {66, 123, 70, 123}, {76, 108, 74, 108, 74, 123},
         {80, 106, 82, 106, 82, 142, 37, 142, 37, 112}};
 
+    private static final String TITLE = "Game Boy";
     private static final String NOTE = "Prueba: haz clic en el «Cartucho», en Propiedades pulsa «Abrir archivo…», "
             + "elige tu propia ROM (.gb) y pulsa ▶. No viene ningún juego: el cartucho está vacío y, hasta que lo "
             + "cargues, Problemas lo avisa.\n"
@@ -102,7 +103,14 @@ final class GameBoyConsoleExample {
     }
 
     static CircuitBuilder console() {
-        CircuitBuilder builder = new CircuitBuilder("Game Boy");
+        CircuitBuilder builder = circuit(TITLE);
+        builder.text(9, 194, NOTE);
+        return builder;
+    }
+
+    /** The console with {@code title} as its name and over it, still without the note that explains it. */
+    public static CircuitBuilder circuit(String title) {
+        CircuitBuilder builder = new CircuitBuilder(title);
         builder.document().setSimulationSpeed(SimulationSpeeds.AVAILABLE.getLast());
         Parts parts = placeParts(builder);
         Decoding decoding = placeDecoding(builder);
@@ -113,8 +121,7 @@ final class GameBoyConsoleExample {
         linkSignals(builder, parts);
         linkDecoding(builder, parts, decoding);
         clockAndReset(builder, parts);
-        builder.text(9, 14, "Game Boy");
-        builder.text(9, 194, NOTE);
+        builder.text(9, 14, title);
         return builder;
     }
 

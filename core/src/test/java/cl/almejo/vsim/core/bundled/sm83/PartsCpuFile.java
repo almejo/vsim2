@@ -29,11 +29,6 @@ final class PartsCpuFile {
     /** The argument that allows writing over a file. */
     static final String REPLACE = "--replace";
 
-    /** The labels of the circuit the CPU goes into, as this example says them. */
-    private static final Map<String, String> ENGLISH_LABELS = Map.of("Reloj", "Clock", "Reinicio", "Reset",
-            "Sistema", "System", "Pantalla", "Screen", "Control", "Game pad", "RAM de trabajo", "Work RAM",
-            "Sonido", "Sound", "Cartucho", "Cartridge");
-
     /**
      * The clock's times: the Java core answers in one unit, but here a cycle goes through the ROMs, the ALU and the
      * registers before the next edge.
@@ -62,22 +57,27 @@ final class PartsCpuFile {
         }
         ComponentTypeRegistry registry = StandardComponentTypes.registry();
         CircuitDocument document = new CircuitFormat(registry).read(Files.readString(source));
-        convert(document, registry);
+        convert(document, registry, ConsoleTexts.ENGLISH);
         document.setName(arguments[2]);
         Path written = Files.createTempFile(target.getParent(), "parts-cpu", ".vsim");
         Files.writeString(written, new CircuitFormat(registry).write(document));
         Files.move(written, target, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /** Everything that changes in the circuit but its name; one it was not drawn for is refused. */
-    static void convert(CircuitDocument document, ComponentTypeRegistry registry) {
+    /**
+     * Everything that changes in the circuit but its name, with {@code texts} on it; one it was not drawn for is
+     * refused. Answers the edit: its joins are the pins the new wires were drawn for.
+     */
+    static CircuitEdit convert(CircuitDocument document, ComponentTypeRegistry registry, ConsoleTexts texts) {
         registry.addResolver(SubcircuitTypes.resolverFor(document));
-        Component processor = replaceCore(new CircuitEdit(document, registry));
+        CircuitEdit edit = new CircuitEdit(document, registry);
+        Component processor = replaceCore(edit, texts);
         slowClock(document);
         silence(document);
-        StartRom.addTo(document, registry, processor);
-        ResetRegister.addTo(document, registry);
-        labelInEnglish(document);
+        StartRom.addTo(edit, texts, processor);
+        ResetRegister.addTo(edit, texts);
+        translateLabels(document, texts);
+        return edit;
     }
 
     private static void slowClock(CircuitDocument document) {
@@ -106,17 +106,17 @@ final class PartsCpuFile {
         }
     }
 
-    private static void labelInEnglish(CircuitDocument document) {
+    private static void translateLabels(CircuitDocument document, ConsoleTexts texts) {
         for (Component component : List.copyOf(document.components())) {
-            String english = ENGLISH_LABELS.get(component.label());
-            if (english != null) {
-                document.replace(component.withLabel(english));
+            String translated = texts.labels().get(component.label());
+            if (translated != null) {
+                document.replace(component.withLabel(translated));
             }
         }
     }
 
     /** The core's component becomes the CPU made of parts, at the same place: its wires end on the same pins. */
-    private static Component replaceCore(CircuitEdit edit) {
+    private static Component replaceCore(CircuitEdit edit, ConsoleTexts texts) {
         Component core = edit.only(StandardComponentTypes.GAME_BOY_CORE);
         DefinitionBundle bundle = PartsCpu.bundle();
         List<PinSpec> pins = bundle.root().pinout().stream().map(DefinitionPin::spec).toList();
@@ -125,7 +125,7 @@ final class PartsCpuFile {
         }
         bundle.all().forEach(edit.document()::putDefinition);
         Component processor = edit.registry().require(SubcircuitTypes.typeIdOf(bundle.root().id()))
-                .newComponent(core.id(), core.position(), core.rotation(), Map.of(), bundle.root().name());
+                .newComponent(core.id(), core.position(), core.rotation(), Map.of(), texts.processor());
         edit.document().remove(core.id());
         edit.document().add(processor);
         return processor;

@@ -41,9 +41,10 @@ class PartsCpuFileTest {
     @Test
     void theExampleTakesTheCpuTheStartRomAndTheResetRegister() throws CircuitFormatException {
         CircuitDocument document = console();
-        PartsCpuFile.convert(document, registry);
+        PartsCpuFile.convert(document, registry, ConsoleTexts.ENGLISH);
         assertThat(document.components()).extracting(Component::label)
-                .contains(Sheet.CPU.title(), StartRom.LABEL, ResetRegister.LABEL, "Cartridge");
+                .contains(Sheet.CPU.title(), ConsoleTexts.ENGLISH.startRom(),
+                        ConsoleTexts.ENGLISH.resetRegister(), "Cartridge");
         assertThat(document.components()).extracting(Component::typeId)
                 .doesNotContain(StandardComponentTypes.GAME_BOY_CORE);
     }
@@ -52,7 +53,7 @@ class PartsCpuFileTest {
     @Test
     void resetLetGoAtAnyMomentStartsTheProgramWell() throws CircuitFormatException {
         CircuitDocument document = console();
-        PartsCpuFile.convert(document, registry);
+        PartsCpuFile.convert(document, registry, ConsoleTexts.ENGLISH);
         CircuitEdit edit = new CircuitEdit(document, registry);
         String button = edit.only(StandardComponentTypes.PUSH_BUTTON).id().value();
         Component system = edit.only(StandardComponentTypes.GAME_BOY_SYSTEM);
@@ -98,7 +99,8 @@ class PartsCpuFileTest {
         CircuitDocument document = console();
         new CircuitEdit(document, registry).place(StandardComponentTypes.GAME_BOY_CORE, CircuitEdit.at(400, 400),
                 Rotation.R0, "", Map.of());
-        assertThatThrownBy(() -> PartsCpuFile.convert(document, registry)).hasMessageContaining("2 parts");
+        assertThatThrownBy(() -> PartsCpuFile.convert(document, registry, ConsoleTexts.ENGLISH))
+                .hasMessageContaining("2 parts");
     }
 
     /** The lanes were drawn for one circuit: in another, nothing is joined by chance and left like that. */
@@ -107,6 +109,7 @@ class PartsCpuFileTest {
         CircuitDocument document = console();
         Component cartridge = new CircuitEdit(document, registry).only(StandardComponentTypes.GAME_BOY_CARTRIDGE);
         document.replace(cartridge.withPosition(CircuitEdit.at(400, 400)));
-        assertThatThrownBy(() -> PartsCpuFile.convert(document, registry)).hasMessageContaining("not joined");
+        assertThatThrownBy(() -> PartsCpuFile.convert(document, registry, ConsoleTexts.ENGLISH))
+                .hasMessageContaining("not joined");
     }
 }

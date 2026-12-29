@@ -1,5 +1,6 @@
 package cl.almejo.vsim.ui.whatsnew;
 
+import cl.almejo.vsim.core.bundled.BundledExamples;
 import cl.almejo.vsim.core.command.MirrorElementsCommand;
 import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.BreakpointTypes;
@@ -22,6 +23,7 @@ import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.document.Wire;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.io.CircuitFormatException;
 import cl.almejo.vsim.core.layout.CircuitTidy;
 import cl.almejo.vsim.core.library.ComponentDefinition;
 import cl.almejo.vsim.core.library.DefinitionBuilder;
@@ -111,6 +113,7 @@ final class TipCircuits {
         builders.put("instruction-step.vsim", TipCircuits::instructionStep);
         builders.put("cpu-6502.vsim", TipCircuits::cpu6502);
         builders.put("dmg-cpu.vsim", TipCircuits::dmgCpu);
+        builders.put("game-boy-inside.vsim", TipCircuits::gameBoyInside);
         builders.put("riscv-core.vsim", TipCircuits::riscvCore);
         builders.put("runs-alone.vsim", TipCircuits::runsAlone);
         return builders;
@@ -863,6 +866,24 @@ final class TipCircuits {
         builder.placeByPin(StandardComponentTypes.DMG_CPU, new GridPoint(10, 6), 0, NO_PARAMETERS, "");
         builder.wire(6, 6, 10, 6);
         return builder.document;
+    }
+
+    /** «Abre una CPU hasta sus compuertas»: one bit of the ALU, as it is inside the example «Game Boy por dentro». */
+    private static CircuitDocument gameBoyInside() {
+        ComponentDefinition bit = gameBoyInsideExample().definition("sm83-one-bit").orElseThrow();
+        CircuitDocument document = new CircuitDocument();
+        document.setName("One bit");
+        // without its paragraph: a tip's picture has as little text as possible
+        bit.body().elements().stream().filter(element -> !(element instanceof TextLabel)).forEach(document::add);
+        return document;
+    }
+
+    private static CircuitDocument gameBoyInsideExample() {
+        try {
+            return BundledExamples.open("game-boy-por-dentro", StandardComponentTypes.registry());
+        } catch (CircuitFormatException exception) {
+            throw new IllegalStateException("The bundled example does not open", exception);
+        }
     }
 
     /** A Núcleo Game Boy running the ROM's {@code program} on one clock. */

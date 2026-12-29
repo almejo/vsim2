@@ -47,6 +47,7 @@ public final class BundledExamples {
             example("cpu-que-saluda"),
             example("game-boy"),
             example("game-boy-dmg-cpu"),
+            example("game-boy-por-dentro"),
             example("computador-6502"),
             example("computador-riscv"),
             example("semaforo"),
@@ -67,7 +68,7 @@ public final class BundledExamples {
      * {@link #ids()}.
      */
     private static final List<String> COMPUTER_IDS = List.of("cpu-que-saluda", "game-boy",
-            "game-boy-dmg-cpu", "computador-6502", "computador-riscv");
+            "game-boy-dmg-cpu", "game-boy-por-dentro", "computador-6502", "computador-riscv");
 
     private BundledExamples() {
     }

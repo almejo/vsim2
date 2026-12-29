@@ -191,6 +191,18 @@ class TipsFileTest {
     }
 
     @Test
+    void theGameBoyInsideHasATipThatShowsOneBitOfItsAluAndNamesItsExample() {
+        Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("game-boy-inside"))
+                .findFirst().orElseThrow(() -> new AssertionError("no tip «game-boy-inside»"));
+
+        assertThat(tip.pictures()).containsExactly("game-boy-inside.vsim");
+        for (Locale locale : List.of(Locale.forLanguageTag("es"), Locale.ENGLISH)) {
+            assertThat(Messages.bundle(locale).getString("tip.gameBoyInside.text"))
+                    .contains(Messages.bundle(locale).getString("example.game-boy-por-dentro"), "{alt}");
+        }
+    }
+
+    @Test
     void theMinimapHasACircuitTipThatNamesItsMenuItem() {
         Tip tip = TipsFile.load().stream().filter(candidate -> candidate.id().equals("minimap"))
                 .findFirst().orElseThrow();

@@ -3,12 +3,10 @@ package cl.almejo.vsim.core.bundled.sm83;
 import static cl.almejo.vsim.core.bundled.sm83.CircuitEdit.at;
 
 import cl.almejo.vsim.core.bundled.sm83.CircuitEdit.Pin;
-import cl.almejo.vsim.core.component.ComponentTypeRegistry;
 import cl.almejo.vsim.core.component.standard.GameBoyCartridgeTypes;
 import cl.almejo.vsim.core.component.standard.GameBoySystemTypes;
 import cl.almejo.vsim.core.component.standard.MemoryTypes;
 import cl.almejo.vsim.core.component.standard.StandardComponentTypes;
-import cl.almejo.vsim.core.document.CircuitDocument;
 import cl.almejo.vsim.core.document.Component;
 import cl.almejo.vsim.core.document.TextLabel;
 import cl.almejo.vsim.core.geometry.GridPoint;
@@ -23,7 +21,6 @@ import java.util.Map;
  */
 final class StartRom {
 
-    static final String LABEL = "Start ROM";
     static final int SIZE = 0x100;
     private static final int PROGRAM_END = 0xFE;
 
@@ -48,15 +45,13 @@ final class StartRom {
     private static final GridPoint DATA_TO = new GridPoint(193, 188);
     private static final int BIOS_COLUMN = 160;
     private static final GridPoint NOTE = new GridPoint(100, 229);
-    private static final String NOTE_TEXT = """
-            At 0000–00FF the Start ROM answers, not the cartridge, while BIOS is 1. Its program leaves the registers as
-            the real start does and writes FF50: BIOS falls to 0 and the cartridge takes over at 0100.
-            Do you have a BIOS of your own? Load its file into this ROM: nothing else changes.""";
 
     private final CircuitEdit edit;
+    private final ConsoleTexts texts;
 
-    private StartRom(CircuitEdit edit) {
+    private StartRom(CircuitEdit edit, ConsoleTexts texts) {
         this.edit = edit;
+        this.texts = texts;
     }
 
     /** Its {@link #SIZE} bytes. */
@@ -81,24 +76,27 @@ final class StartRom {
      * Puts it under the lanes of the example's circuit, which has to be as it was when this was drawn: a circuit where
      * its wires do not reach the CPU {@code processor}, the System and the cartridge is refused.
      */
-    static void addTo(CircuitDocument document, ComponentTypeRegistry registry, Component processor) {
-        new StartRom(new CircuitEdit(document, registry)).draw(processor);
+    static void addTo(CircuitEdit edit, ConsoleTexts texts, Component processor) {
+        new StartRom(edit, texts).draw(processor);
     }
 
     private void draw(Component processor) {
         edit.removeWire(READ_FROM, READ_TO, "The lane of RD to the cartridge");
         Component address = place(StandardComponentTypes.BUS_SPLITTER, 100, 214, "",
                 Map.of(StandardComponentTypes.WIDTH, 16, StandardComponentTypes.GROUPS, "0-7|8-15"));
-        place(StandardComponentTypes.CONSTANT, 104, 220, "",
+        Component zero = place(StandardComponentTypes.CONSTANT, 104, 220, "",
                 Map.of(StandardComponentTypes.WIDTH, 8, StandardComponentTypes.VALUE, "0"));
-        place(StandardComponentTypes.COMPARATOR, 112, 215, "0000–00FF?", Map.of(StandardComponentTypes.WIDTH, 8));
-        Component starts = place(StandardComponentTypes.AND, 130, 215, "the start's",
+        Component inFirstPage = place(StandardComponentTypes.COMPARATOR, 112, 215, "0000–00FF?",
+                Map.of(StandardComponentTypes.WIDTH, 8));
+        Component starts = place(StandardComponentTypes.AND, 130, 215, texts.startSelected(),
                 Map.of(StandardComponentTypes.GATE_INPUTS, 3));
-        place(StandardComponentTypes.BUFFER, 142, 200, "", Map.of(StandardComponentTypes.NEGATE, true));
-        Component goesOn = place(StandardComponentTypes.AND, 150, 198, "the cartridge's",
+        Component negation = place(StandardComponentTypes.BUFFER, 142, 200, "",
+                Map.of(StandardComponentTypes.NEGATE, true));
+        Component goesOn = place(StandardComponentTypes.AND, 150, 198, texts.cartridgeSelected(),
                 Map.of(StandardComponentTypes.GATE_INPUTS, 2));
-        Component memory = place(StandardComponentTypes.ROM, 154, 207, LABEL, Map.of(MemoryTypes.WORDS,
-                String.valueOf(SIZE), MemoryTypes.WIDTH, 8, MemoryTypes.CONTENTS, contents()));
+        Component memory = place(StandardComponentTypes.ROM, 154, 207, texts.startRom(),
+                Map.of(MemoryTypes.WORDS, String.valueOf(SIZE), MemoryTypes.WIDTH, 8,
+                        MemoryTypes.CONTENTS, contents()));
 
         joinAddress();
         joinSelection();
@@ -107,11 +105,20 @@ final class StartRom {
         edit.wire(at(124, 198), at(124, 217), at(130, 217));
         edit.wire(at(154, 200), at(187, 200), READ_TO);
         edit.wire(at(168, 211), at(193, 211), DATA_TO);
-        edit.document().add(new TextLabel(edit.document().newLabelId(), NOTE, NOTE_TEXT));
+        edit.document().add(new TextLabel(edit.document().newLabelId(), NOTE, texts.startNote()));
 
         edit.requireJoined(new Pin(address, "bus"), new Pin(processor, Net.ADDRESS_PINS.text()));
+        edit.requireJoined(new Pin(address, "b0-7"), new Pin(memory, "A"));
+        edit.requireJoined(new Pin(address, "b8-15"), new Pin(inFirstPage, "A"));
+        edit.requireJoined(new Pin(zero, "out"), new Pin(inFirstPage, "B"));
+        edit.requireJoined(new Pin(starts, "in0"), new Pin(edit.only(StandardComponentTypes.GAME_BOY_SYSTEM),
+                GameBoySystemTypes.PIN_BIOS));
         edit.requireJoined(new Pin(starts, "in1"), new Pin(processor, Net.READ.text()));
+        edit.requireJoined(new Pin(starts, "in2"), new Pin(inFirstPage, "A=B"));
         edit.requireJoined(new Pin(starts, "out"), new Pin(memory, "CS"));
+        edit.requireJoined(new Pin(starts, "out"), new Pin(negation, "in"));
+        edit.requireJoined(new Pin(goesOn, "in0"), new Pin(processor, Net.READ.text()));
+        edit.requireJoined(new Pin(goesOn, "in1"), new Pin(negation, "out"));
         edit.requireJoined(new Pin(memory, "Q"), new Pin(processor, Net.DATA_IN.text()));
         edit.requireJoined(new Pin(goesOn, "out"), new Pin(edit.only(StandardComponentTypes.GAME_BOY_CARTRIDGE),
                 GameBoyCartridgeTypes.PIN_RD));

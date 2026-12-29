@@ -1,5 +1,6 @@
 package cl.almejo.vsim.core.bundled;
 
+import cl.almejo.vsim.core.bundled.sm83.GameBoyInsideExample;
 import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.io.CircuitFormat;
 
@@ -50,6 +51,7 @@ public final class BundledCircuits {
         builders.put("cpu-que-saluda", GameBoyExamples::greetingCpu);
         builders.put("game-boy", GameBoyConsoleExample::console);
         builders.put("game-boy-dmg-cpu", GameBoyDmgCpuExample::console);
+        builders.put("game-boy-por-dentro", GameBoyInsideExample::console);
         builders.put("computador-6502", Cpu6502Example::computer);
         builders.put("computador-riscv", RiscvExample::computer);
         builders.put("semaforo", StateMachineExamples::semaforo);

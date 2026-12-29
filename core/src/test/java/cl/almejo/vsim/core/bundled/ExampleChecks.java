@@ -13,6 +13,7 @@ import cl.almejo.vsim.core.examples.CircuitBuilder;
 import cl.almejo.vsim.core.geometry.Bounds;
 import cl.almejo.vsim.core.geometry.GridPoint;
 import cl.almejo.vsim.core.geometry.Rotation;
+import cl.almejo.vsim.core.library.SubcircuitTypes;
 import cl.almejo.vsim.core.netlist.Net;
 import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
@@ -80,9 +81,11 @@ public final class ExampleChecks {
 
     /**
      * The outputs that let the bus go (Z): the 6502's D, what each Game Boy chip answers on the core's DI, and A and
-     * RD, which the core releases while the video copies its sprites (DMA) and the video then drives.
+     * RD, which the core (also the one made of parts) releases while the video copies its sprites (DMA) and the video
+     * then drives.
      */
     private static final Map<String, Set<String>> RELEASED_BUS_PINS = Map.of(
+            SubcircuitTypes.typeIdOf("sm83-cpu"), Set.of("A", "RD"),
             StandardComponentTypes.CPU_6502, Set.of("D"),
             StandardComponentTypes.GAME_BOY_CORE, Set.of("A", "RD"),
             StandardComponentTypes.GAME_BOY_VIDEO, Set.of("A", "RD", "DI"),

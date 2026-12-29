@@ -9,11 +9,20 @@ import cl.almejo.vsim.core.geometry.Rotation;
 import cl.almejo.vsim.core.netlist.Netlist;
 import cl.almejo.vsim.core.netlist.NetlistCompiler;
 import cl.almejo.vsim.core.netlist.PinRef;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Changes in a circuit that was drawn by hand: its parts are found by type, and new ones go at a point. */
-record CircuitEdit(CircuitDocument document, ComponentTypeRegistry registry) {
+/**
+ * Changes in a circuit that was drawn by hand: its parts are found by type, and new ones go at a point.
+ *
+ * @param joins the pins {@link #requireJoined} found on one net, by pairs
+ */
+record CircuitEdit(CircuitDocument document, ComponentTypeRegistry registry, List<List<PinRef>> joins) {
+
+    CircuitEdit(CircuitDocument document, ComponentTypeRegistry registry) {
+        this(document, registry, new ArrayList<>());
+    }
 
     /** A pin of a placed part. */
     record Pin(Component component, String name) {
@@ -61,16 +70,17 @@ record CircuitEdit(CircuitDocument document, ComponentTypeRegistry registry) {
         document.remove(found.id());
     }
 
-    /** Refuses the circuit if the two pins are not on one net. */
+    /** Refuses the circuit if the two pins are not on one net; if they are, {@link #joins} has them. */
     void requireJoined(Pin one, Pin other) {
         Netlist netlist = new NetlistCompiler(registry).compile(document);
         if (!netlist.netIdOf(reference(one)).equals(netlist.netIdOf(reference(other)))) {
             throw new IllegalArgumentException(one.name() + " of " + one.component().label() + " is not joined to "
                     + other.name() + " of " + other.component().label());
         }
+        joins.add(List.of(reference(one), reference(other)));
     }
 
-    private PinRef reference(Pin pin) {
+    PinRef reference(Pin pin) {
         return new PinRef(pin.component().id(), registry.typeOf(pin.component())
                 .specializedFor(pin.component().parameters()).pinIndexOf(pin.name()).orElseThrow());
     }

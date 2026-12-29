@@ -72,4 +72,5 @@ instruction-step    | circuit      | tip.instructionStep.title   | tip.instructi
 cpu-6502            | circuit      | tip.cpu6502.title           | tip.cpu6502.text           | cpu-6502.vsim                                     | -                    | circuit
 riscv-core          | circuit      | tip.riscvCore.title         | tip.riscvCore.text         | riscv-core.vsim                                   | -                    | circuit
 dmg-cpu             | circuit      | tip.dmgCpu.title            | tip.dmgCpu.text            | dmg-cpu.vsim                                      | -                    | -
+game-boy-inside     | circuit      | tip.gameBoyInside.title     | tip.gameBoyInside.text     | game-boy-inside.vsim                              | -                    | -
 runs-alone          | circuit      | tip.runsAlone.title         | tip.runsAlone.text         | runs-alone.vsim                                   | -                    | circuit

@@ -90,9 +90,10 @@ class BundledCircuitsTest {
                 .filteredOn(problem -> !isTheEmptyCartridge(id, problem)).isEmpty();
     }
 
-    /** «Game Boy» ships no game: its cartridge warns that it has no image, and the student sees it in Problemas. */
+    /** Two consoles ship no game: their cartridge warns that it has no image, and the student sees it in Problemas. */
     private static boolean isTheEmptyCartridge(String id, Problem problem) {
-        return "game-boy".equals(id) && problem instanceof GameBoyCartridgeProblem cartridge
+        return Set.of("game-boy", "game-boy-por-dentro").contains(id)
+                && problem instanceof GameBoyCartridgeProblem cartridge
                 && cartridge.cause() == GameBoyCartridgeProblem.Cause.NO_IMAGE;
     }
 
